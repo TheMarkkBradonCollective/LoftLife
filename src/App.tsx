@@ -1,52 +1,4 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Armchair,
-  BedDouble,
-  BookOpen,
-  Camera,
-  ChevronDown,
-  ChevronUp,
-  Coffee,
-  Copy,
-  DoorOpen,
-  Eraser,
-  Eye,
-  Flame,
-  Frame,
-  Gamepad2,
-  Hand,
-  Home,
-  ArrowUp,
-  LampDesk,
-  LampFloor,
-  Layers,
-  Map as MapIcon,
-  MessageCircle,
-  Monitor,
-  Move,
-  Music,
-  Paintbrush,
-  PencilRuler,
-  RotateCw,
-  Sofa,
-  Sparkles,
-  Sprout,
-  Sun,
-  Sunset,
-  Moon,
-  Trash2,
-  Trees,
-  Tv,
-  Undo2,
-  User,
-  Utensils,
-  Volume2,
-  VolumeX,
-  Footprints,
-  Mic,
-  MicOff,
-  X,
-} from 'lucide-react';
 import { AvatarModal } from './components/AvatarModal';
 import { CityMapModal } from './components/CityMapModal';
 import { ElevatorPanelModal } from './components/ElevatorPanelModal';
@@ -54,6 +6,8 @@ import { HotelDoorTerminalModal } from './components/HotelDoorTerminalModal';
 import type { CameraPresetRequest } from './components/RoomViewport';
 import { SocialHud } from './components/SocialHud';
 import { TouchControls } from './components/TouchControls';
+import { GameHud } from './ui/GameHud';
+import { usePresentation } from './ui/presentation';
 import { isTouchDevice } from './game/touchInput';
 
 // Three.js is only needed once the world renders; lazy-loading keeps the
@@ -82,6 +36,7 @@ import type {
   AvatarConfig,
   EmoteType,
   FloorStyleId,
+  FurnitureCatalogItem,
   FurnitureCategory,
   GameMode,
   LightingMood,
@@ -132,64 +87,6 @@ function loadSavedState(): SavedState {
   };
 }
 
-function getCategoryIcon(catalogId: string) {
-  switch (catalogId) {
-    case 'plush_sofa':
-    case 'sectional_sofa':
-      return <Sofa className="w-4 h-4" />;
-    case 'lounge_chair':
-    case 'bar_stool':
-      return <Armchair className="w-4 h-4" />;
-    case 'cozy_bed':
-      return <BedDouble className="w-4 h-4" />;
-    case 'dining_set':
-      return <Utensils className="w-4 h-4" />;
-    case 'espresso_bar':
-      return <Coffee className="w-4 h-4" />;
-    case 'dual_desk':
-      return <Monitor className="w-4 h-4" />;
-    case 'coffee_table':
-    case 'side_desk':
-      return <Layers className="w-4 h-4" />;
-    case 'record_console':
-      return <Music className="w-4 h-4" />;
-    case 'media_tv':
-      return <Tv className="w-4 h-4" />;
-    case 'fireplace':
-      return <Flame className="w-4 h-4" />;
-    case 'bookshelf':
-      return <BookOpen className="w-4 h-4" />;
-    case 'arc_lamp':
-      return <LampFloor className="w-4 h-4" />;
-    case 'table_lamp':
-      return <LampDesk className="w-4 h-4" />;
-    case 'monstera_plant':
-      return <Sprout className="w-4 h-4" />;
-    case 'olive_tree':
-      return <Trees className="w-4 h-4" />;
-    case 'woven_rug':
-      return <Layers className="w-4 h-4" />;
-    case 'neon_sign':
-      return <Sparkles className="w-4 h-4" />;
-    case 'wall_art':
-    case 'wall_shelf':
-    case 'floor_mirror':
-      return <Frame className="w-4 h-4" />;
-    default:
-      return <Sofa className="w-4 h-4" />;
-  }
-}
-
-const CATEGORY_TABS: { id: 'all' | FurnitureCategory; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'seating', label: 'Seating' },
-  { id: 'tables', label: 'Tables' },
-  { id: 'living', label: 'Living' },
-  { id: 'lighting', label: 'Lighting' },
-  { id: 'plants_rugs', label: 'Plants & Rugs' },
-  { id: 'wall', label: 'Wall' },
-];
-
 export default function App() {
   const session = useSession();
 
@@ -220,6 +117,10 @@ export default function App() {
   const [elevatorModalOpen, setElevatorModalOpen] = useState(false);
 
   const touchDevice = useMemo(() => isTouchDevice(), []);
+  // Presentation is a sibling of the 3D viewport: rotating or resizing never
+  // remounts the world, so avatar position and camera survive.
+  const presentation = usePresentation();
+  const [socialOpen, setSocialOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>(() => (isTouchDevice() ? 'play' : 'isometric'));
   const [mode, setMode] = useState<GameMode>('walk');
   const [items, setItems] = useState<PlacedItem[]>(initial.items);
@@ -820,44 +721,140 @@ export default function App() {
     }
   }, [session, showHint]);
 
-  const filteredCatalog = useMemo(() => {
-    if (categoryFilter === 'all') return FURNITURE_CATALOG;
-    return FURNITURE_CATALOG.filter((item) => item.category === categoryFilter);
-  }, [categoryFilter]);
-
   const placingCatalogItem = useMemo(
     () => (placingCatalogId ? getCatalogItem(placingCatalogId) ?? null : null),
     [placingCatalogId]
   );
 
-  const hudPanelClass =
-    'bg-[#0b100d]/95 text-slate-100 border-[#39ff14]/30 neon-panel-glow';
-
   const anyModalOpen = avatarModalOpen || cityMapOpen || doorTerminalOpen || elevatorModalOpen;
+  const canEditRoom = location === 'room' && (!activeWorld || activeWorld.canEdit);
 
-  const locationTitle = activeWorld
-    ? `${activeWorld.name}${activeWorld.canEdit ? ' · Building' : ' · Visiting'}`
-    : location === 'world'
-    ? 'Main City'
-    : location === 'lobby'
-    ? 'Hotel Lobby'
-    : location === 'hallway'
-    ? `Floor ${hallwayFloor} Hallway`
-    : location === 'resident_room' && activeResident
-    ? `${activeResident.name}'s Suite ${activeResident.roomNumber}`
-    : `Suite ${PLAYER_SUITE_NUMBER} · ${roomName}`;
+  const handlePickCatalog = useCallback((item: FurnitureCatalogItem) => {
+    sfx.playClick();
+    setMovingUid(null);
+    setSelectedUid(null);
+    setPlacingCatalogId((current) => (current === item.id ? null : item.id));
+    setPlacingColor(item.defaultColor);
+    setPlacingRotation(0);
+  }, []);
 
-  const locationSub = activeWorld
-    ? `Player world · ${items.length} items · ${session.presenceOnline} online`
-    : location === 'world'
-    ? cityStreet
-    : location === 'lobby'
-    ? 'Floor 1 · Concierge & Elevator'
-    : location === 'hallway'
-    ? `Suites ${hallwayFloor}01–${hallwayFloor}04`
-    : location === 'resident_room' && activeResident
-    ? `Floor ${activeResident.floor} · Guest Visit`
-    : `Floor ${PLAYER_SUITE_FLOOR} · ${items.length} items`;
+  const handleSetPlacingColor = useCallback((hex: string) => {
+    sfx.playClick();
+    setPlacingColor(hex);
+  }, []);
+
+  const handleCancelPlacement = useCallback(() => {
+    sfx.playClick();
+    setPlacingCatalogId(null);
+    setMovingUid(null);
+  }, []);
+
+  const handleClearFloor = useCallback(() => {
+    sfx.playRemove();
+    pushHistory(items);
+    setItems([]);
+    setSelectedUid(null);
+    setPlacingCatalogId(null);
+    setMovingUid(null);
+  }, [items, pushHistory]);
+
+  const handleApplyPreset = useCallback(
+    (presetId: string) => {
+      const preset = ROOM_PRESETS.find((entry) => entry.id === presetId);
+      if (!preset) return;
+      sfx.playPlace();
+      pushHistory(items);
+      setItems(preset.items.map((it) => ({ ...it })));
+      setSurfaces({ ...preset.surfaces });
+      setMood(preset.mood);
+      setRoomName(preset.name);
+      setSelectedUid(null);
+      setPlacingCatalogId(null);
+      setMovingUid(null);
+    },
+    [items, pushHistory]
+  );
+
+  const handleSetFloor = useCallback((floor: FloorStyleId) => {
+    sfx.playClick();
+    setSurfaces((current) => ({ ...current, floor }));
+  }, []);
+
+  const handleSetWall = useCallback((wall: WallStyleId) => {
+    sfx.playClick();
+    setSurfaces((current) => ({ ...current, wall }));
+  }, []);
+
+  const handleToggleTravel = useCallback(() => {
+    if (activeWorld) {
+      handleLeaveWorld();
+      setLocation('world');
+      session.enterCity();
+      return;
+    }
+    handleChangeLocation(location === 'world' ? 'room' : 'world');
+  }, [activeWorld, handleLeaveWorld, handleChangeLocation, location, session]);
+
+  const handleGoCity = useCallback(() => {
+    sfx.playClick();
+    if (activeWorld) {
+      handleLeaveWorld();
+      setLocation('world');
+      session.enterCity();
+      return;
+    }
+    if (location !== 'world') {
+      handleChangeLocation('world');
+      session.enterCity();
+    }
+  }, [activeWorld, handleChangeLocation, handleLeaveWorld, location, session]);
+
+  const handleGoSuite = useCallback(() => {
+    sfx.playClick();
+    if (activeWorld) {
+      handleLeaveWorld();
+      return;
+    }
+    if (location !== 'room') handleChangeLocation('room');
+  }, [activeWorld, handleChangeLocation, handleLeaveWorld, location]);
+
+  const handleToggleCityMap = useCallback(() => {
+    sfx.playClick();
+    setCityMapOpen((open) => !open);
+  }, []);
+
+  const handleSetViewMode = useCallback(
+    (next: ViewMode) => {
+      if (next !== viewMode) handleTogglePlayView();
+    },
+    [handleTogglePlayView, viewMode]
+  );
+
+  const handleCameraToggle = useCallback(() => {
+    sfx.playClick();
+    const next = cameraToggle === 'overview' ? 'closeup' : 'overview';
+    setCameraToggle(next);
+    setCameraPreset({ id: Date.now(), type: next });
+  }, [cameraToggle]);
+
+  const handleToggleMute = useCallback(() => {
+    const next = !muted;
+    sfx.muted = next;
+    setMuted(next);
+    if (!next) sfx.playClick();
+  }, [muted]);
+
+  const handleToggleAvatar = useCallback(() => {
+    sfx.playClick();
+    setAvatarModalOpen((open) => !open);
+  }, []);
+
+  const handleSetMood = useCallback((next: LightingMood) => {
+    sfx.playClick();
+    setMood(next);
+  }, []);
+
+  const handleEmoteIdle = useCallback(() => setActiveEmote('idle'), []);
 
   // Only show players who are actually in this scene (and, for player worlds,
   // in the same world instance).
@@ -942,864 +939,98 @@ export default function App() {
         </div>
       )}
 
-      {/* Top-Left Brand & Hotel / City Summary */}
-      <div className="fixed top-4 left-4 z-20 pointer-events-auto">
-        <div className={`px-4 py-2.5 rounded-xl border flex items-center gap-3 ${hudPanelClass}`}>
-          <span className="font-display text-base font-bold tracking-tight text-[#39ff14] whitespace-nowrap shrink-0">
-            LoftLife
-          </span>
-          <span className="text-xs text-[#39ff14]/45" aria-hidden="true">
-            |
-          </span>
-          <div className="flex items-center gap-2 text-xs text-slate-200 whitespace-nowrap">
-            <span className="font-medium text-white">{locationTitle}</span>
-            <span className="text-[#39ff14]/60" aria-hidden="true">
-              ·
-            </span>
-            <span className="font-mono-tabular text-slate-300">{locationSub}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Top-Right Compact Mode & Utility Bar */}
-      <div className="fixed top-4 right-4 z-20 max-w-[calc(100vw-27rem)] flex flex-wrap items-center justify-end gap-2 pointer-events-auto">
-        {/* Leave a player-created world and restore the hotel suite */}
-        {activeWorld && (
-          <button
-            type="button"
-            onClick={handleLeaveWorld}
-            className="px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 bg-[#ffb878] text-[#1a1005] border-[#ffb878] hover:bg-[#ffc894]"
-          >
-            <Home className="w-3.5 h-3.5" />
-            Leave {activeWorld.name}
-          </button>
-        )}
-        {/* Exit to Main World / Return to My Suite Quick Travel */}
-        <button
-          type="button"
-          onClick={() => {
-            if (activeWorld) {
-              handleLeaveWorld();
-              setLocation('world');
-              session.enterCity();
-              return;
-            }
-            handleChangeLocation(location === 'world' ? 'room' : 'world');
-          }}
-          className={`px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
-            location === 'world'
-              ? 'bg-[#39ff14] text-[#051205] border-[#39ff14] hover:bg-[#5bff3b] neon-btn-glow'
-              : 'bg-[#111914] text-[#39ff14] border-[#39ff14]/45 hover:bg-[#19261d]'
-          }`}
-        >
-          {location === 'world' ? (
-            <>
-              <Home className="w-3.5 h-3.5" />
-              Return to Suite {PLAYER_SUITE_NUMBER}
-            </>
-          ) : (
-            <>
-              <DoorOpen className="w-3.5 h-3.5" />
-              Main City
-            </>
-          )}
-        </button>
-
-        {/* City Grid Map Toggle (when in Main City) */}
-        {location === 'world' && (
-          <button
-            type="button"
-            onClick={() => {
-              sfx.playClick();
-              setCityMapOpen((v) => !v);
-            }}
-            className={`px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
-              cityMapOpen
-                ? 'bg-[#39ff14] text-[#051205] border-[#39ff14] neon-btn-glow'
-                : hudPanelClass
-            }`}
-          >
-            <MapIcon className="w-3.5 h-3.5" />
-            City Map (M)
-          </button>
-        )}
-
-        {/* Isometric vs Third-Person GTA Play View Switcher */}
-        <div className={`p-1 rounded-xl border flex items-center gap-1 ${hudPanelClass}`}>
-          <button
-            type="button"
-            onClick={() => {
-              if (viewMode !== 'isometric') handleTogglePlayView();
-            }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
-              viewMode === 'isometric'
-                ? 'bg-[#39ff14] text-[#051205]'
-                : 'text-slate-300 hover:bg-white/10'
-            }`}
-          >
-            <Eye className="w-3.5 h-3.5" />
-            Isometric
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (viewMode !== 'play') handleTogglePlayView();
-            }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
-              viewMode === 'play'
-                ? 'bg-[#39ff14] text-[#051205]'
-                : 'text-slate-300 hover:bg-white/10'
-            }`}
-          >
-            <Gamepad2 className="w-3.5 h-3.5" />
-            Play View
-          </button>
-        </div>
-
-        {/* Walk / Edit Room Mode Segmented Switch (only inside My Suite) */}
-        {location === 'room' && (!activeWorld || activeWorld.canEdit) && (
-          <div className={`p-1 rounded-xl border flex items-center gap-1 ${hudPanelClass}`}>
-            <button
-              type="button"
-              onClick={() => handleModeSwitch('walk')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
-                mode === 'walk'
-                  ? 'bg-[#39ff14] text-[#051205]'
-                  : 'text-slate-300 hover:bg-white/10'
-              }`}
-            >
-              <Footprints className="w-3.5 h-3.5" />
-              Walk
-            </button>
-            <button
-              type="button"
-              onClick={() => handleModeSwitch('edit')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
-                mode === 'edit'
-                  ? 'bg-[#39ff14] text-[#051205]'
-                  : 'text-slate-300 hover:bg-white/10'
-              }`}
-            >
-              <PencilRuler className="w-3.5 h-3.5" />
-              Edit Room
-            </button>
-          </div>
-        )}
-
-        {/* Lighting Mood Selector */}
-        <div className={`p-1 rounded-xl border flex items-center gap-0.5 ${hudPanelClass}`}>
-          {(
-            [
-              { id: 'morning', label: 'Morning', icon: <Sun className="w-3.5 h-3.5" /> },
-              { id: 'golden', label: 'Golden Hour', icon: <Sunset className="w-3.5 h-3.5" /> },
-              { id: 'night', label: 'Night', icon: <Moon className="w-3.5 h-3.5" /> },
-            ] as const
-          ).map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              title={m.label}
-              aria-label={`Set lighting to ${m.label}`}
-              onClick={() => {
-                sfx.playClick();
-                setMood(m.id);
-              }}
-              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                mood === m.id
-                  ? 'bg-[#39ff14] text-[#051205]'
-                  : 'text-slate-300 hover:bg-white/10'
-              }`}
-            >
-              {m.icon}
-            </button>
-          ))}
-        </div>
-
-        {/* Camera & Avatar & Sound */}
-        <div className={`p-1 rounded-xl border flex items-center gap-1 ${hudPanelClass}`}>
-          <button
-            type="button"
-            title={
-              session.voiceStatus === 'ready'
-                ? 'Voice on · hold T to talk · click to turn off'
-                : session.voiceStatus === 'denied'
-                ? 'Microphone blocked in this browser'
-                : 'Turn on proximity voice'
-            }
-            aria-label={session.voiceStatus === 'ready' ? 'Turn voice off' : 'Turn voice on'}
-            onClick={() => {
-              sfx.playClick();
-              void toggleVoice();
-            }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
-              session.voiceStatus === 'ready'
-                ? 'bg-sky-500 text-white'
-                : session.voiceStatus === 'denied'
-                ? 'bg-red-500/20 text-red-200'
-                : 'text-slate-200 hover:bg-white/10'
-            }`}
-          >
-            {session.voiceStatus === 'ready' ? (
-              <Mic className="w-3.5 h-3.5" />
-            ) : (
-              <MicOff className="w-3.5 h-3.5" />
-            )}
-            {session.voiceStatus === 'requesting'
-              ? 'Mic…'
-              : session.voiceStatus === 'ready'
-              ? session.voicePushToTalk
-                ? 'Talking'
-                : 'Voice'
-              : 'Voice'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              sfx.playClick();
-              setAvatarModalOpen((v) => !v);
-            }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
-              avatarModalOpen
-                ? 'bg-[#39ff14] text-[#051205]'
-                : 'text-slate-200 hover:bg-white/10'
-            }`}
-          >
-            <User className="w-3.5 h-3.5" />
-            Avatar
-          </button>
-
-          <button
-            type="button"
-            title={cameraToggle === 'overview' ? 'Zoom to Avatar' : 'Room Overview'}
-            aria-label="Toggle camera zoom"
-            onClick={() => {
-              sfx.playClick();
-              const next = cameraToggle === 'overview' ? 'closeup' : 'overview';
-              setCameraToggle(next);
-              setCameraPreset({ id: Date.now(), type: next });
-            }}
-            className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors text-slate-300 hover:bg-white/10 hover:text-[#39ff14]"
-          >
-            <Camera className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            type="button"
-            title={muted ? 'Unmute Sound' : 'Mute Sound'}
-            aria-label={muted ? 'Unmute Sound' : 'Mute Sound'}
-            onClick={() => {
-              const next = !muted;
-              sfx.muted = next;
-              setMuted(next);
-              if (!next) sfx.playClick();
-            }}
-            className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors text-slate-300 hover:bg-white/10 hover:text-[#39ff14]"
-          >
-            {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Transient Walk / Action Hint Banner */}
-      {walkHint && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
-          <div className={`px-3.5 py-1.5 rounded-lg border text-xs font-medium text-[#d8ffd0] ${hudPanelClass}`}>
-            {walkHint}
-          </div>
-        </div>
-      )}
-
-      {/* Proximity Action Prompt (Isometric Walk & Play View) */}
-      {proximityPrompt && !anyModalOpen && (
-        <div className="fixed bottom-28 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
-          <div className="px-4 py-2 rounded-xl bg-[#39ff14] text-[#051205] font-bold text-xs border border-[#8eff78] neon-btn-glow">
-            {proximityPrompt}
-          </div>
-        </div>
-      )}
-
-      {/* NPC Dialogue Toast */}
-      {npcChat && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 w-[min(460px,90vw)] pointer-events-auto">
-          <div className={`px-4 py-3 rounded-xl border flex items-start justify-between gap-3 ${hudPanelClass}`}>
-            <div className="flex items-start gap-2.5">
-              <MessageCircle className="w-4 h-4 mt-0.5 text-[#39ff14] shrink-0" />
-              <div className="text-xs leading-relaxed">
-                <span className="font-semibold text-[#39ff14] mr-1.5">{npcChat.speaker}:</span>
-                <span className="text-slate-200">{npcChat.message}</span>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setNpcChat(null)}
-              aria-label="Dismiss dialogue"
-              className="p-1 rounded-md opacity-60 hover:opacity-100"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Collapsible Unified Bottom Control Dock */}
-      <div
-        className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[min(940px,95vw)] flex flex-col items-center transition-transform duration-200 ease-out ${
-          dockCollapsed ? 'translate-y-[calc(100%-34px)]' : 'translate-y-0'
-        }`}
-      >
-        {/* Contextual Selected-Item / Active-Placement Bar in Edit Mode */}
-        {!dockCollapsed && mode === 'edit' && (placingCatalogItem || movingUid) && (
-          <div
-            className={`mb-2 w-full max-w-2xl px-4 py-2.5 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${hudPanelClass}`}
-          >
-            <div className="flex items-center gap-2.5 text-xs">
-              <span className="font-semibold">
-                {movingUid
-                  ? `Moving ${getCatalogItem(items.find((i) => i.uid === movingUid)?.catalogId || '')?.name}`
-                  : `Placing ${placingCatalogItem?.name}`}
-              </span>
-              <span className="opacity-45" aria-hidden="true">
-                ·
-              </span>
-              <span className="opacity-75">
-                {placingCatalogItem?.layer === 'wall'
-                  ? 'Click North or West wall'
-                  : 'Click floor tile to place'}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {placingCatalogItem && placingCatalogItem.colors.length > 0 && (
-                <div className="flex items-center gap-1 pr-2 border-r border-current/15">
-                  {placingCatalogItem.colors.map((c) => (
-                    <button
-                      key={c.hex}
-                      type="button"
-                      title={c.label}
-                      onClick={() => {
-                        sfx.playClick();
-                        setPlacingColor(c.hex);
-                      }}
-                      className={`w-5 h-5 rounded-full border transition-transform ${
-                        placingColor === c.hex
-                          ? 'border-[#39ff14] scale-115 ring-2 ring-[#39ff14]/40'
-                          : 'border-white/20 hover:scale-105'
-                      }`}
-                      style={{ backgroundColor: c.hex }}
-                    />
-                  ))}
-                </div>
-              )}
-
-              {(placingCatalogItem?.layer !== 'wall' || movingUid) && (
-                <button
-                  type="button"
-                  onClick={rotateSelectedOrPlacing}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#39ff14] text-[#051205] hover:bg-[#5bff3b] flex items-center gap-1 whitespace-nowrap"
-                >
-                  <RotateCw className="w-3.5 h-3.5" />
-                  Rotate (R)
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  sfx.playClick();
-                  setPlacingCatalogId(null);
-                  setMovingUid(null);
-                }}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 whitespace-nowrap bg-white/10 hover:bg-white/20 text-slate-200"
-              >
-                <X className="w-3.5 h-3.5" />
-                Cancel
-              </button>
-            </div>
-          </div>
-        )}
-
-        {!dockCollapsed &&
-          mode === 'edit' &&
-          !placingCatalogItem &&
-          !movingUid &&
-          selectedItem &&
-          selectedCatalog && (
-            <div
-              className={`mb-2 w-full max-w-3xl px-4 py-2.5 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${hudPanelClass}`}
-            >
-              <div className="flex items-center gap-2 text-xs">
-                <span className="font-semibold text-white">{selectedCatalog.name}</span>
-                <span className="opacity-40" aria-hidden="true">
-                  ·
-                </span>
-                <span className="font-mono-tabular text-[#39ff14]">
-                  {selectedCatalog.size[0]}×{selectedCatalog.size[1]}m
-                </span>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                {/* Live Recolor Swatches */}
-                <div className="flex items-center gap-1 pr-2 border-r border-white/15">
-                  {selectedCatalog.colors.map((c) => (
-                    <button
-                      key={c.hex}
-                      type="button"
-                      title={c.label}
-                      onClick={() => handleRecolorSelected(c.hex)}
-                      className={`w-5 h-5 rounded-full border transition-transform ${
-                        selectedItem.color === c.hex
-                          ? 'border-[#39ff14] scale-115 ring-2 ring-[#39ff14]/40'
-                          : 'border-white/20 hover:scale-105'
-                      }`}
-                      style={{ backgroundColor: c.hex }}
-                    />
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleStartMoveSelected}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 whitespace-nowrap bg-white/10 hover:bg-white/20 text-slate-100"
-                >
-                  <Move className="w-3.5 h-3.5" />
-                  Move
-                </button>
-
-                {selectedCatalog.layer !== 'wall' && (
-                  <button
-                    type="button"
-                    onClick={rotateSelectedOrPlacing}
-                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 whitespace-nowrap bg-white/10 hover:bg-white/20 text-slate-100"
-                  >
-                    <RotateCw className="w-3.5 h-3.5" />
-                    Rotate
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={handleDuplicateSelected}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 whitespace-nowrap bg-white/10 hover:bg-white/20 text-slate-100"
-                >
-                  <Copy className="w-3.5 h-3.5" />
-                  Duplicate
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleDeleteSelected}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-red-600 text-white hover:bg-red-700 flex items-center gap-1 whitespace-nowrap"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete
-                </button>
-              </div>
-            </div>
-          )}
-
-        {/* Collapse / Expand Handle */}
-        <button
-          type="button"
-          onClick={() => setDockCollapsed((c) => !c)}
-          className={`mb-1 px-3 py-1 rounded-lg border text-[11px] font-medium flex items-center gap-1 transition-colors ${hudPanelClass}`}
-        >
-          {dockCollapsed ? (
-            <>
-              <ChevronUp className="w-3.5 h-3.5" />
-              Show Controls
-            </>
-          ) : (
-            <>
-              <ChevronDown className="w-3.5 h-3.5" />
-              Hide Controls
-            </>
-          )}
-        </button>
-
-        {/* Main Dock Panel */}
-        <div className={`w-full rounded-2xl border overflow-hidden ${hudPanelClass}`}>
-          {mode === 'walk' ? (
-            <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => triggerEmote('wave')}
-                  className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                    activeEmote === 'wave'
-                      ? 'bg-[#39ff14] text-[#051205]'
-                      : 'bg-white/8 hover:bg-white/15 text-slate-100'
-                  }`}
-                >
-                  <Hand className="w-3.5 h-3.5" />
-                  Wave
-                </button>
-                <button
-                  type="button"
-                  onClick={() => triggerEmote('dance')}
-                  className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                    activeEmote === 'dance'
-                      ? 'bg-[#39ff14] text-[#051205]'
-                      : 'bg-white/8 hover:bg-white/15 text-slate-100'
-                  }`}
-                >
-                  <Music className="w-3.5 h-3.5" />
-                  Dance
-                </button>
-                <button
-                  type="button"
-                  onClick={() => triggerEmote('cheer')}
-                  className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                    activeEmote === 'cheer'
-                      ? 'bg-[#39ff14] text-[#051205]'
-                      : 'bg-white/8 hover:bg-white/15 text-slate-100'
-                  }`}
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Cheer
-                </button>
-                <button
-                  type="button"
-                  onClick={() => triggerEmote('jump')}
-                  className="px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap bg-white/8 hover:bg-white/15 text-slate-100"
-                >
-                  <ArrowUp className="w-3.5 h-3.5" />
-                  Jump
-                </button>
-                {activeEmote !== 'idle' && activeEmote !== 'walk' && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveEmote('idle')}
-                    className="px-3 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap text-slate-300 hover:bg-white/10"
-                  >
-                    Stand Still
-                  </button>
-                )}
-              </div>
-
-              <div className="text-xs opacity-70 flex items-center gap-2 whitespace-nowrap">
-                {viewMode === 'play' ? (
-                  <>
-                    <span>WASD move (camera auto-follows) · Shift sprint · Space jump</span>
-                    <span aria-hidden="true">·</span>
-                    <span>Mouse look (click to lock)</span>
-                    <span aria-hidden="true">·</span>
-                    <span>E interact · V Isometric</span>
-                  </>
-                ) : location === 'world' ? (
-                  <>
-                    <span>Click street or WASD + Shift sprint</span>
-                    <span aria-hidden="true">·</span>
-                    <span>M City Map</span>
-                    <span aria-hidden="true">·</span>
-                    <span>At Hotel Door: press E for Keycard or Ring Active User</span>
-                  </>
-                ) : location === 'lobby' ? (
-                  <>
-                    <span>Click floor or WASD</span>
-                    <span aria-hidden="true">·</span>
-                    <span>North Elevator → Floors 2–4</span>
-                    <span aria-hidden="true">·</span>
-                    <span>South Doors → Main City</span>
-                  </>
-                ) : location === 'hallway' ? (
-                  <>
-                    <span>Walk corridor to numbered doors</span>
-                    <span aria-hidden="true">·</span>
-                    <span>Press E at door for Keycard / Ring</span>
-                    <span aria-hidden="true">·</span>
-                    <span>West Elevator → Change Floor</span>
-                  </>
-                ) : location === 'resident_room' ? (
-                  <>
-                    <span>Visiting Suite {activeResident?.roomNumber}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>Press E near {activeResident?.name} to chat</span>
-                    <span aria-hidden="true">·</span>
-                    <span>West Door → Floor Hallway</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Click floor or WASD</span>
-                    <span aria-hidden="true">·</span>
-                    <span>West Door: press E to enter Keycard → Lobby &amp; Elevator</span>
-                  </>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col">
-              {/* Top Edit Tab Row */}
-              <div className="px-4 py-2 border-b border-[#39ff14]/15 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sfx.playClick();
-                      setEditTab('catalog');
-                    }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                      editTab === 'catalog'
-                        ? 'bg-[#39ff14] text-[#051205]'
-                        : 'text-slate-300 hover:bg-white/10'
-                    }`}
-                  >
-                    <Sofa className="w-3.5 h-3.5" />
-                    Furniture
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sfx.playClick();
-                      setEditTab('surfaces');
-                    }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                      editTab === 'surfaces'
-                        ? 'bg-[#39ff14] text-[#051205]'
-                        : 'text-slate-300 hover:bg-white/10'
-                    }`}
-                  >
-                    <Paintbrush className="w-3.5 h-3.5" />
-                    Walls & Floors
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sfx.playClick();
-                      setEditTab('presets');
-                    }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                      editTab === 'presets'
-                        ? 'bg-[#39ff14] text-[#051205]'
-                        : 'text-slate-300 hover:bg-white/10'
-                    }`}
-                  >
-                    <Layers className="w-3.5 h-3.5" />
-                    Room Layouts
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="hidden md:inline text-[11px] text-slate-400 mr-2">
-                    Drag items to move · Arrows nudge 0.5m · R rotate
-                  </span>
-                  <button
-                    type="button"
-                    disabled={history.length === 0}
-                    onClick={handleUndo}
-                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors whitespace-nowrap disabled:opacity-35 text-slate-200 hover:bg-white/10"
-                  >
-                    <Undo2 className="w-3.5 h-3.5" />
-                    Undo
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sfx.playRemove();
-                      pushHistory(items);
-                      setItems([]);
-                      setSelectedUid(null);
-                      setPlacingCatalogId(null);
-                      setMovingUid(null);
-                    }}
-                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors whitespace-nowrap text-red-300 hover:bg-red-500/20"
-                  >
-                    <Eraser className="w-3.5 h-3.5" />
-                    Clear Floor
-                  </button>
-                </div>
-              </div>
-
-              {/* Edit Tab Content */}
-              {editTab === 'catalog' && (
-                <div className="px-4 py-2.5 space-y-2.5">
-                  {/* Category Filter Strip */}
-                  <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                    {CATEGORY_TABS.map((cat) => (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => {
-                          sfx.playClick();
-                          setCategoryFilter(cat.id);
-                        }}
-                        className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                          categoryFilter === cat.id
-                            ? 'bg-[#39ff14] text-[#051205]'
-                            : 'text-slate-300 hover:bg-white/10'
-                        }`}
-                      >
-                        {cat.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Horizontal Scrollable Furniture Cards */}
-                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-                    {filteredCatalog.map((item) => {
-                      const isActive = placingCatalogId === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => {
-                            sfx.playClick();
-                            if (isActive) {
-                              setPlacingCatalogId(null);
-                            } else {
-                              setMovingUid(null);
-                              setSelectedUid(null);
-                              setPlacingCatalogId(item.id);
-                              setPlacingColor(item.defaultColor);
-                              setPlacingRotation(0);
-                            }
-                          }}
-                          className={`min-w-[126px] px-3 py-2 rounded-xl border text-left transition-all shrink-0 flex flex-col gap-1.5 ${
-                            isActive
-                              ? 'bg-[#39ff14] text-[#051205] border-[#39ff14] neon-btn-glow'
-                              : 'bg-[#101713] border-white/12 hover:border-[#39ff14]/50 text-slate-100'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between w-full">
-                            <span
-                              className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-                                isActive
-                                  ? 'bg-black/15 text-[#051205]'
-                                  : 'bg-white/8 text-[#39ff14]'
-                              }`}
-                            >
-                              {getCategoryIcon(item.id)}
-                            </span>
-                            <span
-                              className="w-3.5 h-3.5 rounded-full border border-black/25"
-                              style={{ backgroundColor: item.defaultColor }}
-                            />
-                          </div>
-                          <div>
-                            <div className="text-xs font-semibold truncate">{item.name}</div>
-                            <div
-                              className={`text-[11px] font-mono-tabular ${
-                                isActive ? 'text-[#0a230a]' : 'text-slate-400'
-                              }`}
-                            >
-                              {item.size[0]}×{item.size[1]}m
-                              {item.sittable ? ' · Sit' : item.interactive ? ' · Use' : ''}
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {editTab === 'surfaces' && (
-                <div className="px-4 py-3 grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <span className="block text-xs font-medium text-slate-300">Floor Finish</span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {FLOOR_STYLES.map((fl) => {
-                        const active = surfaces.floor === fl.id;
-                        return (
-                          <button
-                            key={fl.id}
-                            type="button"
-                            onClick={() => {
-                              sfx.playClick();
-                              setSurfaces((s) => ({ ...s, floor: fl.id as FloorStyleId }));
-                            }}
-                            className={`px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap ${
-                              active
-                                ? 'bg-[#39ff14] text-[#051205] border-[#39ff14]'
-                                : 'bg-[#101713] border-white/12 text-slate-200 hover:border-[#39ff14]/45'
-                            }`}
-                          >
-                            <span
-                              className="w-3.5 h-3.5 rounded-full border border-black/25"
-                              style={{ backgroundColor: fl.color }}
-                            />
-                            {fl.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <span className="block text-xs font-medium text-slate-300">Wall Paint</span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {WALL_STYLES.map((wl) => {
-                        const active = surfaces.wall === wl.id;
-                        return (
-                          <button
-                            key={wl.id}
-                            type="button"
-                            onClick={() => {
-                              sfx.playClick();
-                              setSurfaces((s) => ({ ...s, wall: wl.id as WallStyleId }));
-                            }}
-                            className={`px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap ${
-                              active
-                                ? 'bg-[#39ff14] text-[#051205] border-[#39ff14]'
-                                : 'bg-[#101713] border-white/12 text-slate-200 hover:border-[#39ff14]/45'
-                            }`}
-                          >
-                            <span
-                              className="w-3.5 h-3.5 rounded-full border border-black/25"
-                              style={{ backgroundColor: wl.color }}
-                            />
-                            {wl.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {editTab === 'presets' && (
-                <div className="px-4 py-3 flex flex-wrap items-center gap-2">
-                  {ROOM_PRESETS.map((preset) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => {
-                        sfx.playPlace();
-                        pushHistory(items);
-                        setItems(preset.items.map((it) => ({ ...it })));
-                        setSurfaces({ ...preset.surfaces });
-                        setMood(preset.mood);
-                        setRoomName(preset.name);
-                        setSelectedUid(null);
-                        setPlacingCatalogId(null);
-                        setMovingUid(null);
-                      }}
-                      className={`px-4 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap ${
-                        roomName === preset.name
-                          ? 'bg-[#39ff14] text-[#051205] border-[#39ff14]'
-                          : 'bg-[#101713] border-white/12 text-slate-200 hover:border-[#39ff14]/45'
-                      }`}
-                    >
-                      <span>{preset.name}</span>
-                      <span
-                        className={`font-mono-tabular ${
-                          roomName === preset.name ? 'text-[#0a230a]' : 'text-slate-400'
-                        }`}
-                      >
-                        {preset.items.length} items
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
+      <GameHud
+        presentation={presentation}
+        location={location}
+        activeWorld={activeWorld}
+        roomName={roomName}
+        hallwayFloor={hallwayFloor}
+        cityStreet={cityStreet}
+        playerName={avatarConfig.name}
+        onlineCount={session.presenceOnline}
+        wallet={session.wallet}
+        activeResident={activeResident}
+        canEditRoom={canEditRoom}
+        viewMode={viewMode}
+        mode={mode}
+        mood={mood}
+        muted={muted}
+        cameraToggle={cameraToggle}
+        voiceStatus={session.voiceStatus}
+        voiceTalking={session.voicePushToTalk}
+        cityMapOpen={cityMapOpen}
+        dockCollapsed={dockCollapsed}
+        socialOpen={socialOpen}
+        partyInvites={session.partyInvites.length}
+        items={items}
+        historyLength={history.length}
+        editTab={editTab}
+        categoryFilter={categoryFilter}
+        placingCatalogId={placingCatalogId}
+        placingCatalogItem={placingCatalogItem}
+        placingColor={placingColor}
+        movingUid={movingUid}
+        selectedItem={selectedItem}
+        selectedCatalog={selectedCatalog}
+        surfaces={surfaces}
+        activeEmote={activeEmote}
+        walkHint={walkHint}
+        npcChat={npcChat}
+        proximityPrompt={proximityPrompt}
+        onToggleTravel={handleToggleTravel}
+        onGoCity={handleGoCity}
+        onGoSuite={handleGoSuite}
+        onLeaveWorld={handleLeaveWorld}
+        onToggleCityMap={handleToggleCityMap}
+        onSetViewMode={handleSetViewMode}
+        onSetMode={handleModeSwitch}
+        onSetMood={handleSetMood}
+        onToggleAvatar={handleToggleAvatar}
+        onCameraToggle={handleCameraToggle}
+        onToggleMute={handleToggleMute}
+        onToggleVoice={() => void toggleVoice()}
+        onToggleDock={() => setDockCollapsed((collapsed) => !collapsed)}
+        onOpenSocial={() => {
+          sfx.playClick();
+          setSocialOpen(true);
+        }}
+        onTriggerEmote={triggerEmote}
+        onSetEmoteIdle={handleEmoteIdle}
+        onSetEditTab={setEditTab}
+        onSetCategory={setCategoryFilter}
+        onPickCatalog={handlePickCatalog}
+        onSetPlacingColor={handleSetPlacingColor}
+        onRecolor={handleRecolorSelected}
+        onRotate={rotateSelectedOrPlacing}
+        onCancelPlacement={handleCancelPlacement}
+        onMove={handleStartMoveSelected}
+        onDuplicate={handleDuplicateSelected}
+        onDelete={handleDeleteSelected}
+        onUndo={handleUndo}
+        onClear={handleClearFloor}
+        onApplyPreset={handleApplyPreset}
+        onSetFloor={handleSetFloor}
+        onSetWall={handleSetWall}
+        onDismissNpc={() => setNpcChat(null)}
+      />
 
       {/* Mobile virtual stick, drag-look and contextual buttons */}
       <TouchControls
-        active={touchDevice && !anyModalOpen && session.status === 'online'}
+        active={
+          !presentation.isDesktop &&
+          touchDevice &&
+          !anyModalOpen &&
+          mode !== 'edit' &&
+          session.status !== 'anonymous' &&
+          session.status !== 'loading'
+        }
+        layout={
+          presentation.mode === 'mobile-landscape' ||
+          presentation.mode === 'tablet-portrait' ||
+          presentation.mode === 'tablet-landscape'
+            ? presentation.mode
+            : 'mobile-portrait'
+        }
         lookEnabled={viewMode === 'play'}
         voiceEnabled={session.voiceStatus === 'ready'}
         onEmote={() => triggerEmote(activeEmote === 'dance' ? 'wave' : 'dance')}
@@ -1808,7 +1039,12 @@ export default function App() {
       />
 
       {/* Community: chat, presence, friends, shop and worlds */}
-      <SocialHud onEnterWorld={handleEnterWorld} />
+      <SocialHud
+        presentation={presentation}
+        open={socialOpen}
+        onOpenChange={setSocialOpen}
+        onEnterWorld={handleEnterWorld}
+      />
 
       {/* Avatar Character Studio Modal */}
       <AvatarModal

@@ -78,8 +78,8 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-end p-4 sm:p-6 pointer-events-none">
-      <div className="pointer-events-auto w-full max-w-[380px] max-h-[86vh] flex flex-col bg-[#0b100d] text-slate-100 rounded-2xl border border-[#39ff14]/40 neon-panel-glow overflow-hidden">
+    <div className="ll-avatar-drawer fixed inset-0 z-40 flex items-center justify-end p-4 sm:p-6 pointer-events-none">
+      <div className="ll-avatar-card pointer-events-auto w-full max-w-[380px] max-h-[86vh] flex flex-col bg-[#0b100d] text-slate-100 rounded-2xl border border-[#39ff14]/40 neon-panel-glow overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-[#39ff14]/15 bg-[#0f1612]">
           <div>
             <h2 className="font-display text-lg font-semibold tracking-tight text-white">
@@ -215,7 +215,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                       if (locked) return;
                       update({ topStyle: top.id });
                     }}
-                    className={`px-3 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap flex items-center justify-center gap-1 ${
+                    className={`min-w-0 px-2 py-2 text-[11px] leading-tight font-semibold rounded-lg border transition-colors flex flex-wrap items-center justify-center gap-1 text-center ${
                       active
                         ? 'bg-[#39ff14] text-[#051205] border-[#39ff14]'
                         : locked
@@ -329,7 +329,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                       if (locked) return;
                       update({ accessory: acc.id });
                     }}
-                    className={`px-3 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap flex items-center justify-center gap-1 ${
+                    className={`min-w-0 px-2 py-2 text-[11px] leading-tight font-semibold rounded-lg border transition-colors flex flex-wrap items-center justify-center gap-1 text-center ${
                       active
                         ? 'bg-[#39ff14] text-[#051205] border-[#39ff14]'
                         : locked

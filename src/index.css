@@ -1,16 +1,57 @@
 @import "tailwindcss";
 
+/* ------------------------------------------------------------------------ *
+ * LoftLife design language
+ *
+ * One identity, six presentations. These tokens and primitives are shared by
+ * every HUD; the layout shells in src/ui/GameHud.tsx decide where they sit.
+ * ------------------------------------------------------------------------ */
+
 @layer base {
   :root {
     --font-display: 'Outfit', system-ui, sans-serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
+
     --neon-green: #39ff14;
     --neon-green-dim: #1fd13a;
     --neon-surface: #0b100d;
+
+    --ll-green: #39ff14;
+    --ll-green-soft: #9dff8d;
+    --ll-green-deep: #0d2412;
+    --ll-brass: #ffb878;
+    --ll-brass-deep: #4a2c10;
+    --ll-sky: #7dd3fc;
+    --ll-plum: #c084fc;
+    --ll-amber: #fbbf24;
+
+    --ll-ink: #050807;
+    --ll-text: #e6f1e8;
+    --ll-text-dim: #9db3a4;
+    --ll-text-faint: #6b8174;
+
+    --ll-line: rgba(126, 255, 143, 0.16);
+    --ll-line-strong: rgba(126, 255, 143, 0.34);
+    --ll-fill: rgba(12, 20, 15, 0.94);
+    --ll-fill-soft: rgba(18, 29, 22, 0.82);
+
+    --ll-radius-lg: 18px;
+    --ll-radius-md: 13px;
+    --ll-radius-sm: 10px;
+
+    --ll-safe-top: env(safe-area-inset-top, 0px);
+    --ll-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --ll-safe-left: env(safe-area-inset-left, 0px);
+    --ll-safe-right: env(safe-area-inset-right, 0px);
+
+    --ll-gap: 8px;
+    --ll-hud-scale: 1;
   }
 
-  html, body, #root {
+  html,
+  body,
+  #root {
     width: 100%;
     height: 100%;
     margin: 0;
@@ -18,6 +59,27 @@
     overflow: hidden;
     background-color: #070a09;
     font-family: var(--font-sans);
+    color: var(--ll-text);
+  }
+
+  body {
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+
+  button {
+    touch-action: manipulation;
+  }
+
+  ::selection {
+    background: rgba(57, 255, 20, 0.28);
+    color: #f4fff4;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgba(57, 255, 20, 0.75);
+    outline-offset: 2px;
   }
 }
 
@@ -31,14 +93,14 @@
 }
 
 .neon-panel-glow {
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(57, 255, 20, 0.24), 0 0 22px rgba(57, 255, 20, 0.08);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(57, 255, 20, 0.24),
+    0 0 22px rgba(57, 255, 20, 0.08);
 }
 
 .neon-btn-glow {
   box-shadow: 0 0 18px rgba(57, 255, 20, 0.35);
 }
 
-/* Custom subtle scrollbars for horizontal catalog strips */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -46,3 +108,1214 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Thin, brass-tinted scrollbar for inventory lists on desktop */
+.ll-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(126, 255, 143, 0.28) transparent;
+}
+.ll-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.ll-scroll::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(126, 255, 143, 0.35), rgba(126, 255, 143, 0.12));
+  border-radius: 99px;
+}
+.ll-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ------------------------------------------------------------------------ *
+ * Panels
+ * ------------------------------------------------------------------------ */
+
+.ll-panel {
+  position: relative;
+  color: var(--ll-text);
+  border: 1px solid var(--ll-line);
+  border-radius: var(--ll-radius-lg);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 44%),
+    linear-gradient(158deg, rgba(22, 35, 26, 0.94), rgba(6, 11, 8, 0.96));
+  box-shadow:
+    0 22px 44px -22px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.075),
+    inset 0 -18px 36px -28px rgba(57, 255, 20, 0.45);
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+}
+
+/* Corners lit like a game HUD frame instead of a generic card. */
+.ll-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(57, 255, 20, 0.65) 0 16px, transparent 16px) left top / 100% 1px no-repeat,
+    linear-gradient(180deg, rgba(57, 255, 20, 0.65) 0 12px, transparent 12px) left top / 1px 100% no-repeat,
+    linear-gradient(270deg, rgba(255, 184, 120, 0.35) 0 16px, transparent 16px) right bottom / 100% 1px no-repeat,
+    linear-gradient(0deg, rgba(255, 184, 120, 0.35) 0 12px, transparent 12px) right bottom / 1px 100% no-repeat;
+  opacity: 0.65;
+}
+
+.ll-panel--solid {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0) 40%),
+    linear-gradient(165deg, #121c15, #070d09 78%);
+}
+
+.ll-panel--brass {
+  border-color: rgba(255, 184, 120, 0.28);
+  background:
+    linear-gradient(180deg, rgba(255, 210, 160, 0.1), rgba(255, 255, 255, 0) 46%),
+    linear-gradient(160deg, rgba(38, 27, 16, 0.95), rgba(11, 9, 6, 0.97));
+}
+.ll-panel--brass::after {
+  background:
+    linear-gradient(90deg, rgba(255, 184, 120, 0.7) 0 16px, transparent 16px) left top / 100% 1px no-repeat,
+    linear-gradient(180deg, rgba(255, 184, 120, 0.7) 0 12px, transparent 12px) left top / 1px 100% no-repeat;
+}
+
+.ll-panel--quiet {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: linear-gradient(160deg, rgba(14, 21, 17, 0.8), rgba(6, 10, 8, 0.86));
+  box-shadow: 0 14px 30px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.ll-panel--quiet::after {
+  opacity: 0.25;
+}
+
+.ll-panel--chrome {
+  border-radius: 0;
+  border-width: 0 0 1px 0;
+  border-color: rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, rgba(17, 25, 20, 0.98), rgba(8, 13, 10, 0.96));
+  box-shadow: 0 18px 30px -26px #000;
+  backdrop-filter: blur(22px);
+}
+.ll-panel--chrome::after {
+  display: none;
+}
+
+.ll-panel--flush {
+  border-radius: 0;
+}
+
+/* Utility `fixed` must win over the panel's own positioning context. */
+.ll-panel.ll-fixed {
+  position: fixed;
+}
+.ll-panel--flush::after {
+  display: none;
+}
+
+.ll-label {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: rgba(206, 255, 214, 0.46);
+}
+
+.ll-hairline {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(126, 255, 143, 0.28), transparent);
+}
+
+/* ------------------------------------------------------------------------ *
+ * Buttons / controls
+ * ------------------------------------------------------------------------ */
+
+.ll-btn {
+  --ll-btn-fg: #dbe9de;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: var(--ll-radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.015));
+  color: var(--ll-btn-fg);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.16s ease, background 0.18s ease, border-color 0.18s ease,
+    transform 0.1s ease, box-shadow 0.18s ease, opacity 0.16s ease;
+}
+.ll-btn:hover {
+  border-color: rgba(57, 255, 20, 0.36);
+  color: #fff;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03));
+}
+.ll-btn:active {
+  transform: translateY(1px) scale(0.985);
+}
+.ll-btn:disabled {
+  opacity: 0.34;
+  cursor: not-allowed;
+  transform: none;
+}
+.ll-btn[data-active="true"] {
+  background: linear-gradient(180deg, #6dff4e, #29d90e 70%, #1fbd09);
+  border-color: rgba(190, 255, 176, 0.9);
+  color: #04130a;
+  box-shadow: 0 8px 22px -10px rgba(57, 255, 20, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.ll-btn[data-active="true"]:hover {
+  background: linear-gradient(180deg, #86ff6b, #36e818);
+  color: #04130a;
+}
+
+.ll-btn--xs {
+  font-size: 10.5px;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+.ll-btn--sm {
+  font-size: 11.5px;
+  padding: 7px 11px;
+}
+.ll-btn--md {
+  font-size: 12.5px;
+  padding: 9px 14px;
+  border-radius: 12px;
+}
+.ll-btn--lg {
+  font-size: 14px;
+  padding: 13px 20px;
+  border-radius: 14px;
+}
+
+.ll-btn--primary {
+  background: linear-gradient(180deg, #7bff5c, #2ade10 72%, #20c00a);
+  border-color: rgba(190, 255, 176, 0.85);
+  color: #04130a;
+  box-shadow: 0 10px 24px -12px rgba(57, 255, 20, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.ll-btn--primary:hover {
+  background: linear-gradient(180deg, #96ff7c, #3bee1d);
+  color: #04130a;
+}
+
+.ll-btn--brass {
+  background: linear-gradient(180deg, #ffd2a4, #ffb878 60%, #e0964f);
+  border-color: rgba(255, 220, 180, 0.85);
+  color: #241304;
+  box-shadow: 0 10px 24px -14px rgba(255, 184, 120, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.ll-btn--brass:hover {
+  background: linear-gradient(180deg, #ffe0c0, #ffc68f);
+  color: #241304;
+}
+
+.ll-btn--ghost {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.09);
+  color: var(--ll-text-dim);
+}
+.ll-btn--ghost:hover {
+  color: #eaffea;
+  border-color: rgba(126, 255, 143, 0.3);
+}
+
+.ll-btn--danger {
+  background: linear-gradient(180deg, rgba(255, 106, 106, 0.22), rgba(160, 20, 20, 0.28));
+  border-color: rgba(255, 128, 128, 0.42);
+  color: #ffd9d9;
+}
+.ll-btn--danger:hover {
+  background: linear-gradient(180deg, rgba(255, 120, 120, 0.32), rgba(180, 24, 24, 0.4));
+  border-color: rgba(255, 150, 150, 0.65);
+  color: #fff;
+}
+
+.ll-btn--tool {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.01));
+}
+
+.ll-btn--block {
+  width: 100%;
+}
+
+/* A button that floats directly on the 3D scene needs its own dark base. */
+.ll-btn.ll-float {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.01)),
+    rgba(6, 13, 9, 0.9);
+  border-color: rgba(126, 255, 143, 0.3);
+  box-shadow: 0 10px 24px -16px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.ll-btn.ll-float[data-active="true"] {
+  background: linear-gradient(180deg, #7dff5e, #2ade10);
+  border-color: rgba(200, 255, 190, 0.9);
+  color: #04130a;
+}
+
+.ll-btn--icon {
+  padding: 0;
+  aspect-ratio: 1;
+}
+.ll-btn--icon-sm {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+.ll-btn--icon-md {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+.ll-btn--icon-lg {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+}
+
+.ll-btn__icon,
+.ll-btn__trailing {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.ll-btn__label {
+  display: inline-block;
+}
+
+/* Segmented view / mode switches */
+.ll-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.36);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.ll-segmented__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: rgba(222, 238, 226, 0.66);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  white-space: nowrap;
+}
+.ll-segmented__item:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.07);
+}
+.ll-segmented__item[data-active="true"] {
+  color: #05130a;
+  background: linear-gradient(180deg, #7dff5e, #2fdc13);
+  box-shadow: 0 4px 14px -6px rgba(57, 255, 20, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.ll-segmented--xs .ll-segmented__item {
+  font-size: 10px;
+  padding: 4px 8px;
+  border-radius: 7px;
+}
+
+/* Currency, status chips */
+.ll-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  border: 1px solid rgba(126, 255, 143, 0.2);
+  background: rgba(0, 0, 0, 0.42);
+  color: #d7ffe0;
+  white-space: nowrap;
+}
+.ll-chip__symbol {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ll-green);
+}
+.ll-chip--brass {
+  border-color: rgba(255, 184, 120, 0.28);
+  color: #ffe6cc;
+}
+.ll-chip--brass .ll-chip__symbol {
+  color: var(--ll-brass);
+}
+
+.ll-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  color: #06110a;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  flex-shrink: 0;
+}
+
+.ll-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ll-green);
+  box-shadow: 0 0 10px rgba(57, 255, 20, 0.9);
+  flex-shrink: 0;
+}
+.ll-status-dot--idle {
+  background: var(--ll-amber);
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.8);
+}
+
+.ll-keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-bottom-width: 2px;
+  background: rgba(255, 255, 255, 0.06);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: rgba(230, 245, 234, 0.8);
+}
+
+/* ------------------------------------------------------------------------ *
+ * Navigation: tablet/desktop rail, mobile tab bar
+ * ------------------------------------------------------------------------ */
+
+.ll-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 20px;
+}
+
+.ll-rail-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 9px 4px 8px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: rgba(222, 240, 228, 0.58);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.16s ease, background 0.16s ease;
+}
+.ll-rail-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.07);
+}
+.ll-rail-btn[data-active="true"] {
+  color: #eaffea;
+  background: linear-gradient(180deg, rgba(57, 255, 20, 0.22), rgba(57, 255, 20, 0.06));
+  box-shadow: inset 0 0 0 1px rgba(126, 255, 143, 0.3);
+}
+.ll-rail-btn[data-active="true"]::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 22px;
+  border-radius: 99px;
+  background: var(--ll-green);
+  box-shadow: 0 0 12px rgba(57, 255, 20, 0.9);
+}
+.ll-rail__badge {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--ll-amber);
+  color: #251802;
+  font-size: 8.5px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ll-tabbar {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 6px 8px calc(6px + var(--ll-safe-bottom));
+  border-top: 1px solid rgba(126, 255, 143, 0.14);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 40%),
+    linear-gradient(180deg, rgba(13, 21, 16, 0.98), rgba(4, 8, 6, 0.99));
+  box-shadow: 0 -20px 34px -26px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(18px);
+}
+
+.ll-tab {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 50px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(224, 240, 230, 0.55);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.16s ease, background 0.16s ease;
+}
+.ll-tab[data-active="true"] {
+  color: var(--ll-green-soft);
+  background: radial-gradient(120% 100% at 50% 100%, rgba(57, 255, 20, 0.18), transparent 70%);
+}
+.ll-tab[data-active="true"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--ll-green);
+  box-shadow: 0 0 12px rgba(57, 255, 20, 0.9);
+}
+.ll-tab:active {
+  background: rgba(255, 255, 255, 0.06);
+}
+.ll-tab__badge {
+  position: absolute;
+  top: 6px;
+  right: calc(50% - 22px);
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--ll-amber);
+  color: #2a1c02;
+  font-size: 9px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ------------------------------------------------------------------------ *
+ * Sheets and side panels
+ * ------------------------------------------------------------------------ */
+
+.ll-sheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  pointer-events: none;
+}
+.ll-sheet-layer--bottom {
+  align-items: flex-end;
+  justify-content: center;
+}
+.ll-sheet-layer--right {
+  align-items: stretch;
+  justify-content: flex-end;
+}
+.ll-sheet-layer--left {
+  align-items: stretch;
+  justify-content: flex-start;
+}
+
+.ll-sheet-scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgba(2, 6, 4, 0.62);
+  backdrop-filter: blur(3px);
+  pointer-events: auto;
+  animation: ll-fade 0.2s ease-out;
+}
+
+.ll-sheet {
+  position: relative;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--ll-text);
+  border: 1px solid var(--ll-line-strong);
+  background:
+    linear-gradient(180deg, rgba(126, 255, 143, 0.07), rgba(255, 255, 255, 0) 30%),
+    linear-gradient(170deg, #141f18, #070d09);
+  box-shadow: 0 -24px 60px -20px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(22px) saturate(140%);
+}
+.ll-sheet--bottom {
+  width: min(720px, 100%);
+  max-height: min(88dvh, 780px);
+  border-radius: 24px 24px 0 0;
+  border-bottom: 0;
+}
+.ll-sheet--right {
+  width: min(420px, 92vw);
+  height: 100%;
+  border-radius: 20px 0 0 20px;
+  border-right: 0;
+  animation: ll-slide-in-right 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ll-sheet--left {
+  width: min(420px, 92vw);
+  height: 100%;
+  border-radius: 0 20px 20px 0;
+  border-left: 0;
+  animation: ll-slide-in-left 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ll-sheet__grabber {
+  display: block;
+  width: 44px;
+  height: 4px;
+  margin: 8px auto 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+}
+.ll-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.ll-sheet__title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #f3fff4;
+}
+.ll-sheet__subtitle {
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: var(--ll-text-faint);
+}
+.ll-sheet__body {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 16px calc(16px + var(--ll-safe-bottom));
+}
+
+/* Docked community / social column */
+.ll-social-panel .ll-sheet__body {
+  padding-bottom: 8px;
+}
+
+/* ------------------------------------------------------------------------ *
+ * Tooltips, hints, prompts
+ * ------------------------------------------------------------------------ */
+
+.ll-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(126, 255, 143, 0.28);
+  background: rgba(7, 14, 9, 0.92);
+  color: #d9ffd2;
+  font-size: 11.5px;
+  font-weight: 500;
+  box-shadow: 0 16px 30px -18px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(14px);
+  animation: ll-fade 0.18s ease-out;
+}
+
+.ll-prompt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #7dff5e, #2fdc13);
+  color: #04130a;
+  font-size: 12px;
+  font-weight: 800;
+  border: 1px solid rgba(200, 255, 190, 0.9);
+  box-shadow: 0 12px 30px -12px rgba(57, 255, 20, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  animation: ll-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ------------------------------------------------------------------------ *
+ * Animation
+ * ------------------------------------------------------------------------ */
+
+@keyframes ll-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ll-sheet-up {
+  from {
+    opacity: 0.4;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes ll-slide-in-right {
+  from {
+    opacity: 0.3;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes ll-slide-in-left {
+  from {
+    opacity: 0.3;
+    transform: translateX(-28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes ll-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes ll-hud-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ll-anim-sheet {
+  animation: ll-sheet-up 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ll-anim-hud {
+  animation: ll-hud-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ll-anim-sheet,
+  .ll-anim-hud,
+  .ll-sheet--right,
+  .ll-sheet--left,
+  .ll-prompt,
+  .ll-hint,
+  .ll-sheet-scrim {
+    animation: none !important;
+  }
+  .ll-btn {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------------ *
+ * Desktop application shell: density follows the real window size.
+ * ------------------------------------------------------------------------ */
+
+[data-density="compact"] .ll-btn--sm {
+  font-size: 10.5px;
+  padding: 5px 9px;
+}
+[data-density="compact"] .ll-btn--md {
+  font-size: 11.5px;
+  padding: 7px 11px;
+}
+[data-density="compact"] .ll-btn--icon-md {
+  width: 30px;
+  height: 30px;
+}
+[data-density="compact"] .ll-label {
+  font-size: 9px;
+}
+[data-density="roomy"] .ll-btn--sm {
+  font-size: 12.5px;
+  padding: 8px 12px;
+}
+[data-density="roomy"] .ll-btn--md {
+  font-size: 13.5px;
+  padding: 10px 16px;
+}
+[data-density="roomy"] .ll-btn--icon-md {
+  width: 38px;
+  height: 38px;
+}
+
+/* App title bar */
+.ll-appbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 42px;
+  padding: 0 10px 0 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, rgba(20, 29, 23, 0.98), rgba(9, 14, 11, 0.98));
+  box-shadow: 0 14px 28px -24px #000;
+  user-select: none;
+  -webkit-app-region: drag;
+}
+.ll-appbar button,
+.ll-appbar a {
+  -webkit-app-region: no-drag;
+}
+
+.ll-window-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(230, 245, 234, 0.7);
+  cursor: pointer;
+}
+.ll-window-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.ll-window-btn--close:hover {
+  background: #c0392b;
+  border-color: #e05a4b;
+  color: #fff;
+}
+
+/* ------------------------------------------------------------------------ *
+ * Touch shells: comfortable targets, safe-area aware
+ * ------------------------------------------------------------------------ */
+
+[data-touch="true"] .ll-btn {
+  min-height: 34px;
+}
+[data-touch="true"] .ll-btn--xs {
+  min-height: 30px;
+}
+[data-touch="true"] .ll-btn--icon-sm {
+  width: 32px;
+  height: 32px;
+}
+[data-touch="true"] .ll-btn--icon-md {
+  width: 40px;
+  height: 40px;
+}
+
+/* ------------------------------------------------------------------------ *
+ * Shared dialogs adapt their frame to the presentation target.
+ * Components keep their content; only the frame changes.
+ * ------------------------------------------------------------------------ */
+
+/* Dialogs always sit above the community column and HUD. */
+.ll-modal-overlay {
+  z-index: 80;
+}
+.ll-avatar-drawer {
+  z-index: 80;
+}
+
+[data-presentation^="mobile"] .ll-modal-overlay {
+  align-items: flex-end !important;
+  padding: 0 !important;
+}
+[data-presentation^="mobile"] .ll-modal-card {
+  width: 100% !important;
+  max-width: 100% !important;
+  max-height: 92dvh !important;
+  border-radius: 22px 22px 0 0 !important;
+  border-bottom: 0 !important;
+  padding-bottom: var(--ll-safe-bottom);
+  animation: ll-sheet-up 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-presentation="mobile-landscape"] .ll-modal-card {
+  width: min(620px, 86vw) !important;
+  max-width: 86vw !important;
+  max-height: 88dvh !important;
+  border-radius: 18px 18px 0 0 !important;
+}
+[data-presentation^="tablet"] .ll-modal-card {
+  width: min(680px, 88vw) !important;
+  max-width: 88vw !important;
+  max-height: 88dvh !important;
+  border-radius: 22px !important;
+}
+[data-presentation^="tablet"] .ll-modal-overlay {
+  padding: 28px !important;
+}
+[data-presentation="desktop-app"] .ll-modal-card {
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 1), 0 0 0 1px rgba(126, 255, 143, 0.16),
+    0 0 40px -10px rgba(57, 255, 20, 0.18);
+}
+
+/* Character studio is a drawer on desktop, a sheet on touch */
+[data-presentation^="mobile"] .ll-avatar-drawer {
+  align-items: flex-end !important;
+  padding: 0 !important;
+}
+[data-presentation^="mobile"] .ll-avatar-card {
+  max-width: 100% !important;
+  width: 100% !important;
+  max-height: 88dvh !important;
+  border-radius: 22px 22px 0 0 !important;
+  border-bottom: 0 !important;
+}
+[data-presentation^="tablet"] .ll-avatar-drawer {
+  padding: 24px !important;
+}
+[data-presentation^="tablet"] .ll-avatar-card {
+  max-width: 420px !important;
+}
+
+/* ------------------------------------------------------------------------ *
+ * Landscape phones are short: trim vertical padding so nothing clips.
+ * ------------------------------------------------------------------------ */
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .ll-sheet__head {
+    padding-top: 6px;
+    padding-bottom: 8px;
+  }
+  .ll-sheet--bottom {
+    max-height: 94dvh;
+  }
+  .ll-btn--lg {
+    padding: 9px 14px;
+    font-size: 12px;
+  }
+}
+
+/* Form fields */
+.ll-input {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.ll-input:focus {
+  outline: none;
+  border-color: rgba(57, 255, 20, 0.7);
+  box-shadow: 0 0 0 3px rgba(57, 255, 20, 0.14), inset 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* Sign-in wall themes */
+.ll-auth-stage {
+  position: relative;
+  width: 100vw;
+  min-height: 100dvh;
+  overflow: hidden;
+  background:
+    radial-gradient(80% 60% at 18% 8%, rgba(57, 255, 20, 0.14), transparent 60%),
+    radial-gradient(70% 60% at 88% 82%, rgba(96, 165, 250, 0.12), transparent 62%),
+    linear-gradient(160deg, #08110b, #040806 70%);
+}
+.ll-auth-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(126, 255, 143, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(126, 255, 143, 0.055) 1px, transparent 1px);
+  background-size: 54px 54px;
+  mask-image: radial-gradient(70% 70% at 50% 40%, #000 20%, transparent 78%);
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------------ *
+ * HUD layout helpers
+ * ------------------------------------------------------------------------ */
+
+.ll-hud-layer {
+  position: fixed;
+  inset: 0;
+  /* Above the drag-look surface (z-20), below dialogs (z-40+). */
+  z-index: 30;
+  pointer-events: none;
+}
+.ll-hud-layer > * {
+  pointer-events: auto;
+}
+
+.ll-hud-top {
+  padding-top: calc(8px + var(--ll-safe-top));
+}
+
+.ll-safe-x {
+  padding-left: calc(10px + var(--ll-safe-left));
+  padding-right: calc(10px + var(--ll-safe-right));
+}
+
+.ll-inventory-grid {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+}
+[data-presentation^="mobile"] .ll-inventory-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Furniture catalogue card: a collectible tile, not a white web card */
+.ll-furniture-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01)),
+    rgba(9, 16, 12, 0.9);
+  color: #dfeee3;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease;
+}
+.ll-furniture-card:hover {
+  border-color: rgba(57, 255, 20, 0.4);
+  background:
+    linear-gradient(180deg, rgba(57, 255, 20, 0.1), rgba(255, 255, 255, 0.01)),
+    rgba(10, 19, 13, 0.94);
+}
+.ll-furniture-card:active {
+  transform: scale(0.985);
+}
+.ll-furniture-card.is-active {
+  border-color: rgba(190, 255, 176, 0.9);
+  background: linear-gradient(180deg, #6dff4e, #29d90e);
+  color: #04130a;
+  box-shadow: 0 10px 22px -12px rgba(57, 255, 20, 0.9);
+}
+.ll-furniture-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  color: var(--ll-green);
+  background: rgba(57, 255, 20, 0.1);
+  border: 1px solid rgba(57, 255, 20, 0.18);
+}
+.ll-furniture-card.is-active .ll-furniture-card__icon {
+  color: #06210b;
+  background: rgba(0, 0, 0, 0.16);
+  border-color: rgba(0, 0, 0, 0.2);
+}
+
+.ll-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  transition: transform 0.12s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  cursor: pointer;
+}
+.ll-swatch:hover {
+  transform: scale(1.1);
+}
+.ll-swatch.is-active {
+  border-color: #baffa9;
+  box-shadow: 0 0 0 2px rgba(57, 255, 20, 0.35), 0 0 12px rgba(57, 255, 20, 0.4);
+  transform: scale(1.08);
+}
+
+.ll-menu-tile {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 8px;
+  height: auto;
+  padding: 11px 12px;
+  min-height: 64px;
+  white-space: normal;
+  text-align: left;
+}
+.ll-menu-tile__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  color: var(--ll-green-soft);
+  background: rgba(57, 255, 20, 0.1);
+  border: 1px solid rgba(57, 255, 20, 0.2);
+}
+.ll-menu-tile[data-active="true"] .ll-menu-tile__icon {
+  color: #05210c;
+  background: rgba(0, 0, 0, 0.16);
+  border-color: rgba(0, 0, 0, 0.22);
+}
+.ll-menu-tile__label {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.ll-anim-right {
+  animation: ll-slide-in-right 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ll-anim-left {
+  animation: ll-slide-in-left 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Touch gameplay controls */
+.ll-touch-stick {
+  border-radius: 999px;
+  border: 1px solid rgba(57, 255, 20, 0.38);
+  background:
+    radial-gradient(circle at 50% 42%, rgba(57, 255, 20, 0.14), transparent 62%),
+    rgba(6, 13, 9, 0.66);
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 0 6px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  user-select: none;
+}
+.ll-touch-stick__ring {
+  position: absolute;
+  inset: 12%;
+  border-radius: 999px;
+  border: 1px dashed rgba(126, 255, 143, 0.18);
+}
+.ll-touch-stick__cross {
+  position: absolute;
+  inset: 34%;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ll-touch-stick__label {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(157, 255, 141, 0.42);
+  pointer-events: none;
+}
+.ll-touch-stick__knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 34% 28%, #f2ffef, #7dff5e 32%, #23c80d 78%, #0f7a07);
+  border: 1px solid rgba(210, 255, 200, 0.9);
+  box-shadow: 0 8px 18px -8px rgba(57, 255, 20, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  pointer-events: none;
+}
+
+.ll-touch-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--ll-green-soft);
+  border: 1px solid rgba(57, 255, 20, 0.4);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02)),
+    rgba(8, 16, 11, 0.84);
+  box-shadow: 0 14px 26px -16px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  touch-action: none;
+  transition: transform 0.1s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+.ll-touch-action:active {
+  transform: scale(0.94);
+}
+.ll-touch-action[data-active="true"] {
+  background: linear-gradient(180deg, #7dff5e, #2ade10);
+  border-color: rgba(200, 255, 190, 0.9);
+  color: #04130a;
+  box-shadow: 0 8px 22px -10px rgba(57, 255, 20, 0.9);
+}
+.ll-touch-action--interact {
+  background:
+    radial-gradient(circle at 34% 26%, #f0ffeb, #7dff5e 34%, #27d90d 76%, #128a08);
+  color: #04130a;
+  border-color: rgba(210, 255, 200, 0.95);
+  box-shadow: 0 16px 30px -14px rgba(57, 255, 20, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+.ll-touch-action--voice {
+  color: #e0f2ff;
+  border-color: rgba(125, 211, 252, 0.55);
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.4), rgba(14, 116, 144, 0.45));
+}
+
+/* Community panel frame follows the presentation target. */
+.ll-community {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--ll-text);
+  background: linear-gradient(165deg, rgba(18, 29, 22, 0.97), rgba(6, 11, 8, 0.98));
+  border: 1px solid rgba(126, 255, 143, 0.24);
+  box-shadow: 0 28px 64px -26px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+

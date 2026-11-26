@@ -12,20 +12,34 @@ import {
 } from 'lucide-react';
 import { api, ApiError, type FriendEntry } from '../net/api';
 import { useSession } from '../session';
+import type { Presentation } from '../ui/presentation';
+import { cx } from '../ui/primitives';
 import { ShopModal } from './ShopModal';
 import { WorldsModal } from './WorldsModal';
-
-const panel = 'bg-[#0b100d]/95 text-slate-100 border-[#39ff14]/30 neon-panel-glow';
 
 type ChatTab = 'local' | 'city' | 'party' | 'dm';
 type PanelTab = 'chat' | 'people';
 
 interface SocialHudProps {
   onEnterWorld: (worldId: string) => void;
+  presentation: Presentation;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
-/** Chat, presence, friends and shop/world entry points. */
-export const SocialHud: React.FC<SocialHudProps> = ({ onEnterWorld }) => {
+/**
+ * Chat, presence, friends and shop/world entry points.
+ *
+ * The same content is framed for each presentation: a bottom sheet on a phone,
+ * a slide-over beside a landscape phone world, a docked column on a tablet and
+ * a floating column (or docked application column) on desktop.
+ */
+export const SocialHud: React.FC<SocialHudProps> = ({
+  onEnterWorld,
+  presentation,
+  open,
+  onOpenChange,
+}) => {
   const {
     status,
     connection,
@@ -46,7 +60,7 @@ export const SocialHud: React.FC<SocialHudProps> = ({ onEnterWorld }) => {
     setVoiceMode,
   } = useSession();
 
-  const [open, setOpen] = useState(false);
+  const setOpen = onOpenChange;
   const [panelTab, setPanelTab] = useState<PanelTab>('chat');
   const [chatTab, setChatTab] = useState<ChatTab>('local');
   const [mode, setMode] = useState<'whisper' | 'say' | 'shout'>('say');
@@ -150,29 +164,38 @@ export const SocialHud: React.FC<SocialHudProps> = ({ onEnterWorld }) => {
     }
   };
 
+  const frame = (() => {
+    switch (presentation.mode) {
+      case 'mobile-portrait':
+        return 'fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] rounded-t-[24px] border-b-0 ll-anim-sheet';
+      case 'mobile-landscape':
+        return 'fixed bottom-0 right-0 top-0 z-50 w-[min(430px,62vw)] rounded-l-[20px] border-r-0 ll-anim-right';
+      case 'tablet-portrait':
+      case 'tablet-landscape':
+        return 'll-panel fixed bottom-3 right-2 top-[calc(66px+env(safe-area-inset-top))] z-50 w-[min(370px,42vw)]';
+      case 'desktop-app':
+        return 'fixed bottom-0 right-0 top-[42px] z-50 w-[368px] border-l ll-anim-right';
+      default:
+        return 'll-panel fixed bottom-4 right-3 top-[calc(128px+env(safe-area-inset-top))] z-50 w-[366px] ll-anim-right';
+    }
+  })();
+
   return (
     <>
-      {/* Collapsed launcher */}
-      <div className="fixed left-4 top-1/2 -translate-y-1/2 z-30 flex flex-col items-start gap-2 max-h-[80vh]">
-        {!open && (
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className={`px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 ${panel}`}
-          >
-            <MessageCircle className="w-4 h-4 text-[#39ff14]" />
-            Community
-            <span className="px-1.5 py-0.5 rounded-md bg-[#39ff14]/15 text-[#39ff14] font-mono-tabular text-[11px]">
-              {instance?.count ?? 0}
-            </span>
-            {partyInvites.length > 0 && (
-              <span className="w-2 h-2 rounded-full bg-amber-400" title="Party invitation" />
-            )}
-          </button>
-        )}
+      {open && presentation.isMobile && (
+        <button
+          type="button"
+          className="fixed inset-0 z-40 bg-black/55 backdrop-blur-[2px]"
+          aria-label="Close community"
+          onClick={() => setOpen(false)}
+        />
+      )}
 
-        {open && (
-          <div className={`w-[min(360px,92vw)] rounded-2xl border overflow-hidden ${panel}`}>
+      {open && (
+        <div className={cx('ll-community', frame)} role="dialog" aria-label="Community">
+          {presentation.mode === 'mobile-portrait' && (
+            <span className="mx-auto mt-2 h-1 w-11 shrink-0 rounded-full bg-white/25" aria-hidden="true" />
+          )}
             {/* Header */}
             <div className="px-3 py-2 border-b border-[#39ff14]/15 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#39ff14] shadow-[0_0_8px_#39ff14]" />
@@ -256,7 +279,7 @@ export const SocialHud: React.FC<SocialHudProps> = ({ onEnterWorld }) => {
             </div>
 
             {panelTab === 'chat' ? (
-              <>
+              <div className="flex min-h-0 flex-1 flex-col">
                 <div className="px-2 py-1.5 flex items-center gap-1">
                   {(
                     [
@@ -312,7 +335,7 @@ export const SocialHud: React.FC<SocialHudProps> = ({ onEnterWorld }) => {
                   </div>
                 )}
 
-                <div ref={listRef} className="h-44 overflow-y-auto px-3 py-2 space-y-1.5 no-scrollbar">
+                <div ref={listRef} className="min-h-[7rem] flex-1 overflow-y-auto px-3 py-2 space-y-1.5 ll-scroll">
                   {visible.length === 0 && (
                     <p className="text-[11px] text-slate-500 leading-relaxed">
                       {chatTab === 'local'
@@ -366,7 +389,7 @@ export const SocialHud: React.FC<SocialHudProps> = ({ onEnterWorld }) => {
                     <Send className="w-3.5 h-3.5" />
                   </button>
                 </form>
-              </>
+              </div>
             ) : (
               <div className="p-2 space-y-2">
                 {/* Party: group object, invites and cross-instance group chat */}
@@ -539,9 +562,8 @@ export const SocialHud: React.FC<SocialHudProps> = ({ onEnterWorld }) => {
                 {chatError}
               </div>
             )}
-          </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <ShopModal open={shopOpen} onClose={() => setShopOpen(false)} />
       <WorldsModal

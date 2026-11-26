@@ -87,8 +87,8 @@ export const ElevatorPanelModal: React.FC<ElevatorPanelModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 pointer-events-auto">
-      <div className="w-[min(450px,94vw)] rounded-2xl bg-[#0b100d] border border-[#39ff14]/40 text-slate-100 neon-panel-glow overflow-hidden">
+    <div className="ll-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 pointer-events-auto">
+      <div className="ll-modal-card w-[min(450px,94vw)] rounded-2xl bg-[#0b100d] border border-[#39ff14]/40 text-slate-100 neon-panel-glow overflow-hidden">
         {/* Header */}
         <div className="px-5 py-4 border-b border-[#39ff14]/15 flex items-center justify-between bg-[#0f1612]">
           <div className="flex items-center gap-3">

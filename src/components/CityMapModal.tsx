@@ -215,8 +215,8 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4">
-      <div className="w-full max-w-3xl bg-[#0b100d] text-slate-100 border border-[#39ff14]/40 rounded-2xl neon-panel-glow overflow-hidden flex flex-col">
+    <div className="ll-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4">
+      <div className="ll-modal-card w-full max-w-3xl bg-[#0b100d] text-slate-100 border border-[#39ff14]/40 rounded-2xl neon-panel-glow overflow-hidden flex flex-col">
         <div className="px-5 py-3.5 border-b border-[#39ff14]/15 bg-[#0f1612] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Compass className="w-5 h-5 text-[#39ff14] shrink-0" />

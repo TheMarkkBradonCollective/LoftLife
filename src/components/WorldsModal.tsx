@@ -143,8 +143,8 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({ open, onClose, onEnter
     'px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/12 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-[#39ff14]/60';
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4">
-      <div className={`w-[min(760px,96vw)] max-h-[86vh] rounded-2xl border overflow-hidden flex flex-col ${panel}`}>
+    <div className="ll-modal-overlay fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4">
+      <div className={`ll-modal-card w-[min(760px,96vw)] max-h-[86vh] rounded-2xl border overflow-hidden flex flex-col ${panel}`}>
         <div className="px-4 py-3 border-b border-[#39ff14]/15 flex items-center gap-2">
           <Globe2 className="w-4 h-4 text-[#39ff14]" />
           <h2 className="font-display text-sm font-bold">Worlds</h2>

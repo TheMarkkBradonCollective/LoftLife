@@ -76,8 +76,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose }) => {
       .join(' ');
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4">
-      <div className={`w-[min(720px,96vw)] max-h-[86vh] rounded-2xl border overflow-hidden flex flex-col ${panel}`}>
+    <div className="ll-modal-overlay fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4">
+      <div className={`ll-modal-card w-[min(720px,96vw)] max-h-[86vh] rounded-2xl border overflow-hidden flex flex-col ${panel}`}>
         <div className="px-4 py-3 border-b border-[#39ff14]/15 flex items-center gap-3">
           <ShoppingBag className="w-4 h-4 text-[#39ff14]" />
           <h2 className="font-display text-sm font-bold">LoftLife Market</h2>
