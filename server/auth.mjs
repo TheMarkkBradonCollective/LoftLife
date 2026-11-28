@@ -189,6 +189,8 @@ export function registerUser({ handle, email, password, displayName, avatar }) {
     // Every account gets its own suite from the canonical 65-room hotel.
     // Previously every account was handed Suite 402, which made the doorbell,
     // the hallway plaques and the elevator directory lie about occupancy.
+    const assignedCount = db.prepare('SELECT COUNT(*) AS n FROM suites').get().n;
+    if (assignedCount >= 54) throw conflict('All 54 registered hotel suites are assigned. The hotel has reached its account limit.');
     const usedNumbers = db.prepare('SELECT number FROM suites').all().map((row) => row.number);
     const allocation = firstFreeRoomNumber(usedNumbers);
     if (!allocation) throw conflict('All 54 registered hotel suites are assigned. The hotel has reached its account limit.');
