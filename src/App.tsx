@@ -909,6 +909,11 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         showHint(MOBILE_GAMEPLAY_MESSAGE);
         return;
       }
+      if (session.status === 'guest' && floor !== 'L' && floor !== 2) {
+        setElevatorModalOpen(false);
+        showHint('Guest elevator access is limited to Floor 2 and the Main Lobby.');
+        return;
+      }
       setElevatorModalOpen(false);
       const startedAt = Date.now();
       setElevatorTransition({
@@ -930,7 +935,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         showHint(`Arrived on Floor ${floor} · Walk down the hallway to Suites ${roomRangeLabel(floor)}`);
       }
     },
-    [gameplayAllowed, handleChangeLocation, showHint]
+    [gameplayAllowed, handleChangeLocation, session.status, showHint]
   );
 
   /** Load a player-created world into the room builder. */
