@@ -230,11 +230,13 @@ const SCHEMA_STATEMENTS = [
      expires_at BIGINT NOT NULL
    )`,
   `CREATE INDEX IF NOT EXISTS ll_sessions_account ON ll_sessions(account_id)`,
-  `CREATE TABLE IF NOT EXISTS ll_guest_sessions (jti_hash TEXT PRIMARY KEY, guest_id TEXT NOT NULL, display_name TEXT NOT NULL, created_at BIGINT NOT NULL, expires_at BIGINT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS ll_guest_sessions (jti_hash TEXT PRIMARY KEY, guest_id TEXT NOT NULL, display_name TEXT NOT NULL, created_at BIGINT NOT NULL, expires_at BIGINT NOT NULL, guest_room_number TEXT)`,
+  `ALTER TABLE ll_guest_sessions ADD COLUMN IF NOT EXISTS guest_room_number TEXT`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS ll_guest_sessions_room ON ll_guest_sessions(guest_room_number) WHERE guest_room_number IS NOT NULL`,
   `CREATE INDEX IF NOT EXISTS ll_guest_sessions_expiry ON ll_guest_sessions(expires_at)`,
   `CREATE TABLE IF NOT EXISTS ll_hotel_room_allocations (room_index BIGSERIAL PRIMARY KEY, owner_id TEXT NOT NULL UNIQUE REFERENCES ll_accounts(id) ON DELETE CASCADE, created_at BIGINT NOT NULL)`,
   `INSERT INTO ll_hotel_room_allocations (owner_id, created_at) SELECT owner_id, updated_at FROM ll_suites ORDER BY owner_id ON CONFLICT (owner_id) DO NOTHING`,
-  `UPDATE ll_suites s SET floor=5+((a.room_index-1)/10)::INTEGER, number=(5+((a.room_index-1)/10))::TEXT || lpad((((a.room_index-1)%10)+1)::TEXT,2,'0') FROM ll_hotel_room_allocations a WHERE a.owner_id=s.owner_id`,
+  `UPDATE ll_suites s SET floor=CASE WHEN a.room_index=1 THEN 4 WHEN a.room_index<=12 THEN 3 WHEN a.room_index<=23 THEN 4 WHEN a.room_index<=34 THEN 5 WHEN a.room_index<=45 THEN 6 ELSE 7 END, number=CASE WHEN a.room_index=1 THEN '402' ELSE (CASE WHEN a.room_index<=12 THEN 3 WHEN a.room_index<=23 THEN 4 WHEN a.room_index<=34 THEN 5 WHEN a.room_index<=45 THEN 6 ELSE 7 END)::TEXT || lpad((CASE WHEN a.room_index=1 THEN 2 ELSE ((a.room_index-2)%11)+1 END)::TEXT,2,'0') END FROM ll_hotel_room_allocations a WHERE a.owner_id=s.owner_id AND a.room_index<=55`,
   `CREATE TABLE IF NOT EXISTS ll_account_settings (
      user_id TEXT PRIMARY KEY REFERENCES ll_accounts(id) ON DELETE CASCADE,
      data_json TEXT NOT NULL,
@@ -474,6 +476,8 @@ async function handleRegister(request: Request, env: CloudflareEnv): Promise<Res
   }
 
   const accountCount = await sql.query('SELECT COUNT(*) AS total FROM ll_accounts') as Array<{total:string|number}>;
+  const suiteCount = await sql.query('SELECT COUNT(*) AS total FROM ll_suites') as Array<{total:string|number}>;
+  if (Number(suiteCount[0]?.total ?? 0) >= 54) return fail('All 54 registered hotel suites are assigned. The hotel has reached its account limit.', 409, 'hotel_full');
   const account: AccountRow = {
     id: `usr_${crypto.randomUUID()}`,
     handle,
@@ -597,15 +601,22 @@ async function handleGuestSession(request: Request, env: CloudflareEnv): Promise
     const jti = crypto.randomUUID();
     const issuedAt = Math.floor(Date.now() / 1000);
     const expiresAt = issuedAt + GUEST_SESSION_TTL_SECONDS;
-    await sql.query(
-      'INSERT INTO ll_guest_sessions (jti_hash, guest_id, display_name, created_at, expires_at) VALUES ($1,$2,$3,$4,$5)',
-      [await sha256Hex(jti), guestId, displayName, Date.now(), expiresAt * 1000]
-    );
+    await sql.query('DELETE FROM ll_guest_sessions WHERE expires_at <= $1', [Date.now()]);
+    let guestRoomNumber: string | null = null;
+    for (let room = 1; room <= 11 && !guestRoomNumber; room += 1) {
+      const candidate = `2${String(room).padStart(2, '0')}`;
+      const allocated = await sql.query(
+        'INSERT INTO ll_guest_sessions (jti_hash, guest_id, display_name, created_at, expires_at, guest_room_number) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (guest_room_number) DO NOTHING RETURNING guest_room_number',
+        [await sha256Hex(jti), guestId, displayName, Date.now(), expiresAt * 1000, candidate]
+      ) as Array<{ guest_room_number: string }>;
+      if (allocated[0]?.guest_room_number) guestRoomNumber = allocated[0].guest_room_number;
+    }
+    if (!guestRoomNumber) return fail('All 11 guest rooms are currently occupied. Please try again later or create an account.', 429, 'guest_rooms_full');
     const guestToken = await signAuthToken(
-      { sub: guestId, kind: 'guest', name: displayName, sid: jti, iat: issuedAt, exp: expiresAt },
+      { sub: guestId, kind: 'guest', name: displayName, room: guestRoomNumber, floor: 2, sid: jti, iat: issuedAt, exp: expiresAt },
       secret
     );
-    return json({ guest: { id: guestId, displayName }, token: guestToken, expiresAt: expiresAt * 1000 }, 201);
+    return json({ guest: { id: guestId, displayName, roomNumber: guestRoomNumber, floor: 2 }, token: guestToken, expiresAt: expiresAt * 1000 }, 201);
   }
 
   if (request.method === 'DELETE') {
