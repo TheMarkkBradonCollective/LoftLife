@@ -21,6 +21,21 @@ import { firstFreeRoomNumber } from '../shared/hotel-layout.mjs';
 
 export { DEFAULT_AVATAR };
 
+// Move any legacy resident accounts out of the newly reserved guest floor.
+// Ownership and room contents remain attached to the same account; only the
+// room number/floor changes to a free registered suite.
+tx(() => {
+  const legacy = db.prepare('SELECT owner_id FROM suites WHERE floor = 2 ORDER BY updated_at, owner_id').all();
+  const used = new Set(db.prepare('SELECT number FROM suites WHERE floor <> 2').all().map((row) => row.number));
+  for (const row of legacy) {
+    const allocation = firstFreeRoomNumber(used);
+    if (!allocation) throw conflict('Cannot reserve Floor 2: the registered hotel suite limit has been reached.');
+    db.prepare('UPDATE suites SET number = ?, floor = ? WHERE owner_id = ?').run(allocation.number, allocation.floor, row.owner_id);
+    used.add(allocation.number);
+  }
+});
+
+
 const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 64, maxmem: 64 * 1024 * 1024 };
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const HANDLE_RE = /^[a-z0-9_]{3,20}$/;
