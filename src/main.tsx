@@ -1,6 +1,7 @@
 import {createRoot} from 'react-dom/client';
 import {ErrorBoundary} from './components/ErrorBoundary.tsx';
 import './index.css';
+import './pwa.ts';
 import { SessionProvider, useSession} from './session';
 import { SettingsProvider } from './platform/settings';
 import { PlatformApp } from './platform/PlatformApp';
