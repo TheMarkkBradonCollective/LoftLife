@@ -12,6 +12,7 @@ interface ElevatorPanelModalProps {
   playerSuiteFloor: number;
   playerSuiteNumber: string;
   playerName: string;
+  guestMode: boolean;
   targetVisitResident: ActiveResident | null;
   onArriveFloor: (floor: 'L' | number) => void;
   onClose: () => void;
@@ -24,6 +25,7 @@ export const ElevatorPanelModal: React.FC<ElevatorPanelModalProps> = ({
   playerSuiteFloor,
   playerSuiteNumber,
   playerName,
+  guestMode,
   targetVisitResident,
   onArriveFloor,
   onClose,
@@ -62,6 +64,7 @@ export const ElevatorPanelModal: React.FC<ElevatorPanelModalProps> = ({
     label: string;
     description: string;
   }[];
+  const availableStops = guestMode ? elevatorStops.filter((stop) => stop.id === 'L' || stop.id === 2) : elevatorStops;
   const activeStopId: 'L' | number = currentLocation === 'lobby' ? 'L' : currentFloor;
 
   const handleSelectFloor = (stopId: 'L' | number) => {
@@ -120,7 +123,7 @@ export const ElevatorPanelModal: React.FC<ElevatorPanelModalProps> = ({
 
         {/* Floor Buttons */}
         <div className="p-4 space-y-2">
-          {elevatorStops.map((stop) => {
+          {availableStops.map((stop) => {
             const isHere = activeStopId === stop.id && !travelingTo;
             const isTargetVisit = targetVisitResident?.floor === stop.id;
             const floorResidents = HOTEL_RESIDENTS.filter((r) => r.floor === stop.id);
