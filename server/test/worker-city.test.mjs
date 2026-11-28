@@ -48,18 +48,29 @@ globalThis.fetch = async (input, init) => {
   const params = body.params ?? [];
 
   if (/^\s*INSERT INTO ll_guest_sessions/i.test(query)) {
+    const roomNumber = params[5];
+    if (guestRows.some((row) => row.guest_room_number === roomNumber)) {
+      return sqlResponse([{ name: 'guest_room_number', dataTypeID: 25 }], [], 'INSERT');
+    }
     guestRows.push({
       jti_hash: params[0],
       guest_id: params[1],
       display_name: params[2],
       created_at: params[3],
       expires_at: params[4],
+      guest_room_number: roomNumber,
     });
-    return sqlResponse([], [], 'INSERT');
+    return sqlResponse([{ name: 'guest_room_number', dataTypeID: 25 }], [[roomNumber]], 'INSERT');
   }
   if (/^\s*DELETE FROM ll_guest_sessions/i.test(query)) {
-    const index = guestRows.findIndex((row) => row.jti_hash === params[0]);
-    if (index >= 0) guestRows.splice(index, 1);
+    if (/expires_at <=/i.test(query)) {
+      for (let i = guestRows.length - 1; i >= 0; i -= 1) {
+        if (guestRows[i].expires_at <= params[0]) guestRows.splice(i, 1);
+      }
+    } else {
+      const index = guestRows.findIndex((row) => row.jti_hash === params[0]);
+      if (index >= 0) guestRows.splice(index, 1);
+    }
     return sqlResponse([], [], 'DELETE');
   }
   if (/SELECT guest_id, display_name FROM ll_guest_sessions/i.test(query)) {
