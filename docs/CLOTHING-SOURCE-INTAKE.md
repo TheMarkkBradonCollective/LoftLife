@@ -40,3 +40,10 @@ HumanForge's pinned manifest has no dedicated jewelry, watches, glasses, bags or
 ## Import and publish
 
 The GitHub Actions workflow imports the pinned assets and uploads models, textures, previews and provenance to the existing `loftlife-assets` R2 bucket. It requires the existing Cloudflare R2 secrets. Staged assets are not automatically enabled in the player wardrobe.
+
+
+## Source transform preservation policy
+
+Imported models must render from their original GLB setup by default. Preserve the source node hierarchy, transforms, pivot/origin, scale, rotation, mesh geometry, materials, textures and bind matrices. The import pipeline must not normalize bounds, recenter pivots, auto-scale, rotate, recolor or otherwise rewrite a model.
+
+If a particular asset needs fitting for a specific avatar, store that as an explicit per-asset override separate from the original model. Keep the original source file immutable and allow the override to be disabled. Rig retargeting is a separate, validated operation; it must not silently rewrite the asset's authored transforms.
