@@ -3000,14 +3000,17 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         av.y = THREE.MathUtils.lerp(av.y, groundY, 1 - Math.exp(-18 * delta));
       }
 
-      // Follow player horizontally in Isometric Main City & Long Hallway
+      // Isometric camera follows the avatar in every explorable space.
+      // Hallways are intentionally constrained to their long axis; rooms,
+      // lobbies, shops, the airport, and other interiors track both axes.
+      // OrbitControls remains enabled, so the player can freely rotate 360°
+      // around the moving focus without the camera snapping back to a preset.
       if (
-        (currentLoc === 'world' || currentLoc === 'hallway') &&
         currentView === 'isometric' &&
         !handles.cameraAnim.active
       ) {
         const dpx = av.x - prevAvX;
-        const dpz = currentLoc === 'world' ? av.z - prevAvZ : 0;
+        const dpz = currentLoc === 'hallway' ? 0 : av.z - prevAvZ;
         if (Math.abs(dpx) > 1e-5 || Math.abs(dpz) > 1e-5) {
           controls.target.x += dpx;
           controls.target.z += dpz;
