@@ -121,6 +121,7 @@ export interface RoomStatePayload {
 interface SessionValue {
   status: SessionStatus;
   guestName: string | null;
+  guestRoomNumber: string | null;
   startGuest: (displayName: string) => Promise<void>;
   endGuest: () => Promise<void>;
   user: SessionUser | null;
@@ -236,14 +237,23 @@ const EMPTY_WALLET: Wallet = { yuanzi: 0, tongbao: 0, cubits: 0, cash: 0 };
 const VOICE_PREFS_KEY = 'loftlife_voice_prefs_v1';
 const GUEST_TOKEN_KEY = 'loftlife_guest_session_v1';
 const GUEST_NAME_KEY = 'loftlife_guest_name_v1';
+const GUEST_ROOM_KEY = 'loftlife_guest_room_v1';
 function readGuestToken() { try { return localStorage.getItem(GUEST_TOKEN_KEY); } catch { return null; } }
-function writeGuestSession(token: string | null, name: string | null) {
+function readGuestName() { try { return localStorage.getItem(GUEST_NAME_KEY); } catch { return null; } }
+function readGuestRoomNumber() { try { return localStorage.getItem(GUEST_ROOM_KEY); } catch { return null; } }
+function writeGuestSession(token: string | null, name: string | null, roomNumber: string | null) {
   try {
-    if (token && name) { localStorage.setItem(GUEST_TOKEN_KEY, token); localStorage.setItem(GUEST_NAME_KEY, name); }
-    else { localStorage.removeItem(GUEST_TOKEN_KEY); localStorage.removeItem(GUEST_NAME_KEY); }
+    if (token && name && roomNumber) {
+      localStorage.setItem(GUEST_TOKEN_KEY, token);
+      localStorage.setItem(GUEST_NAME_KEY, name);
+      localStorage.setItem(GUEST_ROOM_KEY, roomNumber);
+    } else {
+      localStorage.removeItem(GUEST_TOKEN_KEY);
+      localStorage.removeItem(GUEST_NAME_KEY);
+      localStorage.removeItem(GUEST_ROOM_KEY);
+    }
   } catch { /* Guest session remains active for this tab if storage is unavailable. */ }
 }
-function readGuestName() { try { return localStorage.getItem(GUEST_NAME_KEY); } catch { return null; } }
 
 function loadDeviceVoicePreferences(): VoicePreferences {
   // Only the Android APK defaults to open mic; desktop touchscreens use PTT.
@@ -267,6 +277,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<SessionStatus>('loading');
   const [guestToken, setGuestToken] = useState<string | null>(() => readGuestToken());
   const [guestName, setGuestName] = useState<string | null>(() => readGuestName());
+  const [guestRoomNumber, setGuestRoomNumber] = useState<string | null>(() => readGuestRoomNumber());
   const [realtimeActive, setRealtimeActive] = useState(false);
   const pendingWorldRef = useRef<string | null>(null);
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -623,8 +634,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         // A transient generic auth failure must not erase a first-time visitor's
         // persisted session and bounce them back to the landing screen.
         if (status === 'guest' && code === 'guest_expired') {
-          writeGuestSession(null, null);
-          setGuestToken(null); setGuestName(null); setStatus('offline');
+          writeGuestSession(null, null, null);
+          setGuestToken(null); setGuestName(null); setGuestRoomNumber(null); setStatus('offline');
         }
         setChatError(message);
       },
@@ -768,8 +779,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       const result = await api.createGuestSession(displayName);
       setToken(null);
-      writeGuestSession(result.token, result.guest.displayName);
-      setGuestToken(result.token); setGuestName(result.guest.displayName);
+      writeGuestSession(result.token, result.guest.displayName, result.guest.roomNumber);
+      setGuestToken(result.token); setGuestName(result.guest.displayName); setGuestRoomNumber(result.guest.roomNumber);
       setUser(null); setProfile(null); setWallet(EMPTY_WALLET); setInventory([]); setSuite(null);
       setParty(null); setPartyInvites([]); setMessages([]);
       pendingWorldRef.current = null; setRealtimeActive(true);
@@ -1231,6 +1242,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => ({
       status,
       guestName,
+      guestRoomNumber,
       startGuest,
       endGuest,
       exitCity,
@@ -1319,6 +1331,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [
       status,
       guestName,
+      guestRoomNumber,
       startGuest,
       endGuest,
       exitCity,
