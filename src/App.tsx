@@ -744,13 +744,14 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
   const handleEnterSuiteFromHallway = useCallback(
     (roomNumber: string) => {
-      if (session.status === 'guest') { showHint('Guest visits do not include shared hotel rooms.'); return; }
+      if (session.status === 'guest' && roomNumber !== playerSuiteNumber) { showHint('Guest visitors cannot enter resident suites.'); return; }
       if (!gameplayAllowed) {
         showHint(MOBILE_GAMEPLAY_MESSAGE);
         return;
       }
       if (roomNumber === playerSuiteNumber) {
         setActiveResident(null);
+        if (session.status === 'guest') setRoomDoorUnlocked(true);
         handleChangeLocation('room');
         return;
       }
