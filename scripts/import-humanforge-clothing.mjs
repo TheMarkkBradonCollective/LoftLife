@@ -138,6 +138,13 @@ const output = {
     status: 'source-pack-staged; individual models not yet converted to LoftLife GLB format',
   },
   scope: '3D clothing, hair, eyebrow and eyelash proxies plus the CC0 hair01 community source archive. No body, face, creator UI, or 2D wardrobe.',
+  transformPolicy: {
+    default: 'preserve-source',
+    preserve: ['node transforms', 'position', 'rotation', 'scale', 'pivot', 'mesh geometry', 'materials', 'textures', 'source bind matrices'],
+    allowAutomaticFit: false,
+    allowAutomaticRetargeting: false,
+    note: 'Do not normalize, resize, rotate, recenter, recolor, or re-pivot imported models during intake. Any optional fitting must be an explicit per-asset override stored separately from the source GLB.',
+  },
   compatibility: {
     status: 'staged-source-assets; not enabled as player wearables',
     reason: 'Source proxy placement, skeleton binding, material setup and fit differ from LoftLife CharacterCreator. Validate placement on both supported body types and test animation/clipping before runtime integration.',
