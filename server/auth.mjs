@@ -191,6 +191,7 @@ export function registerUser({ handle, email, password, displayName, avatar }) {
     // the hallway plaques and the elevator directory lie about occupancy.
     const usedNumbers = db.prepare('SELECT number FROM suites').all().map((row) => row.number);
     const allocation = firstFreeRoomNumber(usedNumbers);
+    if (!allocation) throw conflict('All 54 registered hotel suites are assigned. The hotel has reached its account limit.');
     db.prepare(
       `INSERT INTO suites (id, owner_id, number, floor, name, items_json, surfaces_json, mood, is_public, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`
