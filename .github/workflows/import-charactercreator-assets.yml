@@ -2,6 +2,10 @@ name: Import CharacterCreator wardrobe assets
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/import-charactercreator-assets.yml
 
 permissions:
   contents: read
