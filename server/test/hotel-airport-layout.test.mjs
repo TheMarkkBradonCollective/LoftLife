@@ -25,13 +25,14 @@ test('hotel is seven floors with eleven door slots and 65 suites', () => {
   assert.equal(new Set(hotelRoomSlots().map((slot) => slot.number)).size, 65);
 });
 
-test('every new account gets a unique hotel suite', () => {
+test('registered accounts are allocated only from the 54 suites on Floors 3–7', () => {
   assert.equal(roomForAllocationIndex(1).number, '402');
-  assert.equal(roomForAllocationIndex(2).number, '201');
-  assert.equal(roomForAllocationIndex(65).number, '710');
+  assert.equal(roomForAllocationIndex(2).number, '301');
+  assert.equal(roomForAllocationIndex(54).number, '710');
   assert.equal(firstFreeRoomNumber([]).number, '402');
-  assert.equal(firstFreeRoomNumber(['402']).number, '201');
-  assert.equal(firstFreeRoomNumber(['402', '201', '202']).number, '203');
+  assert.equal(firstFreeRoomNumber(['402']).number, '301');
+  assert.equal(firstFreeRoomNumber(['402', '301', '302']).number, '303');
+  assert.equal(firstFreeRoomNumber(hotelRoomSlots().map((slot) => slot.number).filter((number) => !number.startsWith('2'))), null);
 });
 
 test('doorbell permission requires the owner online and physically inside the room', () => {

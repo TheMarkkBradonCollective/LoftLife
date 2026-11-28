@@ -74,7 +74,6 @@ const styleFloors = (surfaces: RoomSurfaceConfig, roomItems: PlacedItem[]): Leve
   normalizeFloors(surfaces, roomItems) as LevelStyles;
 
 const STORAGE_KEY = 'loftlife_room_state_v1';
-const GUEST_STORAGE_KEY = 'loftlife_guest_room_state_v1';
 const LEGACY_STORAGE_KEY = 'loftline_room_state_v1';
 // Copies kept when a device/account conflict is settled, so the losing side is
 // never destroyed. Local only; never uploaded.
@@ -225,8 +224,10 @@ interface AppProps {
 
 export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const session = useSession();
-  const playerSuiteNumber = session.suite?.number ?? PLAYER_SUITE_NUMBER;
-  const playerSuiteFloor = session.suite?.floor ?? PLAYER_SUITE_FLOOR;
+  const playerSuiteNumber = session.status === 'guest'
+    ? session.guestRoomNumber ?? '201'
+    : session.suite?.number ?? PLAYER_SUITE_NUMBER;
+  const playerSuiteFloor = session.status === 'guest' ? 2 : session.suite?.floor ?? PLAYER_SUITE_FLOOR;
   const { settings } = useSettings();
 
   // Server-owned state wins when signed in; localStorage stays the offline path.
@@ -241,22 +242,26 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         roomName: session.suite.name,
       };
     }
-    const saved = session.status === 'guest' ? loadSavedState(GUEST_STORAGE_KEY) : loadSavedState();
-    if (session.status === 'guest' && session.guestName) {
-      return { ...saved, avatar: { ...saved.avatar, name: `Guest User - ${session.guestName}` } };
+    if (session.status === 'guest') {
+      const guest = defaultSnapshot();
+      return {
+        ...guest,
+        roomName: 'Guest Room',
+        avatar: { ...guest.avatar, name: session.guestName ? `Guest - ${session.guestName}` : 'Guest' },
+      };
     }
-    return saved;
+    return loadSavedState();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const [location, setLocation] = useState<WorldLocation>(
-    entry?.kind === 'city' ? 'world' : 'room'
+    session.status === 'guest' ? 'room' : entry?.kind === 'city' ? 'world' : 'room'
   );
   const [hallwayFloor, setHallwayFloor] = useState<number>(playerSuiteFloor);
   useEffect(() => { if (session.suite) setHallwayFloor(session.suite.floor); }, [session.suite?.floor]);
-  const [unlockedRooms, setUnlockedRooms] = useState<string[]>([]);
-  const [mainDoorUnlocked, setMainDoorUnlocked] = useState<boolean>(false);
-  const [roomDoorUnlocked, setRoomDoorUnlocked] = useState<boolean>(false);
+  const [unlockedRooms, setUnlockedRooms] = useState<string[]>(() => session.status === 'guest' && session.guestRoomNumber ? [session.guestRoomNumber] : []);
+  const [mainDoorUnlocked, setMainDoorUnlocked] = useState<boolean>(session.status === 'guest');
+  const [roomDoorUnlocked, setRoomDoorUnlocked] = useState<boolean>(session.status === 'guest');
   const [activeResident, setActiveResident] = useState<ActiveResident | null>(null);
   const [targetVisitResident, setTargetVisitResident] = useState<ActiveResident | null>(null);
   const [doorTerminalOpen, setDoorTerminalOpen] = useState(false);
@@ -300,6 +305,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   } | null>(null);
   const [avatarStudioMode, setAvatarStudioMode] = useState<'mirror' | 'salon' | 'closet' | 'studio'>('studio');
   const [localOutfits, setLocalOutfits] = useState<SavedOutfit[]>(() => {
+    if (session.status === 'guest') return [];
     try {
       const raw = localStorage.getItem('loftlife_outfits_local_v2');
       return raw ? (JSON.parse(raw) as SavedOutfit[]) : [];
@@ -335,7 +341,50 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const [mood, setMood] = useState<LightingMood>(initial.mood);
   const [roomName, setRoomName] = useState<string>(initial.roomName);
   const [avatarConfig, setAvatarConfig] = useState<AvatarConfig>(initial.avatar);
+
   const [activeWorld, setActiveWorld] = useState<WorldSummary | null>(null);
+  // A guest session can begin or end without remounting the platform. Switch
+  // cleanly between the temporary hotel room and the user's normal offline or
+  // registered suite instead of carrying the previous room into guest mode.
+  const previousSessionStatusRef = useRef(session.status);
+  useEffect(() => {
+    const previous = previousSessionStatusRef.current;
+    previousSessionStatusRef.current = session.status;
+    if (session.status === 'guest' && previous !== 'guest') {
+      const guest = defaultSnapshot();
+      setItems(guest.items);
+      setSurfaces(guest.surfaces);
+      setMood(guest.mood);
+      setRoomName('Guest Room');
+      setAvatarConfig({
+        ...guest.avatar,
+        name: session.guestName ? `Guest - ${session.guestName}` : 'Guest',
+      });
+      setActiveWorld(null);
+      setActiveResident(null);
+      setLocation('room');
+      setHallwayFloor(2);
+      setUnlockedRooms(session.guestRoomNumber ? [session.guestRoomNumber] : []);
+      setMainDoorUnlocked(true);
+      setRoomDoorUnlocked(true);
+      setMode('walk');
+    } else if (previous === 'guest' && session.status === 'offline') {
+      const saved = loadSavedState();
+      setItems(saved.items);
+      setSurfaces(saved.surfaces);
+      setMood(saved.mood);
+      setRoomName(saved.roomName);
+      setAvatarConfig(saved.avatar);
+      setActiveWorld(null);
+      setActiveResident(null);
+      setLocation('room');
+      setHallwayFloor(playerSuiteFloor);
+      setUnlockedRooms([]);
+      setMainDoorUnlocked(false);
+      setRoomDoorUnlocked(false);
+      setMode(gameplayAllowed ? 'walk' : 'edit');
+    }
+  }, [session.status, session.guestName, session.guestRoomNumber, playerSuiteFloor, gameplayAllowed]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   // The world/controls sheet is a detail view opened from the central menu.
@@ -457,7 +506,13 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     setMovingUid(null);
   }, [gameplayAllowed]);
 
-  // Persist locally always; mirror to the account when signed in.
+  // Guest rooms are temporary hotel allocations, never device saves.
+  useEffect(() => {
+    if (session.status !== 'guest') return;
+    try { localStorage.removeItem('loftlife_guest_room_state_v1'); } catch { /* no guest persistence */ }
+  }, [session.status]);
+
+  // Persist registered/offline rooms locally; mirror registered accounts to the server.
   useEffect(() => {
     try {
       if (!activeWorld) {
@@ -468,7 +523,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           avatar: avatarConfig,
           roomName,
         };
-        localStorage.setItem(session.status === 'guest' ? GUEST_STORAGE_KEY : STORAGE_KEY, JSON.stringify(payload));
+        if (session.status !== 'guest' && roomName !== 'Guest Room') localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       }
     } catch {
       // Ignore storage quota errors
@@ -707,9 +762,12 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
   const handleEnterGuestRoom = useCallback(() => {
     if (session.status !== 'guest') return;
-    setRoomName('Guest Room'); setRoomDoorUnlocked(true); setActiveResident(null); setMode('walk'); setLocation('room');
-    showHint('Your Guest Room is private and saved only on this device.');
-  }, [session.status, showHint]);
+    setRoomName('Guest Room'); setRoomDoorUnlocked(true); setMainDoorUnlocked(true);
+    setHallwayFloor(2);
+    setUnlockedRooms((prev) => prev.includes(playerSuiteNumber) ? prev : [...prev, playerSuiteNumber]);
+    setActiveResident(null); setMode('walk'); setLocation('room');
+    showHint(`Welcome to Guest Room ${playerSuiteNumber} · Floor 2. Your room is temporary and is not saved.`);
+  }, [session.status, playerSuiteNumber, showHint]);
 
   const handleUnlockRoomDoor = useCallback(() => {
     if (session.status === 'guest') { showHint('Guest visits cannot enter shared resident suites.'); return; }
@@ -729,13 +787,14 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
   const handleEnterSuiteFromHallway = useCallback(
     (roomNumber: string) => {
-      if (session.status === 'guest') { showHint('Guest visits do not include shared hotel rooms.'); return; }
+      if (session.status === 'guest' && roomNumber !== playerSuiteNumber) { showHint('Guest visitors cannot enter resident suites.'); return; }
       if (!gameplayAllowed) {
         showHint(MOBILE_GAMEPLAY_MESSAGE);
         return;
       }
       if (roomNumber === playerSuiteNumber) {
         setActiveResident(null);
+        if (session.status === 'guest') setRoomDoorUnlocked(true);
         handleChangeLocation('room');
         return;
       }
@@ -753,7 +812,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         showNpcChat(res.name, res.greeting);
       }
     },
-    [gameplayAllowed, handleChangeLocation, playerSuiteNumber, showHint, showNpcChat, touchDevice]
+    [gameplayAllowed, handleChangeLocation, playerSuiteNumber, session.status, showHint, showNpcChat, touchDevice]
   );
 
   const handleUnlockMainWithKeycard = useCallback(() => {
@@ -893,6 +952,11 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         showHint(MOBILE_GAMEPLAY_MESSAGE);
         return;
       }
+      if (session.status === 'guest' && floor !== 'L' && floor !== 2) {
+        setElevatorModalOpen(false);
+        showHint('Guest elevator access is limited to Floor 2 and the Main Lobby.');
+        return;
+      }
       setElevatorModalOpen(false);
       const startedAt = Date.now();
       setElevatorTransition({
@@ -914,7 +978,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         showHint(`Arrived on Floor ${floor} · Walk down the hallway to Suites ${roomRangeLabel(floor)}`);
       }
     },
-    [gameplayAllowed, handleChangeLocation, showHint]
+    [gameplayAllowed, handleChangeLocation, session.status, showHint]
   );
 
   /** Load a player-created world into the room builder. */
@@ -2448,6 +2512,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
             jewelry: avatar.jewelry ?? 'none',
             carry: avatar.carry ?? 'none',
           } as const;
+          if (session.status === 'guest') return;
           if (session.status === 'online') {
             await session.saveOutfit(name, config);
             return;
@@ -2465,6 +2530,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           });
         }}
         onDeleteOutfit={async (id) => {
+          if (session.status === 'guest') return;
           if (session.status === 'online') {
             await session.deleteOutfit(id);
             return;
@@ -2599,6 +2665,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         playerSuiteFloor={playerSuiteFloor}
         playerSuiteNumber={playerSuiteNumber}
         playerName={avatarConfig.name}
+        guestMode={session.status === 'guest'}
         targetVisitResident={targetVisitResident}
         onArriveFloor={handleArriveFloor}
         onClose={() => setElevatorModalOpen(false)}

@@ -511,7 +511,7 @@ export interface AuthResult {
 
 export const api = {
   createGuestSession: (displayName: string) =>
-    request<{ guest: { id: string; displayName: string }; token: string; expiresAt: number }>(
+    request<{ guest: { id: string; displayName: string; roomNumber: string; floor: number }; token: string; expiresAt: number }>(
       '/guest/session', { method: 'POST', body: { displayName }, auth: false }
     ),
   revokeGuestSession: (token: string) =>

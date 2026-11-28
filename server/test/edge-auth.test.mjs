@@ -150,3 +150,41 @@ test('edge auth: local registration and its own sessions still work', async () =
   const body = await session.json();
   assert.equal(body.user.id, created.user.id);
 });
+
+
+test('guest sessions allocate the eleven Floor 2 rooms and release rooms on exit', async () => {
+  const sessions = [];
+  for (let i = 0; i < 11; i += 1) {
+    const response = await fetch(`${base}/api/guest/session`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ displayName: `Guest Visitor ${i + 1}` }),
+    });
+    assert.equal(response.status, 201);
+    sessions.push(await response.json());
+  }
+
+  const rooms = sessions.map((session) => session.guest.roomNumber).sort();
+  assert.deepEqual(rooms, ['201','202','203','204','205','206','207','208','209','210','211']);
+  assert.ok(sessions.every((session) => session.guest.floor === 2));
+
+  const full = await fetch(`${base}/api/guest/session`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ displayName: 'Guest Visitor Twelve' }),
+  });
+  assert.equal(full.status, 429);
+
+  await fetch(`${base}/api/guest/session`, {
+    method: 'DELETE',
+    headers: { authorization: `Bearer ${sessions[0].token}` },
+  });
+  const replacement = await fetch(`${base}/api/guest/session`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ displayName: 'Replacement Guest' }),
+  });
+  assert.equal(replacement.status, 201);
+  const replacementBody = await replacement.json();
+  assert.equal(replacementBody.guest.roomNumber, sessions[0].guest.roomNumber);
+});

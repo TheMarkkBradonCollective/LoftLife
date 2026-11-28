@@ -61,15 +61,25 @@ globalThis.fetch = async (input, init) => {
     sqlResponse(fields.map((name) => ({ name, dataTypeID: 25 })), rows, command);
 
   if (/^\s*INSERT INTO ll_guest_sessions/i.test(query)) {
+    const roomNumber = params[5];
+    if (db.guests.some((row) => row.guest_room_number === roomNumber)) {
+      return text(['guest_room_number'], []);
+    }
     db.guests.push({
       jti_hash: params[0], guest_id: params[1], display_name: params[2],
-      created_at: params[3], expires_at: params[4],
+      created_at: params[3], expires_at: params[4], guest_room_number: roomNumber,
     });
-    return sqlResponse([], [], 'INSERT');
+    return text(['guest_room_number'], [[roomNumber]], 'INSERT');
   }
   if (/^\s*DELETE FROM ll_guest_sessions/i.test(query)) {
-    const index = db.guests.findIndex((row) => row.jti_hash === params[0]);
-    if (index >= 0) db.guests.splice(index, 1);
+    if (/expires_at <=/i.test(query)) {
+      for (let i = db.guests.length - 1; i >= 0; i -= 1) {
+        if (db.guests[i].expires_at <= params[0]) db.guests.splice(i, 1);
+      }
+    } else {
+      const index = db.guests.findIndex((row) => row.jti_hash === params[0]);
+      if (index >= 0) db.guests.splice(index, 1);
+    }
     return sqlResponse([], [], 'DELETE');
   }
   if (/SELECT guest_id, display_name FROM ll_guest_sessions/i.test(query)) {
@@ -337,7 +347,7 @@ before(async () => {
 test('worker: TheCity admits 64 players and rejects the 65th', async () => {
   const sessions = [];
   for (let index = 0; index < 65; index += 1) {
-    sessions.push(await guestSession(`Capacity ${index}`, `10.2.0.${index}`));
+    sessions.push(await createAccount(`capacity${index}`));
   }
 
   const admitted = [];

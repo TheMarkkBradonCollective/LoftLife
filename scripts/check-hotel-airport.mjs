@@ -55,7 +55,7 @@ for (const floor of [HOTEL_LOBBY_FLOOR, ...HOTEL_FLOORS]) {
   }
   const end = roomNumberForSlot(floor, ROOM_SLOTS_PER_FLOOR - 1);
   console.log(
-    `  floor ${floor}: ${roomsOnFloor(floor)} suites · ${roomRangeLabelSafe(floor)}` +
+    `  floor ${floor}: ${roomsOnFloor(floor)} ${floor === 2 ? 'guest rooms' : 'resident suites'} · ${roomRangeLabelSafe(floor)}` +
       (end ? '' : ' · east end = housekeeping')
   );
 }
@@ -91,12 +91,12 @@ check('all 65 room numbers are unique and inside floors 2–7', () => {
 
 check('allocation hands out a different suite and skips owned rooms', () => {
   assert.equal(roomForAllocationIndex(1).number, '402');
-  assert.equal(roomForAllocationIndex(2).number, '201');
-  assert.equal(roomForAllocationIndex(65).number, '710');
-  assert.equal(roomForAllocationIndex(66).number, 'PH1');
+  assert.equal(roomForAllocationIndex(2).number, '301');
+  assert.equal(roomForAllocationIndex(54).number, '710');
+  assert.equal(roomForAllocationIndex(55).number, 'PH1');
   assert.equal(firstFreeRoomNumber([]).number, '402');
-  assert.equal(firstFreeRoomNumber(['402']).number, '201');
-  assert.equal(firstFreeRoomNumber(['402', '201', '202']).number, '203');
+  assert.equal(firstFreeRoomNumber(['402']).number, '301');
+  assert.equal(firstFreeRoomNumber(['402', '301', '302']).number, '303');
 });
 
 check('suite 402 remains a floor-4 suite', () => {

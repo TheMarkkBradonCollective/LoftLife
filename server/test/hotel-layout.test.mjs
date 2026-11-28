@@ -3,17 +3,30 @@ import assert from 'node:assert/strict';
 import {
   HOTEL_FLOORS,
   HOTEL_TOTAL_ROOMS,
+  GUEST_FLOOR,
+  GUEST_ROOM_COUNT,
+  REGISTERED_ROOM_COUNT,
   HOUSEKEEPING_FLOOR,
   PLAYER_SUITE_NUMBER,
   roomNumberForSlot,
   roomNumbersForFloor,
   roomRangeLabel,
   roomsOnFloor,
+  hotelRoomAllocationOrder,
+  firstFreeRoomNumber,
 } from '../../shared/hotel-layout.mjs';
 
-test('hotel has seven floors and exactly 65 rooms', () => {
+test('hotel has seven floors, 11 guest rooms and 54 resident suites', () => {
   assert.equal(HOTEL_FLOORS.length, 6, 'six residential floors above the lobby');
   assert.equal(HOTEL_TOTAL_ROOMS, 65);
+  assert.equal(GUEST_FLOOR, 2);
+  assert.equal(GUEST_ROOM_COUNT, 11);
+  assert.equal(REGISTERED_ROOM_COUNT, 54);
+  assert.equal(hotelRoomAllocationOrder().length, 54);
+  assert.ok(hotelRoomAllocationOrder().every((slot) => slot.floor !== GUEST_FLOOR));
+  assert.equal(firstFreeRoomNumber([]).number, '402');
+  assert.equal(firstFreeRoomNumber(['402']).number, '301');
+  assert.equal(firstFreeRoomNumber(hotelRoomAllocationOrder().map((slot) => slot.number)), null);
   assert.equal(HOTEL_FLOORS.reduce((sum, floor) => sum + roomsOnFloor(floor), 0), 65);
 });
 
