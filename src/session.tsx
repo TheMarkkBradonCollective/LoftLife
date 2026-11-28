@@ -635,7 +635,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         // persisted session and bounce them back to the landing screen.
         if (status === 'guest' && code === 'guest_expired') {
           writeGuestSession(null, null, null);
-          setGuestToken(null); setGuestName(null); setGuestRoomNumber(null); setStatus('offline');
+          setGuestToken(null); setGuestName(null); setGuestRoomNumber(null); setGuestRoomNumber(null); setStatus('offline');
         }
         setChatError(message);
       },
@@ -796,7 +796,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setRealtimeActive(false); pendingWorldRef.current = null;
     realtimeRef.current?.close(); realtimeRef.current = null;
     if (token) { try { await api.revokeGuestSession(token); } catch { /* Expiry still bounds the token. */ } }
-    writeGuestSession(null, null);
+    writeGuestSession(null, null, null);
     setGuestToken(null); setGuestName(null);
     setRemotePlayers([]); setMessages([]); setInstance(null); setConnection('idle');
     setParty(null); setPartyInvites([]); setChatOpenState(false);
