@@ -13,6 +13,10 @@
  */
 
 export const HOTEL_LOBBY_FLOOR = 1;
+export const GUEST_FLOOR = 2;
+export const GUEST_ROOM_COUNT = 11;
+export const REGISTERED_FLOORS = [3, 4, 5, 6, 7];
+export const REGISTERED_ROOM_COUNT = 54;
 export const HOTEL_FLOORS = [2, 3, 4, 5, 6, 7];
 export const HOTEL_TOP_FLOOR = 7;
 export const HOTEL_FLOOR_COUNT = 7;
@@ -124,7 +128,7 @@ export function hotelRoomSlots() {
  * that no two accounts ever receive the same room.
  */
 export function hotelRoomAllocationOrder() {
-  const slots = hotelRoomSlots();
+  const slots = hotelRoomSlots().filter((slot) => slot.floor !== GUEST_FLOOR);
   const signature = slots.find((slot) => slot.number === PLAYER_SUITE_NUMBER);
   if (!signature) return slots;
   return [signature, ...slots.filter((slot) => slot.number !== PLAYER_SUITE_NUMBER)];
@@ -149,7 +153,7 @@ export function roomForAllocationIndex(index) {
  */
 export function firstFreeRoomNumber(usedNumbers) {
   const used = new Set(usedNumbers);
-  return hotelRoomAllocationOrder().find((slot) => !used.has(slot.number)) ?? { floor: 7, slot: END_SLOT, number: 'PH1' };
+  return hotelRoomAllocationOrder().find((slot) => !used.has(slot.number)) ?? null;
 }
 
 /** Elevator stop list, highest floor first, then the lobby. */
