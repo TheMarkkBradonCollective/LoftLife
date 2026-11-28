@@ -122,7 +122,28 @@ function sanitizeBoneName(name: string): string {
  * Geometry must be cloned before remapping: GLTFLoader caches the source GLB,
  * and mutating its shared skinIndex buffer would corrupt every later outfit.
  */
+/**
+ * Move a source wearable under the avatar without changing its authored world
+ * transform. GLB node transforms are part of the asset's setup: do not replace
+ * them with the body's position, rotation or scale.
+ */
+function attachPreservingWorldTransform(object: THREE.Object3D, parent: THREE.Object3D) {
+  object.updateWorldMatrix(true, false);
+  parent.updateWorldMatrix(true, false);
+  const localMatrix = parent.matrixWorld.clone().invert().multiply(object.matrixWorld);
+  parent.add(object);
+  localMatrix.decompose(object.position, object.quaternion, object.scale);
+  object.updateMatrix();
+}
+
+/**
+ * Rebind skin indices to the compatible avatar skeleton while preserving the
+ * source mesh's authored transform and bind matrix. This changes only the
+ * skeleton index mapping required by the shared rig; it does not resize,
+ * reposition, rotate, or re-pivot the wearable.
+ */
 function rebindToBody(mesh: THREE.SkinnedMesh, bodyMesh: THREE.SkinnedMesh) {
+  const sourceBindMatrix = mesh.bindMatrix.clone();
   const sourceBones = mesh.skeleton?.bones ?? [];
   const bodySkeleton = bodyMesh.skeleton;
   const byName = new Map<string, number>();
@@ -149,10 +170,10 @@ function rebindToBody(mesh: THREE.SkinnedMesh, bodyMesh: THREE.SkinnedMesh) {
   }
   skinIndex.needsUpdate = true;
 
-  mesh.position.copy(bodyMesh.position);
-  mesh.quaternion.copy(bodyMesh.quaternion);
-  mesh.scale.copy(bodyMesh.scale);
-  mesh.bind(bodySkeleton, bodyMesh.bindMatrix);
+  const attachmentParent = bodyMesh.parent;
+  if (!attachmentParent) throw new Error(`CharacterCreator body mesh ${bodyMesh.name} has no attachment parent`);
+  attachPreservingWorldTransform(mesh, attachmentParent);
+  mesh.bind(bodySkeleton, sourceBindMatrix);
 }
 
 export function createCharacterCreatorAvatar(config: AvatarConfig): AvatarRig {
