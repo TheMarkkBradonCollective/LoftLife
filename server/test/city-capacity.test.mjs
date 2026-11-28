@@ -38,6 +38,21 @@ after(async () => {
   fs.rmSync(dataDir, { recursive: true, force: true });
 });
 
+async function registeredSession(index) {
+  const response = await fetch(`${base}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      handle: `capacity${index}`,
+      email: `capacity${index}@example.test`,
+      password: 'capacity-test-password-123',
+    }),
+  });
+  const text = await response.text();
+  assert.equal(response.status, 201, text);
+  return JSON.parse(text);
+}
+
 async function guestSession(index) {
   const response = await fetch(`${base}/api/guest/session`, {
     method: 'POST',
@@ -88,7 +103,11 @@ test('the shared city holds 64 players and rejects the 65th', async () => {
   const presence = await fetch(`${base}/api/presence`).then((response) => response.json());
   assert.equal(presence.cityCapacity, 64, 'default capacity is 64 players');
 
-  const sessions = await Promise.all(Array.from({ length: 65 }, (_, index) => guestSession(index)));
+  // The hotel now has 54 registered suites and 11 guest rooms. Together they
+  // still exercise the city's independent 64-player capacity plus overflow.
+  const residents = await Promise.all(Array.from({ length: 54 }, (_, index) => registeredSession(index)));
+  const guests = await Promise.all(Array.from({ length: 11 }, (_, index) => guestSession(index)));
+  const sessions = [...residents, ...guests];
   const clients = [];
   const rejections = [];
 
