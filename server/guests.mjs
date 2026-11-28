@@ -18,10 +18,13 @@ CREATE TABLE IF NOT EXISTS guest_sessions (
   guest_id     TEXT NOT NULL UNIQUE,
   display_name TEXT NOT NULL,
   created_at   INTEGER NOT NULL,
-  expires_at   INTEGER NOT NULL
+  expires_at   INTEGER NOT NULL,
+  guest_room_number TEXT UNIQUE
 );
 CREATE INDEX IF NOT EXISTS guest_sessions_expiry ON guest_sessions(expires_at);
 `);
+try { db.exec('ALTER TABLE guest_sessions ADD COLUMN guest_room_number TEXT'); } catch { /* Existing database already migrated. */ }
+try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS guest_sessions_room ON guest_sessions(guest_room_number) WHERE guest_room_number IS NOT NULL'); } catch { /* Index already exists. */ }
 
 const hashToken = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
 
@@ -42,14 +45,28 @@ export function createGuestSession(displayName) {
   const createdAt = now();
   const expiresAt = createdAt + GUEST_TTL_MS;
 
-  // Opportunistic cleanup keeps the dev database from accumulating dead rows.
-  db.prepare('DELETE FROM guest_sessions WHERE expires_at <= ?').run(createdAt);
-  db.prepare(
-    'INSERT INTO guest_sessions (token_hash, guest_id, display_name, created_at, expires_at) VALUES (?, ?, ?, ?, ?)'
-  ).run(hashToken(token), guestId, name, createdAt, expiresAt);
+  // Allocate one of the eleven Floor 2 guest rooms atomically. Expired sessions
+  // release their room; active guests never share a guest-room number.
+  const create = db.transaction(() => {
+    db.prepare('DELETE FROM guest_sessions WHERE expires_at <= ?').run(createdAt);
+    const used = new Set(
+      db.prepare('SELECT guest_room_number FROM guest_sessions WHERE guest_room_number IS NOT NULL')
+        .all().map((row) => row.guest_room_number)
+    );
+    const guestRoomNumber = Array.from({ length: 11 }, (_, index) => `2${String(index + 1).padStart(2, '0')}`)
+      .find((room) => !used.has(room));
+    if (!guestRoomNumber) {
+      throw badRequest('All 11 guest rooms are currently occupied. Please try again later or create an account.');
+    }
+    db.prepare(
+      'INSERT INTO guest_sessions (token_hash, guest_id, display_name, created_at, expires_at, guest_room_number) VALUES (?, ?, ?, ?, ?, ?)'
+    ).run(hashToken(token), guestId, name, createdAt, expiresAt, guestRoomNumber);
+    return guestRoomNumber;
+  });
+  const guestRoomNumber = create();
 
   return {
-    guest: { id: guestId, displayName: name },
+    guest: { id: guestId, displayName: name, roomNumber: guestRoomNumber, floor: 2 },
     token,
     expiresAt,
   };
@@ -59,7 +76,7 @@ export function guestForToken(token) {
   if (!token) return null;
   const row = db
     .prepare(
-      'SELECT guest_id, display_name, expires_at FROM guest_sessions WHERE token_hash = ?'
+      'SELECT guest_id, display_name, expires_at, guest_room_number FROM guest_sessions WHERE token_hash = ?'
     )
     .get(hashToken(token));
   if (!row) return null;
@@ -70,6 +87,8 @@ export function guestForToken(token) {
   return {
     id: row.guest_id,
     displayName: row.display_name,
+    roomNumber: row.guest_room_number,
+    floor: 2,
     isGuest: true,
   };
 }
