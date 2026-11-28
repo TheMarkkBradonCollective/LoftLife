@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { createAvatarRig, type AvatarRig } from './avatar';
+import { createCharacterCreatorAvatar as createAvatarRig } from './characterCreatorAvatar';
+import type { AvatarRig } from './avatar';
 import {
   CITY_LAYOUT,
   CITY_SLOPE,
