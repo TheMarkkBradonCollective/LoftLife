@@ -797,7 +797,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     realtimeRef.current?.close(); realtimeRef.current = null;
     if (token) { try { await api.revokeGuestSession(token); } catch { /* Expiry still bounds the token. */ } }
     writeGuestSession(null, null, null);
-    setGuestToken(null); setGuestName(null);
+    setGuestToken(null); setGuestName(null); setGuestRoomNumber(null);
     setRemotePlayers([]); setMessages([]); setInstance(null); setConnection('idle');
     setParty(null); setPartyInvites([]); setChatOpenState(false);
     setStatus('offline');
@@ -837,7 +837,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setAuthError(null);
       try {
         const result = await api.register({ ...payload, avatar: payload.avatar ?? DEFAULT_AVATAR });
-        writeGuestSession(null, null); setGuestToken(null); setGuestName(null);
+        writeGuestSession(null, null, null); setGuestToken(null); setGuestName(null);
         setToken(result.token);
         await loadSession();
         setJustRegistered(true);
