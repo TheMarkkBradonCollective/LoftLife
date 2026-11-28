@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  GUEST_FLOOR,
   HOUSEKEEPING_FLOOR,
   roomNumberForSlot,
   roomRangeLabel,
@@ -1574,7 +1575,7 @@ export function buildHotelHallway(maxAnisotropy: number): HotelHallwayHandles {
   ) {
     const nextFloorTex = createSignCanvasTexture(
       `FLOOR ${floor}`,
-      `SUITES ${roomRangeLabel(floor)}`,
+      `${floor === GUEST_FLOOR ? 'GUEST ROOMS' : 'SUITES'} ${roomRangeLabel(floor)}`,
       '#181b24',
       '#d4af5a',
       anisotropy
