@@ -935,9 +935,9 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
     if (!row) {
       // Self-heal a missing suite without reusing Suite 402: allocate from the
       // canonical hotel so this account still owns a unique room.
-      await sql.query('INSERT INTO ll_hotel_room_allocations (owner_id, created_at) VALUES ($1,$2) ON CONFLICT (owner_id) DO NOTHING',[account.id,at]);
-      const allocationRows = await sql.query('SELECT room_index FROM ll_hotel_room_allocations WHERE owner_id=$1 LIMIT 1',[account.id]) as Array<{room_index:number|string}>;
-      const allocation = roomForAllocationIndex(Math.max(1, Number(allocationRows[0]?.room_index) || 1));
+      const usedRows = await sql.query('SELECT number FROM ll_suites') as Array<{ number: string }>;
+      const allocation = firstFreeRoomNumber(usedRows.map((suite) => suite.number));
+      if (!allocation) return fail('All 54 registered hotel suites are assigned.', 409, 'hotel_full');
       const created=await sql.query('INSERT INTO ll_suites (id,owner_id,number,floor,name,items_json,surfaces_json,mood,is_public,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,FALSE,$9) RETURNING *',[crypto.randomUUID(),account.id,allocation.number,allocation.floor,name,JSON.stringify(items),JSON.stringify({floor:surfaces.floor,wall:surfaces.wall}),body.mood??'morning',at]) as Array<Record<string,unknown>>;
       row=created[0];
     }
