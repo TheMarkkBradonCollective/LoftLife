@@ -90,7 +90,7 @@ for (const item of clothes) {
   imported.push({
     id: `humanforge-${item.id}`,
     sourceId: item.id,
-    name: item.id.replaceAll('_', ' ').replace(/(^|\\s)([a-z])/g, (_match, prefix, letter) => prefix + letter.toUpperCase()),
+    name: item.id.split(/[_-]/).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' '),
     category: 'clothing',
     model: `/models/humanforge-clothing/${modelFile}`,
     modelBytes: glb.length,
@@ -125,7 +125,7 @@ const output = {
   },
   items: imported,
 };
-await fs.writeFile(path.join(OUT, 'manifest.json'), `${JSON.stringify(output, null, 2)}\\n`);
+await fs.writeFile(path.join(OUT, 'manifest.json'), JSON.stringify(output, null, 2) + String.fromCharCode(10));
 await fs.writeFile(path.join(OUT, 'README.md'), [
   '# HumanForge clothing source assets',
   '',
@@ -137,5 +137,5 @@ await fs.writeFile(path.join(OUT, 'README.md'), [
   '',
   'See manifest.json and LICENSE.ASSETS.md for per-item provenance and licensing evidence.',
   '',
-].join('\\n'));
+].join(String.fromCharCode(10)));
 console.log(`Imported ${imported.length} HumanForge clothing models with textures, previews and license evidence.`);
