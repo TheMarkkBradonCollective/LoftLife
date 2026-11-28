@@ -484,6 +484,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     (async () => {
       if (!getToken()) {
+        if (guestToken && !guestRoomNumber) {
+          writeGuestSession(null, null, null);
+          setGuestToken(null); setGuestName(null); setGuestRoomNumber(null);
+          if (!cancelled) setStatus('offline');
+          return;
+        }
         if (!cancelled) setStatus(guestToken ? 'guest' : 'offline');
         return;
       }
@@ -504,7 +510,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [loadSession, guestToken]);
+  }, [loadSession, guestToken, guestRoomNumber]);
 
   // Offline play never talks to the account mirror, so the HUD can say so.
   useEffect(() => {
@@ -531,19 +537,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const token = status === 'guest' ? guestToken : getToken();
     if (!token) return;
 
-    let guestAvatar: AvatarConfig | null = null;
-    if (status === 'guest') {
-      try {
-        const savedGuest = JSON.parse(localStorage.getItem('loftlife_guest_room_state_v1') ?? 'null') as { avatar?: AvatarConfig } | null;
-        guestAvatar = savedGuest?.avatar ?? null;
-      } catch {
-        guestAvatar = null;
-      }
-    }
     const client = new RealtimeClient({
       token,
       place: { kind: 'city' },
-      avatar: guestAvatar,
+      avatar: null,
       onStatus: setConnection,
       onReady: ({ instance: info, you, players }) => {
         selfConnRef.current = you.connId;
@@ -837,7 +834,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setAuthError(null);
       try {
         const result = await api.register({ ...payload, avatar: payload.avatar ?? DEFAULT_AVATAR });
-        writeGuestSession(null, null, null); setGuestToken(null); setGuestName(null);
+        writeGuestSession(null, null, null); setGuestToken(null); setGuestName(null); setGuestRoomNumber(null);
         setToken(result.token);
         await loadSession();
         setJustRegistered(true);
