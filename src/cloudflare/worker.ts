@@ -225,7 +225,7 @@ const SCHEMA_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS ll_sessions_account ON ll_sessions(account_id)`,
   `CREATE TABLE IF NOT EXISTS ll_guest_sessions (jti_hash TEXT PRIMARY KEY, guest_id TEXT NOT NULL, display_name TEXT NOT NULL, created_at BIGINT NOT NULL, expires_at BIGINT NOT NULL, guest_room_number TEXT)`,
   `ALTER TABLE ll_guest_sessions ADD COLUMN IF NOT EXISTS guest_room_number TEXT`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS ll_guest_sessions_room ON ll_guest_sessions(guest_room_number) WHERE guest_room_number IS NOT NULL`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS ll_guest_sessions_room ON ll_guest_sessions(guest_room_number)`,
   `CREATE INDEX IF NOT EXISTS ll_guest_sessions_expiry ON ll_guest_sessions(expires_at)`,
   `CREATE TABLE IF NOT EXISTS ll_hotel_room_allocations (room_index BIGSERIAL PRIMARY KEY, owner_id TEXT NOT NULL UNIQUE REFERENCES ll_accounts(id) ON DELETE CASCADE, created_at BIGINT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS ll_schema_migrations (migration_key TEXT PRIMARY KEY, applied_at BIGINT NOT NULL)`,
