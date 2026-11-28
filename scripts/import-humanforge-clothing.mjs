@@ -90,7 +90,7 @@ for (const item of clothes) {
   imported.push({
     id: `humanforge-${item.id}`,
     sourceId: item.id,
-    name: item.id.replaceAll('_', ' ').replace(/\\b\\w/g, (letter) => letter.toUpperCase()),
+    name: item.id.replaceAll('_', ' ').replace(/(^|\\s)([a-z])/g, (_match, prefix, letter) => prefix + letter.toUpperCase()),
     category: 'clothing',
     model: `/models/humanforge-clothing/${modelFile}`,
     modelBytes: glb.length,
