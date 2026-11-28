@@ -635,7 +635,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         // persisted session and bounce them back to the landing screen.
         if (status === 'guest' && code === 'guest_expired') {
           writeGuestSession(null, null, null);
-          setGuestToken(null); setGuestName(null); setGuestRoomNumber(null); setGuestRoomNumber(null); setStatus('offline');
+          setGuestToken(null); setGuestName(null); setGuestRoomNumber(null); setStatus('offline');
         }
         setChatError(message);
       },
@@ -808,7 +808,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setAuthError(null);
     try {
       const result = await api.login({ identifier, password });
-      writeGuestSession(null, null); setGuestToken(null); setGuestName(null);
+      writeGuestSession(null, null, null); setGuestToken(null); setGuestName(null); setGuestRoomNumber(null);
       setToken(result.token);
       setMustChangePassword(Boolean(result.mustChangePassword));
       await loadSession();
