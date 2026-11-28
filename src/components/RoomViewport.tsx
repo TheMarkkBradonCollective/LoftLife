@@ -1142,7 +1142,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           return { label: actionLabel('Open Closet'), execute: () => { releaseCursorForModal(); propsRef.current.onOpenCloset(); } };
         }
         if (loc === 'room' && propsRef.current.guestMode && Math.hypot(av.x + 6.4, av.z - SUITE_DOOR_Z) < 1.75) {
-          return { label: actionLabel('Leave Guest Room'), execute: () => { sfx.playToggle(true); propsRef.current.onChangeLocation('world'); } };
+          return { label: actionLabel('Exit to Guest Hallway'), execute: () => { sfx.playToggle(true); propsRef.current.onChangeLocation('hallway'); } };
         }
         if (Math.hypot(av.x - -6.4, av.z - SUITE_DOOR_Z) < 1.75) {
           if (loc === 'room' && !suiteUnlocked) {
@@ -3032,7 +3032,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           av.path = [];
           av.pendingPortal = null;
           sfx.playToggle(true);
-          propsRef.current.onChangeLocation(currentLoc === 'room' && propsRef.current.guestMode ? 'world' : 'hallway');
+          propsRef.current.onChangeLocation('hallway');
         } else if (
           currentLoc === 'world' &&
           propsRef.current.mainDoorUnlocked &&
