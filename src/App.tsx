@@ -341,6 +341,49 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const [mood, setMood] = useState<LightingMood>(initial.mood);
   const [roomName, setRoomName] = useState<string>(initial.roomName);
   const [avatarConfig, setAvatarConfig] = useState<AvatarConfig>(initial.avatar);
+
+  // A guest session can begin or end without remounting the platform. Switch
+  // cleanly between the temporary hotel room and the user's normal offline or
+  // registered suite instead of carrying the previous room into guest mode.
+  const previousSessionStatusRef = useRef(session.status);
+  useEffect(() => {
+    const previous = previousSessionStatusRef.current;
+    previousSessionStatusRef.current = session.status;
+    if (session.status === 'guest' && previous !== 'guest') {
+      const guest = defaultSnapshot();
+      setItems(guest.items);
+      setSurfaces(guest.surfaces);
+      setMood(guest.mood);
+      setRoomName('Guest Room');
+      setAvatarConfig({
+        ...guest.avatar,
+        name: session.guestName ? `Guest - ${session.guestName}` : 'Guest',
+      });
+      setActiveWorld(null);
+      setActiveResident(null);
+      setLocation('room');
+      setHallwayFloor(2);
+      setUnlockedRooms(session.guestRoomNumber ? [session.guestRoomNumber] : []);
+      setMainDoorUnlocked(true);
+      setRoomDoorUnlocked(true);
+      setMode('walk');
+    } else if (previous === 'guest' && session.status === 'offline') {
+      const saved = loadSavedState();
+      setItems(saved.items);
+      setSurfaces(saved.surfaces);
+      setMood(saved.mood);
+      setRoomName(saved.roomName);
+      setAvatarConfig(saved.avatar);
+      setActiveWorld(null);
+      setActiveResident(null);
+      setLocation('room');
+      setHallwayFloor(playerSuiteFloor);
+      setUnlockedRooms([]);
+      setMainDoorUnlocked(false);
+      setRoomDoorUnlocked(false);
+      setMode(gameplayAllowed ? 'walk' : 'edit');
+    }
+  }, [session.status, session.guestName, session.guestRoomNumber, playerSuiteFloor, gameplayAllowed]);
   const [activeWorld, setActiveWorld] = useState<WorldSummary | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
