@@ -29,7 +29,9 @@
     "db:seed": "node scripts/seed-catalog-neon.mjs",
     "assets:upload": "node scripts/upload-catalog-r2.mjs",
     "assets:classify": "node scripts/build-people-vehicle-libraries.mjs",
-    "check:people": "node scripts/check-people.mjs"
+    "check:people": "node scripts/check-people.mjs",
+    "assets:humanforge": "node scripts/import-humanforge-clothing.mjs",
+    "assets:humanforge:dry": "node scripts/import-humanforge-clothing.mjs --dry-run"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
