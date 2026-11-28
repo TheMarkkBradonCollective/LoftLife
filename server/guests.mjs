@@ -6,8 +6,8 @@
  * account sessions and token handling stay untouched.
  */
 import crypto from 'node:crypto';
-import { db, newId, now } from './db.mjs';
-import { badRequest, unauthorized } from './errors.mjs';
+import { db, newId, now, tx } from './db.mjs';
+import { badRequest, unauthorized, tooMany } from './errors.mjs';
 
 const GUEST_TTL_MS = 12 * 60 * 60 * 1000;
 const DISPLAY_NAME_MAX = 32;
@@ -47,7 +47,7 @@ export function createGuestSession(displayName) {
 
   // Allocate one of the eleven Floor 2 guest rooms atomically. Expired sessions
   // release their room; active guests never share a guest-room number.
-  const create = db.transaction(() => {
+  const create = () => tx(() => {
     db.prepare('DELETE FROM guest_sessions WHERE expires_at <= ?').run(createdAt);
     const used = new Set(
       db.prepare('SELECT guest_room_number FROM guest_sessions WHERE guest_room_number IS NOT NULL')
@@ -56,7 +56,7 @@ export function createGuestSession(displayName) {
     const guestRoomNumber = Array.from({ length: 11 }, (_, index) => `2${String(index + 1).padStart(2, '0')}`)
       .find((room) => !used.has(room));
     if (!guestRoomNumber) {
-      throw badRequest('All 11 guest rooms are currently occupied. Please try again later or create an account.');
+      throw tooMany('All 11 guest rooms are currently occupied. Please try again later or create an account.');
     }
     db.prepare(
       'INSERT INTO guest_sessions (token_hash, guest_id, display_name, created_at, expires_at, guest_room_number) VALUES (?, ?, ?, ?, ?, ?)'
