@@ -535,17 +535,17 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/65 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+    <div className="ll-character-studio fixed inset-0 z-50 flex items-stretch justify-center bg-black/65 p-0 backdrop-blur-sm sm:items-center sm:p-4">
       <div
-        className={`flex h-full w-full flex-col overflow-hidden border shadow-2xl sm:h-[min(880px,92vh)] sm:max-w-[1120px] sm:rounded-3xl lg:grid lg:grid-cols-[minmax(0,1fr)_440px] ${shell}`}
+        className={`ll-character-studio__shell flex h-full w-full flex-col overflow-hidden border shadow-2xl sm:h-[min(880px,92vh)] sm:max-w-[1120px] sm:rounded-3xl md:grid md:grid-cols-[minmax(0,0.82fr)_minmax(360px,1fr)] md:h-[min(880px,94dvh)] md:max-w-[1180px] md:rounded-3xl lg:grid-cols-[minmax(0,1fr)_440px] ${shell}`}
       >
         {/* Live preview — top on phones, left on desktop. */}
-        <aside className={`relative flex flex-col gap-2 border-b p-3 lg:border-b-0 lg:border-r ${dark ? 'border-white/8 bg-[#07100b]' : 'border-black/8 bg-[#f0efe9]'}`}>
+        <aside className={`ll-character-studio__preview relative flex min-h-0 flex-col gap-2 border-b p-3 md:border-b-0 md:border-r ${dark ? 'border-white/8 bg-[#07100b]' : 'border-black/8 bg-[#f0efe9]'}`}>
           <CharacterPreview
             key={theme}
             config={draft}
             theme={theme}
-            className="h-[230px] w-full sm:h-[300px] lg:h-auto lg:flex-1"
+            className="ll-character-studio__canvas h-[230px] w-full sm:h-[300px] md:h-auto md:min-h-0 md:flex-1"
           />
           <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-[10px] ${subtle}`}>
             <span className={muted}>
