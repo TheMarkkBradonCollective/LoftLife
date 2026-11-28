@@ -480,7 +480,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           avatar: avatarConfig,
           roomName,
         };
-        if (session.status !== 'guest') localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        if (session.status !== 'guest' && roomName !== 'Guest Room') localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       }
     } catch {
       // Ignore storage quota errors
@@ -769,7 +769,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         showNpcChat(res.name, res.greeting);
       }
     },
-    [gameplayAllowed, handleChangeLocation, playerSuiteNumber, showHint, showNpcChat, touchDevice]
+    [gameplayAllowed, handleChangeLocation, playerSuiteNumber, session.status, showHint, showNpcChat, touchDevice]
   );
 
   const handleUnlockMainWithKeycard = useCallback(() => {
