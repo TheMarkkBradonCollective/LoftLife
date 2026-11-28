@@ -165,9 +165,11 @@ export function elevatorStops() {
         id: floor,
         label: `Floor ${floor}`,
         description:
-          floor === HOUSEKEEPING_FLOOR
+          floor === GUEST_FLOOR
+            ? `Guest rooms ${roomRangeLabel(floor)} · 11-room capacity`
+            : floor === HOUSEKEEPING_FLOOR
             ? `Suites ${roomRangeLabel(floor)} · Housekeeping`
-            : `Suites ${roomRangeLabel(floor)}`,
+            : `Resident suites ${roomRangeLabel(floor)}`,
       })),
     { id: 'L', label: 'Lobby (L)', description: 'Concierge · Reception · Main Street' },
   ];
