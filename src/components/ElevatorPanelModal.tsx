@@ -126,7 +126,7 @@ export const ElevatorPanelModal: React.FC<ElevatorPanelModalProps> = ({
           {availableStops.map((stop) => {
             const isHere = activeStopId === stop.id && !travelingTo;
             const isTargetVisit = targetVisitResident?.floor === stop.id;
-            const floorResidents = HOTEL_RESIDENTS.filter((r) => r.floor === stop.id);
+            const floorResidents = stop.id === 2 ? [] : HOTEL_RESIDENTS.filter((r) => r.floor === stop.id);
 
             return (
               <button
