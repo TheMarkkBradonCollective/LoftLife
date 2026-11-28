@@ -342,6 +342,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const [roomName, setRoomName] = useState<string>(initial.roomName);
   const [avatarConfig, setAvatarConfig] = useState<AvatarConfig>(initial.avatar);
 
+  const [activeWorld, setActiveWorld] = useState<WorldSummary | null>(null);
   // A guest session can begin or end without remounting the platform. Switch
   // cleanly between the temporary hotel room and the user's normal offline or
   // registered suite instead of carrying the previous room into guest mode.
@@ -384,7 +385,6 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       setMode(gameplayAllowed ? 'walk' : 'edit');
     }
   }, [session.status, session.guestName, session.guestRoomNumber, playerSuiteFloor, gameplayAllowed]);
-  const [activeWorld, setActiveWorld] = useState<WorldSummary | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   // The world/controls sheet is a detail view opened from the central menu.
