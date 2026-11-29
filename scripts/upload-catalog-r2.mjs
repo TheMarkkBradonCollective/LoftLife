@@ -39,6 +39,7 @@ const contentType = (file) => {
   if (file.endsWith('.webp')) return 'image/webp';
   if (file.endsWith('.json')) return 'application/json';
   if (file.endsWith('.md')) return 'text/markdown; charset=utf-8';
+  if (file.endsWith('.zip')) return 'application/zip';
   if (file.endsWith('.txt')) return 'text/plain; charset=utf-8';
   return 'application/octet-stream';
 };
@@ -63,6 +64,7 @@ addTree(path.join(root, 'public', 'catalog-previews'), 'catalog/v1/catalog-previ
 addTree(path.join(root, 'public', 'models', 'kenney'), 'catalog/v1/models/kenney');
 addTree(path.join(root, 'public', 'models', 'charactercreator'), 'catalog/v1/models/charactercreator');
 addTree(path.join(root, 'public', 'models', 'humanforge-clothing'), 'catalog/v1/models/humanforge-clothing');
+addTree(path.join(root, 'public', 'models', 'humanforge-wearables'), 'catalog/v1/models/humanforge-wearables');
 for (const manifest of ['preview-manifest.json', 'kenney-preview-manifest.json']) {
   const local = path.join(root, 'shared', 'catalog', manifest);
   if (fs.existsSync(local)) {
