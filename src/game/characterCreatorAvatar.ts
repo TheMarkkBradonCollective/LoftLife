@@ -193,7 +193,7 @@ export function createCharacterCreatorAvatar(config: AvatarConfig): AvatarRig {
     const wanted = moving ? (emote === 'run' || speed >= 2.7 ? 'run' : 'walk') : emote;
     const aliases: Record<string, string[]> = {
       idle: ['idle'], stand: ['idle'], walk: ['walk'], run: ['run'],
-      sit: ['idle'], wave: ['idle'], dance: ['idle'], cheer: ['jump', 'idle'],
+      sit: ['sit', 'sitting', 'idle'], lie: ['lie', 'lying', 'sleep', 'idle'], wave: ['idle'], dance: ['idle'], cheer: ['jump', 'idle'],
       talk: ['idle'], gesture: ['idle'], jump: ['jump'],
       enter_vehicle: ['idle'], exit_vehicle: ['idle'],
     };
