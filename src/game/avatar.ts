@@ -1141,6 +1141,7 @@ export function createAvatarRig(initialConfig: AvatarConfig): AvatarRig {
 
     let targetPelvisY = PELVIS_BASE_Y;
     let targetBodyY = jumpOffset;
+    let targetBodyRoll = 0;
     let targetTorsoX = 0;
     let targetTorsoZ = 0;
     let targetTorsoY = 0;
@@ -1193,6 +1194,20 @@ export function createAvatarRig(initialConfig: AvatarConfig): AvatarRig {
       targetLArmZ = 0.14;
       targetRArmZ = -0.14;
       targetHeadY = Math.sin(elapsed * 0.9) * 0.12;
+    } else if (emote === 'lie') {
+      // Relaxed horizontal bed pose: lower the pelvis, extend both legs,
+      // rest the arms alongside the torso and keep the head gently turned.
+      targetBodyY = 0.48;
+      targetBodyRoll = -Math.PI / 2;
+      targetPelvisY = PELVIS_BASE_Y;
+      targetTorsoX = 0;
+      targetLLegX = 0.04;
+      targetRLegX = 0.04;
+      targetLArmX = -0.08;
+      targetRArmX = -0.08;
+      targetLArmZ = 0.22;
+      targetRArmZ = -0.22;
+      targetHeadY = Math.sin(elapsed * 0.35) * 0.025;
     } else if (emote === 'wave') {
       targetRArmZ = -2.4 + Math.sin(elapsed * 10.5) * 0.32;
       targetRArmX = -0.24;
@@ -1263,6 +1278,7 @@ export function createAvatarRig(initialConfig: AvatarConfig): AvatarRig {
     if (!isMoving) targetTorsoZ += turnLean;
 
     bodyPivot.position.y = THREE.MathUtils.lerp(bodyPivot.position.y, targetBodyY, k);
+    bodyPivot.rotation.z = THREE.MathUtils.lerp(bodyPivot.rotation.z, targetBodyRoll, k);
     pelvis.position.y = THREE.MathUtils.lerp(pelvis.position.y, targetPelvisY, k);
     torso.rotation.x = THREE.MathUtils.lerp(torso.rotation.x, targetTorsoX, k);
     torso.rotation.y = THREE.MathUtils.lerp(torso.rotation.y, targetTorsoY, k);

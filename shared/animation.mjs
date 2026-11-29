@@ -19,6 +19,7 @@ export const ANIMATION_STATES = Object.freeze([
   'run',
   'stand',
   'sit',
+  'lie',
   'wave',
   'dance',
   'cheer',
@@ -41,6 +42,7 @@ export const SOCIAL_EMOTES = Object.freeze([
   'talk',
   'gesture',
   'sit',
+  'lie',
   'jump',
 ]);
 
@@ -90,7 +92,7 @@ export function animationForPose({ speed = 0, sprinting = false, seated = false,
     if (requested === 'enter_vehicle' || requested === 'exit_vehicle') return requested;
     return 'sit';
   }
-  if (seated && !isLocomotionState(requested)) return 'sit';
+  if (seated && !isLocomotionState(requested)) return requested === 'lie' ? 'lie' : 'sit';
   if (speed > 0.25) {
     return sprinting || speed > RUN_SPEED || requested === 'run' ? 'run' : 'walk';
   }

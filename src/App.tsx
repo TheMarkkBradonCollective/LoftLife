@@ -1323,6 +1323,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     );
   }, []);
 
+  const handleSetMediaUrl = useCallback((uid: string, mediaUrl: string) => {
+    setItems((prev) => prev.map((it) => (it.uid === uid ? { ...it, mediaUrl } : it)));
+  }, []);
+
   const selectedItem = useMemo(
     () => items.find((it) => it.uid === selectedUid) ?? null,
     [items, selectedUid]
@@ -2196,6 +2200,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onPlaceItem={handlePlaceItem}
         onFinishMove={handleFinishMove}
         onToggleInteractive={handleToggleInteractive}
+        onSetMediaUrl={handleSetMediaUrl}
         onEmoteChange={setActiveEmote}
         onWalkHint={showHint}
         onNpcChat={showNpcChat}

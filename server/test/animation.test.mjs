@@ -18,6 +18,7 @@ test('animation vocabulary covers every requested everyday state', () => {
     'walk',
     'run',
     'sit',
+    'lie',
     'stand',
     'wave',
     'talk',
@@ -37,6 +38,7 @@ test('animation vocabulary covers every requested everyday state', () => {
 test('only known animation labels survive the network boundary', () => {
   assert.equal(normalizeAnimation('wave'), 'wave');
   assert.equal(normalizeAnimation('enter_vehicle'), 'enter_vehicle');
+  assert.equal(normalizeAnimation('lie'), 'lie');
   assert.equal(normalizeAnimation('moonwalk'), null);
   assert.equal(normalizeAnimation(''), null);
   assert.equal(normalizeAnimation(null), null);
@@ -53,6 +55,7 @@ test('gait follows actual speed, sprint input and seating', () => {
   assert.equal(animationForPose({ speed: 0, emote: 'wave' }), 'wave');
   assert.equal(animationForPose({ speed: 1.8, emote: 'wave' }), 'walk');
   assert.equal(animationForPose({ speed: 0, seated: true, emote: 'wave' }), 'sit');
+  assert.equal(animationForPose({ speed: 0, seated: true, emote: 'lie' }), 'lie');
   assert.equal(animationForPose({ inVehicle: true }), 'sit');
   assert.equal(animationForPose({ inVehicle: true, emote: 'enter_vehicle' }), 'enter_vehicle');
   assert.equal(animationForPose({ inVehicle: true, emote: 'exit_vehicle' }), 'exit_vehicle');

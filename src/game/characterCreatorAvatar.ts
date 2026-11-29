@@ -184,6 +184,8 @@ export function createCharacterCreatorAvatar(config: AvatarConfig): AvatarRig {
   let currentAction: THREE.AnimationAction | null = null;
   let clips: THREE.AnimationClip[] = [];
   let modelRoot: THREE.Group | null = null;
+  let sitPoseBones: { bone: THREE.Bone; rest: THREE.Euler; role: 'thigh' | 'shin' | 'spine' | 'arm' }[] = [];
+  let hasAuthoredSit = false;
   let currentConfig = config;
   let wardrobeRevision = 0;
   const shadow = fallback.shadowPlane;
@@ -193,7 +195,7 @@ export function createCharacterCreatorAvatar(config: AvatarConfig): AvatarRig {
     const wanted = moving ? (emote === 'run' || speed >= 2.7 ? 'run' : 'walk') : emote;
     const aliases: Record<string, string[]> = {
       idle: ['idle'], stand: ['idle'], walk: ['walk'], run: ['run'],
-      sit: ['idle'], wave: ['idle'], dance: ['idle'], cheer: ['jump', 'idle'],
+      sit: ['sit', 'sitting', 'idle'], lie: ['lie', 'lying', 'sleep', 'idle'], wave: ['idle'], dance: ['idle'], cheer: ['jump', 'idle'],
       talk: ['idle'], gesture: ['idle'], jump: ['jump'],
       enter_vehicle: ['idle'], exit_vehicle: ['idle'],
     };
@@ -310,6 +312,19 @@ export function createCharacterCreatorAvatar(config: AvatarConfig): AvatarRig {
     root.add(character);
     modelRoot = character;
     clips = gltf.animations ?? [];
+    hasAuthoredSit = clips.some((clip) => /sit|sitting/i.test(clip.name));
+    sitPoseBones = [];
+    character.traverse((object) => {
+      const bone = object as THREE.Bone;
+      if (!bone.isBone) return;
+      const name = bone.name.toLowerCase().replace(/[^a-z0-9]/g, '');
+      let role: 'thigh' | 'shin' | 'spine' | 'arm' | null = null;
+      if (/leftupleg|rightupleg|leftthigh|rightthigh|upperleg[lr]$/.test(name)) role = 'thigh';
+      else if (/leftleg|rightleg|leftcalf|rightcalf|lowerleg[lr]$/.test(name)) role = 'shin';
+      else if (/spine|chest|torso/.test(name)) role = 'spine';
+      else if (/leftarm|rightarm|leftupperarm|rightupperarm|upperarm[lr]$/.test(name)) role = 'arm';
+      if (role) sitPoseBones.push({ bone, rest: bone.rotation.clone(), role });
+    });
     mixer = new THREE.AnimationMixer(character);
     tintTree(character, currentConfig);
     applyBodyConfig(character, currentConfig);
@@ -325,7 +340,25 @@ export function createCharacterCreatorAvatar(config: AvatarConfig): AvatarRig {
     updateAnimation(emote, moving, elapsed, delta, jumpOffset, motion) {
       if (mixer) {
         playFor(emote, moving, motion?.speed ?? 0);
+        // The source GLB may not contain a dedicated prone clip. Rotate the
+        // complete authored character model as a fallback so bed use is still
+        // visibly horizontal; the original mesh/bind transforms remain intact.
+        if (modelRoot) {
+          const targetRoll = emote === 'lie' && !moving ? -Math.PI / 2 : 0;
+          modelRoot.rotation.z = THREE.MathUtils.damp(modelRoot.rotation.z, targetRoll, 9, Math.max(0, delta));
+        }
         mixer.update(Math.max(0, Math.min(0.05, delta)));
+        // If the source avatar has no authored sitting clip, bend the leg
+        // skeleton using its captured rest pose instead of leaving it standing.
+        if (emote === 'sit' && !moving && !hasAuthoredSit) {
+          for (const entry of sitPoseBones) {
+            entry.bone.rotation.copy(entry.rest);
+            if (entry.role === 'thigh') entry.bone.rotation.x -= 1.12;
+            else if (entry.role === 'shin') entry.bone.rotation.x += 1.28;
+            else if (entry.role === 'spine') entry.bone.rotation.x -= 0.08;
+            else if (entry.role === 'arm') entry.bone.rotation.x -= 0.16;
+          }
+        }
       } else {
         fallback.updateAnimation(emote, moving, elapsed, delta, jumpOffset, motion);
       }

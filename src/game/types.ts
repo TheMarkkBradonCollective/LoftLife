@@ -19,6 +19,7 @@ export type EmoteType =
   | 'run'
   | 'stand'
   | 'sit'
+  | 'lie'
   | 'wave'
   | 'dance'
   | 'cheer'
@@ -147,6 +148,8 @@ export interface PlacedItem {
   level?: number;
   /** Interactive state (e.g., lamp on/off, tv on/off) */
   active?: boolean;
+  /** User-selected YouTube video or playlist URL for TV/speaker furniture. */
+  mediaUrl?: string;
 }
 
 export type FloorStyleId = 'oak_parquet' | 'walnut_herringbone' | 'terrazzo' | 'concrete' | 'boucle_carpet';
