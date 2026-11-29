@@ -95,6 +95,7 @@ const characterLibrary = {
     { id: 'walk', label: 'Walk', use: 'Sidewalk strolling at 1.2–2.2 m/s' },
     { id: 'run', label: 'Run', use: 'Sprint input above 4.6 m/s' },
     { id: 'sit', label: 'Sit', use: 'Chairs, benches, venue seats and transit' },
+    { id: 'lie', label: 'Lie down', use: 'Beds and horizontal rest poses' },
     { id: 'stand', label: 'Stand up', use: 'Blends out of a seat into idle' },
     { id: 'wave', label: 'Wave', use: 'Greeting a nearby player or NPC' },
     { id: 'talk', label: 'Talk', use: 'Counter staff and seated conversation' },

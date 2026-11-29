@@ -55,6 +55,11 @@ export const CHARACTER_LIBRARY = {
       "use": "Chairs, benches, venue seats and transit"
     },
     {
+      "id": "lie",
+      "label": "Lie down",
+      "use": "Beds and horizontal rest poses"
+    },
+    {
       "id": "stand",
       "label": "Stand up",
       "use": "Blends out of a seat into idle"
