@@ -89,7 +89,7 @@ interface RemoteRigEntry {
   phase: number;
 }
 
-const EMOTE_SET = new Set<string>(['idle', 'walk', 'sit', 'wave', 'dance', 'cheer', 'jump']);
+const EMOTE_SET = new Set<string>(['idle', 'walk', 'sit', 'lie', 'wave', 'dance', 'cheer', 'jump']);
 
 /** Floating name label above a remote player. */
 function createNameTag(text: string): THREE.Sprite {
@@ -120,6 +120,19 @@ function createNameTag(text: string): THREE.Sprite {
   return sprite;
 }
 
+function youtubeEmbedUrl(raw: string): string | null {
+  try {
+    const url = new URL(raw.trim());
+    const host = url.hostname.toLowerCase().replace(/^www\\./, '');
+    if (!['youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be'].includes(host)) return null;
+    const id = host === 'youtu.be' ? url.pathname.split('/').filter(Boolean)[0] : (url.searchParams.get('v') || url.pathname.match(/\\/(?:embed|shorts|live)\\/([^/?]+)/)?.[1]);
+    const list = url.searchParams.get('list'); if (!id && !list) return null;
+    const path = id ? 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) : 'https://www.youtube-nocookie.com/embed/videoseries';
+    const params = new URLSearchParams({ autoplay: '1', controls: '1', playsinline: '1', rel: '0' }); if (list) params.set('list', list);
+    return path + '?' + params.toString();
+  } catch { return null; }
+}
+interface MediaSession { uid: string; label: string; embedUrl: string; }
 interface RoomViewportProps {
   location: WorldLocation;
   guestMode: boolean;
@@ -341,6 +354,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   const cityArrivalViewRef = useRef<'hotel' | 'airport' | 'store'>('hotel');
   const [webglError, setWebglError] = useState(false);
   const [importedFurnitureRevision, setImportedFurnitureRevision] = useState(0);
+  const [mediaSession, setMediaSession] = useState<MediaSession | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -1204,37 +1218,29 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         if (bestItem) {
           const cat = getCatalogItem(bestItem.catalogId)!;
           if (cat.interactive) {
-            return {
-              label: actionLabel(`${bestItem.active ? 'Turn Off' : 'Turn On'} ${cat.name}`),
-              execute: () => {
-                if (loc === 'room') {
-                  sfx.playToggle(!bestItem!.active);
-                  propsRef.current.onToggleInteractive(bestItem!.uid);
-                  propsRef.current.onWalkHint?.(
-                    `${cat.name} turned ${!bestItem!.active ? 'on' : 'off'}`
-                  );
-                } else {
-                  propsRef.current.onWalkHint?.(`${resident?.name || 'Resident'}'s ${cat.name}`);
+            const isMediaDevice = bestItem.catalogId === 'media_tv' || bestItem.catalogId === 'record_console';
+            const mediaLabel = bestItem.catalogId === 'media_tv' ? 'TV · YouTube video link' : 'Speaker · YouTube Music link';
+            return { label: actionLabel((bestItem.active ? 'Turn Off ' : 'Turn On ') + cat.name), execute: () => {
+              if (loc === 'room') {
+                if (isMediaDevice && bestItem!.active) { setMediaSession((current) => current?.uid === bestItem!.uid ? null : current); propsRef.current.onToggleInteractive(bestItem!.uid); sfx.playToggle(false); propsRef.current.onWalkHint?.(cat.name + ' turned off'); return; }
+                if (isMediaDevice) {
+                  const storageKey = 'loftlife-media:' + bestItem!.uid; const saved = window.localStorage.getItem(storageKey) ?? '';
+                  const entered = window.prompt('Paste a ' + mediaLabel + '. Playback opens in the in-game screen.', saved); if (entered === null) return;
+                  const embedUrl = youtubeEmbedUrl(entered); if (!embedUrl) { propsRef.current.onWalkHint?.('Please enter a valid YouTube video or playlist link.'); return; }
+                  window.localStorage.setItem(storageKey, entered.trim()); setMediaSession({ uid: bestItem!.uid, label: cat.name, embedUrl });
                 }
-              },
-            };
+                sfx.playToggle(true); propsRef.current.onToggleInteractive(bestItem!.uid); propsRef.current.onWalkHint?.(cat.name + ' turned on' + (isMediaDevice ? ' · media ready' : ''));
+              } else { propsRef.current.onWalkHint?.((resident?.name || 'Resident') + "'s " + cat.name); }
+            }};
           }
           if (cat.sittable) {
             const seatInfo = getSeatWorldInfo(bestItem);
             if (seatInfo) {
-              return {
-                label: actionLabel(`Sit on ${cat.name}`),
-                execute: () => {
-                  sitOnSeat(
-                    bestItem!.uid,
-                    seatInfo.seatPos,
-                    seatInfo.facingYaw,
-                    seatInfo.approachPos
-                  );
-                  propsRef.current.onEmoteChange('sit');
-                  sfx.playClick();
-                },
-              };
+              const isBed = bestItem.catalogId === 'cozy_bed';
+              return { label: actionLabel((isBed ? 'Lie Down on ' : 'Sit on ') + cat.name), execute: () => {
+                sitOnSeat(bestItem!.uid, seatInfo.seatPos, seatInfo.facingYaw, seatInfo.approachPos);
+                propsRef.current.onEmoteChange(isBed ? 'lie' : 'sit'); sfx.playClick();
+              }};
             }
           }
         }
@@ -4276,6 +4282,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           ? 'cursor-crosshair'
           : 'cursor-grab active:cursor-grabbing'
       }`}
-    />
+    >
+      {mediaSession && (
+        <div className="absolute z-40 inset-x-3 bottom-3 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[min(560px,calc(100%-2rem))] rounded-2xl overflow-hidden border border-white/20 bg-[#10140f] shadow-2xl">
+          <div className="flex items-center justify-between gap-3 px-3 py-2 text-white"><div className="min-w-0"><div className="text-xs font-semibold text-[#a5ff83]">LOFTLIFE MEDIA</div><div className="text-sm truncate">{mediaSession.label}</div></div><button type="button" onClick={() => setMediaSession(null)} className="rounded-lg px-3 py-1.5 text-xs bg-white/10">Close</button></div>
+          <div className="aspect-video bg-black"><iframe key={mediaSession.uid} src={mediaSession.embedUrl} title={mediaSession.label} className="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div>
+        </div>
+      )}
+    </div>
   );
 };
