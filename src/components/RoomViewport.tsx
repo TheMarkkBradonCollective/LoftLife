@@ -123,9 +123,10 @@ function createNameTag(text: string): THREE.Sprite {
 function youtubeEmbedUrl(raw: string): string | null {
   try {
     const url = new URL(raw.trim());
-    const host = url.hostname.toLowerCase().replace(/^www\\./, '');
+    const host = url.hostname.toLowerCase().replace('www.', '');
     if (!['youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be'].includes(host)) return null;
-    const id = host === 'youtu.be' ? url.pathname.split('/').filter(Boolean)[0] : (url.searchParams.get('v') || url.pathname.match(/\\/(?:embed|shorts|live)\\/([^/?]+)/)?.[1]);
+    const parts = url.pathname.split('/').filter(Boolean);
+    const id = host === 'youtu.be' ? parts[0] : (url.searchParams.get('v') || (['embed', 'shorts', 'live'].includes(parts[0]) ? parts[1] : undefined));
     const list = url.searchParams.get('list'); if (!id && !list) return null;
     const path = id ? 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) : 'https://www.youtube-nocookie.com/embed/videoseries';
     const params = new URLSearchParams({ autoplay: '1', controls: '1', playsinline: '1', rel: '0' }); if (list) params.set('list', list);
