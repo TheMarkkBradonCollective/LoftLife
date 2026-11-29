@@ -497,6 +497,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     onPlaceItem,
     onFinishMove,
     onToggleInteractive,
+    onSetMediaUrl,
     onEmoteChange,
     onWalkHint,
     onNpcChat,
