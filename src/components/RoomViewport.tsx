@@ -2984,9 +2984,25 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
                 isMoving = true;
               }
             } else {
-              av.x = stepX;
-              av.z = stepZ;
-              isMoving = true;
+              // Apply room/interior movement one axis at a time. The pathfinder
+              // plans around furniture, but the old runtime branch moved directly
+              // to stepX/stepZ without checking the collision grid, allowing the
+              // avatar to clip through beds, wardrobes, desks and walls.
+              let movedX = false;
+              let movedZ = false;
+              if (checkWalkableForLoc(stepX, av.z, currentLoc, currentItems)) {
+                av.x = stepX;
+                movedX = true;
+              }
+              if (checkWalkableForLoc(av.x, stepZ, currentLoc, currentItems)) {
+                av.z = stepZ;
+                movedZ = true;
+              }
+              isMoving = movedX || movedZ;
+              if (!isMoving && av.path.length > 0) {
+                av.path = [];
+                propsRef.current.onEmoteChange('idle');
+              }
             }
             const targetYaw = Math.atan2(dx, dz);
             av.yaw += shortestAngleDiff(av.yaw, targetYaw) * (1 - Math.exp(-14 * delta));
