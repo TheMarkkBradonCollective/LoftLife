@@ -19,6 +19,7 @@ export type EmoteType =
   | 'run'
   | 'stand'
   | 'sit'
+  | 'lie'
   | 'wave'
   | 'dance'
   | 'cheer'
