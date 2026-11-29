@@ -193,6 +193,7 @@ interface RoomViewportProps {
     wall?: PlacedItem['wall']
   ) => void;
   onToggleInteractive: (uid: string) => void;
+  onSetMediaUrl: (uid: string, url: string) => void;
   onEmoteChange: (emote: EmoteType) => void;
   onWalkHint?: (text: string | null) => void;
   onNpcChat?: (speaker: string, message: string) => void;
@@ -322,6 +323,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   onPlaceItem,
   onFinishMove,
   onToggleInteractive,
+  onSetMediaUrl,
   onEmoteChange,
   onWalkHint,
   onNpcChat,
@@ -425,6 +427,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     onPlaceItem,
     onFinishMove,
     onToggleInteractive,
+    onSetMediaUrl,
     onEmoteChange,
     onWalkHint,
     onNpcChat,
@@ -1224,10 +1227,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               if (loc === 'room') {
                 if (isMediaDevice && bestItem!.active) { setMediaSession((current) => current?.uid === bestItem!.uid ? null : current); propsRef.current.onToggleInteractive(bestItem!.uid); sfx.playToggle(false); propsRef.current.onWalkHint?.(cat.name + ' turned off'); return; }
                 if (isMediaDevice) {
-                  const storageKey = 'loftlife-media:' + bestItem!.uid; const saved = window.localStorage.getItem(storageKey) ?? '';
+                  const saved = bestItem!.mediaUrl ?? '';
                   const entered = window.prompt('Paste a ' + mediaLabel + '. Playback opens in the in-game screen.', saved); if (entered === null) return;
                   const embedUrl = youtubeEmbedUrl(entered); if (!embedUrl) { propsRef.current.onWalkHint?.('Please enter a valid YouTube video or playlist link.'); return; }
-                  window.localStorage.setItem(storageKey, entered.trim()); setMediaSession({ uid: bestItem!.uid, label: cat.name, embedUrl });
+                  propsRef.current.onSetMediaUrl(bestItem!.uid, entered.trim()); setMediaSession({ uid: bestItem!.uid, label: cat.name, embedUrl });
                 }
                 sfx.playToggle(true); propsRef.current.onToggleInteractive(bestItem!.uid); propsRef.current.onWalkHint?.(cat.name + ' turned on' + (isMediaDevice ? ' · media ready' : ''));
               } else { propsRef.current.onWalkHint?.((resident?.name || 'Resident') + "'s " + cat.name); }
