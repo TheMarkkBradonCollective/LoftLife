@@ -325,6 +325,13 @@ export function createCharacterCreatorAvatar(config: AvatarConfig): AvatarRig {
     updateAnimation(emote, moving, elapsed, delta, jumpOffset, motion) {
       if (mixer) {
         playFor(emote, moving, motion?.speed ?? 0);
+        // The source GLB may not contain a dedicated prone clip. Rotate the
+        // complete authored character model as a fallback so bed use is still
+        // visibly horizontal; the original mesh/bind transforms remain intact.
+        if (modelRoot) {
+          const targetRoll = emote === 'lie' && !moving ? -Math.PI / 2 : 0;
+          modelRoot.rotation.z = THREE.MathUtils.damp(modelRoot.rotation.z, targetRoll, 9, Math.max(0, delta));
+        }
         mixer.update(Math.max(0, Math.min(0.05, delta)));
       } else {
         fallback.updateAnimation(emote, moving, elapsed, delta, jumpOffset, motion);
