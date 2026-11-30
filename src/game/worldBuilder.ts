@@ -22,14 +22,14 @@ import {
 } from './cityKenneyBuildings';
 import { mountKenneyStreetProps } from './cityStreetProps';
 import { CITY_VENUES, type VenueInteractionPoint } from './venues';
-import { createBuildingFacadeTextures } from './textures';
+import { createBuildingFacadeTextures, createStorefrontWindowTexture } from './textures';
 import { tuneCitySurfaceMaterial } from './cityMaterial';
 import { polishHotelPortalExterior } from './cityHotelEntrance';
 import { mountKenneyStreetTrees } from './cityNatureTrees';
 import { createCitySurfaceMaterial } from './cityPbr';
 import { mountFoliageShrubs, createFoliageCluster } from './cityFoliage';
 import { addHotelEntranceDepth, addHotelForecourtProps } from './cityHotelProps';
-import { districtFacadeStyle, districtStorefrontTint } from './cityArtDirection';
+import { districtFacadeStyle, districtStorefrontTint, facadeStyleForBlock } from './cityArtDirection';
 import type { AvatarConfig, EmoteType, LightingMood } from './types';
 
 export interface WorldObstacle {
@@ -1302,7 +1302,17 @@ export function buildMainWorld(
         kenneyPlacements.push(placementFromBlock(u0, u1, z0, z1, blk, 0, height));
         return;
       }
-      addCityBuilding(u0, u1, z0, z1, height, setbackH, styleIdx, crown, blk.district);
+      addCityBuilding(
+        u0,
+        u1,
+        z0,
+        z1,
+        height,
+        setbackH,
+        facadeStyleForBlock(blk.district, styleIdx),
+        crown,
+        blk.district
+      );
     };
 
     if (blk.district === 'industrial') {
@@ -1427,11 +1437,12 @@ export function buildMainWorld(
     const sfMesh = new THREE.Mesh(
       finalizeAccumulator(acc),
       new THREE.MeshStandardMaterial({
+        map: createStorefrontWindowTexture(maxAnisotropy),
         color: tint,
-        emissive: new THREE.Color(entertainment ? 0x7040a8 : 0x000000),
-        emissiveIntensity: entertainment ? 0.14 : 0,
-        roughness: entertainment ? 0.28 : 0.34,
-        metalness: entertainment ? 0.52 : 0.42,
+        emissive: new THREE.Color(entertainment ? 0x7040a8 : 0x102028),
+        emissiveIntensity: entertainment ? 0.14 : 0.08,
+        roughness: entertainment ? 0.28 : 0.22,
+        metalness: entertainment ? 0.52 : 0.28,
       })
     );
     sfMesh.castShadow = true;

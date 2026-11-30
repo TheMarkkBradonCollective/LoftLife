@@ -549,3 +549,29 @@ export function createContactShadowTexture(): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+/** Repeating glass bays for the flat podium storefronts. */
+export function createStorefrontWindowTexture(anisotropy: number): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(256, 128);
+  ctx.fillStyle = '#243038';
+  ctx.fillRect(0, 0, 256, 128);
+  for (let row = 0; row < 2; row += 1) {
+    for (let col = 0; col < 4; col += 1) {
+      const x = 10 + col * 64;
+      const y = 12 + row * 58;
+      ctx.fillStyle = '#9ec0d2';
+      ctx.fillRect(x, y, 46, 38);
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.fillRect(x, y, 46, 10);
+      ctx.fillStyle = '#12181c';
+      ctx.fillRect(x + 21, y, 4, 38);
+      ctx.fillRect(x, y + 17, 46, 3);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = anisotropy;
+  return tex;
+}
