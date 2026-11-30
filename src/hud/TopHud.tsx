@@ -52,6 +52,7 @@ const CONNECTION_LABEL: Record<string, string> = {
   reconnecting: 'Reconnecting…',
   disconnected: 'Offline',
   idle: 'Offline',
+  offline: 'Offline',
 };
 
 /**
@@ -88,8 +89,13 @@ export const TopHud: React.FC<TopHudProps> = ({
   fullscreen = false,
   onToggleFullscreen,
 }) => {
-  // Offline play is normal; "Solo" says so without looking like a failure.
-  const connectionLabel = online ? CONNECTION_LABEL[connection] ?? 'Live' : 'Solo';
+  // "Live" is only the connected socket. An unknown or dropped state must not
+  // borrow that word, which is what left a yellow dot next to a false Live.
+  const connectionLabel = !online
+    ? 'Solo'
+    : connection === 'connected'
+      ? 'Live'
+      : CONNECTION_LABEL[connection] ?? 'Connecting…';
 
   if (appBar) {
     return (

@@ -94,3 +94,26 @@ export const AIRPORT_INTERACTIONS = {
 export function gateAt(id) {
   return AIRPORT_GATES.find((gate) => gate.id === id) ?? null;
 }
+
+/**
+ * Walk-blocking footprint for one run of gate or hall seats.
+ * The box covers the cushions, the backs and the shared beam, with enough
+ * padding that a body cannot clip through while the feet test a point inside.
+ *
+ * @param {number} centerX
+ * @param {number} centerZ
+ * @param {number} count
+ * @param {'north' | 'south' | 'east' | 'west'} facing
+ */
+export function seatRunFootprint(centerX, centerZ, count, facing) {
+  const spacing = 0.72;
+  const along = ((Math.max(1, count) - 1) * spacing) / 2 + 0.42;
+  const across = 1.05;
+  const vertical = facing === 'east' || facing === 'west';
+  return {
+    x: centerX,
+    z: centerZ,
+    hw: vertical ? across : along,
+    hd: vertical ? along : across,
+  };
+}

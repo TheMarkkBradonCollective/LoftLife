@@ -67,9 +67,10 @@ import { touchInput } from '../game/touchInput';
 import { dampValue } from '../../shared/camera-zoom.mjs';
 import {
   closeDistanceFor,
-  cutawayForCamera,
+  cutawayAroundSubject,
   followCamera,
   playViewDistance,
+  suiteCameraFrame,
 } from '../../shared/camera-modes.mjs';
 import {
   interiorCameraFor,
@@ -77,6 +78,36 @@ import {
   zoneForLocation,
 } from '../../shared/interior-zones.mjs';
 import { applyBathroomCutaway } from '../game/bathroomMeshes';
+
+/** The high-rise suite orbit, aimed at a point inside any interior. */
+function frameInteriorCamera(
+  controls: {
+    minAzimuthAngle: number;
+    maxAzimuthAngle: number;
+    minPolarAngle: number;
+    maxPolarAngle: number;
+    maxDistance: number;
+    minDistance: number;
+  },
+  anim: { pos: THREE.Vector3; target: THREE.Vector3; active: boolean },
+  focusX: number,
+  focusZ: number,
+  half: number,
+  isometric: boolean
+) {
+  const frame = suiteCameraFrame(half);
+  controls.minAzimuthAngle = -Infinity;
+  controls.maxAzimuthAngle = Infinity;
+  controls.minPolarAngle = frame.minPolarAngle;
+  controls.maxPolarAngle = Math.PI / 2 - 0.1;
+  controls.maxDistance = frame.maxDistance;
+  controls.minDistance = frame.minDistance;
+  if (isometric) {
+    anim.pos.set(focusX + frame.offsetX, frame.offsetY, focusZ + frame.offsetZ);
+    anim.target.set(focusX, frame.targetY, focusZ);
+    anim.active = true;
+  }
+}
 import { WALL_ROT_STEPS, wallAxis } from '../../shared/room-walls.mjs';
 import { bindingHeld, bindingMatchesEvent } from '../../shared/keybindings.mjs';
 import { getBinding } from '../game/keybindings';
@@ -698,6 +729,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         maxHeight: number;
       } | null;
       venueCeiling: number;
+      venueFramedId: string | null;
     cityVenueId: VenueId | null;
     cityEnv: CityEnvironment;
     captureCameraLock: boolean;
@@ -1090,6 +1122,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         maxHeight: number;
       } | null,
       venueCeiling: 0,
+      venueFramedId: null as string | null,
       cityVenueId: null as VenueId | null,
       cityEnv,
       captureCameraLock: false,
@@ -3452,16 +3485,28 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         }
         const activeZone = nestedZones.find((zone) => zone.id === interiorZone);
         if (nested && activeZone) {
-          if (!nestedOrbit) {
+          const entered = !nestedOrbit;
+          if (entered) {
             savedMaxDistance = controls.maxDistance;
             savedMinPolar = controls.minPolarAngle;
             nestedOrbit = true;
           }
           const cam = interiorCameraFor(activeZone);
-          controls.maxDistance = cam.maxDistance;
-          controls.minDistance = 1.2;
-          controls.minPolarAngle = 0.85;
+          const frame = suiteCameraFrame(Math.max(cam.halfX, cam.halfZ));
+          controls.maxDistance = frame.maxDistance;
+          controls.minDistance = frame.minDistance;
+          controls.minPolarAngle = frame.minPolarAngle;
+          controls.maxPolarAngle = Math.PI / 2 - 0.1;
           handles.nestedCam = cam;
+          if (entered) {
+            handles.cameraAnim.pos.set(
+              cam.originX + frame.offsetX,
+              frame.offsetY,
+              cam.originZ + frame.offsetZ
+            );
+            handles.cameraAnim.target.set(cam.originX, frame.targetY, cam.originZ);
+            handles.cameraAnim.active = true;
+          }
         } else if (nestedOrbit) {
           controls.maxDistance = savedMaxDistance;
           controls.minDistance = 5;
@@ -3684,14 +3729,17 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             : undefined;
         if (venueNow) {
           isoOcclusionScale = 1;
-          const span = Math.min(venueNow.u1 - venueNow.u0, venueNow.z1 - venueNow.z0);
-          controls.maxDistance = Math.min(16, Math.max(7, span * 0.42));
-          controls.minPolarAngle = 0.95;
           handles.venueCeiling = venueNow.ceiling;
+          if (handles.venueFramedId !== venueNow.id) {
+            handles.venueFramedId = venueNow.id;
+            const span = Math.min(venueNow.u1 - venueNow.u0, venueNow.z1 - venueNow.z0) / 2;
+            frameInteriorCamera(controls, handles.cameraAnim, av.x, av.z, Math.max(span, 7), true);
+          }
         } else if (handles.venueCeiling) {
           controls.maxDistance = 48;
           controls.minPolarAngle = 0.25;
           handles.venueCeiling = 0;
+          handles.venueFramedId = null;
         }
         if (currentLoc === 'world' && !venueNow && !handles.cameraAnim.active && !handles.captureCameraLock) {
           const focusX = av.x;
@@ -3731,11 +3779,6 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           controls.minDistance = 5.0;
         }
         controls.update();
-        if (handles.nestedCam && camera.position.y > handles.nestedCam.maxHeight) {
-          camera.position.y = handles.nestedCam.maxHeight;
-        } else if (handles.venueCeiling && camera.position.y > handles.venueCeiling - 0.35) {
-          camera.position.y = Math.max(1.8, handles.venueCeiling - 0.35);
-        }
       }
 
       // Rotating four-wall cutaway. Computed from the camera's final position in
@@ -3745,57 +3788,49 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       const inLobby = currentLoc === 'lobby';
       const inHallway = currentLoc === 'hallway';
       const nestedCam = handles.nestedCam;
+      const subject = { x: av.x, z: av.z };
+      const camPoint = { x: camera.position.x, z: camera.position.z };
       const cut = nestedCam
-        ? cutawayForCamera(
-            {
-              x: camera.position.x - nestedCam.originX,
-              z: camera.position.z - nestedCam.originZ,
-              halfX: nestedCam.halfX,
-              halfZ: nestedCam.halfZ,
-            },
+        ? cutawayAroundSubject(
+            camPoint,
+            subject,
+            { x: nestedCam.originX, z: nestedCam.originZ },
+            nestedCam.halfX,
+            nestedCam.halfZ,
             handles.wallCut
           )
         : inSuite
-          ? cutawayForCamera(
-              { x: camera.position.x, z: camera.position.z, half: GRID_SIZE / 2 },
-              handles.wallCut
-            )
+          ? cutawayAroundSubject(camPoint, subject, { x: 0, z: 0 }, GRID_SIZE / 2, GRID_SIZE / 2, handles.wallCut)
           : inLobby
-            ? cutawayForCamera(
-                { x: camera.position.x, z: camera.position.z, halfX: 16, halfZ: 12 },
-                handles.wallCut
-              )
+            ? cutawayAroundSubject(camPoint, subject, { x: 0, z: 0 }, 16, 12, handles.wallCut)
             : inHallway
-              ? cutawayForCamera(
-                  { x: camera.position.x, z: camera.position.z, halfX: 12, halfZ: 4.2 },
-                  handles.wallCut
-                )
+              ? cutawayAroundSubject(camPoint, subject, { x: 0, z: 0 }, 12, 4.2, handles.wallCut)
               : currentLoc === 'airport'
-                ? cutawayForCamera(
+                ? cutawayAroundSubject(
+                    camPoint,
+                    subject,
                     {
-                      x: camera.position.x - (AIRPORT_BOUNDS.minX + AIRPORT_BOUNDS.maxX) / 2,
-                      z: camera.position.z - (AIRPORT_BOUNDS.minZ + AIRPORT_BOUNDS.maxZ) / 2,
-                      halfX: (AIRPORT_BOUNDS.maxX - AIRPORT_BOUNDS.minX) / 2,
-                      halfZ: (AIRPORT_BOUNDS.maxZ - AIRPORT_BOUNDS.minZ) / 2,
+                      x: (AIRPORT_BOUNDS.minX + AIRPORT_BOUNDS.maxX) / 2,
+                      z: (AIRPORT_BOUNDS.minZ + AIRPORT_BOUNDS.maxZ) / 2,
                     },
+                    (AIRPORT_BOUNDS.maxX - AIRPORT_BOUNDS.minX) / 2,
+                    (AIRPORT_BOUNDS.maxZ - AIRPORT_BOUNDS.minZ) / 2,
                     handles.wallCut
                   )
                 : currentLoc === 'clothing_store'
-                  ? cutawayForCamera(
-                      { x: camera.position.x, z: camera.position.z, halfX: 10.5, halfZ: 7.5 },
-                      handles.wallCut
-                    )
+                  ? cutawayAroundSubject(camPoint, subject, { x: 0, z: 0 }, 10.5, 7.5, handles.wallCut)
                   : currentLoc === 'world' && handles.venueCeiling
                     ? (() => {
                         const venue = CITY_VENUES.find((item) => item.id === findCityVenueAt(av.x, av.z));
                         if (!venue) return { north: false, south: false, east: false, west: false };
-                        return cutawayForCamera(
-                          {
-                            x: worldToU(camera.position.x, camera.position.z) - (venue.u0 + venue.u1) / 2,
-                            z: camera.position.z - (venue.z0 + venue.z1) / 2,
-                            halfX: (venue.u1 - venue.u0) / 2,
-                            halfZ: (venue.z1 - venue.z0) / 2,
-                          },
+                        const u = worldToU(camera.position.x, camera.position.z);
+                        const subjectU = worldToU(av.x, av.z);
+                        return cutawayAroundSubject(
+                          { x: u, z: camera.position.z },
+                          { x: subjectU, z: av.z },
+                          { x: (venue.u0 + venue.u1) / 2, z: (venue.z0 + venue.z1) / 2 },
+                          (venue.u1 - venue.u0) / 2,
+                          (venue.z1 - venue.z0) / 2,
                           handles.wallCut
                         );
                       })()
@@ -4127,17 +4162,18 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       if (loc === 'world') {
         h.cameraAnim.pos.set(av.x + 12.5, 11.5, av.z + 14.5);
         h.cameraAnim.target.set(av.x, 0.8, av.z);
+        h.cameraAnim.active = true;
       } else if (loc === 'lobby') {
-        h.cameraAnim.pos.set(7, 5.4, 6);
-        h.cameraAnim.target.set(0, 0.9, 0);
+        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 16, true);
       } else if (loc === 'hallway') {
-        h.cameraAnim.pos.set(av.x + 3.2, 3.4, 1.4);
-        h.cameraAnim.target.set(av.x, 0.9, 0);
+        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 12, true);
+      } else if (loc === 'airport') {
+        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 16, true);
+      } else if (loc === 'clothing_store') {
+        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 10.5, true);
       } else {
-        h.cameraAnim.pos.set(14.5, 12.0, 14.5);
-        h.cameraAnim.target.set(0, 0.85, 0);
+        frameInteriorCamera(h.controls, h.cameraAnim, 0, 0, 7, true);
       }
-      h.cameraAnim.active = true;
     }
   }, [viewMode]);
 
@@ -4258,10 +4294,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         h.playCam.yaw = 0;
       }
       h.avatarState.y = 0;
-      h.controls.minAzimuthAngle = -Infinity;
-      h.controls.maxAzimuthAngle = Infinity;
-      h.controls.maxDistance = 18;
-      h.controls.minPolarAngle = 0.85;
+      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 16, vm === 'isometric');
       fog.near = 28;
       fog.far = 90;
       const d = 24;
@@ -4272,11 +4305,6 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.keyLight.shadow.camera.updateProjectionMatrix();
       h.keyLight.target.position.set(0, 0, 0);
       h.keyLight.position.set(-8, 12, 8);
-      if (vm === 'isometric') {
-        h.cameraAnim.pos.set(7, 5.4, 6);
-        h.cameraAnim.target.set(0, 0.9, 0);
-        h.cameraAnim.active = true;
-      }
       propsRef.current.onEmoteChange('idle');
     } else if (location === 'hallway') {
       if (prev.loc === 'room') {
@@ -4300,10 +4328,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         h.playCam.yaw = -Math.PI / 2;
       }
       h.avatarState.y = 0;
-      h.controls.minAzimuthAngle = -Infinity;
-      h.controls.maxAzimuthAngle = Infinity;
-      h.controls.minPolarAngle = 0.9;
-      h.controls.maxDistance = 12;
+      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 12, vm === 'isometric');
       fog.near = 35;
       fog.far = 90;
       const d = 18;
@@ -4314,22 +4339,18 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.keyLight.shadow.camera.updateProjectionMatrix();
       h.keyLight.target.position.set(0, 0, 0);
       h.keyLight.position.set(-4, 6, 4);
-      if (vm === 'isometric') {
-        h.cameraAnim.pos.set(h.avatarState.x + 3.2, 3.4, 1.4);
-        h.cameraAnim.target.set(h.avatarState.x, 0.9, 0);
-        h.cameraAnim.active = true;
-      }
       propsRef.current.onEmoteChange('idle');
     } else if (location === 'airport') {
-      h.avatarState.x = 0;
-      h.avatarState.z = 34.2;
+      const seatShot =
+        typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('seat') === '1';
+      // Capture only: start inside a gate-seat footprint so the unstuck pass
+      // has to step the body out beside the row.
+      h.avatarState.x = seatShot ? -6 : 0;
+      h.avatarState.z = seatShot ? 16 : 34.2;
       h.avatarState.yaw = Math.PI;
       h.avatarState.y = 0;
       h.playCam.yaw = 0;
-      h.controls.minAzimuthAngle = -Infinity;
-      h.controls.maxAzimuthAngle = Infinity;
-      h.controls.maxDistance = 18;
-      h.controls.minPolarAngle = 1.02;
+      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 16, vm === 'isometric');
       fog.near = 16;
       fog.far = 72;
       h.airportHandles.setCeilingVisible(false);
@@ -4341,11 +4362,6 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.keyLight.shadow.camera.updateProjectionMatrix();
       h.keyLight.target.position.set(0, 0, 4);
       h.keyLight.position.set(-8, 14, 28);
-      if (vm === 'isometric') {
-        h.cameraAnim.pos.set(8, 5.5, 26);
-        h.cameraAnim.target.set(0, 1.0, 32);
-        h.cameraAnim.active = true;
-      }
       propsRef.current.onEmoteChange('idle');
     } else if (location === 'clothing_store') {
       h.avatarState.x = 0;
@@ -4353,10 +4369,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.avatarState.yaw = Math.PI;
       h.avatarState.y = 0;
       h.playCam.yaw = 0;
-      h.controls.minAzimuthAngle = -Infinity;
-      h.controls.maxAzimuthAngle = Infinity;
-      h.controls.maxDistance = 12;
-      h.controls.minPolarAngle = 0.95;
+      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 10.5, vm === 'isometric');
       fog.near = 14;
       fog.far = 48;
       const storeCeiling = h.clothingStoreHandles.storeGroup.getObjectByName('ceiling');
@@ -4369,11 +4382,6 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.keyLight.shadow.camera.updateProjectionMatrix();
       h.keyLight.target.position.set(0, 0, 0);
       h.keyLight.position.set(-10, 17, 11);
-      if (vm === 'isometric') {
-        h.cameraAnim.pos.set(6, 3.2, 4.2);
-        h.cameraAnim.target.set(0, 0.9, -1.2);
-        h.cameraAnim.active = true;
-      }
       propsRef.current.onEmoteChange('idle');
     } else {
       // 'room' or 'resident_room'
@@ -4397,11 +4405,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         h.avatarState.z = spot.z;
       }
       h.avatarState.y = 0;
-      // Full orbit: the rotating cutaway hides whichever wall blocks the view.
-      h.controls.minAzimuthAngle = -Infinity;
-      h.controls.maxAzimuthAngle = Infinity;
-      h.controls.minPolarAngle = 0.25;
-      h.controls.maxDistance = 30;
+      // Same elevated cutaway every interior uses. The suite is the reference.
+      frameInteriorCamera(h.controls, h.cameraAnim, 0, 0, 7, vm === 'isometric');
       fog.near = 32;
       fog.far = 72;
       const d = 16;
@@ -4412,11 +4417,6 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.keyLight.shadow.camera.updateProjectionMatrix();
       h.keyLight.target.position.set(0, 0, 0);
       h.keyLight.position.set(-12, 16, 8);
-      if (vm === 'isometric') {
-        h.cameraAnim.pos.set(14.5, 12.0, 14.5);
-        h.cameraAnim.target.set(0, 0.85, 0);
-        h.cameraAnim.active = true;
-      }
       propsRef.current.onEmoteChange('idle');
     }
 

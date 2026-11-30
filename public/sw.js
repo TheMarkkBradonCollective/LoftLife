@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'loftlife-pwa-';
-const CACHE_NAME = CACHE_PREFIX + 'v1';
+const CACHE_NAME = CACHE_PREFIX + 'v2';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/loftlife-192.svg', '/icons/loftlife-512.svg'];
 
 self.addEventListener('install', (event) => {
@@ -44,16 +44,15 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname.startsWith('/assets/') || /\.(?:js|css|woff2?|png|jpe?g|webp|svg|ico)$/.test(url.pathname)) {
     event.respondWith(
-      caches.match(request).then((cached) => {
-        if (cached) return cached;
-        return fetch(request).then((response) => {
+      fetch(request)
+        .then((response) => {
           if (response.ok && response.type === 'basic') {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }
           return response;
-        });
-      })
+        })
+        .catch(async () => (await caches.match(request)) || Response.error())
     );
   }
 });
