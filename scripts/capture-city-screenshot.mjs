@@ -1,38 +1,35 @@
 #!/usr/bin/env node
 /**
- * Headless Chrome capture of the LoftLife dev app (city overview).
- * Prerequisite: `npm run dev` listening on http://127.0.0.1:5173
+ * Captures an in-world WebGL frame of TheCity (guest path via ?dev=capture-city).
+ *
+ * Prerequisite: API + Vite running (npm run dev:full) on port 3000.
  */
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = join(root, 'docs', 'screenshots');
-const outFile = join(outDir, 'city-overhaul-preview.png');
-const profile = join(root, '.tmp', 'chrome-profile');
+const outFile = join(outDir, 'city-overhaul-webgl.png');
+const baseUrl = process.env.LOFTLIFE_CAPTURE_URL ?? 'http://127.0.0.1:3000';
 
 mkdirSync(outDir, { recursive: true });
-mkdirSync(profile, { recursive: true });
 
-const chrome = process.env.CHROME_BIN || '/usr/local/bin/google-chrome';
+const runner = join(root, 'scripts', 'capture-city-screenshot-runner.mjs');
+const code = await new Promise((resolve) => {
+  const proc = spawn(process.execPath, [runner, baseUrl, outFile], { stdio: 'inherit', cwd: root });
+  proc.on('exit', resolve);
+});
 
-const args = [
-  '--headless=new',
-  '--disable-gpu',
-  '--no-sandbox',
-  '--disable-dev-shm-usage',
-  `--user-data-dir=${profile}`,
-  '--window-size=1400,900',
-  `--screenshot=${outFile}`,
-  'http://127.0.0.1:5173/',
-];
-
-const proc = spawn(chrome, args, { stdio: 'inherit' });
-const code = await new Promise((resolve) => proc.on('exit', resolve));
 if (code !== 0) {
-  console.error('Chrome screenshot failed; try with dev server running.');
+  console.error('City WebGL capture failed. Start dev:full and ensure guest /api works.');
   process.exit(code ?? 1);
 }
+
 console.log(`Wrote ${outFile}`);
+writeFileSync(
+  join(outDir, 'city-overhaul-preview.png'),
+  await import('node:fs/promises').then((fs) => fs.readFile(outFile))
+);
+console.log(`Updated ${join(outDir, 'city-overhaul-preview.png')}`);

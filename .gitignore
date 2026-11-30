@@ -16,3 +16,4 @@ data/
 
 # Build/runtime scratch (preview bundling, caches)
 .cache/
+.tmp/

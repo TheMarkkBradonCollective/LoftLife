@@ -823,6 +823,20 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     worldContainer.add(mainWorld.worldGroup);
     scene.add(worldContainer);
 
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('dev') === 'capture-city') {
+      let frames = 0;
+      const markCaptureReady = () => {
+        frames += 1;
+        if (frames >= 120) {
+          (window as Window & { __LOFTLIFE_CITY_CAPTURE_READY__?: boolean }).__LOFTLIFE_CITY_CAPTURE_READY__ =
+            true;
+          return;
+        }
+        requestAnimationFrame(markCaptureReady);
+      };
+      requestAnimationFrame(markCaptureReady);
+    }
+
     // 4b. TheCity International Airport terminal interior.
     const airportContainer = new THREE.Group();
     const airportHandles = buildAirportTerminal(maxAnisotropy);

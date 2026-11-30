@@ -18,10 +18,12 @@ Full Kenney provenance: `docs/KENNEY-ASSET-LIBRARY.md`, `public/models/kenney/LI
 ## Technical approach
 
 1. **`cityLayout.ts`** — wider block spans (30–48 m diagonal), preserved venues/hotel/airport/clothing anchors.
-2. **`cityKenneyBuildings.ts`** — async Kenney GLB shells on eligible generic blocks; procedural masses kept for collision.
-3. **`cityArtDirection.ts` / `sceneLighting.ts` / sky dome** — warmer PBR, venue rigs, atmospheric gradients.
-4. **`npm run sync:landmarks`** after layout edits — Node + Worker transit parity.
-5. **`scripts/capture-city-screenshot.mjs`** — headless Chrome capture for regression stills.
+2. **`cityKenneyBuildings.ts`** — async Kenney modular + city-commercial GLB shells on eligible blocks; procedural masses kept for collision.
+3. **`cityStreetProps.ts`** — Kenney furniture lamps/benches on sidewalks (replaces primitive instancing).
+4. **`cityVenueShells.ts`** — CC0 commercial GLB façades on all 11 public venues (interiors stay procedural).
+5. **`cityArtDirection.ts` / `sceneLighting.ts` / sky dome** — warmer PBR, venue rigs, atmospheric gradients.
+6. **`shared/transit-lines.mjs`** — single transit schedule for server + Worker (`server/test/transit-lines-parity.test.mjs`).
+7. **`?dev=capture-city`** + **`npm run capture:city`** — guest auto-entry and Playwright WebGL canvas stills (`docs/screenshots/city-overhaul-webgl.png`).
 
 ## Preserved flows (must not break)
 
@@ -33,4 +35,4 @@ Full Kenney provenance: `docs/KENNEY-ASSET-LIBRARY.md`, `public/models/kenney/LI
 
 - `npm run check:city`
 - `npm test` / `npm run lint`
-- Optional: `npm run capture:city` (requires dev server on :5173)
+- Optional: `npm run capture:city` (requires `npm run dev:full` on :3000 / API :8787)
