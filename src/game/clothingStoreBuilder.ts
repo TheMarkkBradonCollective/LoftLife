@@ -233,8 +233,10 @@ export function buildClothingStore(maxAnisotropy: number): StoreHandles {
   add(doorPivot, box(1.24, 0.07, 0.1, dark), 0.62, 2.72, 0);
   storeGroup.add(doorPivot);
 
-  // Ceiling and track lighting
-  add(storeGroup, box(21.2, 0.16, 15.2, new THREE.MeshStandardMaterial({ color: 0x2a2b2d, roughness: 0.7 })), 0, 4.1, 0);
+  // Ceiling and track lighting. Named so the interior camera can hide it.
+  const storeCeiling = box(21.2, 0.16, 15.2, new THREE.MeshStandardMaterial({ color: 0x2a2b2d, roughness: 0.7 }));
+  storeCeiling.name = 'ceiling';
+  add(storeGroup, storeCeiling, 0, 4.1, 0);
   for (const z of [-4, 0, 4]) {
     add(storeGroup, box(19.6, 0.06, 0.08, dark), 0, 3.9, z);
     for (let x = -8; x <= 8; x += 2.2) {
@@ -331,7 +333,15 @@ export function buildClothingStore(maxAnisotropy: number): StoreHandles {
     maxZ: -4.85,
     door: 'n',
   });
-  storeGroup.add(bathroomGroup(staffRestroom));
+  const staffBath = bathroomGroup(staffRestroom);
+  staffBath.userData.zoneId = 'city/store/bath';
+  staffBath.userData.zone = {
+    id: 'city/store/bath',
+    parent: 'city/store',
+    ...staffRestroom.bounds,
+    ceiling: staffRestroom.ceiling,
+  };
+  storeGroup.add(staffBath);
 
   // Checkout counter
   const checkout = new THREE.Group();

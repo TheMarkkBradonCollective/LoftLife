@@ -205,6 +205,7 @@ interface SessionValue {
     z: number;
     yaw: number;
     location: string;
+    zone?: string;
     emote: string;
   }) => void;
   enterCity: () => void;
@@ -229,7 +230,7 @@ interface SessionValue {
   answerDoorbell: (requestId: string, accept: boolean) => boolean;
   cancelDoorbell: (requestId: string) => boolean;
   clearHotelEvent: () => void;
-  setVoiceAnchor: (anchor: { x: number; z: number; location: string }) => void;
+  setVoiceAnchor: (anchor: { x: number; z: number; location: string; zone?: string }) => void;
   enableVoice: () => Promise<VoiceStatus>;
   disableVoice: () => void;
   cycleVoiceRange: () => VoiceRangeSetting;
@@ -1176,7 +1177,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const clearTravel = useCallback(() => setTravel(null), []);
   const clearTransitExit = useCallback(() => setTransitExit(null), []);
 
-  const setVoiceAnchor = useCallback((anchor: { x: number; z: number; location: string }) => {
+  const setVoiceAnchor = useCallback((anchor: { x: number; z: number; location: string; zone?: string }) => {
     voiceAnchorRef.current = anchor;
     voiceRef.current?.setAnchor(anchor);
   }, []);

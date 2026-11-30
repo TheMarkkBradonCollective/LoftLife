@@ -739,7 +739,15 @@ export function buildRoomArchitecture(
   roomGroup.add(closet);
   // Enclosed bathroom: toilet, vanity, shower, towel and a door. The old
   // sink-only vanity used to sit in this corner.
-  roomGroup.add(bathroomGroup(SUITE_BATHROOM));
+  const suiteBath = bathroomGroup(SUITE_BATHROOM);
+  suiteBath.userData.zoneId = 'city/hotel/suite/bath';
+  suiteBath.userData.zone = {
+    id: 'city/hotel/suite/bath',
+    parent: 'city/hotel/suite',
+    ...SUITE_BATHROOM.bounds,
+    ceiling: SUITE_BATHROOM.ceiling,
+  };
+  roomGroup.add(suiteBath);
 
   return {
     roomGroup,

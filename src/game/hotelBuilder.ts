@@ -838,7 +838,15 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
     maxZ: 11.55,
     door: 'w',
   });
-  lobbyGroup.add(bathroomGroup(lobbyRestroom));
+  const lobbyBath = bathroomGroup(lobbyRestroom);
+  lobbyBath.userData.zoneId = 'city/hotel/lobby/bath';
+  lobbyBath.userData.zone = {
+    id: 'city/hotel/lobby/bath',
+    parent: 'city/hotel/lobby',
+    ...lobbyRestroom.bounds,
+    ceiling: lobbyRestroom.ceiling,
+  };
+  lobbyGroup.add(lobbyBath);
   signPanel(lobbyGroup, 'RESTROOMS', 'LOBBY', 10.7, 2.4, 10.05, maxAnisotropy, -Math.PI / 2);
   signPanel(lobbyGroup, 'BUSINESS CENTRE', 'PRINT · MEETINGS', -8.4, 3.1, HALF_Z - 0.18, maxAnisotropy, Math.PI);
 

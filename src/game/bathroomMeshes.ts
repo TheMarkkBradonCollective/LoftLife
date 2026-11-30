@@ -37,9 +37,53 @@ export function bathroomGroup(plan: BathroomPlan): THREE.Group {
     return material;
   };
   for (const part of plan.parts) {
-    group.add(meshFor(part, materialFor(part.mat)));
+    const mesh = meshFor(part, materialFor(part.mat));
+    const side = wallSide(part, plan.bounds);
+    if (side) {
+      mesh.userData.cutSide = side;
+    }
+    group.add(mesh);
   }
+  const width = plan.bounds.maxX - plan.bounds.minX;
+  const depth = plan.bounds.maxZ - plan.bounds.minZ;
+  const ceiling = new THREE.Mesh(
+    new THREE.BoxGeometry(width, 0.06, depth),
+    materialFor('wall')
+  );
+  ceiling.position.set(
+    (plan.bounds.minX + plan.bounds.maxX) / 2,
+    plan.ceiling + 0.03,
+    (plan.bounds.minZ + plan.bounds.maxZ) / 2
+  );
+  ceiling.userData.cutSide = 'ceiling';
+  group.add(ceiling);
   return group;
+}
+
+function wallSide(
+  part: BathPart,
+  bounds: BathroomPlan['bounds']
+): 'north' | 'south' | 'east' | 'west' | null {
+  if (part.kind !== 'box' || part.mat !== 'wall' || part.h < 1) return null;
+  if (part.d < 0.2 && Math.abs(part.z - bounds.minZ) < 0.2) return 'north';
+  if (part.d < 0.2 && Math.abs(part.z - bounds.maxZ) < 0.2) return 'south';
+  if (part.w < 0.2 && Math.abs(part.x - bounds.minX) < 0.2) return 'west';
+  if (part.w < 0.2 && Math.abs(part.x - bounds.maxX) < 0.2) return 'east';
+  return null;
+}
+
+/** Hide the ceiling and whichever walls the camera has crossed. */
+export function applyBathroomCutaway(
+  group: THREE.Object3D,
+  cut: { north: boolean; south: boolean; east: boolean; west: boolean },
+  showCeiling: boolean
+) {
+  group.traverse((object) => {
+    const side = object.userData.cutSide as string | undefined;
+    if (!side) return;
+    if (side === 'ceiling') object.visible = showCeiling;
+    else object.visible = !cut[side as 'north' | 'south' | 'east' | 'west'];
+  });
 }
 
 function meshFor(part: BathPart, material: THREE.Material): THREE.Mesh {

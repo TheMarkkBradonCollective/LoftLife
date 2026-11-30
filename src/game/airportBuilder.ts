@@ -1,30 +1,6 @@
 import * as THREE from 'three';
-import type { BathMat } from './bathroomLayout';
 import { bathroomLayout } from './bathroomLayout';
-import { emitBathroom } from './bathroomMeshes';
-
-function airportBathKey(mat: BathMat): MaterialKey {
-  switch (mat) {
-    case 'floor':
-      return 'stone';
-    case 'wall':
-    case 'stall':
-    case 'ceramic':
-      return 'panel';
-    case 'chrome':
-      return 'steel';
-    case 'wood':
-    case 'door':
-      return 'wood';
-    case 'glass':
-    case 'mirror':
-      return 'glass';
-    case 'light':
-      return 'emissive';
-    case 'towel':
-      return 'fabric';
-  }
-}
+import { bathroomGroup } from './bathroomMeshes';
 import { createAvatarRig, type AvatarRig } from './avatar';
 import type { AvatarConfig, EmoteType } from './types';
 import {
@@ -83,6 +59,7 @@ export interface AirportHandles {
   npcs: AirportNpc[];
   updateAirport: (elapsed: number, delta: number) => void;
   isWalkable: (x: number, z: number, radius?: number) => boolean;
+  setCeilingVisible: (visible: boolean) => void;
 }
 
 type MaterialKey =
@@ -432,11 +409,28 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
   }
 
   // ── Roof structure: ribs, skylights, coves ───────────────────────────────
+  // Kept as its own group so the interior camera can hide it. Columns stay
+  // in the merged shell; they read as structure from inside the hall.
+  const ceilingGroup = new THREE.Group();
+  ceilingGroup.name = 'ceiling';
+  const ceilingBox = (
+    key: MaterialKey,
+    w: number,
+    h: number,
+    d: number,
+    x: number,
+    y: number,
+    z: number
+  ) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), materials[key]);
+    mesh.position.set(x, y, z);
+    ceilingGroup.add(mesh);
+  };
   for (let x = minX + 8; x < maxX; x += 12) {
-    b.box('steel', 0.5, 0.9, depth - 2, x, 13.6, midZ);
+    ceilingBox('steel', 0.5, 0.9, depth - 2, x, 13.6, midZ);
   }
   for (let z = minZ + 8; z < maxZ; z += 16) {
-    b.box('panel', width - 2, 0.6, 1.1, 0, 13.1, z);
+    ceilingBox('panel', width - 2, 0.6, 1.1, 0, 13.1, z);
   }
   for (const [x, w] of [
     [-42, 16],
@@ -445,9 +439,10 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
     [30, 16],
   ] as const) {
     for (const z of [-24, -4, 18]) {
-      b.box('emissive', w, 0.06, 0.5, x, 12.5, z);
+      ceilingBox('emissive', w, 0.06, 0.5, x, 12.5, z);
     }
   }
+  airportGroup.add(ceilingGroup);
   for (let x = minX + 10; x < maxX; x += 14) {
     for (let z = minZ + 10; z < maxZ; z += 14) {
       b.cylinder('steel', 0.42, 0.5, 13, 10, x, 6.5, z);
@@ -617,10 +612,16 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
     door: 'n' | 's' | 'e' | 'w'
   ) => {
     const plan = bathroomLayout({ kind: 'public', minX, minZ, maxX, maxZ, door });
-    emitBathroom(plan, {
-      box: (mat, w, h, d, x, y, z) => b.box(airportBathKey(mat), w, h, d, x, y, z),
-      cylinder: (mat, r, h, x, y, z) => b.cylinder(airportBathKey(mat), r, r, h, 10, x, y, z),
-    });
+    const restroom = bathroomGroup(plan);
+    const zoneId = `city/airport/bath/${minX.toFixed(0)}/${minZ.toFixed(0)}`;
+    restroom.userData.zoneId = zoneId;
+    restroom.userData.zone = {
+      id: zoneId,
+      parent: 'city/airport',
+      ...plan.bounds,
+      ceiling: plan.ceiling,
+    };
+    airportGroup.add(restroom);
     restroomBlocks.push(...plan.blocks);
   };
   placeRestroom(-55.4, 21.2, -50.6, 28.6, 'e');
@@ -1020,6 +1021,9 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
     npcs,
     updateAirport,
     isWalkable,
+    setCeilingVisible: (visible: boolean) => {
+      ceilingGroup.visible = visible;
+    },
   };
 }
 
