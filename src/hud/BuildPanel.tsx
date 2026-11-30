@@ -358,7 +358,8 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                     <button
                       type="button"
                       onClick={build.onToggleLamp}
-                      className="ll-focus rounded-lg bg-white/12 px-2 py-1 text-[10px] font-bold text-white hover:bg-white/20"
+                      aria-pressed={build.selected.lamp.on}
+                      className="ll-focus ll-glass rounded-full px-3 py-1.5 text-[11px] font-bold"
                     >
                       {build.selected.lamp.on ? 'Lamp on' : 'Lamp off'}
                     </button>
@@ -372,7 +373,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                         step={0.05}
                         value={build.selected.lamp.brightness}
                         onChange={(event) => build.onLampBrightness?.(Number(event.target.value))}
-                        className="w-16"
+                        className="w-20 accent-[var(--ll-lamp)]"
                       />
                     </label>
                     {(['warm', 'neutral', 'cool'] as const).map((temp) => (
@@ -382,10 +383,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                         aria-pressed={build.selected?.lamp?.colorTemp === temp}
                         onClick={() => build.onLampColor?.(temp)}
                         className={cx(
-                          'rounded-full px-2 py-1 text-[10px] font-semibold capitalize',
-                          build.selected?.lamp?.colorTemp === temp
-                            ? 'bg-amber-200 text-stone-900'
-                            : 'bg-white/10 text-white/80'
+                          'll-focus ll-glass rounded-full px-2.5 py-1.5 text-[11px] font-bold capitalize'
                         )}
                       >
                         {temp}
@@ -745,8 +743,8 @@ const BuildMiniAction: React.FC<{
     title={label}
     aria-label={label}
     className={cx(
-      'll-focus inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2 text-[10px] font-semibold',
-      danger ? 'text-red-200 hover:bg-red-500/18' : 'text-white/80 hover:bg-white/12'
+      'll-focus ll-glass inline-flex min-h-[34px] items-center gap-1 rounded-full px-2.5 text-[11px] font-bold',
+      danger ? 'text-rose-100' : 'text-white'
     )}
   >
     {icon}

@@ -131,7 +131,7 @@ export function PlatformLayout({
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(circle at 20% -10%, rgba(226, 162, 58,0.10), transparent 38%), radial-gradient(circle at 85% 0%, rgba(66,153,225,0.10), transparent 40%)',
+            'radial-gradient(circle at 20% -10%, rgba(244, 114, 182,0.10), transparent 38%), radial-gradient(circle at 85% 0%, rgba(66,153,225,0.10), transparent 40%)',
         }}
       />
 
@@ -142,7 +142,7 @@ export function PlatformLayout({
           onClick={() => go('home')}
           className="flex items-center gap-2 px-2 pb-4 text-left"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] shadow-[0_0_22px_rgba(226, 162, 58,0.35)]">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] shadow-[0_0_22px_rgba(244, 114, 182,0.35)]">
             <DoorOpen className="h-5 w-5" />
           </span>
           <span>

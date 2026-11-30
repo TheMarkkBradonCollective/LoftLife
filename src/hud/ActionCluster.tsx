@@ -64,7 +64,7 @@ export const ActionCluster: React.FC<ActionClusterProps> = ({
           >
             {showLabels && columns === 1 && (
               <span
-                className="ll-pill h-8 min-h-0 px-2.5 text-[11px] font-semibold text-white/90"
+                className="ll-hud-text text-[12px] font-extrabold"
                 aria-hidden="true"
               >
                 {action.label}
@@ -78,8 +78,7 @@ export const ActionCluster: React.FC<ActionClusterProps> = ({
               title={action.hint ?? action.label}
               onClick={action.onPress}
               className={cx(
-                'll-focus ll-surface relative inline-flex items-center justify-center rounded-full text-white transition-transform active:scale-95 disabled:opacity-40 disabled:pointer-events-none',
-                action.pressed && 'll-active'
+                'll-focus ll-glass ll-animate-pop inline-flex items-center justify-center rounded-full text-white disabled:opacity-40 disabled:pointer-events-none'
               )}
               style={{ width: secondarySize, height: secondarySize }}
             >
@@ -107,7 +106,7 @@ export const ActionCluster: React.FC<ActionClusterProps> = ({
             <span aria-hidden="true" className="[&>svg]:h-6 [&>svg]:w-6">
               {primary.icon}
             </span>
-            <span className="text-[11px] font-bold leading-none">
+            <span className="text-[11px] font-extrabold leading-none tracking-wide">
               {primary.verb}
             </span>
           </button>

@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 
 import { AlertTriangle, ArrowLeft, DoorOpen, RefreshCw } from 'lucide-react';
 import { api } from '../net/api';
 import { AuthGate } from '../components/AuthGate';
-import { LoftMark, LoftWordmark } from '../brand/Mark';
+import { LandingPage } from '../brand/LandingPage';
 import { BootScreen } from '../brand/BootScreen';
 import { useSession } from '../session';
 import { PlatformDataProvider } from './data';
@@ -105,71 +105,51 @@ export function PlatformApp() {
   }
 
   if (session.status !== 'online' && session.status !== 'guest') {
-    return (
-      <main className="ll-door">
-        <header className="flex items-center gap-3">
-          <LoftMark size={40} />
-          <LoftWordmark />
-        </header>
-        <section className="ll-door__main">
-          <p className="ll-kicker">A living social world</p>
-          <h1>The city is lit.</h1>
-          <p className="ll-door__copy">
-            Walk the streets, visit the hotel, and build a loft of your own. No roleplay required.
+    const guestForm = guestFormOpen ? (
+      <form onSubmit={visitAsGuest} className="ll-paper ll-door__guest">
+        <label className="ll-label" htmlFor="guest-display-name">
+          Pick a display name
+        </label>
+        <input
+          id="guest-display-name"
+          autoFocus
+          minLength={2}
+          maxLength={32}
+          required
+          value={guestDisplayName}
+          onChange={(event) => setGuestDisplayName(event.target.value)}
+          placeholder="What should everyone call you?"
+          className="ll-field"
+        />
+        <p className="mt-2 text-xs leading-5 text-[var(--ll-ink)]/60">
+          You&apos;ll show up with a Guest tag. Guest visits are temporary and don&apos;t make an account.
+        </p>
+        {guestError && (
+          <p role="alert" className="mt-2 text-xs text-rose-700">
+            {guestError}
           </p>
-          <div className="ll-door__actions">
-            <button type="button" onClick={() => setAuthOpen(true)} className="ll-btn ll-btn--lamp">
-              Sign in
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setGuestFormOpen(true);
-                setGuestError(null);
-              }}
-              className="ll-btn ll-btn--ghost"
-            >
-              Visit as guest
-            </button>
-          </div>
-          {guestFormOpen && (
-            <form onSubmit={visitAsGuest} className="ll-paper ll-door__guest">
-              <label className="ll-label" htmlFor="guest-display-name">
-                Display name
-              </label>
-              <input
-                id="guest-display-name"
-                autoFocus
-                minLength={2}
-                maxLength={32}
-                required
-                value={guestDisplayName}
-                onChange={(event) => setGuestDisplayName(event.target.value)}
-                placeholder="What should other visitors see?"
-                className="ll-field"
-              />
-              <p className="mt-2 text-xs leading-5 text-[var(--ll-ink)]/60">
-                Your name appears with a Guest label. Guest access is temporary and does not create an account.
-              </p>
-              {guestError && (
-                <p role="alert" className="mt-2 text-xs text-red-700">
-                  {guestError}
-                </p>
-              )}
-              <div className="mt-4 flex gap-2">
-                <button type="button" onClick={() => setGuestFormOpen(false)} className="ll-btn ll-btn--quiet flex-1 border-black/15 text-[var(--ll-ink)]">
-                  Cancel
-                </button>
-                <button type="submit" disabled={guestBusy} className="ll-btn ll-btn--ink flex-1">
-                  {guestBusy ? 'Joining…' : 'Enter the city'}
-                </button>
-              </div>
-            </form>
-          )}
-        </section>
-        <footer>LoftLife · TheCity</footer>
+        )}
+        <div className="mt-4 flex gap-2">
+          <button type="button" onClick={() => setGuestFormOpen(false)} className="ll-btn ll-btn--quiet flex-1">
+            Cancel
+          </button>
+          <button type="submit" disabled={guestBusy} className="ll-btn ll-btn--lamp flex-1">
+            {guestBusy ? 'Joining…' : "Let's go!"}
+          </button>
+        </div>
+      </form>
+    ) : null;
+    return (
+      <LandingPage
+        onSignIn={() => setAuthOpen(true)}
+        onGuest={() => {
+          setGuestFormOpen(true);
+          setGuestError(null);
+        }}
+        guestForm={guestForm}
+      >
         {authOpen && <AuthGate onClose={() => setAuthOpen(false)} showOfflineOption={false} />}
-      </main>
+      </LandingPage>
     );
   }
 

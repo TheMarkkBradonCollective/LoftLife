@@ -78,7 +78,7 @@ export function ProfilePage({ onNavigate }: { onNavigate: (page: PlatformPage) =
 
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <section className={`${panelClass} overflow-hidden`}>
-          <div className="relative h-56 bg-[radial-gradient(circle_at_50%_20%,rgba(226, 162, 58,0.18),transparent_60%),#0a100c]">
+          <div className="relative h-56 bg-[radial-gradient(circle_at_50%_20%,rgba(244, 114, 182,0.18),transparent_60%),#0a100c]">
             <AvatarFigure config={avatar} className="mx-auto h-full w-auto" />
             <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2">
               <div className="min-w-0">

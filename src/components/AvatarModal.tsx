@@ -382,7 +382,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
   const optionClass = (active: boolean, locked = false) =>
     `min-h-[38px] rounded-xl border px-2.5 py-2 text-left text-[11px] font-semibold transition ${
       active
-        ? 'border-[var(--ll-lamp)] bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] shadow-[0_0_0_1px_rgba(226, 162, 58,.35)]'
+        ? 'border-[var(--ll-lamp)] bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] shadow-[0_0_0_1px_rgba(244, 114, 182,.35)]'
         : locked
           ? dark
             ? 'cursor-not-allowed border-white/6 bg-black/20 text-slate-600'

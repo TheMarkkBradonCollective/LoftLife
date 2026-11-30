@@ -155,7 +155,7 @@ export const MediaPanel: React.FC<{
             {deckA?.videoId ? ' · A track is on' : ''}
           </p>
         </div>
-        <button type="button" onClick={onClose} className="grid h-11 w-11 place-items-center rounded-full bg-white/10" aria-label="Close">
+        <button type="button" onClick={onClose} className="ll-focus ll-glass grid h-11 w-11 place-items-center rounded-full" aria-label="Close">
           <X size={18} />
         </button>
       </header>
@@ -171,21 +171,21 @@ export const MediaPanel: React.FC<{
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           placeholder="YouTube link or video id"
-          className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-3 text-base outline-none"
+          className="min-w-0 flex-1 rounded-full border border-white/20 bg-white/10 px-4 py-3 text-base outline-none placeholder:text-white/50 focus:border-white/50"
           inputMode="url"
           autoCapitalize="off"
           autoCorrect="off"
         />
-        <button type="submit" className="rounded-xl bg-[var(--ll-lamp)] px-4 py-3 text-sm font-semibold text-[var(--ll-lamp-ink)]">
+        <button type="submit" className="ll-btn ll-btn--lamp min-h-0 px-4 py-3 text-sm">
           Play
         </button>
       </form>
       <div className="mt-2 flex gap-2">
-        <button type="button" onClick={() => submit(draft, 'enqueue')} className="rounded-xl bg-white/10 px-3 py-2 text-sm">
+        <button type="button" onClick={() => submit(draft, 'enqueue')} className="ll-focus ll-glass rounded-full px-3.5 py-2 text-sm font-bold">
           Add to queue
         </button>
         {dj && (
-          <button type="button" onClick={() => submit(draft, 'play', 'b')} className="rounded-xl bg-white/10 px-3 py-2 text-sm">
+          <button type="button" onClick={() => submit(draft, 'play', 'b')} className="ll-focus ll-glass rounded-full px-3.5 py-2 text-sm font-bold">
             Load deck B
           </button>
         )}
@@ -194,18 +194,18 @@ export const MediaPanel: React.FC<{
       {(notice || error) && <p className="mt-2 text-sm text-amber-200">{notice || error}</p>}
 
       <div className="mt-3 flex items-center gap-2">
-        <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-white/10" aria-label={deckA?.status === 'playing' ? 'Pause' : 'Play'} onClick={() => send({ action: deckA?.status === 'playing' ? 'pause' : 'resume' })}>
+        <button type="button" className="ll-focus ll-glass grid h-12 w-12 place-items-center rounded-full" aria-label={deckA?.status === 'playing' ? 'Pause' : 'Play'} onClick={() => send({ action: deckA?.status === 'playing' ? 'pause' : 'resume' })}>
           {deckA?.status === 'playing' ? <Pause size={18} /> : <Play size={18} />}
         </button>
-        <button type="button" className="grid h-12 w-12 place-items-center rounded-full bg-white/10" aria-label="Stop" onClick={() => send({ action: 'stop' })}>
+        <button type="button" className="ll-focus ll-glass grid h-12 w-12 place-items-center rounded-full" aria-label="Stop" onClick={() => send({ action: 'stop' })}>
           <Square size={16} />
         </button>
-        <button type="button" className="rounded-full bg-white/10 px-3 py-2 text-sm" onClick={() => send({ action: 'skip' })}>
+        <button type="button" className="ll-focus ll-glass rounded-full px-3.5 py-2 text-sm font-bold" onClick={() => send({ action: 'skip' })}>
           Next
         </button>
         <button
           type="button"
-          className="ml-auto rounded-full bg-[var(--ll-lamp)] px-3 py-2 text-sm font-semibold text-[var(--ll-lamp-ink)]"
+          className="ll-btn ll-btn--lamp ml-auto min-h-0 px-3.5 py-2 text-sm"
           onClick={() => {
             onUnmutePlayback();
             onPersonalMuted(false);

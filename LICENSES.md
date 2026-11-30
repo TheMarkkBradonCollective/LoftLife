@@ -1,13 +1,13 @@
 # LoftLife licenses
 
-Third-party assets used by the House Lights interface. World models and textures keep their own notices (Kenney CC0 under `public/models/kenney/LICENSE.txt`, city textures under `public/textures/city/LICENSES.md`).
+Third-party assets used by the LoftLife interface. World models and textures keep their own notices (Kenney CC0 under `public/models/kenney/LICENSE.txt`, city textures under `public/textures/city/LICENSES.md`).
 
 ## Fonts — SIL Open Font License 1.1
 
 Self-hosted through `@fontsource`. The fonts are not fetched from a CDN.
 
 - **Fraunces** — Copyright 2020 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
-- **Figtree** — Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
+- **Plus Jakarta Sans** — Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)
 - **JetBrains Mono** — Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 
 ```
@@ -152,3 +152,7 @@ UI clicks, placement tones, the keycard beep, the intercom, and the elevator din
 ## Mark
 
 `public/brand/loftlife-mark.svg` and the home-screen icons are original LoftLife artwork.
+
+## Landing crew
+
+The characters on the home page are the game's own CharacterCreator avatars (CC0, see `docs/CHARACTERCREATOR-ASSETS.md`). Poses, the smile shape, and the poster stills in `public/brand/crew/*.webp` are generated in code by `src/brand/crew/crewStage.ts`; no outside artwork or animation clips are used.

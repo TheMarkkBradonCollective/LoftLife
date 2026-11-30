@@ -112,7 +112,7 @@ export const TouchHud: React.FC<TouchHudProps> = ({
             type="button"
             onClick={() => onOpenSocial('chat')}
             aria-label="Open nearby chat"
-            className="ll-focus ll-surface relative flex h-11 w-11 items-center justify-center rounded-xl text-white"
+            className="ll-focus ll-glass flex h-11 w-11 items-center justify-center rounded-full text-white"
           >
             <MessageCircle className="w-4 h-4" aria-hidden="true" />
             {socialBadge && (
@@ -126,7 +126,7 @@ export const TouchHud: React.FC<TouchHudProps> = ({
             type="button"
             onClick={() => onOpenSocial('people')}
             aria-label="Open people and friends"
-            className="ll-focus ll-surface flex h-11 w-11 items-center justify-center rounded-xl text-white"
+            className="ll-focus ll-glass flex h-11 w-11 items-center justify-center rounded-full text-white"
           >
             <Users className="w-4 h-4" aria-hidden="true" />
           </button>

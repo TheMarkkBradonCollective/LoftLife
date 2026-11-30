@@ -22,31 +22,31 @@ const MODE_META: Record<
     icon: TrainFront,
     kicker: 'LoftLife Intercity',
     accent: 'var(--ll-lamp)',
-    track: 'linear-gradient(90deg,#110e0b,#3a2a14,var(--ll-lamp))',
+    track: 'linear-gradient(90deg,#111827,#3a2a14,var(--ll-lamp))',
   },
   air: {
     icon: Plane,
     kicker: 'LoftLife Air',
     accent: 'var(--ll-lamp-soft)',
-    track: 'linear-gradient(180deg,#110e0b,#243044,var(--ll-lamp-soft))',
+    track: 'linear-gradient(180deg,#111827,#243044,var(--ll-lamp-soft))',
   },
   elevator: {
     icon: ArrowUpDown,
     kicker: 'Grand Hotel Elevator',
     accent: 'var(--ll-lamp)',
-    track: 'linear-gradient(180deg,#110e0b,#3a2a14,var(--ll-lamp))',
+    track: 'linear-gradient(180deg,#111827,#3a2a14,var(--ll-lamp))',
   },
   taxi: {
     icon: CarTaxiFront,
     kicker: 'Autonomous Taxi',
     accent: 'var(--ll-lamp)',
-    track: 'linear-gradient(90deg,#110e0b,#3a2a14,var(--ll-lamp))',
+    track: 'linear-gradient(90deg,#111827,#3a2a14,var(--ll-lamp))',
   },
   bus: {
     icon: Bus,
     kicker: 'LoftLine Bus',
     accent: 'var(--ll-lamp)',
-    track: 'linear-gradient(90deg,#110e0b,#3a2a14,var(--ll-lamp))',
+    track: 'linear-gradient(90deg,#111827,#3a2a14,var(--ll-lamp))',
   },
 };
 

@@ -128,9 +128,9 @@ export const SuiteMiniMap: React.FC<{
       const scale = (size - pad * 2) / GRID_SIZE;
       const px = (gx: number) => pad + gx * scale;
       ctx.clearRect(0, 0, size, size);
-      ctx.fillStyle = '#1c1713';
+      ctx.fillStyle = '#1a1f35';
       ctx.fillRect(0, 0, size, size);
-      ctx.strokeStyle = 'rgba(226, 162, 58, 0.55)';
+      ctx.strokeStyle = 'rgba(244, 114, 182, 0.55)';
       ctx.lineWidth = 2;
       ctx.strokeRect(pad, pad, GRID_SIZE * scale, GRID_SIZE * scale);
       ctx.strokeStyle = 'rgba(148,184,158,0.18)';
@@ -157,7 +157,7 @@ export const SuiteMiniMap: React.FC<{
       ctx.save();
       ctx.translate(x, z);
       ctx.rotate(-pose.yaw);
-      ctx.fillStyle = '#e2a23a';
+      ctx.fillStyle = '#f472b6';
       ctx.beginPath();
       ctx.moveTo(0, 7);
       ctx.lineTo(-5, -5);

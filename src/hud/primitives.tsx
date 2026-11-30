@@ -40,11 +40,11 @@ export const HudButton: React.FC<HudButtonProps> = ({
   ...rest
 }) => {
   const base =
-    'll-focus inline-flex items-center justify-center gap-2 rounded-xl px-3.5 text-[13px] font-semibold transition-colors select-none disabled:opacity-45 disabled:pointer-events-none min-h-[44px]';
+    'll-focus inline-flex items-center justify-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors select-none disabled:opacity-45 disabled:pointer-events-none min-h-[44px]';
   const tokens: Record<string, Record<HudTheme, string>> = {
     primary: {
       dark: 'bg-white text-[var(--ll-ink)] hover:bg-white/90',
-      light: 'bg-[var(--ll-ink)] text-white hover:bg-[#2a3036]',
+      light: 'll-btn--lamp hover:brightness-105',
     },
     secondary: {
       dark: 'll-surface text-white hover:bg-white/15',
@@ -115,10 +115,10 @@ export const HudIconButton: React.FC<HudIconButtonProps> = ({
       disabled={disabled || loading}
       style={{ width: px, height: px }}
       className={cx(
-        'll-focus relative inline-flex items-center justify-center rounded-full transition-colors select-none disabled:opacity-45 disabled:pointer-events-none',
+        'll-focus inline-flex items-center justify-center rounded-full transition-colors select-none disabled:opacity-45 disabled:pointer-events-none',
         theme === 'dark'
-          ? 'll-surface text-white hover:bg-white/15'
-          : 'bg-white text-[var(--ll-ink)] border border-black/10 hover:bg-black/[0.03]',
+          ? 'll-glass text-white'
+          : 'relative bg-white text-[var(--ll-ink)] border border-black/10 hover:bg-black/[0.03]',
         active && 'll-active',
         className
       )}
@@ -199,7 +199,7 @@ export const HudBadge: React.FC<{
       'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold',
       tone === 'live' && 'bg-[#e8f7e5] text-[#25612a]',
       tone === 'warn' && 'bg-amber-50 text-amber-800',
-      tone === 'dark' && 'bg-[var(--ll-ink)] text-white',
+      tone === 'dark' && 'll-btn--lamp',
       tone === 'neutral' && 'bg-black/[0.05] text-black/60',
       className
     )}
@@ -232,7 +232,7 @@ export const Toggle: React.FC<{
       aria-hidden="true"
       className={cx(
         'relative h-6 w-11 shrink-0 rounded-full border transition-colors',
-        checked ? 'bg-[var(--ll-ink)] border-[var(--ll-ink)]' : 'bg-black/10 border-black/10'
+        checked ? 'll-btn--lamp border-white/60' : 'bg-black/10 border-black/10'
       )}
     >
       <span
