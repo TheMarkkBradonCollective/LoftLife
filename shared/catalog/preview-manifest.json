@@ -28361,10 +28361,902 @@
           }
         }
       ]
+    },
+    "essentials_bed_black": {
+      "itemId": "essentials_bed_black",
+      "name": "Upholstered Platform Bed",
+      "category": "bedroom",
+      "modelKind": "bed_upholstered_platform",
+      "modelParams": {},
+      "signature": "0bc6476c5b619fa4998a",
+      "kitVersion": 1,
+      "triangles": 3072,
+      "bounds": {
+        "min": [
+          -0.86,
+          0,
+          -1.095
+        ],
+        "max": [
+          0.866,
+          1.228,
+          1.076
+        ]
+      },
+      "renderedAt": "2026-11-30T21:43:34.673Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#3b3d42",
+          "path": "/catalog-previews/essentials_bed_black.png",
+          "sha256": "d1b4e46729654a5aeb7392f7d5752a43f4ded185f0f1a4ef3bc2ae1e7d1a45b0",
+          "coverage": 0.3521,
+          "bounds": {
+            "minX": 40,
+            "minY": 90,
+            "maxX": 471,
+            "maxY": 417
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#565b63",
+          "path": "/catalog-previews/essentials_bed_black-1.png",
+          "sha256": "b6192c0255867701a7152036f3d3ca6c9223b2e063310801e35e598912a30754",
+          "coverage": 0.3521,
+          "bounds": {
+            "minX": 40,
+            "minY": 90,
+            "maxX": 471,
+            "maxY": 417
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#cfc3b2",
+          "path": "/catalog-previews/essentials_bed_black-2.png",
+          "sha256": "99d57147d2129565adec3edc000801c6e8aa62e081f97860f170dad600caaba6",
+          "coverage": 0.3521,
+          "bounds": {
+            "minX": 40,
+            "minY": 90,
+            "maxX": 471,
+            "maxY": 417
+          }
+        }
+      ]
+    },
+    "essentials_bed_oak": {
+      "itemId": "essentials_bed_oak",
+      "name": "Oak Platform Bed",
+      "category": "bedroom",
+      "modelKind": "bed_oak_platform",
+      "modelParams": {},
+      "signature": "ef80b30f564aa2ef7774",
+      "kitVersion": 1,
+      "triangles": 2712,
+      "bounds": {
+        "min": [
+          -0.834,
+          0,
+          -1.06
+        ],
+        "max": [
+          0.834,
+          1.09,
+          1.02
+        ]
+      },
+      "renderedAt": "2026-11-30T21:43:35.381Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#c9a273",
+          "path": "/catalog-previews/essentials_bed_oak.png",
+          "sha256": "d4a951a630f13abf51f404dd62d19c5011a7a103826b4bf7ab671b69888c9bb6",
+          "coverage": 0.3113,
+          "bounds": {
+            "minX": 36,
+            "minY": 94,
+            "maxX": 472,
+            "maxY": 414
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#7a5638",
+          "path": "/catalog-previews/essentials_bed_oak-1.png",
+          "sha256": "d221cc845c3e2cb49bc01b340b94e24e5c4f3e031465ce638c5f0c26001919c0",
+          "coverage": 0.3113,
+          "bounds": {
+            "minX": 36,
+            "minY": 94,
+            "maxX": 472,
+            "maxY": 414
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#dcc9ab",
+          "path": "/catalog-previews/essentials_bed_oak-2.png",
+          "sha256": "95fcca148fe5ff9a405af1e4bb79d6a017ddc5c13b7e867435c396ebce12e6d7",
+          "coverage": 0.3113,
+          "bounds": {
+            "minX": 36,
+            "minY": 94,
+            "maxX": 472,
+            "maxY": 414
+          }
+        }
+      ]
+    },
+    "essentials_dresser": {
+      "itemId": "essentials_dresser",
+      "name": "Three-Drawer Oak Dresser",
+      "category": "bedroom",
+      "modelKind": "dresser_three_drawer",
+      "modelParams": {},
+      "signature": "6ea3c0685bccb4f53ba4",
+      "kitVersion": 1,
+      "triangles": 2188,
+      "bounds": {
+        "min": [
+          -0.503,
+          0,
+          -0.25
+        ],
+        "max": [
+          0.503,
+          0.947,
+          0.252
+        ]
+      },
+      "renderedAt": "2026-11-30T21:43:36.386Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#c9a273",
+          "path": "/catalog-previews/essentials_dresser.png",
+          "sha256": "3910751998c7e7febb6b3e1af5a761d3c60261404af88d4be9b258b55607c9ce",
+          "coverage": 0.562,
+          "bounds": {
+            "minX": 51,
+            "minY": 37,
+            "maxX": 460,
+            "maxY": 466
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#7a5638",
+          "path": "/catalog-previews/essentials_dresser-1.png",
+          "sha256": "b89ece803d63a96d46ded03d7e83b21f408096e209f3e41d83ce0fc0a3f743be",
+          "coverage": 0.562,
+          "bounds": {
+            "minX": 51,
+            "minY": 37,
+            "maxX": 460,
+            "maxY": 466
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#dcc9ab",
+          "path": "/catalog-previews/essentials_dresser-2.png",
+          "sha256": "01e9d1adb45556c468e957f2b4d58023a2816b3d7d2e2d6dddeaa0c3f97db286",
+          "coverage": 0.562,
+          "bounds": {
+            "minX": 51,
+            "minY": 37,
+            "maxX": 460,
+            "maxY": 466
+          }
+        }
+      ]
+    },
+    "essentials_wardrobe": {
+      "itemId": "essentials_wardrobe",
+      "name": "Two-Door Wardrobe",
+      "category": "bedroom",
+      "modelKind": "wardrobe_two_door",
+      "modelParams": {},
+      "signature": "02f6191f006955fe525b",
+      "kitVersion": 1,
+      "triangles": 1956,
+      "bounds": {
+        "min": [
+          -0.493,
+          0,
+          -0.31
+        ],
+        "max": [
+          0.493,
+          2.051,
+          0.33
+        ]
+      },
+      "renderedAt": "2026-11-30T21:43:36.750Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#f4f2ee",
+          "path": "/catalog-previews/essentials_wardrobe.png",
+          "sha256": "664db29429a43093b341724b6ca41c9f7646cac06e2df50143f84f64377d8b64",
+          "coverage": 0.3301,
+          "bounds": {
+            "minX": 143,
+            "minY": 36,
+            "maxX": 366,
+            "maxY": 470
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#d8d0c4",
+          "path": "/catalog-previews/essentials_wardrobe-1.png",
+          "sha256": "75a525e357475910a0db3620c01712b4bf3f38805693fa514f5cf05ba825cc4c",
+          "coverage": 0.3301,
+          "bounds": {
+            "minX": 143,
+            "minY": 36,
+            "maxX": 366,
+            "maxY": 470
+          }
+        }
+      ]
+    },
+    "essentials_nightstand_black": {
+      "itemId": "essentials_nightstand_black",
+      "name": "Black Open Nightstand",
+      "category": "bedroom",
+      "modelKind": "nightstand_open",
+      "modelParams": {
+        "handle": 1
+      },
+      "signature": "f6813e22a538136be235",
+      "kitVersion": 1,
+      "triangles": 1080,
+      "bounds": {
+        "min": [
+          -0.288,
+          0,
+          -0.214
+        ],
+        "max": [
+          0.288,
+          0.604,
+          0.246
+        ]
+      },
+      "renderedAt": "2026-11-30T21:43:37.304Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#24262b",
+          "path": "/catalog-previews/essentials_nightstand_black.png",
+          "sha256": "51b97c7749f5123c6c1f45b952bcaacc2c25b94cd0ba2e09cd9c95459370c615",
+          "coverage": 0.5318,
+          "bounds": {
+            "minX": 52,
+            "minY": 37,
+            "maxX": 449,
+            "maxY": 461
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#3b3f45",
+          "path": "/catalog-previews/essentials_nightstand_black-1.png",
+          "sha256": "c93ee581dc836b4f61ee4c8e9365a3140c201c9404bfeff1186ba92896df6c9c",
+          "coverage": 0.5318,
+          "bounds": {
+            "minX": 52,
+            "minY": 37,
+            "maxX": 449,
+            "maxY": 461
+          }
+        }
+      ]
+    },
+    "essentials_nightstand_oak": {
+      "itemId": "essentials_nightstand_oak",
+      "name": "Oak Open Nightstand",
+      "category": "bedroom",
+      "modelKind": "nightstand_open",
+      "modelParams": {
+        "handle": 0
+      },
+      "signature": "95cea0b1766d7cc0c3e1",
+      "kitVersion": 1,
+      "triangles": 1080,
+      "bounds": {
+        "min": [
+          -0.288,
+          0,
+          -0.214
+        ],
+        "max": [
+          0.288,
+          0.604,
+          0.23
+        ]
+      },
+      "renderedAt": "2026-11-30T21:43:37.932Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#c9a273",
+          "path": "/catalog-previews/essentials_nightstand_oak.png",
+          "sha256": "7b4319739ceb244ae3eb6a48e6806392f6f874dfcf879fe68c50ffa7511e8f5c",
+          "coverage": 0.5364,
+          "bounds": {
+            "minX": 54,
+            "minY": 37,
+            "maxX": 453,
+            "maxY": 463
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#7a5638",
+          "path": "/catalog-previews/essentials_nightstand_oak-1.png",
+          "sha256": "52dc8d37ebf58c5bcabf2056c89391a63050ade7f4b6ac5e33cb05670a345eab",
+          "coverage": 0.5364,
+          "bounds": {
+            "minX": 54,
+            "minY": 37,
+            "maxX": 453,
+            "maxY": 463
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#dcc9ab",
+          "path": "/catalog-previews/essentials_nightstand_oak-2.png",
+          "sha256": "ad316077207f6d0eb6e52953420598fa03e297ef4b8a1c5b1921c11c0834ba7e",
+          "coverage": 0.5364,
+          "bounds": {
+            "minX": 54,
+            "minY": 37,
+            "maxX": 453,
+            "maxY": 463
+          }
+        }
+      ]
+    },
+    "essentials_floor_mirror": {
+      "itemId": "essentials_floor_mirror",
+      "name": "Arched Floor Mirror",
+      "category": "bedroom",
+      "modelKind": "floor_mirror_arched",
+      "modelParams": {},
+      "signature": "2a4de64e26182e689dd2",
+      "kitVersion": 1,
+      "triangles": 2900,
+      "bounds": {
+        "min": [
+          -0.29,
+          0.003,
+          -0.3
+        ],
+        "max": [
+          0.293,
+          1.732,
+          0.06
+        ]
+      },
+      "renderedAt": "2026-11-30T21:43:38.075Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#24262b",
+          "path": "/catalog-previews/essentials_floor_mirror.png",
+          "sha256": "22ae214c860cac99d3294420203e2e8a46ae305bf6cf1e0ac5c4fe05a93078cf",
+          "coverage": 0.1921,
+          "bounds": {
+            "minX": 182,
+            "minY": 55,
+            "maxX": 336,
+            "maxY": 468
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#3b3f45",
+          "path": "/catalog-previews/essentials_floor_mirror-1.png",
+          "sha256": "22ae214c860cac99d3294420203e2e8a46ae305bf6cf1e0ac5c4fe05a93078cf",
+          "coverage": 0.1921,
+          "bounds": {
+            "minX": 182,
+            "minY": 55,
+            "maxX": 336,
+            "maxY": 468
+          }
+        }
+      ]
+    },
+    "essentials_wall_mirror": {
+      "itemId": "essentials_wall_mirror",
+      "name": "Rectangular Wall Mirror",
+      "category": "bedroom",
+      "modelKind": "wall_mirror_rectangular",
+      "modelParams": {},
+      "signature": "7a9f01dc346dba0c0f39",
+      "kitVersion": 1,
+      "triangles": 2852,
+      "bounds": {
+        "min": [
+          -0.44,
+          -0.59,
+          -0.054
+        ],
+        "max": [
+          0.444,
+          0.593,
+          0.03
+        ]
+      },
+      "renderedAt": "2026-11-30T21:43:38.545Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#24262b",
+          "path": "/catalog-previews/essentials_wall_mirror.png",
+          "sha256": "832195fff8135a870932ba6a79a1f134d5caa372a853aa14dd4804a782521872",
+          "coverage": 0.459,
+          "bounds": {
+            "minX": 112,
+            "minY": 38,
+            "maxX": 403,
+            "maxY": 475
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#3b3f45",
+          "path": "/catalog-previews/essentials_wall_mirror-1.png",
+          "sha256": "832195fff8135a870932ba6a79a1f134d5caa372a853aa14dd4804a782521872",
+          "coverage": 0.459,
+          "bounds": {
+            "minX": 112,
+            "minY": 38,
+            "maxX": 403,
+            "maxY": 475
+          }
+        }
+      ]
+    },
+    "essentials_desk": {
+      "itemId": "essentials_desk",
+      "name": "White Panel-Leg Desk",
+      "category": "office",
+      "modelKind": "desk_panel_legs",
+      "modelParams": {},
+      "signature": "d515388870ec08ecfe27",
+      "kitVersion": 1,
+      "triangles": 1380,
+      "bounds": {
+        "min": [
+          -0.726,
+          -0.006,
+          -0.32
+        ],
+        "max": [
+          0.728,
+          0.756,
+          0.32
+        ]
+      },
+      "renderedAt": "2026-11-30T21:43:38.849Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#f4f2ee",
+          "path": "/catalog-previews/essentials_desk.png",
+          "sha256": "cc6ae56b657fe00fde9f12943db7b885e47f2558850c8fdd7f5ae7dc7b4c9002",
+          "coverage": 0.2394,
+          "bounds": {
+            "minX": 36,
+            "minY": 99,
+            "maxX": 475,
+            "maxY": 409
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#d8d0c4",
+          "path": "/catalog-previews/essentials_desk-1.png",
+          "sha256": "cad2a3ace828c9dace3dc804fcbca6d03564be8ef4cfe206354ba48fc03a60d8",
+          "coverage": 0.2394,
+          "bounds": {
+            "minX": 36,
+            "minY": 99,
+            "maxX": 475,
+            "maxY": 409
+          }
+        }
+      ]
+    },
+    "essentials_chair": {
+      "itemId": "essentials_chair",
+      "name": "Black Shell Dining Chair",
+      "category": "seating",
+      "modelKind": "chair_shell_dining",
+      "modelParams": {},
+      "signature": "629690c9069878cddeb6",
+      "kitVersion": 1,
+      "triangles": 2224,
+      "bounds": {
+        "min": [
+          -0.26,
+          0.02,
+          -0.261
+        ],
+        "max": [
+          0.269,
+          0.898,
+          0.288
+        ]
+      },
+      "renderedAt": "2026-11-30T21:43:39.172Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#24262b",
+          "path": "/catalog-previews/essentials_chair.png",
+          "sha256": "f6144aa50b709073c916c89674aeba4216a9a1162e4e20e00fc791f77921cc66",
+          "coverage": 0.217,
+          "bounds": {
+            "minX": 118,
+            "minY": 51,
+            "maxX": 393,
+            "maxY": 460
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#3b3f45",
+          "path": "/catalog-previews/essentials_chair-1.png",
+          "sha256": "4747014acf43fcfa2813e61ed26001809c45da9a56d0a99fd5c233e8577c6354",
+          "coverage": 0.217,
+          "bounds": {
+            "minX": 118,
+            "minY": 51,
+            "maxX": 393,
+            "maxY": 460
+          }
+        }
+      ]
+    },
+    "essentials_laundry_basket": {
+      "itemId": "essentials_laundry_basket",
+      "name": "Woven Laundry Basket",
+      "category": "living",
+      "modelKind": "laundry_basket_woven",
+      "modelParams": {},
+      "signature": "21f890ecae2535f36edd",
+      "kitVersion": 1,
+      "triangles": 11048,
+      "bounds": {
+        "min": [
+          -0.303,
+          0.01,
+          -0.264
+        ],
+        "max": [
+          0.303,
+          0.583,
+          0.255
+        ]
+      },
+      "renderedAt": "2026-11-30T21:43:39.684Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#b69872",
+          "path": "/catalog-previews/essentials_laundry_basket.png",
+          "sha256": "d846310e8b4f6f85f3b8ce4828794bf23cb3581c350755c43bedd67ee7ca6ef2",
+          "coverage": 0.348,
+          "bounds": {
+            "minX": 110,
+            "minY": 79,
+            "maxX": 401,
+            "maxY": 444
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#cdbb9e",
+          "path": "/catalog-previews/essentials_laundry_basket-1.png",
+          "sha256": "95701e88849c12f239289b30590499f53c03bd4af93b4371e941cd026558d0d1",
+          "coverage": 0.348,
+          "bounds": {
+            "minX": 110,
+            "minY": 79,
+            "maxX": 401,
+            "maxY": 444
+          }
+        }
+      ]
+    },
+    "essentials_bench": {
+      "itemId": "essentials_bench",
+      "name": "Upholstered Bed Bench",
+      "category": "bedroom",
+      "modelKind": "bench_upholstered",
+      "modelParams": {},
+      "signature": "1e53a9f9f4a5988317e1",
+      "kitVersion": 1,
+      "triangles": 1028,
+      "bounds": {
+        "min": [
+          -0.654,
+          0,
+          -0.304
+        ],
+        "max": [
+          0.654,
+          0.52,
+          0.305
+        ]
+      },
+      "renderedAt": "2026-11-30T21:43:39.961Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#8f9194",
+          "path": "/catalog-previews/essentials_bench.png",
+          "sha256": "00de22439869991461e1e2f2d71aed0947e2ab81f9703d86d37cad695377a240",
+          "coverage": 0.2044,
+          "bounds": {
+            "minX": 45,
+            "minY": 129,
+            "maxX": 466,
+            "maxY": 373
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c6bdae",
+          "path": "/catalog-previews/essentials_bench-1.png",
+          "sha256": "2883230124eb83201a7a5f2a54f5aecc2c7ca2cc47e6e9400e64860112a7c045",
+          "coverage": 0.2044,
+          "bounds": {
+            "minX": 45,
+            "minY": 129,
+            "maxX": 466,
+            "maxY": 373
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#5f6873",
+          "path": "/catalog-previews/essentials_bench-2.png",
+          "sha256": "dea016f6a9ab0b0434f6764c2e2ee1e9ba0776629b6f2bc4841f8c6635f37af9",
+          "coverage": 0.2044,
+          "bounds": {
+            "minX": 45,
+            "minY": 129,
+            "maxX": 466,
+            "maxY": 373
+          }
+        }
+      ]
+    },
+    "essentials_pillow_pink": {
+      "itemId": "essentials_pillow_pink",
+      "name": "Blush Linen Throw Pillow",
+      "category": "bedroom",
+      "modelKind": "throw_pillow",
+      "modelParams": {
+        "size": 0.52
+      },
+      "signature": "bbbfc90b2dba6c7cdc8c",
+      "kitVersion": 1,
+      "triangles": 1048,
+      "bounds": {
+        "min": [
+          -0.289,
+          -0.078,
+          -0.284
+        ],
+        "max": [
+          0.295,
+          0.082,
+          0.291
+        ]
+      },
+      "renderedAt": "2026-11-30T21:43:40.326Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#e2a9b3",
+          "path": "/catalog-previews/essentials_pillow_pink.png",
+          "sha256": "3536178f8a18450fa44f5b9ff918340ff8a1c4139f1799e31b512d04c13fe277",
+          "coverage": 0.2181,
+          "bounds": {
+            "minX": 51,
+            "minY": 158,
+            "maxX": 460,
+            "maxY": 351
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#cf8b98",
+          "path": "/catalog-previews/essentials_pillow_pink-1.png",
+          "sha256": "3c916130a63490cb2032074e9808c7e9bd027f8a5a2205769c954e633c3d1837",
+          "coverage": 0.2181,
+          "bounds": {
+            "minX": 51,
+            "minY": 158,
+            "maxX": 460,
+            "maxY": 351
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#f1e9df",
+          "path": "/catalog-previews/essentials_pillow_pink-2.png",
+          "sha256": "0a410fe8e1b0a75bc1c21205104baf4c9a0efc95c7b0b2e6f54a3ab4a9cc1fc9",
+          "coverage": 0.2181,
+          "bounds": {
+            "minX": 51,
+            "minY": 158,
+            "maxX": 460,
+            "maxY": 351
+          }
+        }
+      ]
+    },
+    "essentials_pillow_blue": {
+      "itemId": "essentials_pillow_blue",
+      "name": "Sky Linen Throw Pillow",
+      "category": "bedroom",
+      "modelKind": "throw_pillow",
+      "modelParams": {
+        "size": 0.52
+      },
+      "signature": "bbbfc90b2dba6c7cdc8c",
+      "kitVersion": 1,
+      "triangles": 1048,
+      "bounds": {
+        "min": [
+          -0.289,
+          -0.078,
+          -0.284
+        ],
+        "max": [
+          0.295,
+          0.082,
+          0.291
+        ]
+      },
+      "renderedAt": "2026-11-30T21:43:40.630Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#a3c1d6",
+          "path": "/catalog-previews/essentials_pillow_blue.png",
+          "sha256": "243f45fcc7b82435c102892eb2dbe09ba9af8822d030f49ae73342f9910ce13a",
+          "coverage": 0.2181,
+          "bounds": {
+            "minX": 51,
+            "minY": 158,
+            "maxX": 460,
+            "maxY": 351
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#8fb0c6",
+          "path": "/catalog-previews/essentials_pillow_blue-1.png",
+          "sha256": "6b28872def099e1cb47f356f6389a7cceaa7f1d100e2d06df6cf4937ecd79a42",
+          "coverage": 0.2181,
+          "bounds": {
+            "minX": 51,
+            "minY": 158,
+            "maxX": 460,
+            "maxY": 351
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#f1e9df",
+          "path": "/catalog-previews/essentials_pillow_blue-2.png",
+          "sha256": "0a410fe8e1b0a75bc1c21205104baf4c9a0efc95c7b0b2e6f54a3ab4a9cc1fc9",
+          "coverage": 0.2181,
+          "bounds": {
+            "minX": 51,
+            "minY": 158,
+            "maxX": 460,
+            "maxY": 351
+          }
+        }
+      ]
+    },
+    "essentials_blanket": {
+      "itemId": "essentials_blanket",
+      "name": "Folded Grey Blanket",
+      "category": "bedroom",
+      "modelKind": "folded_blanket_stack",
+      "modelParams": {},
+      "signature": "4494981462f2e940bf55",
+      "kitVersion": 1,
+      "triangles": 1484,
+      "bounds": {
+        "min": [
+          -0.29,
+          0.007,
+          -0.22
+        ],
+        "max": [
+          0.293,
+          0.232,
+          0.223
+        ]
+      },
+      "renderedAt": "2026-11-30T21:43:41.322Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#8f9194",
+          "path": "/catalog-previews/essentials_blanket.png",
+          "sha256": "513fbc5912a8c3211c49d351d62b39a7337d266c18ebe27f0b8c8bedbb5ba994",
+          "coverage": 0.2976,
+          "bounds": {
+            "minX": 42,
+            "minY": 137,
+            "maxX": 469,
+            "maxY": 379
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c6bdae",
+          "path": "/catalog-previews/essentials_blanket-1.png",
+          "sha256": "77a35c9bd85454e687a0ee5efd800b5aca03a103cfc1b3f08444dc0c56671055",
+          "coverage": 0.2976,
+          "bounds": {
+            "minX": 42,
+            "minY": 137,
+            "maxX": 469,
+            "maxY": 379
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#5f6873",
+          "path": "/catalog-previews/essentials_blanket-2.png",
+          "sha256": "93d69a96fb3e1fcb593e24ab4176a5c51a5ad6ac8c62cae9478f87ed7d0594db",
+          "coverage": 0.2976,
+          "bounds": {
+            "minX": 42,
+            "minY": 137,
+            "maxX": 469,
+            "maxY": 379
+          }
+        }
+      ]
     }
   },
   "size": 512,
   "generatedBy": "scripts/render-catalog-previews.mjs",
   "kitVersion": 1,
-  "updatedAt": "2026-11-27T09:36:38.208Z"
+  "updatedAt": "2026-11-30T21:43:41.322Z"
 }

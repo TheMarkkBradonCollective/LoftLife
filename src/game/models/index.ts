@@ -81,6 +81,21 @@ import {
 } from './outdoor';
 import { buildCar, buildTwoWheeler } from './vehicles';
 import {
+  buildArchedFloorMirror,
+  buildFoldedBlanketStack,
+  buildOakPlatformBed,
+  buildOpenNightstand,
+  buildPanelLegDesk,
+  buildRectangularWallMirror,
+  buildShellDiningChair,
+  buildThreeDrawerDresser,
+  buildThrowPillow,
+  buildTwoDoorWardrobe,
+  buildUpholsteredBench,
+  buildUpholsteredPlatformBed,
+  buildWovenLaundryBasket,
+} from './bedroom';
+import {
   buildBathroomFixture,
   buildBookStack,
   buildCandleSet,
@@ -219,6 +234,21 @@ export const MODEL_BUILDERS: Record<string, Builder> = {
   closet: buildCloset,
   desk_lamp_set: buildDeskLampSet,
   desk_accessories: buildDeskAccessories,
+
+  // Essentials bedroom set
+  bed_upholstered_platform: buildUpholsteredPlatformBed,
+  bed_oak_platform: buildOakPlatformBed,
+  dresser_three_drawer: buildThreeDrawerDresser,
+  wardrobe_two_door: buildTwoDoorWardrobe,
+  nightstand_open: buildOpenNightstand,
+  floor_mirror_arched: buildArchedFloorMirror,
+  wall_mirror_rectangular: buildRectangularWallMirror,
+  desk_panel_legs: buildPanelLegDesk,
+  chair_shell_dining: buildShellDiningChair,
+  laundry_basket_woven: buildWovenLaundryBasket,
+  bench_upholstered: buildUpholsteredBench,
+  throw_pillow: buildThrowPillow,
+  folded_blanket_stack: buildFoldedBlanketStack,
 };
 
 /** Bump when a builder's geometry changes so previews are marked for review. */
@@ -268,7 +298,8 @@ export function previewAngleFor(item: Pick<FurnitureCatalogItem, 'category' | 'm
     kind === 'curtain_set' ||
     kind === 'storefront' ||
     kind === 'trim' ||
-    kind === 'built_in_shelf'
+    kind === 'built_in_shelf' ||
+    kind === 'wall_mirror_rectangular'
   ) {
     return { yaw: -24, pitch: 12 };
   }

@@ -2956,6 +2956,220 @@ add({
   themes: ['medical'],
 });
 
+/* ─────────────────────── Essentials bedroom set ─────────────────────── */
+
+const ESSENTIALS_CHARCOAL = [
+  { label: 'Charcoal', hex: '#3b3d42' },
+  { label: 'Slate', hex: '#565b63' },
+  { label: 'Oat', hex: '#cfc3b2' },
+];
+const ESSENTIALS_OAK = [
+  { label: 'Natural Oak', hex: '#c9a273' },
+  { label: 'Smoked Walnut', hex: '#7a5638' },
+  { label: 'Ash Blonde', hex: '#dcc9ab' },
+];
+const ESSENTIALS_WHITE = [
+  { label: 'Chalk White', hex: '#f4f2ee' },
+  { label: 'Warm Greige', hex: '#d8d0c4' },
+];
+const ESSENTIALS_BLACK = [
+  { label: 'Matte Black', hex: '#24262b' },
+  { label: 'Graphite', hex: '#3b3f45' },
+];
+const ESSENTIALS_BLUSH = [
+  { label: 'Blush Linen', hex: '#e2a9b3' },
+  { label: 'Dusty Rose', hex: '#cf8b98' },
+  { label: 'Ivory', hex: '#f1e9df' },
+];
+const ESSENTIALS_BLUE = [
+  { label: 'Sky Linen', hex: '#a3c1d6' },
+  { label: 'Powder Blue', hex: '#8fb0c6' },
+  { label: 'Ivory', hex: '#f1e9df' },
+];
+const ESSENTIALS_GREY = [
+  { label: 'Warm Grey', hex: '#8f9194' },
+  { label: 'Oat', hex: '#c6bdae' },
+  { label: 'Slate', hex: '#5f6873' },
+];
+const ESSENTIALS_SEAGRASS = [
+  { label: 'Natural Seagrass', hex: '#b69872' },
+  { label: 'Bleached', hex: '#cdbb9e' },
+];
+
+add({
+  id: 'essentials_bed_black',
+  name: 'Upholstered Platform Bed',
+  category: 'bedroom',
+  subcategory: 'bedroom',
+  size: [2, 2],
+  description: 'Low charcoal upholstered platform bed with a padded headboard, white duvet and two plump pillows.',
+  model: { kind: 'bed_upholstered_platform', params: {} },
+  colors: ESSENTIALS_CHARCOAL,
+  price: 780,
+});
+add({
+  id: 'essentials_bed_oak',
+  name: 'Oak Platform Bed',
+  category: 'bedroom',
+  subcategory: 'bedroom',
+  size: [2, 2],
+  description: 'Light oak platform bed with a solid headboard, grey duvet and two white pillows.',
+  model: { kind: 'bed_oak_platform', params: {} },
+  colors: ESSENTIALS_OAK,
+  price: 690,
+});
+add({
+  id: 'essentials_dresser',
+  name: 'Three-Drawer Oak Dresser',
+  category: 'bedroom',
+  subcategory: 'bedroom',
+  size: [1, 1],
+  description: 'Wide light oak chest of three handleless drawers on a recessed plinth.',
+  model: { kind: 'dresser_three_drawer', params: {} },
+  colors: ESSENTIALS_OAK,
+  price: 320,
+});
+add({
+  id: 'essentials_wardrobe',
+  name: 'Two-Door Wardrobe',
+  category: 'bedroom',
+  subcategory: 'bedroom',
+  size: [1, 1],
+  description: 'Tall white wardrobe with two full-height doors, slim vertical handles and a plinth base.',
+  model: { kind: 'wardrobe_two_door', params: {} },
+  colors: ESSENTIALS_WHITE,
+  price: 540,
+});
+add({
+  id: 'essentials_nightstand_black',
+  name: 'Black Open Nightstand',
+  category: 'bedroom',
+  subcategory: 'bedroom',
+  size: [1, 1],
+  description: 'Black nightstand with a single drawer over an open cubby shelf.',
+  model: { kind: 'nightstand_open', params: { handle: 1 } },
+  colors: ESSENTIALS_BLACK,
+  price: 130,
+});
+add({
+  id: 'essentials_nightstand_oak',
+  name: 'Oak Open Nightstand',
+  category: 'bedroom',
+  subcategory: 'bedroom',
+  size: [1, 1],
+  description: 'Light oak nightstand with a finger-pull drawer over an open cubby shelf.',
+  model: { kind: 'nightstand_open', params: { handle: 0 } },
+  colors: ESSENTIALS_OAK,
+  price: 140,
+});
+add({
+  id: 'essentials_floor_mirror',
+  name: 'Arched Floor Mirror',
+  category: 'bedroom',
+  subcategory: 'bedroom',
+  size: [1, 1],
+  description: 'Tall arched mirror in a thin black frame on an A-frame stand.',
+  model: { kind: 'floor_mirror_arched', params: {} },
+  colors: ESSENTIALS_BLACK,
+  price: 190,
+});
+add({
+  id: 'essentials_wall_mirror',
+  name: 'Rectangular Wall Mirror',
+  category: 'bedroom',
+  subcategory: 'bedroom',
+  layer: 'wall',
+  wallHeight: 1.5,
+  size: [1, 0.2],
+  description: 'Rectangular wall mirror with a thick black frame and a hanging cleat.',
+  model: { kind: 'wall_mirror_rectangular', params: {} },
+  colors: ESSENTIALS_BLACK,
+  price: 120,
+});
+add({
+  id: 'essentials_desk',
+  name: 'White Panel-Leg Desk',
+  category: 'office',
+  subcategory: 'office',
+  size: [2, 1],
+  description: 'Clean white writing desk with a rounded top and two slab end panels.',
+  model: { kind: 'desk_panel_legs', params: {} },
+  colors: ESSENTIALS_WHITE,
+  price: 260,
+});
+add({
+  id: 'essentials_chair',
+  name: 'Black Shell Dining Chair',
+  category: 'seating',
+  subcategory: 'seating',
+  size: [1, 1],
+  description: 'Black upholstered dining chair with a gently wrapped shell back and slim splayed legs.',
+  model: { kind: 'chair_shell_dining', params: {} },
+  colors: ESSENTIALS_BLACK,
+  price: 150,
+  sittable: true,
+  seatOffset: [0, 0.5, 0],
+  seatApproach: [0, 1.1],
+});
+add({
+  id: 'essentials_laundry_basket',
+  name: 'Woven Laundry Basket',
+  category: 'living',
+  subcategory: 'laundry',
+  size: [1, 1],
+  description: 'Tapered seagrass basket with a rope rim, white canvas liner and two rope handles.',
+  model: { kind: 'laundry_basket_woven', params: {} },
+  colors: ESSENTIALS_SEAGRASS,
+  price: 70,
+});
+add({
+  id: 'essentials_bench',
+  name: 'Upholstered Bed Bench',
+  category: 'bedroom',
+  subcategory: 'bedroom',
+  size: [2, 1],
+  description: 'Two-tier grey upholstered bench on tapered black metal legs.',
+  model: { kind: 'bench_upholstered', params: {} },
+  colors: ESSENTIALS_GREY,
+  price: 280,
+  sittable: true,
+  seatOffset: [0, 0.54, 0],
+  seatApproach: [0, 1.1],
+});
+add({
+  id: 'essentials_pillow_pink',
+  name: 'Blush Linen Throw Pillow',
+  category: 'bedroom',
+  subcategory: 'bedroom',
+  size: [1, 1],
+  description: 'Soft square linen throw pillow with piped seams.',
+  model: { kind: 'throw_pillow', params: { size: 0.52 } },
+  colors: ESSENTIALS_BLUSH,
+  price: 45,
+});
+add({
+  id: 'essentials_pillow_blue',
+  name: 'Sky Linen Throw Pillow',
+  category: 'bedroom',
+  subcategory: 'bedroom',
+  size: [1, 1],
+  description: 'Soft square linen throw pillow with piped seams.',
+  model: { kind: 'throw_pillow', params: { size: 0.52 } },
+  colors: ESSENTIALS_BLUE,
+  price: 45,
+});
+add({
+  id: 'essentials_blanket',
+  name: 'Folded Grey Blanket',
+  category: 'bedroom',
+  subcategory: 'bedroom',
+  size: [1, 1],
+  description: 'Neatly folded grey blankets stacked with a lavender band across the top fold.',
+  model: { kind: 'folded_blanket_stack', params: {} },
+  colors: ESSENTIALS_GREY,
+  price: 55,
+});
+
 export const EXPANSION_ITEMS = items;
 
 /** Server-owned price table derived from the catalog, never hand-maintained. */
