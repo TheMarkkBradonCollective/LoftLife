@@ -576,7 +576,7 @@ export function buildCityLayout(): CityLayout {
     uHalfWidths.push(spec.halfWidth);
     uIsMajor.push(cls === 'avenue' || cls === 'boulevard');
     if (i < DIAGONAL_LETTERS.length - 1) {
-      let span = 32.0 + seededRand(i * 19 + 3) * 13.0; // 32..45 m blocks
+      let span = 30.0 + seededRand(i * 19 + 3) * 18.0; // 30..48 m blocks (overhaul v2)
       // The boulevard is 28.8 m wide, so the blocks on either side need extra
       // frontage to keep a real buildable footprint behind the sidewalks.
       if (i === M_STREET_INDEX - 1) span += 22.0;
@@ -600,7 +600,7 @@ export function buildCityLayout(): CityLayout {
     zHalfWidths.push(spec.halfWidth);
     zIsMajor.push(cls === 'avenue');
     if (j < HORIZONTAL_COUNT - 1) {
-      let span = 29.0 + seededRand(j * 31 + 7) * 11.0; // 29..40 m blocks
+      let span = 27.0 + seededRand(j * 31 + 7) * 15.0; // 27..42 m blocks (overhaul v2)
       if (j === FIFTEENTH_STREET_INDEX - 1 || j === FIFTEENTH_STREET_INDEX) span += 2.0;
       // Destination blocks carry deep interiors, so their rows get more depth.
       if ([9, 11, 12, 13, 15, 17, 18].includes(j)) span += 9.0;

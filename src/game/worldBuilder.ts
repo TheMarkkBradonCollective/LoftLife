@@ -14,6 +14,12 @@ import {
   worldToU,
 } from './cityLayout';
 import { buildCityVenues } from './venueBuilder';
+import {
+  mountKenneyCityBuildings,
+  placementFromBlock,
+  shouldUseKenneyMassing,
+  type KenneyCityPlacement,
+} from './cityKenneyBuildings';
 import { CITY_VENUES, type VenueInteractionPoint } from './venues';
 import {
   createAsphaltTexture,
@@ -296,6 +302,8 @@ function createSkyDome(): {
       void main() {
         float h = clamp(vWorldDir.y, 0.0, 1.0);
         vec3 col = mix(uHorizonColor, uTopColor, pow(h, 0.55));
+        float haze = smoothstep(0.0, 0.22, 1.0 - h);
+        col = mix(col, uHorizonColor, haze * 0.35);
         float sunAmt = max(dot(normalize(vWorldDir), uSunDir), 0.0);
         col += uSunColor * pow(sunAmt, 24.0) * 0.45;
         col += uSunColor * smoothstep(0.996, 0.9992, sunAmt) * 0.95;
@@ -613,6 +621,7 @@ export function buildMainWorld(
   const whiteLineAcc = createAccumulator();
   const medianCurbAcc = createAccumulator();
   const medianGreenAcc = createAccumulator();
+  const kenneyPlacements: KenneyCityPlacement[] = [];
   const treeCoords: { x: number; z: number; scale: number }[] = [];
   const lampCoords: { x: number; z: number; rotY: number }[] = [];
   const benchCoords: { x: number; z: number; rotY: number }[] = [];
@@ -1277,18 +1286,35 @@ export function buildMainWorld(
     const bz0 = blk.zMin + inset;
     const bz1 = blk.zMax - inset;
 
+    const placeBuilding = (
+      u0: number,
+      u1: number,
+      z0: number,
+      z1: number,
+      height: number,
+      setbackH: number,
+      styleIdx: number,
+      crown: boolean
+    ) => {
+      if (shouldUseKenneyMassing(blk)) {
+        kenneyPlacements.push(placementFromBlock(u0, u1, z0, z1, blk, 0, height));
+        return;
+      }
+      addCityBuilding(u0, u1, z0, z1, height, setbackH, styleIdx, crown, blk.district);
+    };
+
     if (blk.district === 'industrial') {
       addIndustrialBuilding(blk);
     } else if (blk.subSplit === 'split_u' && bu1 - bu0 > 13) {
       const midU = (bu0 + bu1) / 2;
-      addCityBuilding(bu0, midU - 0.7, bz0, bz1, blk.height, blk.setbackHeight, blk.facadeStyle, blk.hasTowerCrown, blk.district);
-      addCityBuilding(midU + 0.7, bu1, bz0, bz1, Math.max(8, blk.height * 0.76), 0, (blk.facadeStyle + 2) % 6, false, blk.district);
+      placeBuilding(bu0, midU - 0.7, bz0, bz1, blk.height, blk.setbackHeight, blk.facadeStyle, blk.hasTowerCrown);
+      placeBuilding(midU + 0.7, bu1, bz0, bz1, Math.max(8, blk.height * 0.76), 0, (blk.facadeStyle + 2) % 6, false);
     } else if (blk.subSplit === 'split_z' && bz1 - bz0 > 13) {
       const midZ = (bz0 + bz1) / 2;
-      addCityBuilding(bu0, bu1, bz0, midZ - 0.7, blk.height, blk.setbackHeight, blk.facadeStyle, blk.hasTowerCrown, blk.district);
-      addCityBuilding(bu0, bu1, midZ + 0.7, bz1, Math.max(8, blk.height * 0.8), 0, (blk.facadeStyle + 3) % 6, false, blk.district);
+      placeBuilding(bu0, bu1, bz0, midZ - 0.7, blk.height, blk.setbackHeight, blk.facadeStyle, blk.hasTowerCrown);
+      placeBuilding(bu0, bu1, midZ + 0.7, bz1, Math.max(8, blk.height * 0.8), 0, (blk.facadeStyle + 3) % 6, false);
     } else {
-      addCityBuilding(bu0, bu1, bz0, bz1, blk.height, blk.setbackHeight, blk.facadeStyle, blk.hasTowerCrown, blk.district);
+      placeBuilding(bu0, bu1, bz0, bz1, blk.height, blk.setbackHeight, blk.facadeStyle, blk.hasTowerCrown);
     }
 
     // Street trees and lamps scale with the district.
@@ -2931,6 +2957,15 @@ export function buildMainWorld(
     );
 
   }
+
+  const kenneyCityLayer = new THREE.Group();
+  kenneyCityLayer.name = 'kenney-city-shells';
+  worldGroup.add(kenneyCityLayer);
+  mountKenneyCityBuildings(
+    kenneyCityLayer,
+    kenneyPlacements,
+    crowdQuality === 'low' ? 40 : crowdQuality === 'medium' ? 80 : 150
+  );
 
   const plazaAtm = {
     id: 'hotel_plaza_atm',

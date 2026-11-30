@@ -174,7 +174,7 @@ Priorities are ordered to protect the core experience and avoid adding large amo
 
 ### P1 — Establish the world and interaction foundation
 
-- Audit the city as a connected environment: road hierarchy, M Street, district layout, varied block sizes, landmark placement, airport scale, standalone clothing shop and clean building/road alignment.
+- Audit the city as a connected environment: road hierarchy, M Street, district layout, varied block sizes, landmark placement, airport scale, standalone clothing shop and clean building/road alignment. **Overhaul v2** (Kenney shells + layout variance) is tracked in [docs/CITY-OVERHAUL.md](docs/CITY-OVERHAUL.md) and [docs/CITY-MASTERPLAN.md](docs/CITY-MASTERPLAN.md) §9 — grid lock on aesthetics is lifted; addressing and validation gates are not.
 - Establish one reusable interaction registry/schema and prompt/feedback system for world objects.
 - Define synchronized interaction state and server authority for shared objects.
 - Add collision-aware movement and server-side validation so players cannot pass through blocked geometry.

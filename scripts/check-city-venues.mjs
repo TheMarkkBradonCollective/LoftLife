@@ -200,21 +200,11 @@ if (!(CITY_LAYOUT.waterfront.uEdge > CITY_LAYOUT.bounds.uMax)) {
 if (!(CITY_LAYOUT.bounds.uMax > CITY_LAYOUT.uLines[25])) note('east bounds do not include Z Street');
 
 // ── Transit geometry ──────────────────────────────────────────────────────
-const transitSource = readFileSync(new URL('../server/transit.mjs', import.meta.url), 'utf8');
-const extractArray = (name) => {
-  const match = transitSource.match(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\];`));
-  if (!match) return null;
-  return match[1]
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter((entry) => entry.length > 0)
-    .map((entry) => Number(entry))
-    .filter((value) => Number.isFinite(value));
-};
-const roadU = extractArray('ROAD_U');
-const roadZ = extractArray('ROAD_Z');
-if (!roadU || !roadZ) {
-  note('could not read ROAD_U / ROAD_Z from server/transit.mjs');
+const { CITY_U_LINES: roadU, CITY_Z_LINES: roadZ } = await import(
+  new URL('../shared/city-street-lines.mjs', import.meta.url)
+);
+if (!roadU?.length || !roadZ?.length) {
+  note('run npm run sync:landmarks to generate city-street-lines.mjs');
 } else {
   const close = (a, b) => Math.abs(a - b) < 0.35;
   if (roadU.length !== CITY_LAYOUT.uLines.length) note(`ROAD_U has ${roadU.length} entries, layout has 26`);
