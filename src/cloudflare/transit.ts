@@ -5,10 +5,12 @@
  */
 import { TAXI_DESTINATIONS } from '../../shared/taxi-destinations.mjs';
 import { TRANSIT_HUBS } from '../../shared/transit-hubs.mjs';
+import { TRANSIT_LINES as SHARED_TRANSIT_LINES, TRANSIT_SLOPE } from '../../shared/transit-lines.mjs';
+import { CITY_U_LINES, CITY_Z_LINES } from '../../shared/city-street-lines.mjs';
 
 export { TAXI_DESTINATIONS, TRANSIT_HUBS };
 
-const SLOPE = 0.42;
+const SLOPE = TRANSIT_SLOPE;
 
 export interface TransitStop {
   id: string;
@@ -57,89 +59,7 @@ export interface WorldTravelDestination {
 
 export type TravelDestination = CityTravelDestination | WorldTravelDestination;
 
-export const TRANSIT_LINES: TransitLine[] = [
-  {
-    id: 'loftline-15',
-    label: '15th Street Bus',
-    kind: 'bus',
-    color: '#39ff14',
-    speed: 9,
-    dwellMs: 4500,
-    seats: 6,
-    stops: [
-      { id: '15-l', name: '15th & L St', x: -36, z: 5.85 },
-      { id: '15-m', name: '15th & M St', x: 0, z: 5.85 },
-      { id: '15-n', name: '15th & N St', x: 36, z: 5.85 },
-      { id: '15-o', name: '15th & O St', x: 72.98, z: 5.85 },
-      { id: '15-p', name: '15th & P St', x: 108.98, z: 5.85 },
-    ],
-  },
-  {
-    id: 'loftline-m',
-    label: 'M Street Bus',
-    kind: 'bus',
-    color: '#39ff14',
-    speed: 9,
-    dwellMs: 4500,
-    seats: 6,
-    stops: [
-      { id: 'm-12', name: 'M St & 12th St', x: -39.23, z: -93.4 },
-      { id: 'm-14', name: 'M St & 14th St', x: -19.14, z: -34 },
-      { id: 'm-15', name: 'M St & 15th St', x: -4.86, z: 0 },
-      { id: 'm-16', name: 'M St & 16th St', x: 9.42, z: 34 },
-      { id: 'm-18', name: 'M St & 18th St', x: 33.15, z: 90.49 },
-    ],
-  },
-  {
-    id: 'loftline-loop',
-    label: 'Downtown Loop Bus',
-    kind: 'bus',
-    color: '#22d3ee',
-    speed: 9,
-    dwellMs: 4500,
-    seats: 6,
-    stops: [
-      { id: 'loop-plaza', name: 'Loft Plaza', x: 0 + SLOPE * 5.85, z: 5.85 },
-      { id: 'loop-library', name: 'Library', x: 0 + SLOPE * 90.5, z: 90.5 },
-      { id: 'loop-market', name: 'Market Hall', x: 36 + SLOPE * 64.8, z: 64.8 },
-      { id: 'loop-cinema', name: 'Cinema', x: 72.98 + SLOPE * 34, z: 34 },
-      { id: 'loop-med', name: 'The Med Deck', x: 109 + SLOPE * 34, z: 34 },
-    ],
-  },
-  {
-    id: 'rail-green',
-    label: 'Green Line · Airport Express',
-    kind: 'rail',
-    color: '#22c55e',
-    speed: 16,
-    dwellMs: 5500,
-    seats: 8,
-    stops: [
-      { id: 'rail-m', name: 'M St & 16th Station', x: 0 + SLOPE * 30.5, z: 30.5 },
-      { id: 'rail-o', name: 'O St Station', x: 73 + SLOPE * 30.5, z: 30.5 },
-      { id: 'rail-t', name: 'T St Station', x: 207.7 + SLOPE * 30.5, z: 30.5 },
-      { id: 'rail-w', name: 'W St Station', x: 361.9 + SLOPE * 30.5, z: 30.5 },
-      { id: 'rail-hotel', name: 'Grand Hotel Station', x: 402 + SLOPE * 400.5, z: 400.5 },
-      { id: 'rail-airport', name: 'Airport Station', x: 430 + SLOPE * 421, z: 421 },
-    ],
-  },
-  {
-    id: 'rail-blue',
-    label: 'Blue Line · Downtown Loop',
-    kind: 'rail',
-    color: '#3b82f6',
-    speed: 16,
-    dwellMs: 5500,
-    seats: 8,
-    stops: [
-      { id: 'blue-12', name: '12th St Station', x: 0 + SLOPE * -93.4, z: -93.4 },
-      { id: 'blue-15', name: '15th St Station', x: 0, z: 0 },
-      { id: 'blue-16', name: '16th St Station', x: 0 + SLOPE * 34, z: 34 },
-      { id: 'blue-cinema', name: 'Cinema Station', x: 73 + SLOPE * 64.8, z: 64.8 },
-      { id: 'blue-o', name: 'O St Station', x: 73, z: 0 },
-    ],
-  },
-];
+export const TRANSIT_LINES = SHARED_TRANSIT_LINES as TransitLine[];
 
 import { CITY_LANDMARKS } from '../../shared/city-landmarks.mjs';
 
@@ -184,16 +104,8 @@ export const TAXI_LOOP = [
   { x: 73, z: 0 },
 ];
 
-const ROAD_U = [
-  -410.9, -375.6, -344.5, -310.4, -276.9, -237.1, -203.6, -170.1, -140.6,
-  -111.5, -74.1, -36.0, 0.0, 36.0, 73.0, 109.0, 137.0, 170.0, 207.7, 248.7,
-  290.3, 324.8, 361.9, 400.9, 432.8, 460.9,
-];
-const ROAD_Z = [
-  -444.7, -408.0, -381.1, -350.8, -314.3, -276.5, -250.7, -216.2, -193.2,
-  -164.3, -130.4, -93.4, -65.9, -34.0, 0.0, 34.0, 64.8, 90.5, 123.4, 155.8,
-  180.5, 209.5, 236.3, 262.1, 296.6, 324.5, 359.5, 395.7, 423.8, 458.0,
-];
+const ROAD_U = CITY_U_LINES as unknown as number[];
+const ROAD_Z = CITY_Z_LINES as unknown as number[];
 
 function segmentDistance(a: { x: number; z: number }, b: { x: number; z: number }) {
   return Math.hypot(b.x - a.x, b.z - a.z);

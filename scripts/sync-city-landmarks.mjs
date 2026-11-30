@@ -22,8 +22,13 @@ const bundle = (entry, name) => {
 
 let CITY_LAYOUT;
 let CITY_VENUES;
+let M_STREET_INDEX;
+let FIFTEENTH_STREET_INDEX;
 try {
-  CITY_LAYOUT = (await import(bundle('src/game/cityLayout.ts', 'layout.mjs'))).CITY_LAYOUT;
+  const layoutMod = await import(bundle('src/game/cityLayout.ts', 'layout.mjs'));
+  CITY_LAYOUT = layoutMod.CITY_LAYOUT;
+  M_STREET_INDEX = layoutMod.M_STREET_INDEX;
+  FIFTEENTH_STREET_INDEX = layoutMod.FIFTEENTH_STREET_INDEX;
   CITY_VENUES = (await import(bundle('src/game/venues.ts', 'venues.mjs'))).CITY_VENUES;
 } finally {
   setTimeout(() => rmSync(dir, { recursive: true, force: true }), 0);
@@ -69,4 +74,16 @@ function r(n) {
 }
 
 writeFileSync(join(root, 'shared/city-landmarks.mjs'), body);
+
+const streetBody = `/**
+ * Street centre lines from cityLayout — regenerate: npm run sync:landmarks
+ */
+export const CITY_U_LINES = Object.freeze(${JSON.stringify(CITY_LAYOUT.uLines)});
+export const CITY_Z_LINES = Object.freeze(${JSON.stringify(CITY_LAYOUT.zLines)});
+export const METRO_LINE_Z = ${r(CITY_LAYOUT.metroLineZ)};
+export const M_STREET_U = ${r(CITY_LAYOUT.uLines[M_STREET_INDEX])};
+export const FIFTEENTH_STREET_Z = ${r(CITY_LAYOUT.zLines[FIFTEENTH_STREET_INDEX])};
+`;
+writeFileSync(join(root, 'shared/city-street-lines.mjs'), streetBody);
 console.log('Wrote shared/city-landmarks.mjs');
+console.log('Wrote shared/city-street-lines.mjs');

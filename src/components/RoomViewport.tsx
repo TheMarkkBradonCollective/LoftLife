@@ -43,6 +43,8 @@ import {
   isMainWorldPosWalkable,
   resolveCityCameraScale,
 } from '../game/worldBuilder';
+import { CITY_CAPTURE_SHOTS, parseCaptureShotId } from '../game/cityCaptureSpawns';
+import { createCityPostFX, type CityPostFX } from '../game/cityPostProcessing';
 import {
   createIntercityStation,
   createRailCarMesh,
@@ -175,6 +177,8 @@ interface RoomViewportProps {
   graphicsQuality?: 'low' | 'medium' | 'high';
   /** Mobile/tablet: cap pixel ratio and shadows for the smaller GPU budget. */
   lowPowerGraphics?: boolean;
+  /** Dev capture: `shot` query value for scripted camera spawn. */
+  devCaptureSpawn?: string | null;
   remotePlayers?: RemotePlayer[];
   playerPoseRef?: React.MutableRefObject<{ x: number; z: number; yaw: number; known?: boolean }>;
   transitLines?: TransitLine[];
@@ -311,6 +315,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   modalOpen = false,
   isTouch = false,
   lowPowerGraphics = false,
+  devCaptureSpawn = null,
   remotePlayers = [],
   playerPoseRef,
   transitLines = [],
@@ -358,6 +363,16 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   // Which side of the arrival building the isometric camera should sit on.
   // The airport faces north; the hotel and clothing store face south.
   const cityArrivalViewRef = useRef<'hotel' | 'airport' | 'store'>('hotel');
+  useEffect(() => {
+    const shot = parseCaptureShotId(devCaptureSpawn);
+    if (!shot) return;
+    citySpawnTargetRef.current = {
+      x: CITY_CAPTURE_SHOTS[shot].x,
+      z: CITY_CAPTURE_SHOTS[shot].z,
+    };
+    cityArrivalViewRef.current =
+      shot === 'airport' ? 'airport' : shot === 'store' ? 'store' : 'hotel';
+  }, [devCaptureSpawn]);
   const [webglError, setWebglError] = useState(false);
   const [importedFurnitureRevision, setImportedFurnitureRevision] = useState(0);
   const [mediaSession, setMediaSession] = useState<MediaSession | null>(null);
@@ -716,6 +731,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     controls.maxAzimuthAngle = Infinity;
     controls.update();
 
+    const postFX = createCityPostFX(
+      renderer,
+      scene,
+      camera,
+      isSoftwareGl ? 'low' : effectiveQuality
+    );
+
     const hemiLight = new THREE.HemisphereLight(0xdceeff, 0x9c826b, 0.78);
     scene.add(hemiLight);
 
@@ -823,6 +845,20 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     worldContainer.add(mainWorld.worldGroup);
     scene.add(worldContainer);
 
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('dev') === 'capture-city') {
+      let frames = 0;
+      const markCaptureReady = () => {
+        frames += 1;
+        if (frames >= 120) {
+          (window as Window & { __LOFTLIFE_CITY_CAPTURE_READY__?: boolean }).__LOFTLIFE_CITY_CAPTURE_READY__ =
+            true;
+          return;
+        }
+        requestAnimationFrame(markCaptureReady);
+      };
+      requestAnimationFrame(markCaptureReady);
+    }
+
     // 4b. TheCity International Airport terminal interior.
     const airportContainer = new THREE.Group();
     const airportHandles = buildAirportTerminal(maxAnisotropy);
@@ -881,11 +917,14 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     let rippleLife = 0;
 
     let lastTravelAt = 0;
+    const drawFrame = () => (postFX ? postFX.render() : renderer.render(scene, camera));
+
     const handles = {
       scene,
       camera,
       controls,
       renderer,
+      postFX,
       maxAnisotropy,
       isSoftwareGl,
       roomContainer,
@@ -2520,6 +2559,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      postFX?.setSize(w, h);
     };
     const resizeObserver = new ResizeObserver(onResize);
     resizeObserver.observe(mount);
@@ -3602,13 +3642,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       }
 
       syncTransit();
-      renderer.render(scene, camera);
+      drawFrame();
       if (isSoftwareGl) afterDraw(tick);
       else frameId = requestAnimationFrame(tick);
     }
 
     if (isSoftwareGl) {
-      renderer.render(scene, camera);
+      drawFrame();
       afterDraw(tick);
     } else {
       frameId = requestAnimationFrame(tick);
@@ -3632,6 +3672,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       controls.dispose();
+      postFX?.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === mount) {
         mount.removeChild(renderer.domElement);

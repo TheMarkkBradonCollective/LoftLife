@@ -3,11 +3,11 @@
 TheCity is the public world around LoftLife Plaza. This document is the design
 brief, the geography, and the validation record for the 2026 world rebuild.
 
-The grid itself is unchanged on purpose: A–Z diagonal streets still cross
-1st–30th Streets at the same coordinates, so existing saves, collision
-polygons, multiplayer positions, taxi paths and the hotel/airport geometry all
-keep working. What changed is the **plan on top of the grid** — the hierarchy of
-the streets, which district owns each block, and where every destination sits.
+The **addressing grid** (A–Z × 1st–30th) stays the civic coordinate system for
+transit, taxis and saves. **Overhaul v2 (2026)** allows block spans, district
+massing and authored Kenney (CC0) building shells to change as long as
+`npm run check:city` and the hotel/airport/clothing anchors stay valid. See
+[docs/CITY-OVERHAUL.md](CITY-OVERHAUL.md).
 
 ---
 
@@ -218,7 +218,21 @@ districts, interiors and mobile/software-GL rendering were **not** visually
 reviewed in this pass, and this was not a frame-rate benchmark on physical
 devices.
 
-## 9. Expansion
+## 9. Overhaul v2 (in progress)
+
+| Goal | Implementation |
+| --- | --- |
+| Varied block sizes | `cityLayout.ts` widened span seeds (30–48 m diagonal) |
+| Authored building shells | `cityKenneyBuildings.ts` — Kenney modular samples, `loftlife-city` materials |
+| M Street boulevard | Eight-lane hierarchy unchanged; accent pavements + signage in `worldBuilder.ts` |
+| Character-matched PBR | `kenneyStyle.ts` + `cityArtDirection.ts` |
+| Atmosphere | Procedural sky dome haze; venue/city lighting rigs |
+| Transit parity | `npm run sync:landmarks` after layout edits |
+
+Validation record for overhaul PRs must include `check:city`, full `npm test`, and
+optional `npm run capture:city` still.
+
+## 10. Expansion
 
 Reserved capacity: plain blocks in every district, the two undeveloped blocks
 between the retail district and the Medical campus, the industrial yard strip,

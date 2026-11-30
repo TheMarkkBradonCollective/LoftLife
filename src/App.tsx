@@ -254,9 +254,21 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const [location, setLocation] = useState<WorldLocation>(
-    session.status === 'guest' ? 'room' : entry?.kind === 'city' ? 'world' : 'room'
-  );
+  const devCaptureParams =
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const devCaptureCity = devCaptureParams?.get('dev') === 'capture-city';
+  const devCaptureShot = devCaptureParams?.get('shot');
+  const [location, setLocation] = useState<WorldLocation>(() => {
+    if (devCaptureCity || entry?.kind === 'city') return 'world';
+    return session.status === 'guest' ? 'room' : 'room';
+  });
+  useEffect(() => {
+    if (!devCaptureCity) return;
+    setLocation('world');
+    setMode('walk');
+    setViewMode('isometric');
+    session.enterCity();
+  }, [devCaptureCity, session]);
   const [hallwayFloor, setHallwayFloor] = useState<number>(playerSuiteFloor);
   useEffect(() => { if (session.suite) setHallwayFloor(session.suite.floor); }, [session.suite?.floor]);
   const [unlockedRooms, setUnlockedRooms] = useState<string[]>(() => session.status === 'guest' && session.guestRoomNumber ? [session.guestRoomNumber] : []);
@@ -2158,6 +2170,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       >
       <RoomViewport
         location={location}
+        devCaptureSpawn={devCaptureCity ? devCaptureShot : null}
         guestMode={session.status === 'guest'}
         hallwayFloor={hallwayFloor}
         playerSuiteNumber={playerSuiteNumber}

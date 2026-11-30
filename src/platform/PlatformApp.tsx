@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, DoorOpen, Loader2, RefreshCw } from 'lucide-react';
 import { api } from '../net/api';
 import { AuthGate } from '../components/AuthGate';
@@ -57,6 +57,22 @@ export function PlatformApp() {
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
+
+  // Headless / CI city capture: skip the sign-in wall and enter TheCity as guest.
+  const devCapture = useRef(false);
+  useEffect(() => {
+    if (devCapture.current) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('dev') !== 'capture-city') return;
+    if (session.status !== 'offline') return;
+    devCapture.current = true;
+    navigate('play/city');
+    void session
+      .startGuest('City Capture')
+      .catch(() => {
+        devCapture.current = false;
+      });
+  }, [session.status, session]);
 
   const go = useCallback((page: PlatformPage) => navigate(page), []);
 

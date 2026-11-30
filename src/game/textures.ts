@@ -171,6 +171,19 @@ export function createAsphaltTexture(maxAnisotropy: number): THREE.CanvasTexture
   ctx.fillRect(88, 0, 54, size);
   ctx.fillRect(364, 0, 54, size);
 
+  // Lane-marking flecks (read at street scale with repeat)
+  ctx.fillStyle = 'rgba(236, 240, 248, 0.78)';
+  for (let i = 0; i < 14; i++) {
+    const y = 96 + i * 28;
+    ctx.fillRect(size * 0.48, y, size * 0.04, 16);
+  }
+  ctx.strokeStyle = 'rgba(236, 210, 80, 0.72)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(size * 0.5, 0);
+  ctx.lineTo(size * 0.5, size);
+  ctx.stroke();
+
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
@@ -442,6 +455,92 @@ export function createVinylTexture(maxAnisotropy: number): THREE.CanvasTexture {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  return tex;
+}
+
+export function createGrassSwardTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  const size = 512;
+  const [canvas, ctx] = createCanvas(size, size);
+  ctx.fillStyle = '#3f6844';
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 4200; i++) {
+    const x = (i * 97 + 17) % size;
+    const y = (i * 211 + 53) % size;
+    const v = (i * 13) % 28;
+    ctx.fillStyle = `rgb(${58 + v}, ${96 + v * 0.6}, ${62 + v * 0.35})`;
+    ctx.fillRect(x, y, 2, 5 + (i % 4));
+  }
+  ctx.strokeStyle = 'rgba(22, 42, 24, 0.12)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 80; i++) {
+    const x = (i * 61) % size;
+    const y = (i * 43) % size;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 8, y + 14);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(90, 90);
+  tex.anisotropy = maxAnisotropy;
+  return tex;
+}
+
+export function createForecourtStoneTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  const size = 512;
+  const [canvas, ctx] = createCanvas(size, size);
+  ctx.fillStyle = '#c9c1b4';
+  ctx.fillRect(0, 0, size, size);
+  const cols = 6;
+  const rows = 6;
+  const pw = size / cols;
+  const ph = size / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const shade = ((r * 7 + c * 11) % 18) - 9;
+      ctx.fillStyle = `rgb(${201 + shade}, ${193 + shade}, ${180 + shade})`;
+      ctx.fillRect(c * pw + 3, r * ph + 3, pw - 6, ph - 6);
+      ctx.strokeStyle = 'rgba(70, 66, 60, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(c * pw + 1.5, r * ph + 1.5, pw - 3, ph - 3);
+    }
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.04)';
+  for (let i = 0; i < 900; i++) {
+    ctx.fillRect((i * 73) % size, (i * 131) % size, 1, 1);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3.2, 2.2);
+  tex.anisotropy = maxAnisotropy;
+  return tex;
+}
+
+export function createHotelCarpetTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  return createRugTexture('#8f1e24', maxAnisotropy);
+}
+
+export function createGraniteCurbTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  const size = 256;
+  const [canvas, ctx] = createCanvas(size, size);
+  ctx.fillStyle = '#8a8378';
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 1800; i++) {
+    const v = (i * 11) % 20;
+    ctx.fillStyle = `rgb(${138 + v}, ${131 + v}, ${120 + v})`;
+    ctx.fillRect((i * 67) % size, (i * 109) % size, 2, 2);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(24, 24);
   tex.anisotropy = maxAnisotropy;
   return tex;
 }

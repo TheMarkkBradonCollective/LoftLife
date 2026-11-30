@@ -14,12 +14,24 @@ import {
   worldToU,
 } from './cityLayout';
 import { buildCityVenues } from './venueBuilder';
+import {
+  mountKenneyCityBuildings,
+  placementFromBlock,
+  shouldUseKenneyMassing,
+  type KenneyCityPlacement,
+} from './cityKenneyBuildings';
+import { mountKenneyStreetProps } from './cityStreetProps';
 import { CITY_VENUES, type VenueInteractionPoint } from './venues';
 import {
   createAsphaltTexture,
   createBuildingFacadeTextures,
+  createGrassSwardTexture,
+  createGraniteCurbTexture,
   createSidewalkTexture,
 } from './textures';
+import { tuneCitySurfaceMaterial } from './cityMaterial';
+import { polishHotelPortalExterior } from './cityHotelEntrance';
+import { mountKenneyStreetTrees } from './cityNatureTrees';
 import {
   CITY_ENVIRONMENT,
   M_STREET_BOULEVARD,
@@ -296,6 +308,8 @@ function createSkyDome(): {
       void main() {
         float h = clamp(vWorldDir.y, 0.0, 1.0);
         vec3 col = mix(uHorizonColor, uTopColor, pow(h, 0.55));
+        float haze = smoothstep(0.0, 0.22, 1.0 - h);
+        col = mix(col, uHorizonColor, haze * 0.35);
         float sunAmt = max(dot(normalize(vWorldDir), uSunDir), 0.0);
         col += uSunColor * pow(sunAmt, 24.0) * 0.45;
         col += uSunColor * smoothstep(0.996, 0.9992, sunAmt) * 0.95;
@@ -517,10 +531,14 @@ export function buildMainWorld(
   worldGroup.add(skyDome.mesh);
 
   // 1. Ground plate, river and district surface layers.
-  const outerGround = new THREE.Mesh(
-    new THREE.PlaneGeometry(1800, 1800),
-    new THREE.MeshStandardMaterial({ color: 0x33402f, roughness: 0.97 })
-  );
+  const grassTex = createGrassSwardTexture(maxAnisotropy);
+  const outerGroundMat = new THREE.MeshStandardMaterial({
+    map: grassTex,
+    roughness: 0.94,
+    metalness: 0.02,
+  });
+  tuneCitySurfaceMaterial(outerGroundMat, crowdQuality);
+  const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), outerGroundMat);
   outerGround.rotation.x = -Math.PI / 2;
   outerGround.position.y = -0.09;
   worldGroup.add(outerGround);
@@ -529,6 +547,7 @@ export function buildMainWorld(
   const citySpanZ = bounds.zMax - bounds.zMin + 24;
 
   const asphaltTex = createAsphaltTexture(maxAnisotropy);
+  const curbTex = createGraniteCurbTexture(maxAnisotropy);
   const asphaltAcc = createAccumulator();
   pushSlantedPrism(
     asphaltAcc,
@@ -542,14 +561,13 @@ export function buildMainWorld(
     12,
     true
   );
-  const asphaltMesh = new THREE.Mesh(
-    finalizeAccumulator(asphaltAcc),
-    new THREE.MeshStandardMaterial({
-      map: asphaltTex,
-      roughness: 0.86,
-      metalness: 0.04,
-    })
-  );
+  const asphaltMat = new THREE.MeshStandardMaterial({
+    map: asphaltTex,
+    roughness: 0.86,
+    metalness: 0.04,
+  });
+  tuneCitySurfaceMaterial(asphaltMat, crowdQuality);
+  const asphaltMesh = new THREE.Mesh(finalizeAccumulator(asphaltAcc), asphaltMat);
   asphaltMesh.receiveShadow = true;
   worldGroup.add(asphaltMesh);
 
@@ -613,6 +631,7 @@ export function buildMainWorld(
   const whiteLineAcc = createAccumulator();
   const medianCurbAcc = createAccumulator();
   const medianGreenAcc = createAccumulator();
+  const kenneyPlacements: KenneyCityPlacement[] = [];
   const treeCoords: { x: number; z: number; scale: number }[] = [];
   const lampCoords: { x: number; z: number; rotY: number }[] = [];
   const benchCoords: { x: number; z: number; rotY: number }[] = [];
@@ -831,16 +850,22 @@ export function buildMainWorld(
     );
     worldGroup.add(whiteMesh);
   }
-  const medianCurbMesh = new THREE.Mesh(
-    finalizeAccumulator(medianCurbAcc),
-    new THREE.MeshStandardMaterial({ color: M_STREET_BOULEVARD.medianCurb, roughness: 0.86 })
-  );
+  const medianCurbMat = new THREE.MeshStandardMaterial({
+    map: curbTex,
+    color: M_STREET_BOULEVARD.medianCurb,
+    roughness: 0.82,
+  });
+  tuneCitySurfaceMaterial(medianCurbMat, crowdQuality);
+  const medianCurbMesh = new THREE.Mesh(finalizeAccumulator(medianCurbAcc), medianCurbMat);
   medianCurbMesh.receiveShadow = true;
   worldGroup.add(medianCurbMesh);
-  const medianGreenMesh = new THREE.Mesh(
-    finalizeAccumulator(medianGreenAcc),
-    new THREE.MeshStandardMaterial({ color: M_STREET_BOULEVARD.medianGreen, roughness: 0.95 })
-  );
+  const medianGreenMat = new THREE.MeshStandardMaterial({
+    map: grassTex,
+    color: M_STREET_BOULEVARD.medianGreen,
+    roughness: 0.93,
+  });
+  tuneCitySurfaceMaterial(medianGreenMat, crowdQuality);
+  const medianGreenMesh = new THREE.Mesh(finalizeAccumulator(medianGreenAcc), medianGreenMat);
   medianGreenMesh.receiveShadow = true;
   worldGroup.add(medianGreenMesh);
 
@@ -1277,18 +1302,39 @@ export function buildMainWorld(
     const bz0 = blk.zMin + inset;
     const bz1 = blk.zMax - inset;
 
+    const placeBuilding = (
+      u0: number,
+      u1: number,
+      z0: number,
+      z1: number,
+      height: number,
+      setbackH: number,
+      styleIdx: number,
+      crown: boolean
+    ) => {
+      if (shouldUseKenneyMassing(blk)) {
+        kenneyPlacements.push(placementFromBlock(u0, u1, z0, z1, blk, 0, height));
+        return;
+      }
+      addCityBuilding(u0, u1, z0, z1, height, setbackH, styleIdx, crown, blk.district);
+    };
+
     if (blk.district === 'industrial') {
-      addIndustrialBuilding(blk);
+      if (shouldUseKenneyMassing(blk)) {
+        kenneyPlacements.push(placementFromBlock(bu0, bu1, bz0, bz1, blk, 0, blk.height));
+      } else {
+        addIndustrialBuilding(blk);
+      }
     } else if (blk.subSplit === 'split_u' && bu1 - bu0 > 13) {
       const midU = (bu0 + bu1) / 2;
-      addCityBuilding(bu0, midU - 0.7, bz0, bz1, blk.height, blk.setbackHeight, blk.facadeStyle, blk.hasTowerCrown, blk.district);
-      addCityBuilding(midU + 0.7, bu1, bz0, bz1, Math.max(8, blk.height * 0.76), 0, (blk.facadeStyle + 2) % 6, false, blk.district);
+      placeBuilding(bu0, midU - 0.7, bz0, bz1, blk.height, blk.setbackHeight, blk.facadeStyle, blk.hasTowerCrown);
+      placeBuilding(midU + 0.7, bu1, bz0, bz1, Math.max(8, blk.height * 0.76), 0, (blk.facadeStyle + 2) % 6, false);
     } else if (blk.subSplit === 'split_z' && bz1 - bz0 > 13) {
       const midZ = (bz0 + bz1) / 2;
-      addCityBuilding(bu0, bu1, bz0, midZ - 0.7, blk.height, blk.setbackHeight, blk.facadeStyle, blk.hasTowerCrown, blk.district);
-      addCityBuilding(bu0, bu1, midZ + 0.7, bz1, Math.max(8, blk.height * 0.8), 0, (blk.facadeStyle + 3) % 6, false, blk.district);
+      placeBuilding(bu0, bu1, bz0, midZ - 0.7, blk.height, blk.setbackHeight, blk.facadeStyle, blk.hasTowerCrown);
+      placeBuilding(bu0, bu1, midZ + 0.7, bz1, Math.max(8, blk.height * 0.8), 0, (blk.facadeStyle + 3) % 6, false);
     } else {
-      addCityBuilding(bu0, bu1, bz0, bz1, blk.height, blk.setbackHeight, blk.facadeStyle, blk.hasTowerCrown, blk.district);
+      placeBuilding(bu0, bu1, bz0, bz1, blk.height, blk.setbackHeight, blk.facadeStyle, blk.hasTowerCrown);
     }
 
     // Street trees and lamps scale with the district.
@@ -1353,17 +1399,23 @@ export function buildMainWorld(
 
   // Surface meshes.
   const sidewalkTex = createSidewalkTexture(maxAnisotropy);
-  const sidewalkMesh = new THREE.Mesh(
-    finalizeAccumulator(sidewalkAcc),
-    new THREE.MeshStandardMaterial({ map: sidewalkTex, roughness: 0.84, metalness: 0.02 })
-  );
+  const sidewalkMat = new THREE.MeshStandardMaterial({
+    map: sidewalkTex,
+    roughness: 0.84,
+    metalness: 0.02,
+  });
+  tuneCitySurfaceMaterial(sidewalkMat, crowdQuality);
+  const sidewalkMesh = new THREE.Mesh(finalizeAccumulator(sidewalkAcc), sidewalkMat);
   sidewalkMesh.receiveShadow = true;
   worldGroup.add(sidewalkMesh);
 
-  const parkGrassMesh = new THREE.Mesh(
-    finalizeAccumulator(parkGrassAcc),
-    new THREE.MeshStandardMaterial({ color: 0x4f7d4a, roughness: 0.94 })
-  );
+  const parkGrassMat = new THREE.MeshStandardMaterial({
+    map: grassTex,
+    color: 0xb8deb8,
+    roughness: 0.93,
+  });
+  tuneCitySurfaceMaterial(parkGrassMat, crowdQuality);
+  const parkGrassMesh = new THREE.Mesh(finalizeAccumulator(parkGrassAcc), parkGrassMat);
   parkGrassMesh.receiveShadow = true;
   worldGroup.add(parkGrassMesh);
 
@@ -1482,11 +1534,12 @@ export function buildMainWorld(
       map,
       emissiveMap,
       emissive: new THREE.Color(0xffd8a0),
-      emissiveIntensity: 0.22,
+      emissiveIntensity: crowdQuality === 'low' ? 0.18 : 0.28,
       roughnessMap,
       roughness: styleIdx === 0 || styleIdx === 3 || styleIdx === 5 ? 0.55 : 0.78,
       metalness: styleIdx === 0 || styleIdx === 5 ? 0.42 : 0.12,
     });
+    tuneCitySurfaceMaterial(mat, crowdQuality);
     facadeMaterials.push(mat);
     const m = new THREE.Mesh(finalizeAccumulator(acc), mat);
     m.castShadow = true;
@@ -1504,7 +1557,10 @@ export function buildMainWorld(
 
   // 4. Instanced trees, streetlights, benches, planters, parked cars,
   //    containers and rooftop water tanks.
-  if (treeCoords.length > 0) {
+  const kenneyTreeCap = crowdQuality === 'low' ? 0 : crowdQuality === 'medium' ? 52 : 100;
+  mountKenneyStreetTrees(worldGroup, treeCoords, kenneyTreeCap, crowdQuality !== 'low');
+
+  if (treeCoords.length > 0 && crowdQuality === 'low') {
     const trunkInst = new THREE.InstancedMesh(
       new THREE.CylinderGeometry(0.14, 0.24, 2.2, 8),
       new THREE.MeshStandardMaterial({ color: 0x5c3e2a, roughness: 0.92 }),
@@ -1550,76 +1606,12 @@ export function buildMainWorld(
     emissiveIntensity: 0.35,
     roughness: 0.2,
   });
-  if (lampCoords.length > 0) {
-    const poleInst = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(0.055, 0.095, 4.6, 8),
-      new THREE.MeshStandardMaterial({ color: 0x1e232b, roughness: 0.35, metalness: 0.78 }),
-      lampCoords.length
-    );
-    const armInst = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(0.07, 0.08, 1.15),
-      new THREE.MeshStandardMaterial({ color: 0x1e232b, roughness: 0.35, metalness: 0.78 }),
-      lampCoords.length
-    );
-    const globeInst = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(0.24, 0.12, 0.42),
-      lampGlobeMat,
-      lampCoords.length
-    );
-    const dummy = new THREE.Object3D();
-    lampCoords.forEach((lc, i) => {
-      dummy.rotation.set(0, lc.rotY, 0);
-      dummy.position.set(lc.x, 2.3, lc.z);
-      dummy.scale.setScalar(1);
-      dummy.updateMatrix();
-      poleInst.setMatrixAt(i, dummy.matrix);
-
-      const offZ = Math.cos(lc.rotY) * 0.45;
-      const offX = Math.sin(lc.rotY) * 0.45;
-      dummy.position.set(lc.x + offX, 4.55, lc.z + offZ);
-      dummy.updateMatrix();
-      armInst.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(lc.x + offX * 1.9, 4.46, lc.z + offZ * 1.9);
-      dummy.updateMatrix();
-      globeInst.setMatrixAt(i, dummy.matrix);
-    });
-    poleInst.computeBoundingSphere();
-    armInst.computeBoundingSphere();
-    globeInst.computeBoundingSphere();
-    worldGroup.add(poleInst, armInst, globeInst);
-  }
-
-  // Public benches (instanced seat/back/leg set) across parks and plazas.
-  if (benchCoords.length > 0) {
-    const seatMat = new THREE.MeshStandardMaterial({ color: 0x8c5c38, roughness: 0.62 });
-    const ironMat = new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.4, metalness: 0.7 });
-    const seatInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.08, 0.46), seatMat, benchCoords.length);
-    const backInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.42, 0.07), seatMat, benchCoords.length);
-    const legInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 0.42, 0.42), ironMat, benchCoords.length);
-    const legInst2 = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 0.42, 0.42), ironMat, benchCoords.length);
-    const dummy = new THREE.Object3D();
-    benchCoords.forEach((bc, i) => {
-      dummy.rotation.set(0, bc.rotY, 0);
-      dummy.position.set(bc.x, 0.6, bc.z);
-      dummy.updateMatrix();
-      seatInst.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(bc.x - Math.sin(bc.rotY) * 0.2, 0.84, bc.z - Math.cos(bc.rotY) * 0.2);
-      dummy.updateMatrix();
-      backInst.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(bc.x + Math.cos(bc.rotY) * 0.6, 0.39, bc.z - Math.sin(bc.rotY) * 0.6);
-      dummy.updateMatrix();
-      legInst.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(bc.x - Math.cos(bc.rotY) * 0.6, 0.39, bc.z + Math.sin(bc.rotY) * 0.6);
-      dummy.updateMatrix();
-      legInst2.setMatrixAt(i, dummy.matrix);
-    });
-    [seatInst, backInst, legInst, legInst2].forEach((m) => {
-      m.computeBoundingSphere();
-      m.receiveShadow = true;
-      worldGroup.add(m);
-    });
-  }
+  const streetPropsLayer = new THREE.Group();
+  streetPropsLayer.name = 'kenney-street-props';
+  worldGroup.add(streetPropsLayer);
+  const lampCap = crowdQuality === 'low' ? 36 : crowdQuality === 'medium' ? 72 : 120;
+  const benchCap = crowdQuality === 'low' ? 18 : crowdQuality === 'medium' ? 36 : 64;
+  mountKenneyStreetProps(streetPropsLayer, lampCoords, benchCoords, lampCap, benchCap);
 
   if (planterCoords.length > 0) {
     const planterInst = new THREE.InstancedMesh(
@@ -2087,11 +2079,12 @@ export function buildMainWorld(
     map: hotelTex.map,
     emissiveMap: hotelTex.emissiveMap,
     emissive: new THREE.Color(0xffe5b0),
-    emissiveIntensity: 0.45,
+    emissiveIntensity: crowdQuality === 'low' ? 0.38 : 0.52,
     roughnessMap: hotelTex.roughnessMap,
     roughness: 0.45,
     metalness: 0.35,
   });
+  tuneCitySurfaceMaterial(hotelFacadeMat, crowdQuality);
   const brassMat = new THREE.MeshStandardMaterial({
     color: 0xd8b45a,
     roughness: 0.22,
@@ -2221,10 +2214,13 @@ export function buildMainWorld(
   // Openable Glass Double Doors
   const doorGlassMat = new THREE.MeshPhysicalMaterial({
     color: 0xdff2ff,
-    roughness: 0.08,
-    metalness: 0.1,
+    roughness: 0.05,
+    metalness: 0.12,
+    transmission: crowdQuality === 'low' ? 0 : 0.65,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.82,
+    thickness: 0.08,
+    envMapIntensity: crowdQuality === 'high' ? 1.05 : 0.6,
   });
   const loftDoorLeftPivot = new THREE.Group();
   loftDoorLeftPivot.position.set(-0.98, 0, 0.12);
@@ -2290,6 +2286,7 @@ export function buildMainWorld(
 
   // Architectural Glass & Steel Entrance Canopy
   const awning = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.16, 1.9), hotelDarkMat);
+  awning.name = 'hotel-legacy-awning';
   awning.position.set(0, 2.86, 0.92);
   loftPortalGroup.add(awning);
 
@@ -2419,6 +2416,7 @@ export function buildMainWorld(
   loftPortalGroup.add(cart);
   obstacles.push({ type: 'box', x: loftDoorPos.x + 4.05, z: loftDoorPos.z + 3.55, hw: 0.55, hd: 0.4 });
 
+  polishHotelPortalExterior(loftPortalGroup, maxAnisotropy, crowdQuality);
   worldGroup.add(loftPortalGroup);
 
   // Obstacles & Camera Occluders for Hotel Piers + Tower
@@ -2931,6 +2929,15 @@ export function buildMainWorld(
     );
 
   }
+
+  const kenneyCityLayer = new THREE.Group();
+  kenneyCityLayer.name = 'kenney-city-shells';
+  worldGroup.add(kenneyCityLayer);
+  mountKenneyCityBuildings(
+    kenneyCityLayer,
+    kenneyPlacements,
+    crowdQuality === 'low' ? 40 : crowdQuality === 'medium' ? 80 : 150
+  );
 
   const plazaAtm = {
     id: 'hotel_plaza_atm',

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CITY_SLOPE } from './cityLayout';
+import { mountKenneyVenueShell } from './cityVenueShells';
 import {
   CITY_VENUES,
   type CityVenue,
@@ -1118,6 +1119,7 @@ export function buildCityVenues(maxAnisotropy: number): VenueBuildResult {
 
     const venueGroup = builder.finish(materials);
     venueGroup.name = `venue-${venue.id}`;
+    mountKenneyVenueShell(venueGroup, venue);
 
     // Interior floor plate (slightly above the city sidewalk).
     const floor = new THREE.Mesh(
