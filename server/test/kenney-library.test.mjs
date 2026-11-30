@@ -175,7 +175,7 @@ test('replacements preserve existing ids and withhold duplicate library rows', (
     const isExpansion = Boolean(expansion.EXPANSION_BY_ID[catalogId]);
     const isLegacy = [
       'plush_sofa', 'lounge_chair', 'bar_stool', 'cozy_bed', 'coffee_table', 'side_desk',
-      'bookshelf', 'arc_lamp', 'table_lamp', 'monstera_plant', 'woven_rug', 'sectional_sofa',
+      'bookshelf', 'arc_lamp', 'table_lamp', 'floor_lamp', 'desk_lamp', 'monstera_plant', 'woven_rug', 'sectional_sofa',
       'dining_set', 'olive_tree',
       'office_chair', 'kitchen_island', 'dresser', 'armchair', 'nightstand',
       'wardrobe', 'dining_table', 'fridge', 'bathtub',

@@ -21,8 +21,8 @@ export const GUEST_ROOM_ITEMS: PlacedItem[] = [
   { uid: 'g-bed', catalogId: 'king_bed', gx: 1, gz: 0, rot: 0, color: '#e8e1d4' },
   { uid: 'g-night-l', catalogId: 'nightstand', gx: 0, gz: 0, rot: 0, color: '#684730' },
   { uid: 'g-night-r', catalogId: 'nightstand', gx: 4, gz: 0, rot: 0, color: '#684730' },
-  { uid: 'g-lamp-l', catalogId: 'table_lamp', gx: 0, gz: 1, rot: 0, color: '#d8c8b0', active: true },
-  { uid: 'g-lamp-r', catalogId: 'table_lamp', gx: 5, gz: 0, rot: 0, color: '#d8c8b0', active: true },
+  { uid: 'g-lamp-l', catalogId: 'table_lamp', gx: 0, gz: 0, rot: 0, color: '#d8c8b0', active: true, brightness: 1, colorTemp: 'warm' },
+  { uid: 'g-lamp-r', catalogId: 'table_lamp', gx: 4, gz: 0, rot: 0, color: '#d8c8b0', active: true, brightness: 0.85, colorTemp: 'warm' },
   // Dresser and armchair flush to the window wall. The TV console is the
   // synced-media spot: it stays a normal tv_console on the east wall.
   { uid: 'g-dresser', catalogId: 'dresser', gx: 1, gz: 13, rot: 2, color: '#684730' },
@@ -30,8 +30,14 @@ export const GUEST_ROOM_ITEMS: PlacedItem[] = [
   { uid: 'g-tv', catalogId: 'tv_console', gx: 13, gz: 10, rot: 1, color: '#2e2d30', active: true },
   // Desk under the west window, chair pulled up to it, luggage rack by the door.
   { uid: 'g-desk', catalogId: 'office_desk', gx: 0, gz: 4, rot: 1, color: '#c89e6d' },
+  { uid: 'g-desk-lamp', catalogId: 'desk_lamp', gx: 0, gz: 4, rot: 0, color: '#d4af5a', active: true, colorTemp: 'warm' },
   { uid: 'g-desk-chair', catalogId: 'office_chair', gx: 1, gz: 4, rot: 1, color: '#262930' },
   { uid: 'g-luggage', catalogId: 'luggage_rack', gx: 0, gz: 8, rot: 0, color: '#684730' },
+  { uid: 'g-floor-lamp', catalogId: 'floor_lamp', gx: 13, gz: 6, rot: 0, color: '#d4af5a', active: true, colorTemp: 'neutral' },
+  { uid: 'g-sconce', catalogId: 'wall_sconce', gx: 0, gz: 7, rot: 0, wall: 'east', color: '#d4af5a', active: true, colorTemp: 'warm' },
+  { uid: 'g-mirror', catalogId: 'wall_mirror', gx: 1, gz: 0, rot: 0, wall: 'south', color: '#d4af5a' },
+  { uid: 'g-pendant', catalogId: 'pendant_dome', gx: 6, gz: 7, rot: 0, color: '#d4af5a', active: true, colorTemp: 'warm' },
+  { uid: 'g-string', catalogId: 'string_lights', gx: 8, gz: 0, rot: 0, wall: 'north', color: '#ffcf8f', active: true, colorTemp: 'warm' },
   { uid: 'g-rug', catalogId: 'woven_rug', gx: 5, gz: 6, rot: 0, color: '#4b5f7e' },
 ];
 

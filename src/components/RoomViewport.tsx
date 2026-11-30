@@ -36,6 +36,11 @@ import { CITY_VENUES } from '../game/venues';
 import { AIRPORT_BOUNDS } from '../../shared/airport-layout.mjs';
 import { buildHotelHallway, buildHotelLobby } from '../game/hotelBuilder';
 import { applySceneLighting } from '../game/sceneLighting';
+import { createInteriorLighting, seedEmissiveFixtures } from '../game/interiorLighting';
+import { createWindowPortals } from '../game/windowPortal';
+import { createMirrorBudget } from '../game/mirrors';
+import { lightZoneId } from '../../shared/light-fixtures.mjs';
+import { kenneyAssetVersion, subscribeKenneyAssets } from '../game/assets/kenneyRuntime';
 import { findCityVenueAt } from '../game/venueInterior';
 import type { VenueId } from '../game/venues';
 import { buildAirportTerminal } from '../game/airportBuilder';
@@ -493,6 +498,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   }, [devCaptureSpawn]);
   const [webglError, setWebglError] = useState(false);
   const [importedFurnitureRevision, setImportedFurnitureRevision] = useState(0);
+  const [kenneyRevision, setKenneyRevision] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -503,6 +509,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => subscribeKenneyAssets(() => setKenneyRevision(kenneyAssetVersion())), []);
   // Camera distance/position captured the first time Z zoomed in, so the second
   // press returns to the exact previous view instead of a default.
   const zoomStateRef = useRef<{
@@ -821,7 +829,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     // high tier unless ?tier= or ?quality= pins one.
     const captureParams =
       typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-    const captureCity = captureParams?.get('dev') === 'capture-city';
+    const captureCity =
+      captureParams?.get('dev') === 'capture-city' || captureParams?.get('dev') === 'capture-interior';
     const pinnedTier = captureParams?.get('tier') || captureParams?.get('quality') || devGraphicsQuality;
     const renderTier = resolveCityRenderTier({
       graphicsQuality,
@@ -1173,6 +1182,29 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       standUp: () => {},
       ensureUnstuck: () => {},
     };
+    seedEmissiveFixtures(roomHandles.roomGroup, 'city/hotel/suite/bath', 2, false, 0.22);
+    seedEmissiveFixtures(lobbyHandles.lobbyGroup, 'city/hotel/lobby', 6, false);
+    seedEmissiveFixtures(hallwayHandles.hallwayGroup, 'city/hotel/hall', 6, false);
+    seedEmissiveFixtures(airportHandles.airportGroup, 'city/airport', 8, false);
+    seedEmissiveFixtures(clothingStoreHandles.storeGroup, 'city/store', 4, false);
+    const interiorLighting = createInteriorLighting(scene);
+    const windowPortals = createWindowPortals({
+      renderer,
+      scene,
+      room: roomContainer,
+      lobby: lobbyContainer,
+      hallway: hallwayContainer,
+      airport: airportContainer,
+      store: clothingStoreContainer,
+      world: worldContainer,
+      avatar: avatarRig.root,
+      loftDoor: mainWorld.loftDoorEntryPos,
+      keyLight,
+      hemiLight,
+      fillLight,
+    });
+    const mirrors = createMirrorBudget();
+    let interiorFrame = 0;
     sceneHandlesRef.current = handles;
 
     // Development-only probe for the browser smoke tests. Read-only, and gone
@@ -2091,7 +2123,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         wall,
         color: '#ffffff',
         level: propsRef.current.buildLevel,
-      });
+      }, list);
       targetGhost.visible = true;
       targetGhost.position.set(t.x, t.y + 0.01, t.z);
       targetGhost.rotation.y = t.rotY;
@@ -3934,6 +3966,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         }
       }
 
+      const interiorShot =
+        typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('dev') === 'capture-interior'
+          ? new URLSearchParams(window.location.search).get('shot')
+          : null;
+      if (interiorShot === 'mirror') {
+        av.x = 5.15;
+        av.z = -4.9;
+        av.yaw = Math.PI;
+      }
       avatarRig.root.position.set(av.x, av.y + (av.seatedUid ? 0 : storeyElevation), av.z);
       avatarRig.root.rotation.y = av.yaw;
       avatarRig.shadowPlane.visible = !av.seatedUid;
@@ -4090,7 +4131,46 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         delta,
         now: Date.now(),
       });
+      interiorFrame += 1;
+      const captureMood =
+        interiorShot === 'day' || interiorShot === 'window-out' || interiorShot === 'window-in'
+          ? 'morning'
+          : interiorShot === 'night' || interiorShot === 'mirror' || interiorShot === 'placement'
+            ? 'night'
+            : propsRef.current.mood;
+      interiorLighting.update({
+        location: currentLoc,
+        mood: captureMood,
+        zone: interiorZone,
+        tier: renderTier,
+        venueId: handles.cityVenueId,
+        avatar: av,
+        frame: interiorFrame,
+      });
+      if (interiorShot === 'window-out') {
+        camera.position.set(-2.4, 1.6, -0.2);
+        camera.lookAt(-6.9, 1.7, -0.5);
+      } else if (interiorShot === 'mirror') {
+        camera.position.set(4.55, 1.62, -3.55);
+        camera.lookAt(5.2, 1.45, -6.4);
+      } else if (interiorShot === 'window-in') {
+        const door = mainWorld.loftDoorEntryPos;
+        camera.position.set(door.x - 3.35, 1.85, door.z + 1.35);
+        camera.lookAt(door.x - 3.35, 1.7, door.z - 1.9);
+      } else if (interiorShot === 'day' || interiorShot === 'night') {
+        camera.position.set(-0.4, 1.72, 1.35);
+        camera.lookAt(-6.4, 1.45, -0.55);
+      } else if (interiorShot) {
+        camera.position.set(3.8, 4.6, 5.4);
+        camera.lookAt(-1.4, 0.9, -2.2);
+      }
+      mirrors.update(scene, camera, renderTier);
+      windowPortals.render(currentLoc, renderTier, av, captureMood);
       drawFrame();
+      if (interiorShot && interiorFrame > 18) {
+        (window as Window & { __LOFTLIFE_INTERIOR_CAPTURE_READY__?: boolean }).__LOFTLIFE_INTERIOR_CAPTURE_READY__ =
+          true;
+      }
       if (isSoftwareGl) afterDraw(tick);
       else frameId = requestAnimationFrame(tick);
     }
@@ -4121,6 +4201,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       controls.dispose();
       postFX?.dispose();
+      windowPortals.dispose();
+      mirrors.dispose();
       mediaStage.dispose();
       cityEnv.dispose();
       renderer.dispose();
@@ -4655,7 +4737,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
     for (const item of activeItems) {
       const prevGrp = h.furnitureMap.get(item.uid);
-      const sig = `${item.catalogId}|${item.color}|${item.active ? 1 : 0}|${importedFurnitureRevision}`;
+      const sig = `${item.catalogId}|${item.color}|${item.active ? 1 : 0}|${item.brightness ?? 1}|${item.colorTemp ?? 'warm'}|${importedFurnitureRevision}|${kenneyRevision}`;
       const needsRebuild = !prevGrp || prevGrp.userData.sig !== sig;
 
       if (needsRebuild) {
@@ -4671,21 +4753,32 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         newGrp.userData.catalogId = item.catalogId;
         newGrp.userData.uid = item.uid;
         registerMediaRig(newGrp);
-        const t = getItemWorldTransform(item);
+        const t = getItemWorldTransform(item, activeItems);
         newGrp.position.set(t.x, t.y, t.z);
         newGrp.rotation.y = t.rotY;
+        newGrp.traverse((object) => {
+          const light = object as THREE.PointLight;
+          if (light.isLight && light.userData.fixtureLight) {
+            light.userData.lightZone = lightZoneId(
+              location === 'resident_room' ? 'resident_room' : 'room',
+              location === 'resident_room'
+                ? propsRef.current.activeResident?.roomNumber
+                : propsRef.current.playerSuiteNumber
+            );
+          }
+        });
         newGrp.visible = !(location === 'room' && item.uid === movingUid);
         h.furnitureRoot.add(newGrp);
         h.furnitureMap.set(item.uid, newGrp);
         if (!prevGrp) h.popAnimations.set(item.uid, 0.05);
       } else if (prevGrp) {
-        const t = getItemWorldTransform(item);
+        const t = getItemWorldTransform(item, activeItems);
         prevGrp.position.set(t.x, t.y, t.z);
         prevGrp.rotation.y = t.rotY;
         prevGrp.visible = !(location === 'room' && item.uid === movingUid);
       }
     }
-  }, [activeItems, movingUid, location, importedFurnitureRevision]);
+  }, [activeItems, movingUid, location, importedFurnitureRevision, kenneyRevision]);
 
   // Rebuild stacked storeys when the stack changes, and show at most the active
   // storey plus the ones below it (upper floors never occlude the build view).
@@ -4752,7 +4845,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       return;
     }
 
-    const t = getItemWorldTransform(item);
+    const t = getItemWorldTransform(item, items);
     if (cat.layer === 'wall') {
       h.selectionBox.visible = true;
       h.selectionBox.position.set(t.x, t.y, t.z);

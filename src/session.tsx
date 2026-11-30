@@ -155,6 +155,21 @@ interface SessionValue {
   guestLayouts: GuestRoomLayout[];
   /** True after the gateway has reported guest layouts for this connection. */
   guestLayoutReady: boolean;
+  fixtureEvent: {
+    id: number;
+    zoneId: string;
+    uid: string;
+    active: boolean;
+    brightness: number;
+    colorTemp: 'warm' | 'neutral' | 'cool';
+  } | null;
+  sendFixture: (payload: {
+    zoneId: string;
+    uid: string;
+    active: boolean;
+    brightness?: number;
+    colorTemp?: 'warm' | 'neutral' | 'cool';
+  }) => boolean;
   publishGuestLayout: (payload: {
     reset?: boolean;
     items?: PlacedItem[];
@@ -325,6 +340,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [guestName, setGuestName] = useState<string | null>(() => readGuestName());
   const [guestRoomNumber, setGuestRoomNumber] = useState<string | null>(() => readGuestRoomNumber());
   const [guestLayouts, setGuestLayouts] = useState<GuestRoomLayout[]>([]);
+  const [fixtureEvent, setFixtureEvent] = useState<SessionValue['fixtureEvent']>(null);
   const [guestLayoutReady, setGuestLayoutReady] = useState(false);
   const [realtimeActive, setRealtimeActive] = useState(false);
   const pendingWorldRef = useRef<string | null>(null);
@@ -620,6 +636,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             // Party state simply stays empty until the next action.
           });
       },
+      onFixture: (fixture) => {
+        setFixtureEvent((current) => ({ ...fixture, id: (current?.id ?? 0) + 1 }));
+      },
       onGuestLayout: (layout) => {
         setGuestLayouts((prev) => {
           const without = prev.filter((entry) => entry.userId !== layout.userId);
@@ -881,6 +900,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const publishGuestLayout = useCallback<SessionValue['publishGuestLayout']>((payload) => {
     return realtimeRef.current?.sendGuestLayout(payload) ?? false;
+  }, []);
+
+  const sendFixture = useCallback<SessionValue['sendFixture']>((payload) => {
+    return realtimeRef.current?.sendFixture(payload) ?? false;
   }, []);
 
   const endGuest = useCallback(async () => {
@@ -1380,6 +1403,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       guestRoomNumber,
       guestLayouts,
       guestLayoutReady,
+      fixtureEvent,
+      sendFixture,
       publishGuestLayout,
       startGuest,
       endGuest,
@@ -1477,6 +1502,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       guestRoomNumber,
       guestLayouts,
       guestLayoutReady,
+      fixtureEvent,
+      sendFixture,
       publishGuestLayout,
       startGuest,
       endGuest,

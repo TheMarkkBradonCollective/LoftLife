@@ -154,6 +154,12 @@ function buildFittingRooms(group: THREE.Group, wallMat: THREE.Material, curtainM
     }
     add(rooms, box(0.04, 0.04, 2.0, metal), -1.82, 2.48, z);
     add(rooms, new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 6), metal), -1.82, 2.3, z - 0.7);
+    const fittingMirror = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.7, 1.15),
+      new THREE.MeshPhysicalMaterial({ color: 0xe3edf4, roughness: 0.04, metalness: 0.9 })
+    );
+    fittingMirror.userData.mirrorSurface = true;
+    add(rooms, fittingMirror, -0.12, 1.35, z, 0, Math.PI / 2);
   }
   add(rooms, box(0.12, 2.6, 6.7, wallMat), 0, 1.3, -2.2);
   group.add(rooms);
@@ -335,7 +341,9 @@ export function buildClothingStore(maxAnisotropy: number): StoreHandles {
     [2.2, -1.0, 0],
   ] as const) {
     add(storeGroup, box(0.12, 2.2, 1.0, metal), x, 1.15, z, 0, ry);
-    add(storeGroup, box(0.04, 2.05, 0.86, mirrorGlass), x + 0.08, 1.15, z, 0, ry);
+    const mirrorPane = box(0.04, 2.05, 0.86, mirrorGlass);
+    mirrorPane.userData.mirrorSurface = true;
+    add(storeGroup, mirrorPane, x + 0.08, 1.15, z, 0, ry);
   }
 
   // Fitting rooms

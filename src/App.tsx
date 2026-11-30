@@ -55,6 +55,7 @@ import {
   ROOM_PRESETS,
 } from './game/catalog';
 import { guestRoomSnapshot } from './game/guestRoom';
+import { fixtureApplies, isLightFixture, lightZoneId } from '../shared/light-fixtures.mjs';
 import { getEffectiveSize, isValidPlacement, SNAP_STEP, snapGrid } from './game/gridMath';
 import type {
   ActiveResident,
@@ -268,6 +269,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     if (devCaptureInterior && devCaptureShot === 'lobby') return 'lobby';
     if (devCaptureInterior && devCaptureShot === 'airport') return 'airport';
     if (devCaptureInterior && devCaptureShot === 'store') return 'clothing_store';
+    if (devCaptureInterior && devCaptureShot === 'window-in') return 'world';
     return 'room';
   });
   useEffect(() => {
@@ -577,6 +579,36 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     });
     setMood(own.mood as LightingMood);
   }, [session.status, session.guestLayoutReady, session.guestLayouts, playerSuiteNumber]);
+
+  const interiorCaptureCity = useRef(false);
+  useEffect(() => {
+    if (devCaptureParams?.get('dev') !== 'capture-interior') return;
+    if (session.status !== 'guest') return;
+    const shot = devCaptureParams.get('shot') ?? 'night';
+    // City entry and the guest-room reset both force the suite. Re-apply the
+    // capture place whenever something else moves the player.
+    if (shot === 'window-in') {
+      if (location !== 'world') setLocation('world');
+      if (mode !== 'walk') setMode('walk');
+      if (!interiorCaptureCity.current) {
+        interiorCaptureCity.current = true;
+        session.enterCity();
+      }
+      return;
+    }
+    // Lobby, airport and store shots own their location. Pulling them back
+    // into the suite would undo that framing.
+    if (shot === 'lobby' || shot === 'airport' || shot === 'store') return;
+    const nextMood = shot === 'day' || shot === 'window-out' ? 'morning' : 'night';
+    if (location !== 'room') setLocation('room');
+    if (mood !== nextMood) setMood(nextMood);
+    if (shot === 'placement') {
+      if (mode !== 'edit') setMode('edit');
+      if (selectedUid !== 'g-lamp-l') setSelectedUid('g-lamp-l');
+    } else if (mode !== 'walk') {
+      setMode('walk');
+    }
+  }, [session.status, session.enterCity, location, mode, mood, selectedUid]);
 
   useEffect(() => {
     if (session.status !== 'guest' || !session.guestLayoutReady) return;
@@ -1275,7 +1307,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     if (!entry || entryAppliedRef.current) return;
     entryAppliedRef.current = true;
     if (entry.kind === 'city') {
-      if (!devCaptureInterior) setLocation('room');
+      if (devCaptureInterior && devCaptureShot === 'window-in') setLocation('world');
+      else if (!devCaptureInterior) setLocation('room');
       session.enterCity();
       showHint(
         session.status === 'guest'
@@ -1453,9 +1486,81 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
   const handleToggleInteractive = useCallback((uid: string) => {
     setItems((prev) =>
-      prev.map((it) => (it.uid === uid ? { ...it, active: !it.active } : it))
+      prev.map((it) => {
+        if (it.uid !== uid) return it;
+        const next = { ...it, active: !it.active };
+        if (isLightFixture(it.catalogId)) {
+          const roomNumber =
+            session.status === 'guest' ? session.guestRoomNumber : playerSuiteNumber;
+          session.sendFixture({
+            zoneId: lightZoneId('room', roomNumber ?? ''),
+            uid: next.uid,
+            active: next.active !== false,
+            brightness: next.brightness,
+            colorTemp: next.colorTemp,
+          });
+        }
+        return next;
+      })
     );
-  }, []);
+  }, [playerSuiteNumber, session]);
+
+  const handleFixtureChange = useCallback(
+    (uid: string, patch: { brightness?: number; colorTemp?: PlacedItem['colorTemp'] }) => {
+      setItems((prev) =>
+        prev.map((it) => {
+          if (it.uid !== uid) return it;
+          const next = { ...it, ...patch };
+          const roomNumber =
+            session.status === 'guest' ? session.guestRoomNumber : playerSuiteNumber;
+          session.sendFixture({
+            zoneId: lightZoneId('room', roomNumber ?? ''),
+            uid: next.uid,
+            active: next.active !== false,
+            brightness: next.brightness,
+            colorTemp: next.colorTemp,
+          });
+          return next;
+        })
+      );
+    },
+    [playerSuiteNumber, session]
+  );
+
+  const appliedFixture = useRef(0);
+  useEffect(() => {
+    const event = session.fixtureEvent;
+    if (!event || event.id === appliedFixture.current) return;
+    appliedFixture.current = event.id;
+    const ownRoom = lightZoneId(
+      'room',
+      session.status === 'guest' ? session.guestRoomNumber ?? '' : playerSuiteNumber
+    );
+    const visiting =
+      activeResident && fixtureApplies(event.zoneId, lightZoneId('resident_room', activeResident.roomNumber));
+    if (fixtureApplies(event.zoneId, ownRoom)) {
+      setItems((prev) =>
+        prev.map((it) =>
+          it.uid === event.uid
+            ? { ...it, active: event.active, brightness: event.brightness, colorTemp: event.colorTemp }
+            : it
+        )
+      );
+    }
+    if (visiting) {
+      setActiveResident((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          items: prev.items.map((it) =>
+            it.uid === event.uid
+              ? { ...it, active: event.active, brightness: event.brightness, colorTemp: event.colorTemp }
+              : it
+          ),
+        };
+      });
+    }
+  }, [session.fixtureEvent, session.status, session.guestRoomNumber, playerSuiteNumber, activeResident]);
 
   const handleSetMediaUrl = useCallback((uid: string, mediaUrl: string) => {
     setItems((prev) => prev.map((it) => (it.uid === uid ? { ...it, mediaUrl } : it)));
@@ -2027,6 +2132,13 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
             colors: selectedCatalog.colors,
             color: selectedItem.color,
             isWall: selectedCatalog.layer === 'wall',
+            lamp: isLightFixture(selectedItem.catalogId)
+              ? {
+                  on: selectedItem.active !== false,
+                  brightness: selectedItem.brightness ?? 1,
+                  colorTemp: selectedItem.colorTemp ?? 'warm',
+                }
+              : undefined,
           }
         : null,
     onPickCatalog: handlePickCatalog,
@@ -2039,6 +2151,15 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     onStartMove: handleStartMoveSelected,
     onDuplicate: handleDuplicateSelected,
     onDelete: handleDeleteSelected,
+    onToggleLamp: () => {
+      if (selectedItem) handleToggleInteractive(selectedItem.uid);
+    },
+    onLampBrightness: (brightness) => {
+      if (selectedItem) handleFixtureChange(selectedItem.uid, { brightness });
+    },
+    onLampColor: (colorTemp) => {
+      if (selectedItem) handleFixtureChange(selectedItem.uid, { colorTemp });
+    },
     onUndo: handleUndo,
     onClear: handleClearSuite,
     onDone: () => handleModeSwitch('walk'),

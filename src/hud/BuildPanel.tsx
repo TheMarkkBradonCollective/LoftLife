@@ -353,6 +353,46 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                     ))}
                   </div>
                 )}
+                {build.selected.lamp && (
+                  <div className="flex flex-wrap items-center gap-1 border-l border-white/12 pl-2">
+                    <button
+                      type="button"
+                      onClick={build.onToggleLamp}
+                      className="ll-focus rounded-lg bg-white/12 px-2 py-1 text-[10px] font-bold text-white hover:bg-white/20"
+                    >
+                      {build.selected.lamp.on ? 'Lamp on' : 'Lamp off'}
+                    </button>
+                    <label className="flex items-center gap-1 text-[10px] text-white/70">
+                      Brightness
+                      <input
+                        aria-label="Lamp brightness"
+                        type="range"
+                        min={0.15}
+                        max={1}
+                        step={0.05}
+                        value={build.selected.lamp.brightness}
+                        onChange={(event) => build.onLampBrightness?.(Number(event.target.value))}
+                        className="w-16"
+                      />
+                    </label>
+                    {(['warm', 'neutral', 'cool'] as const).map((temp) => (
+                      <button
+                        key={temp}
+                        type="button"
+                        aria-pressed={build.selected?.lamp?.colorTemp === temp}
+                        onClick={() => build.onLampColor?.(temp)}
+                        className={cx(
+                          'rounded-full px-2 py-1 text-[10px] font-semibold capitalize',
+                          build.selected?.lamp?.colorTemp === temp
+                            ? 'bg-amber-200 text-stone-900'
+                            : 'bg-white/10 text-white/80'
+                        )}
+                      >
+                        {temp}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="ml-auto flex flex-wrap items-center gap-1">
                   <BuildMiniAction label="Move" icon={<Move className="w-3.5 h-3.5" />} onClick={build.onStartMove} />
                   {!build.selected.isWall && (

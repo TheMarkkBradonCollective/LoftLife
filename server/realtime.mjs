@@ -16,6 +16,7 @@ import { userForToken } from './auth.mjs';
 import { guestForToken } from './guests.mjs';
 import { CITY_INSTANCE, resolveInstance } from '../shared/instance.mjs';
 import { createGuestLayoutStore } from '../shared/guest-layout.mjs';
+import { sanitizeFixtureMessage } from '../shared/light-fixtures.mjs';
 import { findClearHotelSpawn } from '../shared/safe-spawn.mjs';
 import { db, now } from './db.mjs';
 import { canEnterWorld, canEditWorld } from './worlds.mjs';
@@ -475,6 +476,14 @@ function handleGuestLayout(player, msg) {
   const instance = instances.get(player.instanceId);
   if (!instance) return;
   broadcast(instance, { t: 'guest_layout', ...stored }, stored.reset ? null : player.connId);
+}
+
+function handleFixture(player, msg) {
+  const fixture = sanitizeFixtureMessage(msg);
+  if (!fixture) return fail(player.ws, 'bad_request', 'That lamp update was not valid');
+  const instance = instances.get(player.instanceId);
+  if (!instance) return;
+  broadcast(instance, fixture, player.connId);
 }
 
 function clamp(value, limit) {
@@ -1109,6 +1118,8 @@ export function attachRealtime(httpServer) {
           return handleHotel(player, msg);
         case 'guest_layout':
           return handleGuestLayout(player, msg);
+        case 'fixture':
+          return handleFixture(player, msg);
         case 'voice':
           return handleVoice(player, instances.get(player.instanceId), msg);
         case 'transit':

@@ -104,6 +104,12 @@ const STARTER_SUITE = {
     { uid: 'p12', catalogId: 'bar_stool', gx: 9, gz: 5, rot: 1, color: '#a66238' },
     { uid: 'p13', catalogId: 'wall_art', gx: 5, gz: 0, rot: 0, wall: 'north', color: '#d87a56' },
     { uid: 'p14', catalogId: 'wall_shelf', gx: 2, gz: 0, rot: 0, wall: 'north', color: '#c59867' },
+    { uid: 'p15', catalogId: 'table_lamp', gx: 5, gz: 5, rot: 0, color: '#d8c8b0', active: true, colorTemp: 'warm' },
+    { uid: 'p16', catalogId: 'desk_lamp', gx: 10, gz: 5, rot: 0, color: '#d4af5a', active: true, colorTemp: 'warm' },
+    { uid: 'p17', catalogId: 'floor_lamp', gx: 0, gz: 0, rot: 0, color: '#d4af5a', active: true, colorTemp: 'neutral' },
+    { uid: 'p18', catalogId: 'wall_sconce', gx: 0, gz: 9, rot: 0, wall: 'east', color: '#d4af5a', active: true, colorTemp: 'warm' },
+    { uid: 'p19', catalogId: 'pendant_dome', gx: 4, gz: 8, rot: 0, color: '#d4af5a', active: true, colorTemp: 'warm' },
+    { uid: 'p20', catalogId: 'string_lights', gx: 8, gz: 0, rot: 0, wall: 'north', color: '#ffcf8f', active: true, colorTemp: 'warm' },
   ],
 };
 const DEFAULT_CLOTHING = STARTER_CLOTHING;
@@ -687,7 +693,7 @@ const FURNITURE_PRICES: Record<string, number> = {
   dining_set:240, espresso_bar:320, dual_desk:190, coffee_table:95, side_desk:70,
   record_console:150, media_tv:300, tv_wall:420, tv_console:360, speaker_box:180,
   speaker_stack:340, dj_deck:520, tv_wall_mount:390, fireplace:340, bookshelf:130, arc_lamp:60,
-  table_lamp:35, monstera_plant:40, olive_tree:75, woven_rug:55, wall_art:65,
+  table_lamp:35, floor_lamp:75, desk_lamp:45, monstera_plant:40, olive_tree:75, woven_rug:55, wall_art:65,
   wall_shelf:50, floor_mirror:110, neon_sign:90,
   ...Object.fromEntries(Object.entries(EXPANSION_PRICES).map(([id, entry]) => [id, entry.price])),
 };
@@ -927,6 +933,10 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
       const item: Record<string,unknown> = {uid,catalogId:raw.catalogId,gx:raw.gx,gz:raw.gz,rot:raw.rot,color};
       if (raw.wall==='north'||raw.wall==='south'||raw.wall==='east'||raw.wall==='west') item.wall=raw.wall;
       if (typeof raw.active==='boolean') item.active=raw.active;
+      const brightness = Number(raw.brightness);
+      if (Number.isFinite(brightness)) item.brightness = Math.min(1, Math.max(0.15, brightness));
+      if (raw.colorTemp==='warm'||raw.colorTemp==='neutral'||raw.colorTemp==='cool') item.colorTemp=raw.colorTemp;
+      if (typeof raw.mediaUrl==='string' && raw.mediaUrl.length>0 && raw.mediaUrl.length<=200) item.mediaUrl=raw.mediaUrl;
       items.push(item);
     }
     const surfaces = body.surfaces && typeof body.surfaces==='object' ? body.surfaces as Record<string,unknown> : {};

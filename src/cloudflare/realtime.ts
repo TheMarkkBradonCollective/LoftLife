@@ -3,6 +3,7 @@ import { sha256Hex, verifyAuthToken } from '../../shared/auth-core.mjs';
 import { scheduledPosition } from '../../shared/transit-lines.mjs';
 import { CITY_INSTANCE, resolveInstance } from '../../shared/instance.mjs';
 import { createGuestLayoutStore } from '../../shared/guest-layout.mjs';
+import { sanitizeFixtureMessage } from '../../shared/light-fixtures.mjs';
 import { findClearHotelSpawn } from '../../shared/safe-spawn.mjs';
 import { settingsFor } from './platform';
 import {
@@ -441,6 +442,9 @@ export class LoftLifeRealtime {
       case 'guest_layout':
         this.guestLayout(ws, player, message);
         return;
+      case 'fixture':
+        this.fixture(player, message);
+        return;
       case 'joinFriend': {
         if (player.isGuest) { error(ws, 'forbidden', 'Guest visitors cannot join friends'); return; }
         const handle = String(message.handle ?? '').trim().replace(/^@/, '').toLowerCase();
@@ -733,6 +737,12 @@ export class LoftLifeRealtime {
     }
     const reset = 'reset' in stored && stored.reset === true;
     this.broadcast(player.instanceId, { t: 'guest_layout', ...stored }, reset ? undefined : ws);
+  }
+
+  private fixture(player: Player, message: Record<string, unknown>) {
+    const fixture = sanitizeFixtureMessage(message);
+    if (!fixture || !player.instanceId) return;
+    this.broadcast(player.instanceId, fixture);
   }
 
   /** Owner-gated suite doorbells; the owner must be online and in the suite. */

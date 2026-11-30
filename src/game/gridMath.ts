@@ -10,6 +10,7 @@ import {
   wallItemTransform,
 } from '../../shared/room-walls.mjs';
 import type { WallSide } from './types';
+import { findSurfaceHost, fixtureRole, isLampOnHost } from '../../shared/light-fixtures.mjs';
 
 // The persistence contract stores integer cell coordinates (0..GRID_SIZE - size).
 // Snapping must therefore match those cells: half steps round-tripped locally but
@@ -41,7 +42,10 @@ export function gridToWorldCenter(
   };
 }
 
-export function getItemWorldTransform(placed: PlacedItem): {
+export function getItemWorldTransform(
+  placed: PlacedItem,
+  items: PlacedItem[] = []
+): {
   x: number;
   y: number;
   z: number;
@@ -66,9 +70,14 @@ export function getItemWorldTransform(placed: PlacedItem): {
 
   const [ew, ed] = getEffectiveSize(placed.catalogId, placed.rot);
   const { x, z } = gridToWorldCenter(placed.gx, placed.gz, ew, ed);
+  let y = (cat.layer === 'rug' ? 0.02 : 0) + elevation;
+  if (fixtureRole(placed.catalogId) === 'surface') {
+    const host = findSurfaceHost(placed, items, (id: string) => getCatalogItem(id));
+    if (host) y += host.top;
+  }
   return {
     x,
-    y: (cat.layer === 'rug' ? 0.02 : 0) + elevation,
+    y,
     z,
     rotY: (placed.rot * Math.PI) / 2,
   };
@@ -108,13 +117,25 @@ export function isValidPlacement(
     return false;
   }
 
-  // Rugs only collide with other rugs; floor items only collide with other floor items
+  const role = fixtureRole(candidate.catalogId);
+  if (role === 'surface') {
+    const host = findSurfaceHost(candidate, existingItems, (id: string) => getCatalogItem(id));
+    if (!host) return false;
+  }
+  // A pendant hangs. It does not take a floor cell away from the furniture under it.
+  if (role === 'ceiling') return true;
+
+  // Rugs only collide with other rugs; floor items only collide with other floor items.
+  // A table lamp may occupy the same cells as the table it sits on.
   const eps = 0.02;
+  const lampRect = { gx: candidate.gx, gz: candidate.gz, w: ew, d: ed, x1: candidate.gx + ew, z1: candidate.gz + ed };
   return !existingItems.some((other) => {
     if (other.uid === candidate.uid) return false;
     const otherCat = getCatalogItem(other.catalogId);
     if (!otherCat || otherCat.layer !== cat.layer) return false;
     const [ow, od] = getEffectiveSize(other.catalogId, other.rot);
+    const hostRect = { gx: other.gx, gz: other.gz, w: ow, d: od, x1: other.gx + ow, z1: other.gz + od };
+    if (isLampOnHost(candidate.catalogId, other.catalogId, lampRect, hostRect)) return false;
     return (
       candidate.gx < other.gx + ow - eps &&
       candidate.gx + ew > other.gx + eps &&

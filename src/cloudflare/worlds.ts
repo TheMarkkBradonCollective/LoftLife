@@ -127,7 +127,7 @@ async function view(sql: Sql, world: World, user: User | null, state = false) {
 export function sanitizeState(body: Record<string, unknown>) {
   const furniture = new Set([
     'plush_sofa','sectional_sofa','lounge_chair','bar_stool','cozy_bed','dining_set','espresso_bar','dual_desk',
-    'coffee_table','side_desk','record_console','media_tv','tv_wall','tv_console','speaker_box','speaker_stack','dj_deck','tv_wall_mount','fireplace','bookshelf','arc_lamp','table_lamp',
+    'coffee_table','side_desk','record_console','media_tv','tv_wall','tv_console','speaker_box','speaker_stack','dj_deck','tv_wall_mount','fireplace','bookshelf','arc_lamp','table_lamp','floor_lamp','desk_lamp',
     'monstera_plant','olive_tree','woven_rug','wall_art','wall_shelf','floor_mirror','neon_sign',
     ...Object.keys(EXPANSION_PRICES),
     ...Object.keys(KENNEY_PRICES),
@@ -147,7 +147,11 @@ export function sanitizeState(body: Record<string, unknown>) {
     const level = raw.level === undefined ? 0 : Number(raw.level);
     if (!Number.isInteger(level) || level < 0 || level >= MAX_LEVELS) return null;
     seen.add(uid);
-    items.push({ uid, catalogId: raw.catalogId, gx: raw.gx, gz: raw.gz, rot: raw.rot, level, color: typeof raw.color==='string' && /^#[0-9a-fA-F]{6}$/.test(raw.color) ? raw.color.toLowerCase() : '#e6dfd3', ...(raw.wall==='north'||raw.wall==='west'?{wall:raw.wall}:{}), ...(typeof raw.active==='boolean'?{active:raw.active}:{}) });
+    const wall = raw.wall === 'north' || raw.wall === 'south' || raw.wall === 'east' || raw.wall === 'west' ? raw.wall : undefined;
+    const brightness = Number(raw.brightness);
+    const colorTemp = raw.colorTemp === 'warm' || raw.colorTemp === 'neutral' || raw.colorTemp === 'cool' ? raw.colorTemp : undefined;
+    const mediaUrl = typeof raw.mediaUrl === 'string' && raw.mediaUrl.length > 0 && raw.mediaUrl.length <= 200 ? raw.mediaUrl : undefined;
+    items.push({ uid, catalogId: raw.catalogId, gx: raw.gx, gz: raw.gz, rot: raw.rot, level, color: typeof raw.color==='string' && /^#[0-9a-fA-F]{6}$/.test(raw.color) ? raw.color.toLowerCase() : '#e6dfd3', ...(wall ? { wall } : {}), ...(typeof raw.active==='boolean' ? { active: raw.active } : {}), ...(Number.isFinite(brightness) ? { brightness: Math.min(1, Math.max(0.15, brightness)) } : {}), ...(colorTemp ? { colorTemp } : {}), ...(mediaUrl ? { mediaUrl } : {}) });
   }
   const surfaces = body.surfaces && typeof body.surfaces==='object' ? body.surfaces as World : {};
   const mood = String(body.mood ?? 'morning');

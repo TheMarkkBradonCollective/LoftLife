@@ -217,6 +217,13 @@ export interface RealtimeOptions {
     guestLayouts?: GuestRoomLayout[];
   }) => void;
   onGuestLayout?: (layout: GuestRoomLayout) => void;
+  onFixture?: (fixture: {
+    zoneId: string;
+    uid: string;
+    active: boolean;
+    brightness: number;
+    colorTemp: 'warm' | 'neutral' | 'cool';
+  }) => void;
   onSnapshot?: (players: RemotePlayer[], instanceId: string, vehicles: TransitVehicle[]) => void;
   onJoin?: (player: RemotePlayer) => void;
   onLeave?: (connId: string) => void;
@@ -345,6 +352,16 @@ export class RealtimeClient {
           break;
         case 'guest_layout':
           this.options.onGuestLayout?.(msg as unknown as GuestRoomLayout);
+          break;
+        case 'fixture':
+          this.options.onFixture?.({
+            zoneId: String(msg.zoneId ?? ''),
+            uid: String(msg.uid ?? ''),
+            active: msg.active !== false,
+            brightness: Number(msg.brightness ?? 1),
+            colorTemp:
+              msg.colorTemp === 'cool' || msg.colorTemp === 'neutral' ? msg.colorTemp : 'warm',
+          });
           break;
         case 'snapshot':
           this.options.onSnapshot?.(
@@ -586,6 +603,19 @@ export class RealtimeClient {
   }) {
     if (this.socket?.readyState !== WebSocket.OPEN) return false;
     this.socket.send(JSON.stringify({ t: 'guest_layout', ...payload }));
+    return true;
+  }
+
+  /** Lamp on/off, brightness and color for everyone in the same room. */
+  sendFixture(payload: {
+    zoneId: string;
+    uid: string;
+    active: boolean;
+    brightness?: number;
+    colorTemp?: 'warm' | 'neutral' | 'cool';
+  }) {
+    if (this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.socket.send(JSON.stringify({ t: 'fixture', ...payload }));
     return true;
   }
 

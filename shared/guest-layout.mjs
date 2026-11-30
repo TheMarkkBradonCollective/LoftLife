@@ -26,6 +26,16 @@ function cleanItem(raw) {
   const item = { uid, catalogId, gx, gz, rot, color, level: 0 };
   if (WALLS.has(raw.wall)) item.wall = raw.wall;
   if (raw.active === true || raw.active === false) item.active = raw.active;
+  if (raw.brightness !== undefined && raw.brightness !== null && raw.brightness !== '') {
+    const brightness = Number(raw.brightness);
+    if (Number.isFinite(brightness)) item.brightness = Math.min(1, Math.max(0.15, brightness));
+  }
+  if (raw.colorTemp === 'warm' || raw.colorTemp === 'neutral' || raw.colorTemp === 'cool') {
+    item.colorTemp = raw.colorTemp;
+  }
+  if (typeof raw.mediaUrl === 'string' && raw.mediaUrl.length > 0 && raw.mediaUrl.length <= 200) {
+    item.mediaUrl = raw.mediaUrl;
+  }
   return item;
 }
 

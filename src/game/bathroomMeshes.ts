@@ -95,6 +95,7 @@ function meshFor(part: BathPart, material: THREE.Material): THREE.Mesh {
   mesh.position.set(part.x, part.y, part.z);
   mesh.castShadow = part.mat !== 'light' && part.mat !== 'glass';
   mesh.receiveShadow = part.mat === 'floor' || part.mat === 'wall';
+  if (part.mat === 'mirror') mesh.userData.mirrorSurface = true;
   return mesh;
 }
 

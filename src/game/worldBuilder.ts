@@ -2088,6 +2088,7 @@ export function buildMainWorld(
       })
     );
     storeWin.position.set(px, 1.7, 0.22);
+    storeWin.userData.loftWindow = 'in';
     loftPortalGroup.add(storeWin);
   }
   addHotelEntranceDepth(loftPortalGroup, limestoneMat, hotelDarkMat);
