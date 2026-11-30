@@ -16,14 +16,15 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
 import WebSocket from 'ws';
+import { CITY_LANDMARKS } from '../../shared/city-landmarks.mjs';
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'loftlife-acceptance-'));
 process.env.LOFTLIFE_DATA_DIR = dataDir;
 process.env.LOFTLIFE_AUTH_RATE_MAX = '500';
 
-// TheCity arrival, straight from src/game/cityLayout.ts. It is far outside the
-// hotel plaza, so a spawn-agnostic server would clamp or reject it.
-const AIRPORT_SPAWN = { x: 631.63, z: 447.1 };
+// TheCity airport drop-off. It sits past the street grid, so a server that
+// clamps to the old plaza would move it.
+const AIRPORT_SPAWN = CITY_LANDMARKS.airport.arrival;
 
 let startServer;
 let closeDb;
