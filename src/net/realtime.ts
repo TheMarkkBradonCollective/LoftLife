@@ -32,6 +32,10 @@ export interface TransitStop {
   name: string;
   x: number;
   z: number;
+  /** Radians. Faces the carriageway from the sidewalk pad. */
+  yaw?: number;
+  laneX?: number;
+  laneZ?: number;
 }
 
 export interface TransitLine {

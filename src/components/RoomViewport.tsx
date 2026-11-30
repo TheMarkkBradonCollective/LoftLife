@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createCharacterCreatorAvatar as createAvatarRig } from '../game/characterCreatorAvatar';
 import { createAvatarRig as createLightweightAvatarRig, type AvatarRig } from '../game/avatar';
 import { sfx } from '../game/audio';
@@ -45,6 +44,10 @@ import {
 } from '../game/worldBuilder';
 import { CITY_CAPTURE_SHOTS, parseCaptureShotId } from '../game/cityCaptureSpawns';
 import { createCityPostFX, type CityPostFX } from '../game/cityPostProcessing';
+import { resolveCityRenderTier } from '../game/cityRenderTier';
+import { applyCityEnvironment, type CityEnvironment } from '../game/cityEnvironment';
+import { onCityAssetsIdle } from '../game/cityPbr';
+import { CITY_ENVIRONMENT } from '../game/cityArtDirection';
 import {
   createIntercityStation,
   createRailCarMesh,
@@ -179,6 +182,8 @@ interface RoomViewportProps {
   lowPowerGraphics?: boolean;
   /** Dev capture: `shot` query value for scripted camera spawn. */
   devCaptureSpawn?: string | null;
+  /** Dev capture: `quality` query, so screenshots can force a tier. */
+  devGraphicsQuality?: string | null;
   remotePlayers?: RemotePlayer[];
   playerPoseRef?: React.MutableRefObject<{ x: number; z: number; yaw: number; known?: boolean }>;
   transitLines?: TransitLine[];
@@ -282,6 +287,18 @@ function buildPlazaPath(
   return [{ x: tx, z: tz }];
 }
 
+function syncOutdoorExposure(
+  h: { cityEnv: CityEnvironment; renderer: THREE.WebGLRenderer },
+  location: WorldLocation,
+  venueInterior: boolean
+) {
+  const outdoor = location === 'world' && !venueInterior;
+  h.cityEnv.setOutdoor(outdoor);
+  h.renderer.toneMappingExposure = outdoor
+    ? CITY_ENVIRONMENT.outdoorExposure
+    : CITY_ENVIRONMENT.indoorExposure;
+}
+
 export const RoomViewport: React.FC<RoomViewportProps> = ({
   onRingDoorbell,
   location,
@@ -316,6 +333,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   isTouch = false,
   lowPowerGraphics = false,
   devCaptureSpawn = null,
+  devGraphicsQuality = null,
   remotePlayers = [],
   playerPoseRef,
   transitLines = [],
@@ -363,6 +381,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   // Which side of the arrival building the isometric camera should sit on.
   // The airport faces north; the hotel and clothing store face south.
   const cityArrivalViewRef = useRef<'hotel' | 'airport' | 'store'>('hotel');
+  const cityCaptureCameraRef = useRef<{ x: number; y: number; z: number } | null>(null);
   useEffect(() => {
     const shot = parseCaptureShotId(devCaptureSpawn);
     if (!shot) return;
@@ -372,6 +391,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     };
     cityArrivalViewRef.current =
       shot === 'airport' ? 'airport' : shot === 'store' ? 'store' : 'hotel';
+    cityCaptureCameraRef.current = CITY_CAPTURE_SHOTS[shot].camera ?? null;
   }, [devCaptureSpawn]);
   const [webglError, setWebglError] = useState(false);
   const [importedFurnitureRevision, setImportedFurnitureRevision] = useState(0);
@@ -589,6 +609,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       };
       wallCut: { north: boolean; south: boolean; east: boolean; west: boolean };
     cityVenueId: VenueId | null;
+    cityEnv: CityEnvironment;
+    captureCameraLock: boolean;
     cameraAnim: {
       active: boolean;
       pos: THREE.Vector3;
@@ -671,18 +693,29 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.14;
-    // The player's platform setting is the baseline. Phones and tablets cap it
-    // one step lower at most, so a mobile GPU renders the same scene with fewer
-    // pixels and no shadow pass without overriding an explicit low setting.
-    const effectiveQuality =
-      lowPowerGraphics && graphicsQuality === 'high' ? 'medium' : graphicsQuality;
-    const qualityCap =
-      effectiveQuality === 'low' ? 1 : effectiveQuality === 'medium' ? 1.5 : 2;
+    renderer.toneMappingExposure = CITY_ENVIRONMENT.outdoorExposure;
+    // Phones, tablets and software GL stay on the direct low tier during play
+    // so bloom cannot wash the outdoor city out. Capture stills force the
+    // high tier unless ?tier= or ?quality= pins one.
+    const captureParams =
+      typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const captureCity = captureParams?.get('dev') === 'capture-city';
+    const pinnedTier = captureParams?.get('tier') || captureParams?.get('quality') || devGraphicsQuality;
+    const renderTier = resolveCityRenderTier({
+      graphicsQuality,
+      lowPower: lowPowerGraphics,
+      softwareGl: isSoftwareGl,
+      capture: captureCity,
+      tier:
+        captureCity && (pinnedTier === 'low' || pinnedTier === 'medium' || pinnedTier === 'high')
+          ? pinnedTier
+          : null,
+    });
+    const qualityCap = renderTier === 'low' ? 1 : renderTier === 'medium' ? 1.5 : 2;
     renderer.setPixelRatio(
-      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, qualityCap)
+      isSoftwareGl || renderTier === 'low' ? 1 : Math.min(window.devicePixelRatio, qualityCap)
     );
-    renderer.shadowMap.enabled = !isSoftwareGl && effectiveQuality !== 'low';
+    renderer.shadowMap.enabled = renderTier !== 'low';
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     renderer.domElement.style.display = 'block';
@@ -707,9 +740,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     scene.background = new THREE.Color('#dfe8f2');
     scene.fog = new THREE.Fog('#dfe8f2', 32, 72);
 
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
-    pmremGenerator.dispose();
+    const cityEnv = applyCityEnvironment(renderer, scene, renderTier);
 
     const camera = new THREE.PerspectiveCamera(
       36,
@@ -731,12 +762,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     controls.maxAzimuthAngle = Infinity;
     controls.update();
 
-    const postFX = createCityPostFX(
-      renderer,
-      scene,
-      camera,
-      isSoftwareGl ? 'low' : effectiveQuality
-    );
+    const postFX = createCityPostFX(renderer, scene, camera, renderTier, {
+      // SSAO at 1400² is too slow on llvmpipe to finish a capture. Materials,
+      // shadows, bloom and the HDRI still run at the high tier.
+      ssao: !isSoftwareGl,
+    });
 
     const hemiLight = new THREE.HemisphereLight(0xdceeff, 0x9c826b, 0.78);
     scene.add(hemiLight);
@@ -744,7 +774,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     const keyLight = new THREE.DirectionalLight(0xfff4e0, 1.9);
     keyLight.position.set(-12, 16, 8);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(2048, 2048);
+    const shadowRes = isSoftwareGl ? 1024 : renderTier === 'high' ? 2048 : 1024;
+    keyLight.shadow.mapSize.set(shadowRes, shadowRes);
     keyLight.shadow.camera.near = 1;
     keyLight.shadow.camera.far = 70;
     const d = 16;
@@ -841,15 +872,19 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
     // 4. Main City Outdoor Container
     const worldContainer = new THREE.Group();
-    const mainWorld = buildMainWorld(maxAnisotropy, isSoftwareGl);
+    const mainWorld = buildMainWorld(maxAnisotropy, isSoftwareGl && renderTier === 'low', renderTier);
     worldContainer.add(mainWorld.worldGroup);
     scene.add(worldContainer);
 
-    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('dev') === 'capture-city') {
+    if (captureCity) {
       let frames = 0;
+      let assetsIdle = false;
+      onCityAssetsIdle(() => {
+        assetsIdle = true;
+      });
       const markCaptureReady = () => {
         frames += 1;
-        if (frames >= 120) {
+        if ((assetsIdle && frames >= 8) || frames >= 900) {
           (window as Window & { __LOFTLIFE_CITY_CAPTURE_READY__?: boolean }).__LOFTLIFE_CITY_CAPTURE_READY__ =
             true;
           return;
@@ -956,6 +991,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       ghostState: { valid: false, gx: 0, gz: 0, wall: undefined as PlacedItem['wall'] },
       wallCut: { north: false, south: false, east: false, west: false },
       cityVenueId: null as VenueId | null,
+      cityEnv,
+      captureCameraLock: false,
       cameraAnim: {
         active: false,
         pos: new THREE.Vector3(),
@@ -2646,7 +2683,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               stopMarkers.set(key, marker);
             }
             marker.position.set(stop.x, 0, stop.z);
-            if (line.kind === 'rail') marker.rotation.y = Math.PI / 2;
+            // Platforms and signs face the lane. 0 and π keep a rail platform
+            // parallel to 16th Street; π/2 would lay it across the viaduct.
+            marker.rotation.y = stop.yaw ?? 0;
           }
         }
       }
@@ -3411,7 +3450,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         // Compress the orbit arm before it crosses a building so façades cannot
         // hide the player. This is deliberately separate from Play View's chase
         // camera and does not alter room/lobby camera behavior.
-        if (currentLoc === 'world' && !handles.cameraAnim.active) {
+        if (currentLoc === 'world' && !handles.cameraAnim.active && !handles.captureCameraLock) {
           const focusX = av.x;
           const focusY = av.y + 1.0;
           const focusZ = av.z;
@@ -3628,6 +3667,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         const venueId = findCityVenueAt(av.x, av.z);
         if (venueId !== handles.cityVenueId) {
           handles.cityVenueId = venueId;
+          syncOutdoorExposure(handles, 'world', venueId !== null);
           applySceneLighting(
             'world',
             propsRef.current.mood,
@@ -3642,6 +3682,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       }
 
       syncTransit();
+      postFX?.setGrade(currentLoc === 'world' && !handles.cityVenueId ? 1 : 0);
       drawFrame();
       if (isSoftwareGl) afterDraw(tick);
       else frameId = requestAnimationFrame(tick);
@@ -3673,6 +3714,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       controls.dispose();
       postFX?.dispose();
+      cityEnv.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === mount) {
         mount.removeChild(renderer.domElement);
@@ -3786,28 +3828,38 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         const arrivalView = cityArrivalViewRef.current;
         cityArrivalViewRef.current = 'hotel';
         const focus = new THREE.Vector3(spawnX, 0.9, spawnZ);
-        const desired =
-          arrivalView === 'airport'
-            ? new THREE.Vector3(spawnX, 15.5, spawnZ - 18)
-            : arrivalView === 'store'
-            ? new THREE.Vector3(spawnX, 15.5, spawnZ + 16)
-            : new THREE.Vector3(spawnX - 13, 15.5, spawnZ + 7);
-        // Pull the camera in front of the first façade between it and the
-        // player, so a dense block or the adjacent terminal can never leave
-        // the player staring at the inside of a wall.
-        const clear = resolveCityCameraScale(
-          spawnX,
-          1.4,
-          spawnZ,
-          desired.x,
-          desired.y,
-          desired.z,
-          h.mainWorld.cameraOccluders
-        );
-        desired.sub(focus).multiplyScalar(Math.max(0.3, clear)).add(focus);
-        h.cameraAnim.pos.copy(desired);
-        h.cameraAnim.target.copy(focus);
-        h.cameraAnim.active = true;
+        const scripted = cityCaptureCameraRef.current;
+        cityCaptureCameraRef.current = null;
+        if (scripted) {
+          h.captureCameraLock = true;
+          h.cameraAnim.pos.set(scripted.x, scripted.y, scripted.z);
+          h.cameraAnim.target.copy(focus);
+          h.cameraAnim.active = true;
+        } else {
+          h.captureCameraLock = false;
+          const desired =
+            arrivalView === 'airport'
+              ? new THREE.Vector3(spawnX, 15.5, spawnZ - 18)
+              : arrivalView === 'store'
+              ? new THREE.Vector3(spawnX, 15.5, spawnZ + 16)
+              : new THREE.Vector3(spawnX - 13, 15.5, spawnZ + 7);
+          // Pull the camera in front of the first façade between it and the
+          // player, so a dense block or the adjacent terminal can never leave
+          // the player staring at the inside of a wall.
+          const clear = resolveCityCameraScale(
+            spawnX,
+            1.4,
+            spawnZ,
+            desired.x,
+            desired.y,
+            desired.z,
+            h.mainWorld.cameraOccluders
+          );
+          desired.sub(focus).multiplyScalar(Math.max(0.3, clear)).add(focus);
+          h.cameraAnim.pos.copy(desired);
+          h.cameraAnim.target.copy(focus);
+          h.cameraAnim.active = true;
+        }
       }
       propsRef.current.onCityStreetChange?.(getCityLocationLabel(spawnX, spawnZ));
       propsRef.current.onEmoteChange('idle');
@@ -3980,6 +4032,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     }
 
     h.cityVenueId = location === 'world' ? findCityVenueAt(h.avatarState.x, h.avatarState.z) : null;
+    syncOutdoorExposure(h, location, h.cityVenueId !== null);
     applySceneLighting(
       location,
       propsRef.current.mood,
@@ -4080,6 +4133,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     const venueId =
       propsRef.current.location === 'world' ? findCityVenueAt(h.avatarState.x, h.avatarState.z) : null;
     h.cityVenueId = venueId;
+    syncOutdoorExposure(h, propsRef.current.location, venueId !== null);
     applySceneLighting(
       propsRef.current.location,
       activeMood,

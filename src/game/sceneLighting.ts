@@ -33,8 +33,8 @@ function applyMoodPalette(
   fog.far = fogFar;
 
   if (mood === 'morning') {
-    scene.background = new THREE.Color('#e4ecf4');
-    fog.color.set('#e4ecf4');
+    scene.background = new THREE.Color('#d3e2f0');
+    fog.color.set('#d3e2f0');
     keyLight.color.set(0xfff2e0);
     keyLight.intensity = 2.0;
     hemiLight.color.set(CITY_ENVIRONMENT.hemiSky);
@@ -251,7 +251,8 @@ export function applySceneLighting(
     return;
   }
   if (location === 'world') {
-    applyMoodPalette(rig, mood, 90, 300);
+    const fog = mood === 'night' ? [70, 240] : mood === 'golden' ? [110, 360] : [150, 460];
+    applyMoodPalette(rig, mood, fog[0], fog[1]);
     return;
   }
   if (location === 'room' || location === 'resident_room') {

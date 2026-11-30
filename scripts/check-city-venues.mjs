@@ -10,8 +10,8 @@
 //   • destinations — one per block, inside their block, plausible massing,
 //     doors on the facade, arrivals on the sidewalk;
 //   • footprints — buildings stay inside their blocks and clear of venues;
-//   • transit — every stop lies on a road centreline and the taxi grid matches
-//     the layout's lettered/numbered streets.
+//   • transit — boarding pads sit on the sidewalk, vehicles dwell in the lane,
+//     rail stays on the 16th Street viaduct, and the taxi grid matches the streets.
 //
 // Run with: npm run check:city
 
@@ -217,14 +217,57 @@ if (!roadU?.length || !roadZ?.length) {
   });
 
   const transit = await import(bundle('server/transit.mjs', 'transit.mjs'));
+  const { halfWidthU, halfWidthZ } = await import(
+    new URL('../shared/transit-curb.mjs', import.meta.url)
+  );
+  const insideCarriageway = (u, z) => {
+    for (let i = 0; i < roadU.length; i += 1) {
+      if (Math.abs(u - roadU[i]) <= halfWidthU(i) - 0.4) return 'u';
+    }
+    for (let j = 0; j < roadZ.length; j += 1) {
+      if (Math.abs(z - roadZ[j]) <= halfWidthZ(j) - 0.4) return 'z';
+    }
+    return null;
+  };
   for (const line of transit.TRANSIT_LINES) {
     for (const stop of line.stops) {
-      const u = stop.x - CITY_SLOPE * stop.z;
-      const onU = roadU.some((value) => close(value, u));
-      const onZ = roadZ.some((value) => close(value, stop.z));
-      if (!onU && !onZ) note(`${line.id} stop "${stop.name}" is not on a street centreline`);
-      if (line.kind === 'rail' && !close(stop.z, CITY_LAYOUT.metroLineZ)) {
-        note(`${line.id} rail stop "${stop.name}" is off the 16th Street viaduct`);
+      const boardU = stop.x - CITY_SLOPE * stop.z;
+      const laneU = stop.laneX - CITY_SLOPE * stop.laneZ;
+      const laneOnRoad = insideCarriageway(laneU, stop.laneZ);
+      if (!laneOnRoad) {
+        note(`${line.id} stop "${stop.name}" dwells outside the carriageway`);
+      }
+      let onSidewalk = false;
+      if (stop.axis === 'u') {
+        const index = roadU.findIndex((value) => Math.abs(value - stop.laneU) < halfWidthU(12));
+        const street = index >= 0 ? index : roadU.findIndex((value) => Math.abs(boardU - value) < 20);
+        if (street >= 0) {
+          const fromCurb = Math.abs(boardU - roadU[street]) - halfWidthU(street);
+          onSidewalk = fromCurb >= 0.6 && fromCurb <= 3.2;
+        }
+      } else {
+        const street = roadZ.findIndex((value) => Math.abs(stop.laneRoadZ - value) < 12 || Math.abs(stop.z - value) < 12);
+        if (street >= 0) {
+          const fromCurb = Math.abs(stop.z - roadZ[street]) - halfWidthZ(street);
+          onSidewalk = fromCurb >= 0.6 && fromCurb <= 3.2;
+        }
+      }
+      if (!onSidewalk) note(`${line.id} stop "${stop.name}" is not on the sidewalk`);
+      if (Math.hypot(stop.x - stop.laneX, stop.z - stop.laneZ) > 8) {
+        note(`${line.id} stop "${stop.name}" boarding pad is too far from the lane`);
+      }
+      if (line.kind === 'rail' && !close(stop.laneZ, CITY_LAYOUT.metroLineZ)) {
+        note(`${line.id} rail stop "${stop.name}" leaves the 16th Street viaduct`);
+      }
+      const block = CITY_LAYOUT.blocks.find(
+        (entry) =>
+          boardU > entry.uMin + entry.sidewalk + 0.3 &&
+          boardU < entry.uMax - entry.sidewalk - 0.3 &&
+          stop.z > entry.zMin + entry.sidewalk + 0.3 &&
+          stop.z < entry.zMax - entry.sidewalk - 0.3
+      );
+      if (block && block.kind === 'building') {
+        note(`${line.id} stop "${stop.name}" sits inside a building footprint`);
       }
       if (stop.x < CITY_LAYOUT.bounds.uMin - 30 || stop.z < CITY_LAYOUT.bounds.zMin - 30) {
         note(`${line.id} stop "${stop.name}" is outside the city`);
