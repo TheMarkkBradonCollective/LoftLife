@@ -40,7 +40,15 @@ export function districtFacadeStyle(district: DistrictId | string, seededStyle: 
     parks: 4,
   };
   const base = map[district] ?? seededStyle % 6;
+  if (district === 'transport') return seededStyle % 2 === 0 ? 1 : 5;
   return district === 'downtown' ? base : (base + (seededStyle % 2)) % 6;
+}
+
+/** Keep a split-block offset from landing on the pale limestone style beside the hotel. */
+export function facadeStyleForBlock(district: DistrictId | string, styleIdx: number): number {
+  const style = ((styleIdx % 6) + 6) % 6;
+  if (district === 'transport' && (style === 0 || style === 2)) return style === 0 ? 5 : 1;
+  return style;
 }
 
 export function districtStorefrontTint(district: DistrictId | string): number {
