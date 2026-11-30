@@ -31,6 +31,7 @@ import {
   worldToU,
 } from '../game/cityLayout';
 import { buildHotelHallway, buildHotelLobby } from '../game/hotelBuilder';
+import { applySceneLighting } from '../game/sceneLighting';
 import { buildAirportTerminal } from '../game/airportBuilder';
 import { buildClothingStore } from '../game/clothingStoreBuilder';
 import { buildRoomArchitecture, SUITE_DOOR_Z } from '../game/roomBuilder';
@@ -3405,12 +3406,25 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       // BOTH modes, so a 360° orbit works at either zoom distance: any wall the
       // camera has passed outside of is hidden, and returns when it comes back.
       const inSuite = currentLoc === 'room' || currentLoc === 'resident_room';
-      const cut = inSuite
-        ? cutawayForCamera(
-            { x: camera.position.x, z: camera.position.z, half: GRID_SIZE / 2 },
-            handles.wallCut
-          )
-        : { north: false, south: false, east: false, west: false };
+      const inLobby = currentLoc === 'lobby';
+      const inHallway = currentLoc === 'hallway';
+      const cut =
+        inSuite
+          ? cutawayForCamera(
+              { x: camera.position.x, z: camera.position.z, half: GRID_SIZE / 2 },
+              handles.wallCut
+            )
+          : inLobby
+            ? cutawayForCamera(
+                { x: camera.position.x, z: camera.position.z, halfX: 16, halfZ: 12 },
+                handles.wallCut
+              )
+            : inHallway
+              ? cutawayForCamera(
+                  { x: camera.position.x, z: camera.position.z, halfX: 12, halfZ: 4.2 },
+                  handles.wallCut
+                )
+              : { north: false, south: false, east: false, west: false };
       if (
         cut.north !== handles.wallCut.north ||
         cut.south !== handles.wallCut.south ||
@@ -3418,7 +3432,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         cut.west !== handles.wallCut.west
       ) {
         handles.wallCut = cut;
-        handles.roomHandles.setWallCutaway(cut);
+        if (inSuite) handles.roomHandles.setWallCutaway(cut);
+        else if (inLobby) handles.lobbyHandles.setWallCutaway(cut);
+        else if (inHallway) handles.hallwayHandles.setWallCutaway(cut);
       }
       // Wall-mounted decor follows its wall every frame, so art placed or
       // recoloured while a wall is hidden cannot pop back into view.
@@ -3615,6 +3631,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       // The per-frame cutaway recomputes for the chase camera immediately.
       h.wallCut = { north: false, south: false, east: false, west: false };
       h.roomHandles.setWallCutaway(h.wallCut);
+      h.lobbyHandles.setWallCutaway(h.wallCut);
+      h.hallwayHandles.setWallCutaway(h.wallCut);
       h.controls.enabled = false;
       h.cameraAnim.active = false;
       h.camera.fov = 52;
@@ -3749,8 +3767,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         h.playCam.yaw = 0;
       }
       h.avatarState.y = 0;
-      h.controls.minAzimuthAngle = -1.25;
-      h.controls.maxAzimuthAngle = Math.PI / 2 + 0.4;
+      h.controls.minAzimuthAngle = -Infinity;
+      h.controls.maxAzimuthAngle = Infinity;
       h.controls.maxDistance = 44;
       fog.near = 55;
       fog.far = 140;
@@ -3790,8 +3808,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         h.playCam.yaw = -Math.PI / 2;
       }
       h.avatarState.y = 0;
-      h.controls.minAzimuthAngle = -0.65;
-      h.controls.maxAzimuthAngle = 0.75;
+      h.controls.minAzimuthAngle = -Infinity;
+      h.controls.maxAzimuthAngle = Infinity;
       h.controls.maxDistance = 26;
       fog.near = 35;
       fog.far = 90;
@@ -3902,11 +3920,28 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       }
     }
 
+    applySceneLighting(
+      location,
+      propsRef.current.mood,
+      {
+        scene: h.scene,
+        keyLight: h.keyLight,
+        hemiLight: h.hemiLight,
+        fillLight: h.fillLight,
+      },
+      (m) => h.roomHandles.updateMoodBackdrop(m)
+    );
+
+    h.wallCut = { north: false, south: false, east: false, west: false };
+    h.roomHandles.setWallCutaway(h.wallCut);
+    h.lobbyHandles.setWallCutaway(h.wallCut);
+    h.hallwayHandles.setWallCutaway(h.wallCut);
+
     prevLocationRef.current = {
       loc: location,
       roomNumber: activeResident?.roomNumber ?? null,
     };
-  }, [location, hallwayFloor, activeResident]);
+  }, [location, hallwayFloor, activeResident, activeMood]);
 
   // Sync Hallway Floor Plaques & Lock Status
   useEffect(() => {
@@ -3974,40 +4009,22 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     h.roomHandles.updateSurfaces(activeSurfaces.floor, activeSurfaces.wall, h.maxAnisotropy);
   }, [activeSurfaces.floor, activeSurfaces.wall]);
 
-  // Sync Lighting Mood
+  // Sync lighting: city mood affects only the outdoor view; suites keep their mood.
   useEffect(() => {
     const h = sceneHandlesRef.current;
     if (!h) return;
-    h.roomHandles.updateMoodBackdrop(activeMood);
-    if (activeMood === 'morning') {
-      h.scene.background = new THREE.Color('#dfe8f2');
-      (h.scene.fog as THREE.Fog).color.set('#dfe8f2');
-      h.keyLight.color.set(0xfff4e0);
-      h.keyLight.intensity = 1.9;
-      h.hemiLight.color.set(0xdceeff);
-      h.hemiLight.groundColor.set(0x9c826b);
-      h.hemiLight.intensity = 0.78;
-      h.fillLight.intensity = 0.55;
-    } else if (activeMood === 'golden') {
-      h.scene.background = new THREE.Color('#e8d5c8');
-      (h.scene.fog as THREE.Fog).color.set('#e8d5c8');
-      h.keyLight.color.set(0xffb878);
-      h.keyLight.intensity = 2.05;
-      h.hemiLight.color.set(0xffdfc4);
-      h.hemiLight.groundColor.set(0x7c5a46);
-      h.hemiLight.intensity = 0.65;
-      h.fillLight.intensity = 0.45;
-    } else {
-      h.scene.background = new THREE.Color('#161b29');
-      (h.scene.fog as THREE.Fog).color.set('#161b29');
-      h.keyLight.color.set(0x8aa8e6);
-      h.keyLight.intensity = 0.65;
-      h.hemiLight.color.set(0x3a4a70);
-      h.hemiLight.groundColor.set(0x1f222d);
-      h.hemiLight.intensity = 0.42;
-      h.fillLight.intensity = 0.25;
-    }
-  }, [activeMood]);
+    applySceneLighting(
+      propsRef.current.location,
+      activeMood,
+      {
+        scene: h.scene,
+        keyLight: h.keyLight,
+        hemiLight: h.hemiLight,
+        fillLight: h.fillLight,
+      },
+      (m) => h.roomHandles.updateMoodBackdrop(m)
+    );
+  }, [activeMood, location]);
 
   // Sync remote multiplayer avatars against the latest presence snapshot.
   useEffect(() => {

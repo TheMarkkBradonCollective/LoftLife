@@ -28,23 +28,34 @@ export const CAMERA_LIMITS = {
  * `previous` supplies hysteresis: a wall that is already hidden stays hidden a
  * little longer, so orbiting along a boundary cannot strobe.
  *
- * @param {{x: number, z: number, half: number, margin?: number, deadband?: number}} input
+ * @param {{x: number, z: number, half?: number, halfX?: number, halfZ?: number, margin?: number, deadband?: number}} input
  * @param {{north?: boolean, south?: boolean, east?: boolean, west?: boolean}} [previous]
  * @returns {{north: boolean, south: boolean, east: boolean, west: boolean}}
  */
 export function cutawayForCamera(input, previous = {}) {
-  const half = Number.isFinite(input.half) ? input.half : 7;
+  const halfX = Number.isFinite(input.halfX)
+    ? input.halfX
+    : Number.isFinite(input.half)
+      ? input.half
+      : 7;
+  const halfZ = Number.isFinite(input.halfZ)
+    ? input.halfZ
+    : Number.isFinite(input.half)
+      ? input.half
+      : 7;
   const margin = Number.isFinite(input.margin) ? Number(input.margin) : CAMERA_LIMITS.cutMargin;
   const deadband = Number.isFinite(input.deadband) ? Number(input.deadband) : CAMERA_LIMITS.cutDeadband;
-  const low = -half + margin;
-  const high = half - margin;
-  const isLow = (value, was) => (was ? value < low + deadband : value < low);
-  const isHigh = (value, was) => (was ? value > high - deadband : value > high);
+  const lowX = -halfX + margin;
+  const highX = halfX - margin;
+  const lowZ = -halfZ + margin;
+  const highZ = halfZ - margin;
+  const isLow = (value, was, low) => (was ? value < low + deadband : value < low);
+  const isHigh = (value, was, high) => (was ? value > high - deadband : value > high);
   return {
-    north: isLow(input.z, previous.north === true),
-    south: isHigh(input.z, previous.south === true),
-    east: isHigh(input.x, previous.east === true),
-    west: isLow(input.x, previous.west === true),
+    north: isLow(input.z, previous.north === true, lowZ),
+    south: isHigh(input.z, previous.south === true, highZ),
+    east: isHigh(input.x, previous.east === true, highX),
+    west: isLow(input.x, previous.west === true, lowX),
   };
 }
 

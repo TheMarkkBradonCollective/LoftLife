@@ -9,6 +9,11 @@ import {
 
 import type { ActiveResident } from './types';
 import type { AvatarRig } from './avatar';
+import {
+  createWallCutaway,
+  registerBoxWallCutaway,
+  type WallCutState,
+} from './wallCutaway';
 
 export interface HotelSeat {
   id: string;
@@ -45,6 +50,7 @@ export interface HotelLobbyHandles {
   npcs: HotelNpc[];
   updateLobby: (elapsed: number, delta: number, px: number, pz: number) => void;
   isWalkable: (x: number, z: number, radius?: number) => boolean;
+  setWallCutaway: (hidden: WallCutState) => void;
 }
 
 export interface HallwayDoorSlot {
@@ -84,6 +90,7 @@ export interface HotelHallwayHandles {
   ) => void;
   updateHallway: (elapsed: number, delta: number, px: number, pz: number) => void;
   isWalkable: (x: number, z: number, radius?: number) => boolean;
+  setWallCutaway: (hidden: WallCutState) => void;
 }
 
 function createMarbleTexture(maxAnisotropy: number): THREE.CanvasTexture {
@@ -1087,6 +1094,15 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
 
   }
 
+  const lobbyWallCut = createWallCutaway();
+  registerBoxWallCutaway(
+    lobbyWallCut,
+    lobbyGroup,
+    HALF_X,
+    HALF_Z,
+    new Set([groundRaycastPlane, floorMesh, slab])
+  );
+
   function isWalkable(x: number, z: number, radius = 0.28): boolean {
     const allowStreetCorridor = Math.abs(x) < 2.2 && z >= 11.0 && z <= 12.45;
     const allowElevCorridor = Math.abs(x) < 1.2 && z >= -12.45 && z <= -10.6;
@@ -1127,6 +1143,7 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
     npcs,
     updateLobby,
     isWalkable,
+    setWallCutaway: lobbyWallCut.setWallCutaway,
   };
 }
 
@@ -1175,6 +1192,8 @@ function signPanel(
 
 export function buildHotelHallway(maxAnisotropy: number): HotelHallwayHandles {
   const hallwayGroup = new THREE.Group();
+  const HALL_HALF_X = 12;
+  const HALL_HALF_Z = 4.2;
 
   // Floor & Slab (24m x 8.4m: x -12..12, z -4.2..4.2)
   const slab = new THREE.Mesh(
@@ -1668,6 +1687,15 @@ export function buildHotelHallway(maxAnisotropy: number): HotelHallwayHandles {
     return true;
   }
 
+  const hallwayWallCut = createWallCutaway();
+  registerBoxWallCutaway(
+    hallwayWallCut,
+    hallwayGroup,
+    HALL_HALF_X,
+    HALL_HALF_Z,
+    new Set([groundRaycastPlane, floorMesh, slab])
+  );
+
   return {
     hallwayGroup,
     groundRaycastPlane,
@@ -1679,5 +1707,6 @@ export function buildHotelHallway(maxAnisotropy: number): HotelHallwayHandles {
     setFloorState,
     updateHallway,
     isWalkable,
+    setWallCutaway: hallwayWallCut.setWallCutaway,
   };
 }
