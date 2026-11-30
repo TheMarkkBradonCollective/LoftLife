@@ -4418,7 +4418,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     h.roomHandles.updateSurfaces(activeSurfaces.floor, activeSurfaces.wall, h.maxAnisotropy);
   }, [activeSurfaces.floor, activeSurfaces.wall]);
 
-  // Sync lighting: city mood affects only the outdoor view; suites keep their mood.
+  // Sync lighting: city mood affects only the outdoor view. Suites ignore it.
   useEffect(() => {
     const h = sceneHandlesRef.current;
     if (!h) return;

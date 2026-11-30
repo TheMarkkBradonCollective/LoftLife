@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { placeFollowsDayNight } from '../../shared/interior-lighting.mjs';
 import { CITY_ENVIRONMENT } from './cityArtDirection';
 import type { VenueId } from './venues';
 import type { LightingMood, WorldLocation } from './types';
@@ -235,7 +236,8 @@ function applyFixedInteriorLighting(rig: SceneLightRig, fogNear: number, fogFar:
 
 /**
  * Applies scene/fog and the main light rig for the active place.
- * City mood drives only the outdoor `world` view and player suite moods.
+ * The city day/night mood drives only the outdoor world. Suites and every
+ * other interior keep the neutral hospitality baseline, including at night.
  */
 export function applySceneLighting(
   location: WorldLocation,
@@ -243,21 +245,24 @@ export function applySceneLighting(
   rig: SceneLightRig,
   options?: SceneLightingOptions
 ) {
-  if (location === 'world' && options?.venueInterior) {
-    const venueId = options.venueId ?? null;
+  const venueInterior = options?.venueInterior === true;
+  if (placeFollowsDayNight(location, venueInterior)) {
+    const fog = mood === 'night' ? [70, 240] : mood === 'golden' ? [110, 360] : [150, 460];
+    applyMoodPalette(rig, mood, fog[0], fog[1]);
+    return;
+  }
+  if (location === 'world' && venueInterior) {
+    const venueId = options?.venueId ?? null;
     const palette =
       (venueId && VENUE_INTERIOR_PALETTES[venueId]) ?? DEFAULT_VENUE_INTERIOR;
     applyInteriorPalette(rig, palette);
     return;
   }
-  if (location === 'world') {
-    const fog = mood === 'night' ? [70, 240] : mood === 'golden' ? [110, 360] : [150, 460];
-    applyMoodPalette(rig, mood, fog[0], fog[1]);
-    return;
-  }
   if (location === 'room' || location === 'resident_room') {
-    options?.onSuiteMoodBackdrop?.(mood);
-    applyMoodPalette(rig, mood, 32, 72);
+    // Window skyline stays on the daytime baseline. A later pass owns
+    // window light and placeable lamps; night must not black the room out.
+    options?.onSuiteMoodBackdrop?.('morning');
+    applyFixedInteriorLighting(rig, 32, 72);
     return;
   }
   if (FIXED_INTERIOR.includes(location)) {
