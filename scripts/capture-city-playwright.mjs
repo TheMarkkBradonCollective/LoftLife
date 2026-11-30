@@ -28,7 +28,7 @@ await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 120_000 });
 await page.waitForFunction(() => window.__LOFTLIFE_CITY_CAPTURE_READY__ === true, null, {
   timeout: 120_000,
 });
-await page.waitForTimeout(2000);
+await page.waitForTimeout(4500);
 const canvas = page.locator('canvas').first();
 await canvas.screenshot({ path: outFile, type: 'png' });
 await browser.close();

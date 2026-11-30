@@ -254,9 +254,12 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const [location, setLocation] = useState<WorldLocation>(
-    session.status === 'guest' ? 'room' : entry?.kind === 'city' ? 'world' : 'room'
-  );
+  const devCaptureCity =
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('dev') === 'capture-city';
+  const [location, setLocation] = useState<WorldLocation>(() => {
+    if (devCaptureCity || entry?.kind === 'city') return 'world';
+    return session.status === 'guest' ? 'room' : 'room';
+  });
   const [hallwayFloor, setHallwayFloor] = useState<number>(playerSuiteFloor);
   useEffect(() => { if (session.suite) setHallwayFloor(session.suite.floor); }, [session.suite?.floor]);
   const [unlockedRooms, setUnlockedRooms] = useState<string[]>(() => session.status === 'guest' && session.guestRoomNumber ? [session.guestRoomNumber] : []);
