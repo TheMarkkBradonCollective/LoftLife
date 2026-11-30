@@ -258,6 +258,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
   const devCaptureCity = devCaptureParams?.get('dev') === 'capture-city';
   const devCaptureShot = devCaptureParams?.get('shot');
+  const devCaptureQuality = devCaptureCity ? devCaptureParams?.get('quality') : null;
   const [location, setLocation] = useState<WorldLocation>(() => {
     if (devCaptureCity || entry?.kind === 'city') return 'world';
     return session.status === 'guest' ? 'room' : 'room';
@@ -2171,6 +2172,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       <RoomViewport
         location={location}
         devCaptureSpawn={devCaptureCity ? devCaptureShot : null}
+        devGraphicsQuality={devCaptureQuality}
         guestMode={session.status === 'guest'}
         hallwayFloor={hallwayFloor}
         playerSuiteNumber={playerSuiteNumber}

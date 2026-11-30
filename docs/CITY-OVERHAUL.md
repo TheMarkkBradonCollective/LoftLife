@@ -27,7 +27,8 @@ Full Kenney provenance: `docs/KENNEY-ASSET-LIBRARY.md`, `public/models/kenney/LI
 8. **`cityHotelEntrance.ts`** — glass canopy, lobby wash, textured forecourt + carpet, Kenney planters.
 9. **`cityNatureTrees.ts`** — Kenney oak/pine street trees on medium/high tiers (primitives on low).
 10. **`cityPostProcessing.ts`** — bloom (+ SSAO on high) in `RoomViewport` when graphics quality allows.
-11. **`?dev=capture-city&shot=<id>`** + **`npm run capture:city`** — gallery stills under `docs/screenshots/city-shot-*.png`.
+11. **`?dev=capture-city&shot=<id>`** + **`npm run capture:city`** — gallery stills under `docs/screenshots/city-shot-*.png`. The capture route forces the high graphics tier (shadows, HDRI, PBR maps, bloom) even when the VM only has software GL. SSAO stays off on software renderers so the still can finish.
+12. **Realism pass** — CC0 ambientCG ground/facade maps and a Poly Haven HDRI. See `docs/CITY-REALISM.md` and `public/textures/city/LICENSES.md`.
 
 ## Preserved flows (must not break)
 

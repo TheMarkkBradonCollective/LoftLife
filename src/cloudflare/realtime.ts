@@ -1,5 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { sha256Hex, verifyAuthToken } from '../../shared/auth-core.mjs';
+import { scheduledPosition } from '../../shared/transit-lines.mjs';
 import { CITY_INSTANCE, resolveInstance } from '../../shared/instance.mjs';
 import { settingsFor } from './platform';
 import {
@@ -957,28 +958,7 @@ export class LoftLifeRealtime {
     this.broadcast(instanceId, { t: 'snapshot', instanceId, at: now, players: this.players(instanceId).map(publicPlayer), vehicles: this.vehiclesFor(instanceId, now) });
   }
   private routePosition(line: typeof TRANSIT_LINES[number], startStop: number, elapsed: number) {
-    const stops=line.stops, n=stops.length;
-    const distance=(a:typeof stops[number],b:typeof stops[number])=>Math.hypot(b.x-a.x,b.z-a.z);
-    const dwell=line.dwellMs,speed=line.speed;
-    const duration=stops.length*dwell+stops.reduce((sum,stop,index)=>sum+(distance(stop,stops[(index+1)%n])/speed)*1000,0);
-    let remaining=Math.max(0,elapsed)%duration, heading=0;
-    const start=stops[startStop%n];
-    if(remaining<dwell)return{x:start.x,z:start.z,heading,stopIndex:startStop%n,dwelling:true};
-    remaining-=dwell;
-    for(let step=0;step<n;step++){
-      const from=stops[(startStop+step)%n],to=stops[(startStop+step+1)%n];
-      const dist=distance(from,to),segment=(dist/speed)*1000;
-      heading=Math.atan2(to.x-from.x,to.z-from.z);
-      if(remaining<segment){
-        const progress=segment===0?1:remaining/segment;
-        return{x:from.x+(to.x-from.x)*progress,z:from.z+(to.z-from.z)*progress,heading,stopIndex:(startStop+step+1)%n,dwelling:false};
-      }
-      remaining-=segment;
-      const arrived=(startStop+step+1)%n;
-      if(remaining<dwell)return{x:to.x,z:to.z,heading,stopIndex:arrived,dwelling:true};
-      remaining-=dwell;
-    }
-    return{x:start.x,z:start.z,heading,stopIndex:startStop%n,dwelling:true};
+    return scheduledPosition(line, startStop, elapsed);
   }
   private riderPose(player: Player, now: number): Player {
     const line=TRANSIT_LINES.find(entry=>entry.id===player.transitLineId);

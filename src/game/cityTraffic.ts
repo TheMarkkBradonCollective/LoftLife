@@ -91,9 +91,10 @@ function buildCarMesh(
   const bodyMat = new THREE.MeshPhysicalMaterial({
     color: paintHex,
     roughness: 0.24,
-    metalness: 0.35,
-    clearcoat: 0.92,
-    clearcoatRoughness: 0.12,
+    metalness: 0.42,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.14,
+    envMapIntensity: 0.9,
   });
 
   const headMat = new THREE.MeshStandardMaterial({

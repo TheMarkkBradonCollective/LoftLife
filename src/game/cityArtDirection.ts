@@ -5,8 +5,10 @@ import type { DistrictId } from './cityLayout';
  * neutrals, believable masonry and glass, restrained saturation (not toy blocks).
  */
 export const CITY_ENVIRONMENT = {
-  /** ACES exposure for the shared renderer when outdoors. */
-  outdoorExposure: 1.14,
+  /** ACES exposure outdoors. The sky probe is dimmed so this stays near 1. */
+  outdoorExposure: 0.92,
+  /** Suites and venues keep the pre-HDRI exposure. */
+  indoorExposure: 1.05,
   /** Hemi sky/ground fill tuned to morning civic light. */
   hemiSky: 0xe8eef8,
   hemiGround: 0xa8927a,

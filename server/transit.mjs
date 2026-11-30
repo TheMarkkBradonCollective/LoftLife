@@ -18,7 +18,7 @@ import { badRequest, conflict, notFound } from './errors.mjs';
 import { TAXI_DESTINATIONS } from '../shared/taxi-destinations.mjs';
 import { TRANSIT_HUBS } from '../shared/transit-hubs.mjs';
 import { CITY_U_LINES, CITY_Z_LINES } from '../shared/city-street-lines.mjs';
-import { TRANSIT_LINES, TRANSIT_SLOPE } from '../shared/transit-lines.mjs';
+import { TRANSIT_LINES, TRANSIT_SLOPE, routeDurationMs, scheduledPosition } from '../shared/transit-lines.mjs';
 
 export { TAXI_DESTINATIONS, TRANSIT_HUBS, TRANSIT_LINES };
 
@@ -93,56 +93,12 @@ function segmentDistance(a, b) {
 }
 
 function routeDuration(line) {
-  const dwell = line.kind === 'rail' ? RAIL_DWELL_MS : BUS_DWELL_MS;
-  let total = line.stops.length * dwell;
-  for (let i = 0; i < line.stops.length; i++) {
-    const next = line.stops[(i + 1) % line.stops.length];
-    total += (segmentDistance(line.stops[i], next) / speedFor(line.kind)) * 1000;
-  }
-  return total;
+  return routeDurationMs(line);
 }
 
-/** Deterministic route position for a scheduled vehicle. */
+/** Deterministic route position for a scheduled vehicle. Dwell is in the lane. */
 export function routePosition(line, startStop, elapsedMs) {
-  const stops = line.stops;
-  const n = stops.length;
-  const dwell = line.kind === 'rail' ? RAIL_DWELL_MS : BUS_DWELL_MS;
-  let remaining = Math.max(0, elapsedMs) % routeDuration(line);
-  let heading = 0;
-
-  const start = stops[startStop % n];
-  if (remaining < dwell) {
-    return { x: start.x, z: start.z, heading, stopIndex: startStop % n, dwelling: true };
-  }
-  remaining -= dwell;
-
-  for (let step = 0; step < n; step++) {
-    const from = stops[(startStop + step) % n];
-    const to = stops[(startStop + step + 1) % n];
-    const dist = segmentDistance(from, to);
-    const duration = (dist / speedFor(line.kind)) * 1000;
-    heading = Math.atan2(to.x - from.x, to.z - from.z);
-
-    if (remaining < duration) {
-      const progress = duration === 0 ? 1 : remaining / duration;
-      return {
-        x: from.x + (to.x - from.x) * progress,
-        z: from.z + (to.z - from.z) * progress,
-        heading,
-        stopIndex: (startStop + step + 1) % n,
-        dwelling: false,
-      };
-    }
-    remaining -= duration;
-
-    const arrivedIndex = (startStop + step + 1) % n;
-    if (remaining < dwell) {
-      return { x: to.x, z: to.z, heading, stopIndex: arrivedIndex, dwelling: true };
-    }
-    remaining -= dwell;
-  }
-
-  return { x: start.x, z: start.z, heading, stopIndex: startStop % n, dwelling: true };
+  return scheduledPosition(line, startStop, elapsedMs);
 }
 
 function instancesFor(instanceId) {

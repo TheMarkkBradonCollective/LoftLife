@@ -5,7 +5,11 @@
  */
 import { TAXI_DESTINATIONS } from '../../shared/taxi-destinations.mjs';
 import { TRANSIT_HUBS } from '../../shared/transit-hubs.mjs';
-import { TRANSIT_LINES as SHARED_TRANSIT_LINES, TRANSIT_SLOPE } from '../../shared/transit-lines.mjs';
+import {
+  TRANSIT_LINES as SHARED_TRANSIT_LINES,
+  TRANSIT_SLOPE,
+  routeDurationMs,
+} from '../../shared/transit-lines.mjs';
 import { CITY_U_LINES, CITY_Z_LINES } from '../../shared/city-street-lines.mjs';
 
 export { TAXI_DESTINATIONS, TRANSIT_HUBS };
@@ -17,6 +21,9 @@ export interface TransitStop {
   name: string;
   x: number;
   z: number;
+  yaw?: number;
+  laneX?: number;
+  laneZ?: number;
 }
 
 export interface TransitLine {
@@ -112,12 +119,7 @@ function segmentDistance(a: { x: number; z: number }, b: { x: number; z: number 
 }
 
 export function routeDuration(line: TransitLine): number {
-  let total = line.stops.length * line.dwellMs;
-  for (let i = 0; i < line.stops.length; i++) {
-    const next = line.stops[(i + 1) % line.stops.length];
-    total += (segmentDistance(line.stops[i], next) / line.speed) * 1000;
-  }
-  return total;
+  return routeDurationMs(line);
 }
 
 export function taxiLoopPoint(distance: number) {
