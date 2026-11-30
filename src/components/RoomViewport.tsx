@@ -37,6 +37,7 @@ import { buildAirportTerminal } from '../game/airportBuilder';
 import { buildClothingStore } from '../game/clothingStoreBuilder';
 import { buildRoomArchitecture, SUITE_DOOR_Z } from '../game/roomBuilder';
 import { SUITE_BATHROOM } from '../game/bathroomLayout';
+import { spiralClear } from '../game/safeSpawn';
 import {
   buildMainWorld,
   getCityGroundY,
@@ -2136,11 +2137,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             av.path = buildPlazaPath(
               av.x,
               av.z,
-              mainWorld.loftDoorThresholdPos.x,
-              mainWorld.loftDoorThresholdPos.z
+              mainWorld.loftDoorEntryPos.x,
+              mainWorld.loftDoorEntryPos.z
             );
             av.pendingPortal = 'toLobby';
-            propsRef.current.onWalkHint?.('Walking through Hotel Main Doors...');
+            propsRef.current.onWalkHint?.('Walking to the hotel entrance...');
           } else if (propsRef.current.guestMode) {
             av.path = buildPlazaPath(av.x, av.z, mainWorld.loftDoorEntryPos.x, mainWorld.loftDoorEntryPos.z);
             av.pendingPortal = 'openGuestRoom';
@@ -3797,15 +3798,21 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
     if (location === 'world') {
       const entry = h.mainWorld.loftDoorEntryPos;
-      const angle = Math.random() * Math.PI * 2;
-      const radius = 1.2 + Math.random() * 1.4;
-      const target = citySpawnTargetRef.current ?? {
-        x: entry.x + Math.cos(angle) * radius,
-        z: entry.z + Math.sin(angle) * radius,
-      };
+      const door = { x: entry.x, z: entry.z - 2.2 };
+      const target = citySpawnTargetRef.current ?? { x: entry.x, z: entry.z };
       citySpawnTargetRef.current = null;
-      const spawnX = target.x;
-      const spawnZ = target.z;
+      const inDoorFrame = (x: number, z: number) =>
+        Math.abs(x - door.x) < 1.35 && z > door.z - 0.75 && z < door.z + 0.8;
+      const spot = spiralClear(
+        target.x,
+        target.z,
+        (x, z) =>
+          !inDoorFrame(x, z) &&
+          isMainWorldPosWalkable(x, z, h.mainWorld.obstacles, 0.34, propsRef.current.mainDoorUnlocked),
+        18
+      );
+      const spawnX = spot.x;
+      const spawnZ = spot.z;
       h.avatarState.x = spawnX;
       h.avatarState.z = spawnZ;
       h.avatarState.y = getCityGroundY(spawnX, spawnZ);
@@ -3996,6 +4003,19 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         h.avatarState.z = SUITE_DOOR_Z;
         h.avatarState.yaw = Math.PI / 2;
         h.playCam.yaw = -Math.PI / 2;
+      }
+      const roomItems =
+        location === 'resident_room' && activeResident ? activeResident.items : propsRef.current.items;
+      const roomOpen = location === 'resident_room' || propsRef.current.roomDoorUnlocked;
+      if (!isWorldPosWalkable(h.avatarState.x, h.avatarState.z, roomItems, 0.28, roomOpen)) {
+        const spot = spiralClear(
+          0.4,
+          0.6,
+          (x, z) => isWorldPosWalkable(x, z, roomItems, 0.28, roomOpen),
+          6
+        );
+        h.avatarState.x = spot.x;
+        h.avatarState.z = spot.z;
       }
       h.avatarState.y = 0;
       // Full orbit: the rotating cutaway hides whichever wall blocks the view.

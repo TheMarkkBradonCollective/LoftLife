@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GRID_SIZE, PLAYER_SUITE_NUMBER, WALL_STYLES } from './catalog';
 import { SUITE_BATHROOM } from './bathroomLayout';
+import { SUITE_CLOSET } from './suiteFixtures';
 import { bathroomGroup } from './bathroomMeshes';
 import { createFloorTexture } from './textures';
 import type { FloorStyleId, LightingMood, WallStyleId } from './types';
@@ -725,7 +726,8 @@ export function buildRoomArchitecture(
   const fixtureTrim = new THREE.MeshStandardMaterial({ color: 0xc7a879, roughness: 0.34, metalness: 0.18 });
   const fixtureHandle = new THREE.MeshStandardMaterial({ color: 0xd4af5a, roughness: 0.24, metalness: 0.86 });
   const closet = new THREE.Group();
-  closet.position.set(4.8, 0, 5.55);
+  closet.position.set(SUITE_CLOSET.x, 0, SUITE_CLOSET.z);
+  closet.rotation.y = SUITE_CLOSET.yaw;
   const closetBody = new THREE.Mesh(new THREE.BoxGeometry(2.15, 2.25, 0.82), fixtureWood);
   closetBody.position.y = 1.125; closet.add(closetBody);
   const closetDoors = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.12, 0.06), fixtureTrim);
