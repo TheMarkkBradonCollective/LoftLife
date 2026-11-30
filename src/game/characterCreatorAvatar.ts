@@ -264,7 +264,9 @@ export function createCharacterCreatorAvatar(config: AvatarConfig): AvatarRig {
     if (!bodyMesh) return;
 
     const castLook = (next as CastAvatarConfig).cast;
-    const castFiles = castLook?.wearables?.length ? castLook.wearables.map((f) => `${CAST_PREFIX}${f}`) : null;
+    const castFiles = castLook?.complete
+      ? []
+      : castLook?.wearables?.length ? castLook.wearables.map((f) => `${CAST_PREFIX}${f}`) : null;
     const files = castFiles ?? [...clothingFor(next), hairFor(next.hairStyle)];
     const loaded = await Promise.all(files.map(async (id) => {
       const file = id.endsWith('.glb') ? id : `clothing_${id}.glb`;

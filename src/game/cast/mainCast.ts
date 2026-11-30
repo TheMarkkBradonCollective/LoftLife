@@ -199,6 +199,23 @@ export function castAvatar(id: CastId, outfit: string | string[] = 'signature'):
   return { ...BASE[id], cast };
 }
 
+/**
+ * Image-to-3D "scan" models of Dre and Myah (TRELLIS output, decimated, re-textured
+ * and auto-rigged onto the same 53-bone CharacterCreator skeleton with the same
+ * 12 clips). Clothes, hair and face are baked into one textured mesh, so these
+ * bodies take no wearables. See docs/LOFTLIFE-MAIN-CAST.md.
+ */
+export const CAST_SCAN_BODY: Record<CastId, string> = {
+  dre: 'll_cast_dre_scan.glb',
+  myah: 'll_cast_myah_scan.glb',
+};
+
+/** Dre or Myah as the single textured scan model (signature look only, not changeable). */
+export function castScanAvatar(id: CastId): CastAvatarConfig {
+  const cast: CastLook = { body: CAST_SCAN_BODY[id], complete: true, wearables: [] };
+  return { ...BASE[id], cast };
+}
+
 export function castWardrobeFor(id: CastId): CastWearable[] {
   return CAST_WARDROBE.filter((item) => item.owner === id || item.owner === 'both');
 }

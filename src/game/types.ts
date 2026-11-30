@@ -262,6 +262,8 @@ export interface CastLook {
   body?: string;
   bodyMorphs?: Record<string, number>;
   wearables?: string[];
+  /** The body is a complete character (clothes/hair baked in, e.g. the scan models): load no wearables. */
+  complete?: boolean;
 }
 
 /** An AvatarConfig that may carry a named-cast look (see src/game/cast/mainCast.ts). */

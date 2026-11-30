@@ -36,6 +36,20 @@ applies the same shape-key weights to the body and to every wearable. When
 (only at creation: `rebuildAppearance` changes clothes, not the body). One item
 per slot for top / bottom / shoes / hair / facial hair; jewelry and accessories stack.
 
+## Scan models (image-to-3D look)
+
+`castScanAvatar('dre' | 'myah')` loads a single textured model per character instead of the
+cartoon body plus wearables: `ll_cast_dre_scan.glb` (40k tris) and `ll_cast_myah_scan.glb` (21k tris),
+2K base color + 1K metallic/roughness, quantized. They were made with free image-to-3D (TRELLIS.2 for Dre,
+TRELLIS v1 for Myah), cleaned up and auto-rigged onto the same 53-joint CharacterCreator skeleton with the
+same 12 clips, so idle / walk / run / jump work through the normal adapter. `cast.complete` tells the
+adapter to load no wearables (clothes, hair and face are baked in), so outfits cannot be swapped on these.
+Pipeline: `tools/cast-generator/scan/`.
+
+```ts
+const dre = createCharacterCreatorAvatar(castScanAvatar('dre'));
+```
+
 ## Rig and shape contract
 
 - Skin: the 53 CharacterCreator joints (`Root`, `pelvis`, `spine_01..03`, arms,

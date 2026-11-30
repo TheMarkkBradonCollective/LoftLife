@@ -64,9 +64,26 @@ for (const item of manifest.items) {
   assert.ok(skin, 'cast body needs a Skin material (in-game skin tint)');
 }
 
+// Scan models (castScanAvatar): one textured, skinned mesh each, same rig + 12 clips, no shape keys.
+for (const name of ['ll_cast_dre_scan.glb', 'll_cast_myah_scan.glb']) {
+  const file = path.join(DIR, name);
+  assert.ok(fs.existsSync(file), `${name} is missing`);
+  const j = glbJson(file);
+  assert.equal(j.skins?.length, 1, `${name} must have one skin`);
+  assert.deepEqual(j.skins[0].joints.map((i) => j.nodes[i].name), RIG, `${name} is not on the CharacterCreator rig`);
+  assert.equal(j.animations?.length, 12, `${name} must keep the 12 CharacterCreator clips`);
+  let t = 0;
+  for (const prim of j.meshes[0].primitives) {
+    assert.ok(prim.attributes.JOINTS_0 !== undefined && prim.attributes.WEIGHTS_0 !== undefined, `${name} has unskinned geometry`);
+    t += j.accessors[prim.indices].count / 3;
+  }
+  assert.ok(t <= 60000, `${name} has ${t} triangles (budget 60k)`);
+  assert.ok(!j.materials.some((m) => m.name === 'Skin' || m.name?.startsWith('Hair')), `${name} must not use tinted material names`);
+}
+
 const cast = fs.readFileSync(path.join(ROOT, 'src', 'game', 'cast', 'mainCast.ts'), 'utf8');
 for (const [, id] of cast.matchAll(/\bw\('([a-z0-9_]+)'/g)) assert.ok(ids.has(id), `mainCast.ts references unknown wearable ${id}`);
 for (const [, list] of cast.matchAll(/:\s*\[((?:'[a-z0-9_]+',?\s*)+)\]/g)) {
   for (const [, id] of list.matchAll(/'([a-z0-9_]+)'/g)) assert.ok(ids.has(id), `an outfit references unknown wearable ${id}`);
 }
-console.log(`[cast] cartoon body + ${ids.size} wearables on the CharacterCreator rig, ${Math.round(tris)} wearable triangles total`);
+console.log(`[cast] cartoon body, 2 scan models + ${ids.size} wearables on the CharacterCreator rig, ${Math.round(tris)} wearable triangles total`);
