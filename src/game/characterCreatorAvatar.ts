@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createAvatarRig as createFallbackRig, type AvatarRig } from './avatar';
 import type { AvatarConfig, EmoteType } from './types';
+import { materialSupportsSkinning, restMorphInfluences } from '../../shared/character-morphs.mjs';
 import { assetUrl } from './assets/assetUrl';
 
 const REV = '852e48f316b90a0937234886630e4fb4cdfd1f78';
@@ -67,16 +68,28 @@ function tintTree(root: THREE.Object3D, config: AvatarConfig) {
   });
 }
 
-function setMorph(mesh: THREE.SkinnedMesh, name: string, value: number) {
-  const index = mesh.morphTargetDictionary?.[name];
-  if (index !== undefined && mesh.morphTargetInfluences) mesh.morphTargetInfluences[index] = value;
+function warnIfUnskinned(root: THREE.Object3D) {
+  root.traverse((object) => {
+    const mesh = object as THREE.SkinnedMesh;
+    if (!mesh.isSkinnedMesh) return;
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const material of materials) {
+      if (!materialSupportsSkinning(material?.type)) {
+        console.warn(`[LoftLife] Skinned mesh ${mesh.name} uses ${material?.type}, which cannot skin.`);
+      }
+    }
+  });
 }
 
-// CharacterCreator morphs and joint-sidecar deformation are intentionally disabled
-// until their exact target names and arm/shoulder behavior are validated against the GLB.
-// Applying unverified joint offsets caused visible limb distortion.
-function applyBodyConfig(_root: THREE.Object3D, _config: AvatarConfig, _sidecar: null = null) {
-  // Keep the source model at its authored rest pose for now.
+// The GLB writes 1 into every morph weight. Rest them so opposing shape keys
+// do not stack. Joint offsets stay off; those were distorting limbs.
+function applyBodyConfig(root: THREE.Object3D, _config: AvatarConfig, _sidecar: null = null) {
+  root.traverse((object) => {
+    const mesh = object as THREE.SkinnedMesh;
+    if (!mesh.isSkinnedMesh) return;
+    restMorphInfluences(mesh.morphTargetInfluences);
+  });
+  warnIfUnskinned(root);
 }
 
 function clothingFor(config: AvatarConfig): string[] {
