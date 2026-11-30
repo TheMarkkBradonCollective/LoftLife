@@ -200,6 +200,7 @@ export function drawCityMap(
     }
   }
 
+  const placedLabels: { x: number; y: number }[] = [];
   for (const landmark of LANDMARKS) {
     if (!visible(landmark.x, landmark.z, 12)) continue;
     const [px, py] = toPx(landmark.x, landmark.z);
@@ -211,7 +212,15 @@ export function drawCityMap(
       ctx.font = `700 ${10 * dpr}px ui-sans-serif, system-ui, sans-serif`;
       ctx.fillStyle = '#f4fff4';
       ctx.textAlign = 'left';
-      ctx.fillText(landmark.label, px + 7 * dpr, py + 3 * dpr);
+      let labelX = px + 7 * dpr;
+      let labelY = py + 3 * dpr;
+      for (const placed of placedLabels) {
+        if (Math.abs(labelX - placed.x) < 78 * dpr && Math.abs(labelY - placed.y) < 14 * dpr) {
+          labelY = placed.y + 14 * dpr;
+        }
+      }
+      placedLabels.push({ x: labelX, y: labelY });
+      ctx.fillText(landmark.label, labelX, labelY);
     }
   }
 
