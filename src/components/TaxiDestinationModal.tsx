@@ -29,7 +29,7 @@ export const TaxiDestinationModal: React.FC<TaxiDestinationModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="taxi-destination-title"
-        className="w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-[#0b100d] text-slate-100 shadow-2xl"
+        className="w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-[var(--ll-panel)] text-slate-100 shadow-2xl"
       >
         <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
           <div className="flex items-center gap-3">

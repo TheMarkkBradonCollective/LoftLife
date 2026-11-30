@@ -39,7 +39,7 @@ function InventoryRow({ entry }: { entry: InventoryEntry }) {
   const catalog = getCatalogItem(entry.catalogId);
   return (
     <li className="flex items-center gap-2 rounded-lg border border-white/6 bg-black/20 px-2.5 py-2">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#39ff14]/10 text-[#39ff14]">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--ll-lamp)]/10 text-[var(--ll-lamp)]">
         <Sofa className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
@@ -99,20 +99,20 @@ export function MyLoftPage({
           className={`rounded-xl border px-3 py-2 text-xs ${
             error
               ? 'border-red-400/25 bg-red-500/8 text-red-200'
-              : 'border-[#39ff14]/25 bg-[#39ff14]/8 text-[#c8ffbc]'
+              : 'border-[var(--ll-lamp)]/25 bg-[var(--ll-lamp)]/8 text-[var(--ll-lamp-soft)]'
           }`}
         >
           {error ?? notice}
         </div>
       )}
 
-      <section className="overflow-hidden rounded-3xl border border-[#39ff14]/20 bg-[#0c1210]">
+      <section className="overflow-hidden rounded-3xl border border-[var(--ll-lamp)]/20 bg-[var(--ll-panel)]">
         <div className="relative h-44 sm:h-56">
           <img src={suiteImage} alt="Furnished LoftLife suite" className="h-full w-full object-cover opacity-75" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0c1210] via-[#0c1210]/40 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[var(--ll-panel)] via-[var(--ll-panel)]/40 to-transparent" />
           <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#39ff14]/75">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--ll-lamp)]/75">
                 My Loft · Private suite
               </div>
               <h1 className="font-display text-2xl font-semibold text-white sm:text-3xl">
@@ -142,7 +142,7 @@ export function MyLoftPage({
         <div className="grid gap-4 border-t border-white/8 p-4 md:grid-cols-[260px_1fr]">
           <div className="rounded-xl border border-white/8 bg-black/20 p-3">
             <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-              <Layers className="h-3.5 w-3.5 text-[#39ff14]" />
+              <Layers className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
               Room preview
             </div>
             <RoomPreview suite={suite} className="w-full rounded-lg" />
@@ -161,7 +161,7 @@ export function MyLoftPage({
           <div className="flex flex-col gap-3">
             <div>
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                <Eye className="h-3.5 w-3.5 text-[#39ff14]" />
+                <Eye className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
                 Home options
               </div>
               <div className="rounded-xl border border-white/8 bg-black/20 px-3">
@@ -208,7 +208,7 @@ export function MyLoftPage({
             <div className="rounded-xl border border-white/8 bg-black/20 p-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                  <Shirt className="h-3.5 w-3.5 text-[#39ff14]" />
+                  <Shirt className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
                   Saved outfits
                 </div>
                 <Badge tone="amber">Not available yet</Badge>
@@ -237,7 +237,7 @@ export function MyLoftPage({
           title="Furniture inventory"
           action={
             <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-              <Package className="h-3.5 w-3.5 text-[#39ff14]" />
+              <Package className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
               {compactNumber(furniture.reduce((total, entry) => total + entry.qty, 0))} pieces
             </div>
           }

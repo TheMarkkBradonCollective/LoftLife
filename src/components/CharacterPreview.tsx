@@ -59,7 +59,7 @@ export const CharacterPreview: React.FC<{
     const fill = new THREE.DirectionalLight(0x9fd7ff, 0.75);
     fill.position.set(-2.2, 1.7, 1.1);
     scene.add(fill);
-    const rim = new THREE.DirectionalLight(0x9dff8b, 0.85);
+    const rim = new THREE.DirectionalLight(0xffd7a1, 0.7);
     rim.position.set(-0.6, 2.2, -2.4);
     scene.add(rim);
 
@@ -76,8 +76,8 @@ export const CharacterPreview: React.FC<{
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(0.63, 0.004, 8, 64),
       new THREE.MeshStandardMaterial({
-        color: 0x39ff14,
-        emissive: 0x39ff14,
+        color: 0xe2a23a,
+        emissive: 0xe2a23a,
         emissiveIntensity: 0.8,
       })
     );
@@ -180,14 +180,16 @@ export const CharacterPreview: React.FC<{
       <div className="pointer-events-none absolute left-3 top-3 z-10">
         <span
           className={`rounded-full px-2 py-1 text-[9px] font-bold uppercase tracking-[0.18em] ${
-            theme === 'dark' ? 'bg-black/45 text-[#8dff79]' : 'bg-white/80 text-emerald-700'
+            theme === 'dark'
+              ? 'bg-[var(--ll-night)] text-[var(--ll-lamp-soft)]'
+              : 'bg-[var(--ll-cream)] text-[var(--ll-lamp-deep)]'
           }`}
         >
           Live preview
         </span>
       </div>
 
-      <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/10 bg-black/55 p-1 backdrop-blur">
+      <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/10 bg-black/70 p-1">
         {ANGLES.map((view) => {
           const active = Math.abs(((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) - ((view.value + Math.PI * 2) % (Math.PI * 2))) < 0.2;
           return (
@@ -199,7 +201,7 @@ export const CharacterPreview: React.FC<{
                 setAngle(view.value);
               }}
               className={`rounded-full px-2 py-1 text-[9px] font-bold transition ${
-                active ? 'bg-[#39ff14] text-[#061006]' : 'text-white/70 hover:bg-white/10'
+                active ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]' : 'text-white/70 hover:bg-white/10'
               }`}
             >
               {view.label}

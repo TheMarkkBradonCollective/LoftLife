@@ -10,6 +10,7 @@ import {
   MessageCircle,
   Power,
   Armchair,
+  Lamp,
 } from 'lucide-react';
 import { Notifications } from './Notifications';
 import { MiniMap } from './MiniMap';
@@ -43,6 +44,8 @@ function contextIcon(kind: string) {
       return <ArrowUp />;
     case 'toggle':
       return <Power />;
+    case 'lamp':
+      return <Lamp />;
     case 'talk':
       return <MessageCircle />;
     case 'exit':

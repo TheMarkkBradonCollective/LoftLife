@@ -2,7 +2,7 @@
   "id": "/",
   "name": "LoftLife",
   "short_name": "LoftLife",
-  "description": "Create. Connect. Explore. A living 3D social world.",
+  "description": "A living 3D city. Explore, build a loft, and spend the night out.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -11,8 +11,8 @@
     "fullscreen"
   ],
   "orientation": "any",
-  "background_color": "#070a09",
-  "theme_color": "#070a09",
+  "background_color": "#110e0b",
+  "theme_color": "#110e0b",
   "categories": [
     "games",
     "social"

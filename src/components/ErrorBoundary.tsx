@@ -32,9 +32,9 @@ export class ErrorBoundary extends React.Component<
     }
 
     return (
-      <div className="min-h-screen w-screen bg-[#070a09] text-slate-100 flex items-center justify-center p-6">
-        <div className="w-full max-w-md rounded-2xl border border-[#39ff14]/35 bg-[#0b100d] p-6 space-y-4">
-          <div className="flex items-center gap-3 text-[#39ff14]">
+      <div className="min-h-screen w-screen bg-[var(--ll-night)] text-slate-100 flex items-center justify-center p-6">
+        <div className="w-full max-w-md rounded-2xl border border-[var(--ll-lamp)]/35 bg-[var(--ll-panel)] p-6 space-y-4">
+          <div className="flex items-center gap-3 text-[var(--ll-lamp)]">
             <AlertTriangle className="w-5 h-5 shrink-0" />
             <h1 className="font-display text-lg font-bold">LoftLife Encountered an Error</h1>
           </div>
@@ -44,7 +44,7 @@ export class ErrorBoundary extends React.Component<
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#39ff14] text-[#051205] text-sm font-bold flex items-center justify-center gap-2 hover:bg-[#5bff3b] transition-colors"
+            className="w-full py-2.5 px-4 rounded-xl bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] text-sm font-bold flex items-center justify-center gap-2 hover:bg-[var(--ll-lamp-hot)] transition-colors"
           >
             <RotateCcw className="w-4 h-4" />
             Reload LoftLife

@@ -47,10 +47,10 @@ export const HotelDoorTerminalModal: React.FC<HotelDoorTerminalModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 pointer-events-auto">
-      <div className="w-[min(470px,94vw)] rounded-2xl bg-[#0b100d] border border-[#39ff14]/40 text-slate-100 neon-panel-glow overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#39ff14]/15 flex items-center justify-between bg-[#0f1612]">
+      <div className="w-[min(470px,94vw)] rounded-2xl bg-[var(--ll-panel)] border border-[var(--ll-lamp)]/40 text-slate-100 neon-panel-glow overflow-hidden">
+        <div className="px-5 py-4 border-b border-[var(--ll-lamp)]/15 flex items-center justify-between bg-[var(--ll-panel-raised)]">
           <div className="flex items-center gap-2.5">
-            <KeyRound className="w-5 h-5 text-[#39ff14]" />
+            <KeyRound className="w-5 h-5 text-[var(--ll-lamp)]" />
             <div>
               <h2 className="font-display text-base font-bold tracking-tight text-white">
                 LoftLife Grand Hotel · Main Entrance
@@ -69,9 +69,9 @@ export const HotelDoorTerminalModal: React.FC<HotelDoorTerminalModalProps> = ({
         </div>
 
         <div className="p-5 space-y-4">
-          <div className="p-3.5 rounded-xl bg-[#111914] border border-[#39ff14]/35 flex flex-wrap items-center justify-between gap-3">
+          <div className="p-3.5 rounded-xl bg-[#111914] border border-[var(--ll-lamp)]/35 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#39ff14]/12 border border-[#39ff14]/40 flex items-center justify-center text-[#39ff14]">
+              <div className="w-10 h-10 rounded-xl bg-[var(--ll-lamp)]/12 border border-[var(--ll-lamp)]/40 flex items-center justify-center text-[var(--ll-lamp)]">
                 <CreditCard className="w-5 h-5" />
               </div>
               <div>
@@ -89,7 +89,7 @@ export const HotelDoorTerminalModal: React.FC<HotelDoorTerminalModalProps> = ({
                 sfx.playKeycardBeep();
                 onUnlockWithKeycard();
               }}
-              className="px-4 py-2 rounded-xl bg-[#39ff14] hover:bg-[#5bff3b] text-[#051205] text-xs font-bold flex items-center gap-1.5 transition-colors whitespace-nowrap neon-btn-glow"
+              className="px-4 py-2 rounded-xl bg-[var(--ll-lamp)] hover:bg-[var(--ll-lamp-hot)] text-[var(--ll-lamp-ink)] text-xs font-bold flex items-center gap-1.5 transition-colors whitespace-nowrap neon-btn-glow"
             >
               <DoorOpen className="w-3.5 h-3.5" />
               {mainDoorUnlocked ? 'Walk In (K)' : 'Enter Keycard (K)'}
@@ -97,7 +97,7 @@ export const HotelDoorTerminalModal: React.FC<HotelDoorTerminalModalProps> = ({
           </div>
 
           <div className="rounded-xl bg-[#101613] border border-white/10 p-3.5 space-y-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#39ff14]">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ll-lamp)]">
               <Bell className="w-3.5 h-3.5" /> Visiting another resident?
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">

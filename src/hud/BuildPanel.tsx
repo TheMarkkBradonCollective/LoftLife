@@ -183,7 +183,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                 className={cx(
                   'll-focus inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-semibold transition-colors',
                   build.tab === tab.id
-                    ? 'bg-white text-[#15181b]'
+                    ? 'bg-white text-[var(--ll-ink)]'
                     : 'text-white/65 hover:bg-white/10 hover:text-white'
                 )}
               >
@@ -218,7 +218,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
           <button
             type="button"
             onClick={build.onDone}
-            className="ll-focus inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-white px-3 text-[11px] font-bold text-[#15181b] hover:bg-white/90"
+            className="ll-focus inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-white px-3 text-[11px] font-bold text-[var(--ll-ink)] hover:bg-white/90"
           >
             <Check className="w-3.5 h-3.5" aria-hidden="true" />
             Done
@@ -239,7 +239,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
               className={cx(
                 'll-focus inline-flex min-h-[28px] shrink-0 items-center gap-1 rounded-lg px-2 text-[10px] font-semibold',
                 build.level === level
-                  ? 'bg-white text-[#15181b]'
+                  ? 'bg-white text-[var(--ll-ink)]'
                   : 'text-white/65 hover:bg-white/10 hover:text-white'
               )}
             >
@@ -429,7 +429,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                       className={cx(
                         'll-focus shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-colors',
                         build.categoryFilter === category.id
-                          ? 'bg-white text-[#15181b]'
+                          ? 'bg-white text-[var(--ll-ink)]'
                           : 'text-white/60 hover:bg-white/10 hover:text-white'
                       )}
                     >
@@ -449,7 +449,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                       className={cx(
                         'll-focus shrink-0 rounded-full border px-2 py-1 text-[10px] font-semibold',
                         vehicleGroup === 'all'
-                          ? 'border-white bg-white text-[#15181b]'
+                          ? 'border-white bg-white text-[var(--ll-ink)]'
                           : 'border-white/15 text-white/55 hover:border-white/30 hover:text-white'
                       )}
                     >
@@ -466,7 +466,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                           className={cx(
                             'll-focus shrink-0 rounded-full border px-2 py-1 text-[10px] font-semibold',
                             vehicleGroup === id
-                              ? 'border-[#39ff14] bg-[#39ff14]/20 text-white'
+                              ? 'border-[var(--ll-lamp)] bg-[var(--ll-lamp)]/20 text-white'
                               : 'border-white/15 text-white/55 hover:border-white/30 hover:text-white'
                           )}
                         >
@@ -534,7 +534,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                         className={cx(
                           'll-focus flex w-[122px] shrink-0 flex-col gap-1 rounded-xl border p-2 text-left transition-colors',
                           active
-                            ? 'border-white bg-white text-[#15181b]'
+                            ? 'border-white bg-white text-[var(--ll-ink)]'
                             : 'border-white/12 bg-white/[0.06] text-white hover:border-white/30 hover:bg-white/10'
                         )}
                       >
@@ -623,7 +623,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                           className={cx(
                             'll-focus inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors',
                             active
-                              ? 'border-white bg-white text-[#15181b]'
+                              ? 'border-white bg-white text-[var(--ll-ink)]'
                               : 'border-white/12 bg-white/[0.06] text-white/80 hover:border-white/30'
                           )}
                         >
@@ -654,7 +654,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                           className={cx(
                             'll-focus inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors',
                             active
-                              ? 'border-white bg-white text-[#15181b]'
+                              ? 'border-white bg-white text-[var(--ll-ink)]'
                               : 'border-white/12 bg-white/[0.06] text-white/80 hover:border-white/30'
                           )}
                         >
@@ -683,7 +683,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                     className={cx(
                       'll-focus flex min-h-[44px] flex-col items-start rounded-xl border px-3 py-1.5 text-left transition-colors',
                       preset.active
-                        ? 'border-white bg-white text-[#15181b]'
+                        ? 'border-white bg-white text-[var(--ll-ink)]'
                         : 'border-white/12 bg-white/[0.06] text-white hover:border-white/30'
                     )}
                   >

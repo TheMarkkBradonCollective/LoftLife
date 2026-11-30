@@ -66,10 +66,10 @@ export const HotelDoorbellModal: React.FC<HotelDoorbellModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 pointer-events-auto">
-      <div className="w-[min(440px,94vw)] rounded-2xl bg-[#0b100d] border border-[#39ff14]/45 text-slate-100 neon-panel-glow overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#39ff14]/15 flex items-center justify-between bg-[#0f1612]">
+      <div className="w-[min(440px,94vw)] rounded-2xl bg-[var(--ll-panel)] border border-[var(--ll-lamp)]/45 text-slate-100 neon-panel-glow overflow-hidden">
+        <div className="px-5 py-4 border-b border-[var(--ll-lamp)]/15 flex items-center justify-between bg-[var(--ll-panel-raised)]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#39ff14]/12 border border-[#39ff14]/50 flex items-center justify-center text-[#39ff14]">
+            <div className="w-10 h-10 rounded-xl bg-[var(--ll-lamp)]/12 border border-[var(--ll-lamp)]/50 flex items-center justify-center text-[var(--ll-lamp)]">
               <Bell className="w-5 h-5" />
             </div>
             <div>
@@ -79,14 +79,14 @@ export const HotelDoorbellModal: React.FC<HotelDoorbellModalProps> = ({
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 text-[11px] text-[#39ff14] font-mono-tabular">
+          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--ll-lamp)] font-mono-tabular">
             <Clock className="w-3.5 h-3.5" /> {remaining}s
           </span>
         </div>
 
         <div className="p-5 space-y-4">
-          <div className="p-3.5 rounded-xl bg-[#111914] border border-[#39ff14]/30 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-[#39ff14]/12 border border-[#39ff14]/40 flex items-center justify-center font-bold text-[#39ff14]">
+          <div className="p-3.5 rounded-xl bg-[#111914] border border-[var(--ll-lamp)]/30 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-[var(--ll-lamp)]/12 border border-[var(--ll-lamp)]/40 flex items-center justify-center font-bold text-[var(--ll-lamp)]">
               {request.from.name.slice(0, 1).toUpperCase()}
             </div>
             <div className="min-w-0">
@@ -109,7 +109,7 @@ export const HotelDoorbellModal: React.FC<HotelDoorbellModalProps> = ({
                 sfx.playKeycardBeep();
                 onAnswer(true);
               }}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-[#39ff14] hover:bg-[#5bff3b] text-[#051205] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors neon-btn-glow"
+              className="flex-1 px-4 py-2.5 rounded-xl bg-[var(--ll-lamp)] hover:bg-[var(--ll-lamp-hot)] text-[var(--ll-lamp-ink)] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors neon-btn-glow"
             >
               <DoorOpen className="w-4 h-4" /> Accept visit (Enter)
             </button>
@@ -126,7 +126,7 @@ export const HotelDoorbellModal: React.FC<HotelDoorbellModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2 text-[11px] text-slate-500">
-            <Check className="w-3.5 h-3.5 text-[#39ff14]" />
+            <Check className="w-3.5 h-3.5 text-[var(--ll-lamp)]" />
             Accepting approves only this visitor, for this visit.
           </div>
         </div>

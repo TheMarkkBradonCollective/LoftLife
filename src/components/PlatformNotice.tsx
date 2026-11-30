@@ -14,7 +14,7 @@ export const PlatformNotice: React.FC<PlatformNoticeProps> = ({ platformLabel })
   <aside
     role="status"
     aria-live="polite"
-    className="pointer-events-none fixed left-1/2 -translate-x-1/2 top-28 z-40 w-[min(430px,92vw)] rounded-2xl border border-amber-300/40 bg-[#12100a]/95 px-3.5 py-2.5 text-amber-100 shadow-xl backdrop-blur-sm"
+    className="pointer-events-none fixed left-1/2 -translate-x-1/2 top-28 z-40 w-[min(430px,92vw)] rounded-2xl border border-[var(--ll-lamp)]/40 bg-[var(--ll-panel)] px-3.5 py-2.5 text-[var(--ll-cream)] shadow-xl"
   >
     <div className="flex items-start gap-2.5">
       <span className="mt-0.5 shrink-0 rounded-lg bg-amber-400/15 p-1.5 text-amber-300">

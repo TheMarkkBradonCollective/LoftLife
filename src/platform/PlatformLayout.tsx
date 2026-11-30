@@ -99,7 +99,7 @@ export function PlatformLayout({
           compact ? 'flex-1 flex-col gap-0.5 px-1 py-1.5 text-[10px]' : ''
         } ${
           active
-            ? 'bg-[#39ff14] text-[#051205]'
+            ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]'
             : 'text-slate-300 hover:bg-white/7 hover:text-white'
         }`}
       >
@@ -108,7 +108,7 @@ export function PlatformLayout({
           {badge > 0 && (
             <span
               className={`absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold ${
-                active ? 'bg-[#051205] text-[#39ff14]' : 'bg-[#39ff14] text-[#051205]'
+                active ? 'bg-[var(--ll-lamp-ink)] text-[var(--ll-lamp)]' : 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]'
               }`}
             >
               {badge > 9 ? '9+' : badge}
@@ -117,7 +117,7 @@ export function PlatformLayout({
         </span>
         <span className={compact ? '' : 'flex-1 text-left'}>{entry.label}</span>
         {!compact && badge > 0 && (
-          <span className={`text-[10px] font-bold ${active ? 'text-[#051205]' : 'text-[#39ff14]'}`}>
+          <span className={`text-[10px] font-bold ${active ? 'text-[var(--ll-lamp-ink)]' : 'text-[var(--ll-lamp)]'}`}>
             {badge}
           </span>
         )}
@@ -126,27 +126,27 @@ export function PlatformLayout({
   };
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#060a07] text-slate-100">
+    <div className="relative h-screen w-screen overflow-hidden bg-[var(--ll-night)] text-slate-100">
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(circle at 20% -10%, rgba(57,255,20,0.10), transparent 38%), radial-gradient(circle at 85% 0%, rgba(66,153,225,0.10), transparent 40%)',
+            'radial-gradient(circle at 20% -10%, rgba(226, 162, 58,0.10), transparent 38%), radial-gradient(circle at 85% 0%, rgba(66,153,225,0.10), transparent 40%)',
         }}
       />
 
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-white/8 bg-[#080e0a]/95 px-3 py-4 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-white/8 bg-[var(--ll-panel)]/95 px-3 py-4 lg:flex">
         <button
           type="button"
           onClick={() => go('home')}
           className="flex items-center gap-2 px-2 pb-4 text-left"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#39ff14] text-[#051205] shadow-[0_0_22px_rgba(57,255,20,0.35)]">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] shadow-[0_0_22px_rgba(226, 162, 58,0.35)]">
             <DoorOpen className="h-5 w-5" />
           </span>
           <span>
-            <span className="block font-display text-xl font-bold leading-none tracking-tight text-[#39ff14]">
+            <span className="block font-display text-xl font-bold leading-none tracking-tight text-[var(--ll-lamp)]">
               LoftLife
             </span>
             <span className="text-[10px] uppercase tracking-[0.18em] text-slate-500">Social world</span>
@@ -156,13 +156,13 @@ export function PlatformLayout({
         <button
           type="button"
           onClick={() => (online ? onEnter({ kind: 'city' }) : setAuthOpen(true))}
-          className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-[#39ff14]/30 bg-[#39ff14]/8 px-3 py-2.5 text-left transition-colors hover:bg-[#39ff14]/14"
+          className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-[var(--ll-lamp)]/30 bg-[var(--ll-lamp)]/8 px-3 py-2.5 text-left transition-colors hover:bg-[var(--ll-lamp)]/14"
         >
           <span>
-            <span className="block text-[10px] uppercase tracking-wide text-[#39ff14]/70">Main world</span>
-            <span className="block text-sm font-bold text-[#c8ffbc]">ENTER THECITY</span>
+            <span className="block text-[10px] uppercase tracking-wide text-[var(--ll-lamp)]/70">Main world</span>
+            <span className="block text-sm font-bold text-[var(--ll-lamp-soft)]">ENTER THECITY</span>
           </span>
-          <ChevronRight className="h-4 w-4 text-[#39ff14]" />
+          <ChevronRight className="h-4 w-4 text-[var(--ll-lamp)]" />
         </button>
 
         <nav className="space-y-0.5" aria-label="Primary">
@@ -208,17 +208,17 @@ export function PlatformLayout({
       {/* Main column */}
       <div className="relative flex h-full flex-col lg:pl-[248px]">
         {/* Top bar */}
-        <header className="z-20 flex shrink-0 items-center gap-3 border-b border-white/8 bg-[#080e0a]/88 px-4 py-3 backdrop-blur-md sm:px-6">
+        <header className="z-20 flex shrink-0 items-center gap-3 border-b border-white/8 bg-[var(--ll-panel)] px-4 py-3 sm:px-6">
           <button
             type="button"
             onClick={() => go('home')}
             className="flex items-center gap-2 lg:hidden"
             aria-label="LoftLife home"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#39ff14] text-[#051205]">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]">
               <DoorOpen className="h-4 w-4" />
             </span>
-            <span className="font-display text-lg font-bold tracking-tight text-[#39ff14]">LoftLife</span>
+            <span className="font-display text-lg font-bold tracking-tight text-[var(--ll-lamp)]">LoftLife</span>
           </button>
 
           <div className="hidden min-w-0 lg:block">
@@ -309,7 +309,7 @@ export function PlatformLayout({
 
         {/* Mobile bottom navigation */}
         <nav
-          className="fixed inset-x-0 bottom-0 z-30 flex items-stretch gap-0.5 border-t border-white/10 bg-[#080e0a]/96 px-1.5 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 flex items-stretch gap-0.5 border-t border-white/10 bg-[var(--ll-panel)] px-1.5 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5 lg:hidden"
           aria-label="Primary"
         >
           {primaryNav.map((entry) => navButton(entry, true))}

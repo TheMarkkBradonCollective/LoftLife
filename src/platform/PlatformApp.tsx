@@ -1,7 +1,9 @@
 import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, DoorOpen, Loader2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, DoorOpen, RefreshCw } from 'lucide-react';
 import { api } from '../net/api';
 import { AuthGate } from '../components/AuthGate';
+import { LoftMark, LoftWordmark } from '../brand/Mark';
+import { BootScreen } from '../brand/BootScreen';
 import { useSession } from '../session';
 import { PlatformDataProvider } from './data';
 import { PlatformLayout } from './PlatformLayout';
@@ -99,40 +101,73 @@ export function PlatformApp() {
   };
 
   if (session.status === 'guest' && route.name !== 'play') {
-    return <div className="flex min-h-screen items-center justify-center bg-[#f4f5f6] text-slate-600">Connecting your guest visit…</div>;
+    return <BootScreen progress={48} label="Connecting your guest visit" detail="TheCity" />;
   }
 
   if (session.status !== 'online' && session.status !== 'guest') {
     return (
-      <main className="min-h-screen bg-[#f4f5f6] text-slate-900">
-        <div className="mx-auto flex min-h-screen w-full max-w-5xl flex-col px-6 py-8">
-          <header className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#39ff14] text-xl font-black text-[#102010]">L</div>
-            <span className="text-xl font-bold tracking-tight">LoftLife</span>
-          </header>
-          <section className="flex flex-1 flex-col items-center justify-center py-16 text-center">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">A living 3D social gaming world</p>
-            <h1 className="max-w-2xl text-4xl font-bold tracking-tight sm:text-6xl">Create. Connect. Explore.</h1>
-            <p className="mt-5 max-w-lg text-base leading-7 text-slate-600">Explore a living city, interact with the world, build your own spaces, and share experiences with other players. No roleplay required.</p>
-            <div className="mt-9 flex w-full max-w-sm flex-col gap-3">
-              <button type="button" onClick={() => setAuthOpen(true)} className="rounded-xl bg-slate-900 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-slate-700">Sign In</button>
-              <button type="button" onClick={() => { setGuestFormOpen(true); setGuestError(null); }} className="rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50">Visit as Guest</button>
-            </div>
-            {guestFormOpen && (
-              <form onSubmit={visitAsGuest} className="mt-5 w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm">
-                <label className="block text-sm font-semibold text-slate-800" htmlFor="guest-display-name">Choose your display name</label>
-                <input id="guest-display-name" autoFocus minLength={2} maxLength={32} required value={guestDisplayName} onChange={(event) => setGuestDisplayName(event.target.value)} placeholder="What should other visitors see?" className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200" />
-                <p className="mt-2 text-xs leading-5 text-slate-500">Your name appears with a Guest label. Guest access is temporary and does not create an account.</p>
-                {guestError && <p role="alert" className="mt-2 text-xs text-red-600">{guestError}</p>}
-                <div className="mt-4 flex gap-2">
-                  <button type="button" onClick={() => setGuestFormOpen(false)} className="flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Cancel</button>
-                  <button type="submit" disabled={guestBusy} className="flex-1 rounded-xl bg-[#39ff14] px-4 py-2.5 text-sm font-bold text-slate-950 disabled:opacity-60">{guestBusy ? 'Joining…' : 'Enter TheCity'}</button>
-                </div>
-              </form>
-            )}
-          </section>
-          <footer className="pb-3 text-center text-xs text-slate-400">LoftLife · TheCity</footer>
-        </div>
+      <main className="ll-door">
+        <header className="flex items-center gap-3">
+          <LoftMark size={40} />
+          <LoftWordmark />
+        </header>
+        <section className="ll-door__main">
+          <p className="ll-kicker">A living social world</p>
+          <h1>The city is lit.</h1>
+          <p className="ll-door__copy">
+            Walk the streets, visit the hotel, and build a loft of your own. No roleplay required.
+          </p>
+          <div className="ll-door__actions">
+            <button type="button" onClick={() => setAuthOpen(true)} className="ll-btn ll-btn--lamp">
+              Sign in
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setGuestFormOpen(true);
+                setGuestError(null);
+              }}
+              className="ll-btn ll-btn--ghost"
+            >
+              Visit as guest
+            </button>
+          </div>
+          {guestFormOpen && (
+            <form onSubmit={visitAsGuest} className="ll-paper ll-door__guest">
+              <label className="ll-label" htmlFor="guest-display-name">
+                Display name
+              </label>
+              <input
+                id="guest-display-name"
+                autoFocus
+                minLength={2}
+                maxLength={32}
+                required
+                value={guestDisplayName}
+                onChange={(event) => setGuestDisplayName(event.target.value)}
+                placeholder="What should other visitors see?"
+                className="ll-field"
+              />
+              <p className="mt-2 text-xs leading-5 text-[var(--ll-ink)]/60">
+                Your name appears with a Guest label. Guest access is temporary and does not create an account.
+              </p>
+              {guestError && (
+                <p role="alert" className="mt-2 text-xs text-red-700">
+                  {guestError}
+                </p>
+              )}
+              <div className="mt-4 flex gap-2">
+                <button type="button" onClick={() => setGuestFormOpen(false)} className="ll-btn ll-btn--quiet flex-1 border-black/15 text-[var(--ll-ink)]">
+                  Cancel
+                </button>
+                <button type="submit" disabled={guestBusy} className="ll-btn ll-btn--ink flex-1">
+                  {guestBusy ? 'Joining…' : 'Enter the city'}
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+        <footer>LoftLife · TheCity</footer>
         {authOpen && <AuthGate onClose={() => setAuthOpen(false)} showOfflineOption={false} />}
       </main>
     );
@@ -230,21 +265,21 @@ function GameHost({ entry }: { entry: GameEntry }) {
 
   if (state === 'checking') {
     return (
-      <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 bg-[#060a07] text-slate-300">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#39ff14]/25 bg-[#0c1210]">
-          <Loader2 className="h-5 w-5 animate-spin text-[#39ff14]" />
-        </div>
-        <div className="text-sm font-semibold">Preparing your character and session…</div>
-        <div className="text-[11px] text-slate-500">
-          {entry.kind === 'city'
-            ? 'Checking your account, then connecting to TheCity.'
-            : entry.kind === 'world'
-            ? 'Checking world access before connecting.'
-            : 'Opening your suite.'}
-        </div>
-        <button type="button" onClick={leave} className={btnGhost}>
+      <div className="relative h-screen w-screen">
+        <BootScreen
+          progress={42}
+          label="Preparing your visit"
+          detail={
+            entry.kind === 'city'
+              ? 'Checking your account, then opening TheCity.'
+              : entry.kind === 'world'
+                ? 'Checking world access before connecting.'
+                : 'Opening your suite.'
+          }
+        />
+        <button type="button" onClick={leave} className={`${btnGhost} absolute bottom-6 left-1/2 z-10 -translate-x-1/2`}>
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to LoftLife
+          Back
         </button>
       </div>
     );
@@ -252,8 +287,8 @@ function GameHost({ entry }: { entry: GameEntry }) {
 
   if (state === 'error') {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-[#060a07] p-4">
-        <div className="w-full max-w-md rounded-2xl border border-red-400/25 bg-[#0c1210] p-5">
+      <div className="flex h-screen w-screen items-center justify-center bg-[var(--ll-night)] p-4">
+        <div className="w-full max-w-md rounded-2xl border border-red-400/25 bg-[var(--ll-panel)] p-5">
           <div className="flex items-center gap-2 text-sm font-semibold text-red-200">
             <AlertTriangle className="h-4 w-4" />
             Could not enter
@@ -281,13 +316,11 @@ function GameHost({ entry }: { entry: GameEntry }) {
   return (
     <Suspense
       fallback={
-        <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 bg-[#060a07]">
-          <Loader2 className="h-6 w-6 animate-spin text-[#39ff14]" />
-          <span className="text-sm text-slate-300">Loading the world…</span>
-          <span className="text-[11px] text-slate-500">
-            {entry.kind === 'city' ? 'TheCity · city:1' : entry.kind === 'world' ? 'Player world' : 'Your suite'}
-          </span>
-        </div>
+        <BootScreen
+          progress={78}
+          label="Loading the world"
+          detail={entry.kind === 'city' ? 'TheCity' : entry.kind === 'world' ? 'A player world' : 'Your suite'}
+        />
       }
     >
       <GameApp entry={entry} onExitPlatform={leave} />

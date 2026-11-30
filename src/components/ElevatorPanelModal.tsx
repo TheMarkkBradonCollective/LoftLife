@@ -90,24 +90,24 @@ export const ElevatorPanelModal: React.FC<ElevatorPanelModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 pointer-events-auto">
-      <div className="w-[min(450px,94vw)] rounded-2xl bg-[#0b100d] border border-[#39ff14]/40 text-slate-100 neon-panel-glow overflow-hidden">
+      <div className="w-[min(450px,94vw)] rounded-2xl bg-[var(--ll-panel)] border border-[var(--ll-lamp)]/40 text-slate-100 neon-panel-glow overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#39ff14]/15 flex items-center justify-between bg-[#0f1612]">
+        <div className="px-5 py-4 border-b border-[var(--ll-lamp)]/15 flex items-center justify-between bg-[var(--ll-panel-raised)]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#39ff14]/12 border border-[#39ff14]/50 flex items-center justify-center font-mono-tabular text-base font-bold text-[#39ff14]">
+            <div className="w-10 h-10 rounded-xl bg-[var(--ll-lamp)]/12 border border-[var(--ll-lamp)]/50 flex items-center justify-center font-mono-tabular text-base font-bold text-[var(--ll-lamp)]">
               {displayFloor}
             </div>
             <div>
               <h2 className="font-display text-base font-bold text-white flex items-center gap-1.5">
-                <ArrowUpDown className="w-4 h-4 text-[#39ff14]" />
-                LoftLife Grand Hotel · {HOTEL_TOTAL_ROOMS} Suites
+                <ArrowUpDown className="w-4 h-4 text-[var(--ll-lamp)]" />
+                Grand Hotel
               </h2>
               <p className="text-xs text-slate-400">
                 {travelingTo
                   ? `Riding to ${travelingTo === 'L' ? 'Main Lobby' : `Floor ${travelingTo}`}...`
                   : targetVisitResident
                   ? `Visit cleared: ${targetVisitResident.name} is on Floor ${targetVisitResident.floor} (Suite ${targetVisitResident.roomNumber})`
-                  : 'Select a floor to ride'}
+                  : `${HOTEL_TOTAL_ROOMS} suites · select a floor`}
               </p>
             </div>
           </div>
@@ -136,11 +136,11 @@ export const ElevatorPanelModal: React.FC<ElevatorPanelModalProps> = ({
                 onClick={() => handleSelectFloor(stop.id)}
                 className={`w-full p-3.5 rounded-xl border text-left transition-colors flex items-center justify-between gap-3 ${
                   travelingTo === stop.id
-                    ? 'bg-[#39ff14] text-[#051205] border-[#39ff14]'
+                    ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] border-[var(--ll-lamp)]'
                     : isHere
-                    ? 'bg-[#142618] border-[#39ff14]/60 text-white'
+                    ? 'bg-[#142618] border-[var(--ll-lamp)]/60 text-white'
                     : isTargetVisit
-                    ? 'bg-[#1a2e16] border-[#39ff14] text-white hover:bg-[#223d1c]'
+                    ? 'bg-[#1a2e16] border-[var(--ll-lamp)] text-white hover:bg-[#223d1c]'
                     : 'bg-[#101613] border-white/10 text-slate-200 hover:bg-[#161f1a]'
                 }`}
               >
@@ -148,10 +148,10 @@ export const ElevatorPanelModal: React.FC<ElevatorPanelModalProps> = ({
                   <div
                     className={`w-9 h-9 rounded-lg flex items-center justify-center font-mono-tabular text-sm font-bold shrink-0 ${
                       travelingTo === stop.id
-                        ? 'bg-black/15 text-[#051205]'
+                        ? 'bg-black/15 text-[var(--ll-lamp-ink)]'
                         : isHere || isTargetVisit
-                        ? 'bg-[#39ff14] text-[#051205]'
-                        : 'bg-white/8 text-[#39ff14]'
+                        ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]'
+                        : 'bg-white/8 text-[var(--ll-lamp)]'
                     }`}
                   >
                     {stop.id}
@@ -162,7 +162,7 @@ export const ElevatorPanelModal: React.FC<ElevatorPanelModalProps> = ({
                       {stop.id === playerSuiteFloor && (
                         <span
                           className={`text-[11px] font-medium inline-flex items-center gap-1 ${
-                            travelingTo === stop.id ? 'text-[#051205]' : 'text-[#39ff14]'
+                            travelingTo === stop.id ? 'text-[var(--ll-lamp-ink)]' : 'text-[var(--ll-lamp)]'
                           }`}
                         >
                           · <Home className="w-3 h-3" /> {playerName} ({playerSuiteNumber})
@@ -184,9 +184,9 @@ export const ElevatorPanelModal: React.FC<ElevatorPanelModalProps> = ({
                 <span
                   className={`text-xs font-semibold shrink-0 whitespace-nowrap ${
                     travelingTo === stop.id
-                      ? 'text-[#051205]'
+                      ? 'text-[var(--ll-lamp-ink)]'
                       : isHere || isTargetVisit
-                      ? 'text-[#39ff14]'
+                      ? 'text-[var(--ll-lamp)]'
                       : 'text-slate-400'
                   }`}
                 >

@@ -33,7 +33,7 @@ export function RoomPreview({ suite, className = '' }: { suite: SuiteState | nul
         </filter>
       </defs>
 
-      <rect width={width} height={width} rx="12" fill="#0a0f0c" />
+      <rect width={width} height={width} rx="12" fill="var(--ll-panel)" />
       <rect
         x={padding - 3}
         y={padding - 3}

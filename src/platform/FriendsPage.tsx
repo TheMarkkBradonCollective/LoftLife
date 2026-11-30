@@ -88,7 +88,7 @@ export function FriendsPage({
           className={`rounded-xl border px-3 py-2 text-xs ${
             error
               ? 'border-red-400/25 bg-red-500/8 text-red-200'
-              : 'border-[#39ff14]/25 bg-[#39ff14]/8 text-[#c8ffbc]'
+              : 'border-[var(--ll-lamp)]/25 bg-[var(--ll-lamp)]/8 text-[var(--ll-lamp-soft)]'
           }`}
         >
           {error ?? notice}

@@ -195,7 +195,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
           type="button"
           aria-label="Close social panel"
           onClick={onClose}
-          className="absolute inset-0 cursor-default bg-black/30 backdrop-blur-[1px] ll-animate-fade sm:hidden"
+          className="absolute inset-0 cursor-default bg-black/45 ll-animate-fade sm:hidden"
         />
         <aside
           role="dialog"
@@ -244,7 +244,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                 className={cx(
                   'll-focus inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-colors',
                   panelTab === tab.id
-                    ? 'bg-white text-[#15181b]'
+                    ? 'bg-white text-[var(--ll-ink)]'
                     : 'text-white/60 hover:bg-white/10 hover:text-white'
                 )}
               >
@@ -369,7 +369,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                 <button
                   type="submit"
                   aria-label="Send message"
-                  className="ll-focus inline-flex h-10 w-10 items-center justify-center rounded-lg bg-white text-[#15181b] hover:bg-white/90"
+                  className="ll-focus inline-flex h-10 w-10 items-center justify-center rounded-lg bg-white text-[var(--ll-ink)] hover:bg-white/90"
                 >
                   <Send className="w-4 h-4" />
                 </button>

@@ -69,7 +69,7 @@ export function ProfilePage({ onNavigate }: { onNavigate: (page: PlatformPage) =
           className={`rounded-xl border px-3 py-2 text-xs ${
             error
               ? 'border-red-400/25 bg-red-500/8 text-red-200'
-              : 'border-[#39ff14]/25 bg-[#39ff14]/8 text-[#c8ffbc]'
+              : 'border-[var(--ll-lamp)]/25 bg-[var(--ll-lamp)]/8 text-[var(--ll-lamp-soft)]'
           }`}
         >
           {error ?? notice}
@@ -78,7 +78,7 @@ export function ProfilePage({ onNavigate }: { onNavigate: (page: PlatformPage) =
 
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <section className={`${panelClass} overflow-hidden`}>
-          <div className="relative h-56 bg-[radial-gradient(circle_at_50%_20%,rgba(57,255,20,0.18),transparent_60%),#0a100c]">
+          <div className="relative h-56 bg-[radial-gradient(circle_at_50%_20%,rgba(226, 162, 58,0.18),transparent_60%),#0a100c]">
             <AvatarFigure config={avatar} className="mx-auto h-full w-auto" />
             <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2">
               <div className="min-w-0">
@@ -94,7 +94,7 @@ export function ProfilePage({ onNavigate }: { onNavigate: (page: PlatformPage) =
           <div className="space-y-2 border-t border-white/8 p-4">
             <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
               <span className="inline-flex items-center gap-1.5">
-                <CalendarDays className="h-3.5 w-3.5 text-[#39ff14]" />
+                <CalendarDays className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
                 Account created
               </span>
               <span className="text-slate-200">
@@ -107,14 +107,14 @@ export function ProfilePage({ onNavigate }: { onNavigate: (page: PlatformPage) =
             </div>
             <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
               <span className="inline-flex items-center gap-1.5">
-                <LockKeyhole className="h-3.5 w-3.5 text-[#39ff14]" />
+                <LockKeyhole className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
                 Account role
               </span>
               <span className="capitalize text-slate-200">{session.user?.role ?? 'offline player'}</span>
             </div>
             <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
               <span className="inline-flex items-center gap-1.5">
-                <Coins className="h-3.5 w-3.5 text-[#39ff14]" />
+                <Coins className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
                 Wallet
               </span>
               <span className="font-mono-tabular text-slate-200">
@@ -125,14 +125,14 @@ export function ProfilePage({ onNavigate }: { onNavigate: (page: PlatformPage) =
               <div className="rounded-lg border border-white/6 bg-black/20 p-2">
                 <div className="text-[10px] uppercase tracking-wide text-slate-500">Furniture</div>
                 <div className="inline-flex items-center gap-1 text-sm font-semibold text-slate-200">
-                  <Sofa className="h-3.5 w-3.5 text-[#39ff14]" />
+                  <Sofa className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
                   {furnitureCount}
                 </div>
               </div>
               <div className="rounded-lg border border-white/6 bg-black/20 p-2">
                 <div className="text-[10px] uppercase tracking-wide text-slate-500">Clothing</div>
                 <div className="inline-flex items-center gap-1 text-sm font-semibold text-slate-200">
-                  <Shirt className="h-3.5 w-3.5 text-[#39ff14]" />
+                  <Shirt className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
                   {clothingCount}
                 </div>
               </div>

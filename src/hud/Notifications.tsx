@@ -23,8 +23,8 @@ export const Notifications: React.FC<NotificationsProps> = ({
   if (!hint && !npcChat) return null;
   return (
     <div
-      className="pointer-events-none fixed left-1/2 z-[55] flex w-[min(440px,calc(100vw-24px))] -translate-x-1/2 flex-col items-center gap-2"
-      style={{ top: offset === 'hud' ? 'calc(var(--ll-safe-top, 0px) + 64px)' : 16 }}
+      className="ll-toasts pointer-events-none fixed z-[55] flex flex-col items-stretch gap-2"
+      style={{ top: offset === 'hud' ? 'calc(var(--ll-safe-top, 0px) + 72px)' : 16 }}
       aria-live="polite"
     >
       {hint && (

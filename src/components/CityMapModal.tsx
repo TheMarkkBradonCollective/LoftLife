@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Compass, Hotel, MapPin, Sparkles, TrainFront, X } from 'lucide-react';
-import { CITY_LAYOUT } from '../game/cityLayout';
+import { CITY_LAYOUT, presentCityLabel } from '../game/cityLayout';
 import { drawCityMap } from '../hud/cityMapDraw';
 import type { WorldLocation } from '../game/types';
 import {
@@ -27,7 +27,7 @@ const LANDMARKS = [
     id: 'hotel',
     name: 'LoftLife Grand Hotel',
     detail: 'W St · 28th St · Airport District · 65 suites',
-    color: '#39ff14',
+    color: 'var(--ll-lamp)',
     x: CITY_LAYOUT.hotelCenter.x,
     z: CITY_LAYOUT.hotelCenter.z,
   },
@@ -100,7 +100,7 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
 
   const placeLabel =
     location === 'world'
-      ? currentStreet
+      ? presentCityLabel(currentStreet).title
       : location === 'airport'
       ? 'TheCity International Airport'
       : location === 'clothing_store'
@@ -115,18 +115,18 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 md:p-4">
-      <div className="w-full max-w-6xl max-h-[94vh] overflow-hidden rounded-2xl border border-[#39ff14]/35 bg-[#080d0b] text-slate-100 shadow-[0_0_60px_rgba(57,255,20,0.12)] flex flex-col">
-        <div className="px-4 md:px-5 py-3 border-b border-[#39ff14]/15 bg-gradient-to-r from-[#0d1511] via-[#0c1410] to-[#0a1010] flex items-center justify-between gap-4">
+      <div className="flex w-full max-w-6xl max-h-[94vh] flex-col overflow-hidden rounded-2xl border border-[var(--ll-line)] bg-[var(--ll-night)] text-[var(--ll-cream)] shadow-[var(--ll-shadow)]">
+        <div className="flex items-center justify-between gap-4 border-b border-[var(--ll-line)] bg-[var(--ll-panel)] px-4 py-3 md:px-5">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 rounded-lg bg-[#39ff14]/10 border border-[#39ff14]/25">
-              <Compass className="w-5 h-5 text-[#39ff14] shrink-0" />
+            <div className="p-2 rounded-lg bg-[var(--ll-lamp)]/10 border border-[var(--ll-lamp)]/25">
+              <Compass className="w-5 h-5 text-[var(--ll-lamp)] shrink-0" />
             </div>
             <div className="min-w-0">
               <h2 className="font-display text-sm md:text-base font-bold leading-tight text-white truncate">
-                LoftLife City · Navigation Map
+                The city
               </h2>
               <div className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5 truncate">
-                <MapPin className="w-3.5 h-3.5 text-[#39ff14] shrink-0" />
+                <MapPin className="w-3.5 h-3.5 text-[var(--ll-lamp)] shrink-0" />
                 <span className="truncate">You are at {placeLabel}</span>
               </div>
             </div>
@@ -162,7 +162,7 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 text-[10px] md:text-[11px] text-slate-300">
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#39ff14]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[var(--ll-lamp)]" />
                 Hotel
               </span>
               <span className="flex items-center gap-1.5">
@@ -190,17 +190,17 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
                 16th St viaduct
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-4 h-1 rounded-full bg-[#39ff14]/80" />
+                <span className="w-4 h-1 rounded-full bg-[var(--ll-lamp)]/80" />
                 M St boulevard · 8 lanes
               </span>
-              <span className="text-slate-500">M = map · Shift = sprint</span>
+              <span className="hidden text-slate-500 sm:inline">M = map · Shift = sprint</span>
             </div>
           </div>
 
           <aside className="flex flex-col gap-3 min-w-0">
             <section className="rounded-xl border border-white/10 bg-white/[0.025] overflow-hidden">
               <div className="px-3 py-2 border-b border-white/10 flex items-center gap-2">
-                <Sparkles className="w-3.5 h-3.5 text-[#39ff14]" />
+                <Sparkles className="w-3.5 h-3.5 text-[var(--ll-lamp)]" />
                 <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-200">
                   City Landmarks
                 </h3>
@@ -225,7 +225,7 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
 
             <section className="rounded-xl border border-white/10 bg-white/[0.025] overflow-hidden">
               <div className="px-3 py-2 border-b border-white/10 flex items-center gap-2">
-                <Hotel className="w-3.5 h-3.5 text-[#39ff14]" />
+                <Hotel className="w-3.5 h-3.5 text-[var(--ll-lamp)]" />
                 <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-200">
                   Grand Hotel Directory
                 </h3>
@@ -285,7 +285,7 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
                     ),
                   })
                 }
-                className="text-left rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2 hover:border-[#39ff14]/50 hover:bg-white/[0.06] disabled:opacity-50 transition-colors"
+                className="text-left rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2 hover:border-[var(--ll-lamp)]/50 hover:bg-white/[0.06] disabled:opacity-50 transition-colors"
               >
                 <div className="text-[11px] font-semibold text-slate-100 truncate">{venue.name}</div>
                 <div className="text-[10px] text-slate-500 truncate">{venue.district}</div>

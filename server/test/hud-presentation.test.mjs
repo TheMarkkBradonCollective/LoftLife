@@ -85,7 +85,7 @@ test('context prompts become a labelled action without the platform prefix', () 
   });
   assert.deepEqual(parseContextPrompt('Press E · Turn Off Table Lamp'), {
     label: 'Turn Off Table Lamp',
-    kind: 'toggle',
+    kind: 'lamp',
     keyHint: 'E',
   });
   assert.equal(parseContextPrompt('Press E · Sit on Plush Sofa')?.kind, 'sit');
@@ -106,6 +106,7 @@ test('action verbs stay short enough for a circular button label', () => {
   assert.equal(contextActionVerb('sit'), 'Sit');
   assert.equal(contextActionVerb('enter'), 'Enter');
   assert.equal(contextActionVerb('toggle'), 'Use');
+  assert.equal(contextActionVerb('lamp'), 'Lamp');
   assert.equal(contextActionVerb('anything-else'), 'Interact');
 });
 

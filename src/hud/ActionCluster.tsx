@@ -107,18 +107,13 @@ export const ActionCluster: React.FC<ActionClusterProps> = ({
             <span aria-hidden="true" className="[&>svg]:h-6 [&>svg]:w-6">
               {primary.icon}
             </span>
-            <span className="text-[9px] font-bold uppercase tracking-[0.1em] leading-none">
+            <span className="text-[11px] font-bold leading-none">
               {primary.verb}
             </span>
           </button>
-          <span
-            className="max-w-[168px] rounded-lg bg-black/55 px-2 py-1 text-center text-[10px] font-semibold leading-tight text-white shadow-sm"
-            aria-live="polite"
-          >
+          <span className="ll-prompt" aria-live="polite">
             {primary.label}
-            {primary.hint && (
-              <span className="ml-1 text-white/55">· {primary.hint}</span>
-            )}
+            {primary.hint && <span>{primary.hint}</span>}
           </span>
         </div>
       )}

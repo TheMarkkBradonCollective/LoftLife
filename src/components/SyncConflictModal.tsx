@@ -68,10 +68,10 @@ export const SyncConflictModal: React.FC<SyncConflictModalProps> = ({
           sfx.playClick();
           onDecideLater();
         }}
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm cursor-default"
+        className="absolute inset-0 bg-black/70 cursor-default"
       />
 
-      <div className="relative w-full max-w-[440px] max-h-[90vh] overflow-y-auto bg-[#0b100d] text-slate-100 rounded-2xl border border-amber-400/45 neon-panel-glow">
+      <div className="relative w-full max-w-[440px] max-h-[90vh] overflow-y-auto bg-[var(--ll-panel)] text-slate-100 rounded-2xl border border-amber-400/45 neon-panel-glow">
         <div className="flex items-start justify-between gap-3 px-5 pt-4">
           <div className="flex items-start gap-2.5">
             <span className="w-8 h-8 rounded-lg bg-amber-400/15 text-amber-300 flex items-center justify-center shrink-0">
@@ -105,7 +105,7 @@ export const SyncConflictModal: React.FC<SyncConflictModalProps> = ({
               icon={<HardDrive className="w-3.5 h-3.5" />}
               title="On this device"
               snapshot={device}
-              accent="bg-[#39ff14]/12 text-[#39ff14]"
+              accent="bg-[var(--ll-lamp)]/12 text-[var(--ll-lamp)]"
             />
             <Card
               icon={<Cloud className="w-3.5 h-3.5" />}
@@ -127,7 +127,7 @@ export const SyncConflictModal: React.FC<SyncConflictModalProps> = ({
                 sfx.playClick();
                 onKeepDevice();
               }}
-              className="w-full px-4 py-3 rounded-xl bg-[#39ff14] text-[#051205] text-xs font-bold flex items-center justify-center gap-2 hover:bg-[#5bff3b] transition-colors neon-btn-glow"
+              className="w-full px-4 py-3 rounded-xl bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] text-xs font-bold flex items-center justify-center gap-2 hover:bg-[var(--ll-lamp-hot)] transition-colors neon-btn-glow"
             >
               <HardDrive className="w-4 h-4" />
               Keep this device&apos;s suite

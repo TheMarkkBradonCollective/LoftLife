@@ -187,7 +187,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
             type="button"
             onClick={() => { setTab('furniture'); setPreview(null); }}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
-              tab === 'furniture' ? 'bg-white text-[#15181b]' : 'text-slate-300 hover:bg-white/10'
+              tab === 'furniture' ? 'bg-white text-[var(--ll-ink)]' : 'text-slate-300 hover:bg-white/10'
             }`}
           >
             <Sofa className="w-3.5 h-3.5" /> Furniture
@@ -196,7 +196,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
             type="button"
             onClick={() => setTab('clothing')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
-              tab === 'clothing' ? 'bg-white text-[#15181b]' : 'text-slate-300 hover:bg-white/10'
+              tab === 'clothing' ? 'bg-white text-[var(--ll-ink)]' : 'text-slate-300 hover:bg-white/10'
             }`}
           >
             <Shirt className="w-3.5 h-3.5" /> Wardrobe
@@ -205,7 +205,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
             type="button"
             onClick={() => { setTab('general'); setPreview(null); }}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
-              tab === 'general' ? 'bg-white text-[#15181b]' : 'text-slate-300 hover:bg-white/10'
+              tab === 'general' ? 'bg-white text-[var(--ll-ink)]' : 'text-slate-300 hover:bg-white/10'
             }`}
           >
             <Store className="w-3.5 h-3.5" /> General Store
@@ -230,7 +230,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
                 onClick={() => setCategory('all')}
                 aria-pressed={category === 'all'}
                 className={`shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-semibold ${
-                  category === 'all' ? 'bg-white text-[#15181b]' : 'text-slate-300 hover:bg-white/10'
+                  category === 'all' ? 'bg-white text-[var(--ll-ink)]' : 'text-slate-300 hover:bg-white/10'
                 }`}
               >
                 All
@@ -242,7 +242,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
                   onClick={() => setCategory(entry.id)}
                   aria-pressed={category === entry.id}
                   className={`shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-semibold ${
-                    category === entry.id ? 'bg-white text-[#15181b]' : 'text-slate-300 hover:bg-white/10'
+                    category === entry.id ? 'bg-white text-[var(--ll-ink)]' : 'text-slate-300 hover:bg-white/10'
                   }`}
                 >
                   {entry.label}
@@ -285,7 +285,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
             className={`px-4 py-2 text-xs border-b ${
               error
                 ? 'border-red-500/20 text-red-200 bg-red-500/10'
-                : 'border-white/15 text-white/85 bg-white text-[#15181b]/8'
+                : 'border-white/15 text-white/85 bg-white text-[var(--ll-ink)]/8'
             }`}
           >
             {error ?? flash}
@@ -389,7 +389,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
                 }}
                 className={`rounded-xl border p-3 flex flex-col gap-2 ${
                   preview?.id === item.id
-                    ? 'border-[#39ff14]/70 bg-[#39ff14]/10'
+                    ? 'border-[var(--ll-lamp)]/70 bg-[var(--ll-lamp)]/10'
                     : 'border-white/10 bg-white/[0.05]'
                 } ${tab === 'general' ? '' : 'cursor-pointer'}`}
               >
@@ -427,7 +427,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
                   type="button"
                   disabled={readOnly || busyId === item.id || clothingOwned || !canPay}
                   onClick={() => purchase(item)}
-                  className="mt-auto px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 bg-white text-[#15181b] hover:bg-white/90 disabled:opacity-40"
+                  className="mt-auto px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 bg-white text-[var(--ll-ink)] hover:bg-white/90 disabled:opacity-40"
                 >
                   {busyId === item.id && <Loader2 className="w-3 h-3 animate-spin" />}
                   {readOnly ? 'Sign in to purchase' : clothingOwned ? 'Owned' : canPay ? 'Buy' : 'Not enough'}

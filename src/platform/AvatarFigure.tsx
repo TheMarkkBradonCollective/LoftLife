@@ -131,8 +131,8 @@ export function AvatarFigure({
     >
       <defs>
         <radialGradient id={glowId} cx="50%" cy="45%" r="55%">
-          <stop offset="0%" stopColor="#39ff14" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#39ff14" stopOpacity="0" />
+          <stop offset="0%" stopColor="var(--ll-lamp)" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="var(--ll-lamp)" stopOpacity="0" />
         </radialGradient>
         <clipPath id={maskId}>
           <rect x="0" y="0" width="120" height="180" rx="18" />

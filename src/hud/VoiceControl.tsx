@@ -88,7 +88,7 @@ export const VoiceControl: React.FC<VoiceControlProps> = ({
         aria-label={`Voice: ${status}, range ${range.label}. Open voice controls.`}
         className={cx(
           'll-focus ll-pill gap-2 px-2.5 transition-colors',
-          voice.transmitting && 'bg-white text-[#15181b]',
+          voice.transmitting && 'bg-white text-[var(--ll-ink)]',
           held && 'ring-2 ring-white/80'
         )}
       >
@@ -134,7 +134,7 @@ export const VoiceControl: React.FC<VoiceControlProps> = ({
             <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-white/50">Microphone activation</span>
             <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/12 bg-black/25 p-1" role="group" aria-label="Microphone activation mode">
               {(['open-mic', 'push-to-talk', 'toggle-to-talk'] as const).map((mode) => (
-                <button key={mode} type="button" aria-pressed={voice.micMode === mode} onClick={() => { onMicRelease(); onMicModeChange(mode); }} className={cx('ll-focus rounded-lg px-1 py-2 text-[9px] font-semibold transition-colors', voice.micMode === mode ? 'bg-white text-[#15181b]' : 'text-white/65 hover:text-white')}>
+                <button key={mode} type="button" aria-pressed={voice.micMode === mode} onClick={() => { onMicRelease(); onMicModeChange(mode); }} className={cx('ll-focus rounded-lg px-1 py-2 text-[9px] font-semibold transition-colors', voice.micMode === mode ? 'bg-white text-[var(--ll-ink)]' : 'text-white/65 hover:text-white')}>
                   {MIC_MODE_INFO[mode].label}
                 </button>
               ))}
@@ -160,7 +160,7 @@ export const VoiceControl: React.FC<VoiceControlProps> = ({
                     onClick={() => onRangeChange(entry)}
                     className={cx(
                       'll-focus rounded-lg px-1 py-1.5 text-[10px] font-semibold transition-colors',
-                      active ? 'bg-white text-[#15181b]' : 'text-white/65 hover:text-white'
+                      active ? 'bg-white text-[var(--ll-ink)]' : 'text-white/65 hover:text-white'
                     )}
                   >
                     {VOICE_RANGE_INFO[entry].label}
@@ -180,7 +180,7 @@ export const VoiceControl: React.FC<VoiceControlProps> = ({
           {voice.micMode === 'open-mic' ? (
             <div className="rounded-xl border border-white/15 bg-white/8 px-3 py-3 text-center text-[11px] text-white/70">Open Mic · microphone transmits whenever Voice Range is enabled and the mic is unmuted.</div>
           ) : voice.micMode === 'toggle-to-talk' ? (
-            <button type="button" aria-pressed={voice.transmitting} onClick={() => { onMicPress(); }} className={cx('ll-focus flex min-h-[52px] items-center justify-center gap-2 rounded-xl border text-[12px] font-bold', voice.transmitting ? 'bg-white text-[#15181b] border-white' : 'bg-white/10 text-white border-white/20')}>
+            <button type="button" aria-pressed={voice.transmitting} onClick={() => { onMicPress(); }} className={cx('ll-focus flex min-h-[52px] items-center justify-center gap-2 rounded-xl border text-[12px] font-bold', voice.transmitting ? 'bg-white text-[var(--ll-ink)] border-white' : 'bg-white/10 text-white border-white/20')}>
               <Mic className="w-4 h-4" /> {voice.transmitting ? 'Tap to stop talking' : 'Tap to talk'}
             </button>
           ) : (
@@ -213,7 +213,7 @@ export const VoiceControl: React.FC<VoiceControlProps> = ({
             className={cx(
               'll-focus flex min-h-[52px] select-none items-center justify-center gap-2 rounded-xl border text-[12px] font-bold transition-colors touch-none',
               voice.transmitting
-                ? 'bg-white text-[#15181b] border-white'
+                ? 'bg-white text-[var(--ll-ink)] border-white'
                 : 'bg-white/10 text-white border-white/20 hover:bg-white/16'
             )}
           >
