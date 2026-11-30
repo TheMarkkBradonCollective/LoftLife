@@ -1,6 +1,9 @@
 import { neon } from '@neondatabase/serverless';
 import { sha256Hex, verifyAuthToken } from '../../shared/auth-core.mjs';
+import { scheduledPosition } from '../../shared/transit-lines.mjs';
 import { CITY_INSTANCE, resolveInstance } from '../../shared/instance.mjs';
+import { createGuestLayoutStore } from '../../shared/guest-layout.mjs';
+import { findClearHotelSpawn } from '../../shared/safe-spawn.mjs';
 import { settingsFor } from './platform';
 import {
   CITY_TRAVEL_DESTINATIONS,
@@ -33,10 +36,10 @@ type Sql = { query(query: string, params?: unknown[]): Promise<unknown[]> };
 type Player = {
   connId: string; userId: string; handle: string; name: string; avatar: unknown; isGuest?: boolean;
   instanceId: string; x: number; y: number; z: number; yaw: number;
-  emote: string; location: string; lastSeen: number; lastChatAt: number; lastPoseAt?: number;
+  emote: string; location: string; zone?: string; lastSeen: number; lastChatAt: number; lastPoseAt?: number;
   positioned?: boolean; teleportStrikes?: number; sessionExpiresAt?: number; joinedAt?: number;
   voice?: boolean; voiceMode?: 'whisper' | 'say' | 'shout'; voiceBudget?: number[];
-  connectedAt?: number; departed?: boolean;
+  connectedAt?: number; departed?: boolean; guestRoom?: string;
   riding?: string | null; transitLineId?: string | null; transitSeat?: number | null;
   transitStartStop?: number; transitStartedAt?: number;
   taxiId?: string; taxiSeat?: number; taxiBoardedAt?: number;
@@ -101,7 +104,7 @@ function publicPlayer(p: Player) {
     connId: p.connId, userId: p.userId, handle: p.handle,
     name: p.isGuest ? `Guest User - ${p.name}` : p.name, displayName: p.name, isGuest: Boolean(p.isGuest),
     avatar: p.avatar, x: p.x, y: p.y, z: p.z, yaw: p.yaw,
-    emote: p.emote, location: p.location, riding: p.riding ?? null,
+    emote: p.emote, location: p.location, zone: p.zone || '', riding: p.riding ?? null,
     voice: Boolean(p.voice), voiceMode: p.voiceMode ?? 'say',
   };
 }
@@ -133,6 +136,7 @@ export class LoftLifeRealtime {
   private media = new Map<string, { deviceId: string; spaceId: string }>();
   private mediaLoaded = new Set<string>();
   private mediaHydrated = false;
+  private guestLayouts = createGuestLayoutStore();
   constructor(private ctx: DurableObjectStateLike, private env: Env) {}
   private lastSnapshotAt = 0;
 
@@ -376,14 +380,18 @@ export class LoftLifeRealtime {
           x: Number(message.x), y: Number(message.y), z: Number(message.z), yaw: Number(message.yaw),
         };
         if (![raw.x, raw.y, raw.z, raw.yaw].every(Number.isFinite)) return;
+        const inWorld = String(message.location ?? 'world') === 'world';
+        const spawning = !player.positioned || now - Number(player.joinedAt ?? 0) < SPAWN_GRACE_MS;
+        const clear = spawning && inWorld ? findClearHotelSpawn(raw.x, raw.z) : { x: raw.x, z: raw.z };
         const next: Player = {
           ...player,
-          x: Math.max(-MAX_CITY_COORD, Math.min(MAX_CITY_COORD, raw.x)),
+          x: Math.max(-MAX_CITY_COORD, Math.min(MAX_CITY_COORD, clear.x)),
           y: Math.max(-3, Math.min(3, raw.y)),
-          z: Math.max(-MAX_CITY_COORD, Math.min(MAX_CITY_COORD, raw.z)),
+          z: Math.max(-MAX_CITY_COORD, Math.min(MAX_CITY_COORD, clear.z)),
           yaw: raw.yaw,
           emote: String(message.emote ?? 'idle').slice(0, 24),
           location: String(message.location ?? 'world').slice(0, 24),
+          zone: /^[a-z0-9/_-]{0,64}$/i.test(String(message.zone ?? '')) ? String(message.zone).slice(0, 64) : (player.zone ?? ''),
           lastSeen: now, lastPoseAt: now,
           voice: !player.isGuest && message.voice === true,
           voiceMode: message.voiceMode === 'whisper' || message.voiceMode === 'shout' || message.voiceMode === 'say'
@@ -429,6 +437,9 @@ export class LoftLifeRealtime {
         return;
       case 'hotel':
         await this.hotel(ws, player, message);
+        return;
+      case 'guest_layout':
+        this.guestLayout(ws, player, message);
         return;
       case 'joinFriend': {
         if (player.isGuest) { error(ws, 'forbidden', 'Guest visitors cannot join friends'); return; }
@@ -505,6 +516,7 @@ export class LoftLifeRealtime {
       }
       const player: Player = {
         connId: crypto.randomUUID(), userId: guest.guest_id, handle: 'guest', instanceId,
+        guestRoom: String((payload as { room?: string }).room ?? ''),
         name: guest.display_name, avatar: guestAvatarFromMessage(guestAvatar, guest.display_name), isGuest: true,
         x: 0, y: 0, z: 0, yaw: 0, emote: 'idle', location: 'world', voice: false, voiceMode: 'say',
         connectedAt: Date.now(), lastSeen: Date.now(), lastChatAt: 0, lastPoseAt: 0,
@@ -520,7 +532,7 @@ export class LoftLifeRealtime {
       const existingPlayers = active.filter((entry) => entry.userId !== player.userId);
       ws.serializeAttachment(player);
       await this.replaceDuplicateConnections(ws, player);
-      send(ws, { t: 'ready', instance: { id: instanceId, kind: 'city', worldId: null, capacity: MAX_PLAYERS, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers.map(publicPlayer) });
+      send(ws, { t: 'ready', instance: { id: instanceId, kind: 'city', worldId: null, capacity: MAX_PLAYERS, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers.map(publicPlayer), guestLayouts: this.guestLayouts.list() });
       this.broadcast(instanceId, { t: 'join', player: publicPlayer(player) }, ws);
       this.broadcastSnapshot(instanceId, true);
       this.scheduleSweep();
@@ -613,10 +625,14 @@ export class LoftLifeRealtime {
     };
     ws.serializeAttachment(player);
     await this.replaceDuplicateConnections(ws, player);
-    await this.updatePartyPresence(account.id, instanceId);
     const players = this.players(instanceId);
     const existingPlayers = players.filter((entry) => entry.connId !== player.connId);
-    send(ws, { t: 'ready', instance: { id: instanceId, kind: instanceId.startsWith('world:') ? 'world' : 'city', worldId: instanceId.startsWith('world:') ? instanceId.slice(6) : null, capacity, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers });
+    send(ws, { t: 'ready', instance: { id: instanceId, kind: instanceId.startsWith('world:') ? 'world' : 'city', worldId: instanceId.startsWith('world:') ? instanceId.slice(6) : null, capacity, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers.map(publicPlayer), guestLayouts: this.guestLayouts.list() });
+    try {
+      await this.updatePartyPresence(account.id, instanceId);
+    } catch (error) {
+      console.error('Party presence update failed:', error);
+    }
     this.broadcast(instanceId, { t: 'join', player: publicPlayer(player) }, ws);
     this.broadcastSnapshot(instanceId, true);
     this.scheduleSweep();
@@ -702,6 +718,21 @@ export class LoftLifeRealtime {
     const owner = this.socketFor(request.ownerId);
     if (visitor) send(visitor, visitorPayload);
     if (owner) send(owner, ownerPayload);
+  }
+
+  /** Guest furniture lives in this object only. Logout sends reset; a reconnect does not. */
+  private guestLayout(ws: HibernatableWebSocket, player: Player, message: Record<string, unknown>) {
+    if (!player.isGuest) {
+      error(ws, 'forbidden', 'Only a guest can edit a guest room');
+      return;
+    }
+    const stored = this.guestLayouts.apply(player.userId, player.guestRoom ?? message.roomNumber, message);
+    if (!stored) {
+      error(ws, 'bad_request', 'That guest room update was not valid');
+      return;
+    }
+    const reset = 'reset' in stored && stored.reset === true;
+    this.broadcast(player.instanceId, { t: 'guest_layout', ...stored }, reset ? undefined : ws);
   }
 
   /** Owner-gated suite doorbells; the owner must be online and in the suite. */
@@ -1017,28 +1048,7 @@ export class LoftLifeRealtime {
     this.broadcast(instanceId, { t: 'snapshot', instanceId, at: now, players: this.players(instanceId).map(publicPlayer), vehicles: this.vehiclesFor(instanceId, now) });
   }
   private routePosition(line: typeof TRANSIT_LINES[number], startStop: number, elapsed: number) {
-    const stops=line.stops, n=stops.length;
-    const distance=(a:typeof stops[number],b:typeof stops[number])=>Math.hypot(b.x-a.x,b.z-a.z);
-    const dwell=line.dwellMs,speed=line.speed;
-    const duration=stops.length*dwell+stops.reduce((sum,stop,index)=>sum+(distance(stop,stops[(index+1)%n])/speed)*1000,0);
-    let remaining=Math.max(0,elapsed)%duration, heading=0;
-    const start=stops[startStop%n];
-    if(remaining<dwell)return{x:start.x,z:start.z,heading,stopIndex:startStop%n,dwelling:true};
-    remaining-=dwell;
-    for(let step=0;step<n;step++){
-      const from=stops[(startStop+step)%n],to=stops[(startStop+step+1)%n];
-      const dist=distance(from,to),segment=(dist/speed)*1000;
-      heading=Math.atan2(to.x-from.x,to.z-from.z);
-      if(remaining<segment){
-        const progress=segment===0?1:remaining/segment;
-        return{x:from.x+(to.x-from.x)*progress,z:from.z+(to.z-from.z)*progress,heading,stopIndex:(startStop+step+1)%n,dwelling:false};
-      }
-      remaining-=segment;
-      const arrived=(startStop+step+1)%n;
-      if(remaining<dwell)return{x:to.x,z:to.z,heading,stopIndex:arrived,dwelling:true};
-      remaining-=dwell;
-    }
-    return{x:start.x,z:start.z,heading,stopIndex:startStop%n,dwelling:true};
+    return scheduledPosition(line, startStop, elapsed);
   }
   private riderPose(player: Player, now: number): Player {
     const line=TRANSIT_LINES.find(entry=>entry.id===player.transitLineId);

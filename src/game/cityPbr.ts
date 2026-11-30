@@ -17,6 +17,16 @@ type SurfaceOptions = {
   metalness?: number;
 };
 
+/** Shown until the photo loads, and if the photo is missing. Never pure white. */
+const FALLBACK: Record<CityPbrId, number> = {
+  asphalt: 0x3a3e44,
+  concrete: 0x8b877f,
+  grass: 0x3e6a3c,
+  carpet: 0x92202a,
+  plaster: 0xb7ab9a,
+  wood: 0x7a5a3a,
+};
+
 const TILE: Record<CityPbrId, [number, number]> = {
   asphalt: [3.4, 3.4],
   concrete: [2.4, 1.2],
@@ -184,7 +194,7 @@ export function createCitySurfaceMaterial(
   const mode = options.mode ?? (id === 'carpet' || id === 'wood' ? 'uv' : 'planar');
   const repeat = options.repeat ?? [1, 1];
   const material = new THREE.MeshStandardMaterial({
-    color: options.color ?? (id === 'carpet' ? 0x92202a : 0xffffff),
+    color: options.color ?? FALLBACK[id],
     roughness: options.roughness ?? (id === 'asphalt' ? 0.92 : id === 'wood' ? 0.58 : 0.84),
     metalness: options.metalness ?? (id === 'wood' ? 0.04 : 0.02),
   });

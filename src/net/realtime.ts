@@ -4,7 +4,7 @@
  * Reconnects with exponential backoff, keeps handlers fresh via a ref so React
  * re-renders never tear down the socket, and exposes a small typed surface.
  */
-import type { AvatarConfig } from '../game/types';
+import type { AvatarConfig, PlacedItem } from '../game/types';
 
 export type Place = { kind: 'city' } | { kind: 'world'; worldId: string };
 
@@ -22,6 +22,8 @@ export interface RemotePlayer {
   yaw: number;
   emote: string;
   location: string;
+  /** Nested interior path, e.g. city/hotel/suite/bath. Omitted on older clients. */
+  zone?: string;
   voice?: boolean;
   voiceMode?: 'whisper' | 'say' | 'shout';
   riding?: string | null;
@@ -32,6 +34,10 @@ export interface TransitStop {
   name: string;
   x: number;
   z: number;
+  /** Radians. Faces the carriageway from the sidewalk pad. */
+  yaw?: number;
+  laneX?: number;
+  laneZ?: number;
 }
 
 export interface TransitLine {
@@ -178,6 +184,16 @@ export interface HotelEvent {
   accepted?: boolean;
 }
 
+/** Live guest-room furniture. Memory on the gateway only; never a saved suite. */
+export interface GuestRoomLayout {
+  userId: string;
+  roomNumber: string;
+  items: PlacedItem[];
+  surfaces: { floor: string; wall: string };
+  mood: string;
+  reset?: boolean;
+}
+
 export interface InstanceInfo {
   id: string;
   kind: 'city' | 'world';
@@ -194,7 +210,13 @@ export interface RealtimeOptions {
   /** Guest appearance is device-local and sent once at authenticated hello. */
   avatar?: AvatarConfig | null;
   onStatus?: (status: ConnectionStatus) => void;
-  onReady?: (payload: { instance: InstanceInfo; you: RemotePlayer; players: RemotePlayer[] }) => void;
+  onReady?: (payload: {
+    instance: InstanceInfo;
+    you: RemotePlayer;
+    players: RemotePlayer[];
+    guestLayouts?: GuestRoomLayout[];
+  }) => void;
+  onGuestLayout?: (layout: GuestRoomLayout) => void;
   onSnapshot?: (players: RemotePlayer[], instanceId: string, vehicles: TransitVehicle[]) => void;
   onJoin?: (player: RemotePlayer) => void;
   onLeave?: (connId: string) => void;
@@ -245,6 +267,7 @@ export class RealtimeClient {
     yaw: number;
     emote: string;
     location: string;
+    zone: string;
     voice: boolean;
     voiceMode: 'whisper' | 'say' | 'shout';
   } = {
@@ -254,6 +277,7 @@ export class RealtimeClient {
     yaw: 0,
     emote: 'idle',
     location: 'world',
+    zone: 'city',
     voice: false,
     voiceMode: 'say',
   };
@@ -316,7 +340,11 @@ export class RealtimeClient {
             instance: msg.instance as InstanceInfo,
             you: msg.you as RemotePlayer,
             players: (msg.players as RemotePlayer[]) ?? [],
+            guestLayouts: (msg.guestLayouts as GuestRoomLayout[]) ?? [],
           });
+          break;
+        case 'guest_layout':
+          this.options.onGuestLayout?.(msg as unknown as GuestRoomLayout);
           break;
         case 'snapshot':
           this.options.onSnapshot?.(
@@ -403,7 +431,7 @@ export class RealtimeClient {
       }
     };
 
-    socket.onclose = () => {
+    socket.onclose = (event) => {
       // Ignore a socket that switchPlace()/close() already detached; otherwise
       // its close would wipe the replacement socket and stop its pose loop,
       // leaving this client sending stale poses from an orphaned connection.
@@ -412,6 +440,12 @@ export class RealtimeClient {
       this.socket = null;
       if (this.closedByUser) {
         this.options.onStatus?.('idle');
+        return;
+      }
+      // 1008 is an application rejection (expired session, forbidden). Retrying
+      // it forever is what pins the HUD on "Reconnecting…" with zero players.
+      if (event.code === 1008 || event.code === 4003) {
+        this.options.onStatus?.('offline');
         return;
       }
       this.options.onStatus?.('reconnecting');
@@ -526,6 +560,19 @@ export class RealtimeClient {
   sendMedia(command: Record<string, unknown>) {
     if (this.socket?.readyState !== WebSocket.OPEN) return false;
     this.socket.send(JSON.stringify({ t: 'media', source: 'youtube', ...command }));
+    return true;
+  }
+
+  /** Guest furniture. `reset` drops the in-memory room when the guest logs out. */
+  sendGuestLayout(payload: {
+    reset?: boolean;
+    items?: PlacedItem[];
+    surfaces?: { floor: string; wall: string };
+    mood?: string;
+    roomNumber?: string;
+  }) {
+    if (this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.socket.send(JSON.stringify({ t: 'guest_layout', ...payload }));
     return true;
   }
 

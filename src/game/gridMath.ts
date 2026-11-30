@@ -1,4 +1,6 @@
 import { getCatalogItem, GRID_SIZE } from './catalog';
+import { SUITE_BATHROOM } from './bathroomLayout';
+import { SUITE_CLOSET_BLOCK } from './suiteFixtures';
 import { levelElevation } from '../../shared/building.mjs';
 import type { PlacedItem } from './types';
 import {
@@ -177,7 +179,20 @@ export function buildNavGrid(items: PlacedItem[]): Uint8Array {
       }
     }
   }
+  stampBathroom(grid);
   return grid;
+}
+
+function stampBathroom(grid: Uint8Array) {
+  for (const block of [...SUITE_BATHROOM.blocks, SUITE_CLOSET_BLOCK]) {
+    const minX = Math.max(0, Math.floor((block.x - block.hw + GRID_SIZE / 2) * SUB));
+    const maxX = Math.min(NAV_SIZE - 1, Math.floor((block.x + block.hw + GRID_SIZE / 2) * SUB));
+    const minZ = Math.max(0, Math.floor((block.z - block.hd + GRID_SIZE / 2) * SUB));
+    const maxZ = Math.min(NAV_SIZE - 1, Math.floor((block.z + block.hd + GRID_SIZE / 2) * SUB));
+    for (let z = minZ; z <= maxZ; z++) {
+      for (let x = minX; x <= maxX; x++) grid[z * NAV_SIZE + x] = 1;
+    }
+  }
 }
 
 export function worldToNavCell(x: number, z: number): [number, number] {
@@ -216,6 +231,11 @@ export function isWorldPosWalkable(
     const minZ = -GRID_SIZE / 2 + item.gz - radius * 0.65;
     const maxZ = -GRID_SIZE / 2 + item.gz + ed + radius * 0.65;
     if (x > minX && x < maxX && z > minZ && z < maxZ) {
+      return false;
+    }
+  }
+  for (const block of [...SUITE_BATHROOM.blocks, SUITE_CLOSET_BLOCK]) {
+    if (Math.abs(x - block.x) < block.hw + radius * 0.65 && Math.abs(z - block.z) < block.hd + radius * 0.65) {
       return false;
     }
   }

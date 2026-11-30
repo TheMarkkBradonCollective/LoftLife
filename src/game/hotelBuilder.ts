@@ -15,6 +15,8 @@ import {
   type WallCutState,
 } from './wallCutaway';
 import { createLobbyTelevision } from './mediaProps';
+import { bathroomLayout } from './bathroomLayout';
+import { bathroomGroup } from './bathroomMeshes';
 
 export interface HotelSeat {
   id: string;
@@ -828,14 +830,31 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
     lobbyGroup.add(sign);
   }
 
-  // Restroom and business-centre signage on the south-east wall.
-  signPanel(lobbyGroup, 'RESTROOMS', 'MEZZANINE', 8.2, 3.1, HALF_Z - 0.18, maxAnisotropy, Math.PI);
+  // Public restroom in the south-east corner: stalls, two sinks, a door.
+  const lobbyRestroom = bathroomLayout({
+    kind: 'public',
+    minX: 11.15,
+    minZ: 8.9,
+    maxX: 15.55,
+    maxZ: 11.55,
+    door: 'w',
+  });
+  const lobbyBath = bathroomGroup(lobbyRestroom);
+  lobbyBath.userData.zoneId = 'city/hotel/lobby/bath';
+  lobbyBath.userData.zone = {
+    id: 'city/hotel/lobby/bath',
+    parent: 'city/hotel/lobby',
+    ...lobbyRestroom.bounds,
+    ceiling: lobbyRestroom.ceiling,
+  };
+  lobbyGroup.add(lobbyBath);
+  signPanel(lobbyGroup, 'RESTROOMS', 'LOBBY', 10.7, 2.4, 10.05, maxAnisotropy, -Math.PI / 2);
   signPanel(lobbyGroup, 'BUSINESS CENTRE', 'PRINT · MEETINGS', -8.4, 3.1, HALF_Z - 0.18, maxAnisotropy, Math.PI);
 
   // Business nook with two workstations.
   for (const [x, z] of [
-    [11.2, 9.9],
-    [14.0, 9.9],
+    [4.6, 10.35],
+    [7.2, 10.35],
   ] as const) {
     const deskTop = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 0.9), walnutMat);
     deskTop.position.set(x, 0.74, z);
@@ -941,7 +960,7 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
     [-6.4, 10.2],
     [2.8, 10.2],
     [14.2, -10.2],
-    [14.4, 10.2],
+    [9.5, 10.5],
     [-14.4, 10.2],
   ];
   for (const [px, pz] of palmSpots) {
@@ -1042,8 +1061,9 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
     { x: 7.6, z: 8.2, hw: 0.62, hd: 1.2 },
     { x: 4.2, z: 0.4, hw: 1.0, hd: 1.0 },
     { x: -3.0, z: 9.8, hw: 0.85, hd: 0.5 },
-    { x: 11.2, z: 9.9, hw: 1.2, hd: 0.55 },
-    { x: 14.0, z: 9.9, hw: 1.2, hd: 0.55 },
+    { x: 4.6, z: 10.35, hw: 1.2, hd: 0.55 },
+    { x: 7.2, z: 10.35, hw: 1.2, hd: 0.55 },
+    ...lobbyRestroom.blocks,
   ];
   for (const spec of loungeSeating) {
     blockers.push({

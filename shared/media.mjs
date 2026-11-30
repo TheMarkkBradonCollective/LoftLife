@@ -11,6 +11,8 @@
  * be added later without changing the sync, permission or volume model.
  */
 
+import { getAudioOcclusion } from './interior-zones.mjs';
+
 export const MEDIA_SOURCES = Object.freeze(['youtube']);
 
 export const TV_CATALOG_IDS = Object.freeze([
@@ -191,24 +193,33 @@ export function isItemUid(uid) {
 }
 
 /**
- * Sub-room inside a suite or loft. The bathroom and closet are the rooms the
- * shell already has; venues, the lobby and the airport are one zone each
- * until the nested-zone helper lands.
+ * Zone path for a media source. Ids match shared/interior-zones.mjs so
+ * getAudioOcclusion can count the walls. A player world uses the same suite
+ * shell, so it shares the hotel suite path while that room is on screen.
  */
 export function acousticZoneAt(spaceId, x, z) {
-  if (!isSpaceId(spaceId)) return { id: 'unknown', parentId: null };
+  if (!isSpaceId(spaceId) || spaceId === 'outdoors') return { id: 'city', parentId: null };
   if (spaceId.startsWith('suite:') || spaceId.startsWith('world:')) {
-    let sub = 'main';
+    const base = 'city/hotel/suite';
+    let sub = '';
     if (Number.isFinite(x) && Number.isFinite(z)) {
-      if (x > 3.15 && z < -3.15) sub = 'bathroom';
-      else if (x > 3.15 && z > 3.15) sub = 'closet';
+      if (x >= 3.25 && x <= 6.85 && z <= -3.15 && z >= -6.72) sub = '/bath';
+      else if (x > 3.15 && z > 3.15) sub = '/closet';
     }
-    return { id: `${spaceId}:${sub}`, parentId: spaceId };
+    return { id: `${base}${sub}`, parentId: base };
   }
-  if (spaceId === 'city' || spaceId === 'outdoors') {
-    return { id: 'city:outdoors', parentId: 'city' };
+  if (spaceId.startsWith('venue:')) {
+    const id = `city/venue/${spaceId.slice('venue:'.length)}`;
+    return { id, parentId: id };
   }
-  return { id: spaceId, parentId: spaceId };
+  const mapped = {
+    lobby: 'city/hotel/lobby',
+    airport: 'city/airport',
+    hallway: 'city/hotel/hall',
+    clothing_store: 'city/store',
+  }[spaceId];
+  if (mapped) return { id: mapped, parentId: mapped };
+  return { id: 'city', parentId: null };
 }
 
 function clamp01(value) {
@@ -236,34 +247,44 @@ export function proximityGain(distance, options = {}) {
   return 1 - smooth;
 }
 
+function zonePath(zone) {
+  if (!zone) return '';
+  if (typeof zone === 'string') return zone;
+  return typeof zone.id === 'string' ? zone.id : '';
+}
+
+/** The room a sub-zone belongs to. Bath and closet stay inside their parent. */
+function roomKey(zone) {
+  const parts = zonePath(zone).split('/').filter(Boolean);
+  while (parts.length && (parts.at(-1) === 'bath' || parts.at(-1) === 'closet')) parts.pop();
+  return parts.join('/');
+}
+
 /** Same zone is full. A sub-room boundary is muffled. A different place is silent. */
 export function boundaryOcclusionGain(listenerZone, sourceZone) {
-  if (!listenerZone?.id || !sourceZone?.id) return 0;
-  if (listenerZone.id === sourceZone.id) return 1;
-  const listenerRoot = listenerZone.parentId || listenerZone.id;
-  const sourceRoot = sourceZone.parentId || sourceZone.id;
-  if (listenerRoot && listenerRoot === sourceRoot) return WALL_OCCLUSION_GAIN;
-  if (listenerZone.parentId === sourceZone.id || sourceZone.parentId === listenerZone.id) {
-    return WALL_OCCLUSION_GAIN;
-  }
-  return 0;
+  return occlusionForZones(listenerZone, sourceZone, 0).gain;
 }
 
 /**
- * Occlusion hook. `distance` is accepted so the call site already matches
- * getAudioOcclusion(listenerZone, sourceZone, distance).
+ * Wall muffling from getAudioOcclusion. Distance is handled by proximityGain,
+ * so the helper is asked for walls only. Iframe audio cannot be low-passed;
+ * a closed filter becomes a little more volume reduction and lowpassHz stays null.
  *
- * TODO: switch to the shared getAudioOcclusion(listenerZone, sourceZone, distance)
- * helper once the nested-zone branch lands. That helper returns { gain, lowpassHz }.
- * YouTube iframe audio cannot be low-passed, so until a routable source exists
- * the muffling is extra volume reduction only and lowpassHz stays null.
+ * @param {{id?: string, parentId?: string|null}|string|null|undefined} listenerZone
+ * @param {{id?: string, parentId?: string|null}|string|null|undefined} sourceZone
+ * @param {number} [distance]
+ * @returns {{gain: number, lowpassHz: null}}
  */
 export function occlusionForZones(listenerZone, sourceZone, distance = 0) {
   void distance;
-  return {
-    gain: boundaryOcclusionGain(listenerZone, sourceZone),
-    lowpassHz: null,
-  };
+  const listener = zonePath(listenerZone);
+  const source = zonePath(sourceZone);
+  if (!listener || !source || roomKey(listener) !== roomKey(source)) {
+    return { gain: 0, lowpassHz: null };
+  }
+  const heard = getAudioOcclusion(listener, source, 0);
+  const muffled = heard.lowpassHz >= 12000 ? 1 : Math.max(0.45, heard.lowpassHz / 5200);
+  return { gain: Math.max(0, Math.min(1, heard.gain * muffled)), lowpassHz: null };
 }
 
 /** Master (synced) × personal (local) × proximity × occlusion, as a 0–100 player volume. */
@@ -288,7 +309,7 @@ export function deckMix(state, deck) {
 }
 
 /**
- * @param {{distance?: number, listenerZone?: {id?: string, parentId?: string|null}|null, sourceZone?: {id?: string, parentId?: string|null}|null, master?: number, personal?: number, muted?: boolean, mix?: number}} [input]
+ * @param {{distance?: number, listenerZone?: {id?: string, parentId?: string|null}|string|null, sourceZone?: {id?: string, parentId?: string|null}|string|null, master?: number, personal?: number, muted?: boolean, mix?: number}} [input]
  * @returns {number}
  */
 export function audibleGain({

@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   MEDIA_MAX_RANGE,
-  WALL_OCCLUSION_GAIN,
   acousticZoneAt,
   audibleGain,
   boundaryOcclusionGain,
@@ -285,16 +284,16 @@ test('volume falls off with distance, stays in the room, and muffles through a w
   const closet = acousticZoneAt('suite:402', 4.5, 5);
   const outdoors = acousticZoneAt('city', 0, 0);
   const club = acousticZoneAt('venue:nightclub', 0, 0);
-  assert.equal(main.id, 'suite:402:main');
-  assert.equal(bath.id, 'suite:402:bathroom');
-  assert.equal(closet.parentId, 'suite:402');
+  assert.equal(main.id, 'city/hotel/suite');
+  assert.equal(bath.id, 'city/hotel/suite/bath');
+  assert.equal(closet.parentId, 'city/hotel/suite');
 
   assert.equal(boundaryOcclusionGain(main, main), 1);
-  assert.equal(boundaryOcclusionGain(bath, main), WALL_OCCLUSION_GAIN);
+  assert.equal(boundaryOcclusionGain(bath, main), 0.55);
   assert.equal(boundaryOcclusionGain(main, outdoors), 0);
   assert.equal(boundaryOcclusionGain(club, main), 0);
   const occluded = occlusionForZones(bath, main, 4);
-  assert.equal(occluded.gain, WALL_OCCLUSION_GAIN);
+  assert.equal(occluded.gain, 0.55);
   assert.equal(occluded.lowpassHz, null);
 
   const clear = audibleGain({
@@ -313,8 +312,8 @@ test('volume falls off with distance, stays in the room, and muffles through a w
     master: 100,
     personal: 100,
   });
-  assert.equal(throughWall, Math.round(100 * WALL_OCCLUSION_GAIN));
-  assert.ok(throughWall > 0 && throughWall < 30);
+  assert.equal(throughWall, 55);
+  assert.ok(throughWall > 0 && throughWall < 70);
 
   const personal = audibleGain({
     distance: 1,

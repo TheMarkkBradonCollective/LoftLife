@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import type { BathMat } from './bathroomLayout';
+import { bathroomLayout } from './bathroomLayout';
+import { emitBathroom } from './bathroomMeshes';
 import { CITY_SLOPE } from './cityLayout';
 import { mountKenneyVenueShell } from './cityVenueShells';
 import {
@@ -45,6 +48,11 @@ export interface VenueBuildResult {
   occluders: VenueOccluder[];
   /** Roofs / ceilings hidden while the player is inside that destination. */
   update: (x: number, z: number) => void;
+  /** Hide the shell wall the interior camera has crossed. */
+  setWallCutaway: (
+    id: VenueId,
+    cut: { north: boolean; south: boolean; east: boolean; west: boolean }
+  ) => void;
 }
 
 const SLOPE = CITY_SLOPE;
@@ -216,6 +224,9 @@ function wallSegmentsForDoor(side: CityVenue['doorSide'], venue: CityVenue) {
 
 const WALL = 0.55;
 
+type WallSide = 'north' | 'south' | 'east' | 'west';
+type WallGroups = Record<WallSide, THREE.Group>;
+
 function addFrontBox(
   group: THREE.Group,
   material: THREE.Material,
@@ -237,28 +248,37 @@ function buildShell(
   builder: VenueMeshBuilder,
   venue: CityVenue,
   roofGroup: THREE.Group,
-  frontGroup: THREE.Group,
+  walls: WallGroups,
   materials: Partial<Record<MaterialKey, THREE.Material>>
 ) {
   const { u0, u1, z0, z1, height, doorSide, doorWidth } = venue;
   const bodyMat = materials.body!;
   const half = doorWidth / 2;
-  // The street-facing wall is a separate cutaway group: it hides while the
-  // player is inside so the chase camera can see the interior.
+  const place = (
+    side: WallSide,
+    material: THREE.Material,
+    w: number,
+    h: number,
+    d: number,
+    u: number,
+    y: number,
+    z: number
+  ) => addFrontBox(walls[side], material, w, h, d, u, y, z);
+  // Every shell wall is its own group so a 360° interior orbit can hide the
+  // wall the camera has crossed, the same way a suite does.
   if (doorSide === 'north' || doorSide === 'south') {
     const z = doorSide === 'north' ? z0 + WALL / 2 : z1 - WALL / 2;
-    addFrontBox(frontGroup, bodyMat, venue.doorU - half - u0, height, WALL, (u0 + venue.doorU - half) / 2, height / 2, z);
-    addFrontBox(frontGroup, bodyMat, u1 - (venue.doorU + half), height, WALL, (u1 + venue.doorU + half) / 2, height / 2, z);
+    place(doorSide, bodyMat, venue.doorU - half - u0, height, WALL, (u0 + venue.doorU - half) / 2, height / 2, z);
+    place(doorSide, bodyMat, u1 - (venue.doorU + half), height, WALL, (u1 + venue.doorU + half) / 2, height / 2, z);
   } else {
     const u = doorSide === 'west' ? u0 + WALL / 2 : u1 - WALL / 2;
-    addFrontBox(frontGroup, bodyMat, WALL, height, venue.doorZ - half - z0, u, height / 2, (z0 + venue.doorZ - half) / 2);
-    addFrontBox(frontGroup, bodyMat, WALL, height, z1 - (venue.doorZ + half), u, height / 2, (z1 + venue.doorZ + half) / 2);
+    place(doorSide, bodyMat, WALL, height, venue.doorZ - half - z0, u, height / 2, (z0 + venue.doorZ - half) / 2);
+    place(doorSide, bodyMat, WALL, height, z1 - (venue.doorZ + half), u, height / 2, (z1 + venue.doorZ + half) / 2);
   }
-  // The three remaining walls stay merged with the rest of the masonry.
-  if (doorSide !== 'north') builder.box('body', u1 - u0, height, WALL, (u0 + u1) / 2, height / 2, z0 + WALL / 2);
-  if (doorSide !== 'south') builder.box('body', u1 - u0, height, WALL, (u0 + u1) / 2, height / 2, z1 - WALL / 2);
-  if (doorSide !== 'west') builder.box('body', WALL, height, z1 - z0 - WALL * 2, u0 + WALL / 2, height / 2, (z0 + z1) / 2);
-  if (doorSide !== 'east') builder.box('body', WALL, height, z1 - z0 - WALL * 2, u1 - WALL / 2, height / 2, (z0 + z1) / 2);
+  if (doorSide !== 'north') place('north', bodyMat, u1 - u0, height, WALL, (u0 + u1) / 2, height / 2, z0 + WALL / 2);
+  if (doorSide !== 'south') place('south', bodyMat, u1 - u0, height, WALL, (u0 + u1) / 2, height / 2, z1 - WALL / 2);
+  if (doorSide !== 'west') place('west', bodyMat, WALL, height, z1 - z0 - WALL * 2, u0 + WALL / 2, height / 2, (z0 + z1) / 2);
+  if (doorSide !== 'east') place('east', bodyMat, WALL, height, z1 - z0 - WALL * 2, u1 - WALL / 2, height / 2, (z0 + z1) / 2);
 
   // Cornice bands give the facades a believable silhouette.
   const bandY = Math.min(4.2, height * 0.42);
@@ -278,10 +298,11 @@ function buildShell(
   const iu1 = u1 - WALL;
   const iz0 = z0 + WALL;
   const iz1 = z1 - WALL;
-  if (doorSide !== 'north') builder.box('line', iu1 - iu0, ceil, lineT, (iu0 + iu1) / 2, ceil / 2, iz0 + lineT / 2);
-  if (doorSide !== 'south') builder.box('line', iu1 - iu0, ceil, lineT, (iu0 + iu1) / 2, ceil / 2, iz1 - lineT / 2);
-  if (doorSide !== 'west') builder.box('line', lineT, ceil, iz1 - iz0, iu0 + lineT / 2, ceil / 2, (iz0 + iz1) / 2);
-  if (doorSide !== 'east') builder.box('line', lineT, ceil, iz1 - iz0, iu1 - lineT / 2, ceil / 2, (iz0 + iz1) / 2);
+  const lineMat = materials.line!;
+  if (doorSide !== 'north') place('north', lineMat, iu1 - iu0, ceil, lineT, (iu0 + iu1) / 2, ceil / 2, iz0 + lineT / 2);
+  if (doorSide !== 'south') place('south', lineMat, iu1 - iu0, ceil, lineT, (iu0 + iu1) / 2, ceil / 2, iz1 - lineT / 2);
+  if (doorSide !== 'west') place('west', lineMat, lineT, ceil, iz1 - iz0, iu0 + lineT / 2, ceil / 2, (iz0 + iz1) / 2);
+  if (doorSide !== 'east') place('east', lineMat, lineT, ceil, iz1 - iz0, iu1 - lineT / 2, ceil / 2, (iz0 + iz1) / 2);
   builder.box('trim', iu1 - iu0, 0.16, 0.05, (iu0 + iu1) / 2, 0.08, iz0 + 0.03);
   builder.box('trim', iu1 - iu0, 0.16, 0.05, (iu0 + iu1) / 2, 0.08, iz1 - 0.03);
 
@@ -993,6 +1014,59 @@ function buildEventHallInterior(b: VenueMeshBuilder, v: CityVenue, seats: VenueS
   b.blob('leaf', 0.44, iu1 - 1.0, 0.86, iz1 - 3.4, 1.1);
 }
 
+function venueBathKey(mat: BathMat): MaterialKey {
+  switch (mat) {
+    case 'floor':
+      return 'floor';
+    case 'wall':
+    case 'stall':
+    case 'ceramic':
+      return 'trim';
+    case 'chrome':
+      return 'metal';
+    case 'wood':
+    case 'door':
+      return 'wood';
+    case 'glass':
+    case 'mirror':
+      return 'glass';
+    case 'light':
+      return 'emissive';
+    case 'towel':
+      return 'fabric';
+  }
+}
+
+function addVenueRestroom(
+  b: VenueMeshBuilder,
+  v: CityVenue,
+  obstacles: VenueObstacle[]
+) {
+  const width = 4.15;
+  const depth = 3.15;
+  if (v.iu1 - v.iu0 < width + 2 || v.iz1 - v.iz0 < depth + 2) return;
+  const pad = 0.45;
+  const atBack = v.doorSide === 'north' || v.doorSide === 'west';
+  const minU = v.doorSide === 'east' ? v.iu0 + pad : v.iu1 - width - pad;
+  const minZ = atBack ? v.iz1 - depth - pad : v.iz0 + pad;
+  const door = v.doorSide === 'east' ? 'e' : v.doorSide === 'west' ? 'w' : atBack ? 's' : 'n';
+  const plan = bathroomLayout({
+    kind: 'public',
+    minX: minU,
+    minZ,
+    maxX: minU + width,
+    maxZ: minZ + depth,
+    door,
+  });
+  emitBathroom(plan, {
+    box: (mat, w, h, d, x, y, z) => b.box(venueBathKey(mat), w, h, d, x, y, z),
+    cylinder: (mat, r, h, x, y, z) => b.cylinder(venueBathKey(mat), r, h, x, y, z),
+  });
+  for (const block of plan.blocks) {
+    obstacles.push({ type: 'box', ...venueToWorld(block.x, block.z), hw: block.hw, hd: block.hd });
+  }
+}
+
 function buildVenueInterior(b: VenueMeshBuilder, v: CityVenue, seats: VenueSeat[], interactions: VenueInteractionPoint[], obstacles: VenueObstacle[]) {
   switch (v.id) {
     case 'library':
@@ -1031,6 +1105,7 @@ function buildVenueInterior(b: VenueMeshBuilder, v: CityVenue, seats: VenueSeat[
     default:
       break;
   }
+  addVenueRestroom(b, v, obstacles);
 }
 
 function buildStreetLandscaping(b: VenueMeshBuilder, v: CityVenue) {
@@ -1066,6 +1141,7 @@ export function buildCityVenues(maxAnisotropy: number): VenueBuildResult {
   const obstacles: VenueObstacle[] = [];
   const occluders: VenueOccluder[] = [];
   const roofs = new Map<VenueId, THREE.Object3D[]>();
+  const wallSets = new Map<VenueId, WallGroups>();
 
   const glassTexture = null;
   for (const venue of CITY_VENUES) {
@@ -1110,9 +1186,14 @@ export function buildCityVenues(maxAnisotropy: number): VenueBuildResult {
     };
     const builder = new VenueMeshBuilder();
     const roofGroup = new THREE.Group();
-    const frontGroup = new THREE.Group();
-    buildShell(builder, venue, roofGroup, frontGroup, materials);
-    buildFacade(builder, venue, frontGroup, materials);
+    const walls: WallGroups = {
+      north: new THREE.Group(),
+      south: new THREE.Group(),
+      east: new THREE.Group(),
+      west: new THREE.Group(),
+    };
+    buildShell(builder, venue, roofGroup, walls, materials);
+    buildFacade(builder, venue, walls[venue.doorSide], materials);
     buildStreetLandscaping(builder, venue);
     buildVenueInterior(builder, venue, seats, interactions, obstacles);
 
@@ -1165,9 +1246,10 @@ export function buildCityVenues(maxAnisotropy: number): VenueBuildResult {
     venueGroup.add(marker);
 
     venueGroup.add(roofGroup);
-    venueGroup.add(frontGroup);
+    for (const side of ['north', 'south', 'east', 'west'] as const) venueGroup.add(walls[side]);
     attachVenueMedia(venueGroup, venue);
-    roofs.set(venue.id, [roofGroup, frontGroup]);
+    roofs.set(venue.id, [roofGroup]);
+    wallSets.set(venue.id, walls);
     root.add(venueGroup);
 
     occluders.push({ u0: venue.u0, u1: venue.u1, z0: venue.z0, z1: venue.z1, y0: 0, y1: venue.height });
@@ -1186,8 +1268,29 @@ export function buildCityVenues(maxAnisotropy: number): VenueBuildResult {
     for (const venue of CITY_VENUES) {
       const inside = u > venue.u0 - 0.6 && u < venue.u1 + 0.6 && z > venue.z0 - 0.6 && z < venue.z1 + 0.6;
       for (const group of roofs.get(venue.id) ?? []) group.visible = !inside;
+      if (!inside) {
+        const sides = wallSets.get(venue.id);
+        if (sides) {
+          sides.north.visible = true;
+          sides.south.visible = true;
+          sides.east.visible = true;
+          sides.west.visible = true;
+        }
+      }
     }
   };
 
-  return { group: root, seats, interactions, obstacles, occluders, update };
+  const setWallCutaway = (
+    id: VenueId,
+    cut: { north: boolean; south: boolean; east: boolean; west: boolean }
+  ) => {
+    const sides = wallSets.get(id);
+    if (!sides) return;
+    sides.north.visible = !cut.north;
+    sides.south.visible = !cut.south;
+    sides.east.visible = !cut.east;
+    sides.west.visible = !cut.west;
+  };
+
+  return { group: root, seats, interactions, obstacles, occluders, update, setWallCutaway };
 }

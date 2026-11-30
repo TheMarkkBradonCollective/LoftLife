@@ -53,6 +53,7 @@ import {
   type TransitLine,
   type TransitVehicle,
   type TravelEvent,
+  type GuestRoomLayout,
 } from './net/realtime';
 import { VoiceManager, type VoiceDevice, type VoiceStatus } from './net/voice';
 import {
@@ -150,6 +151,17 @@ interface SessionValue {
   status: SessionStatus;
   guestName: string | null;
   guestRoomNumber: string | null;
+  /** Live guest rooms currently held in gateway memory. */
+  guestLayouts: GuestRoomLayout[];
+  /** True after the gateway has reported guest layouts for this connection. */
+  guestLayoutReady: boolean;
+  publishGuestLayout: (payload: {
+    reset?: boolean;
+    items?: PlacedItem[];
+    surfaces?: RoomSurfaceConfig;
+    mood?: LightingMood;
+    roomNumber?: string;
+  }) => boolean;
   startGuest: (displayName: string) => Promise<void>;
   endGuest: () => Promise<void>;
   user: SessionUser | null;
@@ -226,6 +238,7 @@ interface SessionValue {
     z: number;
     yaw: number;
     location: string;
+    zone?: string;
     emote: string;
   }) => void;
   enterCity: () => void;
@@ -250,7 +263,7 @@ interface SessionValue {
   answerDoorbell: (requestId: string, accept: boolean) => boolean;
   cancelDoorbell: (requestId: string) => boolean;
   clearHotelEvent: () => void;
-  setVoiceAnchor: (anchor: { x: number; z: number; location: string }) => void;
+  setVoiceAnchor: (anchor: { x: number; z: number; location: string; zone?: string }) => void;
   enableVoice: () => Promise<VoiceStatus>;
   disableVoice: () => void;
   cycleVoiceRange: () => VoiceRangeSetting;
@@ -311,6 +324,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [guestToken, setGuestToken] = useState<string | null>(() => readGuestToken());
   const [guestName, setGuestName] = useState<string | null>(() => readGuestName());
   const [guestRoomNumber, setGuestRoomNumber] = useState<string | null>(() => readGuestRoomNumber());
+  const [guestLayouts, setGuestLayouts] = useState<GuestRoomLayout[]>([]);
+  const [guestLayoutReady, setGuestLayoutReady] = useState(false);
   const [realtimeActive, setRealtimeActive] = useState(false);
   const pendingWorldRef = useRef<string | null>(null);
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -560,6 +575,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // Realtime connection follows the signed-in state.
   useEffect(() => {
     if ((status !== 'online' && status !== 'guest') || (status === 'online' && !realtimeActive)) {
+      setGuestLayoutReady(false);
       realtimeRef.current?.close();
       realtimeRef.current = null;
       setRemotePlayers([]);
@@ -579,9 +595,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       place: { kind: 'city' },
       avatar: null,
       onStatus: setConnection,
-      onReady: ({ instance: info, you, players }) => {
+      onReady: ({ instance: info, you, players, guestLayouts: layouts }) => {
         selfConnRef.current = you.connId;
         setInstance(info);
+        setGuestLayouts(layouts ?? []);
+        setGuestLayoutReady(true);
         if (pendingWorldRef.current) {
           const worldId = pendingWorldRef.current;
           pendingWorldRef.current = null;
@@ -601,6 +619,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           .catch(() => {
             // Party state simply stays empty until the next action.
           });
+      },
+      onGuestLayout: (layout) => {
+        setGuestLayouts((prev) => {
+          const without = prev.filter((entry) => entry.userId !== layout.userId);
+          if (layout.reset) return without;
+          return [...without, layout];
+        });
       },
       onSnapshot: (players, _instanceId, vehicles) => {
         const self = selfConnRef.current;
@@ -849,8 +874,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } finally { setAuthBusy(false); }
   }, []);
 
+  const publishGuestLayout = useCallback<SessionValue['publishGuestLayout']>((payload) => {
+    return realtimeRef.current?.sendGuestLayout(payload) ?? false;
+  }, []);
+
   const endGuest = useCallback(async () => {
     const token = guestToken;
+    realtimeRef.current?.sendGuestLayout({ reset: true });
+    setGuestLayouts([]);
+    setGuestLayoutReady(false);
     setRealtimeActive(false); pendingWorldRef.current = null;
     realtimeRef.current?.close(); realtimeRef.current = null;
     if (token) { try { await api.revokeGuestSession(token); } catch { /* Expiry still bounds the token. */ } }
@@ -865,8 +897,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setAuthBusy(true);
     setAuthError(null);
     try {
+      realtimeRef.current?.sendGuestLayout({ reset: true });
       const result = await api.login({ identifier, password });
       writeGuestSession(null, null, null); setGuestToken(null); setGuestName(null); setGuestRoomNumber(null);
+      setGuestLayouts([]);
+      setGuestLayoutReady(false);
       setToken(result.token);
       setMustChangePassword(Boolean(result.mustChangePassword));
       await loadSession();
@@ -1240,7 +1275,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const clearTravel = useCallback(() => setTravel(null), []);
   const clearTransitExit = useCallback(() => setTransitExit(null), []);
 
-  const setVoiceAnchor = useCallback((anchor: { x: number; z: number; location: string }) => {
+  const setVoiceAnchor = useCallback((anchor: { x: number; z: number; location: string; zone?: string }) => {
     voiceAnchorRef.current = anchor;
     voiceRef.current?.setAnchor(anchor);
   }, []);
@@ -1338,6 +1373,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       status,
       guestName,
       guestRoomNumber,
+      guestLayouts,
+      guestLayoutReady,
+      publishGuestLayout,
       startGuest,
       endGuest,
       exitCity,
@@ -1432,6 +1470,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       status,
       guestName,
       guestRoomNumber,
+      guestLayouts,
+      guestLayoutReady,
+      publishGuestLayout,
       startGuest,
       endGuest,
       exitCity,

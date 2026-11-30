@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { bathroomLayout } from './bathroomLayout';
+import { bathroomGroup } from './bathroomMeshes';
 import { createAvatarRig, type AvatarRig } from './avatar';
 import type { AvatarConfig, EmoteType } from './types';
 import {
@@ -58,6 +60,8 @@ export interface AirportHandles {
   npcs: AirportNpc[];
   updateAirport: (elapsed: number, delta: number) => void;
   isWalkable: (x: number, z: number, radius?: number) => boolean;
+  setCeilingVisible: (visible: boolean) => void;
+  setWallCutaway: (cut: { north: boolean; south: boolean; east: boolean; west: boolean }) => void;
 }
 
 type MaterialKey =
@@ -373,45 +377,85 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
   };
 
   const b = new AirportMeshBuilder();
+  const perimeter: Record<'north' | 'south' | 'east' | 'west', THREE.Group> = {
+    north: new THREE.Group(),
+    south: new THREE.Group(),
+    east: new THREE.Group(),
+    west: new THREE.Group(),
+  };
+  const perimeterBox = (
+    side: 'north' | 'south' | 'east' | 'west',
+    key: MaterialKey,
+    w: number,
+    h: number,
+    d: number,
+    x: number,
+    y: number,
+    z: number
+  ) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), materials[key]);
+    mesh.position.set(x, y, z);
+    perimeter[side].add(mesh);
+  };
 
   // ── Shell ────────────────────────────────────────────────────────────────
   // South wall with a 12 m entrance opening; east/west walls; north glass pier.
+  // Each side is its own group so the interior orbit can cut it away.
   for (const [x0, x1] of [
     [minX, -6],
     [6, maxX],
   ]) {
-    b.box('wall', x1 - x0, 13, 0.5, (x0 + x1) / 2, 6.5, maxZ);
+    perimeterBox('south', 'wall', x1 - x0, 13, 0.5, (x0 + x1) / 2, 6.5, maxZ);
     // Glazed upper band so daylight reads across the hall.
-    b.box('glass', x1 - x0 - 2, 3.4, 0.12, (x0 + x1) / 2, 9.4, maxZ - 0.32);
+    perimeterBox('south', 'glass', x1 - x0 - 2, 3.4, 0.12, (x0 + x1) / 2, 9.4, maxZ - 0.32);
   }
-  b.box('panel', 14.4, 3.4, 0.7, 0, 12.4, maxZ);
-  b.box('steel', 14.4, 0.4, 0.9, 0, 10.5, maxZ);
+  perimeterBox('south', 'panel', 14.4, 3.4, 0.7, 0, 12.4, maxZ);
+  perimeterBox('south', 'steel', 14.4, 0.4, 0.9, 0, 10.5, maxZ);
 
   for (const sx of [minX, maxX]) {
-    b.box('wall', 0.5, 13, depth, sx, 6.5, midZ);
+    const side = sx < 0 ? 'west' : 'east';
+    perimeterBox(side, 'wall', 0.5, 13, depth, sx, 6.5, midZ);
     for (let z = minZ + 6; z < maxZ - 4; z += 9) {
-      b.box('glass', 0.12, 4.2, 6.4, sx + (sx < 0 ? 0.3 : -0.3), 8.2, z);
+      perimeterBox(side, 'glass', 0.12, 4.2, 6.4, sx + (sx < 0 ? 0.3 : -0.3), 8.2, z);
     }
   }
+  for (const group of Object.values(perimeter)) airportGroup.add(group);
 
   // North pier: a glass curtain wall with a jet-bridge door at every gate.
-  b.box('glass', width - 1, 11.4, 0.16, 0, 6.2, minZ);
+  perimeterBox('north', 'glass', width - 1, 11.4, 0.16, 0, 6.2, minZ);
   for (let x = minX + 2; x <= maxX - 2; x += 2.4) {
-    b.box('steel', 0.14, 11.5, 0.22, x, 6.2, minZ + 0.12);
+    perimeterBox('north', 'steel', 0.14, 11.5, 0.22, x, 6.2, minZ + 0.12);
   }
-  b.box('steel', width - 1, 0.35, 0.3, 0, 2.4, minZ + 0.12);
-  b.box('steel', width - 1, 0.35, 0.3, 0, 9.8, minZ + 0.12);
+  perimeterBox('north', 'steel', width - 1, 0.35, 0.3, 0, 2.4, minZ + 0.12);
+  perimeterBox('north', 'steel', width - 1, 0.35, 0.3, 0, 9.8, minZ + 0.12);
   for (const gate of AIRPORT_GATES) {
-    b.box('dark', 3.2, 3.2, 0.3, gate.x, 1.6, minZ + 0.22);
-    b.box('glass', 2.4, 2.7, 0.1, gate.x, 1.5, minZ + 0.42);
+    perimeterBox('north', 'dark', 3.2, 3.2, 0.3, gate.x, 1.6, minZ + 0.22);
+    perimeterBox('north', 'glass', 2.4, 2.7, 0.1, gate.x, 1.5, minZ + 0.42);
   }
 
   // ── Roof structure: ribs, skylights, coves ───────────────────────────────
+  // Kept as its own group so the interior camera can hide it. Columns stay
+  // in the merged shell; they read as structure from inside the hall.
+  const ceilingGroup = new THREE.Group();
+  ceilingGroup.name = 'ceiling';
+  const ceilingBox = (
+    key: MaterialKey,
+    w: number,
+    h: number,
+    d: number,
+    x: number,
+    y: number,
+    z: number
+  ) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), materials[key]);
+    mesh.position.set(x, y, z);
+    ceilingGroup.add(mesh);
+  };
   for (let x = minX + 8; x < maxX; x += 12) {
-    b.box('steel', 0.5, 0.9, depth - 2, x, 13.6, midZ);
+    ceilingBox('steel', 0.5, 0.9, depth - 2, x, 13.6, midZ);
   }
   for (let z = minZ + 8; z < maxZ; z += 16) {
-    b.box('panel', width - 2, 0.6, 1.1, 0, 13.1, z);
+    ceilingBox('panel', width - 2, 0.6, 1.1, 0, 13.1, z);
   }
   for (const [x, w] of [
     [-42, 16],
@@ -420,9 +464,10 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
     [30, 16],
   ] as const) {
     for (const z of [-24, -4, 18]) {
-      b.box('emissive', w, 0.06, 0.5, x, 12.5, z);
+      ceilingBox('emissive', w, 0.06, 0.5, x, 12.5, z);
     }
   }
+  airportGroup.add(ceilingGroup);
   for (let x = minX + 10; x < maxX; x += 14) {
     for (let z = minZ + 10; z < maxZ; z += 14) {
       b.cylinder('steel', 0.42, 0.5, 13, 10, x, 6.5, z);
@@ -583,7 +628,32 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
   b.box('wood', 3.4, 0.9, 1.0, 44, 0.45, 15.8);
   b.box('stone', 3.5, 0.07, 1.1, 44, 0.92, 15.8);
 
-  // Restrooms + drinking fountains, signed from the hall.
+  // Restrooms behind the hall signs: stalls, sinks, mirrors, a door.
+  const restroomBlocks: { x: number; z: number; hw: number; hd: number }[] = [];
+  const placeRestroom = (
+    minX: number,
+    minZ: number,
+    maxX: number,
+    maxZ: number,
+    door: 'n' | 's' | 'e' | 'w'
+  ) => {
+    const plan = bathroomLayout({ kind: 'public', minX, minZ, maxX, maxZ, door });
+    const restroom = bathroomGroup(plan);
+    const zoneId = `city/airport/bath/${minX.toFixed(0)}/${minZ.toFixed(0)}`;
+    restroom.userData.zoneId = zoneId;
+    restroom.userData.zone = {
+      id: zoneId,
+      parent: 'city/airport',
+      ...plan.bounds,
+      ceiling: plan.ceiling,
+    };
+    airportGroup.add(restroom);
+    restroomBlocks.push(...plan.blocks);
+  };
+  placeRestroom(-55.4, 21.2, -50.6, 28.6, 'e');
+  placeRestroom(50.6, 4.2, 55.4, 11.6, 'w');
+  placeRestroom(-55.4, -34.2, -50.6, -26.8, 'e');
+  placeRestroom(50.6, -34.2, 55.4, -26.8, 'w');
   signMesh(airportGroup, 'RESTROOMS', 'ACCESSIBLE · FAMILY ROOM', -53.4, 4.2, 25, 3.2, 0.7, '#0d1b23', '#ffffff', '#9fb6c2', maxAnisotropy, Math.PI / 2);
   signMesh(airportGroup, 'RESTROOMS', 'ACCESSIBLE · NURSING ROOM', 53.4, 4.2, 8, 3.2, 0.7, '#0d1b23', '#ffffff', '#9fb6c2', maxAnisotropy, -Math.PI / 2);
 
@@ -908,6 +978,8 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
   const cafePos = { x: -46, z: 13.6 };
   const transportPos = { x: 45, z: 10.4 };
 
+  blockers.push(...restroomBlocks);
+
   function isWalkable(x: number, z: number, radius = 0.28) {
     if (x < minX + 0.9 + radius || x > maxX - 0.9 - radius) return false;
     if (z < minZ + 1.1 + radius || z > maxZ - 1.2 - radius) return false;
@@ -975,6 +1047,15 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
     npcs,
     updateAirport,
     isWalkable,
+    setCeilingVisible: (visible: boolean) => {
+      ceilingGroup.visible = visible;
+    },
+    setWallCutaway: (cut: { north: boolean; south: boolean; east: boolean; west: boolean }) => {
+      perimeter.north.visible = !cut.north;
+      perimeter.south.visible = !cut.south;
+      perimeter.east.visible = !cut.east;
+      perimeter.west.visible = !cut.west;
+    },
   };
 }
 

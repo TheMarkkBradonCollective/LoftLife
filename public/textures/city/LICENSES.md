@@ -17,6 +17,8 @@ and from the same path under `VITE_ASSET_BASE_URL` when the R2 bucket mirrors
 
 ambientCG: https://ambientcg.com/about (CC0). Poly Haven: https://polyhaven.com/license (CC0).
 
+The airfield south of 30th Street reuses the CC0 asphalt and concrete above for the runway, taxiway, apron and drop-off. Runway markings, the security fence, the terminal shell, the tower and the parked airliners are original procedural geometry, not a third-party model kit.
+
 JPEGs were recompressed from the official 1K JPG zips (quality 78–88) so the
 repo stays small. Normals are OpenGL-style (`NormalGL`). The low graphics tier
 samples color only; medium adds roughness; high adds normals. HDRI lighting is

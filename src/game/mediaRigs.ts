@@ -68,13 +68,11 @@ export function clearMediaRigs() {
 
 function displayed(object: THREE.Object3D) {
   let node: THREE.Object3D | null = object;
-  let sawScene = false;
   while (node) {
-    if (!node.visible) return false;
-    if (node.type === 'Scene') sawScene = true;
+    if (node.type === 'Scene') return true;
     node = node.parent;
   }
-  return sawScene;
+  return false;
 }
 
 function findScreen(group: THREE.Object3D): THREE.Object3D | null {

@@ -13,7 +13,7 @@ import {
   uzToWorldX,
   worldToU,
 } from './cityLayout';
-import { buildCityVenues } from './venueBuilder';
+import { buildCityVenues, type VenueBuildResult } from './venueBuilder';
 import {
   mountKenneyCityBuildings,
   placementFromBlock,
@@ -22,14 +22,16 @@ import {
 } from './cityKenneyBuildings';
 import { mountKenneyStreetProps } from './cityStreetProps';
 import { CITY_VENUES, type VenueInteractionPoint } from './venues';
-import { createBuildingFacadeTextures } from './textures';
+import { createBuildingFacadeTextures, createStorefrontWindowTexture } from './textures';
 import { tuneCitySurfaceMaterial } from './cityMaterial';
 import { polishHotelPortalExterior } from './cityHotelEntrance';
 import { mountKenneyStreetTrees } from './cityNatureTrees';
+import { buildAirportCampusMesh } from './airportCampusMesh';
 import { createCitySurfaceMaterial } from './cityPbr';
+import { airportCampusBlocks } from '../../shared/airport-campus.mjs';
 import { mountFoliageShrubs, createFoliageCluster } from './cityFoliage';
 import { addHotelEntranceDepth, addHotelForecourtProps } from './cityHotelProps';
-import { districtFacadeStyle, districtStorefrontTint } from './cityArtDirection';
+import { districtFacadeStyle, districtStorefrontTint, facadeStyleForBlock } from './cityArtDirection';
 import type { AvatarConfig, EmoteType, LightingMood } from './types';
 
 export interface WorldObstacle {
@@ -99,6 +101,7 @@ export interface MainWorldHandles {
     playerZ: number,
     mood: LightingMood
   ) => void;
+  setVenueWallCutaway: VenueBuildResult['setWallCutaway'];
   togglePartyMode: () => boolean;
   setMainDoorUnlocked: (unlocked: boolean) => void;
   isMainDoorUnlocked: () => boolean;
@@ -1275,7 +1278,7 @@ export function buildMainWorld(
       continue;
     }
 
-    if (blk.kind === 'venue' || blk.kind === 'loft_hotel' || blk.kind === 'airport' || blk.kind === 'clothing_store') {
+    if (blk.kind === 'venue' || blk.kind === 'loft_hotel' || blk.kind === 'clothing_store') {
       // These landmarks build their own facades, forecourts and landscaping.
       continue;
     }
@@ -1301,7 +1304,17 @@ export function buildMainWorld(
         kenneyPlacements.push(placementFromBlock(u0, u1, z0, z1, blk, 0, height));
         return;
       }
-      addCityBuilding(u0, u1, z0, z1, height, setbackH, styleIdx, crown, blk.district);
+      addCityBuilding(
+        u0,
+        u1,
+        z0,
+        z1,
+        height,
+        setbackH,
+        facadeStyleForBlock(blk.district, styleIdx),
+        crown,
+        blk.district
+      );
     };
 
     if (blk.district === 'industrial') {
@@ -1426,11 +1439,12 @@ export function buildMainWorld(
     const sfMesh = new THREE.Mesh(
       finalizeAccumulator(acc),
       new THREE.MeshStandardMaterial({
+        map: createStorefrontWindowTexture(maxAnisotropy),
         color: tint,
-        emissive: new THREE.Color(entertainment ? 0x7040a8 : 0x000000),
-        emissiveIntensity: entertainment ? 0.14 : 0,
-        roughness: entertainment ? 0.28 : 0.34,
-        metalness: entertainment ? 0.52 : 0.42,
+        emissive: new THREE.Color(entertainment ? 0x7040a8 : 0x102028),
+        emissiveIntensity: entertainment ? 0.14 : 0.08,
+        roughness: entertainment ? 0.28 : 0.22,
+        metalness: entertainment ? 0.52 : 0.28,
       })
     );
     sfMesh.castShadow = true;
@@ -1812,9 +1826,10 @@ export function buildMainWorld(
   // 6. Bus Stop Shelters along 15th St & M St
   for (const bs of busStops) {
     const shelter = buildBusShelter(maxAnisotropy);
-    // Offset slightly onto sidewalk edge cleanly
-    const sbZ = bs.z + (bs.rotY === Math.PI ? 1.2 : bs.rotY === 0 ? -1.2 : 0);
-    const sbX = bs.x + (bs.rotY === Math.PI / 2 ? -1.2 : bs.rotY === -Math.PI / 2 ? 1.2 : 0);
+    // The pad is already on the sidewalk. Nudge the shelter back so the
+    // boarding ring stays in front of the glass, still clear of the building.
+    const sbZ = bs.z + (bs.rotY === Math.PI ? 0.65 : bs.rotY === 0 ? -0.65 : 0);
+    const sbX = bs.x + (bs.rotY === Math.PI / 2 ? -0.65 : bs.rotY === -Math.PI / 2 ? 0.65 : 0);
     shelter.position.set(sbX, 0.14, sbZ);
     shelter.rotation.y = bs.rotY;
     worldGroup.add(shelter);
@@ -2402,227 +2417,10 @@ export function buildMainWorld(
   obstacles.push({ type: 'box', x: djX, z: djZ - 0.2, hw: 0.8, hd: 0.4 });
 
 
-  // 10a. TheCity International Airport — a three-block terminal complex.
-  // The entrance faces north toward the city; the building and apron extend
-  // south beyond the street grid. The interior is a separate walkable scene.
-  const airportGroup = new THREE.Group();
-  airportGroup.position.set(airportDoorPos.x, 0.15, airportDoorPos.z);
-  airportGroup.rotation.y = Math.PI;
-  airportGroup.userData.isAirportTerminal = true;
-  const airportWallMat = createCitySurfaceMaterial('plaster', crowdQuality, maxAnisotropy, {
-    mode: 'triplanar',
-    tile: [2.2, 2.2],
-    color: 0xe7ecea,
-    roughness: 0.7,
-    metalness: 0.02,
-  });
-  const airportGlassMat = new THREE.MeshPhysicalMaterial({ color: 0x9fc4d4, roughness: 0.08, metalness: 0.16, transparent: true, opacity: 0.55 });
-  const airportRoofMat = new THREE.MeshStandardMaterial({ color: 0x2b343b, roughness: 0.4, metalness: 0.32 });
-  const airportSteelMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ab, roughness: 0.28, metalness: 0.82 });
-  const airportGreenMat = new THREE.MeshStandardMaterial({ color: 0x39ff14, emissive: 0x39ff14, emissiveIntensity: 0.55, roughness: 0.3 });
-  const airportBlueMat = new THREE.MeshStandardMaterial({ color: 0x2a6f9e, emissive: 0x1d5c86, emissiveIntensity: 0.35, roughness: 0.4 });
-  const airportAdd = (mesh: THREE.Object3D, x: number, y: number, z: number, ry = 0) => {
-    mesh.position.set(x, y, z);
-    mesh.rotation.y = ry;
-    airportGroup.add(mesh);
-    return mesh;
-  };
-
-  // Main terminal volume (50 m wide, 14 m tall, 27 m deep).
-  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(50, 14, 27), airportWallMat), 0, 7, -16.5);
-  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(54, 0.7, 31), airportRoofMat), 0, 14.4, -16.5);
-  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(38, 3.2, 20), airportGlassMat), 0, 16.0, -18.5);
-  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(40, 0.5, 22), airportRoofMat), 0, 17.8, -18.5);
-  // Curved-ish front glass, split around the 5.2 m entrance.
-  for (const [x0, x1] of [
-    [-24, -2.6],
-    [2.6, 24],
-  ]) {
-    const pane = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 6.4, 0.16), airportGlassMat);
-    airportAdd(pane, (x0 + x1) / 2, 4.5, -2.92);
-    for (let x = x0 + 2.4; x < x1; x += 2.6) {
-      airportAdd(new THREE.Mesh(new THREE.BoxGeometry(0.1, 6.5, 0.22), airportSteelMat), x, 4.5, -2.84);
-    }
-  }
-  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(52, 0.22, 0.28), airportSteelMat), 0, 1.4, -2.84);
-  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(52, 0.22, 0.28), airportSteelMat), 0, 7.5, -2.84);
-  // Porte-cochère: a projecting canopy and side columns, clear of the centre doors.
-  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(34, 0.18, 6.8), airportRoofMat), 0, 6.85, 0.5);
-  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(34.4, 0.42, 0.28), airportSteelMat), 0, 6.55, 3.7);
-  for (const x of [-15.5, 15.5]) {
-    airportAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 6.4, 12), airportSteelMat), x, 3.2, 3.2);
-  }
-  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(50.4, 0.48, 0.55), airportWallMat), 0, 0.24, -2.65);
-  // Entrance doors, animated in updateWorld.
-  const airportDoorLeftPivot = new THREE.Group();
-  airportDoorLeftPivot.position.set(-2.6, 0, -2.8);
-  const airportDoorRightPivot = new THREE.Group();
-  airportDoorRightPivot.position.set(2.6, 0, -2.8);
-  for (const [pivot, dir] of [
-    [airportDoorLeftPivot, 1],
-    [airportDoorRightPivot, -1],
-  ] as const) {
-    const glass = new THREE.Mesh(new THREE.BoxGeometry(2.5, 3.4, 0.12), airportGlassMat);
-    glass.position.set(dir * 1.25, 1.7, 0);
-    pivot.add(glass);
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.1, 0.16), airportSteelMat);
-    rail.position.set(dir * 1.25, 3.4, 0);
-    pivot.add(rail);
-    airportGroup.add(pivot);
-  }
-
-  // Canopy, sign and drop-off lane.
-  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(16, 0.5, 6.2), airportRoofMat), 0, 6.4, 0.6);
-  for (const sx of [-6.4, 6.4]) {
-    airportAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 6.2, 10), airportSteelMat), sx, 3.1, 2.2);
-  }
-  const airportSignCanvas = document.createElement('canvas');
-  airportSignCanvas.width = 1024;
-  airportSignCanvas.height = 160;
-  const asignCtx = airportSignCanvas.getContext('2d')!;
-  asignCtx.fillStyle = '#101c23';
-  asignCtx.fillRect(0, 0, 1024, 160);
-  asignCtx.strokeStyle = '#39ff14';
-  asignCtx.lineWidth = 8;
-  asignCtx.strokeRect(6, 6, 1012, 148);
-  asignCtx.fillStyle = '#ffffff';
-  asignCtx.font = 'bold 62px sans-serif';
-  asignCtx.textAlign = 'center';
-  asignCtx.fillText('THECITY INTERNATIONAL', 512, 78);
-  asignCtx.fillStyle = '#39ff14';
-  asignCtx.font = '600 30px sans-serif';
-  asignCtx.fillText('TERMINAL 1  ·  DEPARTURES  ·  ARRIVALS', 512, 126);
-  const airportSign = new THREE.Mesh(
-    new THREE.PlaneGeometry(11, 1.7),
-    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(airportSignCanvas) })
-  );
-  airportAdd(airportSign, 0, 6.0, 3.72);
-  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.1, 0.12), airportGreenMat), 0, 5.15, 3.78);
-
-  // Drop-off road and parked cars north of the entrance.
-  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(46, 0.04, 6.0), asphaltMat), 0, 0.02, 7.0);
-  for (let i = 0; i < 5; i++) {
-    const carColor = [0x39465c, 0xd5d8dc, 0x2f5d3f, 0xc46a48, 0x262930][i];
-    const car = new THREE.Group();
-    const paint = new THREE.MeshPhysicalMaterial({
-      color: carColor,
-      roughness: 0.26,
-      metalness: 0.48,
-      clearcoat: 0.72,
-      clearcoatRoughness: 0.16,
-      envMapIntensity: crowdQuality === 'low' ? 0.35 : 0.95,
-    });
-    const length = 4.35;
-    const width = 1.82;
-    const lower = new THREE.Mesh(new THREE.BoxGeometry(width, 0.46, length), paint);
-    lower.position.y = 0.5;
-    lower.castShadow = true;
-    car.add(lower);
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(width * 0.84, 0.4, 2.05), paint);
-    cabin.position.set(0, 0.88, -0.28);
-    car.add(cabin);
-    const glass = new THREE.Mesh(new THREE.BoxGeometry(width * 0.74, 0.3, 1.85), airportGlassMat);
-    glass.position.set(0, 0.92, -0.22);
-    car.add(glass);
-    const bumper = new THREE.Mesh(new THREE.BoxGeometry(width * 0.96, 0.16, 0.12), airportSteelMat);
-    bumper.position.set(0, 0.36, length / 2);
-    car.add(bumper);
-    for (const lx of [-width * 0.32, width * 0.32]) {
-      const lamp = new THREE.Mesh(
-        new THREE.BoxGeometry(0.22, 0.1, 0.05),
-        new THREE.MeshStandardMaterial({ color: 0xfff4d2, emissive: 0xffe2a0, emissiveIntensity: 0.6 })
-      );
-      lamp.position.set(lx, 0.55, length / 2 + 0.02);
-      car.add(lamp);
-    }
-    for (const wx of [-width / 2 + 0.02, width / 2 - 0.02]) {
-      for (const wz of [1.35, -1.35]) {
-        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.18, 14), airportRoofMat);
-        wheel.rotation.z = Math.PI / 2;
-        wheel.position.set(wx, 0.3, wz);
-        car.add(wheel);
-      }
-    }
-    car.rotation.y = Math.PI / 2;
-    airportAdd(car, -17 + i * 8.5, 0.02, 8.2);
-  }
-
-  // Control tower.
-  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(5.2, 28, 5.2), airportWallMat), -20, 14, -29);
-  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(8.4, 3.2, 8.4), airportGlassMat), -20, 29.2, -29);
-  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.6, 9.2), airportRoofMat), -20, 31.0, -29);
-  airportAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 5.0, 8), airportSteelMat), -20, 33.8, -29);
-  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), airportGreenMat);
-  airportAdd(beacon, -20, 36.4, -29);
-
-  // Apron, two aircraft and jet bridges behind the terminal.
-  airportAdd(new THREE.Mesh(new THREE.PlaneGeometry(90, 34), new THREE.MeshStandardMaterial({ color: 0x6f767a, roughness: 0.94 })), 0, 0.01, -39, 0);
-  const planeMat = new THREE.MeshStandardMaterial({ color: 0xf2f4f3, roughness: 0.34, metalness: 0.22 });
-  const airlineMat = new THREE.MeshStandardMaterial({ color: 0x2a6f9e, roughness: 0.4, metalness: 0.2 });
-  const buildAircraft = (x: number, z: number) => {
-    const plane = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.8, 26, 16), planeMat);
-    body.rotation.z = Math.PI / 2;
-    body.position.y = 2.0;
-    plane.add(body);
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(1.6, 4.2, 16), planeMat);
-    nose.rotation.z = -Math.PI / 2;
-    nose.position.set(15.0, 2.0, 0);
-    plane.add(nose);
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.3, 2.6), planeMat);
-    wing.position.set(0, 1.9, 0);
-    plane.add(wing);
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.2, 5.4), airlineMat);
-    tail.position.set(-12.0, 3.6, 0);
-    plane.add(tail);
-    const stabilizer = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.22, 6.2), planeMat);
-    stabilizer.position.set(-11.0, 2.2, 0);
-    plane.add(stabilizer);
-    // Engines
-    for (const sz of [-2.0, 2.0]) {
-      const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.9, 3.0, 12), airportSteelMat);
-      engine.rotation.x = Math.PI / 2;
-      engine.position.set(2.0, 1.0, sz);
-      plane.add(engine);
-    }
-    plane.position.set(x, 0, z);
-    return plane;
-  };
-  airportGroup.add(buildAircraft(14, -38), buildAircraft(-16, -42));
-  for (const sx of [-10, 10]) {
-    const bridge = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.8, 9), airportWallMat);
-    airportAdd(bridge, sx, 2.0, -31);
-    const bridgeGlass = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.4, 8.6), airportGlassMat);
-    airportAdd(bridgeGlass, sx, 2.2, -31);
-  }
-
-  // Rooftop mechanical plant and signage masts.
-  for (const [x, z] of [
-    [-14, -20],
-    [8, -22],
-    [18, -12],
-  ]) {
-    airportAdd(new THREE.Mesh(new THREE.BoxGeometry(4, 2.2, 3.4), airportSteelMat), x, 15.7, z);
-  }
-  for (const x of [-8, 8]) {
-    airportAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 7, 8), airportSteelMat), x, 18.2, -6);
-  }
-
-  worldGroup.add(airportGroup);
-  obstacles.push({ type: 'box', x: airportDoorPos.x, z: airportDoorPos.z + 16.5, hw: 25.5, hd: 14.2 });
-  for (const sx of [-6.4, 6.4]) {
-    obstacles.push({ type: 'box', x: airportDoorPos.x - sx, z: airportDoorPos.z - 2.2, hw: 0.3, hd: 0.3 });
-  }
-  // Camera occluder covering the terminal mass.
-  const airportU = worldToU(airportDoorPos.x, airportDoorPos.z + 16.5);
-  cameraOccluders.push({
-    u0: airportU - 26,
-    u1: airportU + 26,
-    z0: airportDoorPos.z + 2.4,
-    z1: airportDoorPos.z + 31,
-    y0: 0,
-    y1: 18,
-  });
+  // 10a. TheCity International Airport — full-length airfield south of 30th Street.
+  // The walkable terminal interior is a separate scene. The doors face the city.
+  const airportCampus = buildAirportCampusMesh(CITY_LAYOUT.airportCampus, worldGroup, crowdQuality, maxAnisotropy);
+  cameraOccluders.push(airportCampus.occluder);
 
   // 10b. LoftLife Threads — separate retail building and entrance.
   const storeGroup = new THREE.Group();
@@ -2920,6 +2718,7 @@ export function buildMainWorld(
     obstacles,
     cameraOccluders,
     updateWorld,
+    setVenueWallCutaway: cityVenues.setWallCutaway,
     togglePartyMode,
     setMainDoorUnlocked,
     isMainDoorUnlocked,
@@ -3065,6 +2864,8 @@ export function isMainWorldPosWalkable(
   if (u < bounds.uMin || u > bounds.uMax || z < bounds.zMin || z > bounds.zMax) {
     return false;
   }
+
+  if (airportCampusBlocks(CITY_LAYOUT.airportCampus, u, z, radius)) return false;
 
   if (
     !mainDoorOpen &&

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { resolveInteriorZone } from '../../shared/interior-zones.mjs';
 import {
   acousticZoneAt,
   audibleGain,
@@ -27,10 +28,22 @@ export interface MediaDeviceView {
   receivedAt?: number;
 }
 
+interface ZoneBox {
+  id: string;
+  parent?: string;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
 interface Frame {
   camera: THREE.Camera;
   scene: THREE.Scene;
   listener: { x: number; z: number };
+  /** Path id from the nested-zone system, e.g. city/hotel/suite/bath. */
+  listenerZone?: string;
+  zones?: ZoneBox[];
   spaceId: string;
   devices: Record<string, MediaDeviceView>;
   personalVolume: number;
@@ -82,6 +95,23 @@ const _normal = new THREE.Vector3();
 const _toCam = new THREE.Vector3();
 const _screenPos = new THREE.Vector3();
 const _rayDir = new THREE.Vector3();
+
+function parentRoom(zone: string) {
+  const parts = zone.split('/').filter(Boolean);
+  while (parts.length && (parts.at(-1) === 'bath' || parts.at(-1) === 'closet')) parts.pop();
+  return parts.join('/') || zone;
+}
+
+function zoneAt(frame: Frame, spaceId: string, x: number, z: number) {
+  if (frame.zones && frame.zones.length > 0 && frame.listenerZone) {
+    return resolveInteriorZone(frame.listenerZone, x, z, frame.zones, parentRoom(frame.listenerZone));
+  }
+  return acousticZoneAt(spaceId, x, z);
+}
+
+function listenerAt(frame: Frame) {
+  return frame.listenerZone || acousticZoneAt(frame.spaceId, frame.listener.x, frame.listener.z);
+}
 
 let apiPromise: Promise<boolean> | null = null;
 
@@ -159,7 +189,7 @@ export class MediaStage {
     if (frame.forceUnmuted) this.unmuted = true;
     this.onUnmute = frame.onUnmute ?? null;
     const rigs = listMediaRigs(frame.spaceId);
-    const listenerZone = acousticZoneAt(frame.spaceId, frame.listener.x, frame.listener.z);
+    const listenerZone = listenerAt(frame);
     const wanted = new Set<string>();
     const tvCandidates: { rig: MediaRigSnapshot; gain: number; dist: number; device: MediaDeviceView }[] = [];
 
@@ -171,7 +201,7 @@ export class MediaStage {
         continue;
       }
       const dist = Math.hypot(frame.listener.x - rig.x, frame.listener.z - rig.z);
-      const sourceZone = acousticZoneAt(rig.spaceId, rig.x, rig.z);
+      const sourceZone = zoneAt(frame, rig.spaceId, rig.x, rig.z);
       // Picture stays up when this listener is muted. Range and walls decide
       // whether a player exists; personal volume only changes setVolume.
       const gain = audibleGain({
@@ -229,12 +259,12 @@ export class MediaStage {
     if (audio) {
       const speakers = rigs.filter((rig) => rig.deviceId === audio.deviceId);
       let nearest = Infinity;
-      let source = acousticZoneAt(frame.spaceId, frame.listener.x, frame.listener.z);
+      let source = listenerAt(frame);
       for (const rig of speakers) {
         const dist = Math.hypot(frame.listener.x - rig.x, frame.listener.z - rig.z);
         if (dist < nearest) {
           nearest = dist;
-          source = acousticZoneAt(rig.spaceId, rig.x, rig.z);
+          source = zoneAt(frame, rig.spaceId, rig.x, rig.z);
         }
       }
       const hear = (mix: number) =>
@@ -377,18 +407,18 @@ export class MediaStage {
     if (!slot || !source?.videoId) return;
     const rigs = listMediaRigs(frame.spaceId).filter((rig) => rig.deviceId === device.deviceId);
     let nearest = Infinity;
-    let zone = acousticZoneAt(frame.spaceId, frame.listener.x, frame.listener.z);
+    let zone = listenerAt(frame);
     if (rigs.length === 0) nearest = 1;
     for (const rig of rigs) {
       const dist = Math.hypot(frame.listener.x - rig.x, frame.listener.z - rig.z);
       if (dist < nearest) {
         nearest = dist;
-        zone = acousticZoneAt(rig.spaceId, rig.x, rig.z);
+        zone = zoneAt(frame, rig.spaceId, rig.x, rig.z);
       }
     }
     const target = audibleGain({
       distance: nearest,
-      listenerZone: acousticZoneAt(frame.spaceId, frame.listener.x, frame.listener.z),
+      listenerZone: listenerAt(frame),
       sourceZone: zone,
       master: device.masterVolume,
       personal: frame.personalVolume,

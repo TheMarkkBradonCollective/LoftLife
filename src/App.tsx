@@ -54,6 +54,7 @@ import {
   PLAYER_SUITE_NUMBER,
   ROOM_PRESETS,
 } from './game/catalog';
+import { guestRoomSnapshot } from './game/guestRoom';
 import { getEffectiveSize, isValidPlacement, SNAP_STEP, snapGrid } from './game/gridMath';
 import type {
   ActiveResident,
@@ -244,11 +245,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       };
     }
     if (session.status === 'guest') {
-      const guest = defaultSnapshot();
+      const guest = guestRoomSnapshot();
       return {
         ...guest,
-        roomName: 'Guest Room',
-        avatar: { ...guest.avatar, name: session.guestName ? `Guest - ${session.guestName}` : 'Guest' },
+        avatar: { ...DEFAULT_AVATAR, name: session.guestName ? `Guest - ${session.guestName}` : 'Guest' },
       };
     }
     return loadSavedState();
@@ -261,8 +261,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const devCaptureShot = devCaptureParams?.get('shot');
   const devCaptureQuality = devCaptureCity ? devCaptureParams?.get('quality') : null;
   const [location, setLocation] = useState<WorldLocation>(() => {
-    if (devCaptureCity || entry?.kind === 'city') return 'world';
-    return session.status === 'guest' ? 'room' : 'room';
+    // City entry used to drop people on the hotel doorstep. Everyone starts
+    // inside their own room; capture mode is the only outdoor boot.
+    if (devCaptureCity) return 'world';
+    return 'room';
   });
   useEffect(() => {
     if (!devCaptureCity) return;
@@ -376,13 +378,13 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     const previous = previousSessionStatusRef.current;
     previousSessionStatusRef.current = session.status;
     if (session.status === 'guest' && previous !== 'guest') {
-      const guest = defaultSnapshot();
+      const guest = guestRoomSnapshot();
       setItems(guest.items);
       setSurfaces(guest.surfaces);
       setMood(guest.mood);
       setRoomName('Guest Room');
       setAvatarConfig({
-        ...guest.avatar,
+        ...DEFAULT_AVATAR,
         name: session.guestName ? `Guest - ${session.guestName}` : 'Guest',
       });
       setActiveWorld(null);
@@ -477,7 +479,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const [followCharacter, setFollowCharacter] = useState(true);
   // `known` stays false until the 3D scene has reported a real position, so the
   // gateway never receives the placeholder origin as a spawn claim.
-  const playerPoseRef = useRef({ x: 0, z: 0, yaw: 0, known: false });
+  const playerPoseRef = useRef({ x: 0, z: 0, yaw: 0, known: false, zone: 'city' });
 
   // Dev-only probe so each runtime can be exercised without guessing from CSS.
   useEffect(() => {
@@ -536,6 +538,45 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     if (session.status !== 'guest') return;
     try { localStorage.removeItem('loftlife_guest_room_state_v1'); } catch { /* no guest persistence */ }
   }, [session.status]);
+
+  // A reconnect restores the in-memory layout. Logout sends reset and the next
+  // visit starts from the hotel default. Publishing is held for one render
+  // after a server snapshot so the default room cannot overwrite it.
+  const guestPublishHold = useRef(false);
+  const guestAppliedKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (session.status !== 'guest') {
+      guestAppliedKey.current = null;
+      return;
+    }
+    if (!session.guestLayoutReady) return;
+    const own = session.guestLayouts.find((layout) => layout.roomNumber === playerSuiteNumber && !layout.reset);
+    const key = `${playerSuiteNumber}:${own ? own.items.map((item) => item.uid).join(',') : 'default'}`;
+    if (guestAppliedKey.current === key) return;
+    guestAppliedKey.current = key;
+    if (!own) return;
+    guestPublishHold.current = true;
+    setItems(own.items);
+    setSurfaces({
+      floor: own.surfaces.floor as RoomSurfaceConfig['floor'],
+      wall: own.surfaces.wall as RoomSurfaceConfig['wall'],
+    });
+    setMood(own.mood as LightingMood);
+  }, [session.status, session.guestLayoutReady, session.guestLayouts, playerSuiteNumber]);
+
+  useEffect(() => {
+    if (session.status !== 'guest' || !session.guestLayoutReady) return;
+    if (guestPublishHold.current) {
+      guestPublishHold.current = false;
+      return;
+    }
+    session.publishGuestLayout({
+      items,
+      surfaces,
+      mood,
+      roomNumber: playerSuiteNumber,
+    });
+  }, [items, surfaces, mood, session.status, session.guestLayoutReady, session.publishGuestLayout, playerSuiteNumber]);
 
   // Persist registered/offline rooms locally; mirror registered accounts to the server.
   useEffect(() => {
@@ -681,9 +722,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         z: pose.z,
         yaw: pose.yaw,
         location,
+        zone: pose.zone,
         emote: locomotion,
       });
-      session.setVoiceAnchor({ x: pose.x, z: pose.z, location });
+      session.setVoiceAnchor({ x: pose.x, z: pose.z, location, zone: pose.zone });
     }, 100);
     return () => window.clearInterval(timer);
   }, [session.status, session.setPose, session.setVoiceAnchor, location, activeEmote]);
@@ -785,6 +827,30 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     [gameplayAllowed, hallwayFloor, playerSuiteFloor, playerSuiteNumber, roomName, showHint, touchDevice]
   );
 
+  useEffect(() => {
+    if (!activeResident || activeResident.status !== 'Guest stay') return;
+    const live = session.guestLayouts.find((layout) => layout.userId === activeResident.id && !layout.reset);
+    if (!live) {
+      setActiveResident(null);
+      setHallwayFloor(2);
+      setLocation('hallway');
+      showHint('That guest left. Their room has been reset.');
+      return;
+    }
+    setActiveResident((prev) => {
+      if (!prev || prev.id !== live.userId || prev.items === live.items) return prev;
+      return {
+        ...prev,
+        items: live.items,
+        mood: live.mood as LightingMood,
+        surfaces: {
+          floor: live.surfaces.floor as RoomSurfaceConfig['floor'],
+          wall: live.surfaces.wall as RoomSurfaceConfig['wall'],
+        },
+      };
+    });
+  }, [session.guestLayouts, activeResident, showHint]);
+
   const handleEnterGuestRoom = useCallback(() => {
     if (session.status !== 'guest') return;
     setRoomName('Guest Room'); setRoomDoorUnlocked(true); setMainDoorUnlocked(true);
@@ -823,6 +889,31 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         handleChangeLocation('room');
         return;
       }
+      const liveGuest = session.guestLayouts.find(
+        (layout) => layout.roomNumber === roomNumber && !layout.reset
+      );
+      if (liveGuest && session.status !== 'guest') {
+        const resident: ActiveResident = {
+          id: liveGuest.userId,
+          name: 'Guest',
+          roomNumber: liveGuest.roomNumber,
+          floor: 2,
+          status: 'Guest stay',
+          greeting: 'This guest room is temporary. The layout is live while they are online.',
+          avatar: DEFAULT_AVATAR,
+          surfaces: {
+            floor: liveGuest.surfaces.floor as RoomSurfaceConfig['floor'],
+            wall: liveGuest.surfaces.wall as RoomSurfaceConfig['wall'],
+          },
+          mood: liveGuest.mood as LightingMood,
+          items: liveGuest.items,
+        };
+        setActiveResident(resident);
+        setLocation('resident_room');
+        setMode('walk');
+        showHint(`Guest Room ${liveGuest.roomNumber} · furniture is live and not saved`);
+        return;
+      }
       const res = HOTEL_RESIDENTS.find((r) => r.roomNumber === roomNumber);
       if (res) {
         setActiveResident(res);
@@ -837,7 +928,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         showNpcChat(res.name, res.greeting);
       }
     },
-    [gameplayAllowed, handleChangeLocation, playerSuiteNumber, session.status, showHint, showNpcChat, touchDevice]
+    [gameplayAllowed, handleChangeLocation, playerSuiteNumber, session.guestLayouts, session.status, showHint, showNpcChat, touchDevice]
   );
 
   const handleUnlockMainWithKeycard = useCallback(() => {
@@ -1170,9 +1261,13 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     if (!entry || entryAppliedRef.current) return;
     entryAppliedRef.current = true;
     if (entry.kind === 'city') {
-      setLocation('world');
+      setLocation('room');
       session.enterCity();
-      showHint('TheCity · walk to the Grand Hotel entrance and press E for the keycard');
+      showHint(
+        session.status === 'guest'
+          ? 'Guest Room · this layout is live while you are online and resets when you leave'
+          : 'You are in your room. Step out the west door to reach TheCity.'
+      );
     } else if (entry.kind === 'suite') {
       setLocation('room');
       if (entry.edit) setMode('edit');

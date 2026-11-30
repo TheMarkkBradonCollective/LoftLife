@@ -123,6 +123,9 @@ export const EXTRA_FURNITURE: FurnitureCatalogItem[] = [
     ...seat(0.46, 0.1),
   }),
   floorItem('bedroom_bench', 'Upholstered Bed Bench', 'bedroom', [2, 1], FABRIC, seat(0.45)),
+  floorItem('luggage_rack', 'Hotel Luggage Rack', 'bedroom', [1, 1], [
+    { label: 'Walnut', hex: '#684730' },
+  ]),
 
   // ── Kitchen & dining ─────────────────────────────────────────────────────
   floorItem('kitchen_island', 'Marble Kitchen Island', 'kitchen', [3, 1], STONE),
