@@ -237,12 +237,12 @@ export function createBuildingFacadeTextures(
   const [roughC, rCtx] = createCanvas(w, h);
 
   const palettes = [
-    { wall: '#3c4957', trim: '#252d38', glass: '#4f7a98', glassHi: '#8bb8d6', brick: false, curtain: true },
-    { wall: '#8d5342', trim: '#593328', glass: '#263544', glassHi: '#627e96', brick: true, curtain: false },
-    { wall: '#c7b8a3', trim: '#928370', glass: '#32485c', glassHi: '#7498b4', brick: false, curtain: false },
-    { wall: '#4b515a', trim: '#2f343b', glass: '#537388', glassHi: '#8fb4cc', brick: false, curtain: true },
-    { wall: '#b89472', trim: '#7f6246', glass: '#2c3d4e', glassHi: '#6d8da8', brick: true, curtain: false },
-    { wall: '#2a333d', trim: '#192028', glass: '#5e88a6', glassHi: '#a4cce6', brick: false, curtain: true },
+    { wall: '#4a5564', trim: '#2e3540', glass: '#5a7f9c', glassHi: '#9ec4dd', brick: false, curtain: true },
+    { wall: '#7a5a48', trim: '#4d382c', glass: '#2e3f4f', glassHi: '#6a8498', brick: true, curtain: false },
+    { wall: '#d4c8b6', trim: '#9a8b74', glass: '#3d5264', glassHi: '#7a9ab0', brick: false, curtain: false },
+    { wall: '#565d66', trim: '#363c44', glass: '#5d7d94', glassHi: '#9ab5c8', brick: false, curtain: true },
+    { wall: '#c4a484', trim: '#8a6848', glass: '#304050', glassHi: '#6f8ea4', brick: true, curtain: false },
+    { wall: '#2f3842', trim: '#1a2028', glass: '#6890ad', glassHi: '#b0d0e8', brick: false, curtain: true },
   ];
   const pal = palettes[style % palettes.length];
 

@@ -15,6 +15,10 @@
  * There are no driver or conductor NPCs anywhere in this system.
  */
 import { badRequest, conflict, notFound } from './errors.mjs';
+import { TAXI_DESTINATIONS } from '../shared/taxi-destinations.mjs';
+import { TRANSIT_HUBS } from '../shared/transit-hubs.mjs';
+
+export { TAXI_DESTINATIONS, TRANSIT_HUBS };
 
 const SLOPE = 0.42; // matches CITY_SLOPE: world x = u + slope * z
 const BUS_SPEED = 9; // m/s
@@ -137,125 +141,6 @@ export const TRANSIT_LINES = [
       stop('blue-t', 'T St · 16th Station', 298.6, 40.02),
       stop('blue-w', 'W St · 16th Station', 424.35, 40.02),
     ],
-  },
-];
-
-export const TRANSIT_HUBS = [
-  {
-    id: 'central-station',
-    label: 'LoftLife Central Station',
-    mode: 'rail',
-    // South-west corner of LoftLife Plaza, clear of the fountain and stage.
-    x: 32.1,
-    z: 30,
-  },
-];
-
-export const TAXI_DESTINATIONS = [
-  {
-    id: 'plaza',
-    label: 'LoftLife Plaza',
-    x: 32.6,
-    z: 30,
-    arrival: { x: 32.6, z: 30 },
-  },
-  {
-    id: 'hotel',
-    label: 'Grand Hotel',
-    x: 655.93,
-    z: 505.37,
-    arrival: { x: 655.93, z: 505.37 },
-  },
-  {
-    id: 'airport',
-    label: 'TheCity Airport',
-    x: 710.3,
-    z: 485.67,
-    arrival: { x: 710.3, z: 485.67 },
-  },
-  {
-    id: 'clothing-store',
-    label: 'LoftLife Threads',
-    x: 158.89,
-    z: 196.23,
-    arrival: { x: 158.89, z: 196.23 },
-  },
-  {
-    id: 'community-center',
-    label: 'LoftLife Community Center',
-    x: -34.93,
-    z: -7.3,
-    arrival: { x: -34.93, z: -7.3 },
-  },
-  {
-    id: 'cafe',
-    label: 'Bean & Loft Café',
-    x: 29.82,
-    z: -7.3,
-    arrival: { x: 29.82, z: -7.3 },
-  },
-  {
-    id: 'library',
-    label: 'LoftLife Public Library',
-    x: -12.58,
-    z: 45.92,
-    arrival: { x: -12.58, z: 45.92 },
-  },
-  {
-    id: 'cinema',
-    label: 'LoftLife Cinema',
-    x: -140.99,
-    z: -190.85,
-    arrival: { x: -140.99, z: -190.85 },
-  },
-  {
-    id: 'event-hall',
-    label: 'The Loft Hall',
-    x: -129.19,
-    z: -190.85,
-    arrival: { x: -129.19, z: -190.85 },
-  },
-  {
-    id: 'nightclub',
-    label: 'Neon Loft Nightclub',
-    x: 116.38,
-    z: -93.74,
-    arrival: { x: 116.38, z: -93.74 },
-  },
-  {
-    id: 'bar',
-    label: 'The Brass Tap',
-    x: 153.71,
-    z: -65.44,
-    arrival: { x: 153.71, z: -65.44 },
-  },
-  {
-    id: 'toke-lounge',
-    label: 'Cloud Nine Toke Lounge',
-    x: 105.62,
-    z: -65.44,
-    arrival: { x: 105.62, z: -65.44 },
-  },
-  {
-    id: 'market',
-    label: 'Market Hall',
-    x: 169.7,
-    z: 121.5,
-    arrival: { x: 169.7, z: 121.5 },
-  },
-  {
-    id: 'restaurant',
-    label: 'The Copper Fork',
-    x: 257.83,
-    z: 182.47,
-    arrival: { x: 257.83, z: 182.47 },
-  },
-  {
-    id: 'med-deck',
-    label: 'The Med Deck',
-    x: 362.82,
-    z: 138.86,
-    arrival: { x: 362.82, z: 138.86 },
   },
 ];
 

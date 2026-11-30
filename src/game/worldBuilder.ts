@@ -6,6 +6,7 @@ import {
   CITY_SLOPE,
   DIAGONAL_LETTERS,
   HORIZONTAL_COUNT,
+  FIFTEENTH_STREET_INDEX,
   M_STREET_INDEX,
   STREET_HIERARCHY,
   ordinalStreet,
@@ -19,6 +20,7 @@ import {
   createBuildingFacadeTextures,
   createSidewalkTexture,
 } from './textures';
+import { CITY_ENVIRONMENT, districtFacadeStyle } from './cityArtDirection';
 import type { AvatarConfig, EmoteType, LightingMood } from './types';
 
 export interface WorldObstacle {
@@ -800,6 +802,16 @@ export function buildMainWorld(
     }
   }
 
+  // M Street boulevard gateway signs at the civic crossing (M × 15th).
+  const mCivicZ = zLines[FIFTEENTH_STREET_INDEX];
+  for (const side of [-1, 1] as const) {
+    const sign = createStreetSignMesh('M STREET', 'BOULEVARD', maxAnisotropy);
+    const sx = uzToWorldX(M_U + side * (uHalfWidths[M_STREET_INDEX] + 3.4), mCivicZ + side * 6);
+    sign.position.set(sx, 0, mCivicZ + side * 6);
+    sign.rotation.y = side > 0 ? -0.35 : Math.PI + 0.35;
+    worldGroup.add(sign);
+  }
+
   if (yellowLineAcc.positions.length > 0) {
     const yellowMesh = new THREE.Mesh(
       finalizeAccumulator(yellowLineAcc),
@@ -850,6 +862,7 @@ export function buildMainWorld(
     district: string
   ) {
     if (u1 - u0 < 3.2 || z1 - z0 < 3.2) return;
+    styleIdx = districtFacadeStyle(district, styleIdx);
 
     const commercial = district === 'downtown' || district === 'retail' || district === 'entertainment' || district === 'medical';
     const podiumTop = commercial ? 4.4 : district.startsWith('residential') ? 3.2 : 3.8;
@@ -1417,8 +1430,8 @@ export function buildMainWorld(
     const mat = new THREE.MeshStandardMaterial({
       map,
       emissiveMap,
-      emissive: new THREE.Color(0xffe4ad),
-      emissiveIntensity: 0.25,
+      emissive: new THREE.Color(0xffd8a0),
+      emissiveIntensity: 0.22,
       roughnessMap,
       roughness: styleIdx === 0 || styleIdx === 3 || styleIdx === 5 ? 0.55 : 0.78,
       metalness: styleIdx === 0 || styleIdx === 5 ? 0.42 : 0.12,

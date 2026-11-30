@@ -1,6 +1,6 @@
 # LoftLife — Product Vision & Development Plan
 
-_Last updated: 27 November 2026_
+_Last updated: 30 November 2026_
 
 > **LoftLife is a living 3D social gaming world.** It combines immersive world exploration, responsive gameplay and multiplayer interaction with expressive avatars, personal spaces and player-created destinations. Players should have a great time without being required to roleplay.
 
@@ -248,6 +248,7 @@ A release is ready when:
 - [docs/HUD-REDESIGN.md](docs/HUD-REDESIGN.md) — gameplay HUD and device presentations.
 - [docs/DEVICE-COMPATIBILITY.md](docs/DEVICE-COMPATIBILITY.md) — device/input matrix and compatibility notes.
 - [docs/AUDIT.md](docs/AUDIT.md) — repository audit and known limitations.
+- [docs/WORLD-COHESION-SLICE-1.md](docs/WORLD-COHESION-SLICE-1.md) — first interior camera & lighting increment toward P1 world foundation.
 
 ---
 

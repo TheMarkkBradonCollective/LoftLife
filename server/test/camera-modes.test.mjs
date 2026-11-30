@@ -33,6 +33,14 @@ test('diagonal cameras cut two walls, never the far side', () => {
   assert.deepEqual(opposite, { north: false, south: true, east: false, west: true });
 });
 
+test('rectangular interiors use separate half extents', () => {
+  const cut = cutawayForCamera({ x: 14, z: 0, halfX: 16, halfZ: 12 });
+  assert.equal(cut.east, false);
+  assert.equal(cutawayForCamera({ x: 17, z: 0, halfX: 16, halfZ: 12 }).east, true);
+  const narrow = cutawayForCamera({ x: 0, z: 6, halfX: 12, halfZ: 4.2 });
+  assert.equal(narrow.south, true);
+});
+
 test('cutaway hysteresis stops boundary flicker', () => {
   const limit = -HALF + CAMERA_LIMITS.cutMargin; // -6.65
   // Just inside the threshold: visible first.
