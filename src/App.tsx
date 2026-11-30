@@ -1929,12 +1929,15 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   );
 
   /** R (and the mobile range button) cycle Off → Whisper → Talk → Shout → Off. */
+  // Depend on the stable callback, not the whole session value: the session
+  // object is rebuilt on every presence tick, which re-bound the key listeners.
+  const cycleVoiceRange = session.cycleVoiceRange;
   const cycleRange = useCallback(() => {
-    const next = session.cycleVoiceRange();
+    const next = cycleVoiceRange();
     sfx.playClick();
     const info = VOICE_RANGE_INFO[next];
     showHint(`Voice range · ${info.label}${info.meters ? ` (${info.meters} m)` : ''}`);
-  }, [session, showHint]);
+  }, [cycleVoiceRange, showHint]);
 
   /** Z toggles a distance change only; angle, target and follow are untouched. */
   const toggleCloseZoom = useCallback(() => {
@@ -2353,7 +2356,6 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
-      session.releaseMicrophone();
     };
   }, [
     anyModalOpen,
@@ -2370,6 +2372,13 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     session.releaseMicrophone,
     session.toggleChat,
   ]);
+
+  // Never leave a held talk key latched when the game screen goes away. This
+  // lives apart from the key listeners above: those re-bind whenever a handler
+  // identity changes, and releasing the mic on every re-bind republished voice
+  // state from a cleanup, which re-rendered and re-bound again.
+  const releaseMicrophone = session.releaseMicrophone;
+  useEffect(() => () => releaseMicrophone(), [releaseMicrophone]);
 
   // Switching camera mode or leaving the scene never carries a zoom across.
   // Follow Character is a player preference, so it survives both.

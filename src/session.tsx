@@ -113,6 +113,23 @@ export interface VoiceSnapshot {
   deviceId: string;
 }
 
+/** Field-by-field equality, so republishing an unchanged voice state is a no-op. */
+function sameVoiceState(a: VoiceSnapshot, b: VoiceSnapshot): boolean {
+  return (
+    a.status === b.status &&
+    a.range === b.range &&
+    a.micMode === b.micMode &&
+    a.sensitivity === b.sensitivity &&
+    a.transmitting === b.transmitting &&
+    a.muted === b.muted &&
+    a.suspended === b.suspended &&
+    a.indicator === b.indicator &&
+    a.deviceId === b.deviceId &&
+    a.devices.length === b.devices.length &&
+    a.devices.every((device, index) => device.deviceId === b.devices[index].deviceId && device.label === b.devices[index].label)
+  );
+}
+
 export interface RoomStatePayload {
   name?: string;
   items: PlacedItem[];
@@ -431,7 +448,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const manager = voiceRef.current;
     const snapshot = controls.snapshot();
     const status = manager?.status ?? 'off';
-    setVoice({
+    const next: VoiceSnapshot = {
       status,
       range: snapshot.range,
       micMode: snapshot.micMode,
@@ -447,7 +464,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }),
       devices: manager?.inputDevices ?? [],
       deviceId: manager?.activeDeviceId ?? '',
-    });
+    };
+    // Publishing runs from effect cleanups and media callbacks. Keep the old
+    // object when nothing changed so those calls never schedule a re-render
+    // (a fresh object each time fed a render → cleanup → publish loop).
+    setVoice((prev) => (sameVoiceState(prev, next) ? prev : next));
   }, []);
   publishVoiceRef.current = publishVoice;
 
