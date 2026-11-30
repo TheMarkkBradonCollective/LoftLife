@@ -32,6 +32,7 @@ import {
 } from '../game/cityLayout';
 import { buildHotelHallway, buildHotelLobby } from '../game/hotelBuilder';
 import { applySceneLighting } from '../game/sceneLighting';
+import { isInsideCityVenue } from '../game/venueInterior';
 import { buildAirportTerminal } from '../game/airportBuilder';
 import { buildClothingStore } from '../game/clothingStoreBuilder';
 import { buildRoomArchitecture, SUITE_DOOR_Z } from '../game/roomBuilder';
@@ -571,6 +572,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         wall?: PlacedItem['wall'];
       };
       wallCut: { north: boolean; south: boolean; east: boolean; west: boolean };
+    cityVenueInterior: boolean;
     cameraAnim: {
       active: boolean;
       pos: THREE.Vector3;
@@ -653,7 +655,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.14;
     // The player's platform setting is the baseline. Phones and tablets cap it
     // one step lower at most, so a mobile GPU renders the same scene with fewer
     // pixels and no shadow pass without overriding an explicit low setting.
@@ -913,6 +915,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       ghostKey: '',
       ghostState: { valid: false, gx: 0, gz: 0, wall: undefined as PlacedItem['wall'] },
       wallCut: { north: false, south: false, east: false, west: false },
+      cityVenueInterior: false,
       cameraAnim: {
         active: false,
         pos: new THREE.Vector3(),
@@ -3581,6 +3584,16 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         keyLight.target.position.set(av.x, 0, av.z);
         keyLight.position.set(av.x - 12, 18, av.z + 8);
         mainWorld.updateWorld(elapsed, delta, av.x, av.z, propsRef.current.mood);
+        const insideVenue = isInsideCityVenue(av.x, av.z);
+        if (insideVenue !== handles.cityVenueInterior) {
+          handles.cityVenueInterior = insideVenue;
+          applySceneLighting(
+            'world',
+            propsRef.current.mood,
+            { scene, keyLight, hemiLight, fillLight },
+            { venueInterior: insideVenue, onSuiteMoodBackdrop: (m) => roomHandles.updateMoodBackdrop(m) }
+          );
+        }
       }
 
       syncTransit();
@@ -3920,6 +3933,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       }
     }
 
+    h.cityVenueInterior = location === 'world' ? isInsideCityVenue(h.avatarState.x, h.avatarState.z) : false;
     applySceneLighting(
       location,
       propsRef.current.mood,
@@ -3929,7 +3943,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         hemiLight: h.hemiLight,
         fillLight: h.fillLight,
       },
-      (m) => h.roomHandles.updateMoodBackdrop(m)
+      {
+        venueInterior: h.cityVenueInterior,
+        onSuiteMoodBackdrop: (m) => h.roomHandles.updateMoodBackdrop(m),
+      }
     );
 
     h.wallCut = { north: false, south: false, east: false, west: false };
@@ -4013,6 +4030,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   useEffect(() => {
     const h = sceneHandlesRef.current;
     if (!h) return;
+    const venueInterior =
+      propsRef.current.location === 'world' && isInsideCityVenue(h.avatarState.x, h.avatarState.z);
+    h.cityVenueInterior = venueInterior;
     applySceneLighting(
       propsRef.current.location,
       activeMood,
@@ -4022,7 +4042,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         hemiLight: h.hemiLight,
         fillLight: h.fillLight,
       },
-      (m) => h.roomHandles.updateMoodBackdrop(m)
+      {
+        venueInterior,
+        onSuiteMoodBackdrop: (m) => h.roomHandles.updateMoodBackdrop(m),
+      }
     );
   }, [activeMood, location]);
 

@@ -3,6 +3,11 @@
  * gateway and the local API expose the same routes, taxi destinations, hub and
  * city travel destinations. Vehicle simulation remains server/edge-authoritative.
  */
+import { TAXI_DESTINATIONS } from '../../shared/taxi-destinations.mjs';
+import { TRANSIT_HUBS } from '../../shared/transit-hubs.mjs';
+
+export { TAXI_DESTINATIONS, TRANSIT_HUBS };
+
 const SLOPE = 0.42;
 
 export interface TransitStop {
@@ -136,18 +141,7 @@ export const TRANSIT_LINES: TransitLine[] = [
   },
 ];
 
-export const TRANSIT_HUBS = [
-  { id: 'central-station', label: 'LoftLife Central Station', mode: 'rail', x: 26.56, z: 10.5 },
-];
-
-export const TAXI_DESTINATIONS: TaxiDestination[] = [
-  { id: 'plaza', label: 'LoftLife Plaza', x: 26.56, z: 18, arrival: { x: 26.56, z: 24 } },
-  { id: 'hotel', label: 'Grand Hotel', x: 552.15, z: 406.49, arrival: { x: 552.15, z: 406.49 } },
-  { id: 'airport', label: 'TheCity Airport', x: 598.81, z: 397.89, arrival: { x: 598.81, z: 397.89 } },
-  { id: 'clothing-store', label: 'LoftLife Threads', x: 79.12, z: 58.64, arrival: { x: 79.12, z: 62.5 } },
-  { id: 'library', label: 'Public Library', x: -2.33, z: 39.7, arrival: { x: -2.33, z: 41.2 } },
-  { id: 'med-deck', label: 'The Med Deck', x: 107.65, z: 39.7, arrival: { x: 107.65, z: 41.2 } },
-];
+import { CITY_LANDMARKS } from '../../shared/city-landmarks.mjs';
 
 export const CITY_TRAVEL_DESTINATIONS: CityTravelDestination[] = [
   {
@@ -155,7 +149,7 @@ export const CITY_TRAVEL_DESTINATIONS: CityTravelDestination[] = [
     label: 'LoftLife Plaza',
     kind: 'city',
     location: 'world',
-    spawn: { x: 26.56, z: 24, yaw: Math.PI },
+    spawn: { x: CITY_LANDMARKS.plaza.arrival.x, z: CITY_LANDMARKS.plaza.arrival.z, yaw: Math.PI },
     blurb: 'The downtown civic plaza and LoftLife Tower.',
   },
   {

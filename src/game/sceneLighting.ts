@@ -1,6 +1,13 @@
 import * as THREE from 'three';
 
+import { CITY_ENVIRONMENT } from './cityArtDirection';
 import type { LightingMood, WorldLocation } from './types';
+
+export type SceneLightingOptions = {
+  onSuiteMoodBackdrop?: (mood: LightingMood) => void;
+  /** Player is inside an in-world venue shell (location still `world`). */
+  venueInterior?: boolean;
+};
 
 export type SceneLightRig = {
   scene: THREE.Scene;
@@ -23,14 +30,14 @@ function applyMoodPalette(
   fog.far = fogFar;
 
   if (mood === 'morning') {
-    scene.background = new THREE.Color('#dfe8f2');
-    fog.color.set('#dfe8f2');
-    keyLight.color.set(0xfff4e0);
-    keyLight.intensity = 1.9;
-    hemiLight.color.set(0xdceeff);
-    hemiLight.groundColor.set(0x9c826b);
-    hemiLight.intensity = 0.78;
-    fillLight.intensity = 0.55;
+    scene.background = new THREE.Color('#e4ecf4');
+    fog.color.set('#e4ecf4');
+    keyLight.color.set(0xfff2e0);
+    keyLight.intensity = 2.0;
+    hemiLight.color.set(CITY_ENVIRONMENT.hemiSky);
+    hemiLight.groundColor.set(CITY_ENVIRONMENT.hemiGround);
+    hemiLight.intensity = CITY_ENVIRONMENT.hemiIntensity;
+    fillLight.intensity = 0.52;
   } else if (mood === 'golden') {
     scene.background = new THREE.Color('#e8d5c8');
     fog.color.set('#e8d5c8');
@@ -77,14 +84,18 @@ export function applySceneLighting(
   location: WorldLocation,
   mood: LightingMood,
   rig: SceneLightRig,
-  onSuiteMoodBackdrop?: (mood: LightingMood) => void
+  options?: SceneLightingOptions
 ) {
+  if (location === 'world' && options?.venueInterior) {
+    applyFixedInteriorLighting(rig, 42, 130);
+    return;
+  }
   if (location === 'world') {
     applyMoodPalette(rig, mood, 90, 300);
     return;
   }
   if (location === 'room' || location === 'resident_room') {
-    onSuiteMoodBackdrop?.(mood);
+    options?.onSuiteMoodBackdrop?.(mood);
     applyMoodPalette(rig, mood, 32, 72);
     return;
   }
