@@ -605,10 +605,14 @@ export class LoftLifeRealtime {
     };
     ws.serializeAttachment(player);
     await this.replaceDuplicateConnections(ws, player);
-    await this.updatePartyPresence(account.id, instanceId);
     const players = this.players(instanceId);
     const existingPlayers = players.filter((entry) => entry.connId !== player.connId);
-    send(ws, { t: 'ready', instance: { id: instanceId, kind: instanceId.startsWith('world:') ? 'world' : 'city', worldId: instanceId.startsWith('world:') ? instanceId.slice(6) : null, capacity, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers, guestLayouts: this.guestLayouts.list() });
+    send(ws, { t: 'ready', instance: { id: instanceId, kind: instanceId.startsWith('world:') ? 'world' : 'city', worldId: instanceId.startsWith('world:') ? instanceId.slice(6) : null, capacity, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers.map(publicPlayer), guestLayouts: this.guestLayouts.list() });
+    try {
+      await this.updatePartyPresence(account.id, instanceId);
+    } catch (error) {
+      console.error('Party presence update failed:', error);
+    }
     this.broadcast(instanceId, { t: 'join', player: publicPlayer(player) }, ws);
     this.broadcastSnapshot(instanceId, true);
     this.scheduleSweep();

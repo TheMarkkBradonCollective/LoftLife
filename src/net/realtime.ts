@@ -410,7 +410,7 @@ export class RealtimeClient {
       }
     };
 
-    socket.onclose = () => {
+    socket.onclose = (event) => {
       // Ignore a socket that switchPlace()/close() already detached; otherwise
       // its close would wipe the replacement socket and stop its pose loop,
       // leaving this client sending stale poses from an orphaned connection.
@@ -419,6 +419,12 @@ export class RealtimeClient {
       this.socket = null;
       if (this.closedByUser) {
         this.options.onStatus?.('idle');
+        return;
+      }
+      // 1008 is an application rejection (expired session, forbidden). Retrying
+      // it forever is what pins the HUD on "Reconnecting…" with zero players.
+      if (event.code === 1008 || event.code === 4003) {
+        this.options.onStatus?.('offline');
         return;
       }
       this.options.onStatus?.('reconnecting');
