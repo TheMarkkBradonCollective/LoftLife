@@ -70,7 +70,11 @@ export function PlatformApp() {
     void session
       .startGuest('City Capture')
       .catch(() => {
-        devCapture.current = false;
+        // A refused guest call must not retry on the next render or it fills
+        // the auth rate limit and the capture page never leaves the sign-in wall.
+        window.setTimeout(() => {
+          devCapture.current = false;
+        }, 8000);
       });
   }, [session.status, session]);
 

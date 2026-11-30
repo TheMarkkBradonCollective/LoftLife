@@ -22,22 +22,14 @@ import {
 } from './cityKenneyBuildings';
 import { mountKenneyStreetProps } from './cityStreetProps';
 import { CITY_VENUES, type VenueInteractionPoint } from './venues';
-import {
-  createAsphaltTexture,
-  createBuildingFacadeTextures,
-  createGrassSwardTexture,
-  createGraniteCurbTexture,
-  createSidewalkTexture,
-} from './textures';
+import { createBuildingFacadeTextures } from './textures';
 import { tuneCitySurfaceMaterial } from './cityMaterial';
 import { polishHotelPortalExterior } from './cityHotelEntrance';
 import { mountKenneyStreetTrees } from './cityNatureTrees';
-import {
-  CITY_ENVIRONMENT,
-  M_STREET_BOULEVARD,
-  districtFacadeStyle,
-  districtStorefrontTint,
-} from './cityArtDirection';
+import { createCitySurfaceMaterial } from './cityPbr';
+import { mountFoliageShrubs, createFoliageCluster } from './cityFoliage';
+import { addHotelEntranceDepth, addHotelForecourtProps } from './cityHotelProps';
+import { districtFacadeStyle, districtStorefrontTint } from './cityArtDirection';
 import type { AvatarConfig, EmoteType, LightingMood } from './types';
 
 export interface WorldObstacle {
@@ -531,14 +523,15 @@ export function buildMainWorld(
   worldGroup.add(skyDome.mesh);
 
   // 1. Ground plate, river and district surface layers.
-  const grassTex = createGrassSwardTexture(maxAnisotropy);
-  const outerGroundMat = new THREE.MeshStandardMaterial({
-    map: grassTex,
-    roughness: 0.94,
-    metalness: 0.02,
+  // World-space planar maps (metres per tile) so a photo texture cannot pick
+  // up the old canvas repeat that stamped lane dashes across every street.
+  const grassMat = createCitySurfaceMaterial('grass', crowdQuality, maxAnisotropy, {
+    mode: 'planar',
+    tile: [2.2, 2.2],
+    roughness: 0.96,
+    metalness: 0,
   });
-  tuneCitySurfaceMaterial(outerGroundMat, crowdQuality);
-  const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), outerGroundMat);
+  const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), grassMat);
   outerGround.rotation.x = -Math.PI / 2;
   outerGround.position.y = -0.09;
   worldGroup.add(outerGround);
@@ -546,8 +539,18 @@ export function buildMainWorld(
   const citySpanU = bounds.uMax - bounds.uMin + 24;
   const citySpanZ = bounds.zMax - bounds.zMin + 24;
 
-  const asphaltTex = createAsphaltTexture(maxAnisotropy);
-  const curbTex = createGraniteCurbTexture(maxAnisotropy);
+  const asphaltMat = createCitySurfaceMaterial('asphalt', crowdQuality, maxAnisotropy, {
+    mode: 'planar',
+    tile: [3.6, 3.6],
+    roughness: 0.93,
+    metalness: 0.03,
+  });
+  const curbMat = createCitySurfaceMaterial('concrete', crowdQuality, maxAnisotropy, {
+    mode: 'planar',
+    tile: [1.5, 0.75],
+    color: 0x90897f,
+    roughness: 0.88,
+  });
   const asphaltAcc = createAccumulator();
   pushSlantedPrism(
     asphaltAcc,
@@ -561,12 +564,6 @@ export function buildMainWorld(
     12,
     true
   );
-  const asphaltMat = new THREE.MeshStandardMaterial({
-    map: asphaltTex,
-    roughness: 0.86,
-    metalness: 0.04,
-  });
-  tuneCitySurfaceMaterial(asphaltMat, crowdQuality);
   const asphaltMesh = new THREE.Mesh(finalizeAccumulator(asphaltAcc), asphaltMat);
   asphaltMesh.receiveShadow = true;
   worldGroup.add(asphaltMesh);
@@ -850,22 +847,10 @@ export function buildMainWorld(
     );
     worldGroup.add(whiteMesh);
   }
-  const medianCurbMat = new THREE.MeshStandardMaterial({
-    map: curbTex,
-    color: M_STREET_BOULEVARD.medianCurb,
-    roughness: 0.82,
-  });
-  tuneCitySurfaceMaterial(medianCurbMat, crowdQuality);
-  const medianCurbMesh = new THREE.Mesh(finalizeAccumulator(medianCurbAcc), medianCurbMat);
+  const medianCurbMesh = new THREE.Mesh(finalizeAccumulator(medianCurbAcc), curbMat);
   medianCurbMesh.receiveShadow = true;
   worldGroup.add(medianCurbMesh);
-  const medianGreenMat = new THREE.MeshStandardMaterial({
-    map: grassTex,
-    color: M_STREET_BOULEVARD.medianGreen,
-    roughness: 0.93,
-  });
-  tuneCitySurfaceMaterial(medianGreenMat, crowdQuality);
-  const medianGreenMesh = new THREE.Mesh(finalizeAccumulator(medianGreenAcc), medianGreenMat);
+  const medianGreenMesh = new THREE.Mesh(finalizeAccumulator(medianGreenAcc), grassMat);
   medianGreenMesh.receiveShadow = true;
   worldGroup.add(medianGreenMesh);
 
@@ -1398,38 +1383,31 @@ export function buildMainWorld(
   }
 
   // Surface meshes.
-  const sidewalkTex = createSidewalkTexture(maxAnisotropy);
-  const sidewalkMat = new THREE.MeshStandardMaterial({
-    map: sidewalkTex,
-    roughness: 0.84,
-    metalness: 0.02,
+  const sidewalkMat = createCitySurfaceMaterial('concrete', crowdQuality, maxAnisotropy, {
+    mode: 'planar',
+    tile: [4.6, 2.3],
+    color: 0xd2ccc0,
+    roughness: 0.86,
   });
-  tuneCitySurfaceMaterial(sidewalkMat, crowdQuality);
   const sidewalkMesh = new THREE.Mesh(finalizeAccumulator(sidewalkAcc), sidewalkMat);
   sidewalkMesh.receiveShadow = true;
   worldGroup.add(sidewalkMesh);
 
-  const parkGrassMat = new THREE.MeshStandardMaterial({
-    map: grassTex,
-    color: 0xb8deb8,
-    roughness: 0.93,
-  });
-  tuneCitySurfaceMaterial(parkGrassMat, crowdQuality);
-  const parkGrassMesh = new THREE.Mesh(finalizeAccumulator(parkGrassAcc), parkGrassMat);
+  const parkGrassMesh = new THREE.Mesh(finalizeAccumulator(parkGrassAcc), grassMat);
   parkGrassMesh.receiveShadow = true;
   worldGroup.add(parkGrassMesh);
 
-  const plazaPavingMesh = new THREE.Mesh(
-    finalizeAccumulator(plazaPavingAcc),
-    new THREE.MeshStandardMaterial({ map: sidewalkTex, color: 0xd8cdb8, roughness: 0.82 })
-  );
+  const plazaMat = createCitySurfaceMaterial('concrete', crowdQuality, maxAnisotropy, {
+    mode: 'planar',
+    tile: [3.8, 1.9],
+    color: 0xd8d2c6,
+    roughness: 0.8,
+  });
+  const plazaPavingMesh = new THREE.Mesh(finalizeAccumulator(plazaPavingAcc), plazaMat);
   plazaPavingMesh.receiveShadow = true;
   worldGroup.add(plazaPavingMesh);
 
-  const parkingMesh = new THREE.Mesh(
-    finalizeAccumulator(parkingAcc),
-    new THREE.MeshStandardMaterial({ map: asphaltTex, color: 0x8d8f8a, roughness: 0.9 })
-  );
+  const parkingMesh = new THREE.Mesh(finalizeAccumulator(parkingAcc), asphaltMat);
   parkingMesh.receiveShadow = true;
   worldGroup.add(parkingMesh);
 
@@ -1619,11 +1597,6 @@ export function buildMainWorld(
       new THREE.MeshStandardMaterial({ color: 0x8b8578, roughness: 0.9 }),
       planterCoords.length
     );
-    const plantInst = new THREE.InstancedMesh(
-      new THREE.IcosahedronGeometry(0.7, 1),
-      new THREE.MeshStandardMaterial({ color: 0x467a4a, roughness: 0.9 }),
-      planterCoords.length
-    );
     const dummy = new THREE.Object3D();
     planterCoords.forEach((p, i) => {
       dummy.rotation.set(0, 0, 0);
@@ -1631,32 +1604,17 @@ export function buildMainWorld(
       dummy.scale.setScalar(p.scale);
       dummy.updateMatrix();
       planterInst.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(p.x, 0.95, p.z);
-      dummy.scale.setScalar(p.scale * 1.1);
-      dummy.updateMatrix();
-      plantInst.setMatrixAt(i, dummy.matrix);
     });
     planterInst.computeBoundingSphere();
-    plantInst.computeBoundingSphere();
-    worldGroup.add(planterInst, plantInst);
+    worldGroup.add(planterInst);
+    mountFoliageShrubs(
+      worldGroup,
+      planterCoords.map((p) => ({ x: p.x, z: p.z, scale: p.scale * 0.85 })),
+      crowdQuality
+    );
   }
 
-  if (shrubCoords.length > 0) {
-    const shrubInst = new THREE.InstancedMesh(
-      new THREE.IcosahedronGeometry(0.8, 1),
-      new THREE.MeshStandardMaterial({ color: 0x3c6841, roughness: 0.92 }),
-      shrubCoords.length
-    );
-    const dummy = new THREE.Object3D();
-    shrubCoords.forEach((s, i) => {
-      dummy.position.set(s.x, 0.62, s.z);
-      dummy.scale.setScalar(s.scale * 1.1);
-      dummy.updateMatrix();
-      shrubInst.setMatrixAt(i, dummy.matrix);
-    });
-    shrubInst.computeBoundingSphere();
-    worldGroup.add(shrubInst);
-  }
+  mountFoliageShrubs(worldGroup, shrubCoords, crowdQuality);
 
   if (parkedCarCoords.length > 0) {
     const bodyInst = new THREE.InstancedMesh(
@@ -2068,7 +2026,12 @@ export function buildMainWorld(
   loftPortalGroup.position.set(loftDoorPos.x, 0.16, loftDoorPos.z);
   loftPortalGroup.userData.isLoftPortal = true;
 
-  const limestoneMat = new THREE.MeshStandardMaterial({ color: 0xe3dacb, roughness: 0.65 });
+  const limestoneMat = createCitySurfaceMaterial('plaster', crowdQuality, maxAnisotropy, {
+    mode: 'triplanar',
+    tile: [1.6, 1.6],
+    color: 0xe4ddd2,
+    roughness: 0.74,
+  });
   const hotelDarkMat = new THREE.MeshStandardMaterial({
     color: 0x1e242c,
     roughness: 0.3,
@@ -2112,6 +2075,7 @@ export function buildMainWorld(
     storeWin.position.set(px, 1.7, 0.22);
     loftPortalGroup.add(storeWin);
   }
+  addHotelEntranceDepth(loftPortalGroup, limestoneMat, hotelDarkMat);
 
   // Upper Hotel Tower: floors 2..7 (six residential storeys) over the lobby.
   // 3.4 m per storey plus the ground-floor lobby gives a believable 7-floor
@@ -2204,7 +2168,7 @@ export function buildMainWorld(
     new THREE.MeshStandardMaterial({
       color: 0xffe4b8,
       emissive: 0xffc570,
-      emissiveIntensity: 0.65,
+      emissiveIntensity: 0.28,
       roughness: 0.5,
     })
   );
@@ -2290,82 +2254,51 @@ export function buildMainWorld(
   awning.position.set(0, 2.86, 0.92);
   loftPortalGroup.add(awning);
 
-  const entryMat = new THREE.Mesh(
-    new THREE.BoxGeometry(2.0, 0.03, 1.8),
-    new THREE.MeshStandardMaterial({
-      color: 0x8c1d1d,
-      roughness: 0.9,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    })
+  const carpetMat = createCitySurfaceMaterial('carpet', crowdQuality, maxAnisotropy, {
+    mode: 'uv',
+    repeat: [4.2, 3.4],
+    color: 0x8e1c28,
+    roughness: 0.9,
+    metalness: 0,
+  });
+  carpetMat.polygonOffset = true;
+  carpetMat.polygonOffsetFactor = -2;
+  carpetMat.polygonOffsetUnits = -2;
+  const carpetBorder = new THREE.Mesh(
+    new THREE.BoxGeometry(2.28, 0.028, 2.02),
+    new THREE.MeshStandardMaterial({ color: 0x4a1016, roughness: 0.92 })
   );
-  entryMat.position.set(0, 0.018, 0.95);
+  carpetBorder.position.set(0, 0.02, 0.95);
+  loftPortalGroup.add(carpetBorder);
+  const entryMat = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.05, 1.74), carpetMat);
+  entryMat.name = 'hotel-entry-carpet';
+  entryMat.position.set(0, 0.045, 0.95);
+  entryMat.receiveShadow = true;
   loftPortalGroup.add(entryMat);
 
   // Hotel forecourt: pale stone paving, clipped topiary, brass bollards,
   // benches and flagpoles. The entrance used to open onto a bare sidewalk
   // slab; this gives the porte-cochere a readable, lived-in arrival court.
-  const forecourtMat = new THREE.MeshStandardMaterial({
-    color: 0xb9b1a2,
-    roughness: 0.88,
-    metalness: 0.02,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1,
+  const forecourtMat = createCitySurfaceMaterial('concrete', crowdQuality, maxAnisotropy, {
+    mode: 'planar',
+    tile: [4.8, 2.4],
+    color: 0xd6d0c4,
+    roughness: 0.78,
   });
+  forecourtMat.polygonOffset = true;
+  forecourtMat.polygonOffsetFactor = -1;
+  forecourtMat.polygonOffsetUnits = -1;
   const forecourtPaving = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 6.6), forecourtMat);
   forecourtPaving.rotation.x = -Math.PI / 2;
   forecourtPaving.position.set(0, 0.025, 3.35);
   forecourtPaving.receiveShadow = true;
   loftPortalGroup.add(forecourtPaving);
 
-  const planterMat = new THREE.MeshStandardMaterial({ color: 0x8e8578, roughness: 0.82 });
-  const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x315b3c, roughness: 0.92 });
+  addHotelForecourtProps(loftPortalGroup, crowdQuality, maxAnisotropy);
   for (const sx of [-4.6, 4.6]) {
-    const planter = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.68, 1.25), planterMat);
-    planter.position.set(sx, 0.34, 2.0);
-    planter.castShadow = true;
-    planter.receiveShadow = true;
-    loftPortalGroup.add(planter);
-    const hedge = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 1), hedgeMat);
-    hedge.scale.set(1, 1.15, 1);
-    hedge.position.set(sx, 1.05, 2.0);
-    hedge.castShadow = true;
-    loftPortalGroup.add(hedge);
     obstacles.push({ type: 'circle', x: loftDoorPos.x + sx, z: loftDoorPos.z + 2.0, r: 0.78 });
   }
-
-  for (const sx of [-2.65, 2.65]) {
-    for (const pz of [1.15, 2.45, 3.75]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.92, 10), brassMat);
-      post.position.set(sx, 0.46, pz);
-      post.castShadow = true;
-      loftPortalGroup.add(post);
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), brassMat);
-      cap.position.set(sx, 0.94, pz);
-      loftPortalGroup.add(cap);
-    }
-  }
-
-  const benchWoodMat = new THREE.MeshStandardMaterial({ color: 0x4a3427, roughness: 0.8 });
   for (const sx of [-5.7, 5.7]) {
-    const bench = new THREE.Group();
-    bench.position.set(sx, 0.16, 3.55);
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.09, 2.0), benchWoodMat);
-    seat.position.y = 0.4;
-    seat.castShadow = true;
-    bench.add(seat);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.5, 2.0), benchWoodMat);
-    back.position.set(sx > 0 ? 0.27 : -0.27, 0.72, 0);
-    back.castShadow = true;
-    bench.add(back);
-    for (const lz of [-0.78, 0.78]) {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.4, 0.08), brassMat);
-      leg.position.set(0, 0.2, lz);
-      bench.add(leg);
-    }
-    loftPortalGroup.add(bench);
     obstacles.push({ type: 'box', x: loftDoorPos.x + sx, z: loftDoorPos.z + 3.55, hw: 0.4, hd: 1.05 });
   }
 
@@ -2385,35 +2318,6 @@ export function buildMainWorld(
     loftPortalGroup.add(flag);
   }
 
-  // Brass bellhop luggage cart beside the entrance.
-  const cart = new THREE.Group();
-  cart.position.set(4.05, 0.16, 3.55);
-  const cartDeck = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 0.62), hotelDarkMat);
-  cartDeck.position.y = 0.24;
-  cart.add(cartDeck);
-  for (const cx of [-0.46, 0.46]) {
-    for (const cz of [-0.27, 0.27]) {
-      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 12), hotelDarkMat);
-      wheel.rotation.z = Math.PI / 2;
-      wheel.position.set(cx, 0.11, cz);
-      cart.add(wheel);
-    }
-  }
-  for (const cx of [-0.46, 0.46]) {
-    const upright = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.2, 8), brassMat);
-    upright.position.set(cx, 0.84, -0.27);
-    cart.add(upright);
-  }
-  const cartHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.95, 8), brassMat);
-  cartHandle.rotation.z = Math.PI / 2;
-  cartHandle.position.set(0, 1.42, -0.27);
-  cart.add(cartHandle);
-  const caseMat = new THREE.MeshStandardMaterial({ color: 0x7d5b3a, roughness: 0.7 });
-  const suitcase = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.4, 0.44), caseMat);
-  suitcase.position.set(0, 0.48, 0.02);
-  suitcase.castShadow = true;
-  cart.add(suitcase);
-  loftPortalGroup.add(cart);
   obstacles.push({ type: 'box', x: loftDoorPos.x + 4.05, z: loftDoorPos.z + 3.55, hw: 0.55, hd: 0.4 });
 
   polishHotelPortalExterior(loftPortalGroup, maxAnisotropy, crowdQuality);
@@ -2505,7 +2409,13 @@ export function buildMainWorld(
   airportGroup.position.set(airportDoorPos.x, 0.15, airportDoorPos.z);
   airportGroup.rotation.y = Math.PI;
   airportGroup.userData.isAirportTerminal = true;
-  const airportWallMat = new THREE.MeshStandardMaterial({ color: 0xe4e7e6, roughness: 0.62, metalness: 0.08 });
+  const airportWallMat = createCitySurfaceMaterial('plaster', crowdQuality, maxAnisotropy, {
+    mode: 'triplanar',
+    tile: [2.2, 2.2],
+    color: 0xe7ecea,
+    roughness: 0.7,
+    metalness: 0.02,
+  });
   const airportGlassMat = new THREE.MeshPhysicalMaterial({ color: 0x9fc4d4, roughness: 0.08, metalness: 0.16, transparent: true, opacity: 0.55 });
   const airportRoofMat = new THREE.MeshStandardMaterial({ color: 0x2b343b, roughness: 0.4, metalness: 0.32 });
   const airportSteelMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ab, roughness: 0.28, metalness: 0.82 });
@@ -2536,6 +2446,13 @@ export function buildMainWorld(
   }
   airportAdd(new THREE.Mesh(new THREE.BoxGeometry(52, 0.22, 0.28), airportSteelMat), 0, 1.4, -2.84);
   airportAdd(new THREE.Mesh(new THREE.BoxGeometry(52, 0.22, 0.28), airportSteelMat), 0, 7.5, -2.84);
+  // Porte-cochère: a projecting canopy and side columns, clear of the centre doors.
+  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(34, 0.18, 6.8), airportRoofMat), 0, 6.85, 0.5);
+  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(34.4, 0.42, 0.28), airportSteelMat), 0, 6.55, 3.7);
+  for (const x of [-15.5, 15.5]) {
+    airportAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 6.4, 12), airportSteelMat), x, 3.2, 3.2);
+  }
+  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(50.4, 0.48, 0.55), airportWallMat), 0, 0.24, -2.65);
   // Entrance doors, animated in updateWorld.
   const airportDoorLeftPivot = new THREE.Group();
   airportDoorLeftPivot.position.set(-2.6, 0, -2.8);
@@ -2583,23 +2500,50 @@ export function buildMainWorld(
   airportAdd(new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.1, 0.12), airportGreenMat), 0, 5.15, 3.78);
 
   // Drop-off road and parked cars north of the entrance.
-  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(46, 0.04, 6.0), new THREE.MeshStandardMaterial({ color: 0x353b40, roughness: 0.92 })), 0, 0.02, 7.0);
+  airportAdd(new THREE.Mesh(new THREE.BoxGeometry(46, 0.04, 6.0), asphaltMat), 0, 0.02, 7.0);
   for (let i = 0; i < 5; i++) {
+    const carColor = [0x39465c, 0xd5d8dc, 0x2f5d3f, 0xc46a48, 0x262930][i];
     const car = new THREE.Group();
-    const carColor = [0x39465c, 0xb9bec4, 0x2f5d3f, 0x9e5440, 0x262930][i];
-    const carMat = new THREE.MeshStandardMaterial({ color: carColor, roughness: 0.32, metalness: 0.42 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.8, 1.8), carMat);
-    body.position.y = 0.6;
-    car.add(body);
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.7, 1.55), airportGlassMat);
-    cabin.position.set(-0.2, 1.25, 0);
+    const paint = new THREE.MeshPhysicalMaterial({
+      color: carColor,
+      roughness: 0.26,
+      metalness: 0.48,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.16,
+      envMapIntensity: crowdQuality === 'low' ? 0.35 : 0.95,
+    });
+    const length = 4.35;
+    const width = 1.82;
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(width, 0.46, length), paint);
+    lower.position.y = 0.5;
+    lower.castShadow = true;
+    car.add(lower);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(width * 0.84, 0.4, 2.05), paint);
+    cabin.position.set(0, 0.88, -0.28);
     car.add(cabin);
-    for (const sx of [-1.4, 1.4]) for (const sz of [-0.85, 0.85]) {
-      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 12), airportRoofMat);
-      wheel.rotation.x = Math.PI / 2;
-      wheel.position.set(sx, 0.32, sz);
-      car.add(wheel);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(width * 0.74, 0.3, 1.85), airportGlassMat);
+    glass.position.set(0, 0.92, -0.22);
+    car.add(glass);
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(width * 0.96, 0.16, 0.12), airportSteelMat);
+    bumper.position.set(0, 0.36, length / 2);
+    car.add(bumper);
+    for (const lx of [-width * 0.32, width * 0.32]) {
+      const lamp = new THREE.Mesh(
+        new THREE.BoxGeometry(0.22, 0.1, 0.05),
+        new THREE.MeshStandardMaterial({ color: 0xfff4d2, emissive: 0xffe2a0, emissiveIntensity: 0.6 })
+      );
+      lamp.position.set(lx, 0.55, length / 2 + 0.02);
+      car.add(lamp);
     }
+    for (const wx of [-width / 2 + 0.02, width / 2 - 0.02]) {
+      for (const wz of [1.35, -1.35]) {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.18, 14), airportRoofMat);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(wx, 0.3, wz);
+        car.add(wheel);
+      }
+    }
+    car.rotation.y = Math.PI / 2;
     airportAdd(car, -17 + i * 8.5, 0.02, 8.2);
   }
 
@@ -2684,7 +2628,12 @@ export function buildMainWorld(
   const storeGroup = new THREE.Group();
   storeGroup.position.set(clothingStoreDoorPos.x, 0.15, clothingStoreDoorPos.z);
   storeGroup.userData.isClothingStore = true;
-  const storeWallMat = new THREE.MeshStandardMaterial({ color: 0xe8dfd2, roughness: 0.68 });
+  const storeWallMat = createCitySurfaceMaterial('plaster', crowdQuality, maxAnisotropy, {
+    mode: 'triplanar',
+    tile: [1.5, 1.5],
+    color: 0xe6ddd0,
+    roughness: 0.7,
+  });
   const storeAccentMat = new THREE.MeshStandardMaterial({ color: 0x23302a, roughness: 0.5, metalness: 0.18 });
   const storeGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xcfe7ef, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.48 });
   const storeWoodMat = new THREE.MeshStandardMaterial({ color: 0x6b4730, roughness: 0.48 });
@@ -2735,7 +2684,8 @@ export function buildMainWorld(
     new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(storeSignCanvas) })
   );
   storeAdd(storeSign, 0, 4.4, 0.52);
-  storeAdd(new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.2, 2.4), storeAccentMat), 0, 3.25, 0.72);
+  storeAdd(new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.16, 2.8), storeAccentMat), 0, 3.28, 0.9);
+  storeAdd(new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.55, 0.08), storeAccentMat), 0, 3.0, 2.2);
   for (const sx of [-4.2, 4.2]) {
     storeAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.2, 8), storeAccentMat), sx, 1.6, 1.5);
   }
@@ -2761,8 +2711,12 @@ export function buildMainWorld(
   }
   // Planter and bench beside the doors.
   for (const sx of [-6.9, 6.9]) {
-    storeAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.3, 0.6, 12), storeWoodMat), sx, 0.3, 1.5);
-    storeAdd(new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 1), new THREE.MeshStandardMaterial({ color: 0x4f7d4a, roughness: 0.82 })), sx, 1.1, 1.5);
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.3, 0.55, 12), storeWoodMat);
+    pot.castShadow = true;
+    storeAdd(pot, sx, 0.28, 1.5);
+    const bush = createFoliageCluster(0.55, crowdQuality);
+    bush.position.set(sx, 0.45, 1.5);
+    storeGroup.add(bush);
   }
   worldGroup.add(storeGroup);
   obstacles.push({ type: 'box', x: clothingStoreDoorPos.x, z: clothingStoreDoorPos.z - 5.2, hw: 7.6, hd: 5.2 });

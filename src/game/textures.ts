@@ -166,29 +166,17 @@ export function createAsphaltTexture(maxAnisotropy: number): THREE.CanvasTexture
     ctx.fillRect(x, y, 2, 2);
   }
 
-  // Subtle asphalt patch / tire wear bands
-  ctx.fillStyle = 'rgba(18, 20, 25, 0.14)';
-  ctx.fillRect(88, 0, 54, size);
-  ctx.fillRect(364, 0, 54, size);
-
-  // Lane-marking flecks (read at street scale with repeat)
-  ctx.fillStyle = 'rgba(236, 240, 248, 0.78)';
-  for (let i = 0; i < 14; i++) {
-    const y = 96 + i * 28;
-    ctx.fillRect(size * 0.48, y, size * 0.04, 16);
-  }
-  ctx.strokeStyle = 'rgba(236, 210, 80, 0.72)';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(size * 0.5, 0);
-  ctx.lineTo(size * 0.5, size);
-  ctx.stroke();
+  // Aggregate only. Lane paint is real geometry in worldBuilder — baking
+  // dashes into this tile made every street a repeating stripe field.
+  ctx.fillStyle = 'rgba(12, 14, 18, 0.16)';
+  ctx.fillRect(40, 0, 18, size);
+  ctx.fillRect(300, 0, 26, size);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(42, 42);
+  tex.repeat.set(1, 1);
   tex.anisotropy = maxAnisotropy;
   tex.needsUpdate = true;
   return tex;
@@ -227,7 +215,7 @@ export function createSidewalkTexture(maxAnisotropy: number): THREE.CanvasTextur
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(70, 70);
+  tex.repeat.set(1, 1);
   tex.anisotropy = maxAnisotropy;
   tex.needsUpdate = true;
   return tex;
@@ -313,10 +301,14 @@ export function createBuildingFacadeTextures(
       aCtx.fillStyle = grad;
       aCtx.fillRect(wx, wy, ww, wh);
 
-      // Subtle blinds / interior depth silhouette
+      // Recess shadow and a lit sill so the baked facade reads as depth.
+      aCtx.fillStyle = 'rgba(0,0,0,0.28)';
+      aCtx.fillRect(wx, wy + wh * 0.62, ww, wh * 0.38);
+      aCtx.fillStyle = pal.trim;
+      aCtx.fillRect(wx - 3, wy + wh - 1, ww + 6, 5);
       if (seed % 3 === 0) {
         aCtx.fillStyle = 'rgba(255,255,255,0.12)';
-        aCtx.fillRect(wx, wy, ww, wh * 0.35);
+        aCtx.fillRect(wx, wy, ww, wh * 0.28);
       }
 
       // Window center mullion on brick/limestone buildings
@@ -485,7 +477,7 @@ export function createGrassSwardTexture(maxAnisotropy: number): THREE.CanvasText
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(90, 90);
+  tex.repeat.set(1, 1);
   tex.anisotropy = maxAnisotropy;
   return tex;
 }
