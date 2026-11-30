@@ -13,7 +13,7 @@ import {
   uzToWorldX,
   worldToU,
 } from './cityLayout';
-import { buildCityVenues } from './venueBuilder';
+import { buildCityVenues, type VenueBuildResult } from './venueBuilder';
 import {
   mountKenneyCityBuildings,
   placementFromBlock,
@@ -99,6 +99,7 @@ export interface MainWorldHandles {
     playerZ: number,
     mood: LightingMood
   ) => void;
+  setVenueWallCutaway: VenueBuildResult['setWallCutaway'];
   togglePartyMode: () => boolean;
   setMainDoorUnlocked: (unlocked: boolean) => void;
   isMainDoorUnlocked: () => boolean;
@@ -2921,6 +2922,7 @@ export function buildMainWorld(
     obstacles,
     cameraOccluders,
     updateWorld,
+    setVenueWallCutaway: cityVenues.setWallCutaway,
     togglePartyMode,
     setMainDoorUnlocked,
     isMainDoorUnlocked,
