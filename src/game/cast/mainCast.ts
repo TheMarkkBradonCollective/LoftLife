@@ -4,7 +4,9 @@ import type { AvatarConfig, CastAvatarConfig, CastLook } from '../types';
  * LoftLife's two main characters, Dre and Myah.
  *
  * Both use the shared CharacterCreator rig (same skeleton, same idle/walk/run
- * clips as every other avatar). Their clothes, hair and jewelry are LoftLife's
+ * clips as every other avatar), on LoftLife's own cartoon cast body
+ * (`ll_cast_body_cartoon.glb`: bigger head, big eyes, simplified face, flat
+ * toon skin). Regular players are not affected; they keep the stock body. Their clothes, hair and jewelry are LoftLife's
  * own wearables in public/models/loftlife-cast/: each one is skinned to that
  * rig by bone name and carries the body's shape keys, so the same `bodyMorphs`
  * keep every piece fitted. Any top + any bottom + any shoes + any extras can be
@@ -113,6 +115,9 @@ export const CAST_OUTFITS: Record<CastId, Record<string, string[]>> = {
   },
 };
 
+/** Stylized cast base body (same 53-bone rig, clips and shape keys as base_body_anim.glb). */
+export const CAST_BODY_FILE = 'll_cast_body_cartoon.glb';
+
 /** Fixed body shapes (CharacterCreator shape keys). */
 export const CAST_BODY: Record<CastId, Record<string, number>> = {
   dre: { gender_male: 0.85 },
@@ -122,7 +127,7 @@ export const CAST_BODY: Record<CastId, Record<string, number>> = {
 const BASE: Record<CastId, AvatarConfig> = {
   dre: {
     name: 'Dre',
-    skinTone: '#8a5a3c',
+    skinTone: '#6b4127',
     bodyPreset: 'athletic',
     height: 'tall',
     build: 'athletic',
@@ -141,12 +146,12 @@ const BASE: Record<CastId, AvatarConfig> = {
     carry: 'none',
     facialHair: 'goatee',
     eyebrows: 'bold',
-    eyeStyle: 'deep_brown',
+    eyeStyle: 'warm_brown',
     makeupStyle: 'none',
   },
   myah: {
     name: 'Myah',
-    skinTone: '#a06a47',
+    skinTone: '#8a5638',
     bodyPreset: 'balanced',
     height: 'average',
     build: 'curvy',
@@ -165,7 +170,7 @@ const BASE: Record<CastId, AvatarConfig> = {
     carry: 'none',
     facialHair: 'none',
     eyebrows: 'arched',
-    eyeStyle: 'deep_brown',
+    eyeStyle: 'warm_brown',
     makeupStyle: 'soft',
   },
 };
@@ -190,7 +195,7 @@ export function castWearableFiles(ids: string[]): string[] {
 /** Full avatar config for Dre or Myah wearing a named outfit or an explicit list of wearable ids. */
 export function castAvatar(id: CastId, outfit: string | string[] = 'signature'): CastAvatarConfig {
   const ids = Array.isArray(outfit) ? outfit : CAST_OUTFITS[id][outfit] ?? CAST_OUTFITS[id].signature;
-  const cast: CastLook = { bodyMorphs: { ...CAST_BODY[id] }, wearables: castWearableFiles(ids) };
+  const cast: CastLook = { body: CAST_BODY_FILE, bodyMorphs: { ...CAST_BODY[id] }, wearables: castWearableFiles(ids) };
   return { ...BASE[id], cast };
 }
 

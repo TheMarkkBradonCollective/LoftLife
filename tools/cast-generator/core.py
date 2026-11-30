@@ -1,6 +1,14 @@
 import json,struct,numpy as np,copy,os
 import glb as G
-B=G.body()
+if os.environ.get('LL_BODY','')=='cartoon':
+    import toon
+# LL_BODY=cartoon -> build every garment on the cartoon cast body (same rig, same vertex order).
+# Masks keep using the ORIGINAL rest positions (X,Y,Z below) so all the hand-tuned thresholds stay valid;
+# geometry, normals and morph deltas come from the body actually worn.
+TOON=os.environ.get('LL_BODY','')=='cartoon'
+BODY_PATH=os.environ.get('LL_BODY_PATH','out_body/ll_cast_body_cartoon.glb')
+B=G.body(BODY_PATH if TOON else 'src/base_body_anim.glb')
+BO=G.body('src/base_body_anim.glb') if TOON else B
 P0,N0,UV0,J0,W0,F0=B['P'],B['N'],B['UV'],B['J'],B['W'],B['I']
 NV=len(P0)
 KEEP=['gender_female','gender_male','weight_min','weight_max','muscle_min','muscle_max','proportions_ideal',
@@ -49,7 +57,7 @@ SIDE=np.where(P0[:,0]>=0,'l','r')
 Lsel=P0[:,0]>=0
 ARMU=np.where(Lsel,ARM['l'][0],ARM['r'][0]); ARMAX=np.where(Lsel[:,None],ARM['l'][1],ARM['r'][1]); ARMR=np.where(Lsel,ARM['l'][2],ARM['r'][2])
 LEGU=np.where(Lsel,LEG['l'][0],LEG['r'][0]); LEGAX=np.where(Lsel[:,None],LEG['l'][1],LEG['r'][1]); LEGR=np.where(Lsel,LEG['l'][2],LEG['r'][2])
-X,Y,Z=P0[:,0],P0[:,1],P0[:,2]
+X,Y,Z=BO['P'][:,0],BO['P'][:,1],BO['P'][:,2]
 
 def nearest(Q):
     out=np.zeros(len(Q),dtype=np.int64)

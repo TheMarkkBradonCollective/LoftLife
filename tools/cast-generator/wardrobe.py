@@ -413,9 +413,9 @@ def coil_hair(id,color='#141010',seed=3,crown_front=1.615,lift=0.018,r=0.0145):
     geoms=[];src=[]
     for i in idx:
         for layer in range(1):
-            h=lift*0.8+0.012*ss(1.60,1.66,Y[i])
+            h=HS*(lift*0.8+0.012*ss(1.60,1.66,Y[i]))
             c=P0[i]+NB[i]*h+rng.normal(0,0.0035,3)
-            V,F=icosphere(c,r*(0.8+0.4*rng.random()),1,(1,0.9,1)); geoms.append((V,F)); src+=[i]*len(V)
+            V,F=icosphere(c,HS*r*(0.8+0.4*rng.random()),1,(1,0.9,1)); geoms.append((V,F)); src+=[i]*len(V)
     V,F=merge(geoms)
     top=Part(V,F,np.array(src),mat(f'Hair_{id}',color,rough=0.85),uv=np.zeros((len(V),2)))
     return [fade,top]
@@ -430,7 +430,11 @@ def goatee(id,color='#1a1412'):
 
 # ----------------------------------------------------------------- more pieces
 HEAD_V=int(np.argmax((HEADW>0.98)*(Y>1.6)*(np.abs(X)<0.01)*(Z>0.05)))   # forehead vertex (rigid anchor)
-def head_rigid(V,F,m,uv=None):
+def toon_rigid(V):
+    return toon.deform_rigid(np.asarray(V,float)) if TOON else np.asarray(V,float)
+HS=(toon.HEAD_S if TOON else 1.0)
+def head_rigid(V,F,m,uv=None,orig=True):
+    if orig: V=toon_rigid(V)
     return Part(V,F,np.full(len(V),HEAD_V),m,uv=uv if uv is not None else np.zeros((len(V),2)))
 def sunglasses(id,frame='#141416',lens='#1b1d24'):
     parts=[]
@@ -481,15 +485,16 @@ def snapback(id,color='#1c1c20',brim_color='#1c1c20',logo=None):
         for k in (0,nv):
             a0=i*nn+k; b0=(i+1)*nn+k; FF=np.vstack([FF,[[a0,b0,b0+len(V)],[a0,b0+len(V),a0+len(V)]]])
     parts.append(head_rigid(th,FF,mat(f'LL_{id}_brim',brim_color,rough=0.8)))
-    V,F=icosphere(np.array([0,1.69,0.0]),0.007,1); parts.append(head_rigid(V,F,mat(f'LL_{id}_button',color,rough=0.8)))
+    top=int(np.argmax(np.where(m,P0[:,1],-9))); bc=P0[top]+NB[top]*(off[top]+0.004)
+    V,F=icosphere(bc,0.007,1); parts.append(head_rigid(V,F,mat(f'LL_{id}_button',color,rough=0.8),orig=False))
     if logo:
         # flat front patch on the crown
         c=np.array([0,1.645,0.125])
         V=np.array([[-0.034,-0.022,0],[0.034,-0.022,0],[0.034,0.022,0],[-0.034,0.022,0]])
         tilt=np.deg2rad(-18); R=np.array([[1,0,0],[0,np.cos(tilt),-np.sin(tilt)],[0,np.sin(tilt),np.cos(tilt)]])
-        n=nearest(c[None])[0]; base=P0[n]+NB[n]*(off[n]+0.005)
-        V=V@R.T+base
-        parts.append(head_rigid(V,np.array([[0,1,2],[0,2,3]]),mat(f'LL_{id}_logo','#ffffff',rough=0.6,tex='tex/logo_mark.png',blend=True),uv=np.array([[0,1],[1,1],[1,0],[0,0]])))
+        n=nearest(toon_rigid(c[None]))[0]; base=P0[n]+NB[n]*(off[n]+0.005)
+        V=(V*HS)@R.T+base
+        parts.append(head_rigid(V,np.array([[0,1,2],[0,2,3]]),orig=False,m=mat(f'LL_{id}_logo','#ffffff',rough=0.6,tex='tex/logo_mark.png',blend=True),uv=np.array([[0,1],[1,1],[1,0],[0,0]])))
     return parts
 def logo_necklace(id,color='#d9dde3'):
     parts=chain(id+'_chain',color,drop=0.11,r=0.0028,links=80,y0=1.405)
@@ -548,6 +553,11 @@ def curly_long_hair(id,color='#141010',voxel=0.037,r=0.027,seed=7,guide='src/hai
     g=G2.GLB(guide); p=g.j['meshes'][0]['primitives'][0]; A=p['attributes']
     HP=g.acc(A['POSITION']); HN=g.acc(A['NORMAL']); HJ=g.acc(A['JOINTS_0']).astype(np.int64); HW=g.acc(A['WEIGHTS_0'])
     names=g.j['meshes'][0]['extras']['targetNames']; HT={n:g.acc(t['POSITION']) for n,t in zip(names,p['targets']) if n in KEEP}
+    HF=np.ones(len(HP))
+    if TOON:
+        hw=toon.headw(HJ,HW); fac=toon.factors(HP,hw)
+        HT={n:toon.deform_delta(HP,hw,n,T,fac)*(np.abs(T).sum(1)>0)[:,None] for n,T in HT.items()}
+        HP=toon.deform(HP,hw); HF=fac[1]
     rng=np.random.default_rng(seed)
     keep=HP[:,1]>ymin
     vk=np.floor(HP/voxel).astype(np.int64); vk[~keep]=-999999

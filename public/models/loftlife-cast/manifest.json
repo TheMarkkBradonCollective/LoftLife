@@ -2,7 +2,7 @@
  "version": 1,
  "rig": "CharacterCreator base_body_anim.glb (53 bones, pinned rev 852e48f316b90a0937234886630e4fb4cdfd1f78)",
  "license": "LoftLife original work. Garment surfaces are derived from the CC0-1.0 CharacterCreator/MakeHuman base body; Myah curls are placed on the CC0 hair_long01 volume. Logo: LoftLife/Friendr mark (proprietary to LoftLife).",
- "generator": "Procedural Python/numpy generator (box: /workspace/ll3d), no third-party garment assets",
+ "generator": "Procedural Python/numpy generator (tools/cast-generator), no third-party garment assets",
  "bodyMorphs": {
   "dre": {
    "gender_male": 0.85
@@ -32,7 +32,7 @@
    "label": "Black LoftLife Tee",
    "tris": 5103,
    "verts": 2844,
-   "bytes": 860668,
+   "bytes": 860672,
    "rigged": true,
    "morphTargets": 29
   },
@@ -44,7 +44,7 @@
    "label": "Black Hoodie",
    "tris": 7052,
    "verts": 3814,
-   "bytes": 1012408,
+   "bytes": 1011392,
    "rigged": true,
    "morphTargets": 29
   },
@@ -56,7 +56,7 @@
    "label": "Grey Hoodie",
    "tris": 7052,
    "verts": 3814,
-   "bytes": 1012388,
+   "bytes": 1011376,
    "rigged": true,
    "morphTargets": 29
   },
@@ -68,7 +68,7 @@
    "label": "Black Tank",
    "tris": 4544,
    "verts": 2447,
-   "bytes": 655352,
+   "bytes": 655348,
    "rigged": true,
    "morphTargets": 29
   },
@@ -80,7 +80,7 @@
    "label": "Lavender Varsity Jacket",
    "tris": 6685,
    "verts": 3735,
-   "bytes": 1234628,
+   "bytes": 1234632,
    "rigged": true,
    "morphTargets": 29
   },
@@ -92,7 +92,7 @@
    "label": "Black Puffer Jacket",
    "tris": 6100,
    "verts": 3420,
-   "bytes": 893072,
+   "bytes": 893064,
    "rigged": true,
    "morphTargets": 29
   },
@@ -128,7 +128,7 @@
    "label": "Light Blue Ripped Jeans",
    "tris": 4708,
    "verts": 2615,
-   "bytes": 763388,
+   "bytes": 761964,
    "rigged": true,
    "morphTargets": 29
   },
@@ -284,7 +284,7 @@
    "label": "Stud Earrings",
    "tris": 160,
    "verts": 84,
-   "bytes": 52512,
+   "bytes": 52504,
    "rigged": true,
    "morphTargets": 29
   },
@@ -320,7 +320,7 @@
    "label": "Black Beanie",
    "tris": 968,
    "verts": 540,
-   "bytes": 168448,
+   "bytes": 170364,
    "rigged": true,
    "morphTargets": 29
   },
@@ -332,7 +332,7 @@
    "label": "Dre Curly Top + Fade",
    "tris": 18976,
    "verts": 9995,
-   "bytes": 2406708,
+   "bytes": 2406620,
    "rigged": true,
    "morphTargets": 29
   },
@@ -344,7 +344,7 @@
    "label": "Dre Goatee",
    "tris": 124,
    "verts": 118,
-   "bytes": 53004,
+   "bytes": 53008,
    "rigged": true,
    "morphTargets": 29
   },
@@ -356,7 +356,7 @@
    "label": "Black Crop Tank",
    "tris": 3664,
    "verts": 1992,
-   "bytes": 529796,
+   "bytes": 529800,
    "rigged": true,
    "morphTargets": 29
   },
@@ -380,7 +380,7 @@
    "label": "Black LoftLife Crop Tee",
    "tris": 4067,
    "verts": 2311,
-   "bytes": 735584,
+   "bytes": 735576,
    "rigged": true,
    "morphTargets": 29
   },
@@ -392,7 +392,7 @@
    "label": "Grey Cropped Hoodie",
    "tris": 6250,
    "verts": 3390,
-   "bytes": 905160,
+   "bytes": 904148,
    "rigged": true,
    "morphTargets": 29
   },
@@ -416,7 +416,7 @@
    "label": "Pink Sports Crop Top",
    "tris": 3152,
    "verts": 1742,
-   "bytes": 470328,
+   "bytes": 470332,
    "rigged": true,
    "morphTargets": 29
   },
@@ -524,7 +524,7 @@
    "label": "Myah Long Curls",
    "tris": 22716,
    "verts": 11960,
-   "bytes": 2874388,
+   "bytes": 3263308,
    "rigged": true,
    "morphTargets": 29
   },
@@ -536,7 +536,7 @@
    "label": "Silver Hoop Earrings",
    "tris": 768,
    "verts": 384,
-   "bytes": 124124,
+   "bytes": 124128,
    "rigged": true,
    "morphTargets": 29
   },
@@ -564,5 +564,10 @@
    "rigged": true,
    "morphTargets": 29
   }
- ]
+ ],
+ "body": {
+  "file": "ll_cast_body_cartoon.glb",
+  "bytes": 8364228,
+  "note": "Stylized cast base body (bigger head, big eyes, simplified nose, flat toon skin). Same 53 joints, inverse bind matrices, 12 clips and 92 shape keys as CharacterCreator base_body_anim.glb; only vertex data, normals, lip vertex colour, the eye texture and the Skin material differ. Wearables in this folder are fitted to this body."
+ }
 }

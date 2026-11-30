@@ -47,9 +47,26 @@ for (const item of manifest.items) {
   ids.add(item.id);
 }
 
+// Cartoon cast body: must be a drop-in for base_body_anim.glb (rig, clips, shape keys).
+{
+  const file = path.join(DIR, 'll_cast_body_cartoon.glb');
+  assert.ok(fs.existsSync(file), 'll_cast_body_cartoon.glb is missing');
+  const j = glbJson(file);
+  assert.equal(j.skins?.length, 1, 'cast body must have one skin');
+  assert.deepEqual(j.skins[0].joints.map((i) => j.nodes[i].name), RIG, 'cast body is not on the CharacterCreator rig');
+  assert.equal(j.animations?.length, 12, 'cast body must keep the 12 CharacterCreator clips');
+  for (const mesh of j.meshes) {
+    const n = mesh.extras?.targetNames?.length ?? 0;
+    assert.equal(n, 92, `cast body mesh ${mesh.name} must keep the 92 shape keys`);
+    for (const prim of mesh.primitives) assert.equal(prim.targets?.length, n, `cast body ${mesh.name} morph count mismatch`);
+  }
+  const skin = j.materials.find((m) => m.name === 'Skin');
+  assert.ok(skin, 'cast body needs a Skin material (in-game skin tint)');
+}
+
 const cast = fs.readFileSync(path.join(ROOT, 'src', 'game', 'cast', 'mainCast.ts'), 'utf8');
 for (const [, id] of cast.matchAll(/\bw\('([a-z0-9_]+)'/g)) assert.ok(ids.has(id), `mainCast.ts references unknown wearable ${id}`);
 for (const [, list] of cast.matchAll(/:\s*\[((?:'[a-z0-9_]+',?\s*)+)\]/g)) {
   for (const [, id] of list.matchAll(/'([a-z0-9_]+)'/g)) assert.ok(ids.has(id), `an outfit references unknown wearable ${id}`);
 }
-console.log(`[cast] ${ids.size} wearables on the CharacterCreator rig, ${Math.round(tris)} triangles total`);
+console.log(`[cast] cartoon body + ${ids.size} wearables on the CharacterCreator rig, ${Math.round(tris)} wearable triangles total`);

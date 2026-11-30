@@ -2,11 +2,14 @@
 
 LoftLife's two main characters run on the same CharacterCreator rig as every
 other avatar (same skeleton, same idle / walk / run / jump clips, same
-loader in `src/game/characterCreatorAvatar.ts`). Their clothes, hair and
-jewelry are LoftLife's own wearables:
+loader in `src/game/characterCreatorAvatar.ts`), but on LoftLife's own
+**cartoon cast body**, and their clothes, hair and jewelry are LoftLife's own
+wearables fitted to it. Regular players are unaffected: they keep the stock
+CharacterCreator body unless a config opts in through `cast.body`.
 
 | Path | What |
 | --- | --- |
+| `public/models/loftlife-cast/ll_cast_body_cartoon.glb` | stylized base body: bigger head, big eyes, simplified nose, flat toon skin; same 53 joints, 12 clips, 92 shape keys |
 | `public/models/loftlife-cast/ll_*.glb` | 46 skinned wearables (tops, bottoms, shoes, hair, jewelry, accessories) |
 | `public/models/loftlife-cast/manifest.json` | id, slot, owner, label, triangles, bytes for every piece |
 | `src/game/cast/mainCast.ts` | `CAST_WARDROBE`, named `CAST_OUTFITS`, `CAST_BODY` shapes, `castAvatar()` |
@@ -25,10 +28,12 @@ dre.rebuildAppearance(castAvatar('dre', ['hoodie_black', 'cargo_black', 'sneaker
 ```
 
 `castAvatar()` returns a normal `AvatarConfig` plus a client-only `cast` block:
-`bodyMorphs` (Dre `gender_male: 0.85`, Myah `gender_female: 0.9`) and the list of
+`body` (`ll_cast_body_cartoon.glb`), `bodyMorphs` (Dre `gender_male: 0.85`, Myah `gender_female: 0.9`) and the list of
 wearable files. The adapter loads those files from `models/loftlife-cast/`
 (local or `VITE_ASSET_BASE_URL`), rebinds them to the body by bone name, and
-applies the same shape-key weights to the body and to every wearable. One item
+applies the same shape-key weights to the body and to every wearable. When
+`cast.body` is set the adapter loads that body instead of `base_body_anim.glb`
+(only at creation: `rebuildAppearance` changes clothes, not the body). One item
 per slot for top / bottom / shoes / hair / facial hair; jewelry and accessories stack.
 
 ## Rig and shape contract
@@ -52,5 +57,11 @@ site or the R2 upload.
 - The cast is not in the player shop / `shared/character.mjs` catalogue. Selling
   these pieces to players needs catalogue ids, prices and a mapping in `clothingFor`.
 - `cast` is client-only; the server profile schema does not store it.
-- Faces and bodies are still the realistic CharacterCreator base; only the
-  clothes and hair are stylized.
+- The cartoon body is a re-proportioned CharacterCreator mesh, not a new sculpt:
+  the head is 1.17x and the eyes 1.6x, the nose is pulled in and the skin is flat,
+  but the limbs, hands and torso keep CC's proportions and the face keeps CC's
+  topology (a soft ridge from the eye scaling is visible in close-ups).
+- Cast wearables are now fitted to the cartoon body. Head pieces (hair, caps,
+  glasses, earrings, goatee) will not sit right on the stock body; torso, leg and
+  shoe pieces are identical on both.
+- No facial expressions or blinking (CC has no face bones or expression keys).

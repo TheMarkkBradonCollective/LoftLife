@@ -324,7 +324,13 @@ export function createCharacterCreatorAvatar(config: AvatarConfig): AvatarRig {
     applyBodyConfig(target, next);
   }
 
-  void loadGltf('base_body_anim.glb').then((gltf) => {
+  // Normal players always get the stock CharacterCreator body. Only a cast look
+  // that names its own body (Dre/Myah's cartoon body) swaps it; that body keeps
+  // the same skeleton, bone names and animation clips, so everything else here
+  // (mixer, wearables, sit pose) is unchanged.
+  const castBody = (config as CastAvatarConfig).cast?.body;
+  const bodyFile = castBody ? `${CAST_PREFIX}${castBody}` : 'base_body_anim.glb';
+  void loadGltf(bodyFile).then((gltf) => {
     if (disposed) return;
     const character = cloneSkeleton(gltf.scene) as THREE.Group;
     makeMaterialsUnique(character);

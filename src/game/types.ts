@@ -258,6 +258,8 @@ export type FacialDetailId = 'none' | 'freckles' | 'beauty_mark' | 'scar' | 'blu
  * applied to the body and to every cast wearable (they carry matching keys).
  */
 export interface CastLook {
+  /** Optional replacement base body in public/models/loftlife-cast (same 53-bone rig + clips). */
+  body?: string;
   bodyMorphs?: Record<string, number>;
   wearables?: string[];
 }

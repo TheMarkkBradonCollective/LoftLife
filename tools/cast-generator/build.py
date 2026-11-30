@@ -1,6 +1,8 @@
 import json,sys,os,time
+# Cast wearables are fitted to the cartoon cast body (build_body.py) unless LL_BODY=standard.
+os.environ.setdefault('LL_BODY','cartoon')
 from wardrobe import *
-OUT=os.environ.get('CAST_OUT',os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','public','models','loftlife-cast'))+'/'
+OUT=os.environ.get('LL_OUT',os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','public','models','loftlife-cast')+os.sep)
 os.makedirs(OUT,exist_ok=True)
 DARK='tex/logo_lockup_dark.png'; LIGHT='tex/logo_lockup_light.png'
 PINK,LAV,BLUE,INK='#F26AA8','#A98BD8','#69C4F4','#2D2D2D'
@@ -62,4 +64,4 @@ for id,slot,owner,label,fn in ITEMS:
     r=write(OUT+f'll_{id}.glb',f'LL_{id}',parts,meta={'loftlife':{'id':id,'slot':slot,'owner':owner,'label':label}})
     r.update(id=id,slot=slot,owner=owner,label=label); man.append(r)
     print(f"{id:28s} {r['tris']:6d} tris {r['bytes']/1024:7.0f} KB  {time.time()-t:.1f}s",flush=True)
-if not only: json.dump(man,open(OUT+'build-report.json','w'),indent=1)
+if not only: json.dump(man,open(OUT+'../build-report.json','w'),indent=1)
