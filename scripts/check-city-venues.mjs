@@ -158,9 +158,10 @@ const kindCounts = CITY_LAYOUT.blocks.reduce(
   (acc, b) => ({ ...acc, [b.kind]: (acc[b.kind] || 0) + 1 }),
   {}
 );
-for (const kind of ['loft_hotel', 'airport', 'loft_plaza', 'clothing_store', 'promenade', 'parking', 'plaza']) {
+for (const kind of ['loft_hotel', 'loft_plaza', 'clothing_store', 'promenade', 'parking', 'plaza']) {
   if (!kindCounts[kind]) note(`reserved landmark "${kind}" is missing from the layout`);
 }
+if (kindCounts.airport) note('the airport must not occupy in-grid blocks');
 const blockAt = (col, row) => CITY_LAYOUT.blocks.find((b) => b.col === col && b.row === row);
 const districtExpectations = {
   '11,13': 'civic',
@@ -187,11 +188,32 @@ for (const [key, district] of Object.entries(districtExpectations)) {
   if (blk.district !== district) note(`block ${key} is in "${blk.district}", expected "${district}"`);
 }
 
-// The airport owns a multi-block transportation campus.
-const airportBlocks = CITY_LAYOUT.blocks.filter((b) => b.kind === 'airport');
-if (airportBlocks.length < 3) note(`airport only owns ${airportBlocks.length} blocks`);
+// The airfield is south of 30th Street and runs the full length of A–Z.
+const campus = CITY_LAYOUT.airportCampus;
+const southCurb = CITY_LAYOUT.zLines[29] + CITY_LAYOUT.zHalfWidths[29];
+if (!(campus.z0 > southCurb)) note('airport overlaps 30th Street');
+if (!(campus.u0 <= CITY_LAYOUT.uLines[0] - CITY_LAYOUT.uHalfWidths[0])) note('airport does not reach past A Street');
+if (!(campus.u1 >= CITY_LAYOUT.uLines[25] + CITY_LAYOUT.uHalfWidths[25])) note('airport does not reach past Z Street');
+if (!(campus.u1 < CITY_LAYOUT.waterfront.uEdge)) note('airport overlaps the river');
+if (!(campus.runway.u1 - campus.runway.u0 >= 900)) note('runway is shorter than the street length');
+if (!(campus.doorZ === campus.terminal.z0 && campus.doorU > campus.terminal.u0 && campus.doorU < campus.terminal.u1)) {
+  note('airport doors are not on the north face of the terminal');
+}
+for (const block of CITY_LAYOUT.blocks) {
+  const overlap =
+    block.uMax > campus.u0 && block.uMin < campus.u1 && block.zMax > campus.z0 && block.zMin < campus.z1;
+  if (overlap) note(`airport overlaps block ${block.col},${block.row}`);
+}
+for (const key of ['24,27', '23,28', '24,28']) {
+  const [col, row] = key.split(',').map(Number);
+  const former = blockAt(col, row);
+  if (!former) note(`former airport block ${key} is missing`);
+  else if (former.kind !== 'building' || former.district !== 'transport') {
+    note(`former airport block ${key} is ${former?.kind} in ${former?.district}`);
+  }
+}
 const airportDistrict = CITY_DISTRICTS.find((d) => d.id === 'transport');
-if (!airportDistrict || airportDistrict.bounds.col0 > 21) note('airport district does not surround the terminal');
+if (!airportDistrict || airportDistrict.bounds.col0 > 21) note('transport district does not keep the hotel approach');
 
 // ── Security of the world edge ────────────────────────────────────────────
 if (!(CITY_LAYOUT.waterfront.uEdge > CITY_LAYOUT.bounds.uMax)) {
@@ -231,6 +253,19 @@ if (!roadU?.length || !roadZ?.length) {
   };
   for (const line of transit.TRANSIT_LINES) {
     for (const stop of line.stops) {
+      if (stop.id === 'air-terminal') {
+        const boardU = stop.x - CITY_SLOPE * stop.z;
+        const laneU = stop.laneX - CITY_SLOPE * stop.laneZ;
+        const fromCurb = Math.abs(boardU - campus.accessU) - campus.roadHalf;
+        const laneInset = campus.roadHalf - Math.abs(laneU - campus.accessU);
+        if (!(fromCurb >= 0.6 && fromCurb <= 3.2)) note(`${line.id} terminal stop is not on the access-road sidewalk`);
+        if (!(laneInset >= 0.4)) note(`${line.id} terminal stop dwells outside the access road`);
+        if (!(stop.z > campus.z0 && stop.z < campus.terminal.z0)) note(`${line.id} terminal stop is not at the drop-off`);
+        if (Math.hypot(stop.x - stop.laneX, stop.z - stop.laneZ) > 8) {
+          note(`${line.id} terminal boarding pad is too far from the lane`);
+        }
+        continue;
+      }
       const boardU = stop.x - CITY_SLOPE * stop.z;
       const laneU = stop.laneX - CITY_SLOPE * stop.laneZ;
       const laneOnRoad = insideCarriageway(laneU, stop.laneZ);

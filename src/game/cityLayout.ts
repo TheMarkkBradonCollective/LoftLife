@@ -1,3 +1,4 @@
+import { buildAirportCampus } from '../../shared/airport-campus.mjs';
 import { TRANSIT_LINES } from '../../shared/transit-lines.mjs';
 
 export const DIAGONAL_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''); // 26: A St .. Z St
@@ -17,7 +18,8 @@ export const FIFTEENTH_STREET_INDEX = 14;
  *
  *   north      Arts & Culture · Residential North · Luxury East
  *   centre     Civic Core · Downtown CBD · Entertainment · Retail & Food · Medical
- *   south      Residential South · Industrial Service · Airport/Transport
+ *   south      Residential South · Industrial Service · transport blocks
+ *   past 30th  TheCity International Airport, the full length of A–Z
  *   east edge  Riverfront Esplanade
  */
 
@@ -161,6 +163,8 @@ export interface CityLayout {
   loftCenter: { x: number; z: number };
   loftDoorPos: { x: number; z: number };
   hotelCenter: { x: number; z: number };
+  /** Airfield south of 30th Street. See shared/airport-campus.mjs. */
+  airportCampus: ReturnType<typeof buildAirportCampus>;
   airportCenter: { x: number; z: number };
   airportDoorPos: { x: number; z: number };
   airportEntrancePos: { x: number; z: number };
@@ -431,7 +435,7 @@ const DISTRICT_DEFS: Omit<CityDistrict, 'bounds'>[] = [
     treeDensity: 0.35,
     furniture: 0.8,
     description:
-      'TheCity International Airport district in the southeast: terminal, apron, long-stay parking, airport hotel and the Grand Hotel forecourt.',
+      'Transport blocks in the southeast, with the Grand Hotel and long-stay parking. The airfield itself sits south of 30th Street.',
   },
   {
     id: 'parks',
@@ -632,14 +636,6 @@ export function buildCityLayout(): CityLayout {
       } else if (col === 22 && row === 27) {
         kind = 'loft_hotel';
         district = 'transport';
-      } else if (
-        (col === 24 && row === 27) ||
-        (col === 23 && row === 28) ||
-        (col === 24 && row === 28)
-      ) {
-        // Terminal + apron occupy the south-east corner of the grid.
-        kind = 'airport';
-        district = 'transport';
       } else if (col === 13 && row === 18) {
         kind = 'clothing_store';
         district = 'retail';
@@ -746,20 +742,11 @@ export function buildCityLayout(): CityLayout {
   const loftDoorZ = hotelBlock.zMin + Math.min(7.6, (hotelBlock.zMax - hotelBlock.zMin) * 0.3);
   const loftDoorX = uzToWorldX(hotelMidU, loftDoorZ);
 
-  const airportBlocks = blocks.filter((b) => b.kind === 'airport');
-  const airportU0 = Math.min(...airportBlocks.map((b) => b.uMin));
-  const airportU1 = Math.max(...airportBlocks.map((b) => b.uMax));
-  const airportZ0 = Math.min(...airportBlocks.map((b) => b.zMin));
-  const airportZ1 = Math.max(...airportBlocks.map((b) => b.zMax));
-  const airportMidU = (airportU0 + airportU1) / 2;
-  const airportMidZ = (airportZ0 + airportZ1) / 2;
-  const airportCenterX = uzToWorldX(airportMidU, airportMidZ);
-  // Terminal doors face north toward the airport drop-off and parking decks.
-  const airportDoorZ = airportZ0 + 2.4;
-  const airportDoorX = uzToWorldX(airportMidU, airportDoorZ);
-  const airportDoorPos = { x: airportDoorX, z: airportDoorZ };
-  const airportEntrancePos = { x: airportDoorX, z: airportDoorZ - 5.0 };
-  const airportArrivalPos = { x: airportDoorX - 2.5, z: airportDoorZ - 9.5 };
+  const airportCampus = buildAirportCampus(uLines, zLines, uHalfWidths, zHalfWidths);
+  const airportCenter = airportCampus.center;
+  const airportDoorPos = airportCampus.door;
+  const airportEntrancePos = airportCampus.entrance;
+  const airportArrivalPos = airportCampus.arrival;
   const airportDeparturePos = { ...airportEntrancePos };
 
   const storeBlock = blocks.find((b) => b.kind === 'clothing_store')!;
@@ -814,7 +801,7 @@ export function buildCityLayout(): CityLayout {
   const waterfront: Waterfront = {
     uEdge: uLines[uLines.length - 1] + uHalfWidths[uLines.length - 1] + 9,
     z0: zLines[0] - 60,
-    z1: zLines[zLines.length - 1] + 60,
+    z1: Math.max(zLines[zLines.length - 1] + 60, airportCampus.z1 + 12),
     level: -0.35,
   };
 
@@ -838,7 +825,8 @@ export function buildCityLayout(): CityLayout {
     loftCenter: { x: loftCenterX, z: loftCenterZ },
     loftDoorPos: { x: loftDoorX, z: loftDoorZ },
     hotelCenter: { x: hotelCenterX, z: hotelMidZ },
-    airportCenter: { x: airportCenterX, z: airportMidZ },
+    airportCampus,
+    airportCenter: { x: airportCenter.x, z: airportCenter.z },
     airportDoorPos,
     airportEntrancePos,
     airportArrivalPos,
@@ -851,7 +839,7 @@ export function buildCityLayout(): CityLayout {
       uMin: uLines[0] - 8.0,
       uMax: uLines[uLines.length - 1] + uHalfWidths[uLines.length - 1] + 8.0,
       zMin: zLines[0] - 8.0,
-      zMax: zLines[zLines.length - 1] + zHalfWidths[zHalfWidths.length - 1] + 8.0,
+      zMax: airportCampus.z1 + 16,
     },
   };
 }
@@ -912,7 +900,9 @@ export function getCityLocationLabel(x: number, z: number): string {
   const onHoriz = minZDist <= zHalfWidths[nearestRow] + 3.4;
   const letterName = `${DIAGONAL_LETTERS[nearestCol]} St`;
   const numName = ordinalStreet(nearestRow + 1);
-  const district = districtAt(x, z).shortName;
+  const campus = CITY_LAYOUT.airportCampus;
+  const onCampus = u >= campus.u0 && u <= campus.u1 && z >= campus.z0 && z <= campus.z1;
+  const district = onCampus ? 'Airport' : districtAt(x, z).shortName;
 
   const crossing = onDiag && onHoriz
     ? `${letterName} & ${numName}`
@@ -925,12 +915,11 @@ export function getCityLocationLabel(x: number, z: number): string {
   const block = CITY_LAYOUT.blocks.find(
     (entry) => u >= entry.uMin && u <= entry.uMax && z >= entry.zMin && z <= entry.zMax
   );
-  const place =
-    block?.kind === 'loft_hotel'
+  const place = onCampus
+    ? 'TheCity Airport'
+    : block?.kind === 'loft_hotel'
       ? 'Grand Hotel'
-      : block?.kind === 'airport'
-        ? 'TheCity Airport'
-        : block?.kind === 'clothing_store'
+      : block?.kind === 'clothing_store'
           ? 'LoftLife Threads'
           : block?.kind === 'loft_plaza'
             ? 'LoftLife Plaza'
