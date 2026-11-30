@@ -1,11 +1,12 @@
 /**
- * Default hotel room for a guest stay.
+ * Default hotel room for a guest stay, furnished with the Essentials set.
  *
- * The south wall is the window wall already built into the suite. The bed
- * faces it from the north wall. The bathroom (#67, south-east / north-east
- * corner) and the built-in closet stay clear, and every solid piece is flush
- * to a wall so nothing can be walked behind. Guests may rearrange this; the
- * gateway broadcasts the result and drops it when the guest session ends.
+ * The north wall is the headboard wall; the south window wall is left clear.
+ * The bathroom (#67, south-east / north-east corner) and the built-in closet
+ * stay clear, and every solid piece is flush to a wall (or, for the two
+ * sittable pieces, to the bed/desk) so nothing can be walked behind. A guest
+ * may rearrange this; the gateway broadcasts the result and drops it when the
+ * guest session ends.
  */
 import type { LightingMood, PlacedItem, RoomSurfaceConfig } from './types';
 
@@ -14,32 +15,34 @@ export const GUEST_ROOM_SURFACES: RoomSurfaceConfig = {
   wall: 'warm_chalk',
 };
 
-export const GUEST_ROOM_MOOD: LightingMood = 'night';
+// No lamps in the Essentials set, so the room opens in daylight.
+export const GUEST_ROOM_MOOD: LightingMood = 'morning';
 
 export const GUEST_ROOM_ITEMS: PlacedItem[] = [
-  // Bed against the north wall, facing the south window.
-  { uid: 'g-bed', catalogId: 'king_bed', gx: 1, gz: 0, rot: 0, color: '#e8e1d4' },
-  { uid: 'g-night-l', catalogId: 'nightstand', gx: 0, gz: 0, rot: 0, color: '#684730' },
-  { uid: 'g-night-r', catalogId: 'nightstand', gx: 4, gz: 0, rot: 0, color: '#684730' },
-  { uid: 'g-lamp-l', catalogId: 'table_lamp', gx: 0, gz: 0, rot: 0, color: '#d8c8b0', active: true, brightness: 1, colorTemp: 'warm' },
-  { uid: 'g-lamp-r', catalogId: 'table_lamp', gx: 4, gz: 0, rot: 0, color: '#d8c8b0', active: true, brightness: 0.85, colorTemp: 'warm' },
-  // Dresser and armchair flush to the window wall, fronts toward the room.
-  // The TV console is the synced-media spot on the east wall; rot 3 turns its
-  // screen (local +Z) west, into the room, not into the wall.
-  { uid: 'g-dresser', catalogId: 'dresser', gx: 1, gz: 13, rot: 2, color: '#684730' },
-  { uid: 'g-chair', catalogId: 'armchair', gx: 11, gz: 13, rot: 2, color: '#3f6b56' },
-  { uid: 'g-tv', catalogId: 'tv_console', gx: 13, gz: 10, rot: 3, color: '#2e2d30', active: true },
-  // Desk under the west window, chair pulled up to it, luggage rack by the door.
-  { uid: 'g-desk', catalogId: 'office_desk', gx: 0, gz: 4, rot: 1, color: '#c89e6d' },
-  { uid: 'g-desk-lamp', catalogId: 'desk_lamp', gx: 0, gz: 4, rot: 0, color: '#d4af5a', active: true, colorTemp: 'warm' },
-  { uid: 'g-desk-chair', catalogId: 'office_chair', gx: 1, gz: 4, rot: 1, color: '#262930' },
-  { uid: 'g-luggage', catalogId: 'luggage_rack', gx: 0, gz: 8, rot: 0, color: '#684730' },
-  { uid: 'g-floor-lamp', catalogId: 'floor_lamp', gx: 13, gz: 6, rot: 0, color: '#d4af5a', active: true, colorTemp: 'neutral' },
-  { uid: 'g-sconce', catalogId: 'wall_sconce', gx: 0, gz: 7, rot: 0, wall: 'east', color: '#d4af5a', active: true, colorTemp: 'warm' },
-  { uid: 'g-mirror', catalogId: 'wall_mirror', gx: 1, gz: 0, rot: 0, wall: 'south', color: '#d4af5a' },
-  { uid: 'g-pendant', catalogId: 'pendant_dome', gx: 6, gz: 7, rot: 0, color: '#d4af5a', active: true, colorTemp: 'warm' },
-  { uid: 'g-string', catalogId: 'string_lights', gx: 8, gz: 0, rot: 0, wall: 'north', color: '#ffcf8f', active: true, colorTemp: 'warm' },
-  { uid: 'g-rug', catalogId: 'woven_rug', gx: 5, gz: 6, rot: 0, color: '#4b5f7e' },
+  // Both beds against the north wall, heads to the wall, feet into the room.
+  { uid: 'g-bed-black', catalogId: 'essentials_bed_black', gx: 1, gz: 0, rot: 0, color: '#3b3d42' },
+  { uid: 'g-bed-oak', catalogId: 'essentials_bed_oak', gx: 7, gz: 0, rot: 0, color: '#c9a273' },
+  // Nightstands flank the black bed, both flush to the north wall.
+  { uid: 'g-night-black', catalogId: 'essentials_nightstand_black', gx: 0, gz: 0, rot: 0, color: '#24262b' },
+  { uid: 'g-night-oak', catalogId: 'essentials_nightstand_oak', gx: 3, gz: 0, rot: 0, color: '#c9a273' },
+  // Wardrobe on the west wall, doors into the room.
+  { uid: 'g-wardrobe', catalogId: 'essentials_wardrobe', gx: 0, gz: 2, rot: 1, color: '#f4f2ee' },
+  // Bench at the foot of the black bed, flush to it.
+  { uid: 'g-bench', catalogId: 'essentials_bench', gx: 1, gz: 2, rot: 0, color: '#8f9194' },
+  // Linen accents in a row along the north wall between the beds.
+  { uid: 'g-pillow-pink', catalogId: 'essentials_pillow_pink', gx: 4, gz: 0, rot: 0, color: '#e2a9b3' },
+  { uid: 'g-pillow-blue', catalogId: 'essentials_pillow_blue', gx: 5, gz: 0, rot: 0, color: '#a3c1d6' },
+  { uid: 'g-blanket', catalogId: 'essentials_blanket', gx: 6, gz: 0, rot: 0, color: '#8f9194' },
+  // Dresser and basket on the east wall, clear of the closet (gz 7–9).
+  { uid: 'g-dresser', catalogId: 'essentials_dresser', gx: 13, gz: 12, rot: 3, color: '#c9a273' },
+  { uid: 'g-basket', catalogId: 'essentials_laundry_basket', gx: 13, gz: 13, rot: 2, color: '#b69872' },
+  // Tall floor mirror against the west wall, south of the wardrobe.
+  { uid: 'g-floor-mirror', catalogId: 'essentials_floor_mirror', gx: 0, gz: 6, rot: 1, color: '#24262b' },
+  // Writing desk under the south wall, chair tucked against it.
+  { uid: 'g-desk', catalogId: 'essentials_desk', gx: 5, gz: 13, rot: 2, color: '#f4f2ee' },
+  { uid: 'g-desk-chair', catalogId: 'essentials_chair', gx: 5, gz: 12, rot: 0, color: '#24262b' },
+  // Rectangular mirror on the south wall, east of the window run (gx 3–10).
+  { uid: 'g-wall-mirror', catalogId: 'essentials_wall_mirror', gx: 11, gz: 0, rot: 0, wall: 'south', color: '#24262b' },
 ];
 
 export function guestRoomSnapshot() {

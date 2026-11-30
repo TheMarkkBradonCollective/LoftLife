@@ -27,17 +27,36 @@ try {
   setTimeout(() => rmSync(dir, { recursive: true, force: true }), 0);
 }
 
-test('the default guest room is a hotel room with a clear bathroom and doors', () => {
+test('the default guest room is furnished with the Essentials set', () => {
   const issues = check.validateRoomLayout(guestRoom.GUEST_ROOM_ITEMS);
   assert.deepEqual(issues, [], issues.map((issue) => issue.message).join('; '));
   const ids = guestRoom.GUEST_ROOM_ITEMS.map((item) => item.catalogId);
-  for (const id of ['king_bed', 'nightstand', 'dresser', 'tv_console', 'office_desk', 'office_chair', 'armchair', 'luggage_rack']) {
+  for (const id of [
+    'essentials_bed_black',
+    'essentials_bed_oak',
+    'essentials_dresser',
+    'essentials_wardrobe',
+    'essentials_nightstand_black',
+    'essentials_nightstand_oak',
+    'essentials_floor_mirror',
+    'essentials_wall_mirror',
+    'essentials_desk',
+    'essentials_chair',
+    'essentials_laundry_basket',
+    'essentials_bench',
+    'essentials_pillow_pink',
+    'essentials_pillow_blue',
+    'essentials_blanket',
+  ]) {
     assert.ok(ids.includes(id), `missing ${id}`);
   }
-  const tv = guestRoom.GUEST_ROOM_ITEMS.find((item) => item.uid === 'g-tv');
-  assert.equal(tv.rot, 3);
+  for (const legacy of ['king_bed', 'nightstand', 'dresser', 'tv_console', 'armchair', 'office_desk', 'office_chair', 'luggage_rack']) {
+    assert.ok(!ids.includes(legacy), `legacy furniture still present: ${legacy}`);
+  }
   const dresser = guestRoom.GUEST_ROOM_ITEMS.find((item) => item.uid === 'g-dresser');
-  assert.equal(dresser.rot, 2);
+  assert.equal(dresser.rot, 3);
+  const desk = guestRoom.GUEST_ROOM_ITEMS.find((item) => item.uid === 'g-desk');
+  assert.equal(desk.rot, 2);
 });
 
 test('furniture inside the bathroom or floating in the floor fails the check', () => {
