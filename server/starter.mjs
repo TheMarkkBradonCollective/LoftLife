@@ -25,5 +25,11 @@ export const STARTER_SUITE = {
     { uid: 'p12', catalogId: 'bar_stool', gx: 9, gz: 5, rot: 1, color: '#a66238' },
     { uid: 'p13', catalogId: 'wall_art', gx: 5, gz: 0, rot: 0, wall: 'north', color: '#d87a56' },
     { uid: 'p14', catalogId: 'wall_shelf', gx: 2, gz: 0, rot: 0, wall: 'north', color: '#c59867' },
+    { uid: 'p15', catalogId: 'table_lamp', gx: 5, gz: 5, rot: 0, color: '#d8c8b0', active: true, colorTemp: 'warm' },
+    { uid: 'p16', catalogId: 'desk_lamp', gx: 10, gz: 5, rot: 0, color: '#d4af5a', active: true, colorTemp: 'warm' },
+    { uid: 'p17', catalogId: 'floor_lamp', gx: 0, gz: 0, rot: 0, color: '#d4af5a', active: true, colorTemp: 'neutral' },
+    { uid: 'p18', catalogId: 'wall_sconce', gx: 0, gz: 9, rot: 0, wall: 'east', color: '#d4af5a', active: true, colorTemp: 'warm' },
+    { uid: 'p19', catalogId: 'pendant_dome', gx: 4, gz: 8, rot: 0, color: '#d4af5a', active: true, colorTemp: 'warm' },
+    { uid: 'p20', catalogId: 'string_lights', gx: 8, gz: 0, rot: 0, wall: 'north', color: '#ffcf8f', active: true, colorTemp: 'warm' },
   ],
 };

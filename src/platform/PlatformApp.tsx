@@ -63,7 +63,8 @@ export function PlatformApp() {
   useEffect(() => {
     if (devCapture.current) return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get('dev') !== 'capture-city') return;
+    const dev = params.get('dev');
+    if (dev !== 'capture-city' && dev !== 'capture-interior') return;
     if (session.status !== 'offline') return;
     devCapture.current = true;
     navigate('play/city');

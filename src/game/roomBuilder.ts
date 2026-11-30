@@ -279,6 +279,7 @@ export function buildRoomArchitecture(
   );
   glassPane.rotation.y = Math.PI / 2;
   glassPane.position.set(-half - 0.1, 1.78, -0.5);
+  glassPane.userData.loftWindow = 'out';
   roomGroup.add(glassPane);
   westOccluders.push(glassPane);
 
@@ -287,12 +288,14 @@ export function buildRoomArchitecture(
   const skyPanel = new THREE.Mesh(new THREE.PlaneGeometry(14.0, 6.2), windowSkyMat);
   skyPanel.rotation.y = Math.PI / 2;
   skyPanel.position.set(-half - 5.2, 2.3, -0.5);
+  skyPanel.userData.loftBackdrop = true;
   roomGroup.add(skyPanel);
 
   const windowSunMat = new THREE.MeshBasicMaterial({ color: 0xfff5d6 });
   const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(0.62, 24), windowSunMat);
   sunDisc.rotation.y = Math.PI / 2;
   sunDisc.position.set(-half - 4.9, 3.1, -2.5);
+  sunDisc.userData.loftBackdrop = true;
   roomGroup.add(sunDisc);
   // The skyline is part of the wall's dressing: it must cut away with the wall,
   // otherwise it sits between an outside camera and the room.
@@ -310,6 +313,7 @@ export function buildRoomArchitecture(
     const bd = 0.9 + ((b * 13) % 3) * 0.35;
     const bldg = new THREE.Mesh(new THREE.BoxGeometry(bd, bh, bw), cityMat);
     bldg.position.set(-half - 2.1 - (b % 3) * 1.05, bh / 2 - 0.1, -4.4 + b * 0.98);
+    bldg.userData.loftBackdrop = true;
     roomGroup.add(bldg);
     westExterior.push(bldg);
   }
@@ -412,6 +416,7 @@ export function buildRoomArchitecture(
   );
   southGlassPane.rotation.y = Math.PI;
   southGlassPane.position.set(-0.5, 1.78, half + 0.1);
+  southGlassPane.userData.loftWindow = 'out';
   roomGroup.add(southGlassPane);
   southOccluders.push(southGlassPane);
 

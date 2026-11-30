@@ -95,7 +95,15 @@ export interface BuildController {
     colors: BuildSwatch[];
     color: string;
     isWall: boolean;
+    lamp?: {
+      on: boolean;
+      brightness: number;
+      colorTemp: 'warm' | 'neutral' | 'cool';
+    };
   } | null;
+  onToggleLamp?: () => void;
+  onLampBrightness?: (brightness: number) => void;
+  onLampColor?: (colorTemp: 'warm' | 'neutral' | 'cool') => void;
   onPickCatalog: (catalogId: string) => void;
   onCancelPlacement: () => void;
   onRotate: () => void;

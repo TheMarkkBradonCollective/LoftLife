@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { CITY_ENVIRONMENT } from './cityArtDirection';
 import type { VenueId } from './venues';
 import type { LightingMood, WorldLocation } from './types';
+import { MINIMUM_INTERIOR_AMBIENT } from '../../shared/window-light.mjs';
 
 export type SceneLightingOptions = {
   onSuiteMoodBackdrop?: (mood: LightingMood) => void;
@@ -228,9 +229,26 @@ function applyInteriorPalette(rig: SceneLightRig, palette: InteriorLightPalette)
   fillLight.intensity = palette.fillIntensity;
 }
 
-/** Warm, stable hospitality lighting — unaffected by TheCity day/night cycle. */
-function applyFixedInteriorLighting(rig: SceneLightRig, fogNear: number, fogFar: number) {
-  applyInteriorPalette(rig, { ...DEFAULT_VENUE_INTERIOR, fogNear, fogFar });
+/**
+ * Interiors do not take a sun from the clock. Window shafts and placed
+ * fixtures are added by the interior lighting pass. This rig only keeps the
+ * room faintly navigable, at the same level at noon and at midnight.
+ */
+function applyPhysicalInterior(rig: SceneLightRig, fogNear: number, fogFar: number) {
+  const { scene, keyLight, hemiLight, fillLight } = rig;
+  const fog = scene.fog as THREE.Fog;
+  fog.near = fogNear;
+  fog.far = fogFar;
+  const background = new THREE.Color('#161412');
+  scene.background = background;
+  fog.color.copy(background);
+  keyLight.color.set(0xfff2e0);
+  keyLight.intensity = 0;
+  hemiLight.color.set(0xfff4e4);
+  hemiLight.groundColor.set(0x3a342c);
+  hemiLight.intensity = MINIMUM_INTERIOR_AMBIENT;
+  fillLight.color.set(0xc8b49a);
+  fillLight.intensity = 0;
 }
 
 /**
@@ -244,10 +262,7 @@ export function applySceneLighting(
   options?: SceneLightingOptions
 ) {
   if (location === 'world' && options?.venueInterior) {
-    const venueId = options.venueId ?? null;
-    const palette =
-      (venueId && VENUE_INTERIOR_PALETTES[venueId]) ?? DEFAULT_VENUE_INTERIOR;
-    applyInteriorPalette(rig, palette);
+    applyPhysicalInterior(rig, 28, 90);
     return;
   }
   if (location === 'world') {
@@ -257,7 +272,7 @@ export function applySceneLighting(
   }
   if (location === 'room' || location === 'resident_room') {
     options?.onSuiteMoodBackdrop?.(mood);
-    applyMoodPalette(rig, mood, 32, 72);
+    applyPhysicalInterior(rig, 18, 42);
     return;
   }
   if (FIXED_INTERIOR.includes(location)) {
@@ -269,6 +284,6 @@ export function applySceneLighting(
           : location === 'lobby'
             ? { near: 55, far: 140 }
             : { near: 35, far: 90 };
-    applyFixedInteriorLighting(rig, fog.near, fog.far);
+    applyPhysicalInterior(rig, fog.near, fog.far);
   }
 }

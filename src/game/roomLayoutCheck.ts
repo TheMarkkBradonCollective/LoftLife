@@ -11,6 +11,7 @@ import { SUITE_BATHROOM } from './bathroomLayout';
 import { getEffectiveSize } from './gridMath';
 import { SUITE_CLOSET_BLOCK } from './suiteFixtures';
 import type { PlacedItem } from './types';
+import { fixtureRole, isLampOnHost } from '../../shared/light-fixtures.mjs';
 
 export interface LayoutIssue {
   code: 'overlap' | 'bathroom' | 'closet' | 'door' | 'flush' | 'unreachable' | 'unknown';
@@ -33,6 +34,7 @@ function rectsOverlap(a: Rect, b: Rect, pad = 0.02): boolean {
 function itemRect(item: PlacedItem): Rect | null {
   const cat = getCatalogItem(item.catalogId);
   if (!cat || cat.layer === 'wall' || cat.layer === 'rug' || cat.walkable) return null;
+  if (fixtureRole(item.catalogId) === 'ceiling') return null;
   const [ew, ed] = getEffectiveSize(item.catalogId, item.rot);
   const x0 = -HALF + item.gx;
   const z0 = -HALF + item.gz;
@@ -107,6 +109,15 @@ function reachable(items: Rect[], target: Rect): boolean {
   return found;
 }
 
+function gridFootprint(item: PlacedItem) {
+  const [ew, ed] = getEffectiveSize(item.catalogId, item.rot);
+  return { gx: item.gx, gz: item.gz, w: ew, d: ed, x1: item.gx + ew, z1: item.gz + ed };
+}
+
+function lampOnHost(lamp: PlacedItem, host: PlacedItem) {
+  return isLampOnHost(lamp.catalogId, host.catalogId, gridFootprint(lamp), gridFootprint(host));
+}
+
 export function validateRoomLayout(items: PlacedItem[]): LayoutIssue[] {
   const issues: LayoutIssue[] = [];
   const placed: Array<{ item: PlacedItem; rect: Rect }> = [];
@@ -122,6 +133,12 @@ export function validateRoomLayout(items: PlacedItem[]): LayoutIssue[] {
 
   for (let i = 0; i < placed.length; i += 1) {
     for (let j = i + 1; j < placed.length; j += 1) {
+      if (
+        lampOnHost(placed[i].item, placed[j].item) ||
+        lampOnHost(placed[j].item, placed[i].item)
+      ) {
+        continue;
+      }
       if (rectsOverlap(placed[i].rect, placed[j].rect)) {
         issues.push({
           code: 'overlap',
@@ -144,7 +161,8 @@ export function validateRoomLayout(items: PlacedItem[]): LayoutIssue[] {
     const againstPiece = placed.some(
       (other, index) => index !== i && gapBetween(rect, other.rect) <= 0.08
     );
-    if (!againstWall && !(sittable && againstPiece)) {
+    const onHost = placed.some((other, index) => index !== i && lampOnHost(item, other.item));
+    if (!againstWall && !(sittable && againstPiece) && !onHost) {
       issues.push({
         code: 'flush',
         message: `${item.catalogId} is not flush to a wall or another piece`,

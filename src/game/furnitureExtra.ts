@@ -647,6 +647,7 @@ export function buildExtraFurniture(
     }
     case 'wall_mirror': {
       g = new THREE.Group();
+      g.userData.mirrorSurface = true;
       add(g, makeBox(0.68, 1.1, 0.04, m.metal), 0, 0, 0);
       add(g, makeBox(0.6, 1.02, 0.02, m.glass), 0, 0, 0.03);
       const arch = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 24), m.metal);

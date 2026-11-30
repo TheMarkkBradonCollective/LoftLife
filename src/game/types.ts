@@ -148,6 +148,10 @@ export interface PlacedItem {
   level?: number;
   /** Interactive state (e.g., lamp on/off, tv on/off) */
   active?: boolean;
+  /** 0.15–1. Fixture brightness. Omitted means full. */
+  brightness?: number;
+  /** Warm, neutral or cool bulb. Omitted means warm. */
+  colorTemp?: 'warm' | 'neutral' | 'cool';
   /** User-selected YouTube video or playlist URL for TV/speaker furniture. */
   mediaUrl?: string;
 }

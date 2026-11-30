@@ -5,6 +5,9 @@ import { buildCatalogModel } from './models';
 import { buildImportedFurnitureGroup } from './importedFurniture';
 import { createArtTexture, createRugTexture, createVinylTexture } from './textures';
 import type { PlacedItem } from './types';
+import { getCatalogItem } from './catalog';
+import { getKenneyAssetModel } from './assets/kenneyRuntime';
+import { fixtureOutput, fixtureRole, isLightFixture } from '../../shared/light-fixtures.mjs';
 
 // Shared helper to create rounded/beveled box via ExtrudeGeometry
 function createBeveledBox(w: number, h: number, d: number, bevel = 0.025): THREE.ExtrudeGeometry {
@@ -45,6 +48,46 @@ export interface FurnitureBuildOptions {
   isSoftwareGl?: boolean;
 }
 
+function attachFixtureLight(group: THREE.Group, placed: PlacedItem, opts: FurnitureBuildOptions) {
+  if (!isLightFixture(placed.catalogId) || opts.isGhost) return;
+  const existing = group.userData.light as THREE.PointLight | undefined;
+  const output = fixtureOutput(placed);
+  const role = fixtureRole(placed.catalogId);
+  const height = role === 'ceiling' ? 2.45 : role === 'floor' ? 1.5 : role === 'wall' ? 0.08 : 0.42;
+  const light =
+    existing ??
+    new THREE.PointLight(new THREE.Color().setRGB(output.color[0], output.color[1], output.color[2]), output.intensity, output.distance, 2);
+  light.color.setRGB(output.color[0], output.color[1], output.color[2]);
+  light.intensity = output.intensity;
+  light.distance = output.distance;
+  light.castShadow = false;
+  light.position.set(0, height, 0);
+  light.userData.fixtureLight = true;
+  light.userData.baseIntensity = output.intensity;
+  if (!existing) group.add(light);
+  group.userData.light = light;
+  group.userData.fixtureRole = role;
+}
+
+function kenneyFixtureGroup(placed: PlacedItem, opts: FurnitureBuildOptions): THREE.Group | null {
+  if (!isLightFixture(placed.catalogId) || opts.isGhost) return null;
+  const catalogItem = getCatalogItem(placed.catalogId);
+  if (!catalogItem?.asset) return null;
+  const visual = getKenneyAssetModel(catalogItem, {
+    color: placed.color,
+    isGhost: opts.isGhost,
+    active: placed.active !== false,
+  });
+  if (!visual) return null;
+  const group = new THREE.Group();
+  group.userData.uid = placed.uid;
+  group.userData.catalogId = placed.catalogId;
+  group.userData.active = placed.active !== false;
+  group.add(visual);
+  attachFixtureLight(group, placed, opts);
+  return group;
+}
+
 export function buildFurnitureGroup(
   placed: PlacedItem,
   opts: FurnitureBuildOptions
@@ -53,7 +96,12 @@ export function buildFurnitureGroup(
   // CC0 model has loaded (or if it is unavailable), the original builder below
   // remains the exact fallback.
   const imported = buildImportedFurnitureGroup(placed, opts);
-  if (imported) return imported;
+  if (imported) {
+    attachFixtureLight(imported, placed, opts);
+    return imported;
+  }
+  const kenney = kenneyFixtureGroup(placed, opts);
+  if (kenney) return kenney;
 
   const group = new THREE.Group();
   group.userData.uid = placed.uid;
@@ -1272,6 +1320,7 @@ export function buildFurnitureGroup(
       const glassRect = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 1.54), mirrorGlassMat);
       glassRect.position.set(0, 0.84, -0.025);
       glassRect.rotation.x = -0.08;
+      glassRect.userData.mirrorSurface = true;
       group.add(glassRect);
 
       const glassArch = new THREE.Mesh(new THREE.CircleGeometry(0.34, 24, 0, Math.PI), mirrorGlassMat);
@@ -1374,6 +1423,7 @@ export function buildFurnitureGroup(
     enableShadows(group, placed.catalogId !== 'woven_rug', true);
   }
 
+  attachFixtureLight(group, placed, opts);
   return group;
 }
 
@@ -1471,6 +1521,22 @@ export function updateFurnitureAnimations(
       });
     }
     const light = group.userData.light as THREE.PointLight | undefined;
-    if (light) light.intensity = isActive ? 1.8 : 0;
+    if (isLightFixture(placed.catalogId)) {
+      const output = fixtureOutput(placed);
+      if (mats) {
+        mats.forEach((material) => {
+          material.emissive.setRGB(output.color[0], output.color[1], output.color[2]);
+          material.emissiveIntensity = output.on ? 0.35 + output.brightness * 0.7 : 0.03;
+        });
+      }
+      if (light) {
+        light.color.setRGB(output.color[0], output.color[1], output.color[2]);
+        light.intensity = output.intensity;
+        light.userData.baseIntensity = output.intensity;
+      }
+    } else if (light) {
+      light.intensity = isActive ? 1.8 : 0;
+      light.userData.baseIntensity = light.intensity;
+    }
   }
 }
