@@ -21,9 +21,11 @@ playable on a phone or software GL.
   terminal, and sedan-shaped drop-off cars. Storefront planters use the same
   leaf cards as the median shrubs.
 - **Light.** Poly Haven CC0 HDRI (`kloofendal_48d_partly_cloudy_puresky`, 1K) is
-  the environment on medium and high. ACES tone mapping, a mild outdoor grade
-  (off indoors, so lobby and venue rigs stay independent), bloom, and directional
-  shadows. Fog sits further out so nearby streets are not washed to the sky colour.
+  the outdoor environment on medium and high, at a reduced intensity so it adds
+  reflections without stacking on the sun. Interiors keep the neutral room probe
+  and their own exposure. ACES tone mapping, a mild outdoor grade (off indoors),
+  a high bloom threshold, and directional shadows. Fog sits further out so nearby
+  streets are not washed to the sky colour.
 - **Foliage.** Crossed alpha cards for median shrubs and planter tops. Kenney
   trees remain on medium/high, capped by tier.
 - **Capture.** `?dev=capture-city` forces the high tier via `shared/city-render-tier.mjs`.

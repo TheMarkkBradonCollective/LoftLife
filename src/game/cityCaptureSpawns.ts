@@ -67,12 +67,17 @@ export const CITY_CAPTURE_SHOTS: Record<
       },
     };
   })(),
-  district_retail: {
-    x: uzToWorldX(CITY_LAYOUT.uLines[14], CITY_LAYOUT.zLines[17]),
-    z: CITY_LAYOUT.zLines[17],
-    label: 'Retail & Food district',
-    file: 'city-shot-district-retail.png',
-  },
+  district_retail: (() => {
+    const x = uzToWorldX(CITY_LAYOUT.uLines[15], CITY_LAYOUT.zLines[18]);
+    const z = CITY_LAYOUT.zLines[18];
+    return {
+      x,
+      z,
+      label: 'Retail & Food district',
+      file: 'city-shot-district-retail.png',
+      camera: { x: x + 5, y: 13.5, z: z + 32 },
+    };
+  })(),
 };
 
 export function parseCaptureShotId(value: string | null): CityCaptureShotId | null {

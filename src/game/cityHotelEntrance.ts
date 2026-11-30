@@ -27,15 +27,13 @@ export function polishHotelPortalExterior(
   });
   tuneCitySurfaceMaterial(frameMat, quality);
   frameMat.envMapIntensity = quality === 'high' ? 1.05 : 0.5;
-  const glassMat = new THREE.MeshPhysicalMaterial({
-    color: 0xe8f4ff,
-    roughness: 0.06,
-    metalness: 0.05,
-    transmission: quality === 'low' ? 0 : 0.72,
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x9eb4c4,
+    roughness: 0.12,
+    metalness: 0.22,
     transparent: true,
-    opacity: 0.88,
-    thickness: 0.12,
-    envMapIntensity: quality === 'high' ? 1.15 : 0.55,
+    opacity: 0.55,
+    envMapIntensity: quality === 'high' ? 0.85 : 0.4,
   });
 
   for (const sx of [-2.15, 2.15]) {
@@ -44,33 +42,33 @@ export function polishHotelPortalExterior(
     post.castShadow = true;
     canopy.add(post);
   }
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.035, 1.9), glassMat);
+  glass.position.set(0, 2.84, 1.1);
+  glass.castShadow = false;
+  canopy.add(glass);
   for (const sz of [0.35, 1.15, 1.9]) {
-    const rib = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.06, 0.05), frameMat);
-    rib.position.set(0, 2.78, sz);
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.045, 0.05), frameMat);
+    rib.position.set(0, 2.9, sz);
     canopy.add(rib);
   }
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.04, 1.9), glassMat);
-  glass.position.set(0, 2.9, 1.1);
-  glass.castShadow = true;
-  canopy.add(glass);
   const fascia = new THREE.Mesh(new THREE.BoxGeometry(4.55, 0.16, 0.08), frameMat);
   fascia.position.set(0, 2.78, 2.02);
   fascia.castShadow = true;
   canopy.add(fascia);
   const soffit = new THREE.Mesh(
-    new THREE.BoxGeometry(4.2, 0.05, 1.65),
+    new THREE.BoxGeometry(3.4, 0.04, 0.7),
     new THREE.MeshStandardMaterial({
       color: 0xfff0d8,
       emissive: 0xffd8a0,
-      emissiveIntensity: quality === 'low' ? 0.25 : 0.55,
+      emissiveIntensity: quality === 'low' ? 0.08 : 0.16,
       roughness: 0.35,
     })
   );
-  soffit.position.set(0, 2.82, 1.0);
+  soffit.position.set(0, 2.7, 0.85);
   canopy.add(soffit);
   loftPortalGroup.add(canopy);
 
-  const lobbyLight = new THREE.PointLight(0xffe0b8, quality === 'low' ? 0.9 : 2.2, 9, 1.8);
+  const lobbyLight = new THREE.PointLight(0xffe0b8, quality === 'low' ? 0.35 : 0.75, 7, 1.8);
   lobbyLight.position.set(0, 2.1, -0.4);
   loftPortalGroup.add(lobbyLight);
 
@@ -84,7 +82,7 @@ export function polishHotelPortalExterior(
   if (marquee?.material) {
     const mat = marquee.material as THREE.MeshStandardMaterial;
     mat.emissive = new THREE.Color(0x39ff14);
-    mat.emissiveIntensity = quality === 'low' ? 0.55 : 1.2;
-    mat.toneMapped = false;
+    mat.emissiveIntensity = quality === 'low' ? 0.22 : 0.38;
+    mat.toneMapped = true;
   }
 }

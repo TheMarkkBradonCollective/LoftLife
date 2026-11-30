@@ -1385,8 +1385,8 @@ export function buildMainWorld(
   // Surface meshes.
   const sidewalkMat = createCitySurfaceMaterial('concrete', crowdQuality, maxAnisotropy, {
     mode: 'planar',
-    tile: [2.6, 1.3],
-    color: 0xe4dfd6,
+    tile: [4.6, 2.3],
+    color: 0xd2ccc0,
     roughness: 0.86,
   });
   const sidewalkMesh = new THREE.Mesh(finalizeAccumulator(sidewalkAcc), sidewalkMat);
@@ -1399,8 +1399,8 @@ export function buildMainWorld(
 
   const plazaMat = createCitySurfaceMaterial('concrete', crowdQuality, maxAnisotropy, {
     mode: 'planar',
-    tile: [1.8, 0.9],
-    color: 0xf1ece4,
+    tile: [3.8, 1.9],
+    color: 0xd8d2c6,
     roughness: 0.8,
   });
   const plazaPavingMesh = new THREE.Mesh(finalizeAccumulator(plazaPavingAcc), plazaMat);
@@ -2029,7 +2029,7 @@ export function buildMainWorld(
   const limestoneMat = createCitySurfaceMaterial('plaster', crowdQuality, maxAnisotropy, {
     mode: 'triplanar',
     tile: [1.6, 1.6],
-    color: 0xf3eee4,
+    color: 0xe4ddd2,
     roughness: 0.74,
   });
   const hotelDarkMat = new THREE.MeshStandardMaterial({
@@ -2168,7 +2168,7 @@ export function buildMainWorld(
     new THREE.MeshStandardMaterial({
       color: 0xffe4b8,
       emissive: 0xffc570,
-      emissiveIntensity: 0.65,
+      emissiveIntensity: 0.28,
       roughness: 0.5,
     })
   );
@@ -2281,8 +2281,8 @@ export function buildMainWorld(
   // slab; this gives the porte-cochere a readable, lived-in arrival court.
   const forecourtMat = createCitySurfaceMaterial('concrete', crowdQuality, maxAnisotropy, {
     mode: 'planar',
-    tile: [1.35, 0.68],
-    color: 0xf6f1e8,
+    tile: [4.8, 2.4],
+    color: 0xd6d0c4,
     roughness: 0.78,
   });
   forecourtMat.polygonOffset = true;

@@ -128,7 +128,7 @@ const PLANAR_MAP = /* glsl */ `
   vec4 sb = texture2D(map, uvB);
   float cell = fract(sin(dot(floor(uvA * 0.33), vec2(127.1, 311.7))) * 43758.5453);
   vec4 sampledDiffuseColor = mix(sa, sb, smoothstep(0.12, 0.88, cell) * 0.58);
-  float macro = fract(sin(dot(floor(uvA * 0.07), vec2(269.5, 183.3))) * 43758.5453);
+  float macro = fract(sin(dot(floor(uvA * 0.18), vec2(269.5, 183.3))) * 43758.5453);
   sampledDiffuseColor.rgb *= mix(0.9, 1.08, macro);
   diffuseColor *= sampledDiffuseColor;
 #endif
@@ -206,7 +206,7 @@ export function createCitySurfaceMaterial(
   if (tier === 'high' && mode !== 'triplanar') {
     loadTexture(`${base}/normal.jpg`, THREE.NoColorSpace, anisotropy, uvRepeat, (tex) => {
       material.normalMap = tex;
-      const scale = id === 'carpet' ? 0.45 : id === 'wood' ? 0.4 : id === 'concrete' ? 0.55 : 0.85;
+      const scale = id === 'carpet' ? 0.45 : id === 'wood' ? 0.4 : id === 'concrete' ? 0.28 : 0.7;
       material.normalScale = new THREE.Vector2(scale, scale);
       material.needsUpdate = true;
     });

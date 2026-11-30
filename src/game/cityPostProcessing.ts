@@ -34,9 +34,9 @@ const GradeShader = {
     void main() {
       vec4 texel = texture2D(tDiffuse, vUv);
       vec3 c = texel.rgb;
-      vec3 graded = pow(max(c, 0.0), vec3(0.97));
-      graded = (graded - 0.5) * 1.06 + 0.5;
-      graded *= vec3(1.035, 1.008, 0.97);
+      vec3 graded = pow(max(c, 0.0), vec3(1.05));
+      graded = (graded - 0.5) * 1.1 + 0.47;
+      graded *= vec3(1.02, 1.0, 0.96);
       float vig = smoothstep(0.55, 1.15, length(vUv - 0.5));
       graded *= mix(1.0, 0.9, vig);
       graded = clamp(graded, 0.0, 1.0);
@@ -68,9 +68,9 @@ export function createCityPostFX(
 
   const bloom = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight),
-    quality === 'high' ? 0.22 : 0.16,
-    0.42,
-    quality === 'high' ? 0.86 : 0.92
+    quality === 'high' ? 0.09 : 0.06,
+    0.28,
+    1.05
   );
   composer.addPass(bloom);
 

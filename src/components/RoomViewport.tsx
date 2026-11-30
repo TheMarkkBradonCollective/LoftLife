@@ -45,7 +45,7 @@ import {
 import { CITY_CAPTURE_SHOTS, parseCaptureShotId } from '../game/cityCaptureSpawns';
 import { createCityPostFX, type CityPostFX } from '../game/cityPostProcessing';
 import { resolveCityRenderTier } from '../game/cityRenderTier';
-import { applyCityEnvironment } from '../game/cityEnvironment';
+import { applyCityEnvironment, type CityEnvironment } from '../game/cityEnvironment';
 import { onCityAssetsIdle } from '../game/cityPbr';
 import { CITY_ENVIRONMENT } from '../game/cityArtDirection';
 import {
@@ -283,6 +283,18 @@ function buildPlazaPath(
     }
   }
   return [{ x: tx, z: tz }];
+}
+
+function syncOutdoorExposure(
+  h: { cityEnv: CityEnvironment; renderer: THREE.WebGLRenderer },
+  location: WorldLocation,
+  venueInterior: boolean
+) {
+  const outdoor = location === 'world' && !venueInterior;
+  h.cityEnv.setOutdoor(outdoor);
+  h.renderer.toneMappingExposure = outdoor
+    ? CITY_ENVIRONMENT.outdoorExposure
+    : CITY_ENVIRONMENT.indoorExposure;
 }
 
 export const RoomViewport: React.FC<RoomViewportProps> = ({
@@ -594,6 +606,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       };
       wallCut: { north: boolean; south: boolean; east: boolean; west: boolean };
     cityVenueId: VenueId | null;
+    cityEnv: CityEnvironment;
     captureCameraLock: boolean;
     cameraAnim: {
       active: boolean;
@@ -720,7 +733,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     scene.background = new THREE.Color('#dfe8f2');
     scene.fog = new THREE.Fog('#dfe8f2', 32, 72);
 
-    applyCityEnvironment(renderer, scene, renderTier);
+    const cityEnv = applyCityEnvironment(renderer, scene, renderTier);
 
     const camera = new THREE.PerspectiveCamera(
       36,
@@ -971,6 +984,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       ghostState: { valid: false, gx: 0, gz: 0, wall: undefined as PlacedItem['wall'] },
       wallCut: { north: false, south: false, east: false, west: false },
       cityVenueId: null as VenueId | null,
+      cityEnv,
       captureCameraLock: false,
       cameraAnim: {
         active: false,
@@ -3644,6 +3658,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         const venueId = findCityVenueAt(av.x, av.z);
         if (venueId !== handles.cityVenueId) {
           handles.cityVenueId = venueId;
+          syncOutdoorExposure(handles, 'world', venueId !== null);
           applySceneLighting(
             'world',
             propsRef.current.mood,
@@ -3690,6 +3705,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       controls.dispose();
       postFX?.dispose();
+      cityEnv.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === mount) {
         mount.removeChild(renderer.domElement);
@@ -4007,6 +4023,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     }
 
     h.cityVenueId = location === 'world' ? findCityVenueAt(h.avatarState.x, h.avatarState.z) : null;
+    syncOutdoorExposure(h, location, h.cityVenueId !== null);
     applySceneLighting(
       location,
       propsRef.current.mood,
@@ -4107,6 +4124,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     const venueId =
       propsRef.current.location === 'world' ? findCityVenueAt(h.avatarState.x, h.avatarState.z) : null;
     h.cityVenueId = venueId;
+    syncOutdoorExposure(h, propsRef.current.location, venueId !== null);
     applySceneLighting(
       propsRef.current.location,
       activeMood,

@@ -11,7 +11,11 @@ function createLeafMap(): THREE.CanvasTexture {
   canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, 256, 256);
-  const greens = ['#1e4c2c', '#2f6b38', '#3d8144', '#245833', '#4c9148', '#163f24'];
+  ctx.fillStyle = '#3e7d48';
+  ctx.beginPath();
+  ctx.ellipse(128, 148, 96, 78, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const greens = ['#2f6a3c', '#4e9454', '#67a85c', '#356e40', '#8fbf6a', '#245833'];
   for (let i = 0; i < 58; i += 1) {
     const ang = i * 2.31;
     const rad = 18 + (i % 9) * 11;
@@ -37,7 +41,7 @@ export function foliageMaterial(): THREE.MeshStandardMaterial {
   if (leafMaterial) return leafMaterial;
   leafMaterial = new THREE.MeshStandardMaterial({
     map: createLeafMap(),
-    color: 0xd7e8c8,
+    color: 0xffffff,
     roughness: 0.82,
     metalness: 0,
     alphaTest: 0.28,
@@ -50,13 +54,15 @@ export function foliageMaterial(): THREE.MeshStandardMaterial {
 export function createFoliageCluster(radius: number, tier: CityRenderTier): THREE.Group {
   const group = new THREE.Group();
   const mat = foliageMaterial();
-  const planes = tier === 'low' ? 3 : tier === 'medium' ? 4 : 5;
+  const planes = tier === 'low' ? 3 : tier === 'medium' ? 5 : 6;
   const geo = new THREE.PlaneGeometry(radius * 2.05, radius * 1.7);
   for (let i = 0; i < planes; i += 1) {
     const card = new THREE.Mesh(geo, mat);
-    card.position.y = radius * 0.72;
+    card.position.y = radius * 0.62;
     card.rotation.y = (i * Math.PI) / planes;
-    card.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.08;
+    // Pitch toward a high camera so the leaf face reads, not the card edge.
+    card.rotation.x = i % 2 === 0 ? 0.72 : 0.28;
+    card.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.06;
     card.castShadow = tier !== 'low';
     card.receiveShadow = true;
     group.add(card);
@@ -83,8 +89,12 @@ export function mountFoliageShrubs(
     mesh.castShadow = tier === 'high';
     mesh.receiveShadow = true;
     coords.forEach((s, i) => {
-      dummy.position.set(s.x, 0.62 * s.scale, s.z);
-      dummy.rotation.set(0, k * (Math.PI / orientations) + (i % 5) * 0.17, (k % 2 === 0 ? 0.06 : -0.05));
+      dummy.position.set(s.x, 0.5 * s.scale, s.z);
+      dummy.rotation.set(
+        k === 0 ? 0.78 : 0.32,
+        k * (Math.PI / orientations) + (i % 5) * 0.17,
+        k % 2 === 0 ? 0.05 : -0.05
+      );
       dummy.scale.setScalar(s.scale * 1.15);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
