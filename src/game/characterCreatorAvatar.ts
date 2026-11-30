@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createAvatarRig as createFallbackRig, type AvatarRig } from './avatar';
-import type { AvatarConfig, EmoteType } from './types';
+import type { AvatarConfig, CastAvatarConfig, EmoteType } from './types';
 import { materialSupportsSkinning, restMorphInfluences } from '../../shared/character-morphs.mjs';
 import { assetUrl } from './assets/assetUrl';
 
@@ -11,9 +11,14 @@ const RAW = `https://raw.githubusercontent.com/kblood/CharacterCreator/${REV}/ou
 const loader = new GLTFLoader();
 const gltfCache = new Map<string, Promise<any>>();
 
+/** Files prefixed with `cast:` are LoftLife's own main-cast wearables (no upstream fallback). */
+const CAST_PREFIX = 'cast:';
+
 function loadGltf(file: string): Promise<any> {
-  const local = assetUrl(`models/charactercreator/${file}`);
-  const urls = [local, `${RAW}/${file}`];
+  const isCast = file.startsWith(CAST_PREFIX);
+  const name = isCast ? file.slice(CAST_PREFIX.length) : file;
+  const local = assetUrl(isCast ? `models/loftlife-cast/${name}` : `models/charactercreator/${name}`);
+  const urls = isCast ? [local] : [local, `${RAW}/${name}`];
   const key = urls.join('|');
   let pending = gltfCache.get(key);
   if (!pending) {
@@ -83,11 +88,20 @@ function warnIfUnskinned(root: THREE.Object3D) {
 
 // The GLB writes 1 into every morph weight. Rest them so opposing shape keys
 // do not stack. Joint offsets stay off; those were distorting limbs.
-function applyBodyConfig(root: THREE.Object3D, _config: AvatarConfig, _sidecar: null = null) {
+function applyBodyConfig(root: THREE.Object3D, config: AvatarConfig, _sidecar: null = null) {
+  const morphs = (config as CastAvatarConfig).cast?.bodyMorphs;
   root.traverse((object) => {
     const mesh = object as THREE.SkinnedMesh;
     if (!mesh.isSkinnedMesh) return;
     restMorphInfluences(mesh.morphTargetInfluences);
+    // Cast characters carry a fixed body shape. Cast wearables share the body's
+    // shape-key names, so the same weights keep every garment fitted.
+    if (morphs && mesh.morphTargetDictionary && mesh.morphTargetInfluences) {
+      for (const [key, value] of Object.entries(morphs)) {
+        const index = mesh.morphTargetDictionary[key];
+        if (index !== undefined) mesh.morphTargetInfluences[index] = value;
+      }
+    }
   });
   warnIfUnskinned(root);
 }
@@ -249,7 +263,9 @@ export function createCharacterCreatorAvatar(config: AvatarConfig): AvatarRig {
     const bodyMesh = bodyMeshes[0];
     if (!bodyMesh) return;
 
-    const files = [...clothingFor(next), hairFor(next.hairStyle)];
+    const castLook = (next as CastAvatarConfig).cast;
+    const castFiles = castLook?.wearables?.length ? castLook.wearables.map((f) => `${CAST_PREFIX}${f}`) : null;
+    const files = castFiles ?? [...clothingFor(next), hairFor(next.hairStyle)];
     const loaded = await Promise.all(files.map(async (id) => {
       const file = id.endsWith('.glb') ? id : `clothing_${id}.glb`;
       return { file, gltf: await loadGltf(file) };
@@ -275,7 +291,7 @@ export function createCharacterCreatorAvatar(config: AvatarConfig): AvatarRig {
     for (const { file, gltf } of loaded) {
       const wearable = cloneSkeleton(gltf.scene) as THREE.Group;
       makeMaterialsUnique(wearable);
-      wearable.name = `LoftLife_${file.replace('.glb', '')}`;
+      wearable.name = `LoftLife_${file.replace(CAST_PREFIX, '').replace('.glb', '')}`;
 
       const skinned: THREE.SkinnedMesh[] = [];
       wearable.traverse((object) => {
