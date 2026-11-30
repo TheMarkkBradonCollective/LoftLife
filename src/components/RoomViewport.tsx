@@ -37,6 +37,7 @@ import type { VenueId } from '../game/venues';
 import { buildAirportTerminal } from '../game/airportBuilder';
 import { buildClothingStore } from '../game/clothingStoreBuilder';
 import { buildRoomArchitecture, SUITE_DOOR_Z } from '../game/roomBuilder';
+import { SUITE_BATHROOM } from '../game/bathroomLayout';
 import {
   buildMainWorld,
   getCityGroundY,
@@ -1198,7 +1199,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
       // 1. Inside Player Suite, Guest Room, or Resident Suite
       if (loc === 'room' || loc === 'resident_room') {
-        if (loc === 'room' && Math.hypot(av.x - 4.8, av.z + 5.35) < 1.75) {
+        if (loc === 'room' && Math.hypot(av.x - SUITE_BATHROOM.mirror.x, av.z - SUITE_BATHROOM.mirror.z) < 1.75) {
           return { label: actionLabel('Use Bathroom Mirror'), execute: () => { releaseCursorForModal(); propsRef.current.onOpenBathroomMirror(); } };
         }
         if (loc === 'room' && Math.hypot(av.x - 4.8, av.z - 5.35) < 1.75) {

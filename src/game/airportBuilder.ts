@@ -1,4 +1,30 @@
 import * as THREE from 'three';
+import type { BathMat } from './bathroomLayout';
+import { bathroomLayout } from './bathroomLayout';
+import { emitBathroom } from './bathroomMeshes';
+
+function airportBathKey(mat: BathMat): MaterialKey {
+  switch (mat) {
+    case 'floor':
+      return 'stone';
+    case 'wall':
+    case 'stall':
+    case 'ceramic':
+      return 'panel';
+    case 'chrome':
+      return 'steel';
+    case 'wood':
+    case 'door':
+      return 'wood';
+    case 'glass':
+    case 'mirror':
+      return 'glass';
+    case 'light':
+      return 'emissive';
+    case 'towel':
+      return 'fabric';
+  }
+}
 import { createAvatarRig, type AvatarRig } from './avatar';
 import type { AvatarConfig, EmoteType } from './types';
 import {
@@ -581,7 +607,26 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
   b.box('wood', 3.4, 0.9, 1.0, 44, 0.45, 15.8);
   b.box('stone', 3.5, 0.07, 1.1, 44, 0.92, 15.8);
 
-  // Restrooms + drinking fountains, signed from the hall.
+  // Restrooms behind the hall signs: stalls, sinks, mirrors, a door.
+  const restroomBlocks: { x: number; z: number; hw: number; hd: number }[] = [];
+  const placeRestroom = (
+    minX: number,
+    minZ: number,
+    maxX: number,
+    maxZ: number,
+    door: 'n' | 's' | 'e' | 'w'
+  ) => {
+    const plan = bathroomLayout({ kind: 'public', minX, minZ, maxX, maxZ, door });
+    emitBathroom(plan, {
+      box: (mat, w, h, d, x, y, z) => b.box(airportBathKey(mat), w, h, d, x, y, z),
+      cylinder: (mat, r, h, x, y, z) => b.cylinder(airportBathKey(mat), r, r, h, 10, x, y, z),
+    });
+    restroomBlocks.push(...plan.blocks);
+  };
+  placeRestroom(-55.4, 21.2, -50.6, 28.6, 'e');
+  placeRestroom(50.6, 4.2, 55.4, 11.6, 'w');
+  placeRestroom(-55.4, -34.2, -50.6, -26.8, 'e');
+  placeRestroom(50.6, -34.2, 55.4, -26.8, 'w');
   signMesh(airportGroup, 'RESTROOMS', 'ACCESSIBLE · FAMILY ROOM', -53.4, 4.2, 25, 3.2, 0.7, '#0d1b23', '#ffffff', '#9fb6c2', maxAnisotropy, Math.PI / 2);
   signMesh(airportGroup, 'RESTROOMS', 'ACCESSIBLE · NURSING ROOM', 53.4, 4.2, 8, 3.2, 0.7, '#0d1b23', '#ffffff', '#9fb6c2', maxAnisotropy, -Math.PI / 2);
 
@@ -905,6 +950,8 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
   const baggagePos = { x: 35, z: 24.6 };
   const cafePos = { x: -46, z: 13.6 };
   const transportPos = { x: 45, z: 10.4 };
+
+  blockers.push(...restroomBlocks);
 
   function isWalkable(x: number, z: number, radius = 0.28) {
     if (x < minX + 0.9 + radius || x > maxX - 0.9 - radius) return false;
