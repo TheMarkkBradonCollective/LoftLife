@@ -927,3 +927,10 @@ export function getCityLocationLabel(x: number, z: number): string {
 
   return place ? `${place} · ${crossing} · ${district}` : `${crossing} · ${district}`;
 }
+
+/** Short place name plus one line of context, so the phone HUD never clips the name. */
+export function presentCityLabel(label: string): { title: string; detail: string } {
+  const parts = label.split(' · ').map((part) => part.trim()).filter(Boolean);
+  if (parts.length >= 2) return { title: parts[0], detail: parts[1] };
+  return { title: label || 'TheCity', detail: 'TheCity' };
+}

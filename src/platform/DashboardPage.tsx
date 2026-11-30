@@ -119,7 +119,7 @@ export function DashboardPage({
             title="Game monitor"
             action={
               <span className="inline-flex items-center gap-1.5 text-[10px] text-slate-400">
-                <Activity className="h-3.5 w-3.5 text-[#39ff14]" />
+                <Activity className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
                 {monitoring ? `Live · refreshed ${new Date(monitorUpdatedAt).toLocaleTimeString()}` : 'Connecting…'}
               </span>
             }
@@ -374,7 +374,7 @@ export function DashboardPage({
               <AvatarFigure config={avatar} className="h-full w-full" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#39ff14]/65">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--ll-lamp)]/65">
                 Character
               </div>
               <h2 className="truncate font-display text-lg font-semibold text-white">{displayName}</h2>
@@ -485,7 +485,7 @@ export function DashboardPage({
                     <div className="truncate text-xs font-semibold text-slate-200">{location.name}</div>
                     <div className="truncate text-[10px] text-slate-500">{location.inside}</div>
                   </div>
-                  <MapPin className="ml-auto h-3.5 w-3.5 shrink-0 text-[#39ff14]/50" />
+                  <MapPin className="ml-auto h-3.5 w-3.5 shrink-0 text-[var(--ll-lamp)]/50" />
                 </li>
               ))}
             </ul>
@@ -508,7 +508,7 @@ export function DashboardPage({
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/6 bg-black/20 px-4 py-3 text-[11px] text-slate-500">
         <span className="inline-flex items-center gap-2">
-          <Building2 className="h-3.5 w-3.5 text-[#39ff14]/60" />
+          <Building2 className="h-3.5 w-3.5 text-[var(--ll-lamp)]/60" />
           {suite
             ? `Suite ${suite.number} · ${suite.items.length} items · saved ${timeAgo(suite.updatedAt)}`
             : 'Offline suite preview uses this device’s saved room'}

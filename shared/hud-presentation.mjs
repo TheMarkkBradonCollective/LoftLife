@@ -114,6 +114,7 @@ export function parseContextPrompt(raw) {
   let kind = 'interact';
   if (/^stand up/.test(lower)) kind = 'stand';
   else if (/^sit\b/.test(lower)) kind = 'sit';
+  else if (/lamp/.test(lower)) kind = 'lamp';
   else if (/^turn (on|off)/.test(lower)) kind = 'toggle';
   else if (/^(talk|chat)\b/.test(lower)) kind = 'talk';
   else if (/^(step off|exit|leave)\b/.test(lower)) kind = 'exit';
@@ -137,6 +138,8 @@ export function contextActionVerb(kind) {
       return 'Stand';
     case 'toggle':
       return 'Use';
+    case 'lamp':
+      return 'Lamp';
     case 'talk':
       return 'Talk';
     case 'exit':

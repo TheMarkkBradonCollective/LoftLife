@@ -67,7 +67,7 @@ export function CityEntryCard({
 
   return (
     <section
-      className={`relative overflow-hidden rounded-3xl border border-[#39ff14]/25 bg-[#0a120d] ${
+      className={`relative overflow-hidden rounded-3xl border border-[var(--ll-lamp)]/25 bg-[var(--ll-panel)] ${
         compact ? '' : 'shadow-[0_24px_80px_rgba(0,0,0,0.55)]'
       }`}
     >
@@ -76,8 +76,8 @@ export function CityEntryCard({
         alt="TheCity street grid with the LoftLife Grand Hotel"
         className="absolute inset-0 h-full w-full object-cover opacity-45"
       />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#050a06] via-[#07110a]/92 to-[#07110a]/30" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(57,255,20,0.16),transparent_45%)]" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#050a06] via-[var(--ll-lamp-ink)]/92 to-[var(--ll-lamp-ink)]/30" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(226, 162, 58,0.16),transparent_45%)]" />
 
       <div className={`relative ${compact ? 'p-5 sm:p-6' : 'p-5 sm:p-8 lg:p-10'}`}>
         <div className="flex flex-wrap items-center gap-2">
@@ -93,7 +93,7 @@ export function CityEntryCard({
             compact ? 'text-3xl sm:text-4xl' : 'text-4xl sm:text-5xl lg:text-6xl'
           }`}
         >
-          The<span className="text-[#39ff14]">City</span>
+          The<span className="text-[var(--ll-lamp)]">City</span>
         </h1>
         <p className={`mt-2 max-w-lg leading-relaxed text-slate-300 ${compact ? 'text-xs' : 'text-sm'}`}>
           LoftLife&apos;s main social city: the Grand Hotel lobby, resident suite floors, the
@@ -102,17 +102,17 @@ export function CityEntryCard({
 
         <div className="mt-4 flex flex-wrap gap-2 text-[11px]">
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/35 px-2.5 py-1.5 text-slate-200">
-            <Users className="h-3.5 w-3.5 text-[#39ff14]" />
+            <Users className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
             {data.presence ? `${data.presenceCount} player${data.presenceCount === 1 ? '' : 's'} online` : 'Players —'}
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/35 px-2.5 py-1.5 text-slate-200">
-            <Globe2 className="h-3.5 w-3.5 text-[#39ff14]" />
+            <Globe2 className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
             {data.cityCapacity
               ? `${headroom} of ${data.cityCapacity} slots free`
               : 'Capacity —'}
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/35 px-2.5 py-1.5 text-slate-200">
-            <MapPin className="h-3.5 w-3.5 text-[#39ff14]" />
+            <MapPin className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
             Starts at the Grand Hotel
           </span>
         </div>
@@ -153,7 +153,7 @@ export function WorldCard({
   const enterable = world.canEnter;
   return (
     <article
-      className={`group overflow-hidden rounded-2xl border border-white/8 bg-[#0c1210] transition-colors hover:border-[#39ff14]/35 ${
+      className={`group overflow-hidden rounded-2xl border border-white/8 bg-[var(--ll-panel)] transition-colors hover:border-[var(--ll-lamp)]/35 ${
         featured ? 'sm:col-span-2 sm:flex' : ''
       }`}
     >
@@ -165,7 +165,7 @@ export function WorldCard({
             featured ? 'sm:h-full sm:min-h-[190px]' : ''
           }`}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0c1210] via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[var(--ll-panel)] via-transparent to-transparent" />
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           <Badge tone={world.access === 'public' ? 'green' : world.access === 'friends' ? 'sky' : 'amber'}>
             {ACCESS_LABEL[world.access]}
@@ -194,7 +194,7 @@ export function WorldCard({
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
           <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
-            {enterable ? <Users className="h-3.5 w-3.5 text-[#39ff14]" /> : <Lock className="h-3.5 w-3.5" />}
+            {enterable ? <Users className="h-3.5 w-3.5 text-[var(--ll-lamp)]" /> : <Lock className="h-3.5 w-3.5" />}
             {enterable ? ACCESS_REQUIREMENT[world.access] : ACCESS_REQUIREMENT[world.access]}
           </span>
           <button
@@ -226,10 +226,10 @@ export function LoftSummaryCard({
     <div className={`overflow-hidden ${panelClass}`}>
       <div className="relative h-28">
         <img src={suiteImage} alt="A furnished LoftLife suite" className="h-full w-full object-cover opacity-80" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0c1210] to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[var(--ll-panel)] to-transparent" />
         <div className="absolute bottom-2 left-3 right-3 flex items-end justify-between gap-2">
           <div>
-            <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#39ff14]/70">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--ll-lamp)]/70">
               My Loft
             </div>
             <div className="font-display text-lg font-semibold text-white">
@@ -244,11 +244,11 @@ export function LoftSummaryCard({
       <div className="space-y-3 p-4">
         <div className="flex flex-wrap gap-2 text-[11px] text-slate-400">
           <span className="inline-flex items-center gap-1 rounded-md bg-black/30 px-2 py-1">
-            <Building2 className="h-3 w-3 text-[#39ff14]" />
+            <Building2 className="h-3 w-3 text-[var(--ll-lamp)]" />
             {suite ? `Suite ${suite.number} · Floor ${suite.floor}` : 'Suite data unavailable'}
           </span>
           <span className="inline-flex items-center gap-1 rounded-md bg-black/30 px-2 py-1">
-            <Sparkles className="h-3 w-3 text-[#39ff14]" />
+            <Sparkles className="h-3 w-3 text-[var(--ll-lamp)]" />
             {suite ? `${suite.items.length} furniture items` : '—'}
           </span>
         </div>

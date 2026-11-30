@@ -77,7 +77,7 @@ interface WorldMenuProps {
   guestMode?: boolean;
 }
 
-const panel = 'bg-[#0b100d] text-slate-100 border-[#39ff14]/30';
+const panel = 'bg-[var(--ll-panel)] text-slate-100 border-[var(--ll-lamp)]/30';
 
 const Field: React.FC<{ label: string; children: React.ReactNode; hint?: string }> = ({
   label,
@@ -92,7 +92,7 @@ const Field: React.FC<{ label: string; children: React.ReactNode; hint?: string 
 );
 
 const inputClass =
-  'w-full rounded-lg border border-white/12 bg-black/30 px-3 py-2 text-xs text-slate-100 outline-none focus:border-[#39ff14]/60';
+  'w-full rounded-lg border border-white/12 bg-black/30 px-3 py-2 text-xs text-slate-100 outline-none focus:border-[var(--ll-lamp)]/60';
 
 const SmallBadge: React.FC<{ children: React.ReactNode; tone?: 'green' | 'amber' | 'slate' }> = ({
   children,
@@ -101,7 +101,7 @@ const SmallBadge: React.FC<{ children: React.ReactNode; tone?: 'green' | 'amber'
   <span
     className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
       tone === 'green'
-        ? 'bg-[#39ff14]/15 text-[#8dff74]'
+        ? 'bg-[var(--ll-lamp)]/15 text-[var(--ll-lamp-soft)]'
         : tone === 'amber'
         ? 'bg-amber-400/15 text-amber-200'
         : 'bg-white/8 text-slate-300'
@@ -128,9 +128,9 @@ export const SuiteMiniMap: React.FC<{
       const scale = (size - pad * 2) / GRID_SIZE;
       const px = (gx: number) => pad + gx * scale;
       ctx.clearRect(0, 0, size, size);
-      ctx.fillStyle = '#0a100c';
+      ctx.fillStyle = '#1c1713';
       ctx.fillRect(0, 0, size, size);
-      ctx.strokeStyle = 'rgba(57,255,20,0.55)';
+      ctx.strokeStyle = 'rgba(226, 162, 58, 0.55)';
       ctx.lineWidth = 2;
       ctx.strokeRect(pad, pad, GRID_SIZE * scale, GRID_SIZE * scale);
       ctx.strokeStyle = 'rgba(148,184,158,0.18)';
@@ -157,7 +157,7 @@ export const SuiteMiniMap: React.FC<{
       ctx.save();
       ctx.translate(x, z);
       ctx.rotate(-pose.yaw);
-      ctx.fillStyle = '#39ff14';
+      ctx.fillStyle = '#e2a23a';
       ctx.beginPath();
       ctx.moveTo(0, 7);
       ctx.lineTo(-5, -5);
@@ -171,7 +171,7 @@ export const SuiteMiniMap: React.FC<{
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
   }, [items, playerPoseRef]);
-  return <canvas ref={ref} width={320} height={320} className="w-full rounded-xl border border-[#39ff14]/20" />;
+  return <canvas ref={ref} width={320} height={320} className="w-full rounded-xl border border-[var(--ll-lamp)]/20" />;
 };
 
 /** Compact live city plan; the full interactive map is one tap away. */
@@ -493,8 +493,8 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
         aria-label="Map and World Menu"
         className={`w-full max-w-4xl max-h-[94vh] flex flex-col rounded-2xl border overflow-hidden ${panel} neon-panel-glow`}
       >
-        <header className="px-4 py-3 border-b border-[#39ff14]/15 bg-[#0f1612] flex items-center gap-3">
-          <span className="w-9 h-9 rounded-xl bg-[#39ff14]/12 text-[#39ff14] flex items-center justify-center shrink-0">
+        <header className="px-4 py-3 border-b border-[var(--ll-lamp)]/15 bg-[var(--ll-panel-raised)] flex items-center gap-3">
+          <span className="w-9 h-9 rounded-xl bg-[var(--ll-lamp)]/12 text-[var(--ll-lamp)] flex items-center justify-center shrink-0">
             <MapIcon className="w-5 h-5" />
           </span>
           <div className="min-w-0">
@@ -502,11 +502,11 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               Map &amp; World Menu
             </h2>
             <p className="text-[11px] text-slate-400 truncate">
-              {world ? `${world.name} · ${world.access}` : location === 'world' ? 'Main City · LoftLife Plaza' : `${roomName} · Suite`} · Press M to close
+              {world ? `${world.name} · ${world.access}` : location === 'world' ? 'TheCity · LoftLife Plaza' : `${roomName}`}
             </p>
           </div>
           <div className="ml-auto flex items-center gap-2">
-            {syncing && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#39ff14]" />}
+            {syncing && <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--ll-lamp)]" />}
             <button
               type="button"
               onClick={onClose}
@@ -525,7 +525,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               type="button"
               onClick={() => setTab(entry.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap ${
-                tab === entry.id ? 'bg-[#39ff14] text-[#051205]' : 'text-slate-300 hover:bg-white/10'
+                tab === entry.id ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]' : 'text-slate-300 hover:bg-white/10'
               }`}
             >
               {entry.icon}
@@ -542,12 +542,12 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
             <>
               <section className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#39ff14]/70">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                     Current world / server
                   </span>
                   <p className="text-lg font-bold text-white">{worldName}</p>
                   <p className="text-xs text-slate-400 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#39ff14]" />
+                    <MapPin className="w-3.5 h-3.5 text-[var(--ll-lamp)]" />
                     {location === 'world'
                       ? 'Main City · LoftLife grid'
                       : location === 'room'
@@ -622,7 +622,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
           {tab === 'world' && (
             <>
               <section className="rounded-xl border border-white/10 bg-black/20 p-3.5 space-y-3">
-                <h3 className="text-[11px] font-bold uppercase tracking-widest text-[#39ff14]/70">
+                <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                   World information
                 </h3>
                 <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
@@ -677,7 +677,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 {world && (
                   <div className="flex flex-wrap gap-2 border-t border-white/8 pt-3">
                     {canManage && world.status !== 'live' && !['build_mode','build_pending','maintenance'].includes(world.status) && (
-                      <button type="button" disabled={memberBusy} onClick={() => void changeWorldStatus('live')} className="px-3 py-1.5 rounded-lg bg-[#39ff14] text-[#051205] text-xs font-bold disabled:opacity-40">Go Live</button>
+                      <button type="button" disabled={memberBusy} onClick={() => void changeWorldStatus('live')} className="px-3 py-1.5 rounded-lg bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] text-xs font-bold disabled:opacity-40">Go Live</button>
                     )}
                     {canManage && world.status !== 'available' && (
                       <button type="button" disabled={memberBusy} onClick={() => void changeWorldStatus('available')} className="px-3 py-1.5 rounded-lg bg-white/10 text-xs font-semibold disabled:opacity-40">Set Available</button>
@@ -704,7 +704,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               </section>
 
               <section className="rounded-xl border border-white/10 bg-black/20 p-3.5 space-y-2">
-                <h3 className="text-[11px] font-bold uppercase tracking-widest text-[#39ff14]/70">
+                <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                   People here
                 </h3>
                 <div className="flex flex-wrap gap-1.5">
@@ -776,7 +776,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 </div>
               )}
               <section className="rounded-xl border border-white/10 bg-black/20 p-3.5 space-y-3">
-                <h3 className="text-[11px] font-bold uppercase tracking-widest text-[#39ff14]/70">
+                <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                   City Environment
                 </h3>
                 <p className="text-[11px] text-slate-400">
@@ -795,7 +795,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       onClick={() => onSetMood(value)}
                       className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
                         mood === value
-                          ? 'border-[#39ff14]/60 bg-[#39ff14]/15 text-[#b7ffab]'
+                          ? 'border-[var(--ll-lamp)]/60 bg-[var(--ll-lamp)]/15 text-[#b7ffab]'
                           : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
                       }`}
                     >
@@ -806,7 +806,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               </section>
               <div className="grid gap-3 lg:grid-cols-2">
                 <section className="rounded-xl border border-white/10 bg-black/20 p-3.5 space-y-3">
-                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-[#39ff14]/70">
+                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                     General
                   </h3>
                   <Field label="World name">
@@ -830,7 +830,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 </section>
 
                 <section className="rounded-xl border border-white/10 bg-black/20 p-3.5 space-y-3">
-                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-[#39ff14]/70">
+                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                     Privacy &amp; Access
                   </h3>
                   <Field label="Who can enter">
@@ -863,7 +863,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 </section>
 
                 <section className="rounded-xl border border-white/10 bg-black/20 p-3.5 space-y-3">
-                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-[#39ff14]/70">
+                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                     Members &amp; Permissions
                   </h3>
                   <p className="text-[11px] text-slate-400">
@@ -875,7 +875,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         key={entry.userId}
                         className="inline-flex items-center gap-1 rounded-md bg-white/8 px-2 py-1 text-[11px]"
                       >
-                        <Shield className="w-3 h-3 text-[#39ff14]" /> @{entry.handle} · {entry.role.replace('_',' ')}
+                        <Shield className="w-3 h-3 text-[var(--ll-lamp)]" /> @{entry.handle} · {entry.role.replace('_',' ')}
                         {canManage && (
                           <button
                             type="button"
@@ -940,7 +940,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 </section>
 
                 <section className="rounded-xl border border-white/10 bg-black/20 p-3.5 space-y-3">
-                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-[#39ff14]/70">
+                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                     Invitations
                   </h3>
                   <div className="flex gap-2">
@@ -963,7 +963,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     Invitations matter for invite-only and collaborator worlds. The server checks the
                     target account and the sender's edit permission.
                   </p>
-                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-[#39ff14]/70 pt-1">
+                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70 pt-1">
                     World Editing
                   </h3>
                   <p className="text-[11px] text-slate-400">
@@ -990,7 +990,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   type="button"
                   disabled={!canEdit || saving}
                   onClick={() => void saveWorld()}
-                  className="px-4 py-2 rounded-lg text-xs font-bold bg-[#39ff14] text-[#051205] disabled:opacity-40 flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-lg text-xs font-bold bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] disabled:opacity-40 flex items-center gap-1.5"
                 >
                   {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                   Save world settings
@@ -1011,7 +1011,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               <section className="rounded-xl border border-white/10 bg-black/20 p-3.5 space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <div>
-                    <h3 className="text-[11px] font-bold uppercase tracking-widest text-[#39ff14]/70">
+                    <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                       Controls &amp; Keybindings
                     </h3>
                     <p className="text-[10px] text-slate-500">
@@ -1025,7 +1025,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         type="button"
                         onClick={() => setControlMode(mode)}
                         className={`px-3 py-1.5 text-[11px] font-bold ${
-                          controlMode === mode ? 'bg-[#39ff14] text-[#051205]' : 'text-slate-300'
+                          controlMode === mode ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]' : 'text-slate-300'
                         }`}
                       >
                         {mode === 'isometric' ? 'Isometric' : 'Third-Person'}
@@ -1064,7 +1064,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                             className={`min-w-[64px] px-2.5 py-1.5 rounded-lg border text-[11px] font-mono ${
                               waitingAction?.id === action.id
                                 ? 'border-amber-300 bg-amber-400/15 text-amber-200 animate-pulse'
-                                : 'border-white/15 bg-black/30 text-slate-100 hover:border-[#39ff14]/50'
+                                : 'border-white/15 bg-black/30 text-slate-100 hover:border-[var(--ll-lamp)]/50'
                             }`}
                           >
                             {waitingAction?.id === action.id ? 'Press a key…' : keyLabel(bindings[action.id])}
@@ -1144,8 +1144,8 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
               <section className="rounded-xl border border-white/10 bg-black/20 p-3.5 space-y-3">
                 <div className="flex items-center gap-2">
-                  <Smartphone className="w-4 h-4 text-[#39ff14]" />
-                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-[#39ff14]/70">
+                  <Smartphone className="w-4 h-4 text-[var(--ll-lamp)]" />
+                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                     Touch Controls
                   </h3>
                 </div>
@@ -1160,7 +1160,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                           onClick={() => onSetTouch({ size })}
                           className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border ${
                             touch.size === size
-                              ? 'border-[#39ff14] bg-[#39ff14]/15 text-[#8dff74]'
+                              ? 'border-[var(--ll-lamp)] bg-[var(--ll-lamp)]/15 text-[var(--ll-lamp-soft)]'
                               : 'border-white/10 text-slate-300'
                           }`}
                         >
@@ -1179,7 +1179,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                           onClick={() => onSetTouch({ handedness: side })}
                           className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border ${
                             touch.handedness === side
-                              ? 'border-[#39ff14] bg-[#39ff14]/15 text-[#8dff74]'
+                              ? 'border-[var(--ll-lamp)] bg-[var(--ll-lamp)]/15 text-[var(--ll-lamp-soft)]'
                               : 'border-white/10 text-slate-300'
                           }`}
                         >
@@ -1204,7 +1204,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               </section>
 
               <section className="rounded-xl border border-white/10 bg-black/20 p-3.5">
-                <h3 className="text-[11px] font-bold uppercase tracking-widest text-[#39ff14]/70">
+                <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                   Current game bindings
                 </h3>
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -1223,8 +1223,8 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
           )}
         </div>
 
-        <footer className="px-4 py-2.5 border-t border-white/8 bg-[#0f1612] flex items-center gap-2 text-[10px] text-slate-500 shrink-0">
-          <ChevronRight className="w-3 h-3 text-[#39ff14]" />
+        <footer className="px-4 py-2.5 border-t border-white/8 bg-[var(--ll-panel-raised)] flex items-center gap-2 text-[10px] text-slate-500 shrink-0">
+          <ChevronRight className="w-3 h-3 text-[var(--ll-lamp)]" />
           Map, world management, leave world and controls live here so the HUD stays clean. Gameplay
           is paused while this menu is open.
         </footer>

@@ -3,19 +3,14 @@ import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
 import type { AvatarConfig } from '../game/types';
 import { initials } from './format';
 
-export const panelClass =
-  'rounded-2xl border border-white/8 bg-[#0c1210]/95 shadow-[0_10px_40px_rgba(0,0,0,0.35)]';
-export const inputClass =
-  'w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 outline-none transition-colors focus:border-[#39ff14]/60 focus:ring-2 focus:ring-[#39ff14]/15';
-export const btnPrimary =
-  'inline-flex items-center justify-center gap-2 rounded-xl bg-[#39ff14] px-4 py-2.5 text-sm font-bold text-[#051205] transition-colors hover:bg-[#5bff3b] disabled:cursor-not-allowed disabled:opacity-50';
-export const btnSecondary =
-  'inline-flex items-center justify-center gap-2 rounded-xl border border-[#39ff14]/35 bg-[#39ff14]/8 px-4 py-2.5 text-sm font-semibold text-[#c8ffbc] transition-colors hover:bg-[#39ff14]/15 disabled:cursor-not-allowed disabled:opacity-50';
-export const btnGhost =
-  'inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 px-3.5 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-white/8 hover:text-white disabled:cursor-not-allowed disabled:opacity-50';
+export const panelClass = 'll-panel-card';
+export const inputClass = 'll-field';
+export const btnPrimary = 'll-btn ll-btn--lamp';
+export const btnSecondary = 'll-btn ll-btn--ghost';
+export const btnGhost = 'll-btn ll-btn--quiet';
 
 const tones = {
-  green: 'border-[#39ff14]/25 bg-[#39ff14]/10 text-[#a8ff96]',
+  green: 'border-[var(--ll-lamp)]/25 bg-[var(--ll-lamp)]/10 text-[var(--ll-lamp-soft)]',
   sky: 'border-sky-400/25 bg-sky-400/10 text-sky-200',
   amber: 'border-amber-400/25 bg-amber-400/10 text-amber-200',
   violet: 'border-fuchsia-400/25 bg-fuchsia-400/10 text-fuchsia-200',
@@ -54,7 +49,7 @@ export function SectionHeader({
     <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
       <div>
         {eyebrow && (
-          <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#39ff14]/65">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--ll-lamp)]/65">
             {eyebrow}
           </div>
         )}
@@ -80,7 +75,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 bg-black/15 px-5 py-8 text-center">
-      {icon && <div className="mb-2 text-[#39ff14]/50">{icon}</div>}
+      {icon && <div className="mb-2 text-[var(--ll-lamp)]/50">{icon}</div>}
       <p className="text-sm font-semibold text-slate-200">{title}</p>
       <p className="mt-1 max-w-sm text-xs leading-relaxed text-slate-500">{description}</p>
       {action && <div className="mt-3">{action}</div>}
@@ -91,7 +86,7 @@ export function EmptyState({
 export function LoadingState({ label = 'Loading…' }: { label?: string }) {
   return (
     <div className="flex items-center justify-center gap-2 rounded-xl border border-white/8 bg-black/15 px-4 py-8 text-xs text-slate-400">
-      <Loader2 className="h-4 w-4 animate-spin text-[#39ff14]" />
+      <Loader2 className="h-4 w-4 animate-spin text-[var(--ll-lamp)]" />
       {label}
     </div>
   );
@@ -152,7 +147,7 @@ export function AvatarCircle({
 
 export function StatusDot({ tone = 'green' }: { tone?: 'green' | 'amber' | 'slate' | 'red' }) {
   const colors = {
-    green: 'bg-[#39ff14] shadow-[0_0_8px_#39ff14]',
+    green: 'bg-[var(--ll-lamp)] shadow-[0_0_8px_var(--ll-lamp)]',
     amber: 'bg-amber-400',
     slate: 'bg-slate-500',
     red: 'bg-red-400',
@@ -186,7 +181,7 @@ export function Toggle({
         aria-label={label}
         onClick={() => onChange(!checked)}
         className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full border transition-colors ${
-          checked ? 'border-[#39ff14] bg-[#39ff14]/80' : 'border-white/15 bg-white/10'
+          checked ? 'border-[var(--ll-lamp)] bg-[var(--ll-lamp)]/80' : 'border-white/15 bg-white/10'
         }`}
       >
         <span
@@ -247,7 +242,7 @@ export function ChoiceRow<T extends string>({
             onClick={() => onChange(option.id)}
             className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
               value === option.id
-                ? 'bg-[#39ff14] text-[#051205]'
+                ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]'
                 : 'text-slate-300 hover:bg-white/8'
             }`}
           >

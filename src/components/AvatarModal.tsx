@@ -366,9 +366,9 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
 
   const dark = theme === 'dark';
   const shell = dark
-    ? 'bg-[#0a0f0c] text-slate-100 border-white/12'
+    ? 'bg-[var(--ll-panel)] text-slate-100 border-white/12'
     : 'bg-[#fbfaf6] text-slate-900 border-black/10';
-  const header = dark ? 'border-white/10 bg-[#0e1511]' : 'border-black/8 bg-white';
+  const header = dark ? 'border-white/10 bg-[var(--ll-panel-raised)]' : 'border-black/8 bg-white';
   const muted = dark ? 'text-slate-400' : 'text-slate-500';
   const panel = dark ? 'border-white/10 bg-white/[0.035]' : 'border-black/8 bg-white';
   const subtle = dark ? 'bg-white/[0.04]' : 'bg-black/[0.035]';
@@ -382,19 +382,19 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
   const optionClass = (active: boolean, locked = false) =>
     `min-h-[38px] rounded-xl border px-2.5 py-2 text-left text-[11px] font-semibold transition ${
       active
-        ? 'border-[#39ff14] bg-[#39ff14] text-[#061006] shadow-[0_0_0_1px_rgba(57,255,20,.35)]'
+        ? 'border-[var(--ll-lamp)] bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] shadow-[0_0_0_1px_rgba(226, 162, 58,.35)]'
         : locked
           ? dark
             ? 'cursor-not-allowed border-white/6 bg-black/20 text-slate-600'
             : 'cursor-not-allowed border-black/5 bg-black/[0.03] text-slate-400'
           : dark
-            ? 'border-white/10 bg-[#111814] text-slate-200 hover:border-[#39ff14]/45'
-            : 'border-black/8 bg-white text-slate-700 hover:border-emerald-500/50'
+            ? 'border-white/10 bg-[var(--ll-panel-raised)] text-slate-200 hover:border-[var(--ll-lamp)]/45'
+            : 'border-black/8 bg-white text-slate-700 hover:border-[var(--ll-lamp-deep)]'
     }`;
 
   const swatchClass = (active: boolean) =>
     `relative flex h-8 w-8 items-center justify-center rounded-full border-2 transition ${
-      active ? 'scale-110 border-[#39ff14] ring-2 ring-[#39ff14]/30' : 'border-white/25 hover:scale-105'
+      active ? 'scale-110 border-[var(--ll-lamp)] ring-2 ring-[var(--ll-lamp)]/30' : 'border-white/25 hover:scale-105'
     }`;
 
   const apply = async () => {
@@ -535,12 +535,12 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
   };
 
   return (
-    <div className="ll-character-studio fixed inset-0 z-50 flex items-stretch justify-center bg-black/65 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+    <div className="ll-character-studio fixed inset-0 z-50 flex items-stretch justify-center bg-[var(--ll-night)]/80 p-0 sm:items-center sm:p-4">
       <div
         className={`ll-character-studio__shell flex h-full w-full flex-col overflow-hidden border shadow-2xl sm:h-[min(880px,92vh)] sm:max-w-[1120px] sm:rounded-3xl md:grid md:grid-cols-[minmax(0,0.82fr)_minmax(360px,1fr)] md:h-[min(880px,94dvh)] md:max-w-[1180px] md:rounded-3xl lg:grid-cols-[minmax(0,1fr)_440px] ${shell}`}
       >
         {/* Live preview — top on phones, left on desktop. */}
-        <aside className={`ll-character-studio__preview relative flex min-h-0 flex-col gap-2 border-b p-3 md:border-b-0 md:border-r ${dark ? 'border-white/8 bg-[#07100b]' : 'border-black/8 bg-[#f0efe9]'}`}>
+        <aside className={`ll-character-studio__preview relative flex min-h-0 flex-col gap-2 border-b p-3 md:border-b-0 md:border-r ${dark ? 'border-white/8 bg-[var(--ll-panel)]' : 'border-black/8 bg-[#f0efe9]'}`}>
           <CharacterPreview
             key={theme}
             config={draft}
@@ -549,9 +549,9 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
           />
           <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-[10px] ${subtle}`}>
             <span className={muted}>
-              {mode === 'closet' ? 'Owned wardrobe' : 'Normal proportions · shared skeleton'}
+              {mode === 'closet' ? 'Owned wardrobe' : 'This is how you look in the city.'}
             </span>
-            <span className={`font-semibold ${dark ? 'text-[#8dff79]' : 'text-emerald-700'}`}>
+            <span className={`font-semibold ${dark ? 'text-[var(--ll-lamp-soft)]' : 'text-[var(--ll-lamp-deep)]'}`}>
               {mode === 'closet' ? `${owned.size} wardrobe options` : 'Live 3D'}
             </span>
           </div>
@@ -607,7 +607,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                   }}
                   className={`flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-semibold transition ${
                     active
-                      ? 'bg-[#39ff14] text-[#061006]'
+                      ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]'
                       : dark
                         ? 'text-slate-300 hover:bg-white/8'
                         : 'text-slate-600 hover:bg-black/5'
@@ -626,7 +626,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                 className={`mb-3 rounded-xl border px-3 py-2 text-[11px] ${
                   error
                     ? 'border-red-400/30 bg-red-500/10 text-red-500'
-                    : 'border-emerald-400/30 bg-emerald-500/10 text-emerald-600'
+                    : 'border-[var(--ll-lamp)]/40 bg-[var(--ll-lamp)]/15 text-[var(--ll-lamp-deep)]'
                 }`}
               >
                 {error ?? flash}
@@ -636,7 +636,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
             {category === 'body' && (
               <div className="space-y-5">
                 <div>
-                  {sectionTitle('Body preset', 'Affects the same compatible skeleton')}
+                  {sectionTitle('Body preset', 'Shapes the shoulders and hips')}
                   {renderOptionGrid(BODY_PRESETS, draft.bodyPreset ?? 'balanced', (id) => update({ bodyPreset: id }), 2)}
                 </div>
                 <div>
@@ -741,7 +741,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                 </div>
                 <div className={`rounded-xl border p-3 ${panel}`}>
                   <div className="flex items-start gap-2">
-                    <Sparkles className={`mt-0.5 h-4 w-4 shrink-0 ${dark ? 'text-[#8dff79]' : 'text-emerald-600'}`} />
+                    <Sparkles className={`mt-0.5 h-4 w-4 shrink-0 ${dark ? 'text-[var(--ll-lamp-soft)]' : 'text-[var(--ll-lamp-deep)]'}`} />
                     <p className={`text-[10px] leading-relaxed ${muted}`}>
                       Makeup is a cosmetic preset you can change freely at the bathroom mirror or a
                       professional salon. It never changes your foundational face.
@@ -876,15 +876,15 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                       aria-label="Outfit name"
                       className={`min-w-0 flex-1 rounded-lg border px-3 py-2 text-xs outline-none ${
                         dark
-                          ? 'border-white/12 bg-black/30 text-white focus:border-[#39ff14]/60'
-                          : 'border-black/10 bg-white text-slate-900 focus:border-emerald-500'
+                          ? 'border-white/12 bg-black/30 text-white focus:border-[var(--ll-lamp)]/60'
+                          : 'border-black/10 bg-white text-slate-900 focus:border-[var(--ll-lamp-deep)]'
                       }`}
                     />
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => void saveOutfit()}
-                      className="rounded-lg bg-[#39ff14] px-3 py-2 text-xs font-bold text-[#061006] disabled:opacity-50"
+                      className="rounded-lg bg-[var(--ll-lamp)] px-3 py-2 text-xs font-bold text-[var(--ll-lamp-ink)] disabled:opacity-50"
                     >
                       Save
                     </button>
@@ -975,7 +975,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                 type="button"
                 disabled={busy}
                 onClick={() => void apply()}
-                className="flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#39ff14] px-4 text-xs font-bold text-[#061006] transition hover:bg-[#5bff3b] disabled:opacity-50 sm:flex-none"
+                className="flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--ll-lamp)] px-4 text-xs font-bold text-[var(--ll-lamp-ink)] transition hover:bg-[var(--ll-lamp-hot)] disabled:opacity-50 sm:flex-none"
               >
                 {busy ? (
                   'Saving…'

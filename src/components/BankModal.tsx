@@ -168,7 +168,7 @@ export const BankModal: React.FC<BankModalProps> = ({ open, onClose, atmId }) =>
               type="button"
               onClick={() => { setTab(id); setError(null); setNotice(null); }}
               className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                tab === id ? 'bg-white text-[#15181b]' : 'text-slate-300 hover:bg-white/10'
+                tab === id ? 'bg-white text-[var(--ll-ink)]' : 'text-slate-300 hover:bg-white/10'
               }`}
             >
               <Icon className="h-3.5 w-3.5" /> {label}

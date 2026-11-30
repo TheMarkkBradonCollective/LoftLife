@@ -259,7 +259,7 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
                 type="button"
                 onClick={() => setTab(entry.id)}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
-                  tab === entry.id ? 'bg-white text-[#15181b]' : 'text-slate-300 hover:bg-white/10'
+                  tab === entry.id ? 'bg-white text-[var(--ll-ink)]' : 'text-slate-300 hover:bg-white/10'
                 }`}
               >
                 {entry.label}
@@ -354,7 +354,7 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
             <button
               type="submit"
               disabled={creating || !online}
-              className="px-3 py-1.5 rounded-lg bg-white text-[#15181b] text-[11px] font-bold flex items-center gap-1 disabled:opacity-50"
+              className="px-3 py-1.5 rounded-lg bg-white text-[var(--ll-ink)] text-[11px] font-bold flex items-center gap-1 disabled:opacity-50"
             >
               {creating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
               Create
@@ -388,7 +388,7 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
                     <span
                       className={`px-1.5 py-0.5 rounded text-[10px] flex items-center gap-0.5 ${
                         world.status === 'live'
-                          ? 'bg-[#39ff14]/15 text-[#8eff78]'
+                          ? 'bg-[var(--ll-lamp)]/15 text-[#8eff78]'
                           : 'bg-white/10 text-slate-300'
                       }`}
                     >
@@ -408,7 +408,7 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onEnter(world.id)}
-                      className="px-2.5 py-1.5 rounded-lg bg-white text-[#15181b] text-[11px] font-bold flex items-center gap-1 hover:bg-white/90"
+                      className="px-2.5 py-1.5 rounded-lg bg-white text-[var(--ll-ink)] text-[11px] font-bold flex items-center gap-1 hover:bg-white/90"
                     >
                       <DoorOpen className="w-3.5 h-3.5" /> {world.status === 'build_mode' ? 'Build' : world.canManageStatus && world.status !== 'live' ? 'Enter to Go Live' : 'Enter'}
                     </button>
@@ -417,7 +417,7 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenStudio(world.id)}
-                      className="px-2 py-1 rounded-lg bg-[#39ff14]/15 border border-[#39ff14]/40 text-[#b6ffab] text-[11px] font-semibold flex items-center gap-1"
+                      className="px-2 py-1 rounded-lg bg-[var(--ll-lamp)]/15 border border-[var(--ll-lamp)]/40 text-[#b6ffab] text-[11px] font-semibold flex items-center gap-1"
                     >
                       <Hammer className="w-3 h-3" /> City studio
                     </button>

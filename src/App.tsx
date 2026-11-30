@@ -8,7 +8,7 @@ import { HotelDoorbellModal, type DoorbellRequest } from './components/HotelDoor
 import { TravelModal } from './components/TravelModal';
 import { TaxiDestinationModal } from './components/TaxiDestinationModal';
 import { TravelTransition, type TransitionMode } from './components/TravelTransition';
-import { HOTEL_FLOOR_COUNT, roomRangeLabel } from '../shared/hotel-layout.mjs';
+import { roomRangeLabel } from '../shared/hotel-layout.mjs';
 import { RoomSettingsModal } from './components/RoomSettingsModal';
 import { SyncConflictModal } from './components/SyncConflictModal';
 import { ShopModal } from './components/ShopModal';
@@ -45,6 +45,8 @@ import { useSession } from './session';
 import { useSettings } from './platform/settings';
 import type { GameEntry } from './platform/types';
 import { sfx } from './game/audio';
+import { RoomFade } from './brand/RoomFade';
+import { BootScreen } from './brand/BootScreen';
 import {
   DEFAULT_AVATAR,
   getCatalogItem,
@@ -55,6 +57,7 @@ import {
   ROOM_PRESETS,
 } from './game/catalog';
 import { guestRoomSnapshot } from './game/guestRoom';
+import { presentCityLabel } from './game/cityLayout';
 import { fixtureApplies, isLightFixture, lightZoneId } from '../shared/light-fixtures.mjs';
 import { getEffectiveSize, isValidPlacement, roomFacingRotation, SNAP_STEP, snapGrid } from './game/gridMath';
 import type {
@@ -2374,37 +2377,40 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     setCloseZoom(false);
   }, [viewMode, location]);
 
+  const cityPlace = presentCityLabel(cityStreet);
   const locationTitle = activeWorld
-    ? `${activeWorld.name}${activeWorld.canEdit ? ' · Building' : ' · Visiting'}`
+    ? activeWorld.name
     : location === 'world'
-    ? 'Main City'
+    ? cityPlace.title
     : location === 'airport'
-    ? 'TheCity International Airport'
+    ? 'City Airport'
     : location === 'clothing_store'
-    ? 'LoftLife Threads'
+    ? 'Threads'
     : location === 'lobby'
-    ? `Grand Hotel Lobby · ${HOTEL_FLOOR_COUNT} Floors`
+    ? 'Grand Hotel'
     : location === 'hallway'
-    ? `Floor ${hallwayFloor} Hallway`
+    ? `Floor ${hallwayFloor}`
     : location === 'resident_room' && activeResident
-    ? `${activeResident.name}'s Suite ${activeResident.roomNumber}`
-    : `Suite ${playerSuiteNumber} · ${roomName}`;
+    ? `${activeResident.name}'s suite`
+    : roomName || 'Your suite';
 
   const locationSub = activeWorld
-    ? `Player world · ${items.length} items · ${session.presenceOnline} online`
+    ? activeWorld.canEdit
+      ? 'Building'
+      : 'Visiting'
     : location === 'world'
-    ? cityStreet
+    ? cityPlace.detail
     : location === 'airport'
-    ? 'Concourse A · Check-in · Security · Gates'
+    ? 'Terminal'
     : location === 'clothing_store'
-    ? 'City retail · Clothing & accessories'
+    ? 'Clothing shop'
     : location === 'lobby'
-    ? 'Floor 1 · Concierge & Elevator'
+    ? 'Lobby'
     : location === 'hallway'
     ? `Suites ${roomRangeLabel(hallwayFloor)}`
     : location === 'resident_room' && activeResident
-    ? `Floor ${activeResident.floor} · Guest Visit`
-    : `Floor ${playerSuiteFloor} · ${items.length} items`;
+    ? `Floor ${activeResident.floor}`
+    : `Floor ${playerSuiteFloor}`;
 
   // Only show players who are actually in this scene (and, for player worlds,
   // in the same world instance).
@@ -2425,12 +2431,14 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
   return (
     <div className="relative w-screen h-screen overflow-hidden select-none">
+      <RoomFade
+        token={`${location}:${hallwayFloor}:${activeResident?.roomNumber ?? ''}:${activeWorld?.id ?? ''}`}
+        title={locationTitle}
+      />
       {/* Full-Screen 3D Canvas (lazy-loaded: the sign-in wall ships no Three.js) */}
       <Suspense
         fallback={
-          <div className="fixed inset-0 bg-[#070b08] flex items-center justify-center">
-            <span className="text-sm text-[#39ff14] tracking-wide">Loading LoftLife…</span>
-          </div>
+          <BootScreen progress={86} label="Loading the world" detail={locationTitle} />
         }
       >
       <RoomViewport
@@ -2535,7 +2543,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       {/* Functional aiming reticle when pointer-locked in Third-Person */}
       {viewMode === 'play' && pointerLocked && (
         <div className="fixed inset-0 pointer-events-none z-20 flex items-center justify-center">
-          <div className="w-1.5 h-1.5 rounded-full bg-[#39ff14] shadow-sm ring-2 ring-black/60" />
+          <div className="w-1.5 h-1.5 rounded-full bg-[var(--ll-lamp)] shadow-sm ring-2 ring-black/60" />
         </div>
       )}
 
@@ -2618,6 +2626,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         world={activeWorld}
         suite={session.suite}
         roomName={roomName}
+        floor={location === 'hallway' ? hallwayFloor : playerSuiteFloor}
         items={items}
         avatar={avatarConfig}
         playerPoseRef={playerPoseRef}
@@ -2920,8 +2929,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
       {/* Hotel Main Door Keycard & Up/Down Active Resident Ring Terminal */}
       {doorbellOutgoing && (
-        <div className="fixed bottom-28 left-1/2 -translate-x-1/2 z-40 pointer-events-auto rounded-xl bg-[#0b100d]/95 border border-[#39ff14]/45 px-4 py-2.5 flex items-center gap-3 text-xs text-slate-100 shadow-lg">
-          <span className="w-2 h-2 rounded-full bg-[#39ff14] animate-pulse" />
+        <div className="fixed bottom-28 left-1/2 -translate-x-1/2 z-40 pointer-events-auto rounded-xl bg-[var(--ll-panel)]/95 border border-[var(--ll-lamp)]/45 px-4 py-2.5 flex items-center gap-3 text-xs text-slate-100 shadow-lg">
+          <span className="w-2 h-2 rounded-full bg-[var(--ll-lamp)] animate-pulse" />
           <span>Ringing Suite {doorbellOutgoing.roomNumber}… waiting for the owner</span>
           <button
             type="button"

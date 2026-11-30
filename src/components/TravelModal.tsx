@@ -44,26 +44,26 @@ function DestinationRow({
       aria-pressed={selected}
       className={`flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition ${
         selected
-          ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
-          : 'border-slate-200 bg-white text-slate-900 hover:border-slate-400'
+          ? 'border-[var(--ll-lamp-ink)] bg-[var(--ll-lamp-ink)] text-[var(--ll-cream)] shadow-sm'
+          : 'border-black/10 bg-[var(--ll-cream)] text-[var(--ll-ink)] hover:border-[var(--ll-lamp)]'
       }`}
     >
       <span
         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-          selected ? 'bg-white/15' : 'bg-slate-100 text-slate-600'
+          selected ? 'bg-white/15' : 'bg-black/5 text-[var(--ll-ink)]/70'
         }`}
       >
         {destination.kind === 'world' ? <Globe2 className="h-4 w-4" /> : <MapPin className="h-4 w-4" />}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold">{destination.label}</span>
-        <span className={`block truncate text-[11px] ${selected ? 'text-slate-300' : 'text-slate-500'}`}>
+        <span className={`block truncate text-[11px] ${selected ? 'text-[var(--ll-cream)]/70' : 'text-[var(--ll-ink)]/55'}`}>
           {destination.kind === 'world'
             ? `Player world · @${destination.ownerHandle ?? 'resident'}`
             : destination.blurb ?? 'Main City destination'}
         </span>
       </span>
-      <ArrowRight className={`h-4 w-4 shrink-0 ${selected ? 'text-white' : 'text-slate-400'}`} />
+      <ArrowRight className={`h-4 w-4 shrink-0 ${selected ? 'text-[var(--ll-lamp)]' : 'text-[var(--ll-ink)]/35'}`} />
     </button>
   );
 }
@@ -107,33 +107,33 @@ export const TravelModal: React.FC<TravelModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="travel-departure-title"
-        className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl"
+        className="ll-paper w-full max-w-lg overflow-hidden text-[var(--ll-ink)] shadow-[var(--ll-shadow)]"
       >
-        <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <header className="flex items-center justify-between border-b border-black/8 px-5 py-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]">
               <Icon className="h-5 w-5" />
             </span>
             <div>
               <h2 id="travel-departure-title" className="font-bold">
                 {copy.title}
               </h2>
-              <p className="text-xs text-slate-500">{copy.subtitle}</p>
+              <p className="text-xs text-[var(--ll-ink)]/55">{copy.subtitle}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close departure dialog"
-            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+            className="rounded-lg p-2 text-[var(--ll-ink)]/50 hover:bg-black/5"
           >
             <X className="h-4 w-4" />
           </button>
         </header>
 
         <div className="max-h-[60vh] space-y-4 overflow-y-auto px-5 py-5">
-          <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          <div className="flex items-center gap-2 rounded-xl bg-black/[0.04] px-3 py-2 text-xs text-[var(--ll-ink)]/70">
+            <span className="h-2 w-2 rounded-full bg-[var(--ll-lamp)]" />
             {mode === 'rail'
               ? 'Autonomous train · no conductor · departs Platform 1'
               : 'Cabin crew on board · gate closes before departure'}
@@ -146,7 +146,7 @@ export const TravelModal: React.FC<TravelModalProps> = ({
               aria-selected={tab === 'city'}
               onClick={() => setTab('city')}
               className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold ${
-                tab === 'city' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'
+                tab === 'city' ? 'bg-[var(--ll-lamp-ink)] text-[var(--ll-cream)]' : 'bg-black/5 text-[var(--ll-ink)]/70'
               }`}
             >
               Main City
@@ -158,19 +158,19 @@ export const TravelModal: React.FC<TravelModalProps> = ({
               onClick={() => setTab('worlds')}
               disabled={guest}
               className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-40 ${
-                tab === 'worlds' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'
+                tab === 'worlds' ? 'bg-[var(--ll-lamp-ink)] text-[var(--ll-cream)]' : 'bg-black/5 text-[var(--ll-ink)]/70'
               }`}
             >
               Player worlds
             </button>
           </div>
 
-          {loading && <p className="py-6 text-center text-sm text-slate-500">Checking available destinations…</p>}
+          {loading && <p className="py-6 text-center text-sm text-[var(--ll-ink)]/55">Checking available destinations…</p>}
           {!loading && error && (
             <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>
           )}
           {!loading && !error && options.length === 0 && (
-            <p className="rounded-lg bg-slate-50 px-3 py-6 text-center text-sm text-slate-500">
+            <p className="rounded-lg bg-black/[0.04] px-3 py-6 text-center text-sm text-[var(--ll-ink)]/55">
               {tab === 'worlds'
                 ? 'No player worlds are available to you right now.'
                 : 'No destinations are available from here.'}
@@ -190,25 +190,21 @@ export const TravelModal: React.FC<TravelModalProps> = ({
           )}
 
           {guest && tab === 'city' && (
-            <p className="text-[11px] leading-5 text-slate-500">
+            <p className="text-[11px] leading-5 text-[var(--ll-ink)]/55">
               Guest visits can travel inside the Main City. Player worlds require a signed-in account.
             </p>
           )}
         </div>
 
-        <footer className="flex gap-2 border-t border-slate-200 px-5 py-4">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-700"
-          >
+        <footer className="flex gap-2 border-t border-black/8 px-5 py-4">
+          <button type="button" onClick={onClose} className="ll-btn ll-btn--quiet flex-1 border-black/15 text-[var(--ll-ink)]">
             Stay here
           </button>
           <button
             type="button"
             disabled={!selected || loading}
             onClick={() => selected && onStart(mode, selected)}
-            className="flex-1 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+            className="ll-btn ll-btn--lamp flex-1 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {copy.action}
           </button>

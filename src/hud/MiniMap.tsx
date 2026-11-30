@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { MapPinned } from 'lucide-react';
 import { drawCityMap } from './cityMapDraw';
+import { presentCityLabel } from '../game/cityLayout';
 
 interface MiniMapProps {
   currentStreet: string;
@@ -44,7 +45,7 @@ export const MiniMap: React.FC<MiniMapProps> = ({ currentStreet, locationLabel, 
     return () => cancelAnimationFrame(frame);
   }, [poseRef]);
 
-  const where = currentStreet || locationLabel;
+  const where = locationLabel || presentCityLabel(currentStreet).title;
   return (
     <button
       type="button"
@@ -58,11 +59,11 @@ export const MiniMap: React.FC<MiniMapProps> = ({ currentStreet, locationLabel, 
       }}
     >
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
-      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-[#070b09]/88 px-2 py-1.5 backdrop-blur-sm">
-        <span className="min-w-0 truncate text-[11px] font-semibold text-white">{where}</span>
-        <MapPinned className="h-3.5 w-3.5 shrink-0 text-[#9aff82]" aria-hidden="true" />
+      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-[var(--ll-night)]/92 px-2 py-1.5">
+        <span className="min-w-0 truncate text-[12px] font-semibold text-white">{where}</span>
+        <MapPinned className="h-3.5 w-3.5 shrink-0 text-[var(--ll-lamp)]" aria-hidden="true" />
       </div>
-      <span className="absolute right-2 top-1.5 rounded bg-black/60 px-1 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white/80">Map</span>
+      <span className="absolute right-2 top-1.5 rounded-md bg-[var(--ll-night)]/80 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--ll-lamp-soft)]">Map</span>
     </button>
   );
 };

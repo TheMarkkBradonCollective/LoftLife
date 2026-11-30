@@ -103,7 +103,7 @@ export const CameraPopover: React.FC<CameraPopoverProps> = ({
               className={cx(
                 'll-focus flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border px-2 text-[11px] font-semibold transition-colors',
                 camera.viewMode === option.id
-                  ? 'bg-white text-[#15181b] border-white'
+                  ? 'bg-white text-[var(--ll-ink)] border-white'
                   : 'bg-white/8 text-white/75 border-white/15 hover:text-white'
               )}
             >
@@ -123,7 +123,7 @@ export const CameraPopover: React.FC<CameraPopoverProps> = ({
             className={cx(
               'll-focus flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border px-2 text-[11px] font-semibold transition-colors',
               camera.followCharacter
-                ? 'bg-white text-[#15181b] border-white'
+                ? 'bg-white text-[var(--ll-ink)] border-white'
                 : 'bg-white/8 text-white/75 border-white/15'
             )}
           >
@@ -142,7 +142,7 @@ export const CameraPopover: React.FC<CameraPopoverProps> = ({
           className={cx(
             'll-focus flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border px-2 text-[11px] font-semibold transition-colors',
             camera.closeZoom
-              ? 'bg-white text-[#15181b] border-white'
+              ? 'bg-white text-[var(--ll-ink)] border-white'
               : 'bg-white/8 text-white/75 border-white/15'
           )}
         >
@@ -207,7 +207,7 @@ export const EmotePopover: React.FC<EmotePopoverProps> = ({
             className={cx(
               'll-focus flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition-colors',
               emote.active === entry.id
-                ? 'bg-white text-[#15181b] border-white'
+                ? 'bg-white text-[var(--ll-ink)] border-white'
                 : 'bg-white/8 text-white/80 border-white/15 hover:bg-white/14 hover:text-white'
             )}
           >

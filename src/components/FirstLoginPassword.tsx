@@ -15,19 +15,19 @@ export const FirstLoginPassword: React.FC = () => {
     if (password !== confirm) return setError('Your passwords do not match.');
     try { await changePassword(password); } catch { /* session displays the API error */ }
   };
-  return <div className="fixed inset-0 z-[250] flex items-end justify-center overflow-y-auto bg-[#050807] p-3 sm:items-center sm:p-4">
-    <div className="my-auto w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-2xl border border-[#39ff14]/25 bg-[#0c120e] p-6 text-white shadow-2xl">
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#39ff14]/10 text-[#39ff14]"><KeyRound size={24}/></div>
-      <p className="text-xs font-bold uppercase tracking-[.2em] text-[#39ff14]">Account security</p>
-      <h1 className="mt-1 text-2xl font-bold">Set your password</h1>
-      <p className="mt-2 text-sm text-slate-400">This is your first sign-in with a temporary password. Create a new password to continue into LoftLife.</p>
+  return <div className="ll-auth-scrim z-[250]">
+    <div className="ll-paper ll-auth-card">
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--ll-lamp)]/20 text-[var(--ll-lamp-deep)]"><KeyRound size={24}/></div>
+      <p className="ll-kicker" style={{ color: 'var(--ll-lamp-deep)' }}>Account security</p>
+      <h1 className="mt-1 font-display text-2xl font-semibold text-[var(--ll-ink)]">Set your password</h1>
+      <p className="mt-2 text-sm text-[var(--ll-ink)]/65">This is your first sign-in with a temporary password. Create a new password to continue into LoftLife.</p>
       <form onSubmit={submit} className="mt-5 space-y-3" noValidate>
         <PasswordField id="first-password" label="New password" hint="(10+ characters)" autoComplete="new-password" minLength={10} value={password} onChange={setPassword} />
         <PasswordField id="first-confirm" label="Confirm new password" autoComplete="new-password" minLength={10} value={confirm} onChange={setConfirm} />
-        {(error || authError) && <p role="alert" className="rounded-lg bg-red-500/10 p-3 text-xs text-red-200">{error || authError}</p>}
-        <button disabled={authBusy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#39ff14] px-4 py-3 text-sm font-bold text-black disabled:opacity-60">{authBusy?<Loader2 className="animate-spin" size={16}/>:<ShieldCheck size={16}/>}Save password & continue</button>
+        {(error || authError) && <p role="alert" className="rounded-lg bg-red-50 p-3 text-xs text-red-800">{error || authError}</p>}
+        <button disabled={authBusy} className="ll-btn ll-btn--ink w-full">{authBusy?<Loader2 className="animate-spin" size={16}/>:<ShieldCheck size={16}/>}Save password and continue</button>
       </form>
-      <p className="mt-4 text-[11px] text-slate-500">Your new password is securely hashed. The temporary password will no longer work.</p>
+      <p className="mt-4 text-xs text-[var(--ll-ink)]/55">Your new password is securely hashed. The temporary password will no longer work.</p>
     </div>
   </div>;
 };

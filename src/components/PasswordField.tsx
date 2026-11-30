@@ -12,8 +12,7 @@ interface PasswordFieldProps {
   hint?: string;
 }
 
-const inputClass =
-  'w-full min-h-11 rounded-xl border border-white/12 bg-black/40 px-3.5 py-2.5 pr-12 text-base text-slate-100 placeholder:text-slate-500 focus:border-[#39ff14]/70 focus:outline-none focus:ring-2 focus:ring-[#39ff14]/20';
+const inputClass = 'll-field pr-12';
 
 /** 16px text so a phone keyboard does not zoom the page, with a show/hide control. */
 export const PasswordField: React.FC<PasswordFieldProps> = ({
@@ -30,7 +29,7 @@ export const PasswordField: React.FC<PasswordFieldProps> = ({
   const errorId = `${id}-error`;
   return (
     <label className="block" htmlFor={id}>
-      <span className="mb-1 block text-[11px] uppercase tracking-wide text-slate-400">
+      <span className="ll-label">
         {label}
         {hint ? <span className="normal-case tracking-normal text-slate-500"> {hint}</span> : null}
       </span>
@@ -54,7 +53,7 @@ export const PasswordField: React.FC<PasswordFieldProps> = ({
         />
         <button
           type="button"
-          className="absolute right-1 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white"
+          className="absolute right-1 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--ll-ink)]/55 hover:bg-black/5"
           aria-label={visible ? 'Hide password' : 'Show password'}
           aria-pressed={visible}
           onClick={() => setVisible((current) => !current)}
@@ -63,7 +62,7 @@ export const PasswordField: React.FC<PasswordFieldProps> = ({
         </button>
       </span>
       {error ? (
-        <span id={errorId} className="mt-1 block text-xs text-red-200">
+        <span id={errorId} className="mt-1 block text-xs text-red-700">
           {error}
         </span>
       ) : null}

@@ -248,7 +248,7 @@ export function MessagesPage() {
         </div>
       )}
 
-      <div className="grid overflow-hidden rounded-2xl border border-white/8 bg-[#0c1210] lg:grid-cols-[340px_1fr] lg:min-h-[600px]">
+      <div className="grid overflow-hidden rounded-2xl border border-white/8 bg-[var(--ll-panel)] lg:grid-cols-[340px_1fr] lg:min-h-[600px]">
         {/* Conversation list */}
         <aside
           className={`flex min-h-0 flex-col border-white/8 lg:border-r ${
@@ -261,7 +261,7 @@ export function MessagesPage() {
                 type="button"
                 onClick={() => setTab('direct')}
                 className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold ${
-                  tab === 'direct' ? 'bg-[#39ff14] text-[#051205]' : 'text-slate-300 hover:bg-white/8'
+                  tab === 'direct' ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]' : 'text-slate-300 hover:bg-white/8'
                 }`}
               >
                 Direct
@@ -270,7 +270,7 @@ export function MessagesPage() {
                 type="button"
                 onClick={() => setTab('party')}
                 className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold ${
-                  tab === 'party' ? 'bg-[#39ff14] text-[#051205]' : 'text-slate-300 hover:bg-white/8'
+                  tab === 'party' ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]' : 'text-slate-300 hover:bg-white/8'
                 }`}
               >
                 Party
@@ -342,7 +342,7 @@ export function MessagesPage() {
                         type="button"
                         onClick={() => openConversation(conversation)}
                         className={`flex w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-white/4 ${
-                          activeHandle === conversation.handle ? 'bg-[#39ff14]/7' : ''
+                          activeHandle === conversation.handle ? 'bg-[var(--ll-lamp)]/7' : ''
                         }`}
                       >
                         <AvatarCircle config={conversation.avatar} name={conversation.displayName} size={40} />
@@ -514,7 +514,7 @@ export function MessagesPage() {
                   )
                 ) : loading && messages.length === 0 ? (
                   <div className="flex items-center gap-2 py-8 text-xs text-slate-500">
-                    <Loader2 className="h-4 w-4 animate-spin text-[#39ff14]" />
+                    <Loader2 className="h-4 w-4 animate-spin text-[var(--ll-lamp)]" />
                     Loading message history…
                   </div>
                 ) : error ? (
@@ -617,7 +617,7 @@ function ChatBubble({
         <div
           className={`inline-block whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-left text-xs leading-relaxed ${
             mine
-              ? 'rounded-br-md bg-[#39ff14] text-[#051205]'
+              ? 'rounded-br-md bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]'
               : 'rounded-bl-md border border-white/8 bg-[#131b16] text-slate-200'
           }`}
         >

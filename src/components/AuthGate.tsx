@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
-import { DoorOpen, Loader2, LogIn, UserPlus, WifiOff, X } from 'lucide-react';
+import { Loader2, LogIn, UserPlus, WifiOff, X } from 'lucide-react';
 import { useSession } from '../session';
 import { dismissKeepsGuestVisit, loginIdentifierError, registerFieldErrors } from '../auth/formChecks';
+import { LoftMark, LoftWordmark } from '../brand/Mark';
 import { PasswordField } from './PasswordField';
 
 type Tab = 'login' | 'register';
 
-const field =
-  'w-full min-h-11 px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/12 text-base text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-[#39ff14]/70 focus:ring-2 focus:ring-[#39ff14]/20';
+const field = 'll-field';
 
 /**
  * Going online. The game is playable offline by default, so this is opened from
@@ -62,36 +62,32 @@ export const AuthGate: React.FC<{ onClose?: () => void; showOfflineOption?: bool
   const serverError = hideServerError ? null : authError;
 
   return (
-    <div className="fixed inset-0 z-50 flex h-[100dvh] w-screen items-end justify-center overflow-y-auto p-3 sm:items-center">
-      <div
-        className="absolute inset-0 opacity-40"
-        style={{
-          background:
-            'radial-gradient(circle at 25% 20%, rgba(57,255,20,0.18), transparent 45%), radial-gradient(circle at 78% 75%, rgba(80,160,255,0.16), transparent 50%), #070a09',
-        }}
-      />
-      <div className="relative my-auto w-[min(430px,100%)] max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-2xl border border-[#39ff14]/25 bg-[#0b100d]/95 p-5 neon-panel-glow sm:p-6">
+    <div className="ll-auth-scrim">
+      <div className="ll-paper ll-auth-card">
         {onClose && (
           <button
             type="button"
             onClick={dismiss}
             aria-label={guestVisit ? 'Close sign in' : 'Keep playing offline'}
-            className="absolute top-2 right-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white transition-colors"
+            className="absolute top-2 right-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--ll-ink)]/60 hover:bg-black/5"
           >
             <X className="w-5 h-5" />
           </button>
         )}
-        <div className="flex items-center gap-2.5 mb-1 pr-10">
-          <DoorOpen className="w-5 h-5 text-[#39ff14]" />
-          <h1 className="font-display text-2xl font-bold text-[#39ff14] tracking-tight">LoftLife</h1>
+        <div className="mb-2 flex items-center gap-3 pr-10">
+          <LoftMark size={44} />
+          <div>
+            <h1 className="m-0"><LoftWordmark /></h1>
+            <p className="ll-kicker mt-1" style={{ color: 'var(--ll-lamp-deep)' }}>Sign in</p>
+          </div>
         </div>
-        <p className="text-xs text-slate-400 mb-5">
+        <p className="mb-1 text-sm leading-relaxed text-[var(--ll-ink)]/70">
           {guestVisit
             ? 'Sign in or create an account to keep this visit. Closing this sheet returns you to the guest city.'
             : `Sign in to open your dashboard, messages, friends and destinations. Your character, outfit and suite from this device come online with you.${showOfflineOption ? ' You can also keep playing offline.' : ''}`}
         </p>
 
-        <div className="flex gap-1 p-1 rounded-xl border border-white/10 mb-4" role="tablist" aria-label="Sign in or create account">
+        <div className="ll-tabs" role="tablist" aria-label="Sign in or create account">
           {(
             [
               { id: 'login' as Tab, label: 'Sign in', icon: <LogIn className="w-3.5 h-3.5" /> },
@@ -104,11 +100,7 @@ export const AuthGate: React.FC<{ onClose?: () => void; showOfflineOption?: bool
               role="tab"
               aria-selected={tab === entry.id}
               onClick={() => switchTab(entry.id)}
-              className={`flex-1 min-h-11 px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
-                tab === entry.id
-                  ? 'bg-[#39ff14] text-[#051205]'
-                  : 'text-slate-300 hover:bg-white/10'
-              }`}
+              className="flex items-center justify-center gap-1.5"
             >
               {entry.icon}
               {entry.label}
@@ -118,7 +110,7 @@ export const AuthGate: React.FC<{ onClose?: () => void; showOfflineOption?: bool
 
         <form onSubmit={submit} className="space-y-2.5" noValidate>
           <label className="block" htmlFor="auth-handle">
-            <span className="block text-[11px] uppercase tracking-wide text-slate-400 mb-1">
+            <span className="ll-label">
               {tab === 'login' ? 'Handle or email' : 'Handle'}
             </span>
             <input
@@ -142,16 +134,14 @@ export const AuthGate: React.FC<{ onClose?: () => void; showOfflineOption?: bool
               aria-describedby={fieldErrors.handle ? 'auth-handle-error' : undefined}
             />
             {fieldErrors.handle ? (
-              <span id="auth-handle-error" className="mt-1 block text-xs text-red-200">{fieldErrors.handle}</span>
+              <span id="auth-handle-error" className="mt-1 block text-xs text-red-700">{fieldErrors.handle}</span>
             ) : null}
           </label>
 
           {tab === 'register' && (
             <>
               <label className="block" htmlFor="auth-email">
-                <span className="block text-[11px] uppercase tracking-wide text-slate-400 mb-1">
-                  Email
-                </span>
+                <span className="ll-label">Email</span>
                 <input
                   id="auth-email"
                   className={field}
@@ -174,13 +164,11 @@ export const AuthGate: React.FC<{ onClose?: () => void; showOfflineOption?: bool
                   aria-describedby={fieldErrors.email ? 'auth-email-error' : undefined}
                 />
                 {fieldErrors.email ? (
-                  <span id="auth-email-error" className="mt-1 block text-xs text-red-200">{fieldErrors.email}</span>
+                  <span id="auth-email-error" className="mt-1 block text-xs text-red-700">{fieldErrors.email}</span>
                 ) : null}
               </label>
               <label className="block" htmlFor="auth-display">
-                <span className="block text-[11px] uppercase tracking-wide text-slate-400 mb-1">
-                  Display name
-                </span>
+                <span className="ll-label">Display name</span>
                 <input
                   id="auth-display"
                   className={field}
@@ -197,7 +185,7 @@ export const AuthGate: React.FC<{ onClose?: () => void; showOfflineOption?: bool
                   aria-describedby={fieldErrors.displayName ? 'auth-display-error' : undefined}
                 />
                 {fieldErrors.displayName ? (
-                  <span id="auth-display-error" className="mt-1 block text-xs text-red-200">{fieldErrors.displayName}</span>
+                  <span id="auth-display-error" className="mt-1 block text-xs text-red-700">{fieldErrors.displayName}</span>
                 ) : null}
               </label>
             </>
@@ -218,7 +206,7 @@ export const AuthGate: React.FC<{ onClose?: () => void; showOfflineOption?: bool
           />
 
           {serverError && (
-            <div role="alert" className="px-3 py-2 rounded-lg bg-red-500/12 border border-red-500/30 text-xs text-red-200">
+            <div role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800">
               {serverError}
             </div>
           )}
@@ -227,7 +215,7 @@ export const AuthGate: React.FC<{ onClose?: () => void; showOfflineOption?: bool
             type="submit"
             disabled={authBusy}
             aria-busy={authBusy}
-            className="w-full mt-1 min-h-11 px-4 py-2.5 rounded-xl bg-[#39ff14] text-[#051205] font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#5bff3b] transition-colors disabled:opacity-60 neon-btn-glow"
+            className="ll-btn ll-btn--ink mt-1 w-full"
           >
             {authBusy ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -241,14 +229,14 @@ export const AuthGate: React.FC<{ onClose?: () => void; showOfflineOption?: bool
         </form>
 
         {showOfflineOption && !guestVisit && (
-          <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
-            <p className="text-[11px] leading-snug text-slate-500">
+          <div className="mt-4 flex items-center justify-between gap-3 border-t border-black/10 pt-4">
+            <p className="text-xs leading-snug text-[var(--ll-ink)]/55">
               Offline keeps your character in this browser. Nothing is uploaded until you sign in.
             </p>
             <button
               type="button"
               onClick={dismiss}
-              className="shrink-0 min-h-11 px-3 py-1.5 rounded-lg border border-white/12 text-[11px] font-semibold text-slate-300 hover:bg-white/10 flex items-center gap-1.5"
+              className="ll-btn ll-btn--quiet shrink-0 border-black/15 text-[var(--ll-ink)]"
             >
               <WifiOff className="w-3.5 h-3.5" />
               Play offline
@@ -257,7 +245,7 @@ export const AuthGate: React.FC<{ onClose?: () => void; showOfflineOption?: bool
         )}
 
         {status === 'offline' && showOfflineOption && !guestVisit && (
-          <p className="mt-3 text-[11px] text-amber-300">
+          <p className="mt-3 text-xs text-amber-800">
             Running without a server connection.
           </p>
         )}

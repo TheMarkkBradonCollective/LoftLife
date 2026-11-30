@@ -1,27 +1,64 @@
 import {createRoot} from 'react-dom/client';
+import {useEffect, useState} from 'react';
+import '@fontsource/figtree/latin-400.css';
+import '@fontsource/figtree/latin-500.css';
+import '@fontsource/figtree/latin-600.css';
+import '@fontsource/figtree/latin-700.css';
+import '@fontsource/fraunces/latin-600.css';
+import '@fontsource/fraunces/latin-700.css';
+import '@fontsource/jetbrains-mono/latin-500.css';
 import {ErrorBoundary} from './components/ErrorBoundary.tsx';
+import {BootScreen} from './brand/BootScreen';
 import './index.css';
 import './pwa.ts';
 import { SessionProvider, useSession} from './session';
 import { SettingsProvider } from './platform/settings';
 import { PlatformApp } from './platform/PlatformApp';
 
-function Splash() {
-  return (
-    <div className="w-screen h-screen flex flex-col items-center justify-center gap-3 bg-[#070a09]">
-      <span className="font-display text-2xl font-bold tracking-tight text-[#39ff14]">LoftLife</span>
-      <span className="text-xs text-slate-500">Opening the doors…</span>
-    </div>
-  );
+function prefersReducedMotion() {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 function Root() {
   const {status} = useSession();
-  if (status === 'loading') return <Splash />;
-  // Signed-in and offline/anonymous visitors both land on the platform, never
-  // straight into a world. Offline is still playable; the sign-in door lives
-  // in the platform header instead of blocking the first screen.
-  return <PlatformApp />;
+  const captureBoot =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('dev') === 'capture-ui' &&
+    new URLSearchParams(window.location.search).get('shot') === 'boot';
+  const [hold, setHold] = useState(true);
+  const [progress, setProgress] = useState(8);
+
+  useEffect(() => {
+    if (captureBoot) return;
+    const started = performance.now();
+    const minimum = prefersReducedMotion() ? 180 : 720;
+    let frame = 0;
+    const tick = (now: number) => {
+      const elapsed = now - started;
+      const cap = status === 'loading' ? 76 : 100;
+      setProgress(Math.min(cap, 8 + elapsed / 9));
+      if (status !== 'loading' && elapsed >= minimum) {
+        setHold(false);
+        return;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [status, captureBoot]);
+
+  if (captureBoot) {
+    return <BootScreen progress={64} label="Opening the loft" detail="Preparing your visit" />;
+  }
+  if (status === 'loading' || hold) {
+    const label = status === 'loading' ? 'Opening the loft' : 'Welcome in';
+    return <BootScreen progress={progress} label={label} detail="TheCity is just ahead" />;
+  }
+  return (
+    <div className="ll-screen h-full w-full">
+      <PlatformApp />
+    </div>
+  );
 }
 
 createRoot(document.getElementById('root')!).render(

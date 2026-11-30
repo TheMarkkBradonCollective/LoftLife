@@ -84,7 +84,7 @@ export function ExplorePage({
           />
         </div>
         <div className="flex items-center gap-2 text-[11px] text-slate-500">
-          <Globe2 className="h-3.5 w-3.5 text-[#39ff14]" />
+          <Globe2 className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
           {published.length} published world{published.length === 1 ? '' : 's'}
         </div>
       </div>
@@ -103,7 +103,7 @@ export function ExplorePage({
           <LoftSummaryCard onEnter={onEnter} onManage={() => onNavigate('loft')} />
           <div className={`${panelClass} flex flex-col justify-center gap-2 p-4`}>
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
-              <Home className="h-4 w-4 text-[#39ff14]" />
+              <Home className="h-4 w-4 text-[var(--ll-lamp)]" />
               {session.suite ? `Suite ${session.suite.number}` : 'Private suite'}
             </div>
             <p className="text-xs leading-relaxed text-slate-400">
@@ -228,7 +228,7 @@ export function ExplorePage({
                 <div className="min-w-0">
                   <div className="text-xs font-semibold text-slate-200">{location.name}</div>
                   <div className="text-[10px] text-slate-500">{location.description}</div>
-                  <div className="mt-0.5 inline-flex items-center gap-1 text-[10px] text-[#39ff14]/70">
+                  <div className="mt-0.5 inline-flex items-center gap-1 text-[10px] text-[var(--ll-lamp)]/70">
                     <MapPin className="h-3 w-3" />
                     {location.inside}
                   </div>

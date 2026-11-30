@@ -21,32 +21,32 @@ const MODE_META: Record<
   rail: {
     icon: TrainFront,
     kicker: 'LoftLife Intercity',
-    accent: '#22c55e',
-    track: 'linear-gradient(90deg,#052e16,#14532d,#22c55e)',
+    accent: 'var(--ll-lamp)',
+    track: 'linear-gradient(90deg,#110e0b,#3a2a14,var(--ll-lamp))',
   },
   air: {
     icon: Plane,
     kicker: 'LoftLife Air',
-    accent: '#38bdf8',
-    track: 'linear-gradient(180deg,#0c4a6e,#075985,#38bdf8)',
+    accent: 'var(--ll-lamp-soft)',
+    track: 'linear-gradient(180deg,#110e0b,#243044,var(--ll-lamp-soft))',
   },
   elevator: {
     icon: ArrowUpDown,
     kicker: 'Grand Hotel Elevator',
-    accent: '#d4af37',
-    track: 'linear-gradient(180deg,#14100a,#3f3213,#d4af37)',
+    accent: 'var(--ll-lamp)',
+    track: 'linear-gradient(180deg,#110e0b,#3a2a14,var(--ll-lamp))',
   },
   taxi: {
     icon: CarTaxiFront,
     kicker: 'Autonomous Taxi',
-    accent: '#f5b718',
-    track: 'linear-gradient(90deg,#1c1404,#4a3608,#f5b718)',
+    accent: 'var(--ll-lamp)',
+    track: 'linear-gradient(90deg,#110e0b,#3a2a14,var(--ll-lamp))',
   },
   bus: {
     icon: Bus,
     kicker: 'LoftLine Bus',
-    accent: '#39ff14',
-    track: 'linear-gradient(90deg,#06140a,#0f3d1d,#39ff14)',
+    accent: 'var(--ll-lamp)',
+    track: 'linear-gradient(90deg,#110e0b,#3a2a14,var(--ll-lamp))',
   },
 };
 
@@ -89,7 +89,7 @@ export const TravelTransition: React.FC<TravelTransitionProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[95] flex items-center justify-center overflow-hidden bg-[#050806] p-6 text-slate-100"
+      className="fixed inset-0 z-[95] flex items-center justify-center overflow-hidden bg-[var(--ll-night)] p-6 text-slate-100"
       role="status"
       aria-live="polite"
       aria-label={`${meta.kicker}: ${status}, ${label}`}
@@ -113,7 +113,7 @@ export const TravelTransition: React.FC<TravelTransitionProps> = ({
         <h2 className="mt-2 text-2xl font-bold">{label}</h2>
         {detail && <p className="mt-1 text-sm text-white/60">{detail}</p>}
 
-        <div className="mt-8 rounded-2xl border border-white/10 bg-black/35 p-4 backdrop-blur">
+        <div className="mt-8 rounded-2xl border border-white/10 bg-[var(--ll-panel)] p-4">
           <div className="flex items-center justify-between text-[11px] text-white/60">
             <span>{status}</span>
             <span>{Math.round(progress * 100)}%</span>

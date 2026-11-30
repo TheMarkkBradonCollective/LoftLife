@@ -43,20 +43,20 @@ export const HudButton: React.FC<HudButtonProps> = ({
     'll-focus inline-flex items-center justify-center gap-2 rounded-xl px-3.5 text-[13px] font-semibold transition-colors select-none disabled:opacity-45 disabled:pointer-events-none min-h-[44px]';
   const tokens: Record<string, Record<HudTheme, string>> = {
     primary: {
-      dark: 'bg-white text-[#15181b] hover:bg-white/90',
-      light: 'bg-[#1b1f24] text-white hover:bg-[#2a3036]',
+      dark: 'bg-white text-[var(--ll-ink)] hover:bg-white/90',
+      light: 'bg-[var(--ll-ink)] text-white hover:bg-[#2a3036]',
     },
     secondary: {
       dark: 'll-surface text-white hover:bg-white/15',
-      light: 'bg-white text-[#1b1f24] border border-black/10 hover:bg-black/[0.03]',
+      light: 'bg-white text-[var(--ll-ink)] border border-black/10 hover:bg-black/[0.03]',
     },
     ghost: {
       dark: 'text-white/85 hover:bg-white/12',
-      light: 'text-[#1b1f24]/80 hover:bg-black/[0.05]',
+      light: 'text-[var(--ll-ink)]/80 hover:bg-black/[0.05]',
     },
     quiet: {
       dark: 'll-surface text-white/70 hover:text-white',
-      light: 'bg-black/[0.04] text-[#1b1f24]/70 hover:bg-black/[0.07]',
+      light: 'bg-black/[0.04] text-[var(--ll-ink)]/70 hover:bg-black/[0.07]',
     },
     danger: {
       dark: 'bg-red-500/18 text-red-100 border border-red-400/30 hover:bg-red-500/26',
@@ -118,7 +118,7 @@ export const HudIconButton: React.FC<HudIconButtonProps> = ({
         'll-focus relative inline-flex items-center justify-center rounded-full transition-colors select-none disabled:opacity-45 disabled:pointer-events-none',
         theme === 'dark'
           ? 'll-surface text-white hover:bg-white/15'
-          : 'bg-white text-[#1b1f24] border border-black/10 hover:bg-black/[0.03]',
+          : 'bg-white text-[var(--ll-ink)] border border-black/10 hover:bg-black/[0.03]',
         active && 'll-active',
         className
       )}
@@ -128,7 +128,7 @@ export const HudIconButton: React.FC<HudIconButtonProps> = ({
       {badge && (
         <span
           aria-hidden="true"
-          className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#6ee787] ring-2 ring-[#12161a]"
+          className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[var(--ll-live)] ring-2 ring-[var(--ll-night)]"
         />
       )}
     </button>
@@ -174,12 +174,12 @@ export const MenuRow: React.FC<{
   <div className="flex items-center justify-between gap-3 py-2.5">
     <div className="flex items-start gap-2.5 min-w-0">
       {icon && (
-        <span className="w-8 h-8 rounded-lg bg-black/[0.05] text-[#1b1f24]/70 flex items-center justify-center shrink-0 mt-0.5">
+        <span className="w-8 h-8 rounded-lg bg-black/[0.05] text-[var(--ll-ink)]/70 flex items-center justify-center shrink-0 mt-0.5">
           {icon}
         </span>
       )}
       <div className="min-w-0">
-        <span className="block text-[13px] font-semibold text-[#1b1f24]">{title}</span>
+        <span className="block text-[13px] font-semibold text-[var(--ll-ink)]">{title}</span>
         {detail && (
           <span className="block text-[11px] leading-snug text-black/50 mt-0.5">{detail}</span>
         )}
@@ -199,7 +199,7 @@ export const HudBadge: React.FC<{
       'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold',
       tone === 'live' && 'bg-[#e8f7e5] text-[#25612a]',
       tone === 'warn' && 'bg-amber-50 text-amber-800',
-      tone === 'dark' && 'bg-[#1b1f24] text-white',
+      tone === 'dark' && 'bg-[var(--ll-ink)] text-white',
       tone === 'neutral' && 'bg-black/[0.05] text-black/60',
       className
     )}
@@ -225,14 +225,14 @@ export const Toggle: React.FC<{
     className="ll-focus flex w-full items-center justify-between gap-3 py-2.5 text-left disabled:opacity-45"
   >
     <span className="min-w-0">
-      <span className="block text-[13px] font-semibold text-[#1b1f24]">{label}</span>
+      <span className="block text-[13px] font-semibold text-[var(--ll-ink)]">{label}</span>
       {detail && <span className="block text-[11px] leading-snug text-black/50">{detail}</span>}
     </span>
     <span
       aria-hidden="true"
       className={cx(
         'relative h-6 w-11 shrink-0 rounded-full border transition-colors',
-        checked ? 'bg-[#1b1f24] border-[#1b1f24]' : 'bg-black/10 border-black/10'
+        checked ? 'bg-[var(--ll-ink)] border-[var(--ll-ink)]' : 'bg-black/10 border-black/10'
       )}
     >
       <span
@@ -273,8 +273,8 @@ export const Segmented: React.FC<{
             'll-focus flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-colors min-h-[34px]',
             selected
               ? theme === 'light'
-                ? 'bg-white text-[#1b1f24] shadow-sm'
-                : 'bg-white/90 text-[#15181b]'
+                ? 'bg-white text-[var(--ll-ink)] shadow-sm'
+                : 'bg-white/90 text-[var(--ll-ink)]'
               : theme === 'light'
               ? 'text-black/55 hover:text-black/80'
               : 'text-white/65 hover:text-white'

@@ -117,7 +117,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
         }}
         className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
           capturing?.id === action.id
-            ? 'bg-[#39ff14] text-[#051205]'
+            ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]'
             : 'bg-white/8 text-slate-300 hover:bg-white/15'
         }`}
       >
@@ -186,7 +186,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
     <div className="space-y-4">
       <div className={`${panelClass} flex flex-wrap items-center gap-3 px-4 py-3`}>
         <div className="flex items-center gap-2 text-xs text-slate-300">
-          <Save className="h-4 w-4 text-[#39ff14]" />
+          <Save className="h-4 w-4 text-[var(--ll-lamp)]" />
           {syncLabel}
         </div>
         <Badge tone={sync === 'error' ? 'red' : sync === 'synced' ? 'green' : 'slate'}>
@@ -202,7 +202,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
           className={`rounded-xl border px-3 py-2 text-xs ${
             error
               ? 'border-red-400/25 bg-red-500/8 text-red-200'
-              : 'border-[#39ff14]/25 bg-[#39ff14]/8 text-[#c8ffbc]'
+              : 'border-[var(--ll-lamp)]/25 bg-[var(--ll-lamp)]/8 text-[var(--ll-lamp-soft)]'
           }`}
         >
           {error ?? notice}
@@ -210,7 +210,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
       )}
 
       <div className="grid gap-4 lg:grid-cols-[230px_1fr]">
-        <nav className="no-scrollbar flex gap-1 overflow-x-auto rounded-2xl border border-white/8 bg-[#0c1210] p-2 lg:flex-col lg:overflow-visible">
+        <nav className="no-scrollbar flex gap-1 overflow-x-auto rounded-2xl border border-white/8 bg-[var(--ll-panel)] p-2 lg:flex-col lg:overflow-visible">
           {tabs.map((entry) => (
             <button
               key={entry.id}
@@ -218,7 +218,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
               onClick={() => setTab(entry.id)}
               className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-colors ${
                 tab === entry.id
-                  ? 'bg-[#39ff14] text-[#051205]'
+                  ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]'
                   : 'text-slate-300 hover:bg-white/8'
               }`}
             >
@@ -449,7 +449,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
                   value={Math.round(voice.sensitivity * 100)}
                   onChange={(event) => session.setVoiceSensitivity(Number(event.target.value) / 100)}
                   aria-label="Voice activation sensitivity"
-                  className="mt-2 w-full accent-[#39ff14]"
+                  className="mt-2 w-full accent-[var(--ll-lamp)]"
                 />
                 <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
                   Used by Voice Activation. Lower values open the microphone more easily.
@@ -529,7 +529,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
               <div className="grid gap-4 md:grid-cols-2">
                 {(['isometric', 'play'] as const).map((scope) => (
                   <div key={scope} className="rounded-xl border border-white/8 bg-black/20 p-3">
-                    <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#39ff14]">
+                    <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--ll-lamp)]">
                       {scope === 'isometric' ? 'Isometric preset' : 'Third-Person preset'}
                     </div>
                     <ul className="space-y-1">
@@ -540,7 +540,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
               </div>
 
               <div className="mt-4 rounded-xl border border-white/8 bg-black/20 p-3">
-                <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#39ff14]">
+                <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--ll-lamp)]">
                   Global controls
                 </div>
                 <ul className="grid gap-1 sm:grid-cols-2">
@@ -670,7 +670,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
                   value={controls.touch.opacity}
                   onChange={(event) => controls.setTouch({ opacity: Number(event.target.value) })}
                   aria-label="Touch control opacity"
-                  className="mt-2 w-full accent-[#39ff14]"
+                  className="mt-2 w-full accent-[var(--ll-lamp)]"
                 />
               </div>
               <button type="button" onClick={() => controls.resetTouch()} className={`${btnGhost} mt-3`}>

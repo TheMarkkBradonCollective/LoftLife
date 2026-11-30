@@ -206,11 +206,11 @@ function createNameTag(text: string): THREE.Sprite {
     ctx.textBaseline = 'middle';
     const label = text.slice(0, 18);
     const width = Math.min(248, ctx.measureText(label).width + 30);
-    ctx.fillStyle = 'rgba(5, 12, 7, 0.72)';
+    ctx.fillStyle = 'rgba(28, 22, 18, 0.82)';
     ctx.beginPath();
     ctx.roundRect((256 - width) / 2, 10, width, 44, 14);
     ctx.fill();
-    ctx.fillStyle = '#8eff78';
+    ctx.fillStyle = '#f6f0e6';
     ctx.fillText(label, 128, 34);
   }
   const texture = new THREE.CanvasTexture(canvas);
@@ -979,7 +979,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     const boxEdges = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 0.08, 1));
     const selectionBox = new THREE.LineSegments(
       boxEdges,
-      new THREE.LineBasicMaterial({ color: 0x39ff14 })
+      new THREE.LineBasicMaterial({ color: 0xe2a23a })
     );
     selectionBox.visible = false;
     roomContainer.add(selectionBox);
@@ -1074,7 +1074,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     const rippleMesh = new THREE.Mesh(
       new THREE.RingGeometry(0.18, 0.27, 28),
       new THREE.MeshBasicMaterial({
-        color: 0x39ff14,
+        color: 0xe2a23a,
         transparent: true,
         opacity: 0,
         side: THREE.DoubleSide,
@@ -1090,6 +1090,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     const drawFrame = () => (postFX ? postFX.render() : renderer.render(scene, camera));
 
     const handles = {
+      capturePrompt:
+        captureParams?.get('dev') === 'capture-ui' && captureParams?.get('shot') === 'prompt'
+          ? 'Press E · Sit on Armchair'
+          : null,
       scene,
       camera,
       controls,
@@ -2138,7 +2142,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       targetGhost.position.set(t.x, t.y + 0.01, t.z);
       targetGhost.rotation.y = t.rotY;
 
-      const tint = valid ? 0x39ff14 : 0xf87171;
+      const tint = valid ? 0xe2a23a : 0xe07a5f;
       targetGhost.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
           const mat = (obj as THREE.Mesh).material as THREE.MeshStandardMaterial;
@@ -3939,7 +3943,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
       // Proximity prompt check in BOTH Play View and Isometric Walk!
       const nearby = getNearbyAction();
-      const nextLabel = nearby ? nearby.label : null;
+      const nextLabel = handles.capturePrompt ?? (nearby ? nearby.label : null);
       if (nextLabel !== lastPrompt) {
         lastPrompt = nextLabel;
         propsRef.current.onProximityPrompt?.(nextLabel);

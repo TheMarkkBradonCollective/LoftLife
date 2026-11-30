@@ -100,7 +100,7 @@ export const TopHud: React.FC<TopHudProps> = ({
   if (appBar) {
     return (
       <header
-        className="pointer-events-none fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[#14171b]/85 backdrop-blur-md"
+        className="pointer-events-none fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[var(--ll-panel)]"
         style={{
           paddingTop: 'var(--ll-safe-top, 0px)',
           paddingLeft: 'var(--ll-safe-left, 0px)',
@@ -175,7 +175,7 @@ export const TopHud: React.FC<TopHudProps> = ({
               aria-label={chatOpen ? 'Close chat' : 'Open chat'}
               className={cx(
                 'll-focus ll-pill w-11 justify-center px-0',
-                chatOpen && 'bg-white text-[#15181b]'
+                chatOpen && 'bg-white text-[var(--ll-ink)]'
               )}
             >
               <MessageCircle className="w-4 h-4" aria-hidden="true" />
@@ -220,55 +220,22 @@ export const TopHud: React.FC<TopHudProps> = ({
       }}
       data-hud="top"
     >
-      <div className="pointer-events-auto flex min-w-0 items-center gap-2">
-        <div
-          className={cx(
-            'll-surface flex min-w-0 items-center gap-2.5 rounded-2xl',
-            compact ? 'h-11 px-3' : 'px-3.5 py-2'
-          )}
-        >
+      <div className="pointer-events-auto flex min-w-0 flex-1 items-center gap-2">
+        <div className="ll-surface flex min-w-0 max-w-full items-center gap-2.5 rounded-[14px] px-3 py-1.5">
           <span className="ll-brand-dot shrink-0" aria-hidden="true" />
           <div className="min-w-0">
-            <div className="flex items-baseline gap-2 min-w-0">
+            <div className="flex min-w-0 items-baseline gap-2">
               {!compact && (
-                <span className="font-display text-[13px] font-bold tracking-tight text-white shrink-0">
+                <span className="shrink-0 font-display text-[15px] font-semibold tracking-tight text-white">
                   LoftLife
                 </span>
               )}
-              <span className="truncate text-[12px] font-semibold leading-tight text-white">
+              <span className="truncate text-[14px] font-semibold leading-tight text-white">
                 {locationTitle}
               </span>
             </div>
             {!dense && (
-              <div className="flex items-center gap-2 text-[10px] leading-tight text-white/55">
-                <span className="truncate">{compact ? locationSub : locationSub}</span>
-                {online && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="flex shrink-0 items-center gap-1">
-                      <Users className="w-3 h-3" aria-hidden="true" />
-                      <span aria-label={`${presence} players online`}>{presence}</span>
-                    </span>
-                  </>
-                )}
-                <span
-                  className="flex shrink-0 items-center gap-1"
-                  title={online ? `Connection: ${connectionLabel}` : 'Playing locally on this device'}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cx(
-                      'h-1.5 w-1.5 rounded-full',
-                      online && connection === 'connected'
-                        ? 'bg-[#6ee787]'
-                        : online
-                        ? 'bg-amber-300'
-                        : 'bg-white/45'
-                    )}
-                  />
-                  {connectionLabel}
-                </span>
-              </div>
+              <div className="truncate text-[12px] leading-tight text-[var(--ll-lamp-soft)]">{locationSub}</div>
             )}
           </div>
         </div>
@@ -325,6 +292,28 @@ export const TopHud: React.FC<TopHudProps> = ({
           </button>
         )}
 
+        <span
+          className="ll-pill px-2.5"
+          title={online ? `Connection: ${connectionLabel}` : 'Playing locally on this device'}
+          aria-label={
+            online ? `${presence} players, ${connectionLabel}` : 'Playing locally on this device'
+          }
+        >
+          <span
+            aria-hidden="true"
+            className={cx(
+              'h-2 w-2 rounded-full',
+              online && connection === 'connected'
+                ? 'bg-[var(--ll-live)]'
+                : online
+                  ? 'bg-amber-300'
+                  : 'bg-white/45'
+            )}
+          />
+          {online && <span className="text-[12px] font-semibold">{presence}</span>}
+          <span className="text-[12px] font-semibold">{connectionLabel}</span>
+        </span>
+
         <VoiceControl
           voice={voice}
           onCycleRange={onCycleRange}
@@ -343,7 +332,7 @@ export const TopHud: React.FC<TopHudProps> = ({
           aria-label={chatOpen ? 'Close chat' : 'Open chat'}
           className={cx(
             'll-focus ll-pill relative w-11 justify-center px-0',
-            chatOpen && 'bg-white text-[#15181b]'
+            chatOpen && 'bg-white text-[var(--ll-ink)]'
           )}
         >
           <MessageCircle className="w-4 h-4" aria-hidden="true" />

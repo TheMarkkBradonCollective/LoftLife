@@ -335,7 +335,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
     // Build areas.
     for (const plot of state?.plots ?? []) {
       const tone =
-        plot.status === 'approved' ? 'rgba(57,255,20,0.18)'
+        plot.status === 'approved' ? 'rgba(226, 162, 58,0.18)'
           : plot.status === 'requested' ? 'rgba(255,184,120,0.20)'
           : plot.status === 'denied' ? 'rgba(255,90,90,0.16)'
           : 'rgba(255,255,255,0.10)';
@@ -343,7 +343,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
       const a = iso(plot.x, plot.z, zoom, origin);
       const b = iso(plot.x + plot.w, plot.z + plot.d, zoom, origin);
       ctx.strokeStyle =
-        plot.status === 'approved' ? '#39ff14'
+        plot.status === 'approved' ? 'var(--ll-lamp)'
           : plot.status === 'requested' ? '#ffb878'
           : plot.status === 'denied' ? '#ff6b6b'
           : 'rgba(255,255,255,0.5)';
@@ -366,7 +366,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
       const z = Math.min(plotStart.z, hover.z);
       const w = Math.max(1, Math.abs(hover.x - plotStart.x) + 1);
       const d = Math.max(1, Math.abs(hover.z - plotStart.z) + 1);
-      tileDiamond(ctx, x, z, zoom, origin, 'rgba(57,255,20,0.20)', w, d);
+      tileDiamond(ctx, x, z, zoom, origin, 'rgba(226, 162, 58,0.20)', w, d);
     } else if (hover && editable && !selectMode && !moveId) {
       const [w, d] = footprint(toolId, rot);
       tileDiamond(ctx, hover.x, hover.z, zoom, origin, 'rgba(255,255,255,0.28)', w, d);
@@ -375,7 +375,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
       const object = displayLayout.objects.find((entry) => entry.id === moveId);
       if (object) {
         const [w, d] = footprint(object.tool, object.rot);
-        tileDiamond(ctx, hover.x, hover.z, zoom, origin, 'rgba(57,255,20,0.28)', w, d);
+        tileDiamond(ctx, hover.x, hover.z, zoom, origin, 'rgba(226, 162, 58,0.28)', w, d);
       }
     }
   }, [displayLayout, state?.plots, selectedId, plotStart, hover, editable, selectMode, moveId, toolId, rot, zoom, origin.x, origin.y]);
@@ -461,7 +461,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
 
   if (loading) {
     return (
-      <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#050806] text-slate-200">
+      <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[var(--ll-night)] text-slate-200">
         <Loader2 className="w-5 h-5 animate-spin mr-2" /> Loading city studio…
       </div>
     );
@@ -469,7 +469,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
 
   if (!state) {
     return (
-      <div className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-3 bg-[#050806] text-slate-200">
+      <div className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-3 bg-[var(--ll-night)] text-slate-200">
         <AlertTriangle className="w-6 h-6 text-amber-300" />
         <p className="text-sm">{error ?? 'This world studio is not available.'}</p>
         <button type="button" onClick={onClose} className="px-3 py-2 rounded-lg bg-white text-black text-xs font-bold">
@@ -483,14 +483,14 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
   const canCreatePlot = state.permissions.canApprovePlots && state.world.status === 'build_mode';
 
   return (
-    <div className="fixed inset-0 z-[80] flex flex-col bg-[#050806] text-slate-100">
+    <div className="fixed inset-0 z-[80] flex flex-col bg-[var(--ll-night)] text-slate-100">
       <header className="px-4 py-2.5 border-b border-white/10 bg-[#0c1410] flex flex-wrap items-center gap-3">
         <button type="button" onClick={onClose} className="p-2 rounded-lg hover:bg-white/10" aria-label="Close studio">
           <ArrowLeft className="w-4 h-4" />
         </button>
         <div className="min-w-0">
           <h1 className="text-sm font-bold flex items-center gap-2">
-            <Hammer className="w-4 h-4 text-[#39ff14]" />
+            <Hammer className="w-4 h-4 text-[var(--ll-lamp)]" />
             {state.world.name} · City Studio
             {state.world.isOfficial && (
               <span className="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 text-[10px] uppercase tracking-wide">
@@ -525,7 +525,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
             type="button"
             onClick={() => setShowHistory((value) => !value)}
             className={`px-2 py-1.5 rounded-lg border text-[11px] flex items-center gap-1 ${
-              showHistory ? 'border-[#39ff14]/50 text-[#b6ffab]' : 'border-white/12'
+              showHistory ? 'border-[var(--ll-lamp)]/50 text-[#b6ffab]' : 'border-white/12'
             }`}
           >
             <History className="w-3.5 h-3.5" /> History
@@ -547,7 +547,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
               type="button"
               onClick={() => void publish()}
               disabled={busy}
-              className="px-2.5 py-1.5 rounded-lg bg-[#39ff14] text-[#051205] text-[11px] font-bold flex items-center gap-1 disabled:opacity-40"
+              className="px-2.5 py-1.5 rounded-lg bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] text-[11px] font-bold flex items-center gap-1 disabled:opacity-40"
             >
               <UploadCloud className="w-3.5 h-3.5" /> Publish city
             </button>
@@ -559,7 +559,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
       </header>
 
       {(error || notice) && (
-        <div className={`px-4 py-1.5 text-[11px] border-b ${error ? 'bg-red-500/10 border-red-500/20 text-red-200' : 'bg-[#39ff14]/10 border-[#39ff14]/20 text-[#b6ffab]'}`}>
+        <div className={`px-4 py-1.5 text-[11px] border-b ${error ? 'bg-red-500/10 border-red-500/20 text-red-200' : 'bg-[var(--ll-lamp)]/10 border-[var(--ll-lamp)]/20 text-[#b6ffab]'}`}>
           {error ?? notice}
         </div>
       )}
@@ -583,7 +583,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
                   type="button"
                   onClick={() => setCategory(entry.id)}
                   className={`px-1.5 py-1 rounded text-[10px] font-semibold ${
-                    category === entry.id ? 'bg-[#39ff14] text-[#051205]' : 'bg-white/8 text-slate-300'
+                    category === entry.id ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]' : 'bg-white/8 text-slate-300'
                   }`}
                 >
                   {entry.label}
@@ -603,7 +603,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
                   setMaterial(entry.defaultMaterial);
                 }}
                 className={`w-full flex items-center justify-between px-2 py-1.5 rounded-lg border text-[11px] text-left disabled:opacity-40 ${
-                  toolId === entry.id ? 'border-[#39ff14]/60 bg-[#39ff14]/10 text-[#d8ffd0]' : 'border-white/10 bg-white/[0.04]'
+                  toolId === entry.id ? 'border-[var(--ll-lamp)]/60 bg-[var(--ll-lamp)]/10 text-[#d8ffd0]' : 'border-white/10 bg-white/[0.04]'
                 }`}
               >
                 <span>{entry.label}</span>
@@ -619,7 +619,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
               setPlotStart(null);
             }}
             className={`w-full px-2 py-1.5 rounded-lg text-[11px] font-semibold border ${
-              selectMode ? 'border-[#39ff14]/60 bg-[#39ff14]/10' : 'border-white/12'
+              selectMode ? 'border-[var(--ll-lamp)]/60 bg-[var(--ll-lamp)]/10' : 'border-white/12'
             }`}
           >
             Select / move objects
@@ -746,7 +746,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
 
         <aside className="w-[300px] shrink-0 border-l border-white/10 overflow-y-auto p-3 space-y-3">
           {selected ? (
-            <section className="rounded-xl border border-[#39ff14]/30 bg-[#39ff14]/5 p-2.5 space-y-2">
+            <section className="rounded-xl border border-[var(--ll-lamp)]/30 bg-[var(--ll-lamp)]/5 p-2.5 space-y-2">
               <div className="flex items-center justify-between">
                 <h3 className="text-[11px] font-bold uppercase tracking-widest text-[#b6ffab]">Selected</h3>
                 <button type="button" onClick={() => setSelectedId(null)} className="text-slate-400"><X className="w-3.5 h-3.5" /></button>
@@ -790,7 +790,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
                     <span className="text-[11px] font-semibold truncate">{plot.name}</span>
                     <span
                       className={`px-1 rounded text-[9px] uppercase ${
-                        plot.status === 'approved' ? 'bg-[#39ff14]/15 text-[#b6ffab]'
+                        plot.status === 'approved' ? 'bg-[var(--ll-lamp)]/15 text-[#b6ffab]'
                           : plot.status === 'requested' ? 'bg-amber-400/15 text-amber-200'
                           : plot.status === 'denied' ? 'bg-red-500/15 text-red-200'
                           : 'bg-white/10 text-slate-300'
@@ -803,7 +803,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
                   <div className="flex flex-wrap gap-1">
                     {state.permissions.canApprovePlots && plot.status === 'requested' && (
                       <>
-                        <button type="button" disabled={plotBusy} onClick={() => plotAction('plot_approve', plot)} className="px-1.5 py-0.5 rounded bg-[#39ff14] text-[#051205] text-[10px] font-bold disabled:opacity-40">Approve</button>
+                        <button type="button" disabled={plotBusy} onClick={() => plotAction('plot_approve', plot)} className="px-1.5 py-0.5 rounded bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] text-[10px] font-bold disabled:opacity-40">Approve</button>
                         <button type="button" disabled={plotBusy} onClick={() => plotAction('plot_deny', plot)} className="px-1.5 py-0.5 rounded border border-white/15 text-[10px] disabled:opacity-40">Deny</button>
                       </>
                     )}
@@ -959,7 +959,7 @@ function drawObject(
   }
 
   if (selected) {
-    ctx.strokeStyle = '#39ff14';
+    ctx.strokeStyle = '#e2a23a';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(edges[0].x, edges[0].y);

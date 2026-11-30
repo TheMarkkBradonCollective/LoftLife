@@ -142,17 +142,17 @@ export const MediaPanel: React.FC<{
 
   return (
     <section
-      className="pointer-events-auto absolute inset-x-0 bottom-0 z-40 max-h-[78vh] overflow-y-auto rounded-t-3xl border border-white/15 bg-[#121712]/96 px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] text-slate-100 shadow-2xl sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[min(420px,calc(100%-2rem))] sm:rounded-3xl"
+      className="ll-build-sheet pointer-events-auto absolute inset-x-0 bottom-0 z-40 max-h-[78vh] overflow-y-auto rounded-t-3xl px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] text-[var(--ll-cream)] sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[min(420px,calc(100%-2rem))] sm:rounded-3xl"
       aria-label={title}
     >
       <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-white/20 sm:hidden" />
       <header className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold tracking-[0.16em] text-[#9dff73]">{title.toUpperCase()}</p>
+          <p className="text-[11px] font-semibold tracking-[0.16em] text-[var(--ll-lamp-soft)]">{title.toUpperCase()}</p>
           <h2 className="truncate text-lg font-semibold">{target.label}</h2>
           <p className="text-xs text-slate-400">
             {device?.controller?.name ? `${device.controller.name} has the controls` : 'Nobody is playing yet'}
-            {deckA?.videoId ? ` · ${deckA.videoId}` : ''}
+            {deckA?.videoId ? ' · A track is on' : ''}
           </p>
         </div>
         <button type="button" onClick={onClose} className="grid h-11 w-11 place-items-center rounded-full bg-white/10" aria-label="Close">
@@ -176,7 +176,7 @@ export const MediaPanel: React.FC<{
           autoCapitalize="off"
           autoCorrect="off"
         />
-        <button type="submit" className="rounded-xl bg-[#39ff14] px-4 py-3 text-sm font-semibold text-[#07110a]">
+        <button type="submit" className="rounded-xl bg-[var(--ll-lamp)] px-4 py-3 text-sm font-semibold text-[var(--ll-lamp-ink)]">
           Play
         </button>
       </form>
@@ -205,7 +205,7 @@ export const MediaPanel: React.FC<{
         </button>
         <button
           type="button"
-          className="ml-auto rounded-full bg-[#39ff14] px-3 py-2 text-sm font-semibold text-[#07110a]"
+          className="ml-auto rounded-full bg-[var(--ll-lamp)] px-3 py-2 text-sm font-semibold text-[var(--ll-lamp-ink)]"
           onClick={() => {
             onUnmutePlayback();
             onPersonalMuted(false);
@@ -223,7 +223,7 @@ export const MediaPanel: React.FC<{
           max={Math.max(30, Math.ceil((deckA?.position ?? 0) + 30))}
           step={0.5}
           value={seek}
-          className="mt-1 w-full accent-[#39ff14]"
+          className="mt-1 w-full accent-[var(--ll-lamp)]"
           onPointerDown={() => setSeeking(true)}
           onChange={(event) => setSeek(Number(event.target.value))}
           onPointerUp={() => {
@@ -241,7 +241,7 @@ export const MediaPanel: React.FC<{
             min={0}
             max={100}
             value={master}
-            className="mt-1 w-full accent-[#39ff14]"
+            className="mt-1 w-full accent-[var(--ll-lamp)]"
             onChange={(event) => setMaster(Number(event.target.value))}
             onPointerUp={() => send({ action: 'volume', volume: master })}
           />
@@ -276,11 +276,11 @@ export const MediaPanel: React.FC<{
             max={1}
             step={0.01}
             value={fade}
-            className="mt-1 w-full accent-[#39ff14]"
+            className="mt-1 w-full accent-[var(--ll-lamp)]"
             onChange={(event) => setFade(Number(event.target.value))}
             onPointerUp={() => send({ action: 'crossfade', crossfade: fade })}
           />
-          <p className="mt-1 text-slate-500">Deck B {deckB?.videoId ? deckB.videoId : 'is empty'} · {deckB?.status ?? 'stopped'}</p>
+          <p className="mt-1 text-slate-500">Deck B {deckB?.videoId ? 'has a track' : 'is empty'} · {deckB?.status ?? 'stopped'}</p>
         </label>
       )}
 
@@ -292,9 +292,8 @@ export const MediaPanel: React.FC<{
           <ul className="space-y-1">
             {queue.map((item, index) => (
               <li key={`${item.videoId}-${index}`} className="flex items-center gap-2 rounded-xl bg-white/5 px-2 py-2">
-                <button type="button" className="min-w-0 flex-1 truncate text-left text-sm" onClick={() => send({ action: 'play', input: item.videoId })}>
-                  {item.videoId}
-                  <span className="ml-2 text-xs text-slate-500">{item.addedByName}</span>
+                <button type="button" className="min-w-0 flex-1 truncate text-left text-sm" title={item.videoId} onClick={() => send({ action: 'play', input: item.videoId })}>
+                  {item.addedByName ? `${item.addedByName}'s pick` : `Queued clip ${index + 1}`}
                 </button>
                 <button type="button" className="rounded-lg px-2 py-2 text-xs text-slate-300" onClick={() => send({ action: 'dequeue', index })}>
                   Remove
@@ -310,8 +309,8 @@ export const MediaPanel: React.FC<{
           <p className="mb-1 text-xs font-semibold tracking-wide text-slate-400">RECENT ON THIS DEVICE</p>
           <div className="flex flex-wrap gap-2">
             {recent.map((id) => (
-              <button key={id} type="button" className="rounded-full bg-white/10 px-3 py-2 text-xs" onClick={() => submit(id, 'play')}>
-                {id}
+              <button key={id} type="button" title={id} className="rounded-full bg-white/10 px-3 py-2 text-xs" onClick={() => submit(id, 'play')}>
+                Play again
               </button>
             ))}
           </div>

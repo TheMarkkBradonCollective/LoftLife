@@ -118,7 +118,7 @@ export const TouchHud: React.FC<TouchHudProps> = ({
             {socialBadge && (
               <span
                 aria-hidden="true"
-                className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#6ee787] ring-2 ring-[#161a1f]"
+                className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--ll-live)] ring-2 ring-[var(--ll-night)]"
               />
             )}
           </button>
