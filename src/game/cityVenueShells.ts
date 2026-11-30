@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { CityVenue, VenueId } from './venues';
 import { assetUrl } from './assets/assetUrl';
 import { styleKenneyModel } from './assets/kenneyStyle';
+import { tuneCitySurfaceMaterial } from './cityMaterial';
 
 const KENNEY_VENUE_LICENSE = 'CC0-1.0';
 const MODEL_DIR = '/models/kenney/city-commercial';
@@ -92,6 +93,15 @@ export function mountKenneyVenueShell(venueGroup: THREE.Group, venue: CityVenue)
     styleKenneyModel(shell, {
       color: venue.palette.trim,
       styleGroup: 'loftlife-city',
+    });
+    shell.traverse((node) => {
+      const mesh = node as THREE.Mesh;
+      if (mesh.isMesh) {
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const mat of mats) {
+          if (mat instanceof THREE.MeshStandardMaterial) tuneCitySurfaceMaterial(mat, 'high');
+        }
+      }
     });
     shell.name = `kenney-venue-shell-${venue.id}`;
     shell.userData.kenneyLicense = KENNEY_VENUE_LICENSE;

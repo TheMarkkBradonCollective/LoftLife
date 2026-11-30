@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Invoked via: npm exec --package=playwright@1.49.1 -- node scripts/capture-city-playwright.mjs <baseUrl> <outFile>
+ * Capture one or all city gallery stills. Usage:
+ *   node scripts/capture-city-playwright.mjs <baseUrl> <outFileOrDir> [shotId]
  */
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
@@ -12,24 +13,54 @@ const require = createRequire(join(repoRoot, '.tmp', 'capture-tools', 'package.j
 const { chromium } = require('playwright');
 
 const baseUrl = process.argv[2] ?? 'http://127.0.0.1:3000';
-const outFile = process.argv[3] ?? 'docs/screenshots/city-overhaul-webgl.png';
-const url = `${baseUrl}/?dev=capture-city#/play/city`;
-
-mkdirSync(dirname(outFile), { recursive: true });
+const outTarget = process.argv[3] ?? 'docs/screenshots/city-overhaul-webgl.png';
+const shotOnly = process.argv[4] ?? null;
 
 process.env.PLAYWRIGHT_BROWSERS_PATH = join(repoRoot, '.tmp', 'capture-tools', 'browsers');
+
+const SHOTS = [
+  { id: 'hotel', file: 'city-shot-hotel.png' },
+  { id: 'mstreet', file: 'city-shot-mstreet.png' },
+  { id: 'airport', file: 'city-shot-airport.png' },
+  { id: 'store', file: 'city-shot-store.png' },
+  { id: 'venue_cinema', file: 'city-shot-venue-cinema.png' },
+  { id: 'district_retail', file: 'city-shot-district-retail.png' },
+];
+
+const targets = shotOnly ? SHOTS.filter((s) => s.id === shotOnly) : SHOTS;
+if (targets.length === 0) {
+  console.error(`Unknown shot ${shotOnly}`);
+  process.exit(1);
+}
+
+const outDir = outTarget.endsWith('.png') ? dirname(outTarget) : outTarget;
+mkdirSync(outDir, { recursive: true });
 
 const browser = await chromium.launch({
   headless: true,
   args: ['--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist'],
 });
-const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
-await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 120_000 });
-await page.waitForFunction(() => window.__LOFTLIFE_CITY_CAPTURE_READY__ === true, null, {
-  timeout: 120_000,
-});
-await page.waitForTimeout(4500);
-const canvas = page.locator('canvas').first();
-await canvas.screenshot({ path: outFile, type: 'png' });
+
+for (const shot of targets) {
+  const outFile = join(outDir, shot.file);
+  const url = `${baseUrl}/?dev=capture-city&shot=${shot.id}#/play/city`;
+  const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 120_000 });
+  await page.waitForFunction(() => window.__LOFTLIFE_CITY_CAPTURE_READY__ === true, null, {
+    timeout: 120_000,
+  });
+  await page.waitForTimeout(5500);
+  const canvas = page.locator('canvas').first();
+  await canvas.screenshot({ path: outFile, type: 'png' });
+  await page.close();
+  console.log(`Wrote ${outFile}`);
+  if (shot.id === 'hotel') {
+    const alias = join(outDir, 'city-overhaul-webgl.png');
+    const preview = join(outDir, 'city-overhaul-preview.png');
+    await import('node:fs/promises').then((fs) =>
+      Promise.all([fs.copyFile(outFile, alias), fs.copyFile(outFile, preview)])
+    );
+  }
+}
+
 await browser.close();
-console.log(`Wrote ${outFile}`);

@@ -7,8 +7,9 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const baseUrl = process.argv[2];
 const outFile = process.argv[3];
+const shotId = process.argv[4] ?? null;
 if (!baseUrl || !outFile) {
-  console.error('usage: capture-city-screenshot-runner.mjs <baseUrl> <out.png>');
+  console.error('usage: capture-city-screenshot-runner.mjs <baseUrl> <outDir> [shotId]');
   process.exit(1);
 }
 
@@ -27,9 +28,11 @@ if (!existsSync(playwrightBin)) {
 }
 
 const script = join(root, 'scripts', 'capture-city-playwright.mjs');
+const playwrightArgs = [script, baseUrl, outFile];
+if (shotId) playwrightArgs.push(shotId);
 const run = spawnSync(
   process.execPath,
-  [script, baseUrl, outFile],
+  playwrightArgs,
   {
     stdio: 'inherit',
     cwd: root,

@@ -25,8 +25,13 @@ import { CITY_VENUES, type VenueInteractionPoint } from './venues';
 import {
   createAsphaltTexture,
   createBuildingFacadeTextures,
+  createGrassSwardTexture,
+  createGraniteCurbTexture,
   createSidewalkTexture,
 } from './textures';
+import { tuneCitySurfaceMaterial } from './cityMaterial';
+import { polishHotelPortalExterior } from './cityHotelEntrance';
+import { mountKenneyStreetTrees } from './cityNatureTrees';
 import {
   CITY_ENVIRONMENT,
   M_STREET_BOULEVARD,
@@ -526,10 +531,14 @@ export function buildMainWorld(
   worldGroup.add(skyDome.mesh);
 
   // 1. Ground plate, river and district surface layers.
-  const outerGround = new THREE.Mesh(
-    new THREE.PlaneGeometry(1800, 1800),
-    new THREE.MeshStandardMaterial({ color: 0x33402f, roughness: 0.97 })
-  );
+  const grassTex = createGrassSwardTexture(maxAnisotropy);
+  const outerGroundMat = new THREE.MeshStandardMaterial({
+    map: grassTex,
+    roughness: 0.94,
+    metalness: 0.02,
+  });
+  tuneCitySurfaceMaterial(outerGroundMat, crowdQuality);
+  const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), outerGroundMat);
   outerGround.rotation.x = -Math.PI / 2;
   outerGround.position.y = -0.09;
   worldGroup.add(outerGround);
@@ -538,6 +547,7 @@ export function buildMainWorld(
   const citySpanZ = bounds.zMax - bounds.zMin + 24;
 
   const asphaltTex = createAsphaltTexture(maxAnisotropy);
+  const curbTex = createGraniteCurbTexture(maxAnisotropy);
   const asphaltAcc = createAccumulator();
   pushSlantedPrism(
     asphaltAcc,
@@ -551,14 +561,13 @@ export function buildMainWorld(
     12,
     true
   );
-  const asphaltMesh = new THREE.Mesh(
-    finalizeAccumulator(asphaltAcc),
-    new THREE.MeshStandardMaterial({
-      map: asphaltTex,
-      roughness: 0.86,
-      metalness: 0.04,
-    })
-  );
+  const asphaltMat = new THREE.MeshStandardMaterial({
+    map: asphaltTex,
+    roughness: 0.86,
+    metalness: 0.04,
+  });
+  tuneCitySurfaceMaterial(asphaltMat, crowdQuality);
+  const asphaltMesh = new THREE.Mesh(finalizeAccumulator(asphaltAcc), asphaltMat);
   asphaltMesh.receiveShadow = true;
   worldGroup.add(asphaltMesh);
 
@@ -841,16 +850,22 @@ export function buildMainWorld(
     );
     worldGroup.add(whiteMesh);
   }
-  const medianCurbMesh = new THREE.Mesh(
-    finalizeAccumulator(medianCurbAcc),
-    new THREE.MeshStandardMaterial({ color: M_STREET_BOULEVARD.medianCurb, roughness: 0.86 })
-  );
+  const medianCurbMat = new THREE.MeshStandardMaterial({
+    map: curbTex,
+    color: M_STREET_BOULEVARD.medianCurb,
+    roughness: 0.82,
+  });
+  tuneCitySurfaceMaterial(medianCurbMat, crowdQuality);
+  const medianCurbMesh = new THREE.Mesh(finalizeAccumulator(medianCurbAcc), medianCurbMat);
   medianCurbMesh.receiveShadow = true;
   worldGroup.add(medianCurbMesh);
-  const medianGreenMesh = new THREE.Mesh(
-    finalizeAccumulator(medianGreenAcc),
-    new THREE.MeshStandardMaterial({ color: M_STREET_BOULEVARD.medianGreen, roughness: 0.95 })
-  );
+  const medianGreenMat = new THREE.MeshStandardMaterial({
+    map: grassTex,
+    color: M_STREET_BOULEVARD.medianGreen,
+    roughness: 0.93,
+  });
+  tuneCitySurfaceMaterial(medianGreenMat, crowdQuality);
+  const medianGreenMesh = new THREE.Mesh(finalizeAccumulator(medianGreenAcc), medianGreenMat);
   medianGreenMesh.receiveShadow = true;
   worldGroup.add(medianGreenMesh);
 
@@ -1384,17 +1399,23 @@ export function buildMainWorld(
 
   // Surface meshes.
   const sidewalkTex = createSidewalkTexture(maxAnisotropy);
-  const sidewalkMesh = new THREE.Mesh(
-    finalizeAccumulator(sidewalkAcc),
-    new THREE.MeshStandardMaterial({ map: sidewalkTex, roughness: 0.84, metalness: 0.02 })
-  );
+  const sidewalkMat = new THREE.MeshStandardMaterial({
+    map: sidewalkTex,
+    roughness: 0.84,
+    metalness: 0.02,
+  });
+  tuneCitySurfaceMaterial(sidewalkMat, crowdQuality);
+  const sidewalkMesh = new THREE.Mesh(finalizeAccumulator(sidewalkAcc), sidewalkMat);
   sidewalkMesh.receiveShadow = true;
   worldGroup.add(sidewalkMesh);
 
-  const parkGrassMesh = new THREE.Mesh(
-    finalizeAccumulator(parkGrassAcc),
-    new THREE.MeshStandardMaterial({ color: 0x4f7d4a, roughness: 0.94 })
-  );
+  const parkGrassMat = new THREE.MeshStandardMaterial({
+    map: grassTex,
+    color: 0xb8deb8,
+    roughness: 0.93,
+  });
+  tuneCitySurfaceMaterial(parkGrassMat, crowdQuality);
+  const parkGrassMesh = new THREE.Mesh(finalizeAccumulator(parkGrassAcc), parkGrassMat);
   parkGrassMesh.receiveShadow = true;
   worldGroup.add(parkGrassMesh);
 
@@ -1513,11 +1534,12 @@ export function buildMainWorld(
       map,
       emissiveMap,
       emissive: new THREE.Color(0xffd8a0),
-      emissiveIntensity: 0.22,
+      emissiveIntensity: crowdQuality === 'low' ? 0.18 : 0.28,
       roughnessMap,
       roughness: styleIdx === 0 || styleIdx === 3 || styleIdx === 5 ? 0.55 : 0.78,
       metalness: styleIdx === 0 || styleIdx === 5 ? 0.42 : 0.12,
     });
+    tuneCitySurfaceMaterial(mat, crowdQuality);
     facadeMaterials.push(mat);
     const m = new THREE.Mesh(finalizeAccumulator(acc), mat);
     m.castShadow = true;
@@ -1535,7 +1557,10 @@ export function buildMainWorld(
 
   // 4. Instanced trees, streetlights, benches, planters, parked cars,
   //    containers and rooftop water tanks.
-  if (treeCoords.length > 0) {
+  const kenneyTreeCap = crowdQuality === 'low' ? 0 : crowdQuality === 'medium' ? 52 : 100;
+  mountKenneyStreetTrees(worldGroup, treeCoords, kenneyTreeCap, crowdQuality !== 'low');
+
+  if (treeCoords.length > 0 && crowdQuality === 'low') {
     const trunkInst = new THREE.InstancedMesh(
       new THREE.CylinderGeometry(0.14, 0.24, 2.2, 8),
       new THREE.MeshStandardMaterial({ color: 0x5c3e2a, roughness: 0.92 }),
@@ -2054,11 +2079,12 @@ export function buildMainWorld(
     map: hotelTex.map,
     emissiveMap: hotelTex.emissiveMap,
     emissive: new THREE.Color(0xffe5b0),
-    emissiveIntensity: 0.45,
+    emissiveIntensity: crowdQuality === 'low' ? 0.38 : 0.52,
     roughnessMap: hotelTex.roughnessMap,
     roughness: 0.45,
     metalness: 0.35,
   });
+  tuneCitySurfaceMaterial(hotelFacadeMat, crowdQuality);
   const brassMat = new THREE.MeshStandardMaterial({
     color: 0xd8b45a,
     roughness: 0.22,
@@ -2188,10 +2214,13 @@ export function buildMainWorld(
   // Openable Glass Double Doors
   const doorGlassMat = new THREE.MeshPhysicalMaterial({
     color: 0xdff2ff,
-    roughness: 0.08,
-    metalness: 0.1,
+    roughness: 0.05,
+    metalness: 0.12,
+    transmission: crowdQuality === 'low' ? 0 : 0.65,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.82,
+    thickness: 0.08,
+    envMapIntensity: crowdQuality === 'high' ? 1.05 : 0.6,
   });
   const loftDoorLeftPivot = new THREE.Group();
   loftDoorLeftPivot.position.set(-0.98, 0, 0.12);
@@ -2257,6 +2286,7 @@ export function buildMainWorld(
 
   // Architectural Glass & Steel Entrance Canopy
   const awning = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.16, 1.9), hotelDarkMat);
+  awning.name = 'hotel-legacy-awning';
   awning.position.set(0, 2.86, 0.92);
   loftPortalGroup.add(awning);
 
@@ -2386,6 +2416,7 @@ export function buildMainWorld(
   loftPortalGroup.add(cart);
   obstacles.push({ type: 'box', x: loftDoorPos.x + 4.05, z: loftDoorPos.z + 3.55, hw: 0.55, hd: 0.4 });
 
+  polishHotelPortalExterior(loftPortalGroup, maxAnisotropy, crowdQuality);
   worldGroup.add(loftPortalGroup);
 
   // Obstacles & Camera Occluders for Hotel Piers + Tower

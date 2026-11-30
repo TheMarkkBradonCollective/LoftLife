@@ -23,7 +23,11 @@ Full Kenney provenance: `docs/KENNEY-ASSET-LIBRARY.md`, `public/models/kenney/LI
 4. **`cityVenueShells.ts`** — CC0 commercial GLB façades on all 11 public venues (interiors stay procedural).
 5. **`cityArtDirection.ts` / `sceneLighting.ts` / sky dome** — warmer PBR, venue rigs, atmospheric gradients.
 6. **`shared/transit-lines.mjs`** — single transit schedule for server + Worker (`server/test/transit-lines-parity.test.mjs`).
-7. **`?dev=capture-city`** + **`npm run capture:city`** — guest auto-entry and Playwright WebGL canvas stills (`docs/screenshots/city-overhaul-webgl.png`).
+7. **`cityMaterial.ts` / PBR ground** — paver sidewalks, asphalt lane texture, granite curbs, grass swards; env reflections tuned per graphics tier.
+8. **`cityHotelEntrance.ts`** — glass canopy, lobby wash, textured forecourt + carpet, Kenney planters.
+9. **`cityNatureTrees.ts`** — Kenney oak/pine street trees on medium/high tiers (primitives on low).
+10. **`cityPostProcessing.ts`** — bloom (+ SSAO on high) in `RoomViewport` when graphics quality allows.
+11. **`?dev=capture-city&shot=<id>`** + **`npm run capture:city`** — gallery stills under `docs/screenshots/city-shot-*.png`.
 
 ## Preserved flows (must not break)
 
