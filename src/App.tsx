@@ -260,6 +260,12 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     if (devCaptureCity || entry?.kind === 'city') return 'world';
     return session.status === 'guest' ? 'room' : 'room';
   });
+  useEffect(() => {
+    if (!devCaptureCity) return;
+    setLocation('world');
+    setMode('walk');
+    session.enterCity();
+  }, [devCaptureCity, session]);
   const [hallwayFloor, setHallwayFloor] = useState<number>(playerSuiteFloor);
   useEffect(() => { if (session.suite) setHallwayFloor(session.suite.floor); }, [session.suite?.floor]);
   const [unlockedRooms, setUnlockedRooms] = useState<string[]>(() => session.status === 'guest' && session.guestRoomNumber ? [session.guestRoomNumber] : []);
