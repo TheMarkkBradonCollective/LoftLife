@@ -14,6 +14,7 @@
  */
 import type { RemotePlayer, VoiceSignal } from './realtime';
 import { rangeToAudibleMode, type VoiceRange } from '../../shared/voice-controls.mjs';
+import { boundariesBetween, getAudioOcclusion, zoneForLocation } from '../../shared/interior-zones.mjs';
 
 export type VoiceStatus = 'off' | 'requesting' | 'ready' | 'denied' | 'unsupported';
 /** Audible distance band; `say` is the wire name for the Talk range. */
@@ -36,6 +37,9 @@ interface PeerEntry {
   stream: MediaStream;
   initiator: boolean;
   pendingIceCandidates: RTCIceCandidateInit[];
+  source?: MediaStreamAudioSourceNode;
+  filter?: BiquadFilterNode;
+  gain?: GainNode;
 }
 
 export interface VoiceSyncContext {
@@ -43,6 +47,7 @@ export interface VoiceSyncContext {
   x: number;
   z: number;
   location: string;
+  zone?: string;
 }
 
 export class VoiceManager {
@@ -59,7 +64,7 @@ export class VoiceManager {
   private peers = new Map<string, PeerEntry>();
   private sendSignal: (to: string, kind: 'offer' | 'answer' | 'ice', data: unknown) => boolean;
   private onChange: () => void;
-  private anchor: VoiceSyncContext = { selfConnId: null, x: 0, z: 0, location: 'world' };
+  private anchor: VoiceSyncContext = { selfConnId: null, x: 0, z: 0, location: 'world', zone: 'city' };
   private lastPlayers: RemotePlayer[] = [];
 
   constructor(options: {
@@ -273,17 +278,20 @@ export class VoiceManager {
       if (event.candidate) this.sendSignal(connId, 'ice', event.candidate.toJSON());
     };
     pc.ontrack = (event) => {
-      const remote = event.streams[0];
+      const remote = event.streams[0] ?? entry.stream;
       if (!entry.audio) {
         const audio = new Audio();
         audio.autoplay = true;
-        audio.srcObject = remote ?? entry.stream;
-        // Start silent; sync() raises the volume once the peer is verified in range.
+        audio.srcObject = remote;
+        // The element stays muted. Hearing goes through a low-pass and a gain
+        // node so a wall can muffle the voice without a second copy playing.
+        audio.muted = true;
         audio.volume = 0;
         entry.audio = audio;
       } else {
-        entry.audio.srcObject = remote ?? entry.stream;
+        entry.audio.srcObject = remote;
       }
+      this.routeRemote(entry, remote);
       void entry.audio.play().catch(() => {
         // Autoplay can be blocked until the next user gesture; the element
         // keeps the stream and will play on the next interaction.
@@ -323,6 +331,9 @@ export class VoiceManager {
     entry.pc.onicecandidate = null;
     entry.pc.ontrack = null;
     entry.pc.onnegotiationneeded = null;
+    entry.source?.disconnect();
+    entry.filter?.disconnect();
+    entry.gain?.disconnect();
     if (entry.audio) {
       entry.audio.pause();
       entry.audio.srcObject = null;
@@ -344,9 +355,8 @@ export class VoiceManager {
     const wanted = new Set<string>();
     for (const player of players) {
       if (!player.voice) continue;
-      if (player.location !== context.location) continue;
       if (player.connId === context.selfConnId) continue;
-      const distance = Math.hypot(player.x - context.x, player.z - context.z);
+      const distance = hearingDistance(context, player);
       if (distance > MAX_HEARING_RANGE) continue;
       wanted.add(player.connId);
       if (!this.peers.has(player.connId)) {
@@ -364,14 +374,46 @@ export class VoiceManager {
     for (const player of players) {
       const entry = this.peers.get(player.connId);
       if (!entry?.audio) continue;
-      const distance = Math.hypot(player.x - this.anchor.x, player.z - this.anchor.z);
+      const distance = hearingDistance(this.anchor, player);
       const range = rangeFor(player.voiceMode ?? 'say');
-      if (distance > range) {
+      const proximity = distance > range ? 0 : Math.max(0.04, Math.min(1, (1 - distance / range) ** 1.35));
+      const heard = getAudioOcclusion(this.anchor.zone, playerZone(player), distance);
+      const level = proximity * heard.gain;
+      if (entry.gain && entry.filter) {
+        entry.gain.gain.value = level;
+        entry.filter.frequency.value = heard.lowpassHz;
+        entry.audio.muted = true;
         entry.audio.volume = 0;
       } else {
-        entry.audio.volume = Math.max(0.04, Math.min(1, 1 - distance / range) ** 1.35);
+        // Before the audio graph exists, volume is the only control. Media
+        // that cannot add a filter (a YouTube player) does the same thing:
+        // multiply its own volume by getAudioOcclusion(...).gain.
+        entry.audio.volume = level;
       }
     }
+  }
+
+  /** Play a remote stream through a low-pass and a gain, not the element. */
+  private routeRemote(entry: PeerEntry, remote: MediaStream) {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    this.audioContext = this.audioContext ?? new Ctx();
+    if (this.audioContext.state === 'suspended') void this.audioContext.resume().catch(() => {});
+    entry.source?.disconnect();
+    entry.filter?.disconnect();
+    entry.gain?.disconnect();
+    const source = this.audioContext.createMediaStreamSource(remote);
+    const filter = this.audioContext.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 16000;
+    const gain = this.audioContext.createGain();
+    gain.gain.value = 0;
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.audioContext.destination);
+    entry.source = source;
+    entry.filter = filter;
+    entry.gain = gain;
   }
 
   /** Called by the realtime layer. Accepts only signals from known/valued peers. */
@@ -408,4 +450,25 @@ export class VoiceManager {
       // next sync if it is still in range.
     }
   }
+}
+
+function playerZone(player: RemotePlayer) {
+  return player.zone || zoneForLocation(player.location);
+}
+
+function sameAudibleSpace(a: string, b: string) {
+  if (a === b) return true;
+  const suite = (location: string) => location === 'room' || location === 'resident_room';
+  return suite(a) && suite(b);
+}
+
+/**
+ * Metres used for the hearing check. Poses in the same interior use the real
+ * distance. Poses in different scenes both sit near their own origin, so the
+ * stand-in is one room-width per wall between the zones.
+ */
+function hearingDistance(context: VoiceSyncContext, player: RemotePlayer) {
+  const walls = boundariesBetween(context.zone, playerZone(player));
+  if (!sameAudibleSpace(context.location, player.location)) return Math.max(walls, 1) * 6;
+  return Math.hypot(player.x - context.x, player.z - context.z);
 }

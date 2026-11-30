@@ -38,6 +38,8 @@ export interface BathroomPlan {
   /** Where the player stands to use the mirror. */
   mirror: { x: number; z: number };
   door: { x: number; z: number };
+  bounds: { minX: number; minZ: number; maxX: number; maxZ: number };
+  ceiling: number;
 }
 
 export interface BathroomOptions {
@@ -180,7 +182,7 @@ export function bathroomLayout(options: BathroomOptions): BathroomPlan {
     else if (fitTub) tub(parts, blocks, maxX - 0.9, cz);
     box(parts, 'towel', 0.46, 0.06, 0.08, maxX - 0.2, 1.35, cz);
     const mirror = { x: sinkX, z: sinkZ + (door === 'n' ? 0.85 : door === 's' ? -0.85 : 0.7) };
-    return { parts, blocks, mirror, door: doorPoint };
+    return { parts, blocks, mirror, door: doorPoint, bounds: { minX, minZ, maxX, maxZ }, ceiling: WALL_H };
   }
 
   const stalls = width >= 3.6 ? 2 : 1;
@@ -202,7 +204,7 @@ export function bathroomLayout(options: BathroomOptions): BathroomPlan {
     x: door === 'e' || door === 'w' ? sinkX + (door === 'e' ? 0.7 : -0.7) : cx + width * 0.18,
     z: door === 'e' || door === 'w' ? cz : sinkZ + (door === 'n' ? -0.75 : 0.75),
   };
-  return { parts, blocks, mirror, door: doorPoint };
+  return { parts, blocks, mirror, door: doorPoint, bounds: { minX, minZ, maxX, maxZ }, ceiling: WALL_H };
 }
 
 /** Personal suite bathroom, south-east corner of the 14 m room. */

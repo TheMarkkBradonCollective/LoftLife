@@ -22,6 +22,8 @@ export interface RemotePlayer {
   yaw: number;
   emote: string;
   location: string;
+  /** Nested interior path, e.g. city/hotel/suite/bath. Omitted on older clients. */
+  zone?: string;
   voice?: boolean;
   voiceMode?: 'whisper' | 'say' | 'shout';
   riding?: string | null;
@@ -262,6 +264,7 @@ export class RealtimeClient {
     yaw: number;
     emote: string;
     location: string;
+    zone: string;
     voice: boolean;
     voiceMode: 'whisper' | 'say' | 'shout';
   } = {
@@ -271,6 +274,7 @@ export class RealtimeClient {
     yaw: 0,
     emote: 'idle',
     location: 'world',
+    zone: 'city',
     voice: false,
     voiceMode: 'say',
   };

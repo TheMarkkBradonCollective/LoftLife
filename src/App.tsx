@@ -467,7 +467,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const [followCharacter, setFollowCharacter] = useState(true);
   // `known` stays false until the 3D scene has reported a real position, so the
   // gateway never receives the placeholder origin as a spawn claim.
-  const playerPoseRef = useRef({ x: 0, z: 0, yaw: 0, known: false });
+  const playerPoseRef = useRef({ x: 0, z: 0, yaw: 0, known: false, zone: 'city' });
 
   // Dev-only probe so each runtime can be exercised without guessing from CSS.
   useEffect(() => {
@@ -710,9 +710,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         z: pose.z,
         yaw: pose.yaw,
         location,
+        zone: pose.zone,
         emote: locomotion,
       });
-      session.setVoiceAnchor({ x: pose.x, z: pose.z, location });
+      session.setVoiceAnchor({ x: pose.x, z: pose.z, location, zone: pose.zone });
     }, 100);
     return () => window.clearInterval(timer);
   }, [session.status, session.setPose, session.setVoiceAnchor, location, activeEmote]);
