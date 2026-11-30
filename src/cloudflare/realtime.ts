@@ -881,7 +881,8 @@ export class LoftLifeRealtime {
       if (socket.readyState !== WebSocket.OPEN) continue;
       const player = socket.deserializeAttachment() as (Player & { pending?: boolean }) | undefined;
       if (!player?.userId || player.pending || player.departed || player.instanceId !== instanceId) continue;
-      if (now - Number(player.lastSeen ?? 0) > IDLE_TIMEOUT_MS) continue;
+      const seen = Number(player.lastSeen ?? 0);
+      if (seen > 0 && now - seen > IDLE_TIMEOUT_MS) continue;
       const previous = unique.get(player.userId);
       if (!previous || Number(player.lastSeen ?? 0) > Number(previous.lastSeen ?? 0)) unique.set(player.userId, player);
     }

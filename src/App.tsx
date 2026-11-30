@@ -259,12 +259,17 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const devCaptureParams =
     typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
   const devCaptureCity = devCaptureParams?.get('dev') === 'capture-city';
+  const devCaptureInterior = devCaptureParams?.get('dev') === 'capture-interior';
   const devCaptureShot = devCaptureParams?.get('shot');
   const devCaptureQuality = devCaptureCity ? devCaptureParams?.get('quality') : null;
   const [location, setLocation] = useState<WorldLocation>(() => {
     // City entry used to drop people on the hotel doorstep. Everyone starts
     // inside their own room; capture mode is the only outdoor boot.
     if (devCaptureCity) return 'world';
+    if (devCaptureInterior && devCaptureShot === 'lobby') return 'lobby';
+    if (devCaptureInterior && devCaptureShot === 'airport') return 'airport';
+    if (devCaptureInterior && devCaptureShot === 'store') return 'clothing_store';
+    if (devCaptureInterior && devCaptureShot === 'window-in') return 'world';
     return 'room';
   });
   useEffect(() => {
@@ -390,7 +395,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       });
       setActiveWorld(null);
       setActiveResident(null);
-      setLocation('room');
+      if (!devCaptureInterior) setLocation('room');
       setHallwayFloor(2);
       setUnlockedRooms(session.guestRoomNumber ? [session.guestRoomNumber] : []);
       setMainDoorUnlocked(true);
@@ -533,6 +538,16 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     setPlacingCatalogId(null);
     setMovingUid(null);
   }, [gameplayAllowed]);
+  // Capture shots have to land after the mobile-runtime lock, which otherwise
+  // pulls every boot back into the suite.
+  useEffect(() => {
+    if (!devCaptureInterior) return;
+    if (devCaptureShot === 'lobby') setLocation('lobby');
+    else if (devCaptureShot === 'airport') setLocation('airport');
+    else if (devCaptureShot === 'store') setLocation('clothing_store');
+    setMode('walk');
+    setViewMode('isometric');
+  }, [devCaptureInterior, devCaptureShot, gameplayAllowed, session.status]);
 
   // Guest rooms are temporary hotel allocations, never device saves.
   useEffect(() => {
@@ -581,6 +596,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       }
       return;
     }
+    // Lobby, airport and store shots own their location. Pulling them back
+    // into the suite would undo that framing.
+    if (shot === 'lobby' || shot === 'airport' || shot === 'store') return;
     const nextMood = shot === 'day' || shot === 'window-out' ? 'morning' : 'night';
     if (location !== 'room') setLocation('room');
     if (mood !== nextMood) setMood(nextMood);
@@ -1289,9 +1307,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     if (!entry || entryAppliedRef.current) return;
     entryAppliedRef.current = true;
     if (entry.kind === 'city') {
-      const lookIn =
-        devCaptureParams?.get('dev') === 'capture-interior' && devCaptureParams?.get('shot') === 'window-in';
-      setLocation(lookIn ? 'world' : 'room');
+      if (devCaptureInterior && devCaptureShot === 'window-in') setLocation('world');
+      else if (!devCaptureInterior) setLocation('room');
       session.enterCity();
       showHint(
         session.status === 'guest'
@@ -2513,7 +2530,11 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         nearbyLabel={proximityPrompt}
         locationTitle={locationTitle}
         locationSub={locationSub}
-        presence={session.instance?.count ?? session.presenceOnline}
+        presence={
+          session.connection === 'connected'
+            ? Math.max(1, session.instance?.count ?? 1)
+            : (session.instance?.count ?? session.presenceOnline)
+        }
         connection={session.connection}
         online={session.status === 'online' || session.status === 'guest'}
         syncState={session.syncState}

@@ -459,10 +459,23 @@ export class RealtimeClient {
         this.options.onStatus?.('idle');
         return;
       }
-      // 1008 is an application rejection (expired session, forbidden). Retrying
-      // it forever is what pins the HUD on "Reconnecting…" with zero players.
-      if (event.code === 1008 || event.code === 4003) {
+      // 4003 means this socket was replaced by a newer one. 1008 is an
+      // application rejection. A single rejection used to stop forever and the
+      // HUD still said "Live", so a transient rejection gets a few retries and
+      // a lasting one is labelled offline instead of live.
+      if (event.code === 4003) {
         this.options.onStatus?.('offline');
+        return;
+      }
+      if (event.code === 1008) {
+        this.retry += 1;
+        if (this.retry > 3) {
+          this.options.onStatus?.('offline');
+          return;
+        }
+        this.options.onStatus?.('reconnecting');
+        const delay = Math.min(1000 * 2 ** (this.retry - 1), MAX_RETRY_DELAY);
+        this.retryTimer = window.setTimeout(() => this.open(), delay);
         return;
       }
       this.options.onStatus?.('reconnecting');

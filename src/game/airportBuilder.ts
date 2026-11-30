@@ -13,6 +13,7 @@ import {
   CHECK_IN_ISLANDS,
   CHECK_IN_SELF_SERVICE,
   SECURITY_LANES,
+  seatRunFootprint,
 } from '../../shared/airport-layout.mjs';
 import { createAirportLoungeTelevision } from './mediaProps';
 
@@ -228,9 +229,11 @@ class AirportMeshBuilder {
     x: number,
     y: number,
     z: number,
-    ry = 0
+    ry = 0,
+    rx = 0
   ) {
     const geometry = new THREE.BoxGeometry(w, h, d);
+    if (rx) geometry.rotateX(rx);
     if (ry) geometry.rotateY(ry);
     geometry.translate(x, y, z);
     this.add(key, geometry);
@@ -499,9 +502,14 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
   for (const island of CHECK_IN_ISLANDS) {
     for (let i = 0; i < CHECK_IN_COUNTERS_PER_ISLAND; i++) {
       const x = island.x + (i - (CHECK_IN_COUNTERS_PER_ISLAND - 1) / 2) * 3.1;
-      b.box('panel', 2.7, 1.08, 0.9, x, 0.54, island.z);
-      b.box('dark', 2.8, 0.09, 1.0, x, 1.11, island.z);
-      b.box('dark', 1.2, 0.12, 0.6, x, 1.2, island.z - 0.05);
+      b.box('panel', 2.4, 0.9, 0.08, x, 0.5, island.z + 0.38);
+      b.cylinder('panel', 0.08, 0.1, 1.02, 8, x - 1.05, 0.51, island.z - 0.15);
+      b.cylinder('panel', 0.08, 0.1, 1.02, 8, x + 1.05, 0.51, island.z - 0.15);
+      b.cylinder('panel', 0.08, 0.1, 1.02, 8, x - 1.05, 0.51, island.z + 0.28);
+      b.cylinder('panel', 0.08, 0.1, 1.02, 8, x + 1.05, 0.51, island.z + 0.28);
+      b.box('dark', 2.8, 0.09, 1.05, x, 1.08, island.z);
+      b.box('stone', 2.55, 0.04, 0.72, x, 1.14, island.z - 0.02);
+      b.box('dark', 1.2, 0.08, 0.5, x, 1.2, island.z - 0.05);
       b.box('blue', 0.6, 0.4, 0.05, x - 0.55, 0.92, island.z + 0.47);
       b.box('steel', 0.04, 2.7, 0.04, x - 1.3, 2.6, island.z - 0.25);
       b.box('steel', 0.04, 2.7, 0.04, x + 1.3, 2.6, island.z - 0.25);
@@ -916,8 +924,8 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
   ] as const) {
     blockers.push({ x, z, hw: 0.55, hd: 0.55 });
   }
-  blockers.push({ x: -6, z: 16, hw: 4.6, hd: 0.6 });
-  blockers.push({ x: -6, z: 20.8, hw: 4.6, hd: 0.6 });
+  blockers.push(seatRunFootprint(-6, 16, 9, 'south'));
+  blockers.push(seatRunFootprint(-6, 20.8, 9, 'north'));
   blockers.push({ x: 0, z: 18.4, hw: 2.9, hd: 1.5 });
   blockers.push({ x: 48, z: 20, hw: 0.9, hd: 6.2 });
   blockers.push({ x: 44, z: 15.8, hw: 1.8, hd: 0.7 });
@@ -929,7 +937,7 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
   }
   for (const gate of AIRPORT_GATES) {
     blockers.push({ x: gate.x, z: gate.z + 1.2, hw: 1.3, hd: 0.6 });
-    blockers.push({ x: gate.x, z: gate.z + 6.4, hw: 3.2, hd: 0.62 });
+    blockers.push(seatRunFootprint(gate.x, gate.z + 6.4, gate.wide ? 9 : 7, 'north'));
   }
   for (const [x, z, hw, hd] of [
     [45, -24, 5.3, 7.2],
@@ -945,7 +953,7 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
     [30, 10],
     [40, 10],
   ] as const) {
-    blockers.push({ x, z, hw: 2.6, hd: 0.6 });
+    blockers.push(seatRunFootprint(x, z, 5, 'south'));
   }
   blockers.push({ x: 35, z: 24, hw: 4.2, hd: 0.6 });
   blockers.push({ x: 49, z: 26, hw: 3.2, hd: 0.7 });
@@ -1117,40 +1125,58 @@ function buildSeatRun(
   const spacing = 0.72;
   const reverse = facing === 'south' || facing === 'west';
   const vertical = facing === 'east' || facing === 'west';
+  const backSign = reverse ? 1 : -1;
   for (let i = 0; i < count; i++) {
     const offset = (i - (count - 1) / 2) * spacing;
     const x = centerX + (vertical ? 0 : offset);
     const z = centerZ + (vertical ? offset : 0);
-    builder.box(seatKey, vertical ? 0.54 : 0.56, 0.1, vertical ? 0.56 : 0.54, x, 0.47, z);
+    builder.cylinder(seatKey, 0.22, 0.24, 0.1, 12, x, 0.46, z);
+    const backX = x + (vertical ? backSign * 0.2 : 0);
+    const backZ = z + (vertical ? 0 : backSign * 0.2);
     builder.box(
       seatKey,
-      vertical ? 0.1 : 0.56,
-      0.56,
-      vertical ? 0.56 : 0.1,
-      x + (vertical ? (reverse ? 0.24 : -0.24) : 0),
-      0.75,
-      z + (vertical ? 0 : reverse ? 0.24 : -0.24)
+      vertical ? 0.1 : 0.5,
+      0.42,
+      vertical ? 0.5 : 0.1,
+      backX,
+      0.74,
+      backZ,
+      vertical ? (reverse ? -Math.PI / 2 : Math.PI / 2) : 0,
+      vertical ? 0 : reverse ? 0.22 : -0.22
     );
     for (const side of [-1, 1]) {
       builder.cylinder(
         metalKey,
-        0.02,
-        0.024,
-        0.42,
+        0.018,
+        0.028,
+        0.4,
         6,
-        x + (vertical ? 0 : side * 0.24),
-        0.22,
-        z + (vertical ? side * 0.24 : 0)
+        x + (vertical ? 0 : side * 0.22),
+        0.2,
+        z + (vertical ? side * 0.22 : 0)
+      );
+      builder.cylinder(
+        seatKey,
+        0.035,
+        0.035,
+        0.36,
+        8,
+        x + (vertical ? backSign * 0.02 : side * 0.26),
+        0.58,
+        z + (vertical ? side * 0.26 : backSign * 0.02),
+        vertical ? 0 : Math.PI / 2,
+        0,
+        vertical ? Math.PI / 2 : 0
       );
     }
   }
   builder.box(
     metalKey,
-    vertical ? 0.1 : count * spacing + 0.1,
-    0.05,
-    vertical ? count * spacing + 0.1 : 0.1,
+    vertical ? 0.08 : count * spacing - 0.2,
+    0.04,
+    vertical ? count * spacing - 0.2 : 0.08,
     centerX,
-    0.5,
+    0.4,
     centerZ
   );
 }

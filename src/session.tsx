@@ -649,7 +649,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       onSnapshot: (players, _instanceId, vehicles) => {
         const self = selfConnRef.current;
         setRemotePlayers(players.filter((player) => player.connId !== self));
-        setInstance((current) => current ? { ...current, count: players.length } : current);
+        setInstance((current) => {
+          if (!current) return current;
+          const includesSelf = Boolean(self) && players.some((player) => player.connId === self);
+          const count = includesSelf ? players.length : players.length + 1;
+          return { ...current, count: Math.max(1, count) };
+        });
         setTransitVehicles(vehicles);
         const me = players.find((player) => player.connId === self);
         if (self && me && !me.riding) {
@@ -837,9 +842,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => window.clearInterval(timer);
   }, [status]);
 
-  // Presence counter for the city HUD.
+  // Presence counter for the city HUD. Guests are in the same city instance.
   useEffect(() => {
-    if (status !== 'online') return;
+    if (status !== 'online' && status !== 'guest') return;
     let cancelled = false;
     const poll = async () => {
       try {

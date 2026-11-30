@@ -23,6 +23,42 @@ export const CAMERA_LIMITS = {
 };
 
 /**
+ * The high-rise suite orbit. Every interior uses this framing: an elevated
+ * camera outside the near walls, a full 360° spin, and the same polar range.
+ * `half` is the suite's half-extent, the size the offset was framed for.
+ */
+export const SUITE_CAMERA = {
+  offsetX: 14.5,
+  offsetY: 12,
+  offsetZ: 14.5,
+  targetY: 0.85,
+  minPolarAngle: 0.25,
+  maxDistance: 30,
+  minDistance: 5,
+  half: 7,
+};
+
+/**
+ * Same angle as a suite, pulled in for a room smaller than the suite so the
+ * walls still fill the frame. Larger rooms keep the suite offset exactly.
+ *
+ * @param {number} half Largest half-extent of the room, in metres.
+ */
+export function suiteCameraFrame(half) {
+  const span = Number.isFinite(half) && half > 0 ? half : SUITE_CAMERA.half;
+  const scale = Math.min(1, Math.max(0.28, span / SUITE_CAMERA.half));
+  return {
+    offsetX: SUITE_CAMERA.offsetX * scale,
+    offsetY: SUITE_CAMERA.offsetY * scale,
+    offsetZ: SUITE_CAMERA.offsetZ * scale,
+    targetY: SUITE_CAMERA.targetY,
+    minPolarAngle: SUITE_CAMERA.minPolarAngle,
+    maxDistance: SUITE_CAMERA.maxDistance,
+    minDistance: span < 4 ? 1.2 : SUITE_CAMERA.minDistance,
+  };
+}
+
+/**
  * Which walls sit between the camera and the room.
  *
  * `previous` supplies hysteresis: a wall that is already hidden stays hidden a
@@ -56,6 +92,47 @@ export function cutawayForCamera(input, previous = {}) {
     south: isHigh(input.z, previous.south === true, highZ),
     east: isHigh(input.x, previous.east === true, highX),
     west: isLow(input.x, previous.west === true, lowX),
+  };
+}
+
+/**
+ * Suite cutaway for any interior.
+ *
+ * A wall hides when the camera has crossed outside the room, and also when it
+ * sits on that side of the player, so a partition or tall piece between the
+ * camera and the player drops away the same way a suite wall does.
+ *
+ * @param {{x: number, z: number}} camera
+ * @param {{x: number, z: number}} subject
+ * @param {{x: number, z: number}} origin Centre of the interior.
+ * @param {number} halfX
+ * @param {number} halfZ
+ * @param {{north?: boolean, south?: boolean, east?: boolean, west?: boolean}} [previous]
+ */
+export function cutawayAroundSubject(camera, subject, origin, halfX, halfZ, previous = {}) {
+  const bounds = cutawayForCamera(
+    {
+      x: camera.x - origin.x,
+      z: camera.z - origin.z,
+      halfX,
+      halfZ,
+    },
+    previous
+  );
+  const beside = cutawayForCamera(
+    {
+      x: camera.x - subject.x,
+      z: camera.z - subject.z,
+      halfX: 0.45,
+      halfZ: 0.45,
+    },
+    previous
+  );
+  return {
+    north: bounds.north || beside.north,
+    south: bounds.south || beside.south,
+    east: bounds.east || beside.east,
+    west: bounds.west || beside.west,
   };
 }
 

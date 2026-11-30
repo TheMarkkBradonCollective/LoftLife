@@ -13,6 +13,7 @@ import {
   AIRPORT_BOUNDS,
   AIRPORT_GATE_COUNT,
   AIRPORT_GATES,
+  seatRunFootprint,
   AIRPORT_SPACES,
   CHECK_IN_COUNTER_COUNT,
 } from '../../shared/airport-layout.mjs';
@@ -71,4 +72,20 @@ test('airport terminal has four spaces, twelve gates and fifteen counters', () =
     assert.ok(gate.x > AIRPORT_BOUNDS.minX && gate.x < AIRPORT_BOUNDS.maxX);
     assert.ok(gate.z > AIRPORT_BOUNDS.minZ && gate.z < AIRPORT_BOUNDS.maxZ);
   }
+});
+
+test('gate seating footprints block the cushion and the walkway in front stays open', () => {
+  for (const gate of AIRPORT_GATES) {
+    const count = gate.wide ? 9 : 7;
+    const seat = seatRunFootprint(gate.x, gate.z + 6.4, count, 'north');
+    const radius = 0.28;
+    const blocked = (x, z) =>
+      Math.abs(x - seat.x) < seat.hw + radius && Math.abs(z - seat.z) < seat.hd + radius;
+    assert.equal(blocked(gate.x, gate.z + 6.4), true);
+    assert.equal(blocked(gate.x, gate.z + 6.4 + 1.6), false);
+    assert.ok(seat.hw > (count * 0.72) / 2);
+  }
+  const hall = seatRunFootprint(-6, 16, 9, 'south');
+  assert.ok(hall.hw > 3);
+  assert.ok(hall.hd >= 0.7);
 });
