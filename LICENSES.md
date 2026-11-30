@@ -8,6 +8,7 @@ Self-hosted through `@fontsource`. The fonts are not fetched from a CDN.
 
 - **Fraunces** — Copyright 2020 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
 - **Plus Jakarta Sans** — Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)
+- **Quicksand** — Copyright 2011 The Quicksand Project Authors (https://github.com/andrew-paglinawan/QuicksandFamily)
 - **JetBrains Mono** — Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 
 ```
@@ -151,7 +152,7 @@ UI clicks, placement tones, the keycard beep, the intercom, and the elevator din
 
 ## Mark
 
-`public/brand/loftlife-mark.svg` and the home-screen icons are original LoftLife artwork.
+The overlapping-circles mark is Markk's own Friendr brand mark, reused from [TheMarkkBradonCollective/Friendr](https://github.com/TheMarkkBradonCollective/Friendr) (`apps/web/public/brand/mark.png` and the app icons generated from it). The LoftLife wordmark uses the same Quicksand style and the Friendr pink (`#f472b6`) → lavender (`#a78bfa`) → blue (`#38bdf8`) gradient; it does not include the word "Friendr". Home-screen icons, the favicon, and `public/brand/og-image.png` place that mark on LoftLife's night background (`#111827`).
 
 ## Landing crew
 

@@ -1,6 +1,6 @@
 const CACHE_PREFIX = 'loftlife-pwa-';
-const CACHE_NAME = CACHE_PREFIX + 'v2';
-const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/loftlife-192.svg', '/icons/loftlife-512.svg'];
+const CACHE_NAME = CACHE_PREFIX + 'v3';
+const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/loftlife-192.svg', '/icons/loftlife-512.svg', '/icons/loftlife-192.png', '/icons/loftlife-512.png', '/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
