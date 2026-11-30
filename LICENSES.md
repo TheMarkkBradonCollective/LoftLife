@@ -156,4 +156,6 @@ The overlapping-circles mark is Markk's own Friendr brand mark, reused from [The
 
 ## Landing crew
 
-The characters on the home page are the game's own CharacterCreator avatars (CC0, see `docs/CHARACTERCREATOR-ASSETS.md`). Poses, the smile shape, and the poster stills in `public/brand/crew/*.webp` are generated in code by `src/brand/crew/crewStage.ts`; no outside artwork or animation clips are used.
+The illustrated Lofters on the home page (`public/brand/lofters/*.webp`) are Markk's own original artwork, cut from his 30-character LoftLife merch lineup. Each file is a transparent full-body WebP, about 600px tall, named for the character (for example `deshawn.webp` for DeShawn). The cut script is `scripts/cut-lofters.py`.
+
+The earlier code-made CharacterCreator poses and poster stills in `public/brand/crew/` and `src/brand/crew/` remain in the repo but are no longer the stars of the landing page (CC0, see `docs/CHARACTERCREATOR-ASSETS.md`).

@@ -78,13 +78,12 @@ Phones fake the glass with gradients only. `backdrop-filter` is used only on hov
 
 ## Landing page
 
-`src/brand/LandingPage.tsx` with `src/brand/crew/`:
+`src/brand/LandingPage.tsx` with Markk's illustrated Lofters (`src/brand/lofters.ts`, `public/brand/lofters/`):
 
-- Real CharacterCreator avatars walk in from the left and right edges, wave, smile and one gives a thumbs up. More full-body characters in different outfits and poses stand in the features and call-to-action sections.
-- One shared WebGL renderer draws every slot through a fixed transparent canvas with per-slot scissor, built lazily with an IntersectionObserver and loaded on idle. Pixel ratio is capped (1.5 on touch, 1.75 otherwise).
-- The rig has no wave, thumbs-up or expression clips, so poses are set procedurally on the arm, hand and finger bones, and a small smile shape is added to a landing-only copy of the body geometry. The game's avatars are not touched.
-- Lite mode (`?crew=lite`, Save-Data, ≤2 GB device memory, or no WebGL) and the moment before 3D is ready show WebP stills from `public/brand/crew/`. `?dev=crew-posters` exposes `window.__LOFTLIFE_CREW__.snapshot()` to regenerate them.
-- Reduced motion skips the entrance and holds poses still.
+- Full-body crew members slide in from the left and right edges, then bob in place. The hero shows a six-person crew; a "Meet the Lofters" section lists all 30 with names (horizontal snap-scroll on mobile, a 10×3 grid on desktop); feature cards and the call-to-action have characters beside the copy.
+- Images lazy-load below the fold. The hero crew is eager. Reduced motion skips the entrance and the bob.
+- `?dev=lofters-entrance` freezes a mid-entrance frame for screenshots.
+- Friendr pink / lavender / blue, liquid glass, and the LoftLife mark and wordmark stay as they are. No neon.
 
 ## Icons
 
