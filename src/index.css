@@ -1223,7 +1223,7 @@ button:active:not(:disabled),
 }
 
 /* =========================================================================
-   Landing page (the door): Friendr aurora, real LoftLife characters.
+   Landing page (the door): Friendr aurora, illustrated Lofters.
    ========================================================================= */
 @layer components {
   .ll-landing {
@@ -1236,14 +1236,6 @@ button:active:not(:disabled),
     -webkit-overflow-scrolling: touch;
     scroll-behavior: smooth;
     background-attachment: fixed;
-  }
-  .ll-crew-canvas {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100dvh;
-    pointer-events: none;
-    z-index: 3;
   }
   .ll-landing__bar {
     position: sticky;
@@ -1327,9 +1319,43 @@ button:active:not(:disabled),
     flex: 1 1 180px;
   }
   .ll-hero__stage {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
     width: 100vw;
-    height: clamp(330px, 48dvh, 480px);
-    margin-top: 6px;
+    max-width: 920px;
+    height: clamp(260px, 62vw, 420px);
+    margin-top: 16px;
+    padding: 0 4px;
+  }
+  .ll-hero__lofter {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 100%;
+    width: 28%;
+    max-width: 180px;
+    margin: 0 -4.5%;
+    z-index: 2;
+  }
+  .ll-hero__lofter--3,
+  .ll-hero__lofter--4 {
+    z-index: 3;
+    width: 32%;
+    max-width: 200px;
+  }
+  .ll-hero__lofter .ll-lofter__bob {
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+  }
+  .ll-hero__lofter img {
+    height: 100%;
+    width: auto;
+    max-height: 100%;
   }
   .ll-hero__floor {
     width: min(520px, 92vw);
@@ -1339,26 +1365,47 @@ button:active:not(:disabled),
     background: radial-gradient(closest-side, rgba(124, 58, 237, 0.16), transparent);
   }
 
-  .ll-crew-slot {
+  .ll-lofter {
     position: relative;
-    z-index: 2;
+    margin: 0;
+    animation: ll-lofter-in-left 900ms var(--ll-ease-bounce) var(--ll-lofter-delay, 0s) both;
   }
-  .ll-crew-poster {
-    position: absolute;
-    inset: 0;
+  .ll-lofter--right {
+    animation-name: ll-lofter-in-right;
+  }
+  .ll-lofter img {
+    display: block;
     width: 100%;
-    height: 100%;
+    height: auto;
     object-fit: contain;
     object-position: 50% 100%;
     pointer-events: none;
-    animation: ll-fade-in 400ms ease both;
+    user-select: none;
+    filter: drop-shadow(0 14px 16px rgba(17, 24, 39, 0.16));
   }
-  .ll-crew-poster--lite {
-    animation: ll-poster-in 900ms var(--ll-ease-bounce) both;
+  .ll-lofter__bob {
+    transform-origin: 50% 100%;
+    animation: ll-lofter-bob 3.4s ease-in-out calc(var(--ll-lofter-delay, 0s) + 900ms) infinite;
   }
-  @keyframes ll-poster-in {
-    0% { opacity: 0; transform: translateY(30px) scale(0.92); }
-    100% { opacity: 1; transform: translateY(0) scale(1); }
+  .ll-lofter figcaption {
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    text-align: center;
+    color: var(--dark);
+  }
+  @keyframes ll-lofter-in-left {
+    0% { opacity: 0; transform: translateX(-46vw) rotate(-6deg); }
+    100% { opacity: 1; transform: translateX(0) rotate(var(--ll-lofter-tilt, 0deg)); }
+  }
+  @keyframes ll-lofter-in-right {
+    0% { opacity: 0; transform: translateX(46vw) rotate(6deg); }
+    100% { opacity: 1; transform: translateX(0) rotate(var(--ll-lofter-tilt, 0deg)); }
+  }
+  @keyframes ll-lofter-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
   }
 
   .ll-features {
@@ -1370,7 +1417,8 @@ button:active:not(:disabled),
     padding: 0 16px;
   }
   .ll-features > h2,
-  .ll-cta h2 {
+  .ll-cta h2,
+  .ll-lofters > h2 {
     margin: 10px 0 6px;
     font-family: var(--font-display);
     font-size: clamp(1.8rem, 7vw, 2.8rem);
@@ -1382,8 +1430,8 @@ button:active:not(:disabled),
   }
   .ll-feature {
     display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    align-items: center;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    align-items: end;
     overflow: hidden;
     border-radius: 26px;
     background:
@@ -1399,13 +1447,20 @@ button:active:not(:disabled),
     box-shadow: 0 16px 40px rgba(167, 139, 250, 0.2);
   }
   .ll-feature--flip {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   }
-  .ll-feature--flip .ll-feature__stage {
+  .ll-feature--flip .ll-feature__lofter {
     order: 2;
   }
-  .ll-feature__stage {
-    height: 270px;
+  .ll-feature__lofter {
+    height: 250px;
+    margin: 8px 0 0;
+  }
+  .ll-feature__lofter img {
+    height: 220px;
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto;
   }
   .ll-feature__copy {
     padding: 18px 18px 18px 6px;
@@ -1437,19 +1492,62 @@ button:active:not(:disabled),
     color: var(--muted);
   }
 
+  .ll-lofters {
+    position: relative;
+    width: 100%;
+    margin: 36px auto 0;
+    padding: 8px 0 0;
+  }
+  .ll-lofters__lede {
+    margin: 0 auto 10px;
+    padding: 0 16px;
+    max-width: 40ch;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--dark-2);
+  }
+  .ll-lofters__row {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 16px;
+    padding: 10px 16px 18px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  .ll-lofters__card {
+    flex: 0 0 auto;
+    width: min(31vw, 132px);
+    scroll-snap-align: start;
+  }
+  .ll-lofters__card img {
+    height: min(42vw, 210px);
+    width: auto;
+    margin: 0 auto;
+  }
+
   .ll-cta {
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     width: min(760px, 100%);
-    margin: 30px auto 0;
-    padding: 0 16px;
+    margin: 12px auto 0;
+    padding: 80px 16px 0;
   }
-  .ll-cta__stage {
-    width: 100%;
-    height: 300px;
-    margin-bottom: -26px;
+  .ll-cta__lofter {
+    position: absolute;
+    bottom: 12px;
+    width: min(38vw, 200px);
+    z-index: 1;
+    pointer-events: none;
+  }
+  .ll-cta__lofter--left { left: 0; }
+  .ll-cta__lofter--right { right: 0; }
+  .ll-cta__lofter img {
+    height: min(46vw, 280px);
   }
   .ll-cta__card {
     position: relative;
@@ -1494,7 +1592,25 @@ button:active:not(:disabled),
 
   @media (min-width: 900px) {
     .ll-hero {
-      padding-top: 36px;
+      padding-top: 28px;
+    }
+    .ll-hero__stage {
+      height: 500px;
+      max-width: 1100px;
+      margin-top: 24px;
+    }
+    .ll-hero__lofter {
+      width: 22%;
+      max-width: 220px;
+      margin: 0 -3.2%;
+    }
+    .ll-hero__lofter--3,
+    .ll-hero__lofter--4 {
+      width: 24%;
+      max-width: 240px;
+    }
+    .ll-hero__lofter img {
+      height: 100%;
     }
     .ll-features {
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1506,24 +1622,80 @@ button:active:not(:disabled),
     .ll-feature--flip {
       grid-template-columns: 1fr;
     }
-    .ll-feature--flip .ll-feature__stage {
+    .ll-feature--flip .ll-feature__lofter {
       order: 0;
     }
     .ll-feature__copy,
     .ll-feature--flip .ll-feature__copy {
       padding: 0 22px 24px;
     }
-    .ll-feature__stage {
+    .ll-feature__lofter {
+      height: 320px;
+    }
+    .ll-feature__lofter img {
       height: 300px;
     }
+    .ll-lofters__rows {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+    .ll-lofters__row {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      overflow: visible;
+      gap: 8px 4px;
+      padding: 12px 0 20px;
+    }
+    .ll-lofters__card {
+      width: auto;
+    }
+    .ll-lofters__card img {
+      height: 220px;
+    }
+    .ll-cta {
+      width: min(980px, 100%);
+      padding-top: 40px;
+    }
+    .ll-cta__lofter {
+      width: 240px;
+    }
+    .ll-cta__lofter--left { left: 8px; }
+    .ll-cta__lofter--right { right: 8px; }
+    .ll-cta__lofter img {
+      height: 360px;
+    }
+    .ll-cta__card {
+      width: min(560px, 70%);
+    }
+  }
+
+  /* Freeze a mid-entrance frame for screenshots: ?dev=capture-ui&shot=entrance */
+  .ll-landing--mid-enter .ll-lofter--left {
+    animation: none !important;
+    opacity: 1;
+    transform: translateX(-18vw) rotate(-3deg);
+  }
+  .ll-landing--mid-enter .ll-lofter--right {
+    animation: none !important;
+    opacity: 1;
+    transform: translateX(18vw) rotate(3deg);
+  }
+  .ll-landing--mid-enter .ll-lofter__bob {
+    animation: none !important;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .ll-hero__copy,
-    .ll-crew-poster,
-    .ll-crew-poster--lite,
+    .ll-lofter,
+    .ll-lofter__bob,
     .ll-door__guest {
       animation: none !important;
+    }
+    .ll-lofter--left,
+    .ll-lofter--right {
+      transform: none;
+      opacity: 1;
     }
     .ll-landing {
       scroll-behavior: auto;
