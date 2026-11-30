@@ -67,6 +67,12 @@ export const KENNEY_REPLACEMENTS = Object.freeze({
   office_chair: 'kenney_furniture_chair-desk',
   kitchen_island: 'kenney_furniture_kitchen-bar-end',
   dresser: 'kenney_furniture_cabinet-bed-drawer',
+  armchair: 'kenney_furniture_lounge-design-chair',
+  nightstand: 'kenney_furniture_bathroom-cabinet-drawer',
+  wardrobe: 'kenney_furniture_cabinet-bed',
+  dining_table: 'kenney_furniture_table-cross-cloth',
+  fridge: 'kenney_furniture_kitchen-fridge-large',
+  bathtub: 'kenney_furniture_bathtub',
 
   // Outdoor and parks
   park_bench: 'kenney_furniture_bench-cushion-low',

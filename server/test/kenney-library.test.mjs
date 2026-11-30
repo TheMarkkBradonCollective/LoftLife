@@ -177,7 +177,8 @@ test('replacements preserve existing ids and withhold duplicate library rows', (
       'plush_sofa', 'lounge_chair', 'bar_stool', 'cozy_bed', 'coffee_table', 'side_desk',
       'bookshelf', 'arc_lamp', 'table_lamp', 'monstera_plant', 'woven_rug', 'sectional_sofa',
       'dining_set', 'olive_tree',
-      'office_chair', 'kitchen_island', 'dresser',
+      'office_chair', 'kitchen_island', 'dresser', 'armchair', 'nightstand',
+      'wardrobe', 'dining_table', 'fridge', 'bathtub',
     ].includes(catalogId);
     assert.ok(isExpansion || isLegacy, `${catalogId} is not an existing catalog id`);
   }

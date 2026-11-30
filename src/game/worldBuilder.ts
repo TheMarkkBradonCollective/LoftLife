@@ -20,7 +20,12 @@ import {
   createBuildingFacadeTextures,
   createSidewalkTexture,
 } from './textures';
-import { CITY_ENVIRONMENT, M_STREET_BOULEVARD, districtFacadeStyle } from './cityArtDirection';
+import {
+  CITY_ENVIRONMENT,
+  M_STREET_BOULEVARD,
+  districtFacadeStyle,
+  districtStorefrontTint,
+} from './cityArtDirection';
 import type { AvatarConfig, EmoteType, LightingMood } from './types';
 
 export interface WorldObstacle {
@@ -845,7 +850,15 @@ export function buildMainWorld(
   const parkGrassAcc = createAccumulator();
   const plazaPavingAcc = createAccumulator();
   const parkingAcc = createAccumulator();
-  const storefrontAcc = createAccumulator();
+  const storefrontByDistrict = new Map<string, MeshAccumulator>();
+  const storefrontAccFor = (district: string): MeshAccumulator => {
+    let acc = storefrontByDistrict.get(district);
+    if (!acc) {
+      acc = createAccumulator();
+      storefrontByDistrict.set(district, acc);
+    }
+    return acc;
+  };
   const roofAcc = createAccumulator();
   const crownAcc = createAccumulator();
   const facadeAccs = Array.from({ length: 6 }, () => createAccumulator());
@@ -868,7 +881,7 @@ export function buildMainWorld(
     const podiumTop = commercial ? 4.4 : district.startsWith('residential') ? 3.2 : 3.8;
 
     // Ground floor podium (retail frontage downtown, stoops in neighbourhoods).
-    pushSlantedPrism(storefrontAcc, u0, u1, z0, z1, 0.14, podiumTop, 6, 4, true);
+    pushSlantedPrism(storefrontAccFor(district), u0, u1, z0, z1, 0.14, podiumTop, 6, 4, true);
 
     const mainAcc = facadeAccs[styleIdx % facadeAccs.length];
     pushSlantedPrism(mainAcc, u0 + 0.12, u1 - 0.12, z0 + 0.12, z1 - 0.12, podiumTop, totalH, 10, 9, false);
@@ -1101,7 +1114,7 @@ export function buildMainWorld(
     // Kiosk + lighting.
     const kioskU = uMax - 3.4;
     const kioskZ = zMax - 3.4;
-    pushSlantedPrism(storefrontAcc, kioskU - 1.6, kioskU + 1.6, kioskZ - 1.6, kioskZ + 1.6, 0.06, 3.2, 4, 4, true);
+    pushSlantedPrism(storefrontAccFor('civic'), kioskU - 1.6, kioskU + 1.6, kioskZ - 1.6, kioskZ + 1.6, 0.06, 3.2, 4, 4, true);
     pushSlantedPrism(loadingDockAcc, kioskU - 2.0, kioskU + 2.0, kioskZ - 2.0, kioskZ + 2.0, 3.2, 3.4, 3, 3, true);
     for (const [lu, lz] of [
       [uMin + 3, zMin + 3],
@@ -1167,7 +1180,7 @@ export function buildMainWorld(
       for (let s = 0; s < 3; s += 1) {
         const su = uMin + 4.0 + s * 6.4;
         const sz = zMax - 4.0;
-        pushSlantedPrism(storefrontAcc, su - 2.0, su + 2.0, sz - 1.4, sz + 1.4, 0.17, 2.6, 3, 3, true);
+        pushSlantedPrism(storefrontAccFor('retail'), su - 2.0, su + 2.0, sz - 1.4, sz + 1.4, 0.17, 2.6, 3, 3, true);
         pushSlantedPrism(loadingDockAcc, su - 2.5, su + 2.5, sz - 1.8, sz + 1.8, 2.6, 2.8, 3, 3, true);
       }
     }
@@ -1204,6 +1217,25 @@ export function buildMainWorld(
       6,
       true
     );
+
+    const onMStreetEdge = blk.col === M_STREET_INDEX || blk.col === M_STREET_INDEX - 1;
+    if (onMStreetEdge) {
+      const boulevardFaceEast = blk.col === M_STREET_INDEX - 1;
+      const bandU0 = boulevardFaceEast ? blk.uMax - blk.sidewalk : blk.uMin;
+      const bandU1 = boulevardFaceEast ? blk.uMax : blk.uMin + blk.sidewalk;
+      pushSlantedPrism(
+        plazaPavingAcc,
+        bandU0,
+        bandU1,
+        blk.zMin,
+        blk.zMax,
+        blk.walkHeight,
+        blk.walkHeight + 0.02,
+        4,
+        4,
+        true
+      );
+    }
 
     if (blk.kind === 'loft_plaza') {
       pushSlantedPrism(
@@ -1357,10 +1389,19 @@ export function buildMainWorld(
     worldGroup.add(detailLineMesh);
   }
 
-  if (storefrontAcc.positions.length > 0) {
+  for (const [district, acc] of storefrontByDistrict) {
+    if (acc.positions.length === 0) continue;
+    const tint = districtStorefrontTint(district);
+    const entertainment = district === 'entertainment';
     const sfMesh = new THREE.Mesh(
-      finalizeAccumulator(storefrontAcc),
-      new THREE.MeshStandardMaterial({ color: 0x1e242c, roughness: 0.32, metalness: 0.45 })
+      finalizeAccumulator(acc),
+      new THREE.MeshStandardMaterial({
+        color: tint,
+        emissive: new THREE.Color(entertainment ? 0x7040a8 : 0x000000),
+        emissiveIntensity: entertainment ? 0.14 : 0,
+        roughness: entertainment ? 0.28 : 0.34,
+        metalness: entertainment ? 0.52 : 0.42,
+      })
     );
     sfMesh.castShadow = true;
     sfMesh.receiveShadow = true;

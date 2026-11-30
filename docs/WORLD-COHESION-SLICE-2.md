@@ -1,33 +1,47 @@
-# World cohesion — slice 2 (venue lighting, M Street, catalog)
+# World cohesion — slice 2+ (complete scope on PR #61)
 
-Follow-up to slice 1 (merged via PR #60). This slice stays on a **draft PR** until
-explicitly approved for merge.
+Delivered after PR **#60** merged to `main` and production Cloudflare deploy succeeded.
 
-## In this slice
+## Map, districts and M Street
 
-### Per-venue interior lighting
+- Warmer Character-Creator-aligned facade PBR palettes (`textures.ts`).
+- District-driven facade style selection (`cityArtDirection.ts` + `worldBuilder.ts`).
+- **Per-district retail podium tints** (entertainment neon emissive) instead of one global glass color.
+- **M Street boulevard:** median materials, gateway signage, kerb lampposts, warm sidewalk accent bands on blocks facing the spine.
+- Outdoor exposure / hemisphere fill from `CITY_ENVIRONMENT`.
 
-- `findCityVenueAt` resolves the active `VenueId` while `location === 'world'`.
-- `sceneLighting.ts` applies venue-specific palettes (library, med deck, nightlife,
-  cinema, market, etc.) instead of one hospitality rig for every in-world interior.
+## Venue interior lighting
 
-### M Street boulevard polish
+- `findCityVenueAt` resolves venue id while `location === 'world'`.
+- Per-venue hospitality / nightlife / clinical palettes in `sceneLighting.ts`.
 
-- Warm median kerb and planting colours via `M_STREET_BOULEVARD`.
-- Paired boulevard lampposts along the M Street kerb between intersections.
+## Transit anchor reconciliation
 
-### Kenney visual replacements (catalog ids unchanged)
+- `npm run sync:landmarks` regenerates `shared/city-landmarks.mjs`.
+- Node + Worker share `taxi-destinations.mjs` / `transit-hubs.mjs`.
+- Tests: hotel, airport, clothing store, and every taxi row vs landmarks.
 
-- `office_chair`, `kitchen_island`, `dresser` now render Kenney GLBs.
+## Catalog expansion
 
-### Wardrobe shop
+### Wardrobe (shared `character.mjs` + avatar meshes)
 
-- Linen resort shirt, bermuda shorts, canvas messenger bag — catalog, types and
-  lightweight avatar meshes.
+Slice 1: polo, denim jacket, flannel, fedora, visor, pendant, ring, crossbody.  
+Slice 2: linen shirt, bermuda shorts, messenger; **vest, windbreaker, hoops, satchel**.
 
-## Next slices
+### Furniture (Kenney visuals, stable catalog ids)
 
-- District storefront tint mesh splitting (per-block podium glass colour)
-- Deeper facade PBR variety pass
-- Additional Kenney batches for venue shells
-- Before/after city screenshots
+Office chair, kitchen island, dresser, armchair, nightstand, wardrobe, dining table, fridge, bathtub — plus the prior hospitality/residential batch in `kenney-replacements.mjs`.
+
+## Validation
+
+- `npm run lint`
+- `npm test` (217 tests)
+- `npm run check:city`
+- `npm run sync:landmarks`
+
+## Known follow-ups (not blocking merge)
+
+- `loveseat` keeps procedural mesh (no unique Kenney GLB without duplicating another item).
+- Per-block storefront glass **texture** variation (tints are split by district mesh).
+- Formal before/after screenshot gallery on physical mobile clients.
+- Deeper geometry edits (block resizing) remain out of scope per CITY-MASTERPLAN grid lock.
