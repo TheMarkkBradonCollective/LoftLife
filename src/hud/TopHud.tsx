@@ -100,7 +100,7 @@ export const TopHud: React.FC<TopHudProps> = ({
   if (appBar) {
     return (
       <header
-        className="pointer-events-none fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[var(--ll-panel)]"
+        className="pointer-events-none fixed inset-x-0 top-0 z-50"
         style={{
           paddingTop: 'var(--ll-safe-top, 0px)',
           paddingLeft: 'var(--ll-safe-left, 0px)',
@@ -110,11 +110,11 @@ export const TopHud: React.FC<TopHudProps> = ({
       >
         <div className="flex h-12 items-center gap-2.5 px-3">
           <span className="ll-brand-dot shrink-0" aria-hidden="true" />
-          <span className="font-display text-[13px] font-bold tracking-tight text-white">LoftLife</span>
-          <span aria-hidden="true" className="h-4 w-px bg-white/20" />
+          <span className="ll-hud-text text-[13px] font-extrabold tracking-tight">LoftLife</span>
+          <span aria-hidden="true" className="h-4 w-px bg-white/50" />
           <div className="flex min-w-0 items-baseline gap-2">
-            <span className="truncate text-[12px] font-semibold text-white">{locationTitle}</span>
-            <span className="hidden truncate text-[10px] text-white/45 xl:inline">{locationSub}</span>
+            <span className="ll-hud-title text-[13px]">{locationTitle}</span>
+            <span className="ll-hud-sub hidden text-[11px] xl:inline">{locationSub}</span>
           </div>
           <div className="pointer-events-auto ml-auto flex shrink-0 items-center gap-1.5">
             {conflict && (
@@ -141,7 +141,7 @@ export const TopHud: React.FC<TopHudProps> = ({
               </button>
             )}
             {online && (
-              <span className="ll-pill px-2.5 text-white/65" title={`${presence} online`}>
+              <span className="ll-hud-chip px-1 text-[11px]" title={`${presence} online`}>
                 <Users className="w-3.5 h-3.5" aria-hidden="true" />
                 <span className="text-[10px] font-semibold">{presence}</span>
                 <span className="text-[10px] font-semibold">{connectionLabel}</span>
@@ -174,8 +174,7 @@ export const TopHud: React.FC<TopHudProps> = ({
               aria-pressed={chatOpen}
               aria-label={chatOpen ? 'Close chat' : 'Open chat'}
               className={cx(
-                'll-focus ll-pill w-11 justify-center px-0',
-                chatOpen && 'bg-white text-[var(--ll-ink)]'
+                'll-focus ll-pill w-11 justify-center px-0'
               )}
             >
               <MessageCircle className="w-4 h-4" aria-hidden="true" />
@@ -210,48 +209,78 @@ export const TopHud: React.FC<TopHudProps> = ({
     );
   }
 
+  const liveTone =
+    online && connection === 'connected' ? 'live' : online ? 'pending' : 'solo';
+
   return (
     <header
       className="pointer-events-none fixed inset-x-0 top-0 z-50 flex items-start justify-between gap-2 px-3"
       style={{
         paddingTop: 'calc(var(--ll-safe-top, 0px) + 10px)',
-        paddingLeft: 'calc(12px + var(--ll-safe-left, 0px))',
+        paddingLeft: 'calc(14px + var(--ll-safe-left, 0px))',
         paddingRight: 'calc(12px + var(--ll-safe-right, 0px))',
       }}
       data-hud="top"
     >
-      <div className="pointer-events-auto flex min-w-0 flex-1 items-center gap-2">
-        <div className="ll-surface flex min-w-0 max-w-full items-center gap-2.5 rounded-[14px] px-3 py-1.5">
-          <span className="ll-brand-dot shrink-0" aria-hidden="true" />
-          <div className="min-w-0">
-            <div className="flex min-w-0 items-baseline gap-2">
-              {!compact && (
-                <span className="shrink-0 font-display text-[15px] font-semibold tracking-tight text-white">
-                  LoftLife
-                </span>
-              )}
-              <span className="truncate text-[14px] font-semibold leading-tight text-white">
-                {locationTitle}
-              </span>
-            </div>
-            {!dense && (
-              <div className="truncate text-[12px] leading-tight text-[var(--ll-lamp-soft)]">{locationSub}</div>
+      {/* Where you are: plain HUD text on the world, FiveM style. */}
+      <div className="flex min-w-0 flex-1 flex-col pt-0.5" data-hud="place">
+        {!compact && (
+          <span className="ll-hud-chip text-[11px] uppercase tracking-[0.2em] text-white/85">
+            <span className="ll-brand-dot" aria-hidden="true" />
+            LoftLife
+          </span>
+        )}
+        <span className="ll-hud-title text-[17px] leading-[1.15]">{locationTitle}</span>
+        <span className="ll-hud-accent" aria-hidden="true" />
+        {!dense && locationSub && (
+          <span className="ll-hud-sub text-[12.5px] leading-tight">{locationSub}</span>
+        )}
+        <span
+          className="ll-hud-chip mt-1 text-[12px]"
+          title={online ? `Connection: ${connectionLabel}` : 'Playing locally on this device'}
+          aria-label={
+            online ? `${presence} players, ${connectionLabel}` : 'Playing locally on this device'
+          }
+          data-hud="presence"
+        >
+          <span
+            aria-hidden="true"
+            className={cx(
+              liveTone === 'live' ? 'll-live-dot' : 'inline-block h-2 w-2 rounded-full',
+              liveTone === 'pending' && 'bg-amber-300 shadow-[0_0_0_2px_rgba(255,255,255,0.5)]',
+              liveTone === 'solo' && 'bg-white/70 shadow-[0_0_0_2px_rgba(255,255,255,0.35)]'
             )}
-          </div>
-        </div>
+          />
+          <span>{connectionLabel}</span>
+          {online && (
+            <>
+              <Users className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
+              <span className="tabular-nums">{presence}</span>
+            </>
+          )}
+          {!compact && !conflict && syncState !== 'local' && syncState !== 'error' && (
+            <span className="ml-1 inline-flex items-center gap-1 text-white/80" title={syncState === 'saving' ? 'Saving to your account' : 'Saved to your account'}>
+              {syncState === 'saving' ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {syncState === 'saving' ? 'Saving' : 'Saved'}
+            </span>
+          )}
+        </span>
       </div>
 
-      <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
+      <div className="pointer-events-auto flex shrink-0 items-center gap-2">
         {conflict ? (
           <button
             type="button"
             onClick={onOpenMenu}
             title="Your device suite differs from your account. Open the menu to choose."
             aria-label="Fix sync conflict"
-            className="ll-pill px-2.5 text-amber-200"
+            className="ll-focus ll-glass flex h-11 w-11 items-center justify-center rounded-full text-amber-100"
           >
             <AlertTriangle className="w-4 h-4" aria-hidden="true" />
-            {!compact && <span className="text-[11px] font-semibold">Sync paused</span>}
           </button>
         ) : syncState === 'error' ? (
           <button
@@ -259,60 +288,24 @@ export const TopHud: React.FC<TopHudProps> = ({
             onClick={onRetrySync}
             title={syncError ?? 'Saving to your account failed. Retry.'}
             aria-label="Save failed. Retry saving."
-            className="ll-pill px-2.5 text-red-200"
+            className="ll-focus ll-glass flex h-11 w-11 items-center justify-center rounded-full text-rose-100"
           >
             <CloudOff className="w-4 h-4" aria-hidden="true" />
           </button>
-        ) : !compact && syncState !== 'local' ? (
-          <span
-            className="ll-pill px-2.5 text-white/70"
-            title={syncState === 'saving' ? 'Saving to your account' : 'Saved to your account'}
-          >
-            {syncState === 'saving' ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <Cloud className="w-3.5 h-3.5" aria-hidden="true" />
-            )}
-            <span className="text-[10px] font-semibold">
-              {syncState === 'saving' ? 'Saving' : 'Saved'}
-            </span>
-          </span>
         ) : null}
 
         {partyInvite && (
           <button
             type="button"
             onClick={onOpenPeople}
-            className="ll-pill px-2.5 text-white"
+            className="ll-focus ll-glass flex h-11 items-center gap-1.5 rounded-full px-3 text-white"
             aria-label="Party invitation — open people"
           >
             <Users className="w-4 h-4" aria-hidden="true" />
-            {!compact && <span className="text-[11px] font-semibold">Invite</span>}
+            {!compact && <span className="text-[12px] font-bold">Invite</span>}
             <span className="ll-brand-dot" aria-hidden="true" />
           </button>
         )}
-
-        <span
-          className="ll-pill px-2.5"
-          title={online ? `Connection: ${connectionLabel}` : 'Playing locally on this device'}
-          aria-label={
-            online ? `${presence} players, ${connectionLabel}` : 'Playing locally on this device'
-          }
-        >
-          <span
-            aria-hidden="true"
-            className={cx(
-              'h-2 w-2 rounded-full',
-              online && connection === 'connected'
-                ? 'bg-[var(--ll-live)]'
-                : online
-                  ? 'bg-amber-300'
-                  : 'bg-white/45'
-            )}
-          />
-          {online && <span className="text-[12px] font-semibold">{presence}</span>}
-          <span className="text-[12px] font-semibold">{connectionLabel}</span>
-        </span>
 
         <VoiceControl
           voice={voice}
@@ -330,12 +323,9 @@ export const TopHud: React.FC<TopHudProps> = ({
           onClick={onOpenChat}
           aria-pressed={chatOpen}
           aria-label={chatOpen ? 'Close chat' : 'Open chat'}
-          className={cx(
-            'll-focus ll-pill relative w-11 justify-center px-0',
-            chatOpen && 'bg-white text-[var(--ll-ink)]'
-          )}
+          className="ll-focus ll-glass flex h-11 w-11 items-center justify-center rounded-full"
         >
-          <MessageCircle className="w-4 h-4" aria-hidden="true" />
+          <MessageCircle className="w-[18px] h-[18px]" aria-hidden="true" />
         </button>
 
         {installedApp && onToggleFullscreen && (
@@ -344,7 +334,7 @@ export const TopHud: React.FC<TopHudProps> = ({
             onClick={onToggleFullscreen}
             aria-pressed={fullscreen}
             aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-            className="ll-focus ll-pill w-11 justify-center px-0 hover:bg-white/15"
+            className="ll-focus ll-glass flex h-11 w-11 items-center justify-center rounded-full"
           >
             {fullscreen ? (
               <Minimize2 className="w-4 h-4" aria-hidden="true" />
@@ -359,9 +349,9 @@ export const TopHud: React.FC<TopHudProps> = ({
           onClick={onOpenMenu}
           aria-label="Open game menu"
           aria-haspopup="dialog"
-          className="ll-focus ll-pill w-11 justify-center gap-1.5 px-0 hover:bg-white/15"
+          className="ll-focus ll-glass flex h-11 w-11 items-center justify-center rounded-full"
         >
-          <MenuIcon className="w-4 h-4" aria-hidden="true" />
+          <MenuIcon className="w-[18px] h-[18px]" aria-hidden="true" />
         </button>
       </div>
     </header>

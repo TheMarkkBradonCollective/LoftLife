@@ -86,16 +86,17 @@ export const VoiceControl: React.FC<VoiceControlProps> = ({
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={`Voice: ${status}, range ${range.label}. Open voice controls.`}
+        data-pressed={voice.transmitting ? 'true' : undefined}
         className={cx(
-          'll-focus ll-pill gap-2 px-2.5 transition-colors',
-          voice.transmitting && 'bg-white text-[var(--ll-ink)]',
+          'll-focus ll-glass flex h-11 items-center justify-center gap-2 rounded-full',
+          showLabel ? 'px-3' : 'w-11',
           held && 'ring-2 ring-white/80'
         )}
       >
         {blocked ? (
           <MicOff className="w-4 h-4" aria-hidden="true" />
         ) : (
-          <Mic className="w-4 h-4" aria-hidden="true" />
+          <Mic className="w-[18px] h-[18px]" aria-hidden="true" />
         )}
         {showLabel && (
           <span className="text-[11px] font-semibold leading-none">

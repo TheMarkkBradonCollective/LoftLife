@@ -25,7 +25,7 @@ export const FirstLoginPassword: React.FC = () => {
         <PasswordField id="first-password" label="New password" hint="(10+ characters)" autoComplete="new-password" minLength={10} value={password} onChange={setPassword} />
         <PasswordField id="first-confirm" label="Confirm new password" autoComplete="new-password" minLength={10} value={confirm} onChange={setConfirm} />
         {(error || authError) && <p role="alert" className="rounded-lg bg-red-50 p-3 text-xs text-red-800">{error || authError}</p>}
-        <button disabled={authBusy} className="ll-btn ll-btn--ink w-full">{authBusy?<Loader2 className="animate-spin" size={16}/>:<ShieldCheck size={16}/>}Save password and continue</button>
+        <button disabled={authBusy} className="ll-btn ll-btn--lamp w-full">{authBusy?<Loader2 className="animate-spin" size={16}/>:<ShieldCheck size={16}/>}Save password and continue</button>
       </form>
       <p className="mt-4 text-xs text-[var(--ll-ink)]/55">Your new password is securely hashed. The temporary password will no longer work.</p>
     </div>

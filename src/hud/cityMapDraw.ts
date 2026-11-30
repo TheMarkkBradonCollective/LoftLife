@@ -20,7 +20,7 @@ interface DrawOptions {
 }
 
 const LANDMARKS = [
-  { label: 'HOTEL', color: '#e2a23a', x: CITY_LAYOUT.hotelCenter.x, z: CITY_LAYOUT.hotelCenter.z },
+  { label: 'HOTEL', color: '#f472b6', x: CITY_LAYOUT.hotelCenter.x, z: CITY_LAYOUT.hotelCenter.z },
   { label: 'AIRPORT', color: '#7dd3fc', x: CITY_LAYOUT.airportCenter.x, z: CITY_LAYOUT.airportCenter.z },
   { label: 'THREADS', color: '#fbbf24', x: CITY_LAYOUT.clothingStoreCenter.x, z: CITY_LAYOUT.clothingStoreCenter.z },
   { label: 'SALON', color: '#f9a8d4', x: CITY_LAYOUT.salonPos.x, z: CITY_LAYOUT.salonPos.z },
@@ -125,9 +125,9 @@ export function drawCityMap(
   const road = (major: boolean, boulevard: boolean) => {
     ctx.lineWidth = (boulevard ? 4.2 : major ? 2.2 : 1.15) * dpr;
     ctx.strokeStyle = boulevard
-      ? 'rgba(226, 162, 58, 0.95)'
+      ? 'rgba(244, 114, 182, 0.95)'
       : major
-        ? 'rgba(246, 240, 230, 0.72)'
+        ? 'rgba(248, 249, 255, 0.72)'
         : 'rgba(183, 171, 156, 0.4)';
   };
 
@@ -187,7 +187,7 @@ export function drawCityMap(
     road(zIsMajor[j], false);
     if (j === 14) {
       ctx.lineWidth = 3 * dpr;
-      ctx.strokeStyle = 'rgba(226, 162, 58, 0.9)';
+      ctx.strokeStyle = 'rgba(244, 114, 182, 0.9)';
     }
     ctx.beginPath();
     ctx.moveTo(left[0], left[1]);
@@ -208,7 +208,7 @@ export function drawCityMap(
   ctx.restore();
 
   const labelSize = (mode === 'mini' ? 9 : 11) * dpr;
-  ctx.font = `600 ${labelSize}px Figtree, ui-sans-serif, system-ui, sans-serif`;
+  ctx.font = `600 ${labelSize}px 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif`;
   ctx.textAlign = 'center';
   const labelEvery = mode === 'mini' ? 2 : 1;
   for (let i = 0; i < DIAGONAL_LETTERS.length; i += labelEvery) {
@@ -216,7 +216,7 @@ export function drawCityMap(
     const anchorZ = mode === 'mini' ? pose.z : bounds.zMin;
     const [px, py] = toPx(uzToWorldX(uLines[i], anchorZ), anchorZ);
     if (px < 10 * dpr || px > width - 10 * dpr) continue;
-    ctx.fillStyle = i === 12 ? '#f3d7a4' : 'rgba(246, 240, 230, 0.9)';
+    ctx.fillStyle = i === 12 ? '#fce7f3' : 'rgba(248, 249, 255, 0.9)';
     const labelY = mode === 'mini' ? Math.min(height - 22 * dpr, Math.max(12 * dpr, py - 8 * dpr)) : Math.max(14 * dpr, py - 6 * dpr);
     ctx.fillText(DIAGONAL_LETTERS[i], px, labelY);
   }
@@ -226,7 +226,7 @@ export function drawCityMap(
     if (mode === 'full' && !zIsMajor[j] && j % 2 !== 0) continue;
     const [px, py] = toPx(viewMinX, zLines[j]);
     if (py < 10 * dpr || py > height - 6 * dpr) continue;
-    ctx.fillStyle = j === 14 ? '#f3d7a4' : 'rgba(231, 220, 203, 0.82)';
+    ctx.fillStyle = j === 14 ? '#fce7f3' : 'rgba(237, 233, 254, 0.82)';
     ctx.fillText(ordinalStreet(j + 1).replace(' St', ''), 4 * dpr, py - 2);
   }
 
@@ -251,7 +251,7 @@ export function drawCityMap(
     ctx.fill();
     if (mode === 'full') {
       ctx.font = `700 ${10 * dpr}px ui-sans-serif, system-ui, sans-serif`;
-      ctx.fillStyle = '#f6f0e6';
+      ctx.fillStyle = '#f8f9ff';
       ctx.textAlign = 'left';
       let labelX = px + 7 * dpr;
       let labelY = py + 3 * dpr;
@@ -270,8 +270,8 @@ export function drawCityMap(
   ctx.translate(px, py);
   // yaw 0 faces +Z, which is down on this map. Positive yaw turns toward +X.
   ctx.rotate(pose.yaw);
-  ctx.fillStyle = '#e2a23a';
-  ctx.strokeStyle = '#1a1208';
+  ctx.fillStyle = '#f472b6';
+  ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 1.5 * dpr;
   ctx.beginPath();
   ctx.moveTo(0, 8 * dpr);

@@ -78,13 +78,13 @@ export const AuthGate: React.FC<{ onClose?: () => void; showOfflineOption?: bool
           <LoftMark size={44} />
           <div>
             <h1 className="m-0"><LoftWordmark /></h1>
-            <p className="ll-kicker mt-1" style={{ color: 'var(--ll-lamp-deep)' }}>Sign in</p>
+            <p className="ll-kicker mt-1" style={{ color: 'var(--ll-lamp-deep)' }}>Sign in · Let&apos;s go</p>
           </div>
         </div>
         <p className="mb-1 text-sm leading-relaxed text-[var(--ll-ink)]/70">
           {guestVisit
             ? 'Sign in or create an account to keep this visit. Closing this sheet returns you to the guest city.'
-            : `Sign in to open your dashboard, messages, friends and destinations. Your character, outfit and suite from this device come online with you.${showOfflineOption ? ' You can also keep playing offline.' : ''}`}
+            : `Hey, welcome back! Hop in to catch your friends, your loft and your crew. Your character, fits and suite from this device come with you.${showOfflineOption ? ' Or keep playing offline.' : ''}`}
         </p>
 
         <div className="ll-tabs" role="tablist" aria-label="Sign in or create account">
@@ -215,7 +215,7 @@ export const AuthGate: React.FC<{ onClose?: () => void; showOfflineOption?: bool
             type="submit"
             disabled={authBusy}
             aria-busy={authBusy}
-            className="ll-btn ll-btn--ink mt-1 w-full"
+            className="ll-btn ll-btn--lamp mt-1 w-full"
           >
             {authBusy ? (
               <Loader2 className="w-4 h-4 animate-spin" />

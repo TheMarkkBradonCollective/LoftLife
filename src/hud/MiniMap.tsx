@@ -52,18 +52,20 @@ export const MiniMap: React.FC<MiniMapProps> = ({ currentStreet, locationLabel, 
       onClick={onOpenMap}
       aria-label={`Open city map. Current location: ${where}.`}
       title="Open full map"
-      className={`ll-focus ll-surface fixed z-40 overflow-hidden rounded-2xl border border-white/20 text-left shadow-xl ${size}`}
+      className={`ll-focus ll-minimap fixed z-40 text-left ${size.split(' ')[0]}`}
       style={{
-        top: desktop ? '64px' : 'calc(82px + var(--ll-safe-top, 0px))',
+        top: desktop ? '112px' : 'calc(116px + var(--ll-safe-top, 0px))',
         left: 'calc(12px + var(--ll-safe-left, 0px))',
       }}
     >
-      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
-      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-[var(--ll-night)]/92 px-2 py-1.5">
-        <span className="min-w-0 truncate text-[12px] font-semibold text-white">{where}</span>
-        <MapPinned className="h-3.5 w-3.5 shrink-0 text-[var(--ll-lamp)]" aria-hidden="true" />
-      </div>
-      <span className="absolute right-2 top-1.5 rounded-md bg-[var(--ll-night)]/80 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--ll-lamp-soft)]">Map</span>
+      <span className={`ll-minimap__frame ${size}`}>
+        <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+      </span>
+      <span className="ll-hud-chip absolute left-1.5 top-1 text-[10px] uppercase tracking-[0.16em]">
+        <MapPinned className="h-3 w-3" aria-hidden="true" />
+        Map
+      </span>
+      <span className="ll-hud-sub mt-1 block text-[12px] leading-tight">{where}</span>
     </button>
   );
 };

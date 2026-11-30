@@ -164,7 +164,7 @@ export class MediaStage {
     this.unmute.type = 'button';
     this.unmute.textContent = 'Tap to unmute';
     this.unmute.style.cssText =
-      'position:absolute;left:50%;bottom:max(88px, calc(env(safe-area-inset-bottom) + 76px));transform:translateX(-50%);display:none;border:0;border-radius:14px;background:#e2a23a;color:#1a1208;font:600 14px/1 Figtree, sans-serif;padding:12px 16px;pointer-events:auto;z-index:6;';
+      'position:absolute;left:50%;bottom:max(88px, calc(env(safe-area-inset-bottom) + 76px));transform:translateX(-50%);display:none;border:0;border-radius:14px;background:linear-gradient(135deg,#f472b6,#a78bfa 50%,#38bdf8);color:#ffffff;font:600 14px/1 "Plus Jakarta Sans", sans-serif;padding:12px 16px;pointer-events:auto;z-index:6;';
     this.unmute.addEventListener('click', () => {
       this.unmuted = true;
       this.unmute.style.display = 'none';

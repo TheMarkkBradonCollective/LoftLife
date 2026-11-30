@@ -36,9 +36,9 @@
     "assets:humanforge:dry": "node scripts/import-humanforge-clothing.mjs --dry-run"
   },
   "dependencies": {
-    "@fontsource/figtree": "^5.3.0",
     "@fontsource/fraunces": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/plus-jakarta-sans": "^5.3.0",
     "@google/genai": "^2.4.0",
     "@neondatabase/serverless": "^1.2.1",
     "@tailwindcss/vite": "^4.3.3",

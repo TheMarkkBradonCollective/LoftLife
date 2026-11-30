@@ -77,7 +77,7 @@ export function CityEntryCard({
         className="absolute inset-0 h-full w-full object-cover opacity-45"
       />
       <div className="absolute inset-0 bg-gradient-to-r from-[#050a06] via-[var(--ll-lamp-ink)]/92 to-[var(--ll-lamp-ink)]/30" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(226, 162, 58,0.16),transparent_45%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(244, 114, 182,0.16),transparent_45%)]" />
 
       <div className={`relative ${compact ? 'p-5 sm:p-6' : 'p-5 sm:p-8 lg:p-10'}`}>
         <div className="flex flex-wrap items-center gap-2">

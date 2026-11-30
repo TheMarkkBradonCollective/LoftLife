@@ -24,17 +24,19 @@ export const Notifications: React.FC<NotificationsProps> = ({
   return (
     <div
       className="ll-toasts pointer-events-none fixed z-[55] flex flex-col items-stretch gap-2"
-      style={{ top: offset === 'hud' ? 'calc(var(--ll-safe-top, 0px) + 72px)' : 16 }}
+      style={{ top: offset === 'hud' ? 'calc(var(--ll-safe-top, 0px) + 118px)' : 16 }}
       aria-live="polite"
     >
       {hint && (
-        <div className="ll-notice ll-animate-rise px-3.5 py-2 text-center text-[12px] font-medium text-white/90">
+        <div className="ll-hud-text ll-animate-pop px-1 text-center text-[14px] font-extrabold leading-snug">
           {hint}
         </div>
       )}
       {npcChat && (
-        <div className="ll-notice ll-animate-rise pointer-events-auto flex w-full items-start gap-2.5 px-3.5 py-2.5">
-          <MessageCircle className="mt-0.5 w-4 h-4 shrink-0 text-white/70" aria-hidden="true" />
+        <div className="ll-notice ll-toast pointer-events-auto flex w-full items-start gap-2.5 py-2.5 pl-4 pr-3">
+          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--ll-lamp)]">
+            <MessageCircle className="w-3.5 h-3.5 text-white" aria-hidden="true" />
+          </span>
           <div className="min-w-0 text-[12px] leading-relaxed">
             <span className="mr-1 font-semibold text-white">{npcChat.speaker}</span>
             <span className="text-white/80">{npcChat.message}</span>

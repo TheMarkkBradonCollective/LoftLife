@@ -130,7 +130,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
     return () => window.clearTimeout(timer);
   }, [session.chatError, session.clearChatError]);
 
-  if (!open) return null;
+  if (!open) return <ChatFeed messages={session.messages} />;
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -187,6 +187,165 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
       setNotice(error instanceof ApiError ? error.message : 'Could not accept request');
     }
   };
+
+  const modals = (
+    <>
+      <ShopModal open={shopOpen} onClose={() => setShopOpen(false)} readOnly={isGuest} />
+      <WorldsModal
+        open={worldsOpen && !isGuest}
+        onClose={() => setWorldsOpen(false)}
+        onEnter={(worldId) => {
+          if (!gameplayAllowed) return;
+          setWorldsOpen(false);
+          onClose();
+          onEnterWorld(worldId);
+        }}
+        gameplayAllowed={gameplayAllowed}
+      />
+    </>
+  );
+
+  // FiveM-style chat: the lines float straight on the world. Only the input
+  // (and the small glass controls) have a surface.
+  if (panelTab === 'chat') {
+    const scopes = CHAT_TABS.filter((tab) => hudChatScopesFor({ guest: isGuest }).includes(tab.id));
+    return (
+      <>
+        <div className="fixed inset-0 z-[60]" data-hud="chat-open">
+          <button
+            type="button"
+            aria-label="Close chat"
+            onClick={onClose}
+            className="absolute inset-0 cursor-default bg-gradient-to-t from-black/45 via-black/10 to-transparent ll-animate-fade"
+          />
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label="Chat"
+            className="ll-animate-rise absolute inset-x-0 bottom-0 flex flex-col gap-2 px-3 sm:right-auto sm:w-[440px]"
+            style={{ paddingBottom: 'calc(12px + var(--ll-safe-bottom, 0px))', paddingLeft: 'calc(12px + var(--ll-safe-left, 0px))' }}
+          >
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              {scopes.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={chatTab === tab.id}
+                  onClick={() => setChatTab(tab.id)}
+                  className="ll-focus ll-glass shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold"
+                >
+                  {tab.label}
+                </button>
+              ))}
+              {!isGuest && (
+                <button
+                  type="button"
+                  onClick={() => setPanelTab('people')}
+                  className="ll-focus ll-glass inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[12px] font-bold"
+                >
+                  <Users className="h-3.5 w-3.5" aria-hidden="true" /> People
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close chat"
+                className="ll-focus ll-glass ml-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <p className="ll-hud-chip text-[11px]">
+              <span className={online ? 'll-live-dot' : 'inline-block h-2 w-2 rounded-full bg-white/70'} aria-hidden="true" />
+              {online ? `${session.presenceOnline} online` : 'Sign in to chat online'}
+              {session.instance ? ` · ${session.instance.count} here` : ''}
+              {isGuest ? ` · Guest ${session.guestName ?? ''}` : ''}
+            </p>
+
+            <div
+              ref={listRef}
+              className="ll-chat-float max-h-[38dvh] min-h-[80px] overflow-y-auto pt-6 no-scrollbar"
+              style={{ pointerEvents: 'auto' }}
+            >
+              {visible.length === 0 && (
+                <p className="ll-hud-sub text-[13px]">
+                  {chatTab === 'local'
+                    ? 'Nobody is chatting nearby. Walk up to someone and say hi!'
+                    : chatTab === 'city'
+                    ? 'The city channel is quiet. Be the first to say something.'
+                    : chatTab === 'party'
+                    ? session.party
+                      ? 'Party chat is quiet. Hype up your crew.'
+                      : 'Start a party in People to chat with your crew.'
+                    : 'No direct messages yet.'}
+                </p>
+              )}
+              {visible.slice(-40).map((message, index) => (
+                <p key={message.id ?? `${message.at}-${index}`} className="ll-chat-float__line !animate-none">
+                  <b>{message.from.displayName}</b>
+                  {message.scope === 'local' && message.mode && message.mode !== 'say' && (
+                    <span className="text-white/70"> ({message.mode})</span>
+                  )}
+                  {message.scope === 'dm' && <span className="text-white/70"> →</span>}
+                  <span> {message.body}</span>
+                </p>
+              ))}
+            </div>
+
+            {(notice || session.chatError) && (
+              <p className="ll-hud-text text-[12px] font-bold" role="status">
+                {session.chatError ?? notice}
+              </p>
+            )}
+
+            {chatTab === 'dm' && (
+              <input
+                value={dmTarget}
+                onChange={(event) => setDmTarget(event.target.value)}
+                placeholder="@handle"
+                aria-label="Direct message handle"
+                className="ll-chat-input w-40 rounded-full px-3 py-2 text-[13px]"
+              />
+            )}
+
+            <form onSubmit={submit} className="ll-chat-input flex items-center gap-1.5 rounded-full p-1.5 pl-2">
+              {chatTab === 'local' && (
+                <select
+                  value={mode}
+                  onChange={(event) => setMode(event.target.value as typeof mode)}
+                  aria-label="Speaking distance"
+                  title="Distance band for nearby text chat"
+                  className="shrink-0 rounded-full border border-white/25 bg-white/10 px-2 py-1.5 text-[11px] font-bold text-white"
+                >
+                  <option value="whisper">Whisper</option>
+                  <option value="say">Talk</option>
+                  <option value="shout">Shout</option>
+                </select>
+              )}
+              <input
+                ref={inputRef}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                placeholder={online ? (isGuest ? 'Chat as Guest…' : 'Say something fun…') : 'Sign in to chat'}
+                maxLength={240}
+                aria-label="Chat message"
+                className="min-w-0 flex-1 bg-transparent px-1.5 py-2 text-[15px] text-white placeholder:text-white/55 focus:outline-none"
+              />
+              <button
+                type="submit"
+                aria-label="Send message"
+                className="ll-focus ll-btn--lamp inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </form>
+          </section>
+        </div>
+        {modals}
+      </>
+    );
+  }
 
   return (
     <>
@@ -285,7 +444,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
             )}
           </div>
 
-          {panelTab === 'chat' ? (
+          {(panelTab as PanelTab) === 'chat' ? (
             <>
               <div className="flex items-center gap-1 px-3 py-2 overflow-x-auto no-scrollbar">
                 {CHAT_TABS.filter((tab) => hudChatScopesFor({ guest: isGuest }).includes(tab.id)).map((tab) => (
@@ -554,18 +713,54 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
         </aside>
       </div>
 
-      <ShopModal open={shopOpen} onClose={() => setShopOpen(false)} readOnly={isGuest} />
-      <WorldsModal
-        open={worldsOpen && !isGuest}
-        onClose={() => setWorldsOpen(false)}
-        onEnter={(worldId) => {
-          if (!gameplayAllowed) return;
-          setWorldsOpen(false);
-          onClose();
-          onEnterWorld(worldId);
-        }}
-        gameplayAllowed={gameplayAllowed}
-      />
+      {modals}
     </>
+  );
+};
+
+/**
+ * Closed-chat feed: the last few lines float over the world for a few seconds
+ * and fade, like a FiveM chat. Nothing is drawn behind them.
+ */
+const FEED_MS = 9000;
+const ChatFeed: React.FC<{ messages: { id?: string; at: number; body: string; scope: string; from: { userId: string; displayName: string } }[] }> = ({ messages }) => {
+  const seen = useRef(new Map<string, number>());
+  const [now, setNow] = useState(() => Date.now());
+  const keyOf = (m: { id?: string; at: number; from: { userId: string } }) => m.id ?? `${m.at}-${m.from.userId}`;
+  const primed = useRef(false);
+  // Messages already in the log when the game opens are history, not news.
+  if (!primed.current) {
+    primed.current = true;
+    for (const message of messages) seen.current.set(keyOf(message), 0);
+  }
+  for (const message of messages) {
+    const key = keyOf(message);
+    if (!seen.current.has(key)) seen.current.set(key, Date.now());
+  }
+  const recent = messages
+    .filter((message) => now - (seen.current.get(keyOf(message)) ?? 0) < FEED_MS)
+    .slice(-5);
+  useEffect(() => {
+    if (recent.length === 0) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [recent.length]);
+  useEffect(() => {
+    setNow(Date.now());
+  }, [messages.length]);
+  if (recent.length === 0) return null;
+  return (
+    <div
+      className="ll-chat-float fixed z-[45] max-w-[min(78vw,440px)]"
+      style={{ left: 'calc(14px + var(--ll-safe-left, 0px))', bottom: 'calc(200px + var(--ll-safe-bottom, 0px))' }}
+      aria-live="polite"
+      data-hud="chat-feed"
+    >
+      {recent.map((message) => (
+        <p key={keyOf(message)} className="ll-chat-float__line">
+          <b>{message.from.displayName}</b> {message.body}
+        </p>
+      ))}
+    </div>
   );
 };

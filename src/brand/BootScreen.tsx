@@ -1,5 +1,14 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { LoftMark, LoftWordmark } from './Mark';
+
+const TIPS = [
+  'Tip: walk up to any TV and paste a YouTube link. Everyone watches together.',
+  'Tip: tap the sparkle to wave, dance or cheer.',
+  'Tip: drag with two fingers to spin the room camera all the way around.',
+  'Tip: night falls outside. Drop a lamp in your room to keep it cozy.',
+  'Tip: DJ decks crossfade. Be the vibe.',
+  'Tip: sit on anything that looks comfy. Seriously, anything.',
+];
 
 export const BootScreen: React.FC<{
   progress: number;
@@ -7,13 +16,20 @@ export const BootScreen: React.FC<{
   detail?: string;
 }> = ({ progress, label, detail }) => {
   const value = Math.max(0, Math.min(100, Math.round(progress)));
+  const [tip, setTip] = useState(() => Math.floor(Math.random() * TIPS.length));
+  useEffect(() => {
+    const timer = window.setInterval(() => setTip((index) => (index + 1) % TIPS.length), 3200);
+    return () => window.clearInterval(timer);
+  }, []);
   return (
-    <div className="ll-boot" role="status" aria-live="polite" data-boot="true">
-      <div className="ll-boot__glow" aria-hidden="true" />
+    <div className="ll-boot ll-aurora" role="status" aria-live="polite" data-boot="true">
+      <span className="ll-boot__blob ll-boot__blob--a" aria-hidden="true" />
+      <span className="ll-boot__blob ll-boot__blob--b" aria-hidden="true" />
+      <span className="ll-boot__blob ll-boot__blob--c" aria-hidden="true" />
       <div className="ll-boot__card">
-        <LoftMark size={76} />
-        <LoftWordmark />
-        <p className="ll-kicker">TheCity</p>
+        <LoftMark size={84} className="ll-boot__mark" />
+        <span className="ll-boot__shadow" aria-hidden="true" />
+        <LoftWordmark className="mt-2 !text-[2.4rem]" />
         <p className="ll-boot__label">{label}</p>
         {detail ? <p className="ll-boot__detail">{detail}</p> : null}
         <div
@@ -27,6 +43,7 @@ export const BootScreen: React.FC<{
           <span style={{ width: `${value}%` }} />
         </div>
         <p className="ll-boot__pct">{value}%</p>
+        <p key={tip} className="ll-boot__tip">{TIPS[tip]}</p>
       </div>
     </div>
   );
