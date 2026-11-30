@@ -11,6 +11,7 @@ import {
 } from '../../shared/room-walls.mjs';
 import type { WallSide } from './types';
 import { findSurfaceHost, fixtureRole, isLampOnHost } from '../../shared/light-fixtures.mjs';
+import { displayRotation, orientFloorItemAgainstWall } from '../../shared/furniture-facing.mjs';
 
 // The persistence contract stores integer cell coordinates (0..GRID_SIZE - size).
 // Snapping must therefore match those cells: half steps round-tripped locally but
@@ -19,6 +20,36 @@ export const SNAP_STEP = 1;
 
 export function snapGrid(val: number): number {
   return Math.round(val / SNAP_STEP) * SNAP_STEP;
+}
+
+function skipsWallFacing(catalogId: string): boolean {
+  const role = fixtureRole(catalogId);
+  // Table lamps stay on the host the player set them on. Ceiling pendants
+  // have no wall to face.
+  return role === 'surface' || role === 'ceiling';
+}
+
+/** Rotation that shows a floor piece's +Z front to the room when it is flush to a wall. */
+export function roomFacingRotation(placed: Pick<PlacedItem, 'catalogId' | 'gx' | 'gz' | 'rot'>): 0 | 1 | 2 | 3 {
+  const cat = getCatalogItem(placed.catalogId);
+  if (!cat || cat.layer !== 'floor' || skipsWallFacing(placed.catalogId)) return placed.rot;
+  return displayRotation(placed.gx, placed.gz, cat.size, placed.rot, GRID_SIZE) as 0 | 1 | 2 | 3;
+}
+
+/**
+ * Drop or drag a floor piece: if it lands flush to a wall, face it into the
+ * room and keep that edge against the wall.
+ */
+export function orientAgainstWall(
+  gx: number,
+  gz: number,
+  catalogId: string,
+  rot: 0 | 1 | 2 | 3
+): { gx: number; gz: number; rot: 0 | 1 | 2 | 3 } {
+  const cat = getCatalogItem(catalogId);
+  if (!cat || cat.layer !== 'floor' || skipsWallFacing(catalogId)) return { gx, gz, rot };
+  const next = orientFloorItemAgainstWall(gx, gz, cat.size, rot, GRID_SIZE);
+  return { gx: next.gx, gz: next.gz, rot: next.rot as 0 | 1 | 2 | 3 };
 }
 
 export function getEffectiveSize(
@@ -68,7 +99,8 @@ export function getItemWorldTransform(
     return { ...transform, y: transform.y + elevation };
   }
 
-  const [ew, ed] = getEffectiveSize(placed.catalogId, placed.rot);
+  const rot = roomFacingRotation(placed);
+  const [ew, ed] = getEffectiveSize(placed.catalogId, rot);
   const { x, z } = gridToWorldCenter(placed.gx, placed.gz, ew, ed);
   let y = (cat.layer === 'rug' ? 0.02 : 0) + elevation;
   if (fixtureRole(placed.catalogId) === 'surface') {
@@ -79,7 +111,7 @@ export function getItemWorldTransform(
     x,
     y,
     z,
-    rotY: (placed.rot * Math.PI) / 2,
+    rotY: (rot * Math.PI) / 2,
   };
 }
 
@@ -161,8 +193,9 @@ export function getSeatWorldInfo(placed: PlacedItem): {
   if (!cat || !cat.sittable || !cat.seatOffset || !cat.seatApproach) return null;
 
   const t = getItemWorldTransform(placed);
-  const [sx, sz] = rotateLocalXZ(cat.seatOffset[0], cat.seatOffset[2], placed.rot);
-  const [ax, az] = rotateLocalXZ(cat.seatApproach[0], cat.seatApproach[1], placed.rot);
+  const rot = roomFacingRotation(placed);
+  const [sx, sz] = rotateLocalXZ(cat.seatOffset[0], cat.seatOffset[2], rot);
+  const [ax, az] = rotateLocalXZ(cat.seatApproach[0], cat.seatApproach[1], rot);
 
   return {
     seatPos: {

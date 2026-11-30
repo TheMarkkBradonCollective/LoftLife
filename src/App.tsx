@@ -56,7 +56,7 @@ import {
 } from './game/catalog';
 import { guestRoomSnapshot } from './game/guestRoom';
 import { fixtureApplies, isLightFixture, lightZoneId } from '../shared/light-fixtures.mjs';
-import { getEffectiveSize, isValidPlacement, SNAP_STEP, snapGrid } from './game/gridMath';
+import { getEffectiveSize, isValidPlacement, roomFacingRotation, SNAP_STEP, snapGrid } from './game/gridMath';
 import type {
   ActiveResident,
   AvatarConfig,
@@ -77,6 +77,18 @@ const styleFloors = (surfaces: RoomSurfaceConfig, roomItems: PlacedItem[]): Leve
   normalizeFloors(surfaces, roomItems) as LevelStyles;
 
 const STORAGE_KEY = 'loftlife_room_state_v1';
+
+/** Turn a flush piece around when its front is stored pointing at the wall. */
+function faceItemsIntoRoom(list: PlacedItem[]): PlacedItem[] {
+  let changed = false;
+  const next = list.map((item) => {
+    const rot = roomFacingRotation(item);
+    if (rot === item.rot) return item;
+    changed = true;
+    return { ...item, rot };
+  });
+  return changed ? next : list;
+}
 const LEGACY_STORAGE_KEY = 'loftline_room_state_v1';
 // Copies kept when a device/account conflict is settled, so the losing side is
 // never destroyed. Local only; never uploaded.
@@ -545,6 +557,11 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     if (devCaptureShot === 'lobby') setLocation('lobby');
     else if (devCaptureShot === 'airport') setLocation('airport');
     else if (devCaptureShot === 'store') setLocation('clothing_store');
+    else if (devCaptureShot === 'suite-tv') {
+      const marco = HOTEL_RESIDENTS.find((resident) => resident.roomNumber === '608');
+      if (marco) setActiveResident(marco);
+      setLocation('resident_room');
+    }
     setMode('walk');
     setViewMode('isometric');
   }, [devCaptureInterior, devCaptureShot, gameplayAllowed, session.status]);
@@ -598,7 +615,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     }
     // Lobby, airport and store shots own their location. Pulling them back
     // into the suite would undo that framing.
-    if (shot === 'lobby' || shot === 'airport' || shot === 'store') return;
+    if (shot === 'lobby' || shot === 'airport' || shot === 'store' || shot === 'suite-tv') return;
     const nextMood = shot === 'day' || shot === 'window-out' ? 'morning' : 'night';
     if (location !== 'room') setLocation('room');
     if (mood !== nextMood) setMood(nextMood);
@@ -617,7 +634,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       return;
     }
     session.publishGuestLayout({
-      items,
+      items: faceItemsIntoRoom(items),
       surfaces,
       mood,
       roomNumber: playerSuiteNumber,
@@ -626,6 +643,11 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
   // Persist registered/offline rooms locally; mirror registered accounts to the server.
   useEffect(() => {
+    const faced = faceItemsIntoRoom(items);
+    if (faced !== items) {
+      setItems(faced);
+      return;
+    }
     try {
       if (!activeWorld) {
         const payload: SavedState = {

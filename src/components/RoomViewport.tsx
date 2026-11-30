@@ -22,6 +22,7 @@ import {
   getSeatWorldInfo,
   isValidPlacement,
   isWorldPosWalkable,
+  orientAgainstWall,
   snapGrid,
 } from '../game/gridMath';
 import { itemsOnLevel, levelElevation } from '../../shared/building.mjs';
@@ -726,6 +727,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         valid: boolean;
         gx: number;
         gz: number;
+        rot: 0 | 1 | 2 | 3;
         wall?: PlacedItem['wall'];
       };
       wallCut: { north: boolean; south: boolean; east: boolean; west: boolean };
@@ -1121,7 +1123,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       selectionBox,
       ghostGroup: null as THREE.Group | null,
       ghostKey: '',
-      ghostState: { valid: false, gx: 0, gz: 0, wall: undefined as PlacedItem['wall'] },
+      ghostState: { valid: false, gx: 0, gz: 0, rot: 0 as 0 | 1 | 2 | 3, wall: undefined as PlacedItem['wall'] },
       wallCut: { north: false, south: false, east: false, west: false },
       nestedCam: null as {
         originX: number;
@@ -2100,26 +2102,34 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         return;
       }
 
+      let placeRot: 0 | 1 | 2 | 3 = cat.layer === 'wall' ? wallRotationFor(wall) : rot;
+      if (cat.layer !== 'wall') {
+        const oriented = orientAgainstWall(gx, gz, activeCatalogId, rot);
+        gx = oriented.gx;
+        gz = oriented.gz;
+        placeRot = oriented.rot;
+      }
+
       const valid = isValidPlacement(
         {
           uid: activeUid,
           catalogId: activeCatalogId,
           gx,
           gz,
-          rot: cat.layer === 'wall' ? wallRotationFor(wall) : rot,
+          rot: placeRot,
           wall,
           color: '#ffffff',
         },
         list
       );
 
-      handles.ghostState = { valid, gx, gz, wall };
+      handles.ghostState = { valid, gx, gz, rot: placeRot, wall };
       const t = getItemWorldTransform({
         uid: 'ghost',
         catalogId: activeCatalogId,
         gx,
         gz,
-        rot: cat.layer === 'wall' ? wallRotationFor(wall) : rot,
+        rot: placeRot,
         wall,
         color: '#ffffff',
         level: propsRef.current.buildLevel,
@@ -2260,7 +2270,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         const cand = dragCandidate;
         if (cand.active) {
           updateGhostAtPointer(e.clientX, e.clientY);
-          const { valid, gx, gz, wall } = handles.ghostState;
+          const { valid, gx, gz, rot: placeRot, wall } = handles.ghostState;
           clearDragGhost();
           if (valid && !propsRef.current.modalOpen) {
             const cat = getCatalogItem(cand.catalogId);
@@ -2269,7 +2279,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               cand.uid,
               gx,
               gz,
-              cat?.layer === 'wall' ? wallRotationFor(wall) : cand.rot,
+              cat?.layer === 'wall' ? wallRotationFor(wall) : placeRot,
               wall
             );
           } else {
@@ -2602,7 +2612,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       if (loc === 'room' && m === 'edit') {
         if (pId) {
           updateGhostAtPointer(e.clientX, e.clientY);
-          const { valid, gx, gz, wall } = handles.ghostState;
+          const { valid, gx, gz, rot: placeRot, wall } = handles.ghostState;
           if (valid) {
             const cat = getCatalogItem(pId);
             sfx.playPlace();
@@ -2610,7 +2620,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               catalogId: pId,
               gx,
               gz,
-              rot: cat?.layer === 'wall' ? wallRotationFor(wall) : rot,
+              rot: cat?.layer === 'wall' ? wallRotationFor(wall) : placeRot,
               wall,
               color: pColor,
               level: propsRef.current.buildLevel,
@@ -2624,7 +2634,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
         if (mUid) {
           updateGhostAtPointer(e.clientX, e.clientY);
-          const { valid, gx, gz, wall } = handles.ghostState;
+          const { valid, gx, gz, rot: placeRot, wall } = handles.ghostState;
           if (valid) {
             const existing = list.find((it) => it.uid === mUid);
             const cat = existing ? getCatalogItem(existing.catalogId) : undefined;
@@ -2633,7 +2643,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               mUid,
               gx,
               gz,
-              cat?.layer === 'wall' ? wallRotationFor(wall) : rot,
+              cat?.layer === 'wall' ? wallRotationFor(wall) : placeRot,
               wall
             );
           } else {
@@ -3974,6 +3984,14 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         av.x = 5.15;
         av.z = -4.9;
         av.yaw = Math.PI;
+      } else if (interiorShot === 'guest-tv' || interiorShot === 'guest-dresser') {
+        av.x = -2.2;
+        av.z = -2.4;
+        av.yaw = 0.6;
+      } else if (interiorShot === 'suite-tv') {
+        av.x = 3.2;
+        av.z = 2.4;
+        av.yaw = Math.PI;
       }
       avatarRig.root.position.set(av.x, av.y + (av.seatedUid ? 0 : storeyElevation), av.z);
       avatarRig.root.rotation.y = av.yaw;
@@ -4160,6 +4178,18 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       } else if (interiorShot === 'day' || interiorShot === 'night') {
         camera.position.set(-0.4, 1.72, 1.35);
         camera.lookAt(-6.4, 1.45, -0.55);
+      } else if (interiorShot === 'guest-tv') {
+        // Stand in the room and look east at the television. Its glass is local
+        // +Z, which now points west, so the screen and the console face us
+        // instead of the wall behind them.
+        camera.position.set(2.4, 1.45, 4.05);
+        camera.lookAt(6.4, 1.02, 4.05);
+      } else if (interiorShot === 'guest-dresser') {
+        camera.position.set(-4.6, 1.35, 3.1);
+        camera.lookAt(-5.0, 0.7, 6.4);
+      } else if (interiorShot === 'suite-tv') {
+        camera.position.set(1.4, 2.05, 0.6);
+        camera.lookAt(-1.2, 1.05, -5.6);
       } else if (interiorShot) {
         camera.position.set(3.8, 4.6, 5.4);
         camera.lookAt(-1.4, 0.9, -2.2);

@@ -609,6 +609,9 @@ export function buildFurnitureGroup(
         metalness: 0.1,
       });
 
+      // PlaneGeometry faces local +Z. That normal is the glass: the YouTube
+      // overlay in mediaStage projects along the same axis, so a room rotation
+      // keeps the player on the picture instead of the bezel.
       const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.78), screenMat);
       screen.position.set(0, 0.96, -0.024);
       group.add(screen);
