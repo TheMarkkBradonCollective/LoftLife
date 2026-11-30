@@ -85,6 +85,7 @@ function clothingFor(config: AvatarConfig): string[] {
     blazer: 'jacket', suit: 'jacket', jacket: 'jacket', varsity: 'jacket',
     raincoat: 'trenchcoat', dress: 'dress', cardigan: 'shirt', sweater: 'shirt',
     turtleneck: 'shirt', tank: 'tshirt', polo: 'shirt', denim_jacket: 'jacket', flannel: 'shirt',
+    linen_shirt: 'shirt',
   };
   const bottom: Record<string, string> = {
     jeans: 'jeans', chinos: 'jeans', shorts: 'shorts', skirt: 'skirt',

@@ -17,11 +17,11 @@ export const HAIR_STYLES = [
 export const TOP_STYLES = [
   'hoodie', 'blazer', 'tee', 'turtleneck', 'button_shirt', 'sweater', 'jacket',
   'tank', 'varsity', 'raincoat', 'suit', 'dress', 'crop_hoodie', 'cardigan',
-  'polo', 'denim_jacket', 'flannel',
+  'polo', 'denim_jacket', 'flannel', 'linen_shirt',
 ];
 
 export const BOTTOM_STYLES = [
-  'jeans', 'chinos', 'shorts', 'skirt', 'joggers', 'dress_pants', 'cargo',
+  'jeans', 'chinos', 'shorts', 'skirt', 'joggers', 'dress_pants', 'cargo', 'bermuda_shorts',
 ];
 
 export const ACCESSORIES = [
@@ -30,7 +30,7 @@ export const ACCESSORIES = [
 ];
 
 export const JEWELRY = ['none', 'chain', 'watch', 'earrings', 'bracelet', 'pendant', 'ring'];
-export const CARRY = ['none', 'backpack', 'purse', 'tote', 'crossbody'];
+export const CARRY = ['none', 'backpack', 'purse', 'tote', 'crossbody', 'messenger'];
 export const FACIAL_HAIR = ['none', 'stubble', 'beard', 'goatee', 'mustache'];
 export const EYEBROWS = ['natural', 'bold', 'thin', 'arched'];
 export const EYE_STYLES = ['warm_brown', 'deep_brown', 'hazel', 'green', 'blue', 'gray'];
@@ -135,6 +135,7 @@ export const CLOTHING_CATALOG = Object.freeze({
   polo: { label: 'Piqué Polo', slot: 'top', price: 85, currency: 'yuanzi' },
   denim_jacket: { label: 'Denim Trucker', slot: 'top', price: 140, currency: 'yuanzi' },
   flannel: { label: 'Brushed Flannel', slot: 'top', price: 95, currency: 'yuanzi' },
+  linen_shirt: { label: 'Linen Resort Shirt', slot: 'top', price: 92, currency: 'yuanzi' },
 
   chinos: { label: 'Pleated Chinos', slot: 'bottom', price: 70, currency: 'yuanzi' },
   shorts: { label: 'Linen Shorts', slot: 'bottom', price: 45, currency: 'yuanzi' },
@@ -142,6 +143,7 @@ export const CLOTHING_CATALOG = Object.freeze({
   joggers: { label: 'Everyday Joggers', slot: 'bottom', price: 55, currency: 'yuanzi' },
   dress_pants: { label: 'Tailored Trousers', slot: 'bottom', price: 90, currency: 'yuanzi' },
   cargo: { label: 'Cargo Pants', slot: 'bottom', price: 75, currency: 'yuanzi' },
+  bermuda_shorts: { label: 'Bermuda Shorts', slot: 'bottom', price: 52, currency: 'yuanzi' },
 
   glasses: { label: 'Wire Glasses', slot: 'accessory', price: 60, currency: 'yuanzi' },
   headphones: { label: 'Studio Headphones', slot: 'accessory', price: 5, currency: 'tongbao' },
@@ -164,6 +166,7 @@ export const CLOTHING_CATALOG = Object.freeze({
   purse: { label: 'Structured Purse', slot: 'carry', price: 110, currency: 'yuanzi' },
   tote: { label: 'Everyday Tote', slot: 'carry', price: 60, currency: 'yuanzi' },
   crossbody: { label: 'Leather Crossbody', slot: 'carry', price: 98, currency: 'yuanzi' },
+  messenger: { label: 'Canvas Messenger', slot: 'carry', price: 72, currency: 'yuanzi' },
 });
 
 /** A stable, display-friendly catalogue array for the shop API. */

@@ -32,7 +32,8 @@ import {
 } from '../game/cityLayout';
 import { buildHotelHallway, buildHotelLobby } from '../game/hotelBuilder';
 import { applySceneLighting } from '../game/sceneLighting';
-import { isInsideCityVenue } from '../game/venueInterior';
+import { findCityVenueAt } from '../game/venueInterior';
+import type { VenueId } from '../game/venues';
 import { buildAirportTerminal } from '../game/airportBuilder';
 import { buildClothingStore } from '../game/clothingStoreBuilder';
 import { buildRoomArchitecture, SUITE_DOOR_Z } from '../game/roomBuilder';
@@ -572,7 +573,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         wall?: PlacedItem['wall'];
       };
       wallCut: { north: boolean; south: boolean; east: boolean; west: boolean };
-    cityVenueInterior: boolean;
+    cityVenueId: VenueId | null;
     cameraAnim: {
       active: boolean;
       pos: THREE.Vector3;
@@ -915,7 +916,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       ghostKey: '',
       ghostState: { valid: false, gx: 0, gz: 0, wall: undefined as PlacedItem['wall'] },
       wallCut: { north: false, south: false, east: false, west: false },
-      cityVenueInterior: false,
+      cityVenueId: null as VenueId | null,
       cameraAnim: {
         active: false,
         pos: new THREE.Vector3(),
@@ -3584,14 +3585,18 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         keyLight.target.position.set(av.x, 0, av.z);
         keyLight.position.set(av.x - 12, 18, av.z + 8);
         mainWorld.updateWorld(elapsed, delta, av.x, av.z, propsRef.current.mood);
-        const insideVenue = isInsideCityVenue(av.x, av.z);
-        if (insideVenue !== handles.cityVenueInterior) {
-          handles.cityVenueInterior = insideVenue;
+        const venueId = findCityVenueAt(av.x, av.z);
+        if (venueId !== handles.cityVenueId) {
+          handles.cityVenueId = venueId;
           applySceneLighting(
             'world',
             propsRef.current.mood,
             { scene, keyLight, hemiLight, fillLight },
-            { venueInterior: insideVenue, onSuiteMoodBackdrop: (m) => roomHandles.updateMoodBackdrop(m) }
+            {
+              venueInterior: venueId !== null,
+              venueId,
+              onSuiteMoodBackdrop: (m) => roomHandles.updateMoodBackdrop(m),
+            }
           );
         }
       }
@@ -3933,7 +3938,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       }
     }
 
-    h.cityVenueInterior = location === 'world' ? isInsideCityVenue(h.avatarState.x, h.avatarState.z) : false;
+    h.cityVenueId = location === 'world' ? findCityVenueAt(h.avatarState.x, h.avatarState.z) : null;
     applySceneLighting(
       location,
       propsRef.current.mood,
@@ -3944,7 +3949,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         fillLight: h.fillLight,
       },
       {
-        venueInterior: h.cityVenueInterior,
+        venueInterior: h.cityVenueId !== null,
+        venueId: h.cityVenueId,
         onSuiteMoodBackdrop: (m) => h.roomHandles.updateMoodBackdrop(m),
       }
     );
@@ -4030,9 +4036,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   useEffect(() => {
     const h = sceneHandlesRef.current;
     if (!h) return;
-    const venueInterior =
-      propsRef.current.location === 'world' && isInsideCityVenue(h.avatarState.x, h.avatarState.z);
-    h.cityVenueInterior = venueInterior;
+    const venueId =
+      propsRef.current.location === 'world' ? findCityVenueAt(h.avatarState.x, h.avatarState.z) : null;
+    h.cityVenueId = venueId;
     applySceneLighting(
       propsRef.current.location,
       activeMood,
@@ -4043,7 +4049,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         fillLight: h.fillLight,
       },
       {
-        venueInterior,
+        venueInterior: venueId !== null,
+        venueId,
         onSuiteMoodBackdrop: (m) => h.roomHandles.updateMoodBackdrop(m),
       }
     );

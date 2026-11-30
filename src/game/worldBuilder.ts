@@ -20,7 +20,7 @@ import {
   createBuildingFacadeTextures,
   createSidewalkTexture,
 } from './textures';
-import { CITY_ENVIRONMENT, districtFacadeStyle } from './cityArtDirection';
+import { CITY_ENVIRONMENT, M_STREET_BOULEVARD, districtFacadeStyle } from './cityArtDirection';
 import type { AvatarConfig, EmoteType, LightingMood } from './types';
 
 export interface WorldObstacle {
@@ -828,13 +828,13 @@ export function buildMainWorld(
   }
   const medianCurbMesh = new THREE.Mesh(
     finalizeAccumulator(medianCurbAcc),
-    new THREE.MeshStandardMaterial({ color: 0xb8b2a4, roughness: 0.86 })
+    new THREE.MeshStandardMaterial({ color: M_STREET_BOULEVARD.medianCurb, roughness: 0.86 })
   );
   medianCurbMesh.receiveShadow = true;
   worldGroup.add(medianCurbMesh);
   const medianGreenMesh = new THREE.Mesh(
     finalizeAccumulator(medianGreenAcc),
-    new THREE.MeshStandardMaterial({ color: 0x3f6b3d, roughness: 0.95 })
+    new THREE.MeshStandardMaterial({ color: M_STREET_BOULEVARD.medianGreen, roughness: 0.95 })
   );
   medianGreenMesh.receiveShadow = true;
   worldGroup.add(medianGreenMesh);
@@ -1296,6 +1296,16 @@ export function buildMainWorld(
         if ((Math.round(z) + side) % 3 === 0) {
           benchCoords.push({ x: uzToWorldX(u + side * 1.4, z + 4.2), z: z + 4.2, rotY: side > 0 ? -Math.PI / 2 : Math.PI / 2 });
         }
+      }
+    }
+    for (let z = zLines[row] + 14; z < zLines[row + 1] - 14; z += 34) {
+      for (const side of [-1, 1]) {
+        const kerbU = M_U + side * (uHalfWidths[M_STREET_INDEX] + 2.5);
+        lampCoords.push({
+          x: uzToWorldX(kerbU, z),
+          z,
+          rotY: side > 0 ? -Math.PI / 2 : Math.PI / 2,
+        });
       }
     }
   }

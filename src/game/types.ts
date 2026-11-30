@@ -199,7 +199,8 @@ export type TopStyleId =
   | 'cardigan'
   | 'polo'
   | 'denim_jacket'
-  | 'flannel';
+  | 'flannel'
+  | 'linen_shirt';
 
 export type BottomStyleId =
   | 'jeans'
@@ -208,7 +209,8 @@ export type BottomStyleId =
   | 'skirt'
   | 'joggers'
   | 'dress_pants'
-  | 'cargo';
+  | 'cargo'
+  | 'bermuda_shorts';
 
 export type AccessoryId =
   | 'none'
@@ -223,7 +225,7 @@ export type AccessoryId =
   | 'visor';
 
 export type JewelryId = 'none' | 'chain' | 'watch' | 'earrings' | 'bracelet' | 'pendant' | 'ring';
-export type CarryId = 'none' | 'backpack' | 'purse' | 'tote' | 'crossbody';
+export type CarryId = 'none' | 'backpack' | 'purse' | 'tote' | 'crossbody' | 'messenger';
 export type FacialHairId = 'none' | 'stubble' | 'beard' | 'goatee' | 'mustache';
 export type EyebrowStyleId = 'natural' | 'bold' | 'thin' | 'arched';
 export type EyeStyleId = 'warm_brown' | 'deep_brown' | 'hazel' | 'green' | 'blue' | 'gray';
