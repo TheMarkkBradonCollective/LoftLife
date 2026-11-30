@@ -1854,9 +1854,10 @@ export function buildMainWorld(
   // 6. Bus Stop Shelters along 15th St & M St
   for (const bs of busStops) {
     const shelter = buildBusShelter(maxAnisotropy);
-    // Offset slightly onto sidewalk edge cleanly
-    const sbZ = bs.z + (bs.rotY === Math.PI ? 1.2 : bs.rotY === 0 ? -1.2 : 0);
-    const sbX = bs.x + (bs.rotY === Math.PI / 2 ? -1.2 : bs.rotY === -Math.PI / 2 ? 1.2 : 0);
+    // The pad is already on the sidewalk. Nudge the shelter back so the
+    // boarding ring stays in front of the glass, still clear of the building.
+    const sbZ = bs.z + (bs.rotY === Math.PI ? 0.65 : bs.rotY === 0 ? -0.65 : 0);
+    const sbX = bs.x + (bs.rotY === Math.PI / 2 ? -0.65 : bs.rotY === -Math.PI / 2 ? 0.65 : 0);
     shelter.position.set(sbX, 0.14, sbZ);
     shelter.rotation.y = bs.rotY;
     worldGroup.add(shelter);

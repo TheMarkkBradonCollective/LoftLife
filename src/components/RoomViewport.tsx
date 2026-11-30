@@ -2646,7 +2646,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               stopMarkers.set(key, marker);
             }
             marker.position.set(stop.x, 0, stop.z);
-            if (line.kind === 'rail') marker.rotation.y = Math.PI / 2;
+            // Platforms and signs face the lane. 0 and π keep a rail platform
+            // parallel to 16th Street; π/2 would lay it across the viaduct.
+            marker.rotation.y = stop.yaw ?? 0;
           }
         }
       }
