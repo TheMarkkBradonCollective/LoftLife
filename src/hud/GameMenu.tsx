@@ -42,6 +42,7 @@ import {
 } from 'lucide-react';
 import { api, ApiError, type FriendEntry, type SuiteState, type TouchLayoutPreferences, type WorldSummary } from '../net/api';
 import { useSession } from '../session';
+import { LoftMark } from '../brand/Mark';
 import { useSettings } from '../platform/settings';
 import { AvatarFigure } from '../platform/AvatarFigure';
 import { FURNITURE_CATALOG } from '../game/catalog';
@@ -348,7 +349,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
         className="ll-menu-sheet ll-animate-rise relative flex h-[92dvh] w-full flex-col overflow-hidden rounded-t-[26px] sm:h-[min(700px,92dvh)] sm:max-w-[1020px] sm:rounded-[26px]"
       >
         <header className="flex items-center gap-3 border-b border-black/8 px-4 py-3 sm:px-6 sm:py-4">
-          <span className="ll-brand-dot" aria-hidden="true" />
+          <LoftMark size={28} className="shrink-0" />
           <div className="min-w-0">
             <h2 className="font-display text-[17px] font-bold leading-tight tracking-tight text-[var(--ll-ink)]">
               Game menu

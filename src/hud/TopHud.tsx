@@ -11,6 +11,7 @@ import {
   Users,
 } from 'lucide-react';
 import type { VoiceSnapshot } from '../session';
+import { LoftMark } from '../brand/Mark';
 import { VoiceControl } from './VoiceControl';
 import { cx } from './primitives';
 
@@ -109,7 +110,7 @@ export const TopHud: React.FC<TopHudProps> = ({
         data-hud="top"
       >
         <div className="flex h-12 items-center gap-2.5 px-3">
-          <span className="ll-brand-dot shrink-0" aria-hidden="true" />
+          <LoftMark size={18} className="shrink-0" />
           <span className="ll-hud-text text-[13px] font-extrabold tracking-tight">LoftLife</span>
           <span aria-hidden="true" className="h-4 w-px bg-white/50" />
           <div className="flex min-w-0 items-baseline gap-2">
@@ -226,7 +227,7 @@ export const TopHud: React.FC<TopHudProps> = ({
       <div className="flex min-w-0 flex-1 flex-col pt-0.5" data-hud="place">
         {!compact && (
           <span className="ll-hud-chip text-[11px] uppercase tracking-[0.2em] text-white/85">
-            <span className="ll-brand-dot" aria-hidden="true" />
+            <LoftMark size={14} />
             LoftLife
           </span>
         )}

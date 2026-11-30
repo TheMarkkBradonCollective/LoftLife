@@ -3,6 +3,7 @@
 @layer base {
   :root {
     --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+    --font-brand: 'Quicksand', 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
@@ -685,10 +686,10 @@ button:active:not(:disabled),
 }
 
 .ll-wordmark {
-  font-family: var(--font-display);
+  font-family: var(--font-brand);
   font-weight: 700;
   font-size: 1.85rem;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   line-height: 1;
   background: var(--ll-gradient-h);
   -webkit-background-clip: text;

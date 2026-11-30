@@ -4,13 +4,14 @@ LoftLife should feel like a game you hang out in, not a dashboard. The interface
 
 ## Mark
 
-The mark is a rounded square filled with the brand gradient, with a four-pane loft window in white, one pane lit, and a small sparkle.
+The mark is Friendr's overlapping circles — pink and blue meeting in a lavender lens — from Markk's Friendr brand. It is a pure symbol, with no word inside it. The wordmark next to it is **LoftLife**, never "Friendr", set in Quicksand with the pink → lavender → blue gradient (`.ll-wordmark`).
 
-- `public/brand/loftlife-mark.svg`
-- `public/icons/loftlife-192.svg` and `loftlife-512.svg` (home screen)
+- `public/brand/loftlife-mark.svg` — the circles, transparent
+- `public/brand/og-image.png` — social preview (mark + LoftLife wordmark on night)
+- `public/icons/loftlife-192.svg`, `loftlife-512.svg`, and the matching PNGs (home screen, favicon, Apple touch)
 - `src/brand/Mark.tsx` — `LoftMark` and `LoftWordmark`
 
-The wordmark is Fraunces with gradient text (`.ll-wordmark`).
+The mark appears on the home page bar, the loading screen, sign-in, the world HUD, and the game menu header.
 
 ## Color
 
@@ -36,7 +37,8 @@ Self-hosted, SIL Open Font License, loaded from `@fontsource` in `src/main.tsx`.
 
 | Role | Family | Weights |
 | --- | --- | --- |
-| Wordmark, place names, landing headlines | Fraunces | 600, 700 |
+| Wordmark | Quicksand | 700 |
+| Place names, landing headlines | Fraunces | 600, 700 |
 | UI | Plus Jakarta Sans | 400–800 |
 | Rare tabular figures | JetBrains Mono | 500 |
 
