@@ -21,10 +21,14 @@ test('software GL stays on the low tier during play', () => {
   );
 });
 
-test('phones cap an explicit high setting to medium', () => {
+test('phones and tablets stay on the low tier so bloom stays off', () => {
   assert.equal(
     resolveCityRenderTier({ graphicsQuality: 'high', lowPower: true, softwareGl: false }),
-    'medium'
+    'low'
+  );
+  assert.equal(
+    resolveCityRenderTier({ graphicsQuality: 'medium', lowPower: true, softwareGl: false }),
+    'low'
   );
 });
 

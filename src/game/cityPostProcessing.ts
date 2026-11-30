@@ -42,12 +42,20 @@ const GradeShader = {
   `,
 };
 
-function canRenderHalfFloat(renderer: THREE.WebGLRenderer): boolean {
+/**
+ * Bloom blurs half-float buffers. When a GPU cannot render or linearly filter
+ * those buffers, the samples come back white and the whole frame clips.
+ * Fall through to the forward pass so ACES and sRGB still run exactly once.
+ */
+export function rendererSupportsCityPost(renderer: THREE.WebGLRenderer): boolean {
   const gl = renderer.getContext();
-  if (renderer.capabilities.isWebGL2) {
-    return gl.getExtension('EXT_color_buffer_float') != null;
-  }
-  return gl.getExtension('EXT_color_buffer_half_float') != null;
+  const color =
+    Boolean(gl.getExtension('EXT_color_buffer_float')) ||
+    Boolean(gl.getExtension('EXT_color_buffer_half_float'));
+  const linear =
+    Boolean(gl.getExtension('OES_texture_float_linear')) ||
+    Boolean(gl.getExtension('OES_texture_half_float_linear'));
+  return color && linear;
 }
 
 export function createCityPostFX(
@@ -57,25 +65,32 @@ export function createCityPostFX(
   quality: CityRenderTier,
   options?: { ssao?: boolean }
 ): CityPostFX | null {
+  // Low is the direct renderer path: one ACES pass, no bloom, no SSAO.
   if (quality === 'low') return null;
-  // A half-float buffer that the GPU cannot render reads back as white.
-  // Fall through to the forward pass so ACES and sRGB run exactly once.
-  if (!canRenderHalfFloat(renderer)) return null;
+  if (!rendererSupportsCityPost(renderer)) return null;
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
 
+  const size = renderer.getSize(new THREE.Vector2());
+  const pixelRatio = renderer.getPixelRatio();
+  const bufferWidth = Math.max(1, Math.floor(size.x * pixelRatio));
+  const bufferHeight = Math.max(1, Math.floor(size.y * pixelRatio));
+
   const useSsao = quality === 'high' && options?.ssao !== false;
   if (useSsao) {
-    const ssao = new SSAOPass(scene, camera, window.innerWidth, window.innerHeight);
+    const ssao = new SSAOPass(scene, camera, bufferWidth, bufferHeight);
     ssao.kernelRadius = 6;
     ssao.minDistance = 0.0015;
     ssao.maxDistance = 0.09;
     composer.addPass(ssao);
   }
 
+  // RenderPass writes linear HDR. Tone mapping has not run yet, so sunlit
+  // walls sit near 1.0. A threshold under that selects the whole outdoor
+  // frame; the bloom composite then clips it to white.
   const bloom = new UnrealBloomPass(
-    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    size,
     quality === 'high' ? 0.08 : 0.03,
     0.22,
     quality === 'high' ? 1.2 : 1.45
@@ -86,8 +101,10 @@ export function createCityPostFX(
   if (grade.material) grade.material.toneMapped = false;
   composer.addPass(grade);
   const output = new OutputPass();
-  // OutputPass applies ACES and the sRGB transfer itself. Leaving toneMapped
-  // on would ask the forward shader to do it again when this draws to the screen.
+  // OutputPass is the only ACES + sRGB conversion. Leaving toneMapped on
+  // would ask this pass to do it again. UnrealBloomPass must not be last:
+  // as the last pass it tone-maps the picture and then additively blends
+  // unmapped bloom into the 8-bit canvas, which is the outdoor blowout.
   output.material.toneMapped = false;
   composer.addPass(output);
 

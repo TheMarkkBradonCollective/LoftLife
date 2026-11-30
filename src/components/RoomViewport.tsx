@@ -182,6 +182,8 @@ interface RoomViewportProps {
   lowPowerGraphics?: boolean;
   /** Dev capture: `shot` query value for scripted camera spawn. */
   devCaptureSpawn?: string | null;
+  /** Dev capture: `quality` query, so screenshots can force a tier. */
+  devGraphicsQuality?: string | null;
   remotePlayers?: RemotePlayer[];
   playerPoseRef?: React.MutableRefObject<{ x: number; z: number; yaw: number; known?: boolean }>;
   transitLines?: TransitLine[];
@@ -331,6 +333,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   isTouch = false,
   lowPowerGraphics = false,
   devCaptureSpawn = null,
+  devGraphicsQuality = null,
   remotePlayers = [],
   playerPoseRef,
   transitLines = [],
@@ -691,14 +694,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = CITY_ENVIRONMENT.outdoorExposure;
-    // The player's platform setting is the baseline. Phones and tablets cap it
-    // one step lower at most. Software GL stays low during play, but
-    // ?dev=capture-city forces the high tier so gallery stills are not the
-    // flat software fallback.
+    // Phones, tablets and software GL stay on the direct low tier during play
+    // so bloom cannot wash the outdoor city out. Capture stills force the
+    // high tier unless ?tier= or ?quality= pins one.
     const captureParams =
       typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
     const captureCity = captureParams?.get('dev') === 'capture-city';
-    const pinnedTier = captureParams?.get('tier');
+    const pinnedTier = captureParams?.get('tier') || captureParams?.get('quality') || devGraphicsQuality;
     const renderTier = resolveCityRenderTier({
       graphicsQuality,
       lowPower: lowPowerGraphics,
