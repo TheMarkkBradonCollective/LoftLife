@@ -11,7 +11,14 @@ export type CityCaptureShotId =
 
 export const CITY_CAPTURE_SHOTS: Record<
   CityCaptureShotId,
-  { x: number; z: number; label: string; file: string }
+  {
+    x: number;
+    z: number;
+    label: string;
+    file: string;
+    /** Absolute camera. When set, capture skips facade occlusion so the shot stays framed. */
+    camera?: { x: number; y: number; z: number };
+  }
 > = {
   hotel: {
     x: CITY_LAYOUT.loftDoorPos.x,
@@ -39,11 +46,25 @@ export const CITY_CAPTURE_SHOTS: Record<
   },
   venue_cinema: (() => {
     const v = CITY_VENUES.find((entry) => entry.id === 'cinema')!;
+    const dx = v.arrivalPos.x - v.doorPos.x;
+    const dz = v.arrivalPos.z - v.doorPos.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const ox = dx / len;
+    const oz = dz / len;
+    const sx = -oz;
+    const sz = ox;
+    const x = v.arrivalPos.x + ox * 4;
+    const z = v.arrivalPos.z + oz * 4;
     return {
-      x: v.arrivalPos.x,
-      z: v.arrivalPos.z + 5,
+      x,
+      z,
       label: 'Cinema facade',
       file: 'city-shot-venue-cinema.png',
+      camera: {
+        x: x + ox * 13 + sx * 8,
+        y: 8.2,
+        z: z + oz * 13 + sz * 8,
+      },
     };
   })(),
   district_retail: {

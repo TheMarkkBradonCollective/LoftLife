@@ -20,11 +20,15 @@ if (!existsSync(playwrightBin)) {
     stdio: 'inherit',
     cwd: root,
   });
-  execFileSync(process.execPath, [playwrightBin, 'install', 'chromium'], {
-    stdio: 'inherit',
-    cwd: toolRoot,
-    env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: join(toolRoot, 'browsers') },
-  });
+  // System Chrome (channel: 'chrome') is the capture browser. Download
+  // Playwright's Chromium only when that binary is not on PATH.
+  if (!existsSync('/usr/bin/google-chrome') && !existsSync('/usr/bin/google-chrome-stable')) {
+    execFileSync(process.execPath, [playwrightBin, 'install', 'chromium'], {
+      stdio: 'inherit',
+      cwd: toolRoot,
+      env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: join(toolRoot, 'browsers') },
+    });
+  }
 }
 
 const script = join(root, 'scripts', 'capture-city-playwright.mjs');

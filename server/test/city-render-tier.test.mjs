@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { resolveCityRenderTier } from '../../shared/city-render-tier.mjs';
+
+test('capture forces the high tier even on software GL and a low setting', () => {
+  assert.equal(
+    resolveCityRenderTier({
+      graphicsQuality: 'low',
+      softwareGl: true,
+      lowPower: true,
+      capture: true,
+    }),
+    'high'
+  );
+});
+
+test('software GL stays on the low tier during play', () => {
+  assert.equal(
+    resolveCityRenderTier({ graphicsQuality: 'high', softwareGl: true, capture: false }),
+    'low'
+  );
+});
+
+test('phones cap an explicit high setting to medium', () => {
+  assert.equal(
+    resolveCityRenderTier({ graphicsQuality: 'high', lowPower: true, softwareGl: false }),
+    'medium'
+  );
+});
+
+test('an explicit desktop tier is preserved', () => {
+  assert.equal(resolveCityRenderTier({ graphicsQuality: 'medium' }), 'medium');
+  assert.equal(resolveCityRenderTier({ graphicsQuality: 'low' }), 'low');
+  assert.equal(resolveCityRenderTier({ graphicsQuality: 'high' }), 'high');
+});

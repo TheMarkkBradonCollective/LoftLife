@@ -38,7 +38,15 @@ mkdirSync(outDir, { recursive: true });
 
 const browser = await chromium.launch({
   headless: true,
-  args: ['--use-gl=angle', '--enable-webgl', '--ignore-gpu-blocklist'],
+  channel: 'chrome',
+  args: [
+    '--use-angle=swiftshader',
+    '--use-gl=angle',
+    '--enable-webgl',
+    '--ignore-gpu-blocklist',
+    '--disable-dev-shm-usage',
+    '--no-sandbox',
+  ],
 });
 
 for (const shot of targets) {
@@ -47,9 +55,10 @@ for (const shot of targets) {
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 120_000 });
   await page.waitForFunction(() => window.__LOFTLIFE_CITY_CAPTURE_READY__ === true, null, {
-    timeout: 120_000,
+    timeout: 180_000,
   });
-  await page.waitForTimeout(5500);
+  // High-tier materials, the HDRI and Kenney shells finish after the first frames.
+  await page.waitForTimeout(12_000);
   const canvas = page.locator('canvas').first();
   await canvas.screenshot({ path: outFile, type: 'png' });
   await page.close();
