@@ -551,7 +551,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     {location === 'world'
                       ? 'Main City · LoftLife grid'
                       : location === 'room'
-                      ? guestMode ? 'Guest Room · Saved on this device' : `Suite ${suite?.number ?? '402'} · Floor ${suite?.floor ?? 4}`
+                      ? guestMode ? 'Guest Room · Live while you are online, reset when you leave' : `Suite ${suite?.number ?? '402'} · Floor ${suite?.floor ?? 4}`
                       : location.replace('_', ' ')}
                   </p>
                 </div>

@@ -4,7 +4,7 @@
  * Reconnects with exponential backoff, keeps handlers fresh via a ref so React
  * re-renders never tear down the socket, and exposes a small typed surface.
  */
-import type { AvatarConfig } from '../game/types';
+import type { AvatarConfig, PlacedItem } from '../game/types';
 
 export type Place = { kind: 'city' } | { kind: 'world'; worldId: string };
 
@@ -182,6 +182,16 @@ export interface HotelEvent {
   accepted?: boolean;
 }
 
+/** Live guest-room furniture. Memory on the gateway only; never a saved suite. */
+export interface GuestRoomLayout {
+  userId: string;
+  roomNumber: string;
+  items: PlacedItem[];
+  surfaces: { floor: string; wall: string };
+  mood: string;
+  reset?: boolean;
+}
+
 export interface InstanceInfo {
   id: string;
   kind: 'city' | 'world';
@@ -198,7 +208,13 @@ export interface RealtimeOptions {
   /** Guest appearance is device-local and sent once at authenticated hello. */
   avatar?: AvatarConfig | null;
   onStatus?: (status: ConnectionStatus) => void;
-  onReady?: (payload: { instance: InstanceInfo; you: RemotePlayer; players: RemotePlayer[] }) => void;
+  onReady?: (payload: {
+    instance: InstanceInfo;
+    you: RemotePlayer;
+    players: RemotePlayer[];
+    guestLayouts?: GuestRoomLayout[];
+  }) => void;
+  onGuestLayout?: (layout: GuestRoomLayout) => void;
   onSnapshot?: (players: RemotePlayer[], instanceId: string, vehicles: TransitVehicle[]) => void;
   onJoin?: (player: RemotePlayer) => void;
   onLeave?: (connId: string) => void;
@@ -317,7 +333,11 @@ export class RealtimeClient {
             instance: msg.instance as InstanceInfo,
             you: msg.you as RemotePlayer,
             players: (msg.players as RemotePlayer[]) ?? [],
+            guestLayouts: (msg.guestLayouts as GuestRoomLayout[]) ?? [],
           });
+          break;
+        case 'guest_layout':
+          this.options.onGuestLayout?.(msg as unknown as GuestRoomLayout);
           break;
         case 'snapshot':
           this.options.onSnapshot?.(
@@ -503,6 +523,19 @@ export class RealtimeClient {
   cancelJourney() {
     if (this.socket?.readyState !== WebSocket.OPEN) return false;
     this.socket.send(JSON.stringify({ t: 'travel', action: 'cancel' }));
+    return true;
+  }
+
+  /** Guest furniture. `reset` drops the in-memory room when the guest logs out. */
+  sendGuestLayout(payload: {
+    reset?: boolean;
+    items?: PlacedItem[];
+    surfaces?: { floor: string; wall: string };
+    mood?: string;
+    roomNumber?: string;
+  }) {
+    if (this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.socket.send(JSON.stringify({ t: 'guest_layout', ...payload }));
     return true;
   }
 

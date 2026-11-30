@@ -15,6 +15,8 @@ import { WebSocketServer } from 'ws';
 import { userForToken } from './auth.mjs';
 import { guestForToken } from './guests.mjs';
 import { CITY_INSTANCE, resolveInstance } from '../shared/instance.mjs';
+import { createGuestLayoutStore } from '../shared/guest-layout.mjs';
+import { findClearHotelSpawn } from '../shared/safe-spawn.mjs';
 import { db, now } from './db.mjs';
 import { canEnterWorld, canEditWorld } from './worlds.mjs';
 import { dmScopeId, isBlockedBetween, recordMessage } from './social.mjs';
@@ -260,6 +262,7 @@ function joinInstance(player, instance) {
     you: playerView(player),
     players: uniquePlayers(instance).map(playerView),
     vehicles: vehiclesFor(instance.id),
+    guestLayouts: guestLayouts.list(),
   });
   broadcast(
     instance,
@@ -461,6 +464,17 @@ function handleChat(player, instance, msg) {
   fail(player.ws, 'bad_scope', 'Unknown chat scope');
 }
 
+const guestLayouts = createGuestLayoutStore();
+
+function handleGuestLayout(player, msg) {
+  if (!player.isGuest) return fail(player.ws, 'forbidden', 'Only a guest can edit a guest room');
+  const stored = guestLayouts.apply(player.userId, player.guestRoom ?? msg.roomNumber, msg);
+  if (!stored) return fail(player.ws, 'bad_request', 'That guest room update was not valid');
+  const instance = instances.get(player.instanceId);
+  if (!instance) return;
+  broadcast(instance, { t: 'guest_layout', ...stored }, stored.reset ? null : player.connId);
+}
+
 function clamp(value, limit) {
   if (!Number.isFinite(value)) return 0;
   return Math.max(-limit, Math.min(limit, value));
@@ -470,11 +484,17 @@ function handlePose(player, msg) {
   // While riding transit or travelling the server owns the position; client
   // poses are ignored so a modified client cannot steer a vehicle.
   if (player.riding || player.journey) return;
-  const nextX = clamp(Number(msg.x), MAX_CITY_COORD);
-  const nextZ = clamp(Number(msg.z), MAX_CITY_COORD);
+  let nextX = clamp(Number(msg.x), MAX_CITY_COORD);
+  let nextZ = clamp(Number(msg.z), MAX_CITY_COORD);
+  const location = String(msg.location ?? 'world');
   if (!player.positioned || now() - player.joinedAt < SPAWN_GRACE_MS) {
-    // The client owns its spawn point (TheCity arrival is at the airport, far
-    // from the origin), so placement only has to be inside the map.
+    // The client owns its spawn. World poses must not land inside the hotel
+    // door. Room, lobby and airport coordinates are local and stay as sent.
+    if (location === 'world') {
+      const clear = findClearHotelSpawn(nextX, nextZ);
+      nextX = clear.x;
+      nextZ = clear.z;
+    }
     player.positioned = true;
     player.lastPoseAt = now();
   } else {
@@ -1014,6 +1034,7 @@ export function attachRealtime(httpServer) {
           }
           player.isGuest = true;
           player.userId = guest.id;
+          player.guestRoom = guest.roomNumber;
           player.handle = 'guest';
           player.name = guest.displayName;
           // Guest avatars are client-local (not account profiles); accept only
@@ -1082,6 +1103,8 @@ export function attachRealtime(httpServer) {
           return handleParty(player, msg);
         case 'hotel':
           return handleHotel(player, msg);
+        case 'guest_layout':
+          return handleGuestLayout(player, msg);
         case 'voice':
           return handleVoice(player, instances.get(player.instanceId), msg);
         case 'transit':

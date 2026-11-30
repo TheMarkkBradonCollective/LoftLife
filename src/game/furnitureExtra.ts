@@ -384,6 +384,17 @@ export function buildExtraFurniture(
       addLegs(g, m, 1.7, 0.5, 0.34);
       break;
     }
+    case 'luggage_rack': {
+      g = new THREE.Group();
+      add(g, makeBox(0.86, 0.04, 0.4, m.wood), 0, 0.46, 0);
+      add(g, makeBox(0.86, 0.03, 0.04, m.darkWood), 0, 0.5, -0.16);
+      for (const sx of [-1, 1]) {
+        add(g, makeBox(0.04, 0.46, 0.04, m.metal), sx * 0.38, 0.23, -0.16);
+        add(g, makeBox(0.04, 0.46, 0.04, m.metal), sx * 0.38, 0.23, 0.16);
+      }
+      add(g, makeBox(0.8, 0.03, 0.04, m.metal), 0, 0.42, 0.16);
+      break;
+    }
     case 'kitchen_island': {
       g = new THREE.Group();
       add(g, makeBox(2.8, 0.86, 0.85, m.wood), 0, 0.47, 0);

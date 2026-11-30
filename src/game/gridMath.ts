@@ -1,5 +1,6 @@
 import { getCatalogItem, GRID_SIZE } from './catalog';
 import { SUITE_BATHROOM } from './bathroomLayout';
+import { SUITE_CLOSET_BLOCK } from './suiteFixtures';
 import { levelElevation } from '../../shared/building.mjs';
 import type { PlacedItem } from './types';
 import {
@@ -183,7 +184,7 @@ export function buildNavGrid(items: PlacedItem[]): Uint8Array {
 }
 
 function stampBathroom(grid: Uint8Array) {
-  for (const block of SUITE_BATHROOM.blocks) {
+  for (const block of [...SUITE_BATHROOM.blocks, SUITE_CLOSET_BLOCK]) {
     const minX = Math.max(0, Math.floor((block.x - block.hw + GRID_SIZE / 2) * SUB));
     const maxX = Math.min(NAV_SIZE - 1, Math.floor((block.x + block.hw + GRID_SIZE / 2) * SUB));
     const minZ = Math.max(0, Math.floor((block.z - block.hd + GRID_SIZE / 2) * SUB));
@@ -233,7 +234,7 @@ export function isWorldPosWalkable(
       return false;
     }
   }
-  for (const block of SUITE_BATHROOM.blocks) {
+  for (const block of [...SUITE_BATHROOM.blocks, SUITE_CLOSET_BLOCK]) {
     if (Math.abs(x - block.x) < block.hw + radius * 0.65 && Math.abs(z - block.z) < block.hd + radius * 0.65) {
       return false;
     }

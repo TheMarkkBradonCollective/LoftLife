@@ -70,6 +70,7 @@ export const FURNITURE_PRICES = {
   wardrobe: 290,
   vanity_desk: 200,
   bedroom_bench: 110,
+  luggage_rack: 45,
   kitchen_island: 380,
   kitchen_cabinets: 320,
   fridge: 360,

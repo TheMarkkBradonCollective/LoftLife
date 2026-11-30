@@ -2,6 +2,8 @@ import { neon } from '@neondatabase/serverless';
 import { sha256Hex, verifyAuthToken } from '../../shared/auth-core.mjs';
 import { scheduledPosition } from '../../shared/transit-lines.mjs';
 import { CITY_INSTANCE, resolveInstance } from '../../shared/instance.mjs';
+import { createGuestLayoutStore } from '../../shared/guest-layout.mjs';
+import { findClearHotelSpawn } from '../../shared/safe-spawn.mjs';
 import { settingsFor } from './platform';
 import {
   CITY_TRAVEL_DESTINATIONS,
@@ -36,7 +38,7 @@ type Player = {
   emote: string; location: string; lastSeen: number; lastChatAt: number; lastPoseAt?: number;
   positioned?: boolean; teleportStrikes?: number; sessionExpiresAt?: number; joinedAt?: number;
   voice?: boolean; voiceMode?: 'whisper' | 'say' | 'shout'; voiceBudget?: number[];
-  connectedAt?: number; departed?: boolean;
+  connectedAt?: number; departed?: boolean; guestRoom?: string;
   riding?: string | null; transitLineId?: string | null; transitSeat?: number | null;
   transitStartStop?: number; transitStartedAt?: number;
   taxiId?: string; taxiSeat?: number; taxiBoardedAt?: number;
@@ -129,6 +131,7 @@ declare class WebSocketPair {
 
 export class LoftLifeRealtime {
   private sql: Sql | null = null;
+  private guestLayouts = createGuestLayoutStore();
   constructor(private ctx: DurableObjectStateLike, private env: Env) {}
   private lastSnapshotAt = 0;
 
@@ -360,11 +363,14 @@ export class LoftLifeRealtime {
           x: Number(message.x), y: Number(message.y), z: Number(message.z), yaw: Number(message.yaw),
         };
         if (![raw.x, raw.y, raw.z, raw.yaw].every(Number.isFinite)) return;
+        const inWorld = String(message.location ?? 'world') === 'world';
+        const spawning = !player.positioned || now - Number(player.joinedAt ?? 0) < SPAWN_GRACE_MS;
+        const clear = spawning && inWorld ? findClearHotelSpawn(raw.x, raw.z) : { x: raw.x, z: raw.z };
         const next: Player = {
           ...player,
-          x: Math.max(-MAX_CITY_COORD, Math.min(MAX_CITY_COORD, raw.x)),
+          x: Math.max(-MAX_CITY_COORD, Math.min(MAX_CITY_COORD, clear.x)),
           y: Math.max(-3, Math.min(3, raw.y)),
-          z: Math.max(-MAX_CITY_COORD, Math.min(MAX_CITY_COORD, raw.z)),
+          z: Math.max(-MAX_CITY_COORD, Math.min(MAX_CITY_COORD, clear.z)),
           yaw: raw.yaw,
           emote: String(message.emote ?? 'idle').slice(0, 24),
           location: String(message.location ?? 'world').slice(0, 24),
@@ -413,6 +419,9 @@ export class LoftLifeRealtime {
         return;
       case 'hotel':
         await this.hotel(ws, player, message);
+        return;
+      case 'guest_layout':
+        this.guestLayout(ws, player, message);
         return;
       case 'joinFriend': {
         if (player.isGuest) { error(ws, 'forbidden', 'Guest visitors cannot join friends'); return; }
@@ -486,6 +495,7 @@ export class LoftLifeRealtime {
       }
       const player: Player = {
         connId: crypto.randomUUID(), userId: guest.guest_id, handle: 'guest', instanceId,
+        guestRoom: String((payload as { room?: string }).room ?? ''),
         name: guest.display_name, avatar: guestAvatarFromMessage(guestAvatar, guest.display_name), isGuest: true,
         x: 0, y: 0, z: 0, yaw: 0, emote: 'idle', location: 'world', voice: false, voiceMode: 'say',
         connectedAt: Date.now(), lastSeen: Date.now(), lastChatAt: 0, lastPoseAt: 0,
@@ -501,7 +511,7 @@ export class LoftLifeRealtime {
       const existingPlayers = active.filter((entry) => entry.userId !== player.userId);
       ws.serializeAttachment(player);
       await this.replaceDuplicateConnections(ws, player);
-      send(ws, { t: 'ready', instance: { id: instanceId, kind: 'city', worldId: null, capacity: MAX_PLAYERS, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers.map(publicPlayer) });
+      send(ws, { t: 'ready', instance: { id: instanceId, kind: 'city', worldId: null, capacity: MAX_PLAYERS, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers.map(publicPlayer), guestLayouts: this.guestLayouts.list() });
       this.broadcast(instanceId, { t: 'join', player: publicPlayer(player) }, ws);
       this.broadcastSnapshot(instanceId, true);
       this.scheduleSweep();
@@ -597,7 +607,7 @@ export class LoftLifeRealtime {
     await this.updatePartyPresence(account.id, instanceId);
     const players = this.players(instanceId);
     const existingPlayers = players.filter((entry) => entry.connId !== player.connId);
-    send(ws, { t: 'ready', instance: { id: instanceId, kind: instanceId.startsWith('world:') ? 'world' : 'city', worldId: instanceId.startsWith('world:') ? instanceId.slice(6) : null, capacity, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers });
+    send(ws, { t: 'ready', instance: { id: instanceId, kind: instanceId.startsWith('world:') ? 'world' : 'city', worldId: instanceId.startsWith('world:') ? instanceId.slice(6) : null, capacity, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers, guestLayouts: this.guestLayouts.list() });
     this.broadcast(instanceId, { t: 'join', player: publicPlayer(player) }, ws);
     this.broadcastSnapshot(instanceId, true);
     this.scheduleSweep();
@@ -683,6 +693,21 @@ export class LoftLifeRealtime {
     const owner = this.socketFor(request.ownerId);
     if (visitor) send(visitor, visitorPayload);
     if (owner) send(owner, ownerPayload);
+  }
+
+  /** Guest furniture lives in this object only. Logout sends reset; a reconnect does not. */
+  private guestLayout(ws: HibernatableWebSocket, player: Player, message: Record<string, unknown>) {
+    if (!player.isGuest) {
+      error(ws, 'forbidden', 'Only a guest can edit a guest room');
+      return;
+    }
+    const stored = this.guestLayouts.apply(player.userId, player.guestRoom ?? message.roomNumber, message);
+    if (!stored) {
+      error(ws, 'bad_request', 'That guest room update was not valid');
+      return;
+    }
+    const reset = 'reset' in stored && stored.reset === true;
+    this.broadcast(player.instanceId, { t: 'guest_layout', ...stored }, reset ? undefined : ws);
   }
 
   /** Owner-gated suite doorbells; the owner must be online and in the suite. */
