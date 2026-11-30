@@ -23,11 +23,12 @@ export const GUEST_ROOM_ITEMS: PlacedItem[] = [
   { uid: 'g-night-r', catalogId: 'nightstand', gx: 4, gz: 0, rot: 0, color: '#684730' },
   { uid: 'g-lamp-l', catalogId: 'table_lamp', gx: 0, gz: 0, rot: 0, color: '#d8c8b0', active: true, brightness: 1, colorTemp: 'warm' },
   { uid: 'g-lamp-r', catalogId: 'table_lamp', gx: 4, gz: 0, rot: 0, color: '#d8c8b0', active: true, brightness: 0.85, colorTemp: 'warm' },
-  // Dresser and armchair flush to the window wall. The TV console is the
-  // synced-media spot: it stays a normal tv_console on the east wall.
+  // Dresser and armchair flush to the window wall, fronts toward the room.
+  // The TV console is the synced-media spot on the east wall; rot 3 turns its
+  // screen (local +Z) west, into the room, not into the wall.
   { uid: 'g-dresser', catalogId: 'dresser', gx: 1, gz: 13, rot: 2, color: '#684730' },
   { uid: 'g-chair', catalogId: 'armchair', gx: 11, gz: 13, rot: 2, color: '#3f6b56' },
-  { uid: 'g-tv', catalogId: 'tv_console', gx: 13, gz: 10, rot: 1, color: '#2e2d30', active: true },
+  { uid: 'g-tv', catalogId: 'tv_console', gx: 13, gz: 10, rot: 3, color: '#2e2d30', active: true },
   // Desk under the west window, chair pulled up to it, luggage rack by the door.
   { uid: 'g-desk', catalogId: 'office_desk', gx: 0, gz: 4, rot: 1, color: '#c89e6d' },
   { uid: 'g-desk-lamp', catalogId: 'desk_lamp', gx: 0, gz: 4, rot: 0, color: '#d4af5a', active: true, colorTemp: 'warm' },

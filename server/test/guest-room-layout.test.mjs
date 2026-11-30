@@ -34,6 +34,10 @@ test('the default guest room is a hotel room with a clear bathroom and doors', (
   for (const id of ['king_bed', 'nightstand', 'dresser', 'tv_console', 'office_desk', 'office_chair', 'armchair', 'luggage_rack']) {
     assert.ok(ids.includes(id), `missing ${id}`);
   }
+  const tv = guestRoom.GUEST_ROOM_ITEMS.find((item) => item.uid === 'g-tv');
+  assert.equal(tv.rot, 3);
+  const dresser = guestRoom.GUEST_ROOM_ITEMS.find((item) => item.uid === 'g-dresser');
+  assert.equal(dresser.rot, 2);
 });
 
 test('furniture inside the bathroom or floating in the floor fails the check', () => {

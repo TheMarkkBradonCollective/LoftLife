@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CityVenue } from './venues';
 import { registerMediaRig, tagMedia, tagScreen } from './mediaRigs';
+import { FEATURE_SCREEN_YAW, venueScreenYaw } from '../../shared/furniture-facing.mjs';
 
 const bezelMat = new THREE.MeshStandardMaterial({ color: 0x1a1d22, roughness: 0.45, metalness: 0.4 });
 const trimMat = new THREE.MeshStandardMaterial({ color: 0xc6a15b, roughness: 0.35, metalness: 0.55 });
@@ -90,14 +91,14 @@ function anchor(venue: CityVenue, inset: number, along: number) {
   const spanZ = Math.max(1.2, (venue.iz1 - venue.iz0) / 2 - 1.6);
   switch (venue.doorSide) {
     case 'south':
-      return { u: midU + along * spanU, z: venue.iz0 + inset, yaw: 0 };
+      return { u: midU + along * spanU, z: venue.iz0 + inset, yaw: venueScreenYaw('south') };
     case 'west':
-      return { u: venue.iu1 - inset, z: midZ + along * spanZ, yaw: Math.PI / 2 };
+      return { u: venue.iu1 - inset, z: midZ + along * spanZ, yaw: venueScreenYaw('west') };
     case 'east':
-      return { u: venue.iu0 + inset, z: midZ + along * spanZ, yaw: -Math.PI / 2 };
+      return { u: venue.iu0 + inset, z: midZ + along * spanZ, yaw: venueScreenYaw('east') };
     case 'north':
     default:
-      return { u: midU + along * spanU, z: venue.iz1 - inset, yaw: Math.PI };
+      return { u: midU + along * spanU, z: venue.iz1 - inset, yaw: venueScreenYaw('north') };
   }
 }
 
@@ -152,7 +153,8 @@ export function attachVenueMedia(venueGroup: THREE.Group, venue: CityVenue) {
 export function createLobbyTelevision() {
   const group = createTelevisionProp(2.3, 1.3, true);
   group.position.set(-10.2, 0, -6.2);
-  group.rotation.y = -Math.PI / 2;
+  // +Z glass faces east, into the lobby, not back into the reception desk.
+  group.rotation.y = FEATURE_SCREEN_YAW;
   tagMedia(group, 'tv', 2.3, {
     deviceId: 'tv:lobby:feature',
     spaceId: 'lobby',
@@ -165,7 +167,8 @@ export function createLobbyTelevision() {
 export function createAirportLoungeTelevision() {
   const group = createTelevisionProp(1.9, 1.08, false);
   group.position.set(-11.2, 0, 14.6);
-  group.rotation.y = -Math.PI / 2;
+  // +Z glass faces the departure-lounge seats to the east.
+  group.rotation.y = FEATURE_SCREEN_YAW;
   tagMedia(group, 'tv', 2.4, {
     deviceId: 'tv:airport:lounge',
     spaceId: 'airport',
