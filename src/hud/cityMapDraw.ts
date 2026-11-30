@@ -131,9 +131,50 @@ export function drawCityMap(
         : 'rgba(176, 190, 176, 0.38)';
   };
 
+  const campus = CITY_LAYOUT.airportCampus;
+  const paintUz = (corners: Array<[number, number]>, fill: string) => {
+    ctx.beginPath();
+    corners.forEach(([u, z], index) => {
+      const [px, py] = toPx(uzToWorldX(u, z), z);
+      if (index === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  };
+  paintUz(
+    [
+      [campus.u0, campus.z0],
+      [campus.u1, campus.z0],
+      [campus.u1, campus.z1],
+      [campus.u0, campus.z1],
+    ],
+    '#163246'
+  );
+  paintUz(
+    [
+      [campus.runway.u0, campus.runway.z - campus.runway.half],
+      [campus.runway.u1, campus.runway.z - campus.runway.half],
+      [campus.runway.u1, campus.runway.z + campus.runway.half],
+      [campus.runway.u0, campus.runway.z + campus.runway.half],
+    ],
+    '#2c3238'
+  );
+  paintUz(
+    [
+      [campus.terminal.u0, campus.terminal.z0],
+      [campus.terminal.u1, campus.terminal.z0],
+      [campus.terminal.u1, campus.terminal.z1],
+      [campus.terminal.u0, campus.terminal.z1],
+    ],
+    '#3d4c56'
+  );
+
+  const streetSouth = zLines[zLines.length - 1];
   for (let i = 0; i < uLines.length; i += 1) {
     const top = toPx(uzToWorldX(uLines[i], bounds.zMin), bounds.zMin);
-    const bot = toPx(uzToWorldX(uLines[i], bounds.zMax), bounds.zMax);
+    const bot = toPx(uzToWorldX(uLines[i], streetSouth), streetSouth);
     road(uIsMajor[i], uClasses[i] === 'boulevard');
     ctx.beginPath();
     ctx.moveTo(top[0], top[1]);

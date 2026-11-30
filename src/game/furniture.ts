@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildExtraFurniture } from './furnitureExtra';
+import { tagMedia, tagScreen } from './mediaRigs';
 import { getExpansionCatalogItem } from './catalogExpansion';
 import { buildCatalogModel } from './models';
 import { buildImportedFurnitureGroup } from './importedFurniture';
@@ -561,6 +562,7 @@ export function buildFurnitureGroup(
       sleeve.position.set(0.4, 0.71, 0.02);
       sleeve.rotation.y = 0.18;
       group.add(sleeve);
+      tagMedia(group, 'speaker', 1.8);
       break;
     }
 
@@ -610,6 +612,8 @@ export function buildFurnitureGroup(
       const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.78), screenMat);
       screen.position.set(0, 0.96, -0.024);
       group.add(screen);
+      tagScreen(screen, 1.42, 0.78);
+      tagMedia(group, 'tv', 2.2);
 
       group.userData.tvCanvas = tvCanvas;
       group.userData.tvCtx = tvCtx;

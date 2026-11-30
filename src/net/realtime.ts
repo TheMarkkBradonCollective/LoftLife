@@ -247,6 +247,9 @@ export interface RealtimeOptions {
   }) => void;
   onTravel?: (event: TravelEvent) => void;
   onHotel?: (event: HotelEvent) => void;
+  onMedia?: (device: Record<string, unknown>) => void;
+  onMediaSnapshot?: (spaceId: string, devices: Record<string, unknown>[]) => void;
+  onMediaError?: (code: string, message: string, spaceId: string) => void;
   onError?: (code: string, message: string) => void;
 }
 
@@ -419,6 +422,24 @@ export class RealtimeClient {
         case 'travel':
           this.options.onTravel?.(msg as unknown as TravelEvent);
           break;
+        case 'media':
+          if (msg.device && typeof msg.device === 'object') {
+            this.options.onMedia?.(msg.device as Record<string, unknown>);
+          }
+          break;
+        case 'media_snapshot':
+          this.options.onMediaSnapshot?.(
+            String(msg.spaceId ?? ''),
+            Array.isArray(msg.devices) ? (msg.devices as Record<string, unknown>[]) : []
+          );
+          break;
+        case 'media_error':
+          this.options.onMediaError?.(
+            String(msg.code ?? 'bad_request'),
+            String(msg.message ?? 'That screen could not be changed.'),
+            String(msg.spaceId ?? '')
+          );
+          break;
         case 'error':
           this.options.onError?.(String(msg.code ?? 'error'), String(msg.message ?? ''));
           break;
@@ -427,7 +448,7 @@ export class RealtimeClient {
       }
     };
 
-    socket.onclose = () => {
+    socket.onclose = (event) => {
       // Ignore a socket that switchPlace()/close() already detached; otherwise
       // its close would wipe the replacement socket and stop its pose loop,
       // leaving this client sending stale poses from an orphaned connection.
@@ -436,6 +457,12 @@ export class RealtimeClient {
       this.socket = null;
       if (this.closedByUser) {
         this.options.onStatus?.('idle');
+        return;
+      }
+      // 1008 is an application rejection (expired session, forbidden). Retrying
+      // it forever is what pins the HUD on "Reconnecting…" with zero players.
+      if (event.code === 1008 || event.code === 4003) {
+        this.options.onStatus?.('offline');
         return;
       }
       this.options.onStatus?.('reconnecting');
@@ -544,6 +571,12 @@ export class RealtimeClient {
   cancelJourney() {
     if (this.socket?.readyState !== WebSocket.OPEN) return false;
     this.socket.send(JSON.stringify({ t: 'travel', action: 'cancel' }));
+    return true;
+  }
+
+  sendMedia(command: Record<string, unknown>) {
+    if (this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.socket.send(JSON.stringify({ t: 'media', source: 'youtube', ...command }));
     return true;
   }
 

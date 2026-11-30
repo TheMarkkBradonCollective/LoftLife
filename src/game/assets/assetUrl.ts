@@ -14,11 +14,18 @@ const BASE = (() => {
   }
 })();
 
+/** Models and shop previews live on the catalog CDN. Ground and facade textures stay on this origin. */
+function usesCatalogBase(pathOrUrl: string): boolean {
+  const normalized = pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
+  return normalized.startsWith('/models/') || normalized.startsWith('/catalog-previews/');
+}
+
 export function assetUrl(pathOrUrl: string): string {
   if (!pathOrUrl) return '';
   if (/^(https?:)?\/\//.test(pathOrUrl) || pathOrUrl.startsWith('data:')) return pathOrUrl;
-  if (!BASE) return pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
-  return `${BASE}${pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`}`;
+  const local = pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
+  if (!BASE || !usesCatalogBase(pathOrUrl)) return local;
+  return `${BASE}${local}`;
 }
 
 export const ASSET_BASE_URL = BASE;

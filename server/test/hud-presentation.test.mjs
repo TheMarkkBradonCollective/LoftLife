@@ -94,6 +94,12 @@ test('context prompts become a labelled action without the platform prefix', () 
   assert.equal(parseContextPrompt(null), null);
   assert.equal(parseContextPrompt('   '), null);
   assert.equal(parseContextPrompt('Tap · Stand Up')?.label, 'Stand Up');
+  assert.equal(parseContextPrompt('Tap · Watch TV')?.kind, 'watch');
+  assert.equal(parseContextPrompt('Press E · Play music')?.kind, 'music');
+  assert.equal(parseContextPrompt('Tap · DJ')?.kind, 'dj');
+  assert.equal(contextActionVerb('watch'), 'Watch');
+  assert.equal(contextActionVerb('music'), 'Play');
+  assert.equal(contextActionVerb('dj'), 'DJ');
 });
 
 test('action verbs stay short enough for a circular button label', () => {

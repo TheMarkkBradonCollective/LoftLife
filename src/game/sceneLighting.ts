@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { placeFollowsDayNight } from '../../shared/interior-lighting.mjs';
 import { CITY_ENVIRONMENT } from './cityArtDirection';
 import type { VenueId } from './venues';
 import type { LightingMood, WorldLocation } from './types';
@@ -253,7 +254,8 @@ function applyPhysicalInterior(rig: SceneLightRig, fogNear: number, fogFar: numb
 
 /**
  * Applies scene/fog and the main light rig for the active place.
- * City mood drives only the outdoor `world` view and player suite moods.
+ * The city day/night mood drives only the outdoor world. Suites and every
+ * other interior keep the neutral hospitality baseline, including at night.
  */
 export function applySceneLighting(
   location: WorldLocation,
@@ -261,13 +263,14 @@ export function applySceneLighting(
   rig: SceneLightRig,
   options?: SceneLightingOptions
 ) {
-  if (location === 'world' && options?.venueInterior) {
-    applyPhysicalInterior(rig, 28, 90);
-    return;
-  }
-  if (location === 'world') {
+  const venueInterior = options?.venueInterior === true;
+  if (placeFollowsDayNight(location, venueInterior)) {
     const fog = mood === 'night' ? [70, 240] : mood === 'golden' ? [110, 360] : [150, 460];
     applyMoodPalette(rig, mood, fog[0], fog[1]);
+    return;
+  }
+  if (location === 'world' && venueInterior) {
+    applyPhysicalInterior(rig, 28, 90);
     return;
   }
   if (location === 'room' || location === 'resident_room') {

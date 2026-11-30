@@ -148,6 +148,7 @@ CREATE TABLE IF NOT EXISTS suites (
   surfaces_json TEXT NOT NULL DEFAULT '{}',
   mood         TEXT NOT NULL DEFAULT 'morning',
   is_public    INTEGER NOT NULL DEFAULT 0,
+  media_json   TEXT NOT NULL DEFAULT '{}',
   updated_at   INTEGER NOT NULL
 );
 
@@ -163,6 +164,7 @@ CREATE TABLE IF NOT EXISTS worlds (
   items_json   TEXT NOT NULL DEFAULT '[]',
   surfaces_json TEXT NOT NULL DEFAULT '{}',
   mood         TEXT NOT NULL DEFAULT 'morning',
+  media_json   TEXT NOT NULL DEFAULT '{}',
   max_visitors INTEGER NOT NULL DEFAULT 30,
   status       TEXT NOT NULL DEFAULT 'offline',
   foundation   TEXT NOT NULL DEFAULT 'TG-MapDefault',
@@ -321,7 +323,15 @@ const WORLD_COLUMN_DEFAULTS = {
   redo_json: "TEXT NOT NULL DEFAULT '[]'",
   undo_json: "TEXT NOT NULL DEFAULT '[]'",
   is_official: 'INTEGER NOT NULL DEFAULT 0',
+  media_json: "TEXT NOT NULL DEFAULT '{}'",
 };
+const suiteColumns = db
+  .prepare('PRAGMA table_info(suites)')
+  .all()
+  .map((row) => row.name);
+if (!suiteColumns.includes('media_json')) {
+  db.exec("ALTER TABLE suites ADD COLUMN media_json TEXT NOT NULL DEFAULT '{}'");
+}
 for (const [column, definition] of Object.entries(WORLD_COLUMN_DEFAULTS)) {
   if (!worldColumns.includes(column)) {
     db.exec(`ALTER TABLE worlds ADD COLUMN ${column} ${definition}`);

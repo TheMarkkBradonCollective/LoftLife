@@ -26,6 +26,7 @@ import {
   doorbellAvailability,
   isDoorbellRoomNumber,
 } from '../../shared/doorbell-rules.mjs';
+import { handleEdgeMedia, type EdgeMediaPlayer } from './media';
 
 interface Env {
   DATABASE_URL?: string;
@@ -58,6 +59,7 @@ type Player = {
     vehicleId: string;
     label: string;
   };
+  mediaRecent?: number[];
 };
 const MAX_PLAYERS = 64;
 const MAX_CHAT_LENGTH = 280;
@@ -132,9 +134,24 @@ declare class WebSocketPair {
 
 export class LoftLifeRealtime {
   private sql: Sql | null = null;
+  private media = new Map<string, { deviceId: string; spaceId: string }>();
+  private mediaLoaded = new Set<string>();
+  private mediaHydrated = false;
   private guestLayouts = createGuestLayoutStore();
   constructor(private ctx: DurableObjectStateLike, private env: Env) {}
   private lastSnapshotAt = 0;
+
+  private async mediaMap() {
+    if (this.mediaHydrated) return this.media;
+    const saved = await this.ctx.storage.get<Record<string, { deviceId: string; spaceId: string }>>('media-devices');
+    if (saved && typeof saved === 'object') {
+      for (const [id, state] of Object.entries(saved)) {
+        if (state?.deviceId) this.media.set(id, state);
+      }
+    }
+    this.mediaHydrated = true;
+    return this.media;
+  }
 
   private database(): Sql {
     if (!this.env.DATABASE_URL) throw new Error('DATABASE_URL is not configured');
@@ -443,6 +460,9 @@ export class LoftLifeRealtime {
       case 'leave':
         ws.close(1000, 'left');
         return;
+      case 'media':
+        await this.mediaCommand(ws, player, message);
+        return;
       case 'voice': {
         if (player.isGuest) { error(ws, 'forbidden', 'Guest visitors cannot use private voice signalling'); return; }
         if (!player.voice) return;
@@ -609,10 +629,14 @@ export class LoftLifeRealtime {
     };
     ws.serializeAttachment(player);
     await this.replaceDuplicateConnections(ws, player);
-    await this.updatePartyPresence(account.id, instanceId);
     const players = this.players(instanceId);
     const existingPlayers = players.filter((entry) => entry.connId !== player.connId);
-    send(ws, { t: 'ready', instance: { id: instanceId, kind: instanceId.startsWith('world:') ? 'world' : 'city', worldId: instanceId.startsWith('world:') ? instanceId.slice(6) : null, capacity, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers, guestLayouts: this.guestLayouts.list() });
+    send(ws, { t: 'ready', instance: { id: instanceId, kind: instanceId.startsWith('world:') ? 'world' : 'city', worldId: instanceId.startsWith('world:') ? instanceId.slice(6) : null, capacity, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers.map(publicPlayer), guestLayouts: this.guestLayouts.list() });
+    try {
+      await this.updatePartyPresence(account.id, instanceId);
+    } catch (error) {
+      console.error('Party presence update failed:', error);
+    }
     this.broadcast(instanceId, { t: 'join', player: publicPlayer(player) }, ws);
     this.broadcastSnapshot(instanceId, true);
     this.scheduleSweep();
@@ -980,6 +1004,46 @@ export class LoftLifeRealtime {
       this.broadcast(instanceId,{t:'world_status',status:nextStatus,activeCount:active.length});
     }
   }
+  private async mediaCommand(ws: HibernatableWebSocket, player: Player, message: Record<string, unknown>) {
+    const actor: EdgeMediaPlayer = player;
+    const instanceKind = player.instanceId.startsWith('world:') ? 'world' : 'city';
+    const instanceWorldId = instanceKind === 'world' ? player.instanceId.slice(6) : null;
+    let result: Awaited<ReturnType<typeof handleEdgeMedia>>;
+    try {
+      result = await handleEdgeMedia({
+        sql: this.database(),
+        media: await this.mediaMap(),
+        loaded: this.mediaLoaded,
+        instanceKind,
+        instanceWorldId,
+        player: actor,
+        message,
+        nowMs: Date.now(),
+      });
+    } catch {
+      send(ws, { t: 'media_error', code: 'bad_request', message: 'That screen is not available right now.', spaceId: String(message.spaceId ?? '') });
+      return;
+    }
+    if (actor.mediaRecent) player.mediaRecent = actor.mediaRecent;
+    ws.serializeAttachment(player);
+    if ('error' in result && result.error) {
+      send(ws, { t: 'media_error', code: result.error.code, message: result.error.message, spaceId: result.spaceId });
+      return;
+    }
+    if ('snapshot' in result) {
+      send(ws, { t: 'media_snapshot', spaceId: result.spaceId, devices: result.snapshot });
+      return;
+    }
+    if ('device' in result && result.device) {
+      if (result.dirty) {
+        const saved: Record<string, unknown> = {};
+        for (const [id, state] of this.media) saved[id] = state;
+        await this.ctx.storage.put('media-devices', saved);
+      }
+      this.broadcast(player.instanceId, { t: 'media', spaceId: result.spaceId, device: result.device });
+    }
+  }
+
   private broadcast(instanceId: string, value: unknown, except?: HibernatableWebSocket) {
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === except) continue;

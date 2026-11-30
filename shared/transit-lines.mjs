@@ -3,8 +3,9 @@
  * Boarding pads sit on the sidewalk. Vehicles dwell in the outer lane and follow
  * the street grid between stops (npm run sync:landmarks keeps the centre lines).
  */
+import { airportTerminalStop, buildAirportCampus } from './airport-campus.mjs';
 import { CITY_U_LINES as U, CITY_Z_LINES as Z } from './city-street-lines.mjs';
-import { TRANSIT_SLOPE, curbStop, railStop, worldFromUZ } from './transit-curb.mjs';
+import { TRANSIT_SLOPE, curbStop, halfWidthU, halfWidthZ, railStop, worldFromUZ } from './transit-curb.mjs';
 
 export { TRANSIT_SLOPE };
 
@@ -67,7 +68,14 @@ const LINE_SPECS = [
       curbStop('air-o20', 'O St & 20th St', 14, 19, 'u', 1, 1),
       curbStop('air-w20', 'W St & 20th St', 22, 19, 'u', 1, -1),
       curbStop('air-w28', 'W St & 28th St', 22, 27, 'z', -1, 1),
-      curbStop('air-terminal', 'Airport Terminal', 23, 27, 'z', -1, 1),
+      airportTerminalStop(
+        buildAirportCampus(
+          U,
+          Z,
+          U.map((_, index) => halfWidthU(index)),
+          Z.map((_, index) => halfWidthZ(index))
+        )
+      ),
     ],
   },
   {

@@ -14,6 +14,7 @@ import {
   CHECK_IN_SELF_SERVICE,
   SECURITY_LANES,
 } from '../../shared/airport-layout.mjs';
+import { createAirportLoungeTelevision } from './mediaProps';
 
 /**
  * TheCity International Airport — one building, four connected passenger
@@ -60,6 +61,7 @@ export interface AirportHandles {
   updateAirport: (elapsed: number, delta: number) => void;
   isWalkable: (x: number, z: number, radius?: number) => boolean;
   setCeilingVisible: (visible: boolean) => void;
+  setWallCutaway: (cut: { north: boolean; south: boolean; east: boolean; west: boolean }) => void;
 }
 
 type MaterialKey =
@@ -375,37 +377,60 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
   };
 
   const b = new AirportMeshBuilder();
+  const perimeter: Record<'north' | 'south' | 'east' | 'west', THREE.Group> = {
+    north: new THREE.Group(),
+    south: new THREE.Group(),
+    east: new THREE.Group(),
+    west: new THREE.Group(),
+  };
+  const perimeterBox = (
+    side: 'north' | 'south' | 'east' | 'west',
+    key: MaterialKey,
+    w: number,
+    h: number,
+    d: number,
+    x: number,
+    y: number,
+    z: number
+  ) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), materials[key]);
+    mesh.position.set(x, y, z);
+    perimeter[side].add(mesh);
+  };
 
   // ── Shell ────────────────────────────────────────────────────────────────
   // South wall with a 12 m entrance opening; east/west walls; north glass pier.
+  // Each side is its own group so the interior orbit can cut it away.
   for (const [x0, x1] of [
     [minX, -6],
     [6, maxX],
   ]) {
-    b.box('wall', x1 - x0, 13, 0.5, (x0 + x1) / 2, 6.5, maxZ);
+    perimeterBox('south', 'wall', x1 - x0, 13, 0.5, (x0 + x1) / 2, 6.5, maxZ);
     // Glazed upper band so daylight reads across the hall.
-    b.box('glass', x1 - x0 - 2, 3.4, 0.12, (x0 + x1) / 2, 9.4, maxZ - 0.32);
+    perimeterBox('south', 'glass', x1 - x0 - 2, 3.4, 0.12, (x0 + x1) / 2, 9.4, maxZ - 0.32);
   }
-  b.box('panel', 14.4, 3.4, 0.7, 0, 12.4, maxZ);
-  b.box('steel', 14.4, 0.4, 0.9, 0, 10.5, maxZ);
+  perimeterBox('south', 'panel', 14.4, 3.4, 0.7, 0, 12.4, maxZ);
+  perimeterBox('south', 'steel', 14.4, 0.4, 0.9, 0, 10.5, maxZ);
 
   for (const sx of [minX, maxX]) {
-    b.box('wall', 0.5, 13, depth, sx, 6.5, midZ);
+    const side = sx < 0 ? 'west' : 'east';
+    perimeterBox(side, 'wall', 0.5, 13, depth, sx, 6.5, midZ);
     for (let z = minZ + 6; z < maxZ - 4; z += 9) {
-      b.box('glass', 0.12, 4.2, 6.4, sx + (sx < 0 ? 0.3 : -0.3), 8.2, z);
+      perimeterBox(side, 'glass', 0.12, 4.2, 6.4, sx + (sx < 0 ? 0.3 : -0.3), 8.2, z);
     }
   }
+  for (const group of Object.values(perimeter)) airportGroup.add(group);
 
   // North pier: a glass curtain wall with a jet-bridge door at every gate.
-  b.box('glass', width - 1, 11.4, 0.16, 0, 6.2, minZ);
+  perimeterBox('north', 'glass', width - 1, 11.4, 0.16, 0, 6.2, minZ);
   for (let x = minX + 2; x <= maxX - 2; x += 2.4) {
-    b.box('steel', 0.14, 11.5, 0.22, x, 6.2, minZ + 0.12);
+    perimeterBox('north', 'steel', 0.14, 11.5, 0.22, x, 6.2, minZ + 0.12);
   }
-  b.box('steel', width - 1, 0.35, 0.3, 0, 2.4, minZ + 0.12);
-  b.box('steel', width - 1, 0.35, 0.3, 0, 9.8, minZ + 0.12);
+  perimeterBox('north', 'steel', width - 1, 0.35, 0.3, 0, 2.4, minZ + 0.12);
+  perimeterBox('north', 'steel', width - 1, 0.35, 0.3, 0, 9.8, minZ + 0.12);
   for (const gate of AIRPORT_GATES) {
-    b.box('dark', 3.2, 3.2, 0.3, gate.x, 1.6, minZ + 0.22);
-    b.box('glass', 2.4, 2.7, 0.1, gate.x, 1.5, minZ + 0.42);
+    perimeterBox('north', 'dark', 3.2, 3.2, 0.3, gate.x, 1.6, minZ + 0.22);
+    perimeterBox('north', 'glass', 2.4, 2.7, 0.1, gate.x, 1.5, minZ + 0.42);
   }
 
   // ── Roof structure: ribs, skylights, coves ───────────────────────────────
@@ -564,6 +589,7 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
   signMesh(airportGroup, 'ARRIVALS', 'TERMINAL 2 · BAGGAGE · GROUND TRANSPORT', 36, 9.4, 30.6, 12, 1.6, '#0d1b23', '#ffffff', '#38bdf8', maxAnisotropy);
 
   // Departure lounge waiting area (before security).
+  airportGroup.add(createAirportLoungeTelevision());
   buildSeatRun(b, -6, 16, 9, 'south', 'fabric', 'steel');
   buildSeatRun(b, -6, 20.8, 9, 'north', 'fabric', 'steel');
   b.box('stone', 5.6, 0.08, 2.8, 0, 18.4, 1.2);
@@ -1023,6 +1049,12 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
     isWalkable,
     setCeilingVisible: (visible: boolean) => {
       ceilingGroup.visible = visible;
+    },
+    setWallCutaway: (cut: { north: boolean; south: boolean; east: boolean; west: boolean }) => {
+      perimeter.north.visible = !cut.north;
+      perimeter.south.visible = !cut.south;
+      perimeter.east.visible = !cut.east;
+      perimeter.west.visible = !cut.west;
     },
   };
 }

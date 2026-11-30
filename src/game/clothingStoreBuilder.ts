@@ -22,6 +22,7 @@ export interface StoreHandles {
   stylist: { name: string; greeting: string; rig: AvatarRig; x: number; z: number; greetTimer: number };
   updateStore: (elapsed: number, delta: number, px: number, pz: number) => void;
   isWalkable: (x: number, z: number, radius?: number) => boolean;
+  setWallCutaway: (cut: { north: boolean; south: boolean; east: boolean; west: boolean }) => void;
 }
 
 function box(w: number, h: number, d: number, mat: THREE.Material) {
@@ -216,23 +217,38 @@ export function buildClothingStore(maxAnisotropy: number): StoreHandles {
   const curtainMat = new THREE.MeshStandardMaterial({ color: 0x9a7f68, roughness: 0.95, side: THREE.DoubleSide });
   const glass = new THREE.MeshPhysicalMaterial({ color: 0xd8ecf4, roughness: 0.06, transparent: true, opacity: 0.32, side: THREE.DoubleSide });
 
-  // Shell
-  add(storeGroup, box(21, 4.2, 0.24, wallMat), 0, 2.1, -7.5);
-  add(storeGroup, box(0.24, 4.2, 15, wallMat), -10.5, 2.1, 0);
-  add(storeGroup, box(0.24, 4.2, 15, accentWall), 10.5, 2.1, 0);
+  // Shell. Each side is tagged so the interior orbit can hide the near wall.
+  const cutWalls: Record<'north' | 'south' | 'east' | 'west', THREE.Object3D[]> = {
+    north: [],
+    south: [],
+    east: [],
+    west: [],
+  };
+  const cutAdd = (
+    side: 'north' | 'south' | 'east' | 'west',
+    mesh: THREE.Object3D,
+    x = 0,
+    y = 0,
+    z = 0
+  ) => {
+    cutWalls[side].push(add(storeGroup, mesh, x, y, z));
+  };
+  cutAdd('north', box(21, 4.2, 0.24, wallMat), 0, 2.1, -7.5);
+  cutAdd('west', box(0.24, 4.2, 15, wallMat), -10.5, 2.1, 0);
+  cutAdd('east', box(0.24, 4.2, 15, accentWall), 10.5, 2.1, 0);
   // South storefront: glass either side of a 3.2 m entrance.
   for (const [x0, x1] of [
     [-10.4, -1.8],
     [1.8, 10.4],
   ]) {
-    add(storeGroup, new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 3.0), glass), (x0 + x1) / 2, 1.9, 7.45);
-    add(storeGroup, box(x1 - x0, 0.16, 0.18, dark), (x0 + x1) / 2, 3.4, 7.42);
-    add(storeGroup, box(x1 - x0, 0.16, 0.18, dark), (x0 + x1) / 2, 0.4, 7.42);
+    cutAdd('south', new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 3.0), glass), (x0 + x1) / 2, 1.9, 7.45);
+    cutAdd('south', box(x1 - x0, 0.16, 0.18, dark), (x0 + x1) / 2, 3.4, 7.42);
+    cutAdd('south', box(x1 - x0, 0.16, 0.18, dark), (x0 + x1) / 2, 0.4, 7.42);
     for (let x = x0 + 1.2; x < x1; x += 1.8) {
-      add(storeGroup, box(0.06, 3.0, 0.12, dark), x, 1.9, 7.4);
+      cutAdd('south', box(0.06, 3.0, 0.12, dark), x, 1.9, 7.4);
     }
   }
-  add(storeGroup, box(21, 0.3, 0.24, wallMat), 0, 4.05, 7.5);
+  cutAdd('south', box(21, 0.3, 0.24, wallMat), 0, 4.05, 7.5);
   const doorPivot = new THREE.Group();
   doorPivot.position.set(-0.62, 0, 7.4);
   add(doorPivot, box(1.24, 2.7, 0.08, glass), 0.62, 1.35, 0);
@@ -455,5 +471,10 @@ export function buildClothingStore(maxAnisotropy: number): StoreHandles {
     stylist,
     updateStore,
     isWalkable,
+    setWallCutaway: (cut: { north: boolean; south: boolean; east: boolean; west: boolean }) => {
+      for (const side of ['north', 'south', 'east', 'west'] as const) {
+        for (const mesh of cutWalls[side]) mesh.visible = !cut[side];
+      }
+    },
   };
 }

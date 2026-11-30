@@ -127,7 +127,7 @@ async function view(sql: Sql, world: World, user: User | null, state = false) {
 export function sanitizeState(body: Record<string, unknown>) {
   const furniture = new Set([
     'plush_sofa','sectional_sofa','lounge_chair','bar_stool','cozy_bed','dining_set','espresso_bar','dual_desk',
-    'coffee_table','side_desk','record_console','media_tv','fireplace','bookshelf','arc_lamp','table_lamp','floor_lamp','desk_lamp',
+    'coffee_table','side_desk','record_console','media_tv','tv_wall','tv_console','speaker_box','speaker_stack','dj_deck','tv_wall_mount','fireplace','bookshelf','arc_lamp','table_lamp','floor_lamp','desk_lamp',
     'monstera_plant','olive_tree','woven_rug','wall_art','wall_shelf','floor_mirror','neon_sign',
     ...Object.keys(EXPANSION_PRICES),
     ...Object.keys(KENNEY_PRICES),
