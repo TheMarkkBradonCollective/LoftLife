@@ -3,7 +3,9 @@ import {
   ArrowUp,
   DoorOpen,
   Hand,
+  Headphones,
   KeyRound,
+  Music,
   LogOut,
   MessageCircle,
   Power,
@@ -51,6 +53,12 @@ function contextIcon(kind: string) {
       return <KeyRound />;
     case 'open':
       return <Hand />;
+    case 'watch':
+      return <Music />;
+    case 'music':
+      return <Headphones />;
+    case 'dj':
+      return <Music />;
     default:
       return <Hand />;
   }

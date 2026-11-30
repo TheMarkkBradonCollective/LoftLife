@@ -14,6 +14,7 @@ import {
   registerBoxWallCutaway,
   type WallCutState,
 } from './wallCutaway';
+import { createLobbyTelevision } from './mediaProps';
 
 export interface HotelSeat {
   id: string;
@@ -1020,6 +1021,7 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
   pendulum.position.set(0.27, 1.0, 0);
   clock.add(pendulum);
   lobbyGroup.add(clock);
+  lobbyGroup.add(createLobbyTelevision());
 
   // No simulated hotel staff or NPCs; hotel services are handled through the UI.
   const npcs: HotelNpc[] = [];

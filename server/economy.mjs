@@ -104,6 +104,10 @@ export const FURNITURE_PRICES = {
   plant_tall: 65,
   plant_small: 25,
   tv_console: 360,
+  speaker_box: 180,
+  speaker_stack: 340,
+  dj_deck: 520,
+  tv_wall_mount: 390,
   wall_art_set: 85,
   // Construction, business, nightlife, specialty, event, outdoor and vehicle
   // catalog — prices come from the shared catalog so the client, the shop and

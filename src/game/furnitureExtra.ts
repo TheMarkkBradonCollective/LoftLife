@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import type { PlacedItem } from './types';
+import { createDjProp, createSpeakerProp } from './mediaProps';
+import { tagMedia, tagScreen } from './mediaRigs';
 
 /**
  * Builders for the expanded furniture collection.
@@ -279,7 +281,24 @@ function buildTelevision(m: Materials, stand: boolean) {
     metalness: 0.2,
   });
   add(g, makeBox(1.62, 0.92, 0.06, m.dark), 0, stand ? 1.03 : 0.9, 0);
-  add(g, makeBox(1.52, 0.82, 0.02, screenMat), 0, stand ? 1.03 : 0.9, 0.04);
+  const screen = add(g, makeBox(1.52, 0.82, 0.02, screenMat), 0, stand ? 1.03 : 0.9, 0.04);
+  tagScreen(screen, 1.52, 0.82);
+  g.userData.emissiveMats = [screenMat];
+  return g;
+}
+
+function buildWallMountTelevision(m: Materials) {
+  const g = new THREE.Group();
+  const screenMat = new THREE.MeshStandardMaterial({
+    color: 0x090d13,
+    emissive: 0x2f6f9a,
+    emissiveIntensity: 0.75,
+    roughness: 0.18,
+    metalness: 0.2,
+  });
+  add(g, makeBox(1.62, 0.94, 0.07, m.dark), 0, 0, 0);
+  const screen = add(g, makeBox(1.5, 0.82, 0.02, screenMat), 0, 0, 0.04);
+  tagScreen(screen, 1.5, 0.82);
   g.userData.emissiveMats = [screenMat];
   return g;
 }
@@ -589,9 +608,27 @@ export function buildExtraFurniture(
     }
     case 'tv_wall':
       g = buildTelevision(m, false);
+      tagMedia(g, 'tv', 2.2);
       break;
     case 'tv_console':
       g = buildTelevision(m, true);
+      tagMedia(g, 'tv', 2.2);
+      break;
+    case 'tv_wall_mount':
+      g = buildWallMountTelevision(m);
+      tagMedia(g, 'tv', 2.2);
+      break;
+    case 'speaker_box':
+      g = createSpeakerProp(false);
+      tagMedia(g, 'speaker', 1.8);
+      break;
+    case 'speaker_stack':
+      g = createSpeakerProp(true);
+      tagMedia(g, 'speaker', 2);
+      break;
+    case 'dj_deck':
+      g = createDjProp();
+      tagMedia(g, 'dj', 2.2);
       break;
     case 'floor_lamp':
       g = buildLamp(m, true);

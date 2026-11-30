@@ -192,5 +192,17 @@ export const EXTRA_FURNITURE: FurnitureCatalogItem[] = [
   floorItem('tv_console', 'Media Console & TV', 'living', [2, 1], WOOD, {
     interactive: true,
   }),
+  floorItem('speaker_box', 'Bookshelf Speaker', 'living', [1, 1], WOOD, {
+    interactive: true,
+  }),
+  floorItem('speaker_stack', 'Stacked PA Speakers', 'living', [1, 1], WOOD, {
+    interactive: true,
+  }),
+  floorItem('dj_deck', 'DJ Deck', 'living', [2, 1], METAL, {
+    interactive: true,
+  }),
+  wallItem('tv_wall_mount', 'Wall-Mounted Television', [2, 1], 1.55, METAL, {
+    interactive: true,
+  }),
   wallItem('wall_art_set', 'Triptych Wall Art', [2, 1], 1.95, PAINT),
 ];

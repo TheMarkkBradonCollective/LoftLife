@@ -12,6 +12,7 @@ import {
   CHECK_IN_SELF_SERVICE,
   SECURITY_LANES,
 } from '../../shared/airport-layout.mjs';
+import { createAirportLoungeTelevision } from './mediaProps';
 
 /**
  * TheCity International Airport — one building, four connected passenger
@@ -543,6 +544,7 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
   signMesh(airportGroup, 'ARRIVALS', 'TERMINAL 2 · BAGGAGE · GROUND TRANSPORT', 36, 9.4, 30.6, 12, 1.6, '#0d1b23', '#ffffff', '#38bdf8', maxAnisotropy);
 
   // Departure lounge waiting area (before security).
+  airportGroup.add(createAirportLoungeTelevision());
   buildSeatRun(b, -6, 16, 9, 'south', 'fabric', 'steel');
   buildSeatRun(b, -6, 20.8, 9, 'north', 'fabric', 'steel');
   b.box('stone', 5.6, 0.08, 2.8, 0, 18.4, 1.2);
