@@ -45,6 +45,7 @@ import {
 } from '../game/worldBuilder';
 import { CITY_CAPTURE_SHOTS, parseCaptureShotId } from '../game/cityCaptureSpawns';
 import { createCityPostFX, type CityPostFX } from '../game/cityPostProcessing';
+import { resolveViewportQuality } from '../../shared/graphics-tier.mjs';
 import {
   createIntercityStation,
   createRailCarMesh,
@@ -179,6 +180,8 @@ interface RoomViewportProps {
   lowPowerGraphics?: boolean;
   /** Dev capture: `shot` query value for scripted camera spawn. */
   devCaptureSpawn?: string | null;
+  /** Dev capture: `quality` query, so screenshots can force a tier. */
+  devGraphicsQuality?: string | null;
   remotePlayers?: RemotePlayer[];
   playerPoseRef?: React.MutableRefObject<{ x: number; z: number; yaw: number; known?: boolean }>;
   transitLines?: TransitLine[];
@@ -316,6 +319,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   isTouch = false,
   lowPowerGraphics = false,
   devCaptureSpawn = null,
+  devGraphicsQuality = null,
   remotePlayers = [],
   playerPoseRef,
   transitLines = [],
@@ -672,11 +676,14 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.14;
-    // The player's platform setting is the baseline. Phones and tablets cap it
-    // one step lower at most, so a mobile GPU renders the same scene with fewer
-    // pixels and no shadow pass without overriding an explicit low setting.
-    const effectiveQuality =
-      lowPowerGraphics && graphicsQuality === 'high' ? 'medium' : graphicsQuality;
+    // Phones, tablets and software GL stay on low. The old one-step cap
+    // (high → medium) turned bloom on, and that post chain washed the
+    // outdoor city out to white. Desktop medium and high keep their tier.
+    const effectiveQuality = resolveViewportQuality(graphicsQuality, {
+      lowPowerGraphics,
+      softwareGl: isSoftwareGl,
+      devOverride: devGraphicsQuality,
+    });
     const qualityCap =
       effectiveQuality === 'low' ? 1 : effectiveQuality === 'medium' ? 1.5 : 2;
     renderer.setPixelRatio(
@@ -731,12 +738,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     controls.maxAzimuthAngle = Infinity;
     controls.update();
 
-    const postFX = createCityPostFX(
-      renderer,
-      scene,
-      camera,
-      isSoftwareGl ? 'low' : effectiveQuality
-    );
+    const postFX = createCityPostFX(renderer, scene, camera, effectiveQuality);
 
     const hemiLight = new THREE.HemisphereLight(0xdceeff, 0x9c826b, 0.78);
     scene.add(hemiLight);
