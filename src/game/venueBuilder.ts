@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import type { BathMat } from './bathroomLayout';
+import { bathroomLayout } from './bathroomLayout';
+import { emitBathroom } from './bathroomMeshes';
 import { CITY_SLOPE } from './cityLayout';
 import { mountKenneyVenueShell } from './cityVenueShells';
 import {
@@ -992,6 +995,59 @@ function buildEventHallInterior(b: VenueMeshBuilder, v: CityVenue, seats: VenueS
   b.blob('leaf', 0.44, iu1 - 1.0, 0.86, iz1 - 3.4, 1.1);
 }
 
+function venueBathKey(mat: BathMat): MaterialKey {
+  switch (mat) {
+    case 'floor':
+      return 'floor';
+    case 'wall':
+    case 'stall':
+    case 'ceramic':
+      return 'trim';
+    case 'chrome':
+      return 'metal';
+    case 'wood':
+    case 'door':
+      return 'wood';
+    case 'glass':
+    case 'mirror':
+      return 'glass';
+    case 'light':
+      return 'emissive';
+    case 'towel':
+      return 'fabric';
+  }
+}
+
+function addVenueRestroom(
+  b: VenueMeshBuilder,
+  v: CityVenue,
+  obstacles: VenueObstacle[]
+) {
+  const width = 4.15;
+  const depth = 3.15;
+  if (v.iu1 - v.iu0 < width + 2 || v.iz1 - v.iz0 < depth + 2) return;
+  const pad = 0.45;
+  const atBack = v.doorSide === 'north' || v.doorSide === 'west';
+  const minU = v.doorSide === 'east' ? v.iu0 + pad : v.iu1 - width - pad;
+  const minZ = atBack ? v.iz1 - depth - pad : v.iz0 + pad;
+  const door = v.doorSide === 'east' ? 'e' : v.doorSide === 'west' ? 'w' : atBack ? 's' : 'n';
+  const plan = bathroomLayout({
+    kind: 'public',
+    minX: minU,
+    minZ,
+    maxX: minU + width,
+    maxZ: minZ + depth,
+    door,
+  });
+  emitBathroom(plan, {
+    box: (mat, w, h, d, x, y, z) => b.box(venueBathKey(mat), w, h, d, x, y, z),
+    cylinder: (mat, r, h, x, y, z) => b.cylinder(venueBathKey(mat), r, h, x, y, z),
+  });
+  for (const block of plan.blocks) {
+    obstacles.push({ type: 'box', ...venueToWorld(block.x, block.z), hw: block.hw, hd: block.hd });
+  }
+}
+
 function buildVenueInterior(b: VenueMeshBuilder, v: CityVenue, seats: VenueSeat[], interactions: VenueInteractionPoint[], obstacles: VenueObstacle[]) {
   switch (v.id) {
     case 'library':
@@ -1030,6 +1086,7 @@ function buildVenueInterior(b: VenueMeshBuilder, v: CityVenue, seats: VenueSeat[
     default:
       break;
   }
+  addVenueRestroom(b, v, obstacles);
 }
 
 function buildStreetLandscaping(b: VenueMeshBuilder, v: CityVenue) {

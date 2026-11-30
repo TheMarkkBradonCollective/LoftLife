@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { createAvatarRig, type AvatarRig } from './avatar';
+import { bathroomLayout } from './bathroomLayout';
+import { bathroomGroup } from './bathroomMeshes';
 import type { AvatarConfig, EmoteType } from './types';
 
 /**
@@ -321,6 +323,16 @@ export function buildClothingStore(maxAnisotropy: number): StoreHandles {
   // Fitting rooms
   buildFittingRooms(storeGroup, wallMat, curtainMat, metal);
 
+  const staffRestroom = bathroomLayout({
+    kind: 'private',
+    minX: 7.55,
+    minZ: -7.02,
+    maxX: 10.05,
+    maxZ: -4.85,
+    door: 'n',
+  });
+  storeGroup.add(bathroomGroup(staffRestroom));
+
   // Checkout counter
   const checkout = new THREE.Group();
   checkout.position.set(5.8, 0, 0.9);
@@ -386,6 +398,7 @@ export function buildClothingStore(maxAnisotropy: number): StoreHandles {
     { x: -4.4, z: 5.6, hw: 0.45, hd: 0.45 },
     { x: 5.2, z: 5.4, hw: 0.45, hd: 0.45 },
     { x: 1.4, z: 5.0, hw: 1.0, hd: 0.35 },
+    ...staffRestroom.blocks,
   ];
 
   function isWalkable(x: number, z: number, radius = 0.28) {
