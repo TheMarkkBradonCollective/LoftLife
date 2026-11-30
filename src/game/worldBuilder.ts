@@ -20,6 +20,7 @@ import {
   shouldUseKenneyMassing,
   type KenneyCityPlacement,
 } from './cityKenneyBuildings';
+import { mountKenneyStreetProps } from './cityStreetProps';
 import { CITY_VENUES, type VenueInteractionPoint } from './venues';
 import {
   createAsphaltTexture,
@@ -1304,7 +1305,11 @@ export function buildMainWorld(
     };
 
     if (blk.district === 'industrial') {
-      addIndustrialBuilding(blk);
+      if (shouldUseKenneyMassing(blk)) {
+        kenneyPlacements.push(placementFromBlock(bu0, bu1, bz0, bz1, blk, 0, blk.height));
+      } else {
+        addIndustrialBuilding(blk);
+      }
     } else if (blk.subSplit === 'split_u' && bu1 - bu0 > 13) {
       const midU = (bu0 + bu1) / 2;
       placeBuilding(bu0, midU - 0.7, bz0, bz1, blk.height, blk.setbackHeight, blk.facadeStyle, blk.hasTowerCrown);
@@ -1576,76 +1581,12 @@ export function buildMainWorld(
     emissiveIntensity: 0.35,
     roughness: 0.2,
   });
-  if (lampCoords.length > 0) {
-    const poleInst = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(0.055, 0.095, 4.6, 8),
-      new THREE.MeshStandardMaterial({ color: 0x1e232b, roughness: 0.35, metalness: 0.78 }),
-      lampCoords.length
-    );
-    const armInst = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(0.07, 0.08, 1.15),
-      new THREE.MeshStandardMaterial({ color: 0x1e232b, roughness: 0.35, metalness: 0.78 }),
-      lampCoords.length
-    );
-    const globeInst = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(0.24, 0.12, 0.42),
-      lampGlobeMat,
-      lampCoords.length
-    );
-    const dummy = new THREE.Object3D();
-    lampCoords.forEach((lc, i) => {
-      dummy.rotation.set(0, lc.rotY, 0);
-      dummy.position.set(lc.x, 2.3, lc.z);
-      dummy.scale.setScalar(1);
-      dummy.updateMatrix();
-      poleInst.setMatrixAt(i, dummy.matrix);
-
-      const offZ = Math.cos(lc.rotY) * 0.45;
-      const offX = Math.sin(lc.rotY) * 0.45;
-      dummy.position.set(lc.x + offX, 4.55, lc.z + offZ);
-      dummy.updateMatrix();
-      armInst.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(lc.x + offX * 1.9, 4.46, lc.z + offZ * 1.9);
-      dummy.updateMatrix();
-      globeInst.setMatrixAt(i, dummy.matrix);
-    });
-    poleInst.computeBoundingSphere();
-    armInst.computeBoundingSphere();
-    globeInst.computeBoundingSphere();
-    worldGroup.add(poleInst, armInst, globeInst);
-  }
-
-  // Public benches (instanced seat/back/leg set) across parks and plazas.
-  if (benchCoords.length > 0) {
-    const seatMat = new THREE.MeshStandardMaterial({ color: 0x8c5c38, roughness: 0.62 });
-    const ironMat = new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.4, metalness: 0.7 });
-    const seatInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.08, 0.46), seatMat, benchCoords.length);
-    const backInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.42, 0.07), seatMat, benchCoords.length);
-    const legInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 0.42, 0.42), ironMat, benchCoords.length);
-    const legInst2 = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 0.42, 0.42), ironMat, benchCoords.length);
-    const dummy = new THREE.Object3D();
-    benchCoords.forEach((bc, i) => {
-      dummy.rotation.set(0, bc.rotY, 0);
-      dummy.position.set(bc.x, 0.6, bc.z);
-      dummy.updateMatrix();
-      seatInst.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(bc.x - Math.sin(bc.rotY) * 0.2, 0.84, bc.z - Math.cos(bc.rotY) * 0.2);
-      dummy.updateMatrix();
-      backInst.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(bc.x + Math.cos(bc.rotY) * 0.6, 0.39, bc.z - Math.sin(bc.rotY) * 0.6);
-      dummy.updateMatrix();
-      legInst.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(bc.x - Math.cos(bc.rotY) * 0.6, 0.39, bc.z + Math.sin(bc.rotY) * 0.6);
-      dummy.updateMatrix();
-      legInst2.setMatrixAt(i, dummy.matrix);
-    });
-    [seatInst, backInst, legInst, legInst2].forEach((m) => {
-      m.computeBoundingSphere();
-      m.receiveShadow = true;
-      worldGroup.add(m);
-    });
-  }
+  const streetPropsLayer = new THREE.Group();
+  streetPropsLayer.name = 'kenney-street-props';
+  worldGroup.add(streetPropsLayer);
+  const lampCap = crowdQuality === 'low' ? 36 : crowdQuality === 'medium' ? 72 : 120;
+  const benchCap = crowdQuality === 'low' ? 18 : crowdQuality === 'medium' ? 36 : 64;
+  mountKenneyStreetProps(streetPropsLayer, lampCoords, benchCoords, lampCap, benchCap);
 
   if (planterCoords.length > 0) {
     const planterInst = new THREE.InstancedMesh(

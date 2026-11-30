@@ -10,10 +10,14 @@ import { styleKenneyModel } from './assets/kenneyStyle';
  * Source: https://github.com/shorepine/kenney (kits: modular-buildings, building).
  */
 const KENNEY_CITY_LICENSE = 'CC0-1.0';
-const MODEL_DIR = '/models/kenney/modular-buildings';
+const MODULAR_DIR = '/models/kenney/modular-buildings';
+const COMMERCIAL_DIR = '/models/kenney/city-commercial';
+
+export type KenneyCityKit = 'modular' | 'commercial';
 
 export type KenneyCityPlacement = {
   model: string;
+  kit: KenneyCityKit;
   x: number;
   z: number;
   rotY: number;
@@ -25,12 +29,14 @@ export type KenneyCityPlacement = {
 const loader = new GLTFLoader();
 const templateCache = new Map<string, Promise<THREE.Group | null>>();
 
-function loadTemplate(model: string): Promise<THREE.Group | null> {
-  const cached = templateCache.get(model);
+function loadTemplate(model: string, kit: KenneyCityKit): Promise<THREE.Group | null> {
+  const cacheKey = `${kit}:${model}`;
+  const cached = templateCache.get(cacheKey);
   if (cached) return cached;
+  const dir = kit === 'commercial' ? COMMERCIAL_DIR : MODULAR_DIR;
   const promise = new Promise<THREE.Group | null>((resolve) => {
     loader.load(
-      assetUrl(`${MODEL_DIR}/${model}.glb`),
+      assetUrl(`${dir}/${model}.glb`),
       (gltf) => {
         const root = gltf.scene;
         root.traverse((node) => {
@@ -47,26 +53,47 @@ function loadTemplate(model: string): Promise<THREE.Group | null> {
       () => resolve(null)
     );
   });
-  templateCache.set(model, promise);
+  templateCache.set(cacheKey, promise);
   return promise;
 }
 
 export function shouldUseKenneyMassing(blk: CityBlock): boolean {
   if (blk.kind !== 'building') return false;
-  if (blk.height < 13) return false;
+  if (blk.height < 10) return false;
   if (blk.district === 'parks' || blk.district === 'transport') return false;
   const seed = (blk.col * 19 + blk.row * 37) % 100;
   const threshold =
     blk.district === 'downtown' || blk.district === 'luxury'
-      ? 22
+      ? 12
       : blk.district === 'civic' || blk.district === 'retail'
-        ? 32
-        : 48;
+        ? 22
+        : blk.district === 'industrial'
+          ? 28
+          : 38;
   return seed > threshold;
+}
+
+function kenneyKitFor(blk: CityBlock): KenneyCityKit {
+  if (blk.district === 'industrial' || blk.height > 34) return 'commercial';
+  if (blk.district === 'downtown' || blk.district === 'luxury') return 'commercial';
+  return 'modular';
 }
 
 export function kenneyModelFor(blk: CityBlock): string {
   const { district, height, col, row } = blk;
+  const kit = kenneyKitFor(blk);
+  if (kit === 'commercial') {
+    if (height > 36 || district === 'luxury' || district === 'downtown') {
+      const towers = ['building-skyscraper-a', 'building-skyscraper-b', 'building-skyscraper-c'] as const;
+      return towers[(col + row * 3) % towers.length];
+    }
+    if (district === 'industrial') {
+      const sheds = ['low-detail-building-h', 'low-detail-building-i', 'low-detail-building-j'] as const;
+      return sheds[(col + row) % sheds.length];
+    }
+    const mid = ['building-f', 'building-g', 'building-h', 'building-i'] as const;
+    return mid[(col * 5 + row) % mid.length];
+  }
   if (height > 36 || district === 'luxury' || district === 'downtown') {
     const towers = ['building-sample-tower-a', 'building-sample-tower-b', 'building-sample-tower-c'] as const;
     return towers[(col + row * 3) % towers.length];
@@ -92,6 +119,7 @@ export function placementFromBlock(
   const sample = { ...blk, height: massHeight };
   return {
     model: kenneyModelFor(sample),
+    kit: kenneyKitFor(sample),
     x: uzToWorldX(cx, cz),
     z: cz,
     rotY,
@@ -109,13 +137,15 @@ export function mountKenneyCityBuildings(
   const capped = placements.slice(0, maxCount);
   const byModel = new Map<string, KenneyCityPlacement[]>();
   for (const p of capped) {
-    const list = byModel.get(p.model) ?? [];
+    const key = `${p.kit}:${p.model}`;
+    const list = byModel.get(key) ?? [];
     list.push(p);
-    byModel.set(p.model, list);
+    byModel.set(key, list);
   }
 
-  for (const [model, list] of byModel) {
-    void loadTemplate(model).then((template) => {
+  for (const [key, list] of byModel) {
+    const [kit, model] = key.split(':') as [KenneyCityKit, string];
+    void loadTemplate(model, kit).then((template) => {
       if (!template) return;
       for (const p of list) {
         const shell = template.clone(true);

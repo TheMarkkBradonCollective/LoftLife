@@ -23,7 +23,7 @@ try {
   setTimeout(() => rmSync(dir, { recursive: true, force: true }), 0);
 }
 
-test('downtown towers select Kenney modular samples', () => {
+test('downtown towers select Kenney commercial skyscrapers', () => {
   const blk = {
     kind: 'building',
     height: 42,
@@ -32,7 +32,13 @@ test('downtown towers select Kenney modular samples', () => {
     row: 12,
   };
   assert.ok(mod.shouldUseKenneyMassing(blk));
-  assert.match(mod.kenneyModelFor(blk), /^building-sample-tower-/);
+  assert.match(mod.kenneyModelFor(blk), /^building-skyscraper-/);
+});
+
+test('industrial yards can pick commercial low-detail shells', () => {
+  const blk = { kind: 'building', height: 18, district: 'industrial', col: 2, row: 4 };
+  const model = mod.kenneyModelFor(blk);
+  assert.match(model, /^low-detail-building-/);
 });
 
 test('parks never use Kenney massing', () => {
