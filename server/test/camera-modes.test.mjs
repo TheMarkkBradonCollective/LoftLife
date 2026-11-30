@@ -3,12 +3,15 @@ import assert from 'node:assert/strict';
 
 import {
   CAMERA_LIMITS,
+  SUITE_CAMERA,
   closeDistanceFor,
+  cutawayAroundSubject,
   cutawayForCamera,
   followCamera,
   panBoundsFor,
   panCamera,
   playViewDistance,
+  suiteCameraFrame,
 } from '../../shared/camera-modes.mjs';
 
 const HALF = 7;
@@ -193,4 +196,48 @@ test('play view close distance is shorter and both stay behind the avatar', () =
   assert.equal(playViewDistance(3.7, false), 3.7);
   assert.ok(playViewDistance(3.7, true) < 3.7);
   assert.ok(playViewDistance(3.7, true) > 0);
+});
+
+test('a suite-sized room uses the suite camera exactly', () => {
+  const frame = suiteCameraFrame(SUITE_CAMERA.half);
+  assert.equal(frame.offsetX, 14.5);
+  assert.equal(frame.offsetY, 12);
+  assert.equal(frame.offsetZ, 14.5);
+  assert.equal(frame.minPolarAngle, 0.25);
+  assert.equal(frame.maxDistance, 30);
+  assert.equal(frame.minDistance, 5);
+});
+
+test('a smaller room keeps the suite angle and can still orbit 360', () => {
+  const bath = suiteCameraFrame(1.8);
+  assert.ok(bath.offsetY < 12);
+  assert.ok(bath.offsetY > 3);
+  assert.equal(bath.minPolarAngle, SUITE_CAMERA.minPolarAngle);
+  assert.equal(bath.maxDistance, SUITE_CAMERA.maxDistance);
+  assert.equal(bath.minDistance, 1.2);
+  const lobby = suiteCameraFrame(16);
+  assert.equal(lobby.offsetX, SUITE_CAMERA.offsetX);
+  assert.equal(lobby.minPolarAngle, 0.25);
+});
+
+test('walls between the camera and the player cut away inside a large room', () => {
+  const cut = cutawayAroundSubject(
+    { x: 6, z: 4 },
+    { x: 0, z: 0 },
+    { x: 0, z: 0 },
+    16,
+    12
+  );
+  assert.equal(cut.east, true);
+  assert.equal(cut.south, true);
+  assert.equal(cut.north, false);
+  assert.equal(cut.west, false);
+  const outside = cutawayAroundSubject(
+    { x: 18, z: 0 },
+    { x: 0, z: 0 },
+    { x: 0, z: 0 },
+    16,
+    12
+  );
+  assert.equal(outside.east, true);
 });

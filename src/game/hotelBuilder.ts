@@ -12,6 +12,7 @@ import type { AvatarRig } from './avatar';
 import {
   createWallCutaway,
   registerBoxWallCutaway,
+  registerLocalOccluders,
   type WallCutState,
 } from './wallCutaway';
 import { createLobbyTelevision } from './mediaProps';
@@ -195,58 +196,80 @@ function createSignCanvasTexture(
   return tex;
 }
 
+function addCast(mesh: THREE.Mesh) {
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/** A plump cushion: a flattened sphere, not a crate. */
+function cushion(mat: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number) {
+  const mesh = addCast(new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 12), mat));
+  mesh.scale.set(w, h, d);
+  mesh.position.set(x, y, z);
+  return mesh;
+}
+
 function buildLobbySofa(): THREE.Group {
   const g = new THREE.Group();
-  const velvetMat = new THREE.MeshStandardMaterial({ color: 0x265445, roughness: 0.72 });
+  const velvetMat = new THREE.MeshStandardMaterial({ color: 0x265445, roughness: 0.62 });
+  const pipedMat = new THREE.MeshStandardMaterial({ color: 0x1b3d32, roughness: 0.7 });
   const brassMat = new THREE.MeshStandardMaterial({
     color: 0xd4af5a,
     roughness: 0.25,
     metalness: 0.85,
   });
-  const base = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.34, 0.88), velvetMat);
-  base.position.y = 0.27;
-  base.castShadow = true;
-  g.add(base);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.56, 0.22), velvetMat);
-  back.position.set(0, 0.62, -0.33);
-  back.castShadow = true;
-  g.add(back);
-  for (const lx of [-0.96, 0.96]) {
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.48, 0.88), velvetMat);
-    arm.position.set(lx, 0.44, 0);
-    g.add(arm);
-    for (const lz of [-0.34, 0.34]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.02, 0.12, 8), brassMat);
-      leg.position.set(lx, 0.06, lz);
+  const rail = addCast(new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.06, 0.62), pipedMat));
+  rail.position.set(0, 0.2, 0);
+  g.add(rail);
+  for (const lx of [-0.86, 0.86]) {
+    for (const lz of [-0.26, 0.26]) {
+      const leg = addCast(new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.045, 0.2, 8), brassMat));
+      leg.position.set(lx, 0.1, lz);
       g.add(leg);
     }
+    const arm = addCast(new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.62, 4, 8), velvetMat));
+    arm.rotation.x = Math.PI / 2;
+    arm.position.set(lx, 0.48, 0.02);
+    g.add(arm);
   }
+  for (const lx of [-0.46, 0.46]) {
+    g.add(cushion(velvetMat, 0.82, 0.28, 0.72, lx, 0.36, 0.04));
+  }
+  const back = addCast(new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.46, 0.14), velvetMat));
+  back.position.set(0, 0.72, -0.3);
+  back.rotation.x = -0.22;
+  g.add(back);
+  const bolster = addCast(new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 1.5, 4, 8), pipedMat));
+  bolster.rotation.z = Math.PI / 2;
+  bolster.position.set(0, 0.58, -0.22);
+  g.add(bolster);
   return g;
 }
 
 function buildLobbyChair(): THREE.Group {
   const g = new THREE.Group();
-  const velvetMat = new THREE.MeshStandardMaterial({ color: 0x2f5d4d, roughness: 0.74 });
+  const velvetMat = new THREE.MeshStandardMaterial({ color: 0x2f5d4d, roughness: 0.64 });
   const brassMat = new THREE.MeshStandardMaterial({
     color: 0xd4af5a,
     roughness: 0.25,
     metalness: 0.85,
   });
-  const base = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.32, 0.86), velvetMat);
-  base.position.y = 0.27;
-  base.castShadow = true;
-  g.add(base);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.58, 0.2), velvetMat);
-  back.position.set(0, 0.64, -0.33);
-  back.castShadow = true;
+  const seat = cushion(velvetMat, 0.72, 0.26, 0.68, 0, 0.38, 0.02);
+  g.add(seat);
+  const back = addCast(new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), velvetMat));
+  back.scale.set(1.15, 1.15, 0.42);
+  back.position.set(0, 0.7, -0.26);
+  back.rotation.x = -0.2;
   g.add(back);
-  for (const lx of [-0.46, 0.46]) {
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.46, 0.86), velvetMat);
-    arm.position.set(lx, 0.45, 0);
+  for (const lx of [-0.34, 0.34]) {
+    const arm = addCast(new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.42, 3, 8), velvetMat));
+    arm.rotation.x = Math.PI / 2;
+    arm.position.set(lx, 0.48, 0.02);
     g.add(arm);
-    for (const lz of [-0.32, 0.32]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.02, 0.13, 8), brassMat);
-      leg.position.set(lx, 0.065, lz);
+    for (const lz of [-0.24, 0.22]) {
+      const leg = addCast(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.036, 0.28, 8), brassMat));
+      leg.position.set(lx, 0.14, lz);
       g.add(leg);
     }
   }
@@ -498,6 +521,7 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
   let elevatorGroup = new THREE.Group();
   let elevLeftDoor: THREE.Mesh | null = null;
   let elevRightDoor: THREE.Mesh | null = null;
+  const elevatorGroups: THREE.Group[] = [];
   elevators.forEach((ex, index) => {
     const group = new THREE.Group();
     group.position.set(ex, 0, -HALF_Z);
@@ -549,6 +573,7 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
       elevLeftDoor = left;
       elevRightDoor = right;
     }
+    elevatorGroups.push(group);
     lobbyGroup.add(group);
   });
 
@@ -584,14 +609,18 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
   // ── Reception and concierge (west) ───────────────────────────────────────
   const desk = new THREE.Group();
   desk.position.set(-12.4, 0, -0.4);
-  const deskBase = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.14, 7.6), walnutMat);
-  deskBase.position.y = 0.07;
+  const deskBase = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.96, 7.2), walnutMat);
+  deskBase.position.set(-0.42, 0.48, 0);
+  deskBase.castShadow = true;
   desk.add(deskBase);
-  const deskBody = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.02, 7.4), walnutMat);
-  deskBody.position.y = 0.58;
-  deskBody.castShadow = true;
-  deskBody.receiveShadow = true;
-  desk.add(deskBody);
+  for (const sz of [-3.5, -1.2, 1.2, 3.5]) {
+    for (const sx of [-0.42, 0.42]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 1.05, 10), walnutMat);
+      leg.position.set(sx, 0.52, sz);
+      leg.castShadow = true;
+      desk.add(leg);
+    }
+  }
   const deskTop = new THREE.Mesh(
     new THREE.BoxGeometry(1.42, 0.09, 7.75),
     new THREE.MeshStandardMaterial({ color: 0xf0e9dc, roughness: 0.22 })
@@ -647,9 +676,18 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
   // Concierge desk further down the west wall, with luggage scale and map.
   const concierge = new THREE.Group();
   concierge.position.set(-12.9, 0, -7.6);
-  const cBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.02, 3.4), walnutMat);
-  cBody.position.y = 0.56;
+  const cBody = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.96, 3.1), walnutMat);
+  cBody.position.set(-0.36, 0.48, 0);
+  cBody.castShadow = true;
   concierge.add(cBody);
+  for (const sz of [-1.4, 1.4]) {
+    for (const sx of [-0.36, 0.36]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.055, 1.0, 10), walnutMat);
+      leg.position.set(sx, 0.5, sz);
+      leg.castShadow = true;
+      concierge.add(leg);
+    }
+  }
   const cTop = new THREE.Mesh(
     new THREE.BoxGeometry(1.2, 0.08, 3.55),
     new THREE.MeshStandardMaterial({ color: 0xefe8dc, roughness: 0.2 })
@@ -1026,19 +1064,42 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
 
   const clock = new THREE.Group();
   clock.position.set(-15.5, 0, -10.2);
-  const clockBody = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.6, 0.8), walnutMat);
-  clockBody.position.y = 1.3;
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.12, 0.46), walnutMat);
+  plinth.position.y = 0.06;
+  clock.add(plinth);
+  const clockBody = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.7, 0.28), walnutMat);
+  clockBody.position.y = 0.98;
+  clockBody.castShadow = true;
   clock.add(clockBody);
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), walnutMat);
+  hood.scale.set(0.85, 1, 0.7);
+  hood.position.y = 1.82;
+  clock.add(hood);
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), brassMat);
+  finial.position.y = 2.12;
+  clock.add(finial);
   const clockFace = new THREE.Mesh(
-    new THREE.CircleGeometry(0.3, 20),
+    new THREE.CircleGeometry(0.2, 24),
     new THREE.MeshStandardMaterial({ color: 0xf5efe0, roughness: 0.4 })
   );
   clockFace.rotation.y = Math.PI / 2;
-  clockFace.position.set(0.27, 2.1, 0);
+  clockFace.position.set(0.22, 1.55, 0);
   clock.add(clockFace);
-  const pendulum = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.9, 0.08), brassMat);
-  pendulum.position.set(0.27, 1.0, 0);
-  clock.add(pendulum);
+  for (const [len, rot] of [
+    [0.13, -0.6],
+    [0.16, 2.1],
+  ] as const) {
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.012, len, 0.012), brassMat);
+    hand.position.set(0.24, 1.55 + Math.cos(rot) * len * 0.35, Math.sin(rot) * len * 0.35);
+    hand.rotation.x = rot;
+    clock.add(hand);
+  }
+  const pendulumRod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.7, 6), brassMat);
+  pendulumRod.position.set(0.2, 0.85, 0);
+  clock.add(pendulumRod);
+  const bob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), brassMat);
+  bob.position.set(0.2, 0.48, 0);
+  clock.add(bob);
   lobbyGroup.add(clock);
   lobbyGroup.add(createLobbyTelevision());
 
@@ -1117,6 +1178,11 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
   }
 
   const lobbyWallCut = createWallCutaway();
+  // Door and elevator assemblies sit on a parent at the wall, so the
+  // per-mesh heuristic misses them. Hide the whole assembly with that wall.
+  lobbyWallCut.register('south', streetDoorGroup);
+  lobbyWallCut.register('north', ...elevatorGroups);
+  registerLocalOccluders(lobbyWallCut, lobbyGroup, HALF_X, HALF_Z);
   registerBoxWallCutaway(
     lobbyWallCut,
     lobbyGroup,
