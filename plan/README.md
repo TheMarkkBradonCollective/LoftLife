@@ -1,88 +1,62 @@
-# LoftLife plan art
+# Official LoftLife reference art
 
-Reference art for LoftLife, all drawn by **Markk** (Markeith White / TheMarkkBradonCollective). This folder is a source archive only. It is not copied into `dist/` or the Cloudflare Worker bundle (`wrangler.toml` serves `./dist`, and Vite only bundles `public/`).
+This folder is the **official LoftLife reference art**, created by **Markk** (Markeith White / TheMarkkBradonCollective). Use these sheets when drawing or building characters, vehicles, clothing, hair, and the world.
 
-The illustrated Lofters on the [home page](https://loftlife.themarkkbrandoncollective.workers.dev) come from these lineups. They shipped in [pull request #84](https://github.com/TheMarkkBradonCollective/LoftLife/pull/84). Runtime copies used by the site live in `public/brand/lofters/`.
+It is a source archive only. It is not copied into `dist/` or the Cloudflare Worker bundle (Vite only bundles `public/`; Wrangler serves `./dist`).
 
-## Characters
+Runtime copies of the home-page Lofters live in `public/brand/lofters/`. They shipped in [pull request #84](https://github.com/TheMarkkBradonCollective/LoftLife/pull/84). 3D models and GLBs live outside this folder (see [pull request #85](https://github.com/TheMarkkBradonCollective/LoftLife/pull/85)).
 
-| File | What it is |
-| --- | --- |
-| [`characters/lofters-lineup-transparent.png`](characters/lofters-lineup-transparent.png) | The 30-Lofter merch lineup, 3 rows of 10, with a transparent background. This is the source used for the home-page cutouts. |
-| [`characters/lofters-lineup-named.jpg`](characters/lofters-lineup-named.jpg) | The same lineup with each character's name under them. |
-| [`characters/lofters-lineup-white.jpg`](characters/lofters-lineup-white.jpg) | The same lineup on a white background. |
-| [`characters/cutouts/`](characters/cutouts/) | 30 individual transparent WebPs, about 600px tall, named by character (for example `deshawn.webp` for DeShawn). |
-| [`characters/cutouts/contact-sheet.jpg`](characters/cutouts/contact-sheet.jpg) | Contact sheet of all 30 cutouts. |
+## Dre & Myah
 
-Finished website-cast sheets, including a cartoon treatment of the same 30, are also under [`concept-art/website/`](concept-art/website/).
+2D character sheets and wardrobes for the main pair, in [`concept-art/dre-myah/`](concept-art/dre-myah/):
+
+- `LoftLife-Dre-and-Myah-main-characters.jpg` — main pair sheet
+- `LoftLife-Dre-and-Myah-pink.jpg` — pink-background portraits
+- `LoftLife-Dre-wardrobe-pink.jpg` — Dre's wardrobe
+- `LoftLife-Myah-wardrobe-pink.jpg` — Myah's wardrobe
+
+## The 30-character website cast
+
+The **cartoon** treatment is the **current** official website cast.
+
+Finished sheets are in [`concept-art/website/`](concept-art/website/):
+
+- **Current (cartoon):** `LoftLife-website-cast-30-cartoon.png` (transparent), `LoftLife-website-cast-30-cartoon.jpg`, and `LoftLife-website-cast-30-cartoon-named.jpg`
+- Earlier merch-lineup treatment: `LoftLife-website-cast-30.png` (transparent), `LoftLife-website-cast-30.jpg` (white background), and `LoftLife-website-cast-30-named.jpg`
+
+The same merch-lineup originals are also in [`characters/`](characters/) as `lofters-lineup-transparent.png`, `lofters-lineup-named.jpg`, and `lofters-lineup-white.jpg`. Individual home-page cutouts (transparent WebPs, about 600px tall, named by character) and a contact sheet are in [`characters/cutouts/`](characters/cutouts/). Working and QA frames used while cleaning the lineups are in [`concept-art/website/raw/`](concept-art/website/raw/).
 
 ### The 30 Lofters
 
-**Row 1**
+**Row 1:** Dre (white LoftLife logo tee, black cargos, pink and gray sneakers, silver chain, tattoos), Nia (black crop tee, black cargos, pink and gray sneakers, afro puffs, hoops), Kenji (black hoodie, light gray cargos, white sneakers), Sofia (pink crop tank, black cargos, pink and white sneakers, long wavy hair), Rafael (lavender and white LoftLife varsity jacket, white tee, black pants, black and pink sneakers), Myah (black crop tank, black leather-look cargos with a chain, pink and white sneakers, long curly hair, hoops), Priya (white LoftLife logo tee, black cargos, purple and pink sneakers), Amir (black tee, ripped light-blue jeans, white sneakers, watch), Mei (black crop tank, ripped wide-leg jeans, white sneakers, bob), Kai (black tank, dark gray cargos, tan boots, arm tattoo).
 
-| Name | Outfit |
-| --- | --- |
-| Dre | White LoftLife logo tee, black cargo pants, pink and gray sneakers, silver chain, tattoos |
-| Nia | Black crop tee, black cargos, pink and gray sneakers, afro puffs, hoop earrings |
-| Kenji | Black hoodie, light gray cargos, white sneakers |
-| Sofia | Pink crop tank, black cargos, pink and white sneakers, long wavy hair |
-| Rafael | Lavender and white LoftLife varsity jacket over a white tee, black pants, black and pink sneakers |
-| Myah | Black crop tank, black leather-look cargos with a chain, pink and white sneakers, long curly hair, hoops |
-| Priya | White LoftLife logo tee, black cargos, purple and pink sneakers |
-| Amir | Black tee, ripped light-blue jeans, white sneakers, watch |
-| Mei | Black crop tank, ripped wide-leg jeans, white sneakers, bob |
-| Kai | Black tank, dark gray cargos, tan boots, arm tattoo |
+**Row 2:** Aisha (lavender hoodie, black hijab, black cargos, white sneakers), Luca (black LoftLife logo tee, lavender sweats, black sneakers), Jasmine (gray cropped hoodie, black shorts, white sneakers, purple-tipped hair), Vikram (gray hoodie, black cargos, blue sneakers), Leilani (black tube top, camo cargos, black combat boots), DeShawn (black puffer, gray sweats, black and white sneakers), Elena (gray cropped hoodie, black cargos, purple sneakers, blonde hair), Elias (black plaid overshirt over a white tee, dark jeans, tan boots), Yuki (pink crop tank, black cargos, white sneakers), Mateo (white tee, black shorts, pink sneakers, chain, tattoos).
 
-**Row 2**
+**Row 3:** Fatima (black cropped hoodie, gray cargos, white sneakers, long dark hair), Arun (white tee, black cargos, black Nike sneakers, watch), Camila (black LoftLife crop tee, black cargos, pink sneakers, curly hair), Jonah (black hoodie, beanie, plaid pants, white sneakers), Sana (light-blue cropped hoodie, black cargos, white sneakers), Malik (white tee, light gray sweats, black shoes, silver chain; see Known flaws), Tara (black jacket over a white top, black pants, tan boots, braids), Omar (black tee, black pants, white sneakers, watch), Quinn (black tank, black cargos, white sneakers, pink undercut), Dante (black LoftLife hoodie, black cargos, pink and gray sneakers).
 
-| Name | Outfit |
-| --- | --- |
-| Aisha | Lavender hoodie, black hijab, black cargos, white sneakers |
-| Luca | Black LoftLife logo tee, lavender sweats, black sneakers |
-| Jasmine | Gray cropped hoodie, black shorts, white sneakers, purple-tipped hair |
-| Vikram | Gray hoodie, black cargos, blue sneakers |
-| Leilani | Black tube top, camo cargos, black combat boots |
-| DeShawn | Black puffer jacket, gray sweats, black and white sneakers |
-| Elena | Gray cropped hoodie, black cargos, purple sneakers, blonde hair |
-| Elias | Black plaid overshirt over a white tee, dark jeans, tan boots |
-| Yuki | Pink crop tank, black cargos, white sneakers |
-| Mateo | White tee, black shorts, pink sneakers, chain, tattoos |
+## Vehicles
 
-**Row 3**
+Six-view car sheets for the **Vellora Stride** and the **Brammer Haulr** are in [`concept-art/vehicles/`](concept-art/vehicles/). Each vehicle has a hero shot plus ortho, sides, front/back, and top/bottom views. See Known flaws for the swapped left/right labels and the Vellora rear emblem.
 
-| Name | Outfit |
-| --- | --- |
-| Fatima | Black cropped hoodie, gray cargos, white sneakers, long dark hair |
-| Arun | White tee, black cargos, black Nike sneakers, watch |
-| Camila | Black LoftLife crop tee, black cargos, pink sneakers, curly hair |
-| Jonah | Black hoodie, beanie, plaid pants, white sneakers |
-| Sana | Light-blue cropped hoodie, black cargos, white sneakers |
-| Malik | White tee, light gray sweats, black shoes, silver chain |
-| Tara | Black jacket over a white top, black pants, tan boots, braids |
-| Omar | Black tee, black pants, white sneakers, watch |
-| Quinn | Black tank, black cargos, white sneakers, pink undercut |
-| Dante | Black LoftLife hoodie, black cargos, pink and gray sneakers |
+## World asset pack
 
-### Cutout caveats
+The world and interior pack is in [`concept-art/world-assets/`](concept-art/world-assets/): an overview sheet plus interior structure, living room, bedroom, kitchen and bath, lighting, plants and decor, street ground, street props, building exteriors, nature, lounge/venue, and rooftop patio.
 
-Characters overlap slightly in the lineup, so the WebPs were cut with vertical seams plus a few surgical limb grafts. Known leftovers:
+## Hair packs
 
-- Nia may still show a thin sliver at her left edge.
-- Sofia keeps a small bit of Rafael's varsity sleeve.
-- Mei's left side has a gap where Amir's arm overlapped her in the lineup.
-- Amir's grafted forearm edge is a little irregular.
-- Row 3 (especially Malik through Dante) still has some torn white/gray "smoke" that is in the original art around their feet.
+The hair pack in [`concept-art/hair/`](concept-art/hair/) is a **style target for characters**. It includes an overview plus men's short cuts, textured and long styles, facial hair, women's natural hair and braids, cuts and updos, and color and headwear.
 
-## Concept art
+## Men's and women's clothing packs
 
-2D packs and portraits from Markk's LoftLife concept set. 3D models, GLBs, and the `3d/` / `3d-gen/` work are not here; they belong in a separate PR. Working intermediates under `website/raw/` (QA frames, masks, and numeric centers) were also left out.
+The clothing pack in [`concept-art/clothing/`](concept-art/clothing/) is a **style target for characters**. It includes an overview plus men's and women's tops, outerwear, bottoms (and dresses), and shoes and accessories.
 
-| Folder | What's inside |
-| --- | --- |
-| [`concept-art/dre-myah/`](concept-art/dre-myah/) | Dre and Myah as the main pair, including pink-background portraits and wardrobe sheets |
-| [`concept-art/brand/`](concept-art/brand/) | Friendr mark, Friendr lockup, and the LoftLife mark |
-| [`concept-art/clothing/`](concept-art/clothing/) | Men's and women's clothing pack: tops, outerwear, bottoms and dresses, shoes and accessories, plus an overview sheet |
-| [`concept-art/hair/`](concept-art/hair/) | Hair pack: short cuts, textured and long styles, facial hair, natural hair and braids, cuts and updos, color and headwear, plus an overview sheet |
-| [`concept-art/vehicles/`](concept-art/vehicles/) | Two vehicles, the **Brammer Haulr** and the **Vellora Stride**, each with hero, ortho, sides, front/back, and top/bottom views |
-| [`concept-art/world-assets/`](concept-art/world-assets/) | World and interior pack: structure, living room, bedroom, kitchen and bath, lighting, plants and decor, street ground and props, building exteriors, nature, lounge/venue, rooftop patio, plus an overview sheet |
-| [`concept-art/website/`](concept-art/website/) | Finished 30-character website-cast sheets, in the merch-lineup treatment and a cartoon treatment, with named and unnamed versions |
+Brand marks (the Friendr mark, Friendr lockup, and LoftLife mark) are in [`concept-art/brand/`](concept-art/brand/).
+
+## Known flaws
+
+- On the car 6-view sheets, the left and right labels are swapped.
+- The Vellora's rear emblem doesn't match between sheets.
+- The website cast still has a few shoe swooshes.
+- Malik should have a fade, not cornrows.
+
+The home-page cutouts also have a few leftovers from characters overlapping in the lineup: Nia may still show a thin sliver at her left edge; Sofia keeps a small bit of Rafael's varsity sleeve; Mei's left side has a gap where Amir's arm overlapped her; Amir's grafted forearm edge is a little irregular; and row 3 (especially Malik through Dante) still has some torn white/gray "smoke" that is in the original art around their feet.
