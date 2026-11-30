@@ -32,7 +32,7 @@ import {
 import type { LightingMood, PlacedItem, ViewMode, WorldLocation } from '../game/types';
 import type { SuiteState, TouchLayoutPreferences, WorldAccess, WorldRole, WorldSummary } from '../net/api';
 import { api, ApiError } from '../net/api';
-import { CITY_LAYOUT, worldToU } from '../game/cityLayout';
+import { drawCityMap } from '../hud/cityMapDraw';
 import { GRID_SIZE } from '../game/catalog';
 
 type MenuTab = 'map' | 'world' | 'manage' | 'controls';
@@ -184,67 +184,26 @@ export const CityMiniMap: React.FC<{
     const draw = () => {
       const canvas = ref.current;
       const ctx = canvas?.getContext('2d');
-      if (!canvas || !ctx) return;
-      const w = canvas.width;
-      const h = canvas.height;
-      const { bounds, blocks, uLines, zLines } = CITY_LAYOUT;
-      const minU = bounds.uMin;
-      const maxU = bounds.uMax;
-      const minZ = bounds.zMin;
-      const maxZ = bounds.zMax;
-      const pad = 14;
-      const sx = (w - pad * 2) / (maxU - minU);
-      const sz = (h - pad * 2) / (maxZ - minZ);
-      const toX = (u: number) => pad + (u - minU) * sx;
-      const toY = (z: number) => pad + (z - minZ) * sz;
-      ctx.fillStyle = '#090e0b';
-      ctx.fillRect(0, 0, w, h);
-      for (const block of blocks) {
-        ctx.fillStyle = block.kind === 'loft_plaza' ? '#39ff14' : block.kind === 'loft_hotel' ? '#9a784b' : block.kind === 'airport' ? '#477b99' : block.kind === 'park' ? '#1d4d28' : '#1a231e';
-        ctx.beginPath();
-        ctx.moveTo(toX(block.uMin), toY(block.zMin));
-        ctx.lineTo(toX(block.uMax), toY(block.zMin));
-        ctx.lineTo(toX(block.uMax), toY(block.zMax));
-        ctx.lineTo(toX(block.uMin), toY(block.zMax));
-        ctx.closePath();
-        ctx.fill();
+      if (canvas && ctx) {
+        const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
+        const width = Math.floor(420 * pixelRatio);
+        const height = Math.floor(280 * pixelRatio);
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        drawCityMap(ctx, width, height, {
+          mode: 'full',
+          pose: playerPoseRef.current,
+          pixelRatio,
+        });
       }
-      ctx.strokeStyle = 'rgba(148,184,158,0.22)';
-      ctx.lineWidth = 1;
-      for (const u of uLines) {
-        ctx.beginPath();
-        ctx.moveTo(toX(u), toY(minZ));
-        ctx.lineTo(toX(u), toY(maxZ));
-        ctx.stroke();
-      }
-      for (const z of zLines) {
-        ctx.beginPath();
-        ctx.moveTo(toX(minU), toY(z));
-        ctx.lineTo(toX(maxU), toY(z));
-        ctx.stroke();
-      }
-      const pose = playerPoseRef.current;
-      const u = Math.max(minU, Math.min(maxU, worldToU(pose.x, pose.z)));
-      const px = toX(u);
-      const py = toY(Math.max(minZ, Math.min(maxZ, pose.z)));
-      ctx.fillStyle = '#39ff14';
-      ctx.beginPath();
-      ctx.arc(px, py, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#051205';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = '#d9ffd0';
-      ctx.font = 'bold 9px sans-serif';
-      ctx.fillText('HOTEL', toX(worldToU(CITY_LAYOUT.loftDoorPos.x, CITY_LAYOUT.loftDoorPos.z)) + 6, toY(CITY_LAYOUT.loftDoorPos.z));
-      ctx.fillStyle = '#8fd4ff';
-      ctx.fillText('AIRPORT', toX(worldToU(CITY_LAYOUT.airportCenter.x, CITY_LAYOUT.airportCenter.z)) + 6, toY(CITY_LAYOUT.airportCenter.z));
       frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
   }, [playerPoseRef]);
-  return <canvas ref={ref} width={420} height={280} className="w-full rounded-xl border border-[#39ff14]/20" />;
+  return <canvas ref={ref} className="aspect-[3/2] w-full rounded-xl border border-white/15" />;
 };
 
 export const WorldMenu: React.FC<WorldMenuProps> = ({

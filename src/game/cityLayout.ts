@@ -1,3 +1,5 @@
+import { TRANSIT_LINES } from '../../shared/transit-lines.mjs';
+
 export const DIAGONAL_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''); // 26: A St .. Z St
 export const HORIZONTAL_COUNT = 30; // 1st St .. 30th St
 export const CITY_SLOPE = 0.42; // Diagonal slant dx/dz for A-Z streets
@@ -799,57 +801,15 @@ export function buildCityLayout(): CityLayout {
     }
   }
 
-  // 4. Bus shelters across the districts.
-  const busStops: BusStopSpot[] = [
-    {
-      x: uzToWorldX(uLines[M_STREET_INDEX] + uHalfWidths[M_STREET_INDEX] + 2.1, zLines[14] + 7.0),
-      z: zLines[14] + 7.0,
-      rotY: -Math.PI / 2,
-      streetLabel: 'M St & 15th St',
-    },
-    {
-      x: uzToWorldX(uLines[M_STREET_INDEX] - uHalfWidths[M_STREET_INDEX] - 2.1, zLines[14] - 8.0),
-      z: zLines[14] - 8.0,
-      rotY: Math.PI / 2,
-      streetLabel: 'M St & 15th St',
-    },
-    {
-      x: uzToWorldX(uLines[13] - uHalfWidths[13] - 2.0, zLines[FIFTEENTH_STREET_INDEX] + 8.5),
-      z: zLines[FIFTEENTH_STREET_INDEX] + 8.5,
-      rotY: 0,
-      streetLabel: '15th St & N St',
-    },
-    {
-      x: uzToWorldX(uLines[10] + uHalfWidths[10] + 2.0, zLines[14] - 8.5),
-      z: zLines[14] - 8.5,
-      rotY: Math.PI,
-      streetLabel: '15th St & K St',
-    },
-    {
-      x: uzToWorldX(uLines[15] + uHalfWidths[15] + 2.0, zLines[11] + 6.5),
-      z: zLines[11] + 6.5,
-      rotY: -Math.PI / 2,
-      streetLabel: 'P St & Entertainment District',
-    },
-    {
-      x: uzToWorldX(uLines[16] - uHalfWidths[16] - 2.0, zLines[17] + 6.5),
-      z: zLines[17] + 6.5,
-      rotY: Math.PI / 2,
-      streetLabel: 'Q St & Retail District',
-    },
-    {
-      x: uzToWorldX(uLines[20] + uHalfWidths[20] + 2.0, zLines[17] + 5.0),
-      z: zLines[17] + 5.0,
-      rotY: -Math.PI / 2,
-      streetLabel: 'U St & Medical District',
-    },
-    {
-      x: uzToWorldX(uLines[22] + uHalfWidths[22] + 2.0, zLines[26] + 6.0),
-      z: zLines[26] + 6.0,
-      rotY: -Math.PI / 2,
-      streetLabel: 'W St & Airport District',
-    },
-  ];
+  // Shelters match the rideable LoftLine pads, on the sidewalk rather than in the lane.
+  const busStops: BusStopSpot[] = TRANSIT_LINES.filter((line) => line.kind === 'bus').flatMap((line) =>
+    line.stops.map((stop: { x: number; z: number; yaw: number; name: string }) => ({
+      x: stop.x,
+      z: stop.z,
+      rotY: stop.yaw,
+      streetLabel: stop.name,
+    }))
+  );
 
   const waterfront: Waterfront = {
     uEdge: uLines[uLines.length - 1] + uHalfWidths[uLines.length - 1] + 9,
@@ -947,14 +907,34 @@ export function getCityLocationLabel(x: number, z: number): string {
     }
   }
 
-  const onDiag = minUDist <= uHalfWidths[nearestCol] + 2.6;
-  const onHoriz = minZDist <= zHalfWidths[nearestRow] + 2.6;
+  // Include the sidewalk, so a pad beside M Street still reads as M Street.
+  const onDiag = minUDist <= uHalfWidths[nearestCol] + 3.4;
+  const onHoriz = minZDist <= zHalfWidths[nearestRow] + 3.4;
   const letterName = `${DIAGONAL_LETTERS[nearestCol]} St`;
   const numName = ordinalStreet(nearestRow + 1);
   const district = districtAt(x, z).shortName;
 
-  if (onDiag && onHoriz) return `${letterName} & ${numName} · ${district}`;
-  if (onDiag) return `${letterName} near ${numName} · ${district}`;
-  if (onHoriz) return `${numName} near ${letterName} · ${district}`;
-  return `Near ${letterName} & ${numName} · ${district}`;
+  const crossing = onDiag && onHoriz
+    ? `${letterName} & ${numName}`
+    : onDiag
+      ? `${letterName} near ${numName}`
+      : onHoriz
+        ? `${numName} near ${letterName}`
+        : `Near ${letterName} & ${numName}`;
+
+  const block = CITY_LAYOUT.blocks.find(
+    (entry) => u >= entry.uMin && u <= entry.uMax && z >= entry.zMin && z <= entry.zMax
+  );
+  const place =
+    block?.kind === 'loft_hotel'
+      ? 'Grand Hotel'
+      : block?.kind === 'airport'
+        ? 'TheCity Airport'
+        : block?.kind === 'clothing_store'
+          ? 'LoftLife Threads'
+          : block?.kind === 'loft_plaza'
+            ? 'LoftLife Plaza'
+            : null;
+
+  return place ? `${place} · ${crossing} · ${district}` : `${crossing} · ${district}`;
 }
