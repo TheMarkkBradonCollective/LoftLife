@@ -292,6 +292,8 @@ const SCHEMA_STATEMENTS = [
   `ALTER TABLE ll_worlds ADD COLUMN IF NOT EXISTS undo_json TEXT NOT NULL DEFAULT '[]'`,
   `ALTER TABLE ll_worlds ADD COLUMN IF NOT EXISTS redo_json TEXT NOT NULL DEFAULT '[]'`,
   `ALTER TABLE ll_worlds ADD COLUMN IF NOT EXISTS is_official BOOLEAN NOT NULL DEFAULT FALSE`,
+  `ALTER TABLE ll_worlds ADD COLUMN IF NOT EXISTS media_json TEXT NOT NULL DEFAULT '{}'`,
+  `ALTER TABLE ll_suites ADD COLUMN IF NOT EXISTS media_json TEXT NOT NULL DEFAULT '{}'`,
   `CREATE TABLE IF NOT EXISTS ll_world_plots (
      id TEXT PRIMARY KEY,
      world_id TEXT NOT NULL REFERENCES ll_worlds(id) ON DELETE CASCADE,
@@ -683,7 +685,8 @@ function suiteView(row?: Record<string, unknown>) {
 const FURNITURE_PRICES: Record<string, number> = {
   plush_sofa:120, sectional_sofa:210, lounge_chair:85, bar_stool:45, cozy_bed:260,
   dining_set:240, espresso_bar:320, dual_desk:190, coffee_table:95, side_desk:70,
-  record_console:150, media_tv:300, fireplace:340, bookshelf:130, arc_lamp:60,
+  record_console:150, media_tv:300, tv_wall:420, tv_console:360, speaker_box:180,
+  speaker_stack:340, dj_deck:520, tv_wall_mount:390, fireplace:340, bookshelf:130, arc_lamp:60,
   table_lamp:35, monstera_plant:40, olive_tree:75, woven_rug:55, wall_art:65,
   wall_shelf:50, floor_mirror:110, neon_sign:90,
   ...Object.fromEntries(Object.entries(EXPANSION_PRICES).map(([id, entry]) => [id, entry.price])),

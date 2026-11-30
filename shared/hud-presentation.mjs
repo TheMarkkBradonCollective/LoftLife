@@ -121,6 +121,9 @@ export function parseContextPrompt(raw) {
   else if (/keycard|unlock/.test(lower)) kind = 'key';
   else if (/^(ride|board|enter|go to|take)\b/.test(lower)) kind = 'enter';
   else if (/^(open|ring|intercom|use)\b/.test(lower)) kind = 'open';
+  else if (/^watch tv\b/.test(lower)) kind = 'watch';
+  else if (/^play music\b/.test(lower)) kind = 'music';
+  else if (/^dj\b/.test(lower)) kind = 'dj';
   const keyHint = /^press\s+\S+/i.test(raw) ? (raw.match(/^press\s+(\S+)/i)?.[1] ?? null) : null;
   return {label, kind, keyHint: keyHint ? keyHint.toUpperCase() : null};
 }
@@ -144,6 +147,12 @@ export function contextActionVerb(kind) {
       return 'Unlock';
     case 'open':
       return 'Open';
+    case 'watch':
+      return 'Watch';
+    case 'music':
+      return 'Play';
+    case 'dj':
+      return 'DJ';
     default:
       return 'Interact';
   }

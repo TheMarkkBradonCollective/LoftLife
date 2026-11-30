@@ -19,6 +19,7 @@ import { createGuestLayoutStore } from '../shared/guest-layout.mjs';
 import { findClearHotelSpawn } from '../shared/safe-spawn.mjs';
 import { db, now } from './db.mjs';
 import { canEnterWorld, canEditWorld } from './worlds.mjs';
+import { handleInstanceMedia } from './mediaStore.mjs';
 import { dmScopeId, isBlockedBetween, recordMessage } from './social.mjs';
 import { dmAllowed } from './settings.mjs';
 import {
@@ -90,7 +91,7 @@ export function cityCapacity() {
 export const instanceCapacity = cityCapacity;
 
 function makeInstance({ id, kind, worldId = null, capacity }) {
-  const instance = { id, kind, worldId, capacity, members: new Map() };
+  const instance = { id, kind, worldId, capacity, members: new Map(), media: new Map() };
   instances.set(id, instance);
   return instance;
 }
@@ -968,6 +969,7 @@ export function attachRealtime(httpServer) {
       positioned: false,
       lastChatAt: 0,
       chatBudget: [],
+      mediaRecent: [],
       poseCount: 0,
       poseWindowStart: now(),
       teleportStrikes: 0,
@@ -1113,6 +1115,29 @@ export function attachRealtime(httpServer) {
           return handleTransit(player, msg);
         case 'travel':
           return handleTravel(player, msg);
+        case 'media': {
+          const instance = instances.get(player.instanceId);
+          const result = handleInstanceMedia(instance, player, msg, now());
+          if (result.error) {
+            return send(player.ws, {
+              t: 'media_error',
+              code: result.error.code,
+              message: result.error.message,
+              spaceId: result.spaceId,
+            });
+          }
+          if (result.snapshot) {
+            return send(player.ws, {
+              t: 'media_snapshot',
+              spaceId: result.spaceId,
+              devices: result.snapshot,
+            });
+          }
+          if (result.device) {
+            broadcast(instance, { t: 'media', spaceId: result.spaceId, device: result.device });
+          }
+          return;
+        }
         case 'leave': {
           leaveInstance(player);
           player.userId = null;

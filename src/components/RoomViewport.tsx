@@ -11,6 +11,9 @@ import {
   HOTEL_RESIDENTS,
 } from '../game/catalog';
 import { buildFurnitureGroup, updateFurnitureAnimations } from '../game/furniture';
+import { deviceIdForPlacement, mediaKindForCatalog, mediaPromptForKind } from '../../shared/media.mjs';
+import { findMediaPrompt, registerMediaRig, unregisterMediaRig, type MediaTarget } from '../game/mediaRigs';
+import { MediaStage, type MediaDeviceView } from '../game/mediaStage';
 import { preloadImportedFurniture } from '../game/importedFurniture';
 import {
   findPath,
@@ -183,20 +186,6 @@ function createNameTag(text: string): THREE.Sprite {
   return sprite;
 }
 
-function youtubeEmbedUrl(raw: string): string | null {
-  try {
-    const url = new URL(raw.trim());
-    const host = url.hostname.toLowerCase().replace('www.', '');
-    if (!['youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be'].includes(host)) return null;
-    const parts = url.pathname.split('/').filter(Boolean);
-    const id = host === 'youtu.be' ? parts[0] : (url.searchParams.get('v') || (['embed', 'shorts', 'live'].includes(parts[0]) ? parts[1] : undefined));
-    const list = url.searchParams.get('list'); if (!id && !list) return null;
-    const path = id ? 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) : 'https://www.youtube-nocookie.com/embed/videoseries';
-    const params = new URLSearchParams({ autoplay: '1', controls: '1', playsinline: '1', rel: '0' }); if (list) params.set('list', list);
-    return path + '?' + params.toString();
-  } catch { return null; }
-}
-interface MediaSession { uid: string; label: string; embedUrl: string; }
 interface RoomViewportProps {
   location: WorldLocation;
   guestMode: boolean;
@@ -293,6 +282,15 @@ interface RoomViewportProps {
   onEnterSuiteFromHallway: (roomNumber: string) => void;
   /** Ring a real player's suite doorbell; the gateway checks the owner is home. */
   onRingDoorbell: (roomNumber: string) => void;
+  /** Set while the player is inside a loft rather than their hotel suite. */
+  mediaWorldId?: string | null;
+  mediaDevices?: Record<string, MediaDeviceView>;
+  personalVolume?: number;
+  personalMuted?: boolean;
+  playbackUnmuted?: boolean;
+  onOpenMedia?: (target: MediaTarget) => void;
+  onMediaSync?: (spaceId: string) => void;
+  onPlaybackUnmute?: () => void;
 }
 
 const _vec3 = new THREE.Vector3();
@@ -362,6 +360,14 @@ function syncOutdoorExposure(
 
 export const RoomViewport: React.FC<RoomViewportProps> = ({
   onRingDoorbell,
+  mediaWorldId = null,
+  mediaDevices = {},
+  personalVolume = 80,
+  personalMuted = false,
+  playbackUnmuted = false,
+  onOpenMedia,
+  onMediaSync,
+  onPlaybackUnmute,
   location,
   guestMode,
   hallwayFloor,
@@ -456,7 +462,6 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   }, [devCaptureSpawn]);
   const [webglError, setWebglError] = useState(false);
   const [importedFurnitureRevision, setImportedFurnitureRevision] = useState(0);
-  const [mediaSession, setMediaSession] = useState<MediaSession | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -549,6 +554,14 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     onUnlockHallwayDoor,
     onEnterSuiteFromHallway,
     onRingDoorbell,
+    mediaWorldId,
+    mediaDevices,
+    personalVolume,
+    personalMuted,
+    playbackUnmuted,
+    onOpenMedia,
+    onMediaSync,
+    onPlaybackUnmute,
   });
   propsRef.current = {
     location,
@@ -618,6 +631,14 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     onUnlockHallwayDoor,
     onEnterSuiteFromHallway,
     onRingDoorbell,
+    mediaWorldId,
+    mediaDevices,
+    personalVolume,
+    personalMuted,
+    playbackUnmuted,
+    onOpenMedia,
+    onMediaSync,
+    onPlaybackUnmute,
   };
 
   const prevLocationRef = useRef<{ loc: WorldLocation; roomNumber: string | null }>({
@@ -794,6 +815,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     // drag-look pointer events are cancelled mid-gesture.
     renderer.domElement.style.touchAction = 'none';
     mount.appendChild(renderer.domElement);
+    const mediaStage = new MediaStage(mount);
+    let lastMediaSpace = '';
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
@@ -1133,6 +1156,12 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         mode: () => propsRef.current.mode,
         location: () => propsRef.current.location,
         avatar: () => ({ x: handles.avatarState.x, z: handles.avatarState.z }),
+        place: (x: number, z: number) => {
+          handles.avatarState.x = x;
+          handles.avatarState.z = z;
+          handles.avatarState.path = [];
+          avatarRig.root.position.set(x, handles.avatarState.y, z);
+        },
         renderInfo: () => ({
           calls: renderer.info.render.calls,
           triangles: renderer.info.render.triangles,
@@ -1287,6 +1316,34 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       if (loc === 'room' && curMode === 'edit') return null;
 
       const av = handles.avatarState;
+      const mediaSpaceNow = () => {
+        if (loc === 'room') {
+          const worldId = propsRef.current.mediaWorldId;
+          return worldId ? `world:${worldId}` : `suite:${propsRef.current.playerSuiteNumber}`;
+        }
+        if (loc === 'resident_room') return `suite:${resident?.roomNumber ?? ''}`;
+        if (loc === 'lobby') return 'lobby';
+        if (loc === 'airport') return 'airport';
+        if (loc === 'world') {
+          const venue = findCityVenueAt(av.x, av.z);
+          return venue ? `venue:${venue}` : null;
+        }
+        return null;
+      };
+      const considerMedia = () => {
+        const spaceId = mediaSpaceNow();
+        if (!spaceId) return null;
+        const hit = findMediaPrompt(av.x, av.z, spaceId);
+        if (!hit) return null;
+        return {
+          label: actionLabel(hit.prompt),
+          execute: () => {
+            releaseCursorForModal();
+            sfx.playClick();
+            propsRef.current.onOpenMedia?.(hit);
+          },
+        };
+      };
 
       // Riding: the only contextual action is stepping off at the next stop.
       if (propsRef.current.ridingVehicle) {
@@ -1381,18 +1438,31 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         if (bestItem) {
           const cat = getCatalogItem(bestItem.catalogId)!;
           if (cat.interactive) {
-            const isMediaDevice = bestItem.catalogId === 'media_tv' || bestItem.catalogId === 'record_console';
-            const mediaLabel = bestItem.catalogId === 'media_tv' ? 'TV · YouTube video link' : 'Speaker · YouTube Music link';
+            const mediaKind = mediaKindForCatalog(bestItem.catalogId);
+            if (mediaKind) {
+              const spaceId = mediaSpaceNow();
+              const deviceId = spaceId ? deviceIdForPlacement(spaceId, bestItem.catalogId, bestItem.uid) : null;
+              const prompt = mediaPromptForKind(mediaKind);
+              if (spaceId && deviceId && prompt) {
+                return {
+                  label: actionLabel(prompt),
+                  execute: () => {
+                    releaseCursorForModal();
+                    sfx.playClick();
+                    propsRef.current.onOpenMedia?.({
+                      deviceId,
+                      spaceId,
+                      kind: mediaKind,
+                      prompt,
+                      label: cat.name,
+                    });
+                  },
+                };
+              }
+            }
             return { label: actionLabel((bestItem.active ? 'Turn Off ' : 'Turn On ') + cat.name), execute: () => {
               if (loc === 'room') {
-                if (isMediaDevice && bestItem!.active) { setMediaSession((current) => current?.uid === bestItem!.uid ? null : current); propsRef.current.onToggleInteractive(bestItem!.uid); sfx.playToggle(false); propsRef.current.onWalkHint?.(cat.name + ' turned off'); return; }
-                if (isMediaDevice) {
-                  const saved = bestItem!.mediaUrl ?? '';
-                  const entered = window.prompt('Paste a ' + mediaLabel + '. Playback opens in the in-game screen.', saved); if (entered === null) return;
-                  const embedUrl = youtubeEmbedUrl(entered); if (!embedUrl) { propsRef.current.onWalkHint?.('Please enter a valid YouTube video or playlist link.'); return; }
-                  propsRef.current.onSetMediaUrl(bestItem!.uid, entered.trim()); setMediaSession({ uid: bestItem!.uid, label: cat.name, embedUrl });
-                }
-                sfx.playToggle(true); propsRef.current.onToggleInteractive(bestItem!.uid); propsRef.current.onWalkHint?.(cat.name + ' turned on' + (isMediaDevice ? ' · media ready' : ''));
+                sfx.playToggle(true); propsRef.current.onToggleInteractive(bestItem!.uid); propsRef.current.onWalkHint?.(cat.name + (bestItem!.active ? ' turned off' : ' turned on'));
               } else { propsRef.current.onWalkHint?.((resident?.name || 'Resident') + "'s " + cat.name); }
             }};
           }
@@ -1526,7 +1596,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             };
           }
         }
-        return null;
+        return considerMedia();
       }
 
       // 3b. Inside TheCity International Airport
@@ -1601,7 +1671,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             },
           };
         }
-        return null;
+        return considerMedia();
       }
 
       // 3c. Inside LoftLife Threads
@@ -1633,7 +1703,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       }
 
       // 4. Outdoor Main City ('world')
-      // 4. Outdoor Main City ('world')
+      if (loc === 'world') {
+        const insideVenue = considerMedia();
+        if (insideVenue) return insideVenue;
+      }
       for (const spot of mainWorld.venueInteractions) {
         if (Math.hypot(av.x - spot.x, av.z - spot.z) < spot.radius) {
           if (spot.kind === 'shop_furniture') {
@@ -3947,6 +4020,41 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
       syncTransit();
       postFX?.setGrade(currentLoc === 'world' && !handles.cityVenueId ? 1 : 0);
+      const venueNow = currentLoc === 'world' ? findCityVenueAt(av.x, av.z) : null;
+      const mediaSpace = currentLoc === 'room'
+        ? (propsRef.current.mediaWorldId ? `world:${propsRef.current.mediaWorldId}` : `suite:${propsRef.current.playerSuiteNumber}`)
+        : currentLoc === 'resident_room'
+          ? `suite:${propsRef.current.activeResident?.roomNumber ?? ''}`
+          : currentLoc === 'lobby'
+            ? 'lobby'
+            : currentLoc === 'airport'
+              ? 'airport'
+              : currentLoc === 'world'
+                ? (venueNow ? `venue:${venueNow}` : null)
+                : null;
+      if (mediaSpace && mediaSpace !== lastMediaSpace) {
+        lastMediaSpace = mediaSpace;
+        propsRef.current.onMediaSync?.(mediaSpace);
+      } else if (!mediaSpace) {
+        lastMediaSpace = '';
+      }
+      if (propsRef.current.playbackUnmuted) mediaStage.setUnmuted(true);
+      mediaStage.update({
+        camera,
+        scene,
+        listener: { x: av.x, z: av.z },
+        listenerZone: venueNow ? `city/venue/${venueNow}` : interiorZone,
+        zones: interiorRoot ? zonesUnder(interiorRoot) : [],
+        spaceId: mediaSpace ?? 'outdoors',
+        devices: propsRef.current.mediaDevices ?? {},
+        personalVolume: propsRef.current.personalVolume ?? 80,
+        personalMuted: Boolean(propsRef.current.personalMuted),
+        forceUnmuted: Boolean(propsRef.current.playbackUnmuted),
+        onUnmute: () => propsRef.current.onPlaybackUnmute?.(),
+        lowPower: renderTier === 'low',
+        delta,
+        now: Date.now(),
+      });
       drawFrame();
       if (isSoftwareGl) afterDraw(tick);
       else frameId = requestAnimationFrame(tick);
@@ -3978,6 +4086,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       controls.dispose();
       postFX?.dispose();
+      mediaStage.dispose();
       cityEnv.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === mount) {
@@ -4536,7 +4645,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     for (const uid of existingKeys) {
       if (!nextIds.has(uid)) {
         const grp = h.furnitureMap.get(uid);
-        if (grp) h.furnitureRoot.remove(grp);
+        if (grp) {
+          unregisterMediaRig(grp);
+          h.furnitureRoot.remove(grp);
+        }
         h.furnitureMap.delete(uid);
       }
     }
@@ -4547,12 +4659,18 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       const needsRebuild = !prevGrp || prevGrp.userData.sig !== sig;
 
       if (needsRebuild) {
-        if (prevGrp) h.furnitureRoot.remove(prevGrp);
+        if (prevGrp) {
+          unregisterMediaRig(prevGrp);
+          h.furnitureRoot.remove(prevGrp);
+        }
         const newGrp = buildFurnitureGroup(item, {
           maxAnisotropy: h.maxAnisotropy,
           isSoftwareGl: h.isSoftwareGl,
         });
         newGrp.userData.sig = sig;
+        newGrp.userData.catalogId = item.catalogId;
+        newGrp.userData.uid = item.uid;
+        registerMediaRig(newGrp);
         const t = getItemWorldTransform(item);
         newGrp.position.set(t.x, t.y, t.z);
         newGrp.rotation.y = t.rotY;
@@ -4726,12 +4844,6 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           : 'cursor-grab active:cursor-grabbing'
       }`}
     >
-      {mediaSession && (
-        <div className="absolute z-40 inset-x-3 bottom-3 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[min(560px,calc(100%-2rem))] rounded-2xl overflow-hidden border border-white/20 bg-[#10140f] shadow-2xl">
-          <div className="flex items-center justify-between gap-3 px-3 py-2 text-white"><div className="min-w-0"><div className="text-xs font-semibold text-[#a5ff83]">LOFTLIFE MEDIA</div><div className="text-sm truncate">{mediaSession.label}</div></div><button type="button" onClick={() => setMediaSession(null)} className="rounded-lg px-3 py-1.5 text-xs bg-white/10">Close</button></div>
-          <div className="aspect-video bg-black"><iframe key={mediaSession.uid} src={mediaSession.embedUrl} title={mediaSession.label} className="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div>
-        </div>
-      )}
     </div>
   );
 };

@@ -20,6 +20,7 @@ type Row = Record<string, unknown>;
 const FURNITURE: Record<string, number> = {
   plush_sofa:120,sectional_sofa:210,lounge_chair:85,bar_stool:45,cozy_bed:260,dining_set:240,
   espresso_bar:320,dual_desk:190,coffee_table:95,side_desk:70,record_console:150,media_tv:300,
+  tv_wall:420,tv_console:360,speaker_box:180,speaker_stack:340,dj_deck:520,tv_wall_mount:390,
   fireplace:340,bookshelf:130,arc_lamp:60,table_lamp:35,monstera_plant:40,olive_tree:75,
   woven_rug:55,wall_art:65,wall_shelf:50,floor_mirror:110,neon_sign:90,
 };

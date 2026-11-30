@@ -16,6 +16,7 @@ import { BankModal } from './components/BankModal';
 import { WorldsModal } from './components/WorldsModal';
 import { WorldStudio } from './components/WorldStudio';
 import { GameInterface } from './hud/GameInterface';
+import { MediaPanel, type MediaPanelTarget } from './hud/MediaPanel';
 import { GameMenu } from './hud/GameMenu';
 import { AdminDashboard } from './components/AdminDashboard';
 import { FirstLoginPassword } from './components/FirstLoginPassword';
@@ -358,6 +359,17 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const [avatarConfig, setAvatarConfig] = useState<AvatarConfig>(initial.avatar);
 
   const [activeWorld, setActiveWorld] = useState<WorldSummary | null>(null);
+  const [mediaTarget, setMediaTarget] = useState<MediaPanelTarget | null>(null);
+  const [personalVolume, setPersonalVolume] = useState(() => {
+    const raw = localStorage.getItem('loftlife.media.volume');
+    const saved = raw == null ? Number.NaN : Number(raw);
+    return Number.isFinite(saved) ? Math.max(0, Math.min(100, saved)) : 80;
+  });
+  const [personalMuted, setPersonalMuted] = useState(false);
+  const [playbackUnmuted, setPlaybackUnmuted] = useState(false);
+  useEffect(() => {
+    localStorage.setItem('loftlife.media.volume', String(personalVolume));
+  }, [personalVolume]);
   // A guest session can begin or end without remounting the platform. Switch
   // cleanly between the temporary hotel room and the user's normal offline or
   // registered suite instead of carrying the previous room into guest mode.
@@ -2336,8 +2348,32 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onEnterSuiteFromHallway={handleEnterSuiteFromHallway}
         onRingDoorbell={handleRingDoorbell}
         graphicsQuality={settings.graphics.quality}
+        mediaWorldId={activeWorld?.id ?? null}
+        mediaDevices={session.mediaDevices}
+        personalVolume={personalVolume}
+        personalMuted={personalMuted}
+        playbackUnmuted={playbackUnmuted}
+        onOpenMedia={setMediaTarget}
+        onMediaSync={session.syncMedia}
+        onPlaybackUnmute={() => setPlaybackUnmuted(true)}
       />
       </Suspense>
+
+      <MediaPanel
+        target={mediaTarget}
+        device={mediaTarget ? session.mediaDevices[mediaTarget.deviceId] ?? null : null}
+        error={session.mediaError}
+        personalVolume={personalVolume}
+        personalMuted={personalMuted}
+        onPersonalVolume={setPersonalVolume}
+        onPersonalMuted={setPersonalMuted}
+        onUnmutePlayback={() => setPlaybackUnmuted(true)}
+        onClose={() => {
+          setMediaTarget(null);
+          session.clearMediaError();
+        }}
+        onCommand={session.sendMedia}
+      />
 
       {/* Functional aiming reticle when pointer-locked in Third-Person */}
       {viewMode === 'play' && pointerLocked && (

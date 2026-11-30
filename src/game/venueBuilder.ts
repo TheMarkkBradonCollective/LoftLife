@@ -11,6 +11,7 @@ import {
   type VenueInteractionPoint,
   type VenueSeat,
 } from './venues';
+import { attachVenueMedia } from './mediaProps';
 
 /**
  * Builds the downtown public destinations: landmark facades plus walkable
@@ -1246,6 +1247,7 @@ export function buildCityVenues(maxAnisotropy: number): VenueBuildResult {
 
     venueGroup.add(roofGroup);
     for (const side of ['north', 'south', 'east', 'west'] as const) venueGroup.add(walls[side]);
+    attachVenueMedia(venueGroup, venue);
     roofs.set(venue.id, [roofGroup]);
     wallSets.set(venue.id, walls);
     root.add(venueGroup);

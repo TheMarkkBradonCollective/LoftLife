@@ -16,6 +16,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { runMediaCommand } from '../shared/media.mjs';
 import { DEFAULT_AVATAR } from './game/catalog';
 import type { AvatarConfig, LightingMood, PlacedItem, RoomSurfaceConfig } from './game/types';
 import {
@@ -119,6 +120,33 @@ export interface RoomStatePayload {
   mood: LightingMood;
 }
 
+interface MediaDeviceRecord {
+  deviceId: string;
+  spaceId: string;
+  kind?: string;
+  presentation?: string;
+  masterVolume?: number;
+  crossfade?: number;
+  controller?: { name?: string } | null;
+  deckA?: { videoId: string | null; status: string; position?: number; queue?: { videoId: string; addedByName?: string }[] } | null;
+  deckB?: { videoId: string | null; status: string; position?: number; queue?: { videoId: string; addedByName?: string }[] } | null;
+  receivedAt?: number;
+}
+
+interface MediaCommand {
+  action: string;
+  spaceId: string;
+  deviceId?: string;
+  input?: string;
+  seconds?: number;
+  index?: number;
+  volume?: number;
+  deck?: 'a' | 'b';
+  crossfade?: number;
+  presentation?: 'dj';
+  source?: 'youtube';
+}
+
 interface SessionValue {
   status: SessionStatus;
   guestName: string | null;
@@ -199,6 +227,11 @@ interface SessionValue {
   saveWorldState: (worldId: string, payload: RoomStatePayload) => void;
   saveAvatar: (avatar: AvatarConfig) => void;
   sendChat: (chat: ChatScope) => boolean;
+  mediaDevices: Record<string, MediaDeviceRecord>;
+  mediaError: string | null;
+  sendMedia: (command: MediaCommand) => void;
+  syncMedia: (spaceId: string) => void;
+  clearMediaError: () => void;
   setPose: (pose: {
     x: number;
     y: number;
@@ -316,6 +349,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [messages, setMessages] = useState<ChatEvent[]>([]);
   const [chatError, setChatError] = useState<string | null>(null);
   const [hotelEvent, setHotelEvent] = useState<HotelEvent | null>(null);
+  const [mediaDevices, setMediaDevices] = useState<Record<string, MediaDeviceRecord>>({});
+  const [mediaError, setMediaError] = useState<string | null>(null);
+  const mediaRef = useRef<Record<string, MediaDeviceRecord>>({});
+  const mediaRecentRef = useRef<number[]>([]);
   const [presenceOnline, setPresenceOnline] = useState(0);
 
   const [party, setParty] = useState<Party | null>(null);
@@ -651,6 +688,30 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       onTravel: (event) => setTravel(event),
       onHotel: (event) => setHotelEvent(event),
+      onMedia: (device) => {
+        const record = device as unknown as MediaDeviceRecord;
+        if (!record?.deviceId) return;
+        const next = { ...mediaRef.current, [record.deviceId]: { ...record, receivedAt: Date.now() } };
+        mediaRef.current = next;
+        setMediaDevices(next);
+      },
+      onMediaSnapshot: (spaceId, devices) => {
+        const next = { ...mediaRef.current };
+        for (const key of Object.keys(next)) {
+          if (next[key]?.spaceId === spaceId) delete next[key];
+        }
+        for (const device of devices) {
+          const record = device as unknown as MediaDeviceRecord;
+          if (!record?.deviceId) continue;
+          next[record.deviceId] = { ...record, receivedAt: Date.now() };
+        }
+        mediaRef.current = next;
+        setMediaDevices(next);
+      },
+      onMediaError: (_code, message, spaceId) => {
+        setMediaError(message);
+        if (spaceId) realtimeRef.current?.sendMedia({ action: 'sync', spaceId, source: 'youtube' });
+      },
       onError: (code, message) => {
         // Only the explicit expiry/revocation response invalidates a guest token.
         // A transient generic auth failure must not erase a first-time visitor's
@@ -1081,6 +1142,43 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [status, beginSync, finishSync]
   );
 
+  const sendMedia = useCallback((command: MediaCommand) => {
+    if (command.action === 'sync') {
+      realtimeRef.current?.sendMedia(command as unknown as Record<string, unknown>);
+      return;
+    }
+    const nowMs = Date.now();
+    const result = runMediaCommand({
+      state: command.deviceId ? mediaRef.current[command.deviceId] ?? null : null,
+      command,
+      actor: {
+        userId: user?.id || 'local',
+        name: profile?.displayName || guestName || 'You',
+        now: nowMs,
+        recent: mediaRecentRef.current,
+      },
+      access: { access: 'private', allowed: true },
+    });
+    if (!result.ok) {
+      setMediaError(result.error);
+      return;
+    }
+    if ('sync' in result) return;
+    if (Array.isArray(result.recent)) mediaRecentRef.current = result.recent;
+    setMediaError(null);
+    const view = { ...result.state, receivedAt: nowMs } as MediaDeviceRecord;
+    const next = { ...mediaRef.current, [view.deviceId]: view };
+    mediaRef.current = next;
+    setMediaDevices(next);
+    realtimeRef.current?.sendMedia(command as unknown as Record<string, unknown>);
+  }, [guestName, profile?.displayName, user?.id]);
+
+  const syncMedia = useCallback((spaceId: string) => {
+    realtimeRef.current?.sendMedia({ action: 'sync', spaceId, source: 'youtube' });
+  }, []);
+
+  const clearMediaError = useCallback(() => setMediaError(null), []);
+
   const sendChat = useCallback((chat: ChatScope) => {
     setChatError(null);
     if (status === 'guest' && !['city', 'local'].includes(chat.scope)) {
@@ -1331,6 +1429,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       saveWorldState,
       saveAvatar,
       sendChat,
+      mediaDevices,
+      mediaError,
+      sendMedia,
+      syncMedia,
+      clearMediaError,
       setPose,
       enterCity,
       enterWorld,
@@ -1423,6 +1526,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       saveWorldState,
       saveAvatar,
       sendChat,
+      mediaDevices,
+      mediaError,
+      sendMedia,
+      syncMedia,
+      clearMediaError,
       setPose,
       enterCity,
       enterWorld,
