@@ -479,6 +479,36 @@ export function createAvatarRig(initialConfig: AvatarConfig): AvatarRig {
         stripe.position.set(0, 0.52 - i * 0.07, 0.118);
         torso.add(stripe);
       }
+    } else if (cfg.topStyle === 'vest') {
+      const quilt = new THREE.MeshStandardMaterial({ color: cfg.topColor, roughness: 0.88 });
+      for (const sx of [-1, 1]) {
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.32, 0.09), quilt);
+        panel.position.set(sx * 0.08, 0.34, 0.055);
+        torso.add(panel);
+      }
+      const zip = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.3, 0.012), soleMat);
+      zip.position.set(0, 0.34, 0.118);
+      torso.add(zip);
+    } else if (cfg.topStyle === 'windbreaker') {
+      const shell = new THREE.MeshStandardMaterial({ color: cfg.topColor, roughness: 0.62, metalness: 0.08 });
+      const hem = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.04, 0.11), shell);
+      hem.position.set(0, 0.18, 0.04);
+      torso.add(hem);
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), shell);
+      hood.position.set(0, 0.54, -0.06);
+      hood.rotation.x = -0.5;
+      headPivot.add(hood);
+    } else if (cfg.topStyle === 'linen_shirt') {
+      const linen = new THREE.MeshStandardMaterial({ color: cfg.topColor, roughness: 0.94 });
+      for (const sx of [-1, 1]) {
+        const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.055, 0.01), linen);
+        pocket.position.set(sx * 0.09, 0.3, 0.116);
+        torso.add(pocket);
+      }
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.01, 8, 18, Math.PI), linen);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.set(0, 0.502, 0.038);
+      torso.add(collar);
     }
 
     // Neck
@@ -496,7 +526,7 @@ export function createAvatarRig(initialConfig: AvatarConfig): AvatarRig {
       shoulder.scale.set(0.95, 0.9, 0.9);
       pivot.add(shoulder);
 
-      const longSleeve = !['tee', 'tank', 'dress', 'polo'].includes(cfg.topStyle);
+      const longSleeve = !['tee', 'tank', 'dress', 'polo', 'vest'].includes(cfg.topStyle);
       const upperLen = 0.24;
       const upperArm = new THREE.Mesh(
         new THREE.CylinderGeometry(0.046, 0.039, upperLen, 14),
@@ -599,10 +629,11 @@ export function createAvatarRig(initialConfig: AvatarConfig): AvatarRig {
       waist.position.y = 0.02;
       pelvis.add(waist);
     }
-    if (bottomStyle === 'shorts') {
+    if (bottomStyle === 'shorts' || bottomStyle === 'bermuda_shorts') {
+      const cuffH = bottomStyle === 'bermuda_shorts' ? 0.34 : 0.24;
       for (const legPivot of [leftLegPivot, rightLegPivot]) {
-        const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.083, 0.088, 0.24, 14), bottomMat);
-        cuff.position.y = -0.23;
+        const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.083, 0.088, cuffH, 14), bottomMat);
+        cuff.position.y = bottomStyle === 'bermuda_shorts' ? -0.28 : -0.23;
         legPivot.add(cuff);
       }
     }
@@ -1107,6 +1138,17 @@ export function createAvatarRig(initialConfig: AvatarConfig): AvatarRig {
         headPivot.add(earring);
       }
     }
+    if (cfg.jewelry === 'hoops') {
+      for (const ex of [-0.116, 0.116]) {
+        const hoop = new THREE.Mesh(
+          new THREE.TorusGeometry(0.016, 0.003, 8, 20),
+          new THREE.MeshStandardMaterial({ color: 0xd4af5a, roughness: 0.22, metalness: 0.88 })
+        );
+        hoop.position.set(ex, 0.112, 0.012);
+        hoop.rotation.y = Math.PI / 2;
+        headPivot.add(hoop);
+      }
+    }
     if (cfg.jewelry === 'bracelet') {
       const bracelet = new THREE.Mesh(
         new THREE.TorusGeometry(0.036, 0.005, 8, 18),
@@ -1172,6 +1214,30 @@ export function createAvatarRig(initialConfig: AvatarConfig): AvatarRig {
       const strap = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.42, 0.01), bagMat);
       strap.position.set(-0.06, 0.36, 0.08);
       strap.rotation.z = 0.35;
+      torso.add(strap);
+    } else if (cfg.carry === 'satchel') {
+      const leather = new THREE.MeshStandardMaterial({ color: cfg.bottomColor, roughness: 0.58 });
+      const flap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.07), leather);
+      flap.position.set(0.16, 0.26, 0.02);
+      torso.add(flap);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.18, 0.08), leather);
+      body.position.set(0.16, 0.17, 0.02);
+      torso.add(body);
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.5, 0.014), leather);
+      strap.position.set(0.05, 0.36, 0.04);
+      strap.rotation.z = -0.18;
+      torso.add(strap);
+    } else if (cfg.carry === 'messenger') {
+      const bagMat = new THREE.MeshStandardMaterial({ color: cfg.bottomColor, roughness: 0.72 });
+      const bag = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.05), bagMat);
+      bag.position.set(0.14, 0.22, -0.06);
+      torso.add(bag);
+      const flap = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.052), bagMat);
+      flap.position.set(0.14, 0.31, -0.058);
+      torso.add(flap);
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.48, 0.012), bagMat);
+      strap.position.set(0.04, 0.34, 0.02);
+      strap.rotation.z = -0.25;
       torso.add(strap);
     }
 

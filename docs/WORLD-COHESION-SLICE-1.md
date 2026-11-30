@@ -56,9 +56,13 @@ bugs called out in the cohesion brief.
   crossbody — with procedural meshes on the lightweight avatar rig and Character Creator
   garment mapping.
 
-## Next slices (not in this PR)
+## Follow-up (slice 2 — draft PR)
 
-- District art pass: PBR materials, facade variety, M Street boulevard readability
-- Venue interior lighting profiles (in-world building shells)
-- Catalog clothing/accessory expansion aligned with Character Creator realism
+See [WORLD-COHESION-SLICE-2.md](./WORLD-COHESION-SLICE-2.md): per-venue lighting,
+M Street lampposts, Kenney office/kitchen/bedroom batch, wardrobe additions.
+
+## Later slices
+
+- District storefront tint mesh splitting
+- Deeper facade PBR variety
 - Transit coordinate reconciliation if layout edits touch hotel/airport anchors

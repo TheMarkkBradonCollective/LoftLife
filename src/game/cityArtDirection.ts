@@ -13,6 +13,13 @@ export const CITY_ENVIRONMENT = {
   hemiIntensity: 0.82,
 } as const;
 
+/** M Street boulevard materials — warmer civic stone and planted median. */
+export const M_STREET_BOULEVARD = {
+  medianCurb: 0xc8bca8,
+  medianGreen: 0x3f6e42,
+  boulevardLine: 0xe8ecf4,
+} as const;
+
 /** Map each district to a facade texture style (see createBuildingFacadeTextures). */
 export function districtFacadeStyle(district: DistrictId | string, seededStyle: number): number {
   const map: Record<string, number> = {
