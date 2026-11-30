@@ -695,14 +695,19 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     // one step lower at most. Software GL stays low during play, but
     // ?dev=capture-city forces the high tier so gallery stills are not the
     // flat software fallback.
-    const captureCity =
-      typeof window !== 'undefined' &&
-      new URLSearchParams(window.location.search).get('dev') === 'capture-city';
+    const captureParams =
+      typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const captureCity = captureParams?.get('dev') === 'capture-city';
+    const pinnedTier = captureParams?.get('tier');
     const renderTier = resolveCityRenderTier({
       graphicsQuality,
       lowPower: lowPowerGraphics,
       softwareGl: isSoftwareGl,
       capture: captureCity,
+      tier:
+        captureCity && (pinnedTier === 'low' || pinnedTier === 'medium' || pinnedTier === 'high')
+          ? pinnedTier
+          : null,
     });
     const qualityCap = renderTier === 'low' ? 1 : renderTier === 'medium' ? 1.5 : 2;
     renderer.setPixelRatio(

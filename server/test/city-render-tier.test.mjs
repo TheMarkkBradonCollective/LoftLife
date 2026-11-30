@@ -28,6 +28,22 @@ test('phones cap an explicit high setting to medium', () => {
   );
 });
 
+test('a capture tier pin overrides the forced high tier', () => {
+  assert.equal(
+    resolveCityRenderTier({
+      graphicsQuality: 'high',
+      softwareGl: true,
+      capture: true,
+      tier: 'low',
+    }),
+    'low'
+  );
+  assert.equal(
+    resolveCityRenderTier({ capture: true, tier: 'medium', lowPower: true }),
+    'medium'
+  );
+});
+
 test('an explicit desktop tier is preserved', () => {
   assert.equal(resolveCityRenderTier({ graphicsQuality: 'medium' }), 'medium');
   assert.equal(resolveCityRenderTier({ graphicsQuality: 'low' }), 'low');

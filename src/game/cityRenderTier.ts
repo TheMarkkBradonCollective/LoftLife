@@ -7,6 +7,7 @@ export function resolveCityRenderTier(options?: {
   lowPower?: boolean;
   softwareGl?: boolean;
   capture?: boolean;
+  tier?: CityRenderTier | null;
 }): CityRenderTier {
   return resolveTier(options) as CityRenderTier;
 }

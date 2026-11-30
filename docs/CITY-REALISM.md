@@ -29,15 +29,18 @@ playable on a phone or software GL.
 - **Foliage.** Crossed alpha cards for median shrubs and planter tops. Kenney
   trees remain on medium/high, capped by tier.
 - **Capture.** `?dev=capture-city` forces the high tier via `shared/city-render-tier.mjs`.
-  Software GL still skips SSAO (it cannot finish a gallery frame) but enables
-  shadows, the HDRI, full PBR maps and bloom.
+  `&tier=low` or `&tier=medium` pins a diagnostic still. Software GL still skips
+  SSAO. Phones and any GPU without a half-float color buffer skip the composer,
+  so ACES and the sRGB transfer run once in the forward pass. The outdoor grade
+  stays in linear HDR and does not clamp before tone mapping. Bloom on medium
+  only catches values already above 1.45.
 
 ## Tiers
 
 | Tier | Maps | Shadows | HDRI | Bloom | SSAO |
 | --- | --- | --- | --- | --- | --- |
 | low (software GL, or the low setting) | color | off | room probe | off | off |
-| medium (phones that asked for high) | color + roughness | on | HDRI | on | off |
+| medium (phones that asked for high) | color + roughness | on | HDRI | very light, or off without half-float | off |
 | high / capture | color + roughness + normal | on | HDRI | on | on, except software GL |
 
 Textures are 1K JPEG. A KTX2 encode needs BasisU / `toktx`, which this environment

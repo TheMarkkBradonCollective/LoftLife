@@ -25,6 +25,7 @@ const SHOTS = [
   { id: 'store', file: 'city-shot-store.png' },
   { id: 'venue_cinema', file: 'city-shot-venue-cinema.png' },
   { id: 'district_retail', file: 'city-shot-district-retail.png' },
+  { id: 'x28', file: 'city-shot-x28.png' },
 ];
 
 const targets = shotOnly ? SHOTS.filter((s) => s.id === shotOnly) : SHOTS;
@@ -35,6 +36,12 @@ if (targets.length === 0) {
 
 const outDir = outTarget.endsWith('.png') ? dirname(outTarget) : outTarget;
 mkdirSync(outDir, { recursive: true });
+
+const viewportSpec = process.env.LOFTLIFE_CAPTURE_VIEWPORT || '1400x900';
+const [viewportWidth, viewportHeight] = viewportSpec.split('x').map((part) => Number(part));
+const tierPin = process.env.LOFTLIFE_CAPTURE_TIER;
+const tierQuery =
+  tierPin === 'low' || tierPin === 'medium' || tierPin === 'high' ? `&tier=${tierPin}` : '';
 
 const browser = await chromium.launch({
   headless: true,
@@ -51,8 +58,10 @@ const browser = await chromium.launch({
 
 for (const shot of targets) {
   const outFile = join(outDir, shot.file);
-  const url = `${baseUrl}/?dev=capture-city&shot=${shot.id}#/play/city`;
-  const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+  const url = `${baseUrl}/?dev=capture-city&shot=${shot.id}${tierQuery}#/play/city`;
+  const page = await browser.newPage({
+    viewport: { width: viewportWidth || 1400, height: viewportHeight || 900 },
+  });
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 120_000 });
   await page.waitForFunction(() => window.__LOFTLIFE_CITY_CAPTURE_READY__ === true, null, {
     timeout: 180_000,

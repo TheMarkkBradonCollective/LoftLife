@@ -7,7 +7,8 @@ export type CityCaptureShotId =
   | 'airport'
   | 'store'
   | 'venue_cinema'
-  | 'district_retail';
+  | 'district_retail'
+  | 'x28';
 
 export const CITY_CAPTURE_SHOTS: Record<
   CityCaptureShotId,
@@ -65,6 +66,17 @@ export const CITY_CAPTURE_SHOTS: Record<
         y: 8.2,
         z: z + oz * 13 + sz * 8,
       },
+    };
+  })(),
+  x28: (() => {
+    const x = uzToWorldX(CITY_LAYOUT.uLines[23], CITY_LAYOUT.zLines[27]);
+    const z = CITY_LAYOUT.zLines[27];
+    return {
+      x,
+      z,
+      label: 'X St & 28th St',
+      file: 'city-shot-x28.png',
+      camera: { x: x + 2.4, y: 6.4, z: z + 11.5 },
     };
   })(),
   district_retail: (() => {

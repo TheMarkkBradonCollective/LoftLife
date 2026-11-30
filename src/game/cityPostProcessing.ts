@@ -33,17 +33,22 @@ const GradeShader = {
     varying vec2 vUv;
     void main() {
       vec4 texel = texture2D(tDiffuse, vUv);
-      vec3 c = texel.rgb;
-      vec3 graded = pow(max(c, 0.0), vec3(1.05));
-      graded = (graded - 0.5) * 1.1 + 0.47;
-      graded *= vec3(1.02, 1.0, 0.96);
-      float vig = smoothstep(0.55, 1.15, length(vUv - 0.5));
-      graded *= mix(1.0, 0.9, vig);
-      graded = clamp(graded, 0.0, 1.0);
+      vec3 c = max(texel.rgb, 0.0);
+      // Linear HDR. Do not clamp to 1 — ACES in OutputPass is the only
+      // display transform, and a clamp here turns sunlit streets white.
+      vec3 graded = pow(c, vec3(0.97)) * vec3(1.02, 1.0, 0.97);
       gl_FragColor = vec4(mix(c, graded, clamp(uStrength, 0.0, 1.0)), texel.a);
     }
   `,
 };
+
+function canRenderHalfFloat(renderer: THREE.WebGLRenderer): boolean {
+  const gl = renderer.getContext();
+  if (renderer.capabilities.isWebGL2) {
+    return gl.getExtension('EXT_color_buffer_float') != null;
+  }
+  return gl.getExtension('EXT_color_buffer_half_float') != null;
+}
 
 export function createCityPostFX(
   renderer: THREE.WebGLRenderer,
@@ -53,6 +58,9 @@ export function createCityPostFX(
   options?: { ssao?: boolean }
 ): CityPostFX | null {
   if (quality === 'low') return null;
+  // A half-float buffer that the GPU cannot render reads back as white.
+  // Fall through to the forward pass so ACES and sRGB run exactly once.
+  if (!canRenderHalfFloat(renderer)) return null;
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
@@ -68,15 +76,20 @@ export function createCityPostFX(
 
   const bloom = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight),
-    quality === 'high' ? 0.09 : 0.06,
-    0.28,
-    1.05
+    quality === 'high' ? 0.08 : 0.03,
+    0.22,
+    quality === 'high' ? 1.2 : 1.45
   );
   composer.addPass(bloom);
 
   const grade = new ShaderPass(GradeShader);
+  if (grade.material) grade.material.toneMapped = false;
   composer.addPass(grade);
-  composer.addPass(new OutputPass());
+  const output = new OutputPass();
+  // OutputPass applies ACES and the sRGB transfer itself. Leaving toneMapped
+  // on would ask the forward shader to do it again when this draws to the screen.
+  output.material.toneMapped = false;
+  composer.addPass(output);
 
   return {
     render: () => composer.render(),
