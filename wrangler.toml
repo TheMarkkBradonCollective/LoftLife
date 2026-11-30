@@ -5,9 +5,13 @@ compatibility_date = "2026-11-25"
 compatibility_flags = ["nodejs_compat"]
 
 # Static client build served by the edge.
+# /ws and /api must reach this Worker. Without run_worker_first the asset
+# layer answers those paths first, the socket never opens, and the HUD stays
+# on "Reconnecting…" with no players.
 [assets]
 directory = "./dist"
 binding = "ASSETS"
+run_worker_first = ["/ws", "/ws/*", "/api", "/api/*"]
 
 # Multiplayer coordination: one durable object per city shard or world.
 [[durable_objects.bindings]]
