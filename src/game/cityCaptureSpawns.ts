@@ -7,11 +7,19 @@ export type CityCaptureShotId =
   | 'airport'
   | 'store'
   | 'venue_cinema'
-  | 'district_retail';
+  | 'district_retail'
+  | 'x28';
 
 export const CITY_CAPTURE_SHOTS: Record<
   CityCaptureShotId,
-  { x: number; z: number; label: string; file: string }
+  {
+    x: number;
+    z: number;
+    label: string;
+    file: string;
+    /** Absolute camera. When set, capture skips facade occlusion so the shot stays framed. */
+    camera?: { x: number; y: number; z: number };
+  }
 > = {
   hotel: {
     x: CITY_LAYOUT.loftDoorPos.x,
@@ -39,19 +47,49 @@ export const CITY_CAPTURE_SHOTS: Record<
   },
   venue_cinema: (() => {
     const v = CITY_VENUES.find((entry) => entry.id === 'cinema')!;
+    const dx = v.arrivalPos.x - v.doorPos.x;
+    const dz = v.arrivalPos.z - v.doorPos.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const ox = dx / len;
+    const oz = dz / len;
+    const sx = -oz;
+    const sz = ox;
+    const x = v.arrivalPos.x + ox * 4;
+    const z = v.arrivalPos.z + oz * 4;
     return {
-      x: v.arrivalPos.x,
-      z: v.arrivalPos.z + 5,
+      x,
+      z,
       label: 'Cinema facade',
       file: 'city-shot-venue-cinema.png',
+      camera: {
+        x: x + ox * 13 + sx * 8,
+        y: 8.2,
+        z: z + oz * 13 + sz * 8,
+      },
     };
   })(),
-  district_retail: {
-    x: uzToWorldX(CITY_LAYOUT.uLines[14], CITY_LAYOUT.zLines[17]),
-    z: CITY_LAYOUT.zLines[17],
-    label: 'Retail & Food district',
-    file: 'city-shot-district-retail.png',
-  },
+  x28: (() => {
+    const x = uzToWorldX(CITY_LAYOUT.uLines[23], CITY_LAYOUT.zLines[27]);
+    const z = CITY_LAYOUT.zLines[27];
+    return {
+      x,
+      z,
+      label: 'X St & 28th St',
+      file: 'city-shot-x28.png',
+      camera: { x: x + 2.4, y: 6.4, z: z + 11.5 },
+    };
+  })(),
+  district_retail: (() => {
+    const x = uzToWorldX(CITY_LAYOUT.uLines[15], CITY_LAYOUT.zLines[18]);
+    const z = CITY_LAYOUT.zLines[18];
+    return {
+      x,
+      z,
+      label: 'Retail & Food district',
+      file: 'city-shot-district-retail.png',
+      camera: { x: x + 5, y: 13.5, z: z + 32 },
+    };
+  })(),
 };
 
 export function parseCaptureShotId(value: string | null): CityCaptureShotId | null {
