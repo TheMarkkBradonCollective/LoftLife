@@ -205,14 +205,20 @@ export function castAvatar(id: CastId, outfit: string | string[] = 'signature'):
  * 12 clips). Clothes, hair and face are baked into one textured mesh, so these
  * bodies take no wearables. See docs/LOFTLIFE-MAIN-CAST.md.
  */
-export const CAST_SCAN_BODY: Record<CastId, string> = {
-  dre: 'll_cast_dre_scan.glb',
-  myah: 'll_cast_myah_scan.glb',
+export type CastScanStyle = 'scan' | 'cartoon';
+
+/**
+ * `scan`: first pass (semi-realistic). `cartoon`: second pass generated from the more cartoony
+ * hair/clothing-pack style art (TRELLIS v1 output, cartoon face re-projected from the art).
+ */
+export const CAST_SCAN_BODY: Record<CastScanStyle, Record<CastId, string>> = {
+  scan: { dre: 'll_cast_dre_scan.glb', myah: 'll_cast_myah_scan.glb' },
+  cartoon: { dre: 'll_cast_dre_scan_cartoon.glb', myah: 'll_cast_myah_scan_cartoon.glb' },
 };
 
-/** Dre or Myah as the single textured scan model (signature look only, not changeable). */
-export function castScanAvatar(id: CastId): CastAvatarConfig {
-  const cast: CastLook = { body: CAST_SCAN_BODY[id], complete: true, wearables: [] };
+/** Dre or Myah as a single textured scan model (signature look only, not changeable). */
+export function castScanAvatar(id: CastId, style: CastScanStyle = 'scan'): CastAvatarConfig {
+  const cast: CastLook = { body: CAST_SCAN_BODY[style][id], complete: true, wearables: [] };
   return { ...BASE[id], cast };
 }
 

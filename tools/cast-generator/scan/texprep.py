@@ -156,8 +156,8 @@ else:
 rgb=np.clip(col[:,:3],0,1)
 srgb=np.where(rgb<=0.0031308, rgb*12.92, 1.055*np.power(rgb,1/2.4)-0.055)
 HAIR=os.environ.get('HAIRFIX')
-if HAIR:
-    zmin,ybehind,xside=[float(v) for v in HAIR.split(',')]
+for HAIRX in (HAIR.split(';') if HAIR else []):
+    zmin,ybehind,xside=[float(v) for v in HAIRX.split(',')]
     mxc=srgb.max(1); mnc=srgb.min(1); sat=(mxc-mnc)/np.maximum(mxc,1e-4)
     region=(pts[:,2]>zmin)&((pts[:,1]>ybehind)|((np.abs(pts[:,0])>xside)&(pts[:,2]>1.38)))
     fac=region*(sat<0.35)*np.clip((mxc-0.10)/0.25,0,1)*float(os.environ.get('HAIRSTR','0.8'))

@@ -46,8 +46,15 @@ same 12 clips, so idle / walk / run / jump work through the normal adapter. `cas
 adapter to load no wearables (clothes, hair and face are baked in), so outfits cannot be swapped on these.
 Pipeline: `tools/cast-generator/scan/`.
 
+A second, more cartoony pass (matching the hair/clothing pack sheets) is opt-in with
+`castScanAvatar(id, 'cartoon')`: `ll_cast_dre_scan_cartoon.glb` (13k tris) and
+`ll_cast_myah_scan_cartoon.glb` (20k tris), same rig, clips, texture sizes and `complete` flag.
+Both were generated with TRELLIS v1 from new pack-style A-pose art; the faces are re-projected from that art,
+Dre's chest logo is a clean decal and the hallucinated back print was painted out.
+
 ```ts
 const dre = createCharacterCreatorAvatar(castScanAvatar('dre'));
+const myahCartoon = createCharacterCreatorAvatar(castScanAvatar('myah', 'cartoon'));
 ```
 
 ## Rig and shape contract

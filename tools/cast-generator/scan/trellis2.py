@@ -2,7 +2,8 @@ import sys, shutil, time
 from gradio_client import Client, handle_file
 name, img = sys.argv[1], sys.argv[2]
 seed = int(sys.argv[3]) if len(sys.argv)>3 else 0
-c = Client("microsoft/TRELLIS.2", verbose=False)
+import os
+c = Client("microsoft/TRELLIS.2", verbose=False, token=os.environ.get("HF_TOKEN"))
 t=time.time()
 try: c.predict(api_name="/start_session")
 except Exception as e: print("start_session", e)

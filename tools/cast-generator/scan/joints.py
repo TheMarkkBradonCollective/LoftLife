@@ -37,7 +37,8 @@ def torsoz(y, ccname):
 P={}
 P['Root']=ccp['Root'].copy()
 for k in ['pelvis','spine_01','spine_02','spine_03','neck_01','head']:
-    y=LM[k]; P[k]=np.array([0,y,torsoz(y,k)])
+    if isinstance(LM[k],list): y,zz=LM[k]; P[k]=np.array([0,y,zz])  # explicit depth (e.g. necklace in front of the neck)
+    else: y=LM[k]; P[k]=np.array([0,y,torsoz(y,k)])
 for side,sg_ in (('l',1),('r',-1)):
     def S(v): return np.array([sg_*v[0], v[1]])
     sh=S(LM['shoulder']); el=S(LM['elbow']); wr=S(LM['wrist']); tp=S(LM['tip']); cl=S(LM['clav'])

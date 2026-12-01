@@ -1,7 +1,8 @@
 import sys, shutil, time
 from gradio_client import Client, handle_file
 name, img = sys.argv[1], sys.argv[2]
-c = Client("trellis-community/TRELLIS", verbose=False)
+import os
+c = Client("trellis-community/TRELLIS", verbose=False, token=os.environ.get("HF_TOKEN"))
 try: c.predict(api_name="/start_session")
 except Exception as e: print("ss", e)
 pre = c.predict(handle_file(img), api_name="/preprocess_image")
