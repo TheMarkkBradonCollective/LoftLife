@@ -44,9 +44,10 @@ import type {
   TopStyleId,
 } from '../game/types';
 import { CharacterPreview } from './CharacterPreview';
+import { CreatorPanel } from './CreatorPanel';
 
 export type StudioMode = 'mirror' | 'salon' | 'closet' | 'studio';
-type Category = 'body' | 'face' | 'hair' | 'makeup' | 'wardrobe' | 'outfits';
+type Category = 'creator' | 'body' | 'face' | 'hair' | 'makeup' | 'wardrobe' | 'outfits';
 
 interface AvatarModalProps {
   open: boolean;
@@ -88,21 +89,22 @@ const MODE_META: Record<StudioMode, { title: string; subtitle: string; categorie
   salon: {
     title: 'LoftLife Salon',
     subtitle: 'Hair and makeup are free. Foundational changes use the paid makeover service.',
-    categories: ['body', 'face', 'hair', 'makeup'],
+    categories: ['creator', 'body', 'face', 'hair', 'makeup'],
   },
   closet: {
     title: 'Bedroom Closet',
     subtitle: 'Wear pieces you own, then save unlimited outfits to your account.',
-    categories: ['wardrobe', 'outfits'],
+    categories: ['wardrobe', 'outfits', 'creator'],
   },
   studio: {
     title: 'Character Studio',
-    subtitle: 'Preview the full look. Foundational changes require a paid Character Makeover.',
-    categories: ['body', 'face', 'hair', 'makeup'],
+    subtitle: 'Build a free character from a base, or preview the full look. Classic foundational changes require a paid Character Makeover.',
+    categories: ['creator', 'body', 'face', 'hair', 'makeup'],
   },
 };
 
 const CATEGORY_META: Record<Category, { label: string; icon: React.ReactNode }> = {
+  creator: { label: 'Creator', icon: <WandSparkles className="h-3.5 w-3.5" /> },
   body: { label: 'Body', icon: <UserRound className="h-3.5 w-3.5" /> },
   face: { label: 'Face', icon: <Eye className="h-3.5 w-3.5" /> },
   hair: { label: 'Hair', icon: <Scissors className="h-3.5 w-3.5" /> },
@@ -357,7 +359,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
   const foundationChanged = useMemo(
     () =>
       FOUNDATIONAL_FIELDS.filter(
-        (field) => (draft[field] ?? DEFAULT_AVATAR[field]) !== (config[field] ?? DEFAULT_AVATAR[field])
+        (field) => (draft[field] ?? (DEFAULT_AVATAR as Partial<AvatarConfig>)[field]) !== (config[field] ?? (DEFAULT_AVATAR as Partial<AvatarConfig>)[field])
       ),
     [draft, config]
   );
@@ -631,6 +633,17 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
               >
                 {error ?? flash}
               </div>
+            )}
+
+            {category === 'creator' && (
+              <CreatorPanel
+                config={draft}
+                onChange={update}
+                dark={dark}
+                muted={muted}
+                optionClass={optionClass}
+                sectionTitle={sectionTitle}
+              />
             )}
 
             {category === 'body' && (

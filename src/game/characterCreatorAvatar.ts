@@ -2,7 +2,14 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createAvatarRig as createFallbackRig, type AvatarRig } from './avatar';
-import type { AvatarConfig, CastAvatarConfig, EmoteType } from './types';
+import type { AvatarConfig, CastAvatarConfig, CreatorLook, EmoteType } from './types';
+import {
+  CREATOR_BODY_FILE,
+  creatorHeightScale,
+  creatorMorphWeights,
+  creatorWearableFiles,
+  sanitizeCreatorLook,
+} from '../../shared/creator-bases.mjs';
 import { materialSupportsSkinning, restMorphInfluences } from '../../shared/character-morphs.mjs';
 import { assetUrl } from './assets/assetUrl';
 
@@ -13,12 +20,25 @@ const gltfCache = new Map<string, Promise<any>>();
 
 /** Files prefixed with `cast:` are LoftLife's own main-cast wearables (no upstream fallback). */
 const CAST_PREFIX = 'cast:';
+/** Files prefixed with `creator:` are LoftLife's free creator body + wearables (no upstream fallback). */
+const CREATOR_PREFIX = 'creator:';
 
 function loadGltf(file: string): Promise<any> {
   const isCast = file.startsWith(CAST_PREFIX);
-  const name = isCast ? file.slice(CAST_PREFIX.length) : file;
-  const local = assetUrl(isCast ? `models/loftlife-cast/${name}` : `models/charactercreator/${name}`);
-  const urls = isCast ? [local] : [local, `${RAW}/${name}`];
+  const isCreator = file.startsWith(CREATOR_PREFIX);
+  const name = isCast
+    ? file.slice(CAST_PREFIX.length)
+    : isCreator
+      ? file.slice(CREATOR_PREFIX.length)
+      : file;
+  const local = assetUrl(
+    isCast
+      ? `models/loftlife-cast/${name}`
+      : isCreator
+        ? `models/loftlife-creator/${name}`
+        : `models/charactercreator/${name}`
+  );
+  const urls = isCast || isCreator ? [local] : [local, `${RAW}/${name}`];
   const key = urls.join('|');
   let pending = gltfCache.get(key);
   if (!pending) {
@@ -34,6 +54,17 @@ function loadGltf(file: string): Promise<any> {
     gltfCache.set(key, pending);
   }
   return pending;
+}
+
+/** The validated creator look of a config, or null for legacy characters. */
+function creatorLookOf(config: AvatarConfig): CreatorLook | null {
+  return config.creator ? (sanitizeCreatorLook(config.creator) as CreatorLook | null) : null;
+}
+
+function bodyFileFor(config: AvatarConfig): string {
+  if (creatorLookOf(config)) return `${CREATOR_PREFIX}${CREATOR_BODY_FILE}`;
+  const castBody = (config as CastAvatarConfig).cast?.body;
+  return castBody ? `${CAST_PREFIX}${castBody}` : 'base_body_anim.glb';
 }
 
 function tintMaterial(material: THREE.Material, hex: string) {
@@ -55,12 +86,21 @@ function makeMaterialsUnique(root: THREE.Object3D) {
 }
 
 function tintTree(root: THREE.Object3D, config: AvatarConfig) {
+  const look = creatorLookOf(config);
   root.traverse((object) => {
     const mesh = object as THREE.Mesh;
     if (!mesh.isMesh) return;
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const material of materials) {
-      if (material.name === 'Skin') tintMaterial(material, config.skinTone);
+      // Creator wearables mark their recolourable materials (extras.tint.slot).
+      const slot = (material.userData?.tint as { slot?: string } | undefined)?.slot;
+      if (look && slot && slot !== 'hair') {
+        const hex = look.colors?.[slot as keyof CreatorLook['colors']];
+        if (hex) tintMaterial(material, hex);
+        continue;
+      }
+      if (material.name === 'Skin') tintMaterial(material, look ? look.skin : config.skinTone);
+      else if (look && (material.name === 'Eyebrow' || material.name === 'Eyelash')) tintMaterial(material, config.hairColor);
       else if (material.name.startsWith('Hair')) tintMaterial(material, config.hairColor);
       else if (material.name === 'Iris') {
         const eyes: Record<string, string> = {
@@ -89,15 +129,18 @@ function warnIfUnskinned(root: THREE.Object3D) {
 // The GLB writes 1 into every morph weight. Rest them so opposing shape keys
 // do not stack. Joint offsets stay off; those were distorting limbs.
 function applyBodyConfig(root: THREE.Object3D, config: AvatarConfig, _sidecar: null = null) {
-  const morphs = (config as CastAvatarConfig).cast?.bodyMorphs;
+  // Creator looks: base + slider shape keys. Cast looks: a fixed body shape.
+  // Wearables share the body's shape-key names, so the same weights keep garments fitted.
+  const look = creatorLookOf(config);
+  const weights = look
+    ? (creatorMorphWeights(look) as Record<string, number>)
+    : (config as CastAvatarConfig).cast?.bodyMorphs;
   root.traverse((object) => {
     const mesh = object as THREE.SkinnedMesh;
     if (!mesh.isSkinnedMesh) return;
     restMorphInfluences(mesh.morphTargetInfluences);
-    // Cast characters carry a fixed body shape. Cast wearables share the body's
-    // shape-key names, so the same weights keep every garment fitted.
-    if (morphs && mesh.morphTargetDictionary && mesh.morphTargetInfluences) {
-      for (const [key, value] of Object.entries(morphs)) {
+    if (weights && mesh.morphTargetDictionary && mesh.morphTargetInfluences) {
+      for (const [key, value] of Object.entries(weights)) {
         const index = mesh.morphTargetDictionary[key];
         if (index !== undefined) mesh.morphTargetInfluences[index] = value;
       }
@@ -247,7 +290,10 @@ export function createCharacterCreatorAvatar(config: AvatarConfig): AvatarRig {
   const rebuildAppearance = (next: AvatarConfig) => {
     currentConfig = next;
     fallback.rebuildAppearance(next);
+    // Switching between a legacy character and a creator look swaps the body.
+    if (bodyFileFor(next) !== currentBodyFile) { loadBody(bodyFileFor(next)); return; }
     if (!modelRoot) return;
+    applyHeight(modelRoot, next);
     tintTree(modelRoot, next);
     applyBodyConfig(modelRoot, next);
     void loadWearables(modelRoot, next).catch((error) => console.warn('[LoftLife] CharacterCreator wardrobe load failed:', error));
@@ -263,11 +309,15 @@ export function createCharacterCreatorAvatar(config: AvatarConfig): AvatarRig {
     const bodyMesh = bodyMeshes[0];
     if (!bodyMesh) return;
 
+    const look = creatorLookOf(next);
     const castLook = (next as CastAvatarConfig).cast;
-    const castFiles = castLook?.complete
-      ? []
-      : castLook?.wearables?.length ? castLook.wearables.map((f) => `${CAST_PREFIX}${f}`) : null;
-    const files = castFiles ?? [...clothingFor(next), hairFor(next.hairStyle)];
+    const files: string[] = look
+      ? (creatorWearableFiles(look) as string[]).map((file) => `${CREATOR_PREFIX}${file}`)
+      : castLook?.complete
+        ? []
+        : castLook?.wearables?.length
+          ? castLook.wearables.map((f) => `${CAST_PREFIX}${f}`)
+          : [...clothingFor(next), hairFor(next.hairStyle)];
     const loaded = await Promise.all(files.map(async (id) => {
       const file = id.endsWith('.glb') ? id : `clothing_${id}.glb`;
       return { file, gltf: await loadGltf(file) };
@@ -293,7 +343,7 @@ export function createCharacterCreatorAvatar(config: AvatarConfig): AvatarRig {
     for (const { file, gltf } of loaded) {
       const wearable = cloneSkeleton(gltf.scene) as THREE.Group;
       makeMaterialsUnique(wearable);
-      wearable.name = `LoftLife_${file.replace(CAST_PREFIX, '').replace('.glb', '')}`;
+      wearable.name = `LoftLife_${file.replace(CAST_PREFIX, '').replace(CREATOR_PREFIX, '').replace('.glb', '')}`;
 
       const skinned: THREE.SkinnedMesh[] = [];
       wearable.traverse((object) => {
@@ -326,22 +376,46 @@ export function createCharacterCreatorAvatar(config: AvatarConfig): AvatarRig {
     applyBodyConfig(target, next);
   }
 
-  // Normal players always get the stock CharacterCreator body. Only a cast look
-  // that names its own body (Dre/Myah's cartoon body) swaps it; that body keeps
-  // the same skeleton, bone names and animation clips, so everything else here
-  // (mixer, wearables, sit pose) is unchanged.
-  const castBody = (config as CastAvatarConfig).cast?.body;
-  const bodyFile = castBody ? `${CAST_PREFIX}${castBody}` : 'base_body_anim.glb';
-  void loadGltf(bodyFile).then((gltf) => {
-    if (disposed) return;
+  // Normalised (1.72 m) scale of the loaded body, before the creator height slider.
+  // bodyFileFor also swaps in a named-cast body (Dre/Myah) when present.
+  let baseScale = 1;
+  let baseOffsetY = 0;
+  const applyHeight = (character: THREE.Object3D, next: AvatarConfig) => {
+    const look = creatorLookOf(next);
+    const k = look ? (creatorHeightScale(look) as number) : 1;
+    character.scale.setScalar(baseScale * k);
+    character.position.y = baseOffsetY * k;
+  };
+
+  let currentBodyFile = bodyFileFor(config);
+  let bodyRequest = 0;
+  const loadBody = (file: string) => {
+    currentBodyFile = file;
+    const request = ++bodyRequest;
+    void loadGltf(file).then((gltf) => {
+    if (disposed || request !== bodyRequest) return;
+    if (modelRoot) {
+      mixer?.stopAllAction();
+      modelRoot.traverse((part) => {
+        const mesh = part as THREE.Mesh & { isSkinnedMesh?: boolean };
+        if (!mesh.isMesh) return;
+        if (mesh.isSkinnedMesh && mesh.userData.characterCreatorWearable) mesh.geometry.dispose();
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const material of materials) material.dispose();
+      });
+      modelRoot.removeFromParent();
+      modelRoot = null;
+      mixer = null;
+      currentAction = null;
+    }
     const character = cloneSkeleton(gltf.scene) as THREE.Group;
     makeMaterialsUnique(character);
     character.name = 'LoftLife_CharacterCreator_Body';
     const bounds = new THREE.Box3().setFromObject(character);
     const size = bounds.getSize(new THREE.Vector3());
-    const scale = size.y > 0 ? 1.72 / size.y : 1;
-    character.scale.setScalar(scale);
-    character.position.y = -bounds.min.y * scale;
+    baseScale = size.y > 0 ? 1.72 / size.y : 1;
+    baseOffsetY = -bounds.min.y * baseScale;
+    applyHeight(character, currentConfig);
     character.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (mesh.isMesh) { mesh.castShadow = false; mesh.receiveShadow = false; }
@@ -371,6 +445,8 @@ export function createCharacterCreatorAvatar(config: AvatarConfig): AvatarRig {
   }).catch((error) => {
     console.warn('[LoftLife] CharacterCreator body unavailable; using compatible fallback avatar:', error);
   });
+  };
+  loadBody(currentBodyFile);
 
   return {
     ...fallback,

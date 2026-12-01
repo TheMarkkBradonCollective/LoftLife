@@ -269,8 +269,34 @@ export interface CastLook {
 /** An AvatarConfig that may carry a named-cast look (see src/game/cast/mainCast.ts). */
 export type CastAvatarConfig = AvatarConfig & { cast?: CastLook };
 
+/**
+ * Free character-creator look (see shared/creator-bases.mjs). When present the
+ * avatar uses the cartoon creator base body + creator wearables instead of the
+ * legacy style fields. Changing it never needs the paid makeover.
+ */
+export interface CreatorLook {
+  v: number;
+  /** CREATOR_BASES id (masc, masc_broad, masc_slim, fem, fem_curvy, fem_athletic, neutral). */
+  base: string;
+  /** Skin colour #rrggbb (CREATOR_SKIN_TONES, any hex accepted). */
+  skin: string;
+  /** CREATOR_SLIDERS id -> -1..1 (0 = the base's own shape). */
+  sliders: Record<string, number>;
+  hair: string;
+  facialHair: string;
+  top: string;
+  bottom: string;
+  shoes: string;
+  /** Optional accessory / jewelry wearable ids (max 4). */
+  extras: string[];
+  /** Recolours for tintable pieces, by slot. */
+  colors: Partial<Record<'top' | 'bottom' | 'shoes' | 'accessory', string>>;
+}
+
 export interface AvatarConfig {
   name: string;
+  /** Free character-creator look; overrides the legacy style fields when set. */
+  creator?: CreatorLook;
   makeupStyle?: MakeupStyleId;
   skinTone: string;
   bodyPreset?: BodyPresetId;
