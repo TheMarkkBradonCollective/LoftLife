@@ -1,4 +1,5 @@
 import express from 'express';
+import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { Client, GatewayIntentBits, ChannelType, PermissionsBitField } from 'discord.js';
 import {
@@ -273,9 +274,10 @@ function cityName(value) {
   if (name.length < 2 || name.length > 40) throw new Error('City name must be 2–40 safe characters.');
   return name;
 }
+function citySuffix(cityId) { return createHash('sha256').update(cityId).digest('hex').slice(0, 10); }
 function cityRoleName(kind, suffix) { return 'LL ' + kind + ' ' + suffix; }
 async function findCityResources(guild, cityId) {
-  const suffix = cityId.slice(-8);
+  const suffix = citySuffix(cityId);
   const category = guild.channels.cache.find(c => c.type === ChannelType.GuildCategory && c.name.endsWith('· ' + suffix)) || null;
   const roles = {};
   for (const kind of ['Owner', 'Staff', 'Member']) roles[kind.toLowerCase()] = guild.roles.cache.find(r => r.name === cityRoleName(kind, suffix)) || null;
