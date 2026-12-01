@@ -1,7 +1,7 @@
 import express from 'express';
 import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
-import { Client, GatewayIntentBits, ChannelType, PermissionsBitField, REST, Routes, SlashCommandBuilder } from 'discord.js';
+import { Client, GatewayIntentBits, ChannelType, PermissionsBitField, REST, Routes, SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder } from 'discord.js';
 import {
   joinVoiceChannel, createAudioPlayer, createAudioResource, AudioPlayerStatus,
   NoSubscriberBehavior, entersState, VoiceConnectionStatus, getVoiceConnection, StreamType
@@ -94,10 +94,10 @@ const PLATFORM_ROLES = [
   { name: 'Founder', color: 0xF1C40F },
   { name: 'Directors', color: 0xE67E22 },
   { name: 'Management', color: 0xE74C3C },
+  { name: 'Head Administrator', color: 0x9B59B6 },
   { name: 'Administrators', color: 0xC0392B },
-  { name: 'LoftLife Administration', color: 0x9B59B6 },
   { name: 'Head Moderator', color: 0x8E44AD },
-  { name: 'Moderator', color: 0x5865F2 },
+  { name: 'Moderators', color: 0x5865F2 },
   { name: 'Support Team', color: 0x3498DB },
   { name: 'Event Team', color: 0x1ABC9C },
   { name: 'Verified Member', color: 0x2ECC71 },
@@ -105,11 +105,18 @@ const PLATFORM_ROLES = [
   { name: 'Guest', color: 0x7F8C8D }
 ];
 
-const LEGACY_PLATFORM_ROLE_NAMES = ['Founders', 'Moderators', 'Support'];
+const LEGACY_PLATFORM_ROLE_NAMES = ['Founders', 'Moderator', 'Support'];
 
 async function updatePlatformRoles(guild, botMember) {
   const managed = [];
   const created = [];
+  const legacyRenamed = [];
+  const oldHeadAdmin = guild.roles.cache.find(item => item.name === 'LoftLife Administration');
+  const newHeadAdmin = guild.roles.cache.find(item => item.name === 'Head Administrator');
+  if (oldHeadAdmin && !newHeadAdmin) {
+    await oldHeadAdmin.setName('Head Administrator', 'Rename legacy role to Head Administrator');
+    legacyRenamed.push('LoftLife Administration → Head Administrator');
+  }
   for (const spec of PLATFORM_ROLES) {
     let role = guild.roles.cache.find(item => item.name === spec.name);
     if (!role) {
@@ -151,10 +158,89 @@ async function updatePlatformRoles(guild, botMember) {
       position: highestAssignablePosition - index
     }))
   );
-  return { managed, legacy, created };
+  return { managed, legacy, created, legacyRenamed };
 }
 
-client.on('interactionCreate', async interaction => {
+
+const SELF_ASSIGNABLE_ROLES = [
+  { name: 'Events', description: 'Event announcements and activities', color: 0x1ABC9C },
+  { name: 'Game Nights', description: 'Community game nights', color: 0x3498DB },
+  { name: 'Development Updates', description: 'LoftLife development news', color: 0x9B59B6 },
+  { name: 'Creator Community', description: 'Creator showcases and community projects', color: 0xE67E22 }
+];
+const EMBED_MARKER = 'LoftLife Server Setup';
+async function ensureTextChannel(guild, category, name, topic) {
+  let channel = guild.channels.cache.find(c => c.parentId === category.id && c.name === name && c.type === ChannelType.GuildText);
+  if (!channel) channel = await guild.channels.create({ name, type: ChannelType.GuildText, parent: category.id, topic, reason: 'LoftLife server setup' });
+  else if (channel.topic !== topic) await channel.setTopic(topic);
+  return channel;
+}
+async function postSetupEmbed(channel, title, description, fields = [], components = []) {
+  const recent = await channel.messages.fetch({ limit: 30 }).catch(() => null);
+  const existing = recent?.find(message => message.author.id === client.user.id && message.embeds.some(embed => embed.footer?.text === EMBED_MARKER + ':' + channel.name));
+  const embed = new EmbedBuilder().setColor(0x78C58B).setTitle(title).setDescription(description).addFields(fields).setFooter({ text: EMBED_MARKER + ':' + channel.name });
+  if (existing) await existing.edit({ embeds: [embed], components });
+  else await channel.send({ embeds: [embed], components });
+}
+async function setupCommunityServer(guild) {
+  const specs = [
+    { name: 'START HERE', channels: [['welcome', 'Welcome and getting started'], ['rules', 'Community rules'], ['choose-your-roles', 'Choose optional community roles']] },
+    { name: 'COMMUNITY', channels: [['announcements', 'Official LoftLife announcements'], ['general-chat', 'Community conversation'], ['introductions', 'Introduce yourself'], ['events', 'Community events and game nights']] }
+  ];
+  for (const spec of specs) {
+    let category = guild.channels.cache.find(c => c.type === ChannelType.GuildCategory && c.name === spec.name);
+    if (!category) category = await guild.channels.create({ name: spec.name, type: ChannelType.GuildCategory, reason: 'LoftLife server layout setup' });
+    for (const [name, topic] of spec.channels) {
+      const channel = await ensureTextChannel(guild, category, name, topic);
+      if (name === 'welcome') await postSetupEmbed(channel, 'Welcome to LoftLife', 'Welcome to the official LoftLife community! Read the rules, choose optional roles, and introduce yourself. Discord is optional and is not required to play LoftLife.', [{ name: 'Get started', value: '1. Read #rules\n2. Choose roles in #choose-your-roles\n3. Say hello in #introductions' }]);
+      if (name === 'rules') await postSetupEmbed(channel, 'LoftLife Community Guidelines', 'Keep the community welcoming, respectful, and safe for everyone.', [
+        { name: 'Respect', value: 'No harassment, hate, threats, or targeted abuse.' },
+        { name: 'Appropriate content', value: 'Use the right channels and keep content suitable for a broad community.' },
+        { name: 'Privacy', value: 'Never share private information, credentials, or someone else’s personal details.' },
+        { name: 'No spam or scams', value: 'No flooding, impersonation, phishing, or unsolicited advertising.' },
+        { name: 'Staff help', value: 'Contact the moderation team to report issues or ask for help.' }
+      ]);
+      if (name === 'announcements') await postSetupEmbed(channel, 'Official LoftLife Announcements', 'Platform news, release notes, and community notices will be posted here.');
+      if (name === 'choose-your-roles') {
+        for (const specRole of SELF_ASSIGNABLE_ROLES) if (!guild.roles.cache.some(r => r.name === specRole.name)) await guild.roles.create({ name: specRole.name, color: specRole.color, permissions: [], mentionable: false, reason: 'LoftLife opt-in community role' });
+        const menu = new StringSelectMenuBuilder().setCustomId('loftlife:self-roles').setPlaceholder('Choose your community roles').setMinValues(0).setMaxValues(SELF_ASSIGNABLE_ROLES.length).addOptions(SELF_ASSIGNABLE_ROLES.map(r => ({ label: r.name, description: r.description, value: r.name })));
+        await postSetupEmbed(channel, 'Choose Your Roles', 'Select the optional notifications you want. Return here anytime to change your selections.', [{ name: 'Available roles', value: SELF_ASSIGNABLE_ROLES.map(r => '• ' + r.name + ' — ' + r.description).join('\n') }], [new ActionRowBuilder().addComponents(menu)]);
+      }
+    }
+  }
+  let voiceCategory = guild.channels.cache.find(c => c.type === ChannelType.GuildCategory && c.name === VOICE_CATEGORY_NAME);
+  if (!voiceCategory) voiceCategory = await guild.channels.create({ name: VOICE_CATEGORY_NAME, type: ChannelType.GuildCategory, reason: 'LoftLife Join-to-Create setup' });
+  let createChannel = guild.channels.cache.find(c => c.name === CREATE_CHANNEL_NAME && c.type === ChannelType.GuildVoice);
+  if (!createChannel) createChannel = await guild.channels.create({ name: CREATE_CHANNEL_NAME, type: ChannelType.GuildVoice, parent: voiceCategory.id, userLimit: 1, reason: 'LoftLife Join-to-Create lobby' });
+  return { categories: specs.map(s => s.name).concat(VOICE_CATEGORY_NAME), voiceChannel: createChannel.name };
+}
+\nclient.on('interactionCreate', async interaction => {
+  if (interaction.isStringSelectMenu() && interaction.customId === 'loftlife:self-roles') {
+    try {
+      const member = await interaction.guild.members.fetch(interaction.user.id);
+      const selected = new Set(interaction.values);
+      for (const spec of SELF_ASSIGNABLE_ROLES) {
+        const role = interaction.guild.roles.cache.find(r => r.name === spec.name);
+        if (!role) continue;
+        if (selected.has(spec.name)) await member.roles.add(role);
+        else await member.roles.remove(role);
+      }
+      return interaction.reply({ content: 'Your community roles have been updated.', ephemeral: true });
+    } catch (error) {
+      return interaction.reply({ content: 'I could not update your roles. Please contact a moderator.', ephemeral: true }).catch(() => {});
+    }
+  }
+  if (interaction.isChatInputCommand() && interaction.commandName === 'setup') {
+    await interaction.deferReply({ ephemeral: true });
+    if (!interaction.inGuild() || interaction.guildId !== GUILD_ID || !interaction.memberPermissions?.has(PermissionsBitField.Flags.Administrator)) return interaction.editReply('Only a server administrator can run /setup in the official LoftLife server.');
+    try {
+      await setupCommunityServer(await guildFor());
+      return interaction.editReply('LoftLife channel layout, embedded guides, role picker, and Join-to-Create lobby are set up. Existing channels were reused; no channel history was deleted.');
+    } catch (error) {
+      console.error('LoftLife /setup failed:', error);
+      return interaction.editReply('Server setup failed: ' + error.message);
+    }
+  }
   if (!interaction.isChatInputCommand() || interaction.commandName !== 'update') return;
 
   // Defer immediately so Discord never leaves the command sitting on "Working…".
@@ -180,7 +266,7 @@ client.on('interactionCreate', async interaction => {
     if (botMember.roles.highest.position <= PLATFORM_ROLES.length + LEGACY_PLATFORM_ROLE_NAMES.length + 1) {
       return respond('I can reach the server, but my role is too low to build the full hierarchy. In Server Settings → Roles, move the LoftLife bot role above the Founder role and all other LoftLife roles, then run /update again. The bot needs enough room to position the full official hierarchy above the remaining server roles. No role changes were made.');
     }
-    const { managed, legacy, created } = await updatePlatformRoles(guild, botMember);
+    const { managed, legacy, created, legacyRenamed } = await updatePlatformRoles(guild, botMember);
 
     const lines = managed.map((role, index) => `${index + 1}. ${role.name}`);
     const result = [
@@ -190,7 +276,7 @@ client.on('interactionCreate', async interaction => {
       ...lines,
       '',
       'Founder is highest and Guest is lowest. Legacy aliases were moved below the official hierarchy and were not deleted.',
-      'Legacy roles placed below Guest: ' + (legacy.map(role => role.name).join(', ') || 'none') + '. New roles have no elevated Discord permissions; assign permissions deliberately.'
+      'Legacy roles placed below Guest: ' + (legacy.map(role => role.name).join(', ') || 'none') + '. Renamed: ' + (legacyRenamed.join(', ') || 'none') + '. New roles have no elevated Discord permissions; assign permissions deliberately.'
     ].join('\n');
     await respond(result);
     await log(guild, 'Official platform role hierarchy reconciled by ' + interaction.user.tag + '. Created: ' + (created.join(', ') || 'none') + '.');
