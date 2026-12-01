@@ -251,6 +251,24 @@ export type FaceShapeId = 'oval' | 'square' | 'heart' | 'round';
 export type EyeShapeId = 'almond' | 'round' | 'hooded' | 'upturned';
 export type FacialDetailId = 'none' | 'freckles' | 'beauty_mark' | 'scar' | 'blush';
 
+/**
+ * Authored look for a named cast character (Dre, Myah). Client-side only: it is
+ * never sent to /api/profile. `wearables` are file names under
+ * models/loftlife-cast/; `bodyMorphs` are CharacterCreator shape-key weights
+ * applied to the body and to every cast wearable (they carry matching keys).
+ */
+export interface CastLook {
+  /** Optional replacement base body in public/models/loftlife-cast (same 53-bone rig + clips). */
+  body?: string;
+  bodyMorphs?: Record<string, number>;
+  wearables?: string[];
+  /** The body is a complete character (clothes/hair baked in, e.g. the scan models): load no wearables. */
+  complete?: boolean;
+}
+
+/** An AvatarConfig that may carry a named-cast look (see src/game/cast/mainCast.ts). */
+export type CastAvatarConfig = AvatarConfig & { cast?: CastLook };
+
 export interface AvatarConfig {
   name: string;
   makeupStyle?: MakeupStyleId;

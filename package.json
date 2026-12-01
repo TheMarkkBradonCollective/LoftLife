@@ -27,6 +27,7 @@
     "assets:kenney": "node scripts/render-kenney-previews.mjs",
     "assets:gallery": "node scripts/build-catalog-gallery.mjs",
     "check:character": "node scripts/check-character.mjs",
+    "check:cast": "node scripts/check-cast.mjs",
     "check:finance": "node scripts/check-finance.mjs",
     "db:seed": "node scripts/seed-catalog-neon.mjs",
     "assets:upload": "node scripts/upload-catalog-r2.mjs",

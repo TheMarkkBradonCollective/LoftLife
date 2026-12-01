@@ -6,6 +6,7 @@
  *   catalog/v1/catalog-previews/<file>.png
  *   catalog/v1/models/kenney/<kit>/<file>.glb
  *   catalog/v1/models/charactercreator/<file>.glb
+ *   catalog/v1/models/loftlife-cast/<file>.glb
  *   catalog/v1/manifest/<manifest>.json
  *
  * Set VITE_ASSET_BASE_URL to the public R2/CDN root ending in /catalog/v1.
@@ -63,6 +64,7 @@ const addTree = (directory, keyPrefix) => {
 addTree(path.join(root, 'public', 'catalog-previews'), 'catalog/v1/catalog-previews');
 addTree(path.join(root, 'public', 'models', 'kenney'), 'catalog/v1/models/kenney');
 addTree(path.join(root, 'public', 'models', 'charactercreator'), 'catalog/v1/models/charactercreator');
+addTree(path.join(root, 'public', 'models', 'loftlife-cast'), 'catalog/v1/models/loftlife-cast');
 addTree(path.join(root, 'public', 'models', 'humanforge-clothing'), 'catalog/v1/models/humanforge-clothing');
 addTree(path.join(root, 'public', 'models', 'humanforge-wearables'), 'catalog/v1/models/humanforge-wearables');
 for (const manifest of ['preview-manifest.json', 'kenney-preview-manifest.json']) {
