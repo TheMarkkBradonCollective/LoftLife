@@ -1,6 +1,6 @@
 # LoftLife Discord Community Integration
 
-_Status: Discord gateway starter exists in `discord-bot/`; account linking and city-membership synchronization remain planned._
+_Status: The gateway now has authenticated city-space provisioning, per-city Owner/Staff/Member roles, private channel templates, membership role updates, and archive controls. LoftLife OAuth linking, authoritative membership outbox delivery, persisted Discord ID mapping, and admin/player UI remain to be connected._
 
 **Community invite:** https://discord.gg/X4nADtJxK
 
@@ -120,20 +120,24 @@ Use the existing LoftLife stack and account/city authority:
 - Confirm the server owner/admin has authorized the bot and configured its role hierarchy.
 
 ### Phase 1 — Official community foundation
-- Audit and document the existing Discord gateway (`discord-bot/index.mjs`), including its health endpoint, join-to-create voice rooms, audio control API, onboarding role, and moderation hooks.
-- Verify deployed secrets, bot permissions, health checks, and server configuration.
-- Implement Discord OAuth account linking and unlinking.
-- Add tests for token secrecy, callback validation, and account-link uniqueness.
+- [x] Audit and document the existing Discord gateway (`discord-bot/index.mjs`).
+- [x] Add authenticated city-space provisioning, private channel templates, per-city roles, member-role updates, and archive controls to the gateway.
+- [ ] Verify deployed secrets, bot permissions, health checks, and server configuration against the live official server.
+- [ ] Implement Discord OAuth account linking and unlinking in the Cloudflare Worker.
+- [ ] Add tests for token secrecy, callback validation, and account-link uniqueness.
 
 ### Phase 2 — City spaces
-- Add city-space schema and idempotent category/channel/role provisioning.
-- Add the starter category template and private permission overwrites.
-- Add owner transfer, rename, suspend, archive, and delete lifecycle handling.
-- Add city owner controls in LoftLife for requesting and managing the space.
+- [x] Add idempotent gateway provisioning for a private category, announcements, city chat, events, and staff room.
+- [x] Add separate Owner, Staff, and Member roles with private category/channel permission overwrites.
+- [x] Add authenticated membership role grant/revoke and category archive endpoints.
+- [ ] Persist Discord category/channel/role IDs against the LoftLife world ID.
+- [ ] Add owner transfer, rename, suspend, archive, and delete lifecycle orchestration from the game backend.
+- [ ] Add city owner controls in LoftLife for requesting and managing the space.
 
 ### Phase 3 — Membership synchronization
-- Sync city membership and staff roles through the outbox/retry queue.
-- Add reconciliation and admin-visible job status.
+- [x] Provide a bot endpoint to grant or revoke a city-specific Member, Staff, or Owner role for a linked Discord user.
+- [ ] Add Discord OAuth identity mapping and sync city membership/staff roles through the outbox/retry queue.
+- [ ] Add reconciliation and admin-visible job status.
 - Test join/leave/kick/ban/unlink/owner-transfer and Discord outage scenarios.
 
 ### Phase 4 — Community enhancements
@@ -154,4 +158,4 @@ Use the existing LoftLife stack and account/city authority:
 
 ## Current implementation status
 
-An existing Discord gateway starter is present in `discord-bot/` with a Node.js service, health endpoint, temporary join-to-create voice rooms, an authenticated control API for audio actions and room renaming, member auto-role behavior, and basic message-rate moderation. Its deployment and live behavior must be verified before treating those capabilities as production-ready. The current code does not yet implement Discord OAuth account linking, authoritative LoftLife city ownership/membership synchronization, or automated private city-space lifecycle management. Those remain planned work and must be backed by LoftLife's database as the source of truth.
+An existing Discord gateway is present in `discord-bot/` with a Node.js service, health endpoint, temporary join-to-create voice rooms, authenticated audio/room controls, member onboarding, and basic message-rate moderation. It now also provisions a private city category with announcements, chat, events, and staff channels; creates city-scoped Owner, Staff, and Member roles; grants/revokes those roles for a supplied Discord user; and archives a city category. These controls are protected by the gateway's existing `CONTROL_SECRET`. The live bot deployment and permissions have not been verified from this repository session. OAuth account linking, the authoritative LoftLife-to-Discord event/outbox bridge, persisted Discord resource mappings, reconciliation, and player/admin UI are still required before describing the integration as complete.
