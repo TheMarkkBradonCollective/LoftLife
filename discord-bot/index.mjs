@@ -1,7 +1,7 @@
 import express from 'express';
 import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
-import { Client, GatewayIntentBits, ChannelType, PermissionsBitField } from 'discord.js';
+import { Client, GatewayIntentBits, ChannelType, PermissionsBitField, REST, Routes, SlashCommandBuilder } from 'discord.js';
 import {
   joinVoiceChannel, createAudioPlayer, createAudioResource, AudioPlayerStatus,
   NoSubscriberBehavior, entersState, VoiceConnectionStatus, getVoiceConnection, StreamType
@@ -88,6 +88,82 @@ function validateAudioUrl(value) {
   }
   return parsed.toString();
 }
+
+
+const PLATFORM_ROLES = [
+  { name: 'Founder', color: 0xF1C40F },
+  { name: 'Directors', color: 0xE67E22 },
+  { name: 'Management', color: 0xE74C3C },
+  { name: 'Administrators', color: 0xC0392B },
+  { name: 'LoftLife Administration', color: 0x9B59B6 },
+  { name: 'Head Moderator', color: 0x8E44AD },
+  { name: 'Moderator', color: 0x5865F2 },
+  { name: 'Support Team', color: 0x3498DB },
+  { name: 'Event Team', color: 0x1ABC9C },
+  { name: 'Verified Member', color: 0x2ECC71 },
+  { name: 'LoftLife Member', color: 0x95A5A6 },
+  { name: 'Guest', color: 0x7F8C8D }
+];
+
+async function updatePlatformRoles(guild) {
+  const managed = [];
+  const created = [];
+  for (const spec of PLATFORM_ROLES) {
+    let role = guild.roles.cache.find(item => item.name === spec.name);
+    if (!role) {
+      role = await guild.roles.create({
+        name: spec.name,
+        color: spec.color,
+        hoist: ['Founder', 'Directors', 'Management', 'Administrators'].includes(spec.name),
+        mentionable: false,
+        permissions: [],
+        reason: 'LoftLife official role hierarchy update'
+      });
+      created.push(spec.name);
+    } else if (role.color !== spec.color) {
+      await role.edit({
+        color: spec.color,
+        hoist: ['Founder', 'Directors', 'Management', 'Administrators'].includes(spec.name),
+        mentionable: false,
+        reason: 'Normalize LoftLife managed role appearance'
+      });
+    }
+    managed.push(role);
+  }
+  await guild.roles.setPositions(
+    managed.map((role, index) => ({ role: role.id, position: managed.length - index }))
+  );
+  return { managed, created };
+}
+
+client.on('interactionCreate', async interaction => {
+  if (!interaction.isChatInputCommand() || interaction.commandName !== 'update') return;
+  if (!interaction.inGuild() || interaction.guildId !== GUILD_ID) {
+    return interaction.reply({ content: 'This command is only available in the official LoftLife server.', ephemeral: true }).catch(() => {});
+  }
+  if (!interaction.memberPermissions?.has(PermissionsBitField.Flags.Administrator)) {
+    return interaction.reply({ content: 'Only server administrators can run /update.', ephemeral: true }).catch(() => {});
+  }
+  await interaction.deferReply({ ephemeral: true });
+  try {
+    const guild = await guildFor();
+    const { managed, created } = await updatePlatformRoles(guild);
+    const lines = managed.map((role, index) => `${index + 1}. ${role.name}`);
+    await interaction.editReply({
+      content: [
+        'LoftLife role hierarchy updated successfully.',
+        created.length ? 'Created: ' + created.join(', ') : 'No new roles were needed.',
+        '',
+        ...lines,
+        '',
+        'Roles are ordered Founder (highest) through Guest (lowest). Existing duplicate or legacy roles were left untouched.'
+      ].join('\n')
+    });
+    await log(guild, 'Official platform role hierarchy reconciled by ' + interaction.user.tag + '. Created: ' + (created.join(', ') || 'none') + '.');
+  } catch (error) {
+    await interaction.editReply('Role update failed: ' + error.message).catch(() => {});
+  }
+});
 
 client.once('ready', async () => {
   try {
