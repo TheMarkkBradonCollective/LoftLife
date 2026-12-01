@@ -1,17 +1,17 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { CityBlock } from './cityLayout';
 import { uzToWorldX } from './cityLayout';
-import { assetUrl } from './assets/assetUrl';
-import { styleKenneyModel } from './assets/kenneyStyle';
+import { buildCityBuildingsLayer } from './cityAssets';
 
 /**
- * Licensed CC0-1.0 Kenney modular-building samples used as city shells.
- * Source: https://github.com/shorepine/kenney (kits: modular-buildings, building).
+ * City massing.
+ *
+ * Blocks are built from the LoftLife shopfront kit (real glazing, mullions,
+ * doors, sign bands, cornices, parapets and rooftop plant) instead of the
+ * blocky licensed shells that used to stand in for buildings. The district
+ * selection helpers are kept because other layout tooling reads them and they
+ * still decide which blocks get a full facade shell.
  */
-const KENNEY_CITY_LICENSE = 'CC0-1.0';
-const MODULAR_DIR = '/models/kenney/modular-buildings';
-const COMMERCIAL_DIR = '/models/kenney/city-commercial';
 
 export type KenneyCityKit = 'modular' | 'commercial';
 
@@ -25,37 +25,6 @@ export type KenneyCityPlacement = {
   spanZ: number;
   height: number;
 };
-
-const loader = new GLTFLoader();
-const templateCache = new Map<string, Promise<THREE.Group | null>>();
-
-function loadTemplate(model: string, kit: KenneyCityKit): Promise<THREE.Group | null> {
-  const cacheKey = `${kit}:${model}`;
-  const cached = templateCache.get(cacheKey);
-  if (cached) return cached;
-  const dir = kit === 'commercial' ? COMMERCIAL_DIR : MODULAR_DIR;
-  const promise = new Promise<THREE.Group | null>((resolve) => {
-    loader.load(
-      assetUrl(`${dir}/${model}.glb`),
-      (gltf) => {
-        const root = gltf.scene;
-        root.traverse((node) => {
-          const mesh = node as THREE.Mesh;
-          if (mesh.isMesh) {
-            mesh.castShadow = true;
-            mesh.receiveShadow = true;
-            mesh.frustumCulled = true;
-          }
-        });
-        resolve(root);
-      },
-      undefined,
-      () => resolve(null)
-    );
-  });
-  templateCache.set(cacheKey, promise);
-  return promise;
-}
 
 export function shouldUseKenneyMassing(blk: CityBlock): boolean {
   if (blk.kind !== 'building') return false;
@@ -134,39 +103,8 @@ export function mountKenneyCityBuildings(
   placements: KenneyCityPlacement[],
   maxCount: number
 ): void {
-  const capped = placements.slice(0, maxCount);
-  const byModel = new Map<string, KenneyCityPlacement[]>();
-  for (const p of capped) {
-    const key = `${p.kit}:${p.model}`;
-    const list = byModel.get(key) ?? [];
-    list.push(p);
-    byModel.set(key, list);
-  }
-
-  for (const [key, list] of byModel) {
-    const [kit, model] = key.split(':') as [KenneyCityKit, string];
-    void loadTemplate(model, kit).then((template) => {
-      if (!template) return;
-      for (const p of list) {
-        const shell = template.clone(true);
-        shell.updateMatrixWorld(true);
-        const bounds = new THREE.Box3().setFromObject(shell);
-        const size = bounds.getSize(new THREE.Vector3());
-        const scale = Math.min((p.spanU * 0.92) / Math.max(size.x, 0.1), (p.spanZ * 0.92) / Math.max(size.z, 0.1));
-        shell.scale.setScalar(scale);
-        shell.updateMatrixWorld(true);
-        const b2 = new THREE.Box3().setFromObject(shell);
-        shell.position.set(p.x, p.height > 28 ? 0.02 : 0.14, p.z);
-        shell.position.sub(b2.getCenter(new THREE.Vector3()));
-        shell.position.y -= b2.min.y - (p.height > 28 ? 0.02 : 0.14);
-        shell.rotation.y = p.rotY;
-        styleKenneyModel(shell, {
-          color: '#cfc3b2',
-          styleGroup: 'loftlife-city',
-        });
-        shell.userData.kenneyLicense = KENNEY_CITY_LICENSE;
-        parent.add(shell);
-      }
-    });
-  }
+  if (placements.length === 0 || maxCount <= 0) return;
+  const layer = buildCityBuildingsLayer(placements, maxCount, 'high');
+  layer.name = 'city-buildings';
+  parent.add(layer);
 }

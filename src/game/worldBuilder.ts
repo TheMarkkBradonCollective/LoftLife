@@ -30,6 +30,7 @@ import { buildAirportCampusMesh } from './airportCampusMesh';
 import { createCitySurfaceMaterial } from './cityPbr';
 import { airportCampusBlocks } from '../../shared/airport-campus.mjs';
 import { mountFoliageShrubs, createFoliageCluster } from './cityFoliage';
+import { buildPlanterLayer } from './cityAssets';
 import { addHotelEntranceDepth, addHotelForecourtProps } from './cityHotelProps';
 import { districtFacadeStyle, districtStorefrontTint, facadeStyleForBlock } from './cityArtDirection';
 import type { AvatarConfig, EmoteType, LightingMood } from './types';
@@ -1549,48 +1550,8 @@ export function buildMainWorld(
 
   // 4. Instanced trees, streetlights, benches, planters, parked cars,
   //    containers and rooftop water tanks.
-  const kenneyTreeCap = crowdQuality === 'low' ? 0 : crowdQuality === 'medium' ? 52 : 100;
-  mountKenneyStreetTrees(worldGroup, treeCoords, kenneyTreeCap, crowdQuality !== 'low');
-
-  if (treeCoords.length > 0 && crowdQuality === 'low') {
-    const trunkInst = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(0.14, 0.24, 2.2, 8),
-      new THREE.MeshStandardMaterial({ color: 0x5c3e2a, roughness: 0.92 }),
-      treeCoords.length
-    );
-    const canopyLower = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(1.15, 10, 8),
-      new THREE.MeshStandardMaterial({ color: 0x3e6e44, roughness: 0.85 }),
-      treeCoords.length
-    );
-    const canopyUpper = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.88, 10, 8),
-      new THREE.MeshStandardMaterial({ color: 0x4d8252, roughness: 0.82 }),
-      treeCoords.length
-    );
-    const dummy = new THREE.Object3D();
-    treeCoords.forEach((tc, i) => {
-      dummy.rotation.set(0, (i * 1.37) % Math.PI, 0);
-      dummy.position.set(tc.x, 1.1 * tc.scale, tc.z);
-      dummy.scale.setScalar(tc.scale);
-      dummy.updateMatrix();
-      trunkInst.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(tc.x, 2.65 * tc.scale, tc.z);
-      dummy.scale.set(tc.scale * 1.1, tc.scale * 0.9, tc.scale * 1.1);
-      dummy.updateMatrix();
-      canopyLower.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(tc.x + 0.25 * tc.scale, 3.35 * tc.scale, tc.z - 0.15 * tc.scale);
-      dummy.scale.setScalar(tc.scale);
-      dummy.updateMatrix();
-      canopyUpper.setMatrixAt(i, dummy.matrix);
-    });
-    trunkInst.computeBoundingSphere();
-    canopyLower.computeBoundingSphere();
-    canopyUpper.computeBoundingSphere();
-    worldGroup.add(trunkInst, canopyLower, canopyUpper);
-  }
+  const kenneyTreeCap = crowdQuality === 'low' ? 40 : crowdQuality === 'medium' ? 80 : 120;
+  mountKenneyStreetTrees(worldGroup, treeCoords, kenneyTreeCap, true);
 
   const lampGlobeMat = new THREE.MeshStandardMaterial({
     color: 0xfff8e6,
@@ -1606,26 +1567,7 @@ export function buildMainWorld(
   mountKenneyStreetProps(streetPropsLayer, lampCoords, benchCoords, lampCap, benchCap);
 
   if (planterCoords.length > 0) {
-    const planterInst = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(1.5, 0.55, 1.5),
-      new THREE.MeshStandardMaterial({ color: 0x8b8578, roughness: 0.9 }),
-      planterCoords.length
-    );
-    const dummy = new THREE.Object3D();
-    planterCoords.forEach((p, i) => {
-      dummy.rotation.set(0, 0, 0);
-      dummy.position.set(p.x, 0.44, p.z);
-      dummy.scale.setScalar(p.scale);
-      dummy.updateMatrix();
-      planterInst.setMatrixAt(i, dummy.matrix);
-    });
-    planterInst.computeBoundingSphere();
-    worldGroup.add(planterInst);
-    mountFoliageShrubs(
-      worldGroup,
-      planterCoords.map((p) => ({ x: p.x, z: p.z, scale: p.scale * 0.85 })),
-      crowdQuality
-    );
+    worldGroup.add(buildPlanterLayer(planterCoords));
   }
 
   mountFoliageShrubs(worldGroup, shrubCoords, crowdQuality);
