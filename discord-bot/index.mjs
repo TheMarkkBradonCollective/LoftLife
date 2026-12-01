@@ -138,30 +138,49 @@ async function updatePlatformRoles(guild) {
 
 client.on('interactionCreate', async interaction => {
   if (!interaction.isChatInputCommand() || interaction.commandName !== 'update') return;
+
+  // Defer immediately so Discord never leaves the command sitting on "Working…".
+  if (!interaction.deferred && !interaction.replied) {
+    await interaction.deferReply({ ephemeral: true }).catch(() => {});
+  }
+  const respond = message => interaction.editReply({ content: message }).catch(() => {});
+
   if (!interaction.inGuild() || interaction.guildId !== GUILD_ID) {
-    return interaction.reply({ content: 'This command is only available in the official LoftLife server.', ephemeral: true }).catch(() => {});
+    return respond('This command is only available in the official LoftLife server.');
   }
   if (!interaction.memberPermissions?.has(PermissionsBitField.Flags.Administrator)) {
-    return interaction.reply({ content: 'Only server administrators can run /update.', ephemeral: true }).catch(() => {});
+    return respond('Only server administrators can run /update.');
   }
-  await interaction.deferReply({ ephemeral: true });
+
   try {
     const guild = await guildFor();
+    const botMember = guild.members.me || await guild.members.fetchMe();
+    if (!botMember.permissions.has(PermissionsBitField.Flags.ManageRoles)) {
+      return respond('I cannot update the roles yet: give the LoftLife bot role the Manage Roles permission, then run /update again.');
+    }
+
+    if (botMember.roles.highest.position <= PLATFORM_ROLES.length) {
+      return respond('I can reach the server, but my role is too low to build the full hierarchy. In Server Settings → Roles, move the LoftLife bot role above the Founder role and all other LoftLife roles, then run /update again. No role changes were made.');
+    }
     const { managed, created } = await updatePlatformRoles(guild);
+
     const lines = managed.map((role, index) => `${index + 1}. ${role.name}`);
-    await interaction.editReply({
-      content: [
-        'LoftLife role hierarchy updated successfully.',
-        created.length ? 'Created: ' + created.join(', ') : 'No new roles were needed.',
-        '',
-        ...lines,
-        '',
-        'Roles are ordered Founder (highest) through Guest (lowest). Existing duplicate or legacy roles were left untouched.'
-      ].join('\n')
-    });
+    const result = [
+      'LoftLife role hierarchy updated successfully.',
+      created.length ? 'Created: ' + created.join(', ') : 'No new roles were needed.',
+      '',
+      ...lines,
+      '',
+      'Founder is highest and Guest is lowest. Existing duplicate/legacy roles were left untouched.',
+      'New roles have no elevated Discord permissions; assign permissions deliberately.'
+    ].join('\n');
+    await respond(result);
     await log(guild, 'Official platform role hierarchy reconciled by ' + interaction.user.tag + '. Created: ' + (created.join(', ') || 'none') + '.');
   } catch (error) {
-    await interaction.editReply('Role update failed: ' + error.message).catch(() => {});
+    const detail = error?.rawError?.message || error?.message || 'Unknown Discord API error';
+    const code = error?.code ? ' (Discord error ' + error.code + ')' : '';
+    await respond('Role update failed: ' + detail + code + '. Check that the bot has Manage Roles and its role is above every role it must manage, then run /update again.');
+    console.error('LoftLife /update failed:', error);
   }
 });
 
