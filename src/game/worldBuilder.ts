@@ -2573,10 +2573,6 @@ export function buildMainWorld(
   ) {
     skyDome.setMood(mood);
 
-    // Public destinations open their roof and ceiling while you are inside so
-    // the chase camera can see the interior instead of a solid lid.
-    cityVenues.update(playerX, playerZ);
-
     // 1. Fountain water droplets
     droplets.forEach((drop, idx) => {
       const phase = (elapsed * 0.95 + idx / droplets.length) % 1;

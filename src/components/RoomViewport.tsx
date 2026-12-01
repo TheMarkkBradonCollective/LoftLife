@@ -1130,6 +1130,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       ghostKey: '',
       ghostState: { valid: false, gx: 0, gz: 0, rot: 0 as 0 | 1 | 2 | 3, wall: undefined as PlacedItem['wall'] },
       wallCut: { north: false, south: false, east: false, west: false },
+      venueCuts: new Map<VenueId, { north: boolean; south: boolean; east: boolean; west: boolean }>(),
       nestedCam: null as {
         originX: number;
         originZ: number;
@@ -3866,20 +3867,38 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
                   )
                 : currentLoc === 'clothing_store'
                   ? cutawayAroundSubject(camPoint, subject, { x: 0, z: 0 }, 10.5, 7.5, handles.wallCut)
-                  : currentLoc === 'world' && handles.venueCeiling
+                  : currentLoc === 'world'
                     ? (() => {
-                        const venue = CITY_VENUES.find((item) => item.id === findCityVenueAt(av.x, av.z));
-                        if (!venue) return { north: false, south: false, east: false, west: false };
-                        const u = worldToU(camera.position.x, camera.position.z);
+                        // Destinations are dollhouses, exactly like the suite in
+                        // iso mode: the roof is open and the walls between the
+                        // camera and the room drop away whether you stand
+                        // inside or out on the street.
+                        const camU = worldToU(camera.position.x, camera.position.z);
                         const subjectU = worldToU(av.x, av.z);
-                        return cutawayAroundSubject(
-                          { x: u, z: camera.position.z },
-                          { x: subjectU, z: av.z },
-                          { x: (venue.u0 + venue.u1) / 2, z: (venue.z0 + venue.z1) / 2 },
-                          (venue.u1 - venue.u0) / 2,
-                          (venue.z1 - venue.z0) / 2,
-                          handles.wallCut
-                        );
+                        const insideId = findCityVenueAt(av.x, av.z);
+                        for (const venue of CITY_VENUES) {
+                          const origin = {
+                            x: (venue.u0 + venue.u1) / 2,
+                            z: (venue.z0 + venue.z1) / 2,
+                          };
+                          const previous = handles.venueCuts.get(venue.id) ?? {
+                            north: false,
+                            south: false,
+                            east: false,
+                            west: false,
+                          };
+                          const next = cutawayAroundSubject(
+                            { x: camU, z: camera.position.z },
+                            venue.id === insideId ? { x: subjectU, z: av.z } : origin,
+                            origin,
+                            (venue.u1 - venue.u0) / 2,
+                            (venue.z1 - venue.z0) / 2,
+                            previous
+                          );
+                          handles.venueCuts.set(venue.id, next);
+                          mainWorld.setVenueWallCutaway(venue.id, next);
+                        }
+                        return { north: false, south: false, east: false, west: false };
                       })()
                     : { north: false, south: false, east: false, west: false };
       if (
@@ -3907,10 +3926,6 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         else if (inHallway) handles.hallwayHandles.setWallCutaway(cut);
         else if (currentLoc === 'airport') handles.airportHandles.setWallCutaway(cut);
         else if (currentLoc === 'clothing_store') handles.clothingStoreHandles.setWallCutaway(cut);
-        else if (currentLoc === 'world') {
-          const venue = CITY_VENUES.find((item) => item.id === findCityVenueAt(av.x, av.z));
-          if (venue) mainWorld.setVenueWallCutaway(venue.id, cut);
-        }
       }
       const zoneRoot =
         inSuite
