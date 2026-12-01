@@ -88,3 +88,16 @@ The following are still required for a complete product integration:
 6. LoftLife account settings and city-owner UI.
 
 Discord remains optional. A Discord outage must never block LoftLife login, city entry, or gameplay.
+
+
+## Official platform role update
+
+Set `DISCORD_CLIENT_ID` to the Discord application (client) ID. Register the guild command with:
+
+```sh
+npm run register
+```
+
+Restart the gateway, then run `/update` in the official LoftLife server as a server administrator. The command defers its response immediately, then creates/reconciles the platform roles in this order (highest to lowest): Founder, Directors, Management, Administrators, LoftLife Administration, Head Moderator, Moderator, Support Team, Event Team, Verified Member, LoftLife Member, Guest.
+
+The command requires the bot to have **Manage Roles**, and the bot's role must be above every role it manages. Managed platform roles are created with no Discord permissions by default; platform authority must be granted deliberately by server owners. Existing legacy/duplicate roles are not deleted automatically. The command does not assign Founder to anyone; assign that role manually to the authorized founder account after verifying identity.
