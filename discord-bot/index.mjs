@@ -105,7 +105,9 @@ const PLATFORM_ROLES = [
   { name: 'Guest', color: 0x7F8C8D }
 ];
 
-async function updatePlatformRoles(guild) {
+const LEGACY_PLATFORM_ROLE_NAMES = ['Founders', 'Moderators', 'Support'];
+
+async function updatePlatformRoles(guild, botMember) {
   const managed = [];
   const created = [];
   for (const spec of PLATFORM_ROLES) {
@@ -120,7 +122,7 @@ async function updatePlatformRoles(guild) {
         reason: 'LoftLife official role hierarchy update'
       });
       created.push(spec.name);
-    } else if (role.color !== spec.color) {
+    } else {
       await role.edit({
         color: spec.color,
         hoist: ['Founder', 'Directors', 'Management', 'Administrators'].includes(spec.name),
@@ -130,10 +132,26 @@ async function updatePlatformRoles(guild) {
     }
     managed.push(role);
   }
+
+  // Keep old plural/short-name roles for compatibility, but move them below
+  // the canonical hierarchy so they cannot split the official role sequence.
+  const legacy = LEGACY_PLATFORM_ROLE_NAMES
+    .map(name => guild.roles.cache.find(role => role.name === name))
+    .filter(Boolean);
+  const ordered = [...managed, ...legacy];
+  const highestAssignablePosition = botMember.roles.highest.position - 1;
+  const lowestPosition = highestAssignablePosition - ordered.length + 1;
+  if (lowestPosition < 2) {
+    throw new Error('The bot role is not high enough to position all LoftLife roles above the remaining server roles.');
+  }
+
   await guild.roles.setPositions(
-    managed.map((role, index) => ({ role: role.id, position: managed.length - index }))
+    ordered.map((role, index) => ({
+      role: role.id,
+      position: highestAssignablePosition - index
+    }))
   );
-  return { managed, created };
+  return { managed, legacy, created };
 }
 
 client.on('interactionCreate', async interaction => {
@@ -159,10 +177,10 @@ client.on('interactionCreate', async interaction => {
       return respond('I cannot update the roles yet: give the LoftLife bot role the Manage Roles permission, then run /update again.');
     }
 
-    if (botMember.roles.highest.position <= PLATFORM_ROLES.length) {
-      return respond('I can reach the server, but my role is too low to build the full hierarchy. In Server Settings → Roles, move the LoftLife bot role above the Founder role and all other LoftLife roles, then run /update again. No role changes were made.');
+    if (botMember.roles.highest.position <= PLATFORM_ROLES.length + LEGACY_PLATFORM_ROLE_NAMES.length + 1) {
+      return respond('I can reach the server, but my role is too low to build the full hierarchy. In Server Settings → Roles, move the LoftLife bot role above the Founder role and all other LoftLife roles, then run /update again. The bot needs enough room to position the full official hierarchy above the remaining server roles. No role changes were made.');
     }
-    const { managed, created } = await updatePlatformRoles(guild);
+    const { managed, legacy, created } = await updatePlatformRoles(guild, botMember);
 
     const lines = managed.map((role, index) => `${index + 1}. ${role.name}`);
     const result = [
@@ -171,8 +189,8 @@ client.on('interactionCreate', async interaction => {
       '',
       ...lines,
       '',
-      'Founder is highest and Guest is lowest. Existing duplicate/legacy roles were left untouched.',
-      'New roles have no elevated Discord permissions; assign permissions deliberately.'
+      'Founder is highest and Guest is lowest. Legacy aliases were moved below the official hierarchy and were not deleted.',
+      'Legacy roles placed below Guest: ' + (legacy.map(role => role.name).join(', ') || 'none') + '. New roles have no elevated Discord permissions; assign permissions deliberately.'
     ].join('\n');
     await respond(result);
     await log(guild, 'Official platform role hierarchy reconciled by ' + interaction.user.tag + '. Created: ' + (created.join(', ') || 'none') + '.');
