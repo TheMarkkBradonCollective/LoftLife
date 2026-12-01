@@ -3,7 +3,6 @@ import type { BathMat } from './bathroomLayout';
 import { bathroomLayout } from './bathroomLayout';
 import { emitBathroom } from './bathroomMeshes';
 import { CITY_SLOPE } from './cityLayout';
-import { mountKenneyVenueShell } from './cityVenueShells';
 import {
   CITY_VENUES,
   type CityVenue,
@@ -46,9 +45,7 @@ export interface VenueBuildResult {
   interactions: VenueInteractionPoint[];
   obstacles: VenueObstacle[];
   occluders: VenueOccluder[];
-  /** Roofs / ceilings hidden while the player is inside that destination. */
-  update: (x: number, z: number) => void;
-  /** Hide the shell wall the interior camera has crossed. */
+  /** Hide the shell walls between the camera and a destination. */
   setWallCutaway: (
     id: VenueId,
     cut: { north: boolean; south: boolean; east: boolean; west: boolean }
@@ -247,7 +244,6 @@ function addFrontBox(
 function buildShell(
   builder: VenueMeshBuilder,
   venue: CityVenue,
-  roofGroup: THREE.Group,
   walls: WallGroups,
   materials: Partial<Record<MaterialKey, THREE.Material>>
 ) {
@@ -306,26 +302,9 @@ function buildShell(
   builder.box('trim', iu1 - iu0, 0.16, 0.05, (iu0 + iu1) / 2, 0.08, iz0 + 0.03);
   builder.box('trim', iu1 - iu0, 0.16, 0.05, (iu0 + iu1) / 2, 0.08, iz1 - 0.03);
 
-  // Solid roof + ceiling live in their own group so the camera can look inside.
-  const roof = new THREE.Mesh(
-    new THREE.BoxGeometry(u1 - u0 + 0.3, 0.35, z1 - z0 + 0.3),
-    new THREE.MeshStandardMaterial({ color: venue.palette.trim, roughness: 0.9 })
-  );
-  roof.position.set((u0 + u1) / 2, height + 0.18, (z0 + z1) / 2);
-  roof.castShadow = true;
-  roof.receiveShadow = true;
-  roofGroup.add(roof);
-
-  const ceiling = new THREE.Mesh(
-    new THREE.PlaneGeometry(u1 - u0 - WALL * 2, z1 - z0 - WALL * 2),
-    new THREE.MeshStandardMaterial({ color: '#e7e3da', roughness: 0.95 })
-  );
-  ceiling.rotation.x = Math.PI / 2;
-  ceiling.position.set((u0 + u1) / 2, venue.ceiling, (z0 + z1) / 2);
-  roofGroup.add(ceiling);
-
-  // Rooftop plant room so the skyline does not read as an empty box.
-  builder.box('trim', Math.min(4.5, (u1 - u0) * 0.32), 2.2, Math.min(3.6, (z1 - z0) * 0.3), (u0 + u1) / 2 + 2, height + 1.1, (z0 + z1) / 2 - 1.4);
+  // Destinations stay open to the sky, exactly like the suite: the parapet
+  // ring reads as a roofline from the street, and the iso camera can always
+  // look down into the room instead of at a lid.
 }
 
 function buildFacade(
@@ -805,12 +784,12 @@ function buildNightclubInterior(b: VenueMeshBuilder, v: CityVenue, seats: VenueS
     seats.push({ id: `nightclub_booth_${i}`, label: 'Club Booth', ...venueToWorld(iu0 + 1.4, z), facingYaw: -Math.PI / 2 });
     obstacles.push({ type: 'box', ...venueToWorld(iu0 + 1.4, z), hw: 0.55, hd: 1.3 });
   }
-  // Speaker stacks and ceiling wash.
+  // Speaker stacks and a wall wash along the back wall.
   for (const u of [iu0 + 1.6, iu1 - 1.6]) {
     b.box('trim', 0.6, 2.4, 0.6, u, 1.2, iz0 + 1.2);
     b.box('accent', 0.42, 0.42, 0.2, u, 1.9, iz0 + 1.55);
   }
-  b.box('emissive', (iu1 - iu0) - 4.0, 0.08, 0.5, midU, v.ceiling - 0.3, iz1 - 2.0);
+  b.box('emissive', (iu1 - iu0) - 4.0, 0.22, 0.08, midU, 3.3, iz1 - 0.1);
 }
 
 function buildBarInterior(b: VenueMeshBuilder, v: CityVenue, seats: VenueSeat[], interactions: VenueInteractionPoint[], obstacles: VenueObstacle[]) {
@@ -913,7 +892,7 @@ function buildTokeLoungeInterior(b: VenueMeshBuilder, v: CityVenue, seats: Venue
     obstacles.push({ type: 'circle', ...venueToWorld(u, z), r: 0.45 });
   }
   b.box('fabric', 5.2, 0.02, 5.0, midU, 0.16, iz0 + 5.8);
-  b.box('emissive', 3.0, 0.06, 0.16, midU, v.ceiling - 0.4, iz0 + 5.8);
+  b.box('emissive', 3.0, 0.16, 0.06, midU, 3.0, iz0 + 0.1);
 }
 
 function buildRestaurantInterior(b: VenueMeshBuilder, v: CityVenue, seats: VenueSeat[], interactions: VenueInteractionPoint[], obstacles: VenueObstacle[]) {
@@ -967,7 +946,7 @@ function buildRestaurantInterior(b: VenueMeshBuilder, v: CityVenue, seats: Venue
     b.blob('leaf', 0.42, midU + 2.0, 0.85, iz0 + 4.0 + i * 2.6, 1.1);
   }
   for (const u of [midU - 2.6, midU, midU + 2.6]) {
-    b.box('emissive', 0.35, 0.2, 0.35, u, v.ceiling - 0.5, iz0 + 5.4);
+    b.box('emissive', 0.3, 0.42, 0.08, u, 2.7, iz0 + 0.1);
   }
 }
 
@@ -1008,7 +987,7 @@ function buildEventHallInterior(b: VenueMeshBuilder, v: CityVenue, seats: VenueS
   b.box('wood', 0.5, 0.44, 0.5, iu0 + 3.8, 0.22, deskZ + 1.0);
   // Coat rail and pendant wash.
   for (let i = 0; i < 3; i += 1) {
-    b.box('emissive', 0.3, 0.14, 0.9, midU - 3.0 + i * 3.0, v.ceiling - 0.4, iz0 + 4.4);
+    b.box('emissive', 0.9, 0.14, 0.3, midU - 3.0 + i * 3.0, 2.9, iz0 + 0.1);
   }
   b.box('trim', 0.12, 1.8, 2.2, iu1 - 0.5, 1.0, iz0 + 3.0);
   b.blob('leaf', 0.44, iu1 - 1.0, 0.86, iz1 - 3.4, 1.1);
@@ -1140,7 +1119,6 @@ export function buildCityVenues(maxAnisotropy: number): VenueBuildResult {
   const interactions: VenueInteractionPoint[] = [];
   const obstacles: VenueObstacle[] = [];
   const occluders: VenueOccluder[] = [];
-  const roofs = new Map<VenueId, THREE.Object3D[]>();
   const wallSets = new Map<VenueId, WallGroups>();
 
   const glassTexture = null;
@@ -1185,14 +1163,13 @@ export function buildCityVenues(maxAnisotropy: number): VenueBuildResult {
       }),
     };
     const builder = new VenueMeshBuilder();
-    const roofGroup = new THREE.Group();
     const walls: WallGroups = {
       north: new THREE.Group(),
       south: new THREE.Group(),
       east: new THREE.Group(),
       west: new THREE.Group(),
     };
-    buildShell(builder, venue, roofGroup, walls, materials);
+    buildShell(builder, venue, walls, materials);
     buildFacade(builder, venue, walls[venue.doorSide], materials);
     buildStreetLandscaping(builder, venue);
     buildVenueInterior(builder, venue, seats, interactions, obstacles);
@@ -1201,7 +1178,6 @@ export function buildCityVenues(maxAnisotropy: number): VenueBuildResult {
 
     const venueGroup = builder.finish(materials);
     venueGroup.name = `venue-${venue.id}`;
-    mountKenneyVenueShell(venueGroup, venue);
 
     // Interior floor plate (slightly above the city sidewalk).
     const floor = new THREE.Mesh(
@@ -1232,6 +1208,8 @@ export function buildCityVenues(maxAnisotropy: number): VenueBuildResult {
       sign.position.set(venue.u1 + 0.08, signY, venue.doorZ);
       sign.rotation.y = Math.PI / 2;
     }
+    // The sign stays put even when the street wall is cut, so an open
+    // shopfront is still findable from down the street.
     venueGroup.add(sign);
 
     // Entrance marker so the doors read from a distance.
@@ -1245,10 +1223,14 @@ export function buildCityVenues(maxAnisotropy: number): VenueBuildResult {
     if (venue.doorSide === 'east') marker.position.set(venue.u1 - 1.1, 0.2, venue.doorZ);
     venueGroup.add(marker);
 
-    venueGroup.add(roofGroup);
     for (const side of ['north', 'south', 'east', 'west'] as const) venueGroup.add(walls[side]);
+    // Screens and speakers hang on the wall opposite the door; keep them in
+    // that wall's cutaway bucket so an open room never shows a floating TV.
+    const mediaStart = venueGroup.children.length;
     attachVenueMedia(venueGroup, venue);
-    roofs.set(venue.id, [roofGroup]);
+    const opposite = { north: 'south', south: 'north', east: 'west', west: 'east' } as const;
+    const mediaWall = walls[opposite[venue.doorSide]];
+    for (const prop of venueGroup.children.slice(mediaStart)) mediaWall.add(prop);
     wallSets.set(venue.id, walls);
     root.add(venueGroup);
 
@@ -1263,23 +1245,6 @@ export function buildCityVenues(maxAnisotropy: number): VenueBuildResult {
   void maxAnisotropy;
   void glassTexture;
 
-  const update = (x: number, z: number) => {
-    const u = x - SLOPE * z;
-    for (const venue of CITY_VENUES) {
-      const inside = u > venue.u0 - 0.6 && u < venue.u1 + 0.6 && z > venue.z0 - 0.6 && z < venue.z1 + 0.6;
-      for (const group of roofs.get(venue.id) ?? []) group.visible = !inside;
-      if (!inside) {
-        const sides = wallSets.get(venue.id);
-        if (sides) {
-          sides.north.visible = true;
-          sides.south.visible = true;
-          sides.east.visible = true;
-          sides.west.visible = true;
-        }
-      }
-    }
-  };
-
   const setWallCutaway = (
     id: VenueId,
     cut: { north: boolean; south: boolean; east: boolean; west: boolean }
@@ -1292,5 +1257,5 @@ export function buildCityVenues(maxAnisotropy: number): VenueBuildResult {
     sides.west.visible = !cut.west;
   };
 
-  return { group: root, seats, interactions, obstacles, occluders, update, setWallCutaway };
+  return { group: root, seats, interactions, obstacles, occluders, setWallCutaway };
 }

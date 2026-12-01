@@ -96,6 +96,79 @@ import {
   buildWovenLaundryBasket,
 } from './bedroom';
 import {
+  buildFirePit,
+  buildGlassBalustrade,
+  buildPatioArmchair,
+  buildPatioSofa,
+  buildPatioTable,
+  buildPatioUmbrella,
+  buildStringLights,
+  buildSunLounger,
+  buildTroughPlanter,
+} from './patio';
+import {
+  buildBarCounter,
+  buildBarStool,
+  buildBottleShelf,
+  buildClubSofa,
+  buildClubStairs,
+  buildCocktailTable,
+  buildDjBooth as buildClubDjBooth,
+  buildDjDeck,
+  buildPaSpeaker,
+  buildStagePlatform,
+  buildStageSpot,
+  buildStanchion,
+} from './club';
+import {
+  buildBoulder,
+  buildFlowerShrub,
+  buildGrassTuft,
+  buildHerbPlanter,
+  buildPlantingShrub,
+  buildPlantingTree,
+  buildSteppingStone,
+} from './landscape';
+import {
+  buildArtPrint,
+  buildDesktopPc,
+  buildGameController,
+  buildHangingPlant,
+  buildHouseplant,
+  buildSideStool,
+  buildSquiggleSculpture,
+  buildWoodenBowl,
+} from './decor';
+import {
+  buildAwning,
+  buildBikeRack,
+  buildBollard,
+  buildBusShelter,
+  buildCityBuilding,
+  buildDoorFrame,
+  buildEntryDoor,
+  buildFenceSection,
+  buildFireHydrant,
+  buildFloorGrate,
+  buildFloorPanel,
+  buildGlassRail,
+  buildGroundTile,
+  buildLitterBin,
+  buildMailbox,
+  buildParkBench,
+  buildParapetRoof,
+  buildPlinth,
+  buildRollerShutter,
+  buildRooftopRail,
+  buildStairKit,
+  buildStorefrontModule,
+  buildStreetLamp,
+  buildStreetSign,
+  buildTrafficLight,
+  buildWallPanel,
+  buildWaterTank,
+} from './cityKit';
+import {
   buildBathroomFixture,
   buildBookStack,
   buildCandleSet,
@@ -249,6 +322,79 @@ export const MODEL_BUILDERS: Record<string, Builder> = {
   bench_upholstered: buildUpholsteredBench,
   throw_pillow: buildThrowPillow,
   folded_blanket_stack: buildFoldedBlanketStack,
+
+  // Outdoor living
+  patio_table: buildPatioTable,
+  patio_armchair: buildPatioArmchair,
+  patio_sofa: buildPatioSofa,
+  sun_lounger: buildSunLounger,
+  fire_pit: buildFirePit,
+  patio_umbrella: buildPatioUmbrella,
+  trough_planter: buildTroughPlanter,
+  glass_balustrade: buildGlassBalustrade,
+  string_lights: buildStringLights,
+
+  // Nightclub and stage
+  bar_counter: buildBarCounter,
+  bottle_shelf: buildBottleShelf,
+  bar_stool: buildBarStool,
+  club_dj_booth: buildClubDjBooth,
+  dj_deck: buildDjDeck,
+  stage_platform: buildStagePlatform,
+  club_stairs: buildClubStairs,
+  stanchion_pair: buildStanchion,
+  club_sofa: buildClubSofa,
+  cocktail_table: buildCocktailTable,
+  pa_speaker: buildPaSpeaker,
+  stage_spot: buildStageSpot,
+
+  // Landscaping
+  planting_tree: buildPlantingTree,
+  planting_shrub: buildPlantingShrub,
+  flower_shrub: buildFlowerShrub,
+  boulder: buildBoulder,
+  stepping_stone: buildSteppingStone,
+  herb_planter: buildHerbPlanter,
+  grass_tuft: buildGrassTuft,
+
+  // Indoor plants and objects
+  houseplant: buildHouseplant,
+  hanging_plant: buildHangingPlant,
+  art_print: buildArtPrint,
+  desktop_pc: buildDesktopPc,
+  game_controller: buildGameController,
+  side_stool: buildSideStool,
+  wooden_bowl: buildWoodenBowl,
+  squiggle_sculpture: buildSquiggleSculpture,
+
+  // City kit
+  storefront_module: buildStorefrontModule,
+  city_building: buildCityBuilding,
+  awning: buildAwning,
+  water_tank: buildWaterTank,
+  roller_shutter: buildRollerShutter,
+  entry_door: buildEntryDoor,
+  rooftop_rail: buildRooftopRail,
+  parapet_roof: buildParapetRoof,
+  street_lamp: buildStreetLamp,
+  traffic_light: buildTrafficLight,
+  park_bench: buildParkBench,
+  litter_bin: buildLitterBin,
+  fire_hydrant: buildFireHydrant,
+  bus_shelter: buildBusShelter,
+  mailbox: buildMailbox,
+  street_sign: buildStreetSign,
+  bike_rack: buildBikeRack,
+  bollard: buildBollard,
+  fence_section: buildFenceSection,
+  ground_tile: buildGroundTile,
+  wall_panel: buildWallPanel,
+  floor_panel: buildFloorPanel,
+  stair_kit: buildStairKit,
+  glass_rail: buildGlassRail,
+  plinth: buildPlinth,
+  door_frame: buildDoorFrame,
+  floor_grate: buildFloorGrate,
 };
 
 /** Bump when a builder's geometry changes so previews are marked for review. */
@@ -284,7 +430,17 @@ export function buildCatalogModel(
 /** Camera framing per category so flat pieces read clearly and walls stand up. */
 export function previewAngleFor(item: Pick<FurnitureCatalogItem, 'category' | 'model' | 'layer'>) {
   const kind = item.model?.kind ?? '';
-  if (kind === 'rug' || kind === 'floor_slab' || kind === 'ground' || kind === 'ceiling' || kind === 'dance_floor') {
+  if (
+    kind === 'rug' ||
+    kind === 'floor_slab' ||
+    kind === 'ground' ||
+    kind === 'ceiling' ||
+    kind === 'dance_floor' ||
+    kind === 'ground_tile' ||
+    kind === 'floor_panel' ||
+    kind === 'stepping_stone' ||
+    kind === 'floor_grate'
+  ) {
     return { yaw: -18, pitch: 58 };
   }
   if (
@@ -299,7 +455,18 @@ export function previewAngleFor(item: Pick<FurnitureCatalogItem, 'category' | 'm
     kind === 'storefront' ||
     kind === 'trim' ||
     kind === 'built_in_shelf' ||
-    kind === 'wall_mirror_rectangular'
+    kind === 'wall_mirror_rectangular' ||
+    kind === 'storefront_module' ||
+    kind === 'wall_panel' ||
+    kind === 'art_print' ||
+    kind === 'entry_door' ||
+    kind === 'door_frame' ||
+    kind === 'roller_shutter' ||
+    kind === 'glass_rail' ||
+    kind === 'rooftop_rail' ||
+    kind === 'fence_section' ||
+    kind === 'awning' ||
+    kind === 'street_sign'
   ) {
     return { yaw: -24, pitch: 12 };
   }

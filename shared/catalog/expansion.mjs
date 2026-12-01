@@ -3170,6 +3170,289 @@ add({
   price: 55,
 });
 
+/* ──────────────────────── World sets: patio, club, landscape, city, decor ──────────────────────── */
+
+const WORLD_TIMBER = [
+  { label: 'Teak', hex: '#b07a44' },
+  { label: 'Weathered Oak', hex: '#8f8b80' },
+  { label: 'Smoked Oak', hex: '#7a5a3c' },
+  { label: 'Pale Ash', hex: '#d5c5ab' },
+];
+const WORLD_FABRIC = [
+  { label: 'Oat Canvas', hex: '#ded5c4' },
+  { label: 'Slate Weave', hex: '#6a7683' },
+  { label: 'Blush Linen', hex: '#dfa7b4' },
+  { label: 'Sky Blue', hex: '#8fb6d6' },
+  { label: 'Charcoal', hex: '#33363c' },
+];
+const WORLD_STEEL = [
+  { label: 'Matte Black', hex: '#23262b' },
+  { label: 'Graphite', hex: '#3a3e45' },
+  { label: 'Brushed Steel', hex: '#b3b8c0' },
+  { label: 'Chalk', hex: '#e8e4da' },
+];
+const WORLD_CONCRETE = [
+  { label: 'Chalk Concrete', hex: '#e2ddd2' },
+  { label: 'Warm Greige', hex: '#c8c1b3' },
+  { label: 'Slate Render', hex: '#8d949b' },
+  { label: 'Sandstone', hex: '#cdbb9e' },
+];
+const WORLD_BRICK = [
+  { label: 'Terracotta Red', hex: '#a0573c' },
+  { label: 'Burnt Clay', hex: '#8a4a33' },
+  { label: 'Limewash', hex: '#ded6c8' },
+  { label: 'Sand Brick', hex: '#c9a987' },
+];
+const WORLD_GREENERY = [
+  { label: 'Forest', hex: '#3f6b46' },
+  { label: 'Olive', hex: '#74824b' },
+  { label: 'Sage', hex: '#8caa86' },
+  { label: 'Autumn Amber', hex: '#a9702f' },
+];
+const WORLD_STONE = [
+  { label: 'Carrara', hex: '#e9e5dc' },
+  { label: 'Basalt', hex: '#44474d' },
+  { label: 'Travertine', hex: '#c9b89f' },
+  { label: 'Grey Granite', hex: '#8b8a84' },
+];
+const WORLD_CLUB = [
+  { label: 'Hot Pink', hex: '#ff2f9a' },
+  { label: 'Violet', hex: '#a855f7' },
+  { label: 'Cyan Pulse', hex: '#22c8e6' },
+  { label: 'Amber', hex: '#f0a13c' },
+  { label: 'Chalk', hex: '#ece7dd' },
+];
+const WORLD_PAINT = [
+  { label: 'Chalk White', hex: '#ece7dd' },
+  { label: 'Matte Black', hex: '#24262b' },
+  { label: 'Greige', hex: '#c6bfb2' },
+  { label: 'Sage', hex: '#7c9a82' },
+];
+const WORLD_FLOOR = [
+  { label: 'Natural Oak', hex: '#c79a63' },
+  { label: 'Smoked Walnut', hex: '#684730' },
+  { label: 'Pale Concrete', hex: '#bdb8ad' },
+  { label: 'Graphite Tile', hex: '#4a4d54' },
+];
+const WORLD_TECH = [
+  { label: 'Graphite', hex: '#2a2d33' },
+  { label: 'Silver', hex: '#b5bac1' },
+  { label: 'Chalk', hex: '#e6e2d8' },
+];
+const WORLD_SIGNAL = [
+  { label: 'Signal Red', hex: '#c23f3a' },
+  { label: 'Taxi Yellow', hex: '#d8b23c' },
+  { label: 'Ocean Blue', hex: '#1f5c9e' },
+  { label: 'Chalk', hex: '#e8e4da' },
+];
+const WORLD_BLUE = [
+  { label: 'Sky Blue', hex: '#7fb3d5' },
+  { label: 'Cobalt', hex: '#3d6fa8' },
+  { label: 'Ivory', hex: '#ece7dd' },
+];
+const WORLD_TILE = [
+  { label: 'Carrara', hex: '#e8e5de' },
+  { label: 'Sandstone', hex: '#cabfa9' },
+  { label: 'Slate', hex: '#5f666f' },
+  { label: 'Blush Terrazzo', hex: '#d8c3b4' },
+];
+const WORLD_PALETTES = {
+  timber: WORLD_TIMBER,
+  fabric: WORLD_FABRIC,
+  steel: WORLD_STEEL,
+  concrete: WORLD_CONCRETE,
+  brick: WORLD_BRICK,
+  greenery: WORLD_GREENERY,
+  stone: WORLD_STONE,
+  club: WORLD_CLUB,
+  paint: WORLD_PAINT,
+  floor: WORLD_FLOOR,
+  tech: WORLD_TECH,
+  signal: WORLD_SIGNAL,
+  blue: WORLD_BLUE,
+  tile: WORLD_TILE,
+};
+
+// [id, name, category, subcategory, [w, d], price, kind, params, palette, description, layer?]
+const WORLD_SET = [
+  // Patio and outdoor living (16)
+  ['patio_table_dining', 'Teak Slat Dining Table', 'outdoor', 'props', [2, 1], 320, 'patio_table', { variant: 'dining' }, 'timber', 'Slatted teak dining table on a black powder-coated steel frame.'],
+  ['patio_chair_slat', 'Slatted Garden Armchair', 'outdoor', 'props', [1, 1], 150, 'patio_armchair', { variant: 'slat' }, 'timber', 'Open-frame garden armchair with timber slats and a steel frame.'],
+  ['patio_chair_lounge', 'Cushion Lounge Armchair', 'outdoor', 'props', [1, 1], 210, 'patio_armchair', { variant: 'lounge' }, 'fabric', 'Deep lounge chair with a thick upholstered seat and back.'],
+  ['patio_sofa', 'Two-Tone Outdoor Sofa', 'outdoor', 'props', [2, 1], 420, 'patio_sofa', {}, 'fabric', 'Black steel garden sofa with blue, pink and violet cushions.'],
+  ['patio_coffee_table', 'Slat Coffee Table', 'outdoor', 'props', [1, 1], 190, 'patio_table', { variant: 'coffee' }, 'timber', 'Low slatted timber coffee table with a welded steel base.'],
+  ['patio_umbrella', 'Blue Patio Umbrella', 'outdoor', 'props', [2, 2], 180, 'patio_umbrella', {}, 'blue', 'Eight-panel market umbrella with a heavy cast base.'],
+  ['sun_lounger', 'Sun Lounger', 'outdoor', 'props', [2, 1], 260, 'sun_lounger', {}, 'fabric', 'Reclining sun lounger with a raised backrest and steel runners.'],
+  ['trough_planter', 'Concrete Trough Planter', 'outdoor', 'props', [1, 1], 170, 'trough_planter', {}, 'concrete', 'Cast concrete trough planted with a spiked agave.'],
+  ['potted_ficus', 'Terracotta Potted Ficus', 'outdoor', 'props', [1, 1], 90, 'houseplant', { variant: 'fig', scale: 1.1 }, 'brick', 'Small indoor tree in a warm terracotta pot.'],
+  ['fire_pit', 'Round Fire Pit', 'outdoor', 'props', [1, 1], 340, 'fire_pit', {}, 'steel', 'Black steel fire bowl with a stone rim and a live flame.'],
+  ['patio_grill', 'Outdoor Grill', 'outdoor', 'props', [1, 1], 380, 'outdoor_kitchen', { variant: 'grill' }, 'steel', 'Built-in gas grill with a domed lid and a side prep shelf.'],
+  ['patio_bench', 'Slat Garden Bench', 'outdoor', 'props', [2, 1], 240, 'park_bench', { variant: 'timber', back: false }, 'timber', 'Backless slatted bench on a slim steel frame.'],
+  ['patio_balustrade', 'Glass Balustrade Panel', 'outdoor', 'structures', [2, 1], 290, 'glass_balustrade', {}, 'concrete', 'Frameless glass balustrade on a cast concrete plinth.'],
+  ['patio_string_lights', 'String Light Pole', 'outdoor', 'props', [1, 2], 120, 'string_lights', {}, 'steel', 'Steel pole carrying a catenary wire of warm bulbs.'],
+  ['patio_side_table', 'Drinks Side Table', 'outdoor', 'props', [1, 1], 110, 'patio_table', { variant: 'side' }, 'timber', 'Small slat side table set with a pitcher and two glasses.'],
+  ['patio_rug', 'Outdoor Rug', 'outdoor', 'props', [3, 2], 150, 'rug', { variant: 'flat', width: 2.8, depth: 1.9 }, 'fabric', 'Flat-weave outdoor rug with a simple contrast border.', 'rug'],
+
+  // Nightclub, bar and stage (23)
+  ['bar_counter_pink', 'LED Bar Counter (Pink)', 'nightlife', 'entry', [3, 1], 680, 'bar_counter', { led: '#ff2f9a', width: 3 }, 'club', 'Dark timber bar counter with a recessed pink LED channel.'],
+  ['bar_counter_violet', 'LED Bar Counter (Violet)', 'nightlife', 'entry', [3, 1], 680, 'bar_counter', { led: '#a855f7', width: 3 }, 'club', 'Dark timber bar counter with a violet LED wash.'],
+  ['bottle_shelf', 'Back-Bar Bottle Shelf', 'nightlife', 'entry', [1, 1], 320, 'bottle_shelf', {}, 'club', 'Open bottle display with lit blue and pink bottles.'],
+  ['bar_stool_fabric', 'Fabric Bar Stool', 'nightlife', 'club_seating', [1, 1], 180, 'bar_stool', { variant: 'fabric' }, 'fabric', 'Upholstered bucket stool on a round chrome base.'],
+  ['bar_stool_leather', 'Leather Bar Stool', 'nightlife', 'club_seating', [1, 1], 210, 'bar_stool', { variant: 'leather' }, 'timber', 'Cognac leather stool with a brushed steel footring.'],
+  ['bar_stool_black', 'Black Bar Stool', 'nightlife', 'club_seating', [1, 1], 190, 'bar_stool', { variant: 'black' }, 'paint', 'Matte black counter stool with a low curved back.'],
+  ['dj_booth', 'DJ Booth Console', 'nightlife', 'dj', [3, 1], 720, 'club_dj_booth', {}, 'club', 'Long DJ booth with two turntables, a mixer and a booth monitor.'],
+  ['dj_controller', 'DJ Controller', 'nightlife', 'dj', [2, 1], 380, 'dj_deck', { variant: 'controller' }, 'steel', 'Two-channel controller with jog wheels and channel faders.'],
+  ['dj_turntable', 'Turntable Deck', 'nightlife', 'dj', [1, 1], 240, 'dj_deck', { variant: 'turntable' }, 'steel', 'Single direct-drive turntable with a chrome tonearm.'],
+  ['dj_mixer', 'Mixer Deck', 'nightlife', 'dj', [1, 1], 220, 'dj_deck', { variant: 'mixer' }, 'steel', 'Compact four-channel mixer with metal faders.'],
+  ['stage_low', 'Low Stage Platform', 'nightlife', 'stage', [4, 2], 420, 'stage_platform', { width: 4, depth: 2, height: 0.3 }, 'steel', 'Low black stage deck for dance floors and DJ risers.'],
+  ['stage_step', 'Stage with Step', 'nightlife', 'stage', [4, 2], 480, 'stage_platform', { variant: 'step', width: 4, depth: 2, height: 0.35 }, 'steel', 'Stage deck with an integrated front step.'],
+  ['stage_main', 'Main Stage Platform', 'nightlife', 'stage', [5, 3], 560, 'stage_platform', { width: 5, depth: 3, height: 0.45 }, 'steel', 'Full-height performance stage for bands and events.'],
+  ['stage_cube_small', 'Small Stage Cube', 'nightlife', 'stage', [1, 1], 120, 'stage_platform', { variant: 'cube', width: 0.8, depth: 0.8, height: 0.4 }, 'steel', 'Small black riser cube for monitors and props.'],
+  ['stage_cube', 'Stage Cube', 'nightlife', 'stage', [1, 1], 140, 'stage_platform', { variant: 'cube', width: 1, depth: 1, height: 0.45 }, 'steel', 'Square black podium for dancers and displays.'],
+  ['stage_block', 'Stage Block', 'nightlife', 'stage', [2, 1], 180, 'stage_platform', { variant: 'cube', width: 1.6, depth: 1.1, height: 0.45 }, 'steel', 'Wide low block used to build tiered stage runs.'],
+  ['club_stairs', 'Club Step Unit', 'nightlife', 'stage', [2, 1], 260, 'club_stairs', {}, 'steel', 'Three-step black access stair for stage platforms.'],
+  ['stanchion_violet', 'Violet Rope Stanchions', 'nightlife', 'entry', [2, 1], 130, 'stanchion_pair', { rope: '#8b3fd6' }, 'club', 'Pair of brass stanchions with a violet rope.'],
+  ['stanchion_pink', 'Pink Rope Stanchions', 'nightlife', 'entry', [2, 1], 130, 'stanchion_pair', { rope: '#e0418f' }, 'club', 'Pair of brass stanchions with a pink rope.'],
+  ['club_sofa', 'Curved Leather Sofa', 'nightlife', 'club_seating', [3, 2], 890, 'club_sofa', {}, 'paint', 'Curved channel-stitched leather banquette for VIP booths.'],
+  ['cocktail_table', 'Cocktail Table', 'nightlife', 'club_seating', [1, 1], 180, 'cocktail_table', {}, 'steel', 'Round bar-height table on a weighted column base.'],
+  ['pa_speaker', 'PA Speaker', 'nightlife', 'dj', [1, 1], 320, 'pa_speaker', {}, 'steel', 'Two-way PA cabinet with a recessed grille.'],
+  ['stage_spot', 'Stage Spotlight', 'nightlife', 'lighting', [1, 1], 160, 'stage_spot', {}, 'steel', 'Stand-mounted spotlight with a warm lens.'],
+
+  // Landscaping (16)
+  ['tree_broadleaf', 'Broadleaf Street Tree', 'plants_rugs', 'plants', [3, 3], 260, 'planting_tree', { variant: 'broadleaf' }, 'greenery', 'Full-crown shade tree for boulevards and courtyards.'],
+  ['tree_oval', 'Upright Shade Tree', 'plants_rugs', 'plants', [2, 2], 240, 'planting_tree', { variant: 'oval' }, 'greenery', 'Narrow upright tree for tight streets and planters.'],
+  ['tree_young', 'Young Ornamental Tree', 'plants_rugs', 'plants', [2, 2], 160, 'planting_tree', { variant: 'young' }, 'greenery', 'Slender young tree with a light open canopy.'],
+  ['palm_tree', 'Palm Tree', 'plants_rugs', 'plants', [2, 2], 280, 'planting_tree', { variant: 'palm' }, 'greenery', 'Ringed palm trunk with a crown of arching fronds.'],
+  ['cycad', 'Dwarf Cycad', 'plants_rugs', 'plants', [1, 1], 110, 'planting_tree', { variant: 'cycad' }, 'greenery', 'Low spiky cycad for beds and planter edges.'],
+  ['shrub_round', 'Rounded Shrub', 'plants_rugs', 'plants', [1, 1], 70, 'planting_shrub', { variant: 'round' }, 'greenery', 'Clipped rounded shrub with layered foliage.'],
+  ['shrub_low', 'Low Spreading Shrub', 'plants_rugs', 'plants', [1, 1], 65, 'planting_shrub', { variant: 'low' }, 'greenery', 'Low spreading ground shrub for borders.'],
+  ['hedge_block', 'Clipped Hedge Block', 'plants_rugs', 'plants', [2, 1], 120, 'planting_shrub', { variant: 'hedge', width: 1.8, height: 0.95 }, 'greenery', 'Square-clipped hedge run with a soft top.'],
+  ['flower_pink', 'Pink Flowering Shrub', 'plants_rugs', 'plants', [1, 1], 85, 'flower_shrub', { variant: 'pink' }, 'greenery', 'Mound of green with dense pink blossom.'],
+  ['lavender', 'Lavender Clump', 'plants_rugs', 'plants', [1, 1], 55, 'flower_shrub', { variant: 'lavender' }, 'greenery', 'Upright lavender with violet flower spikes.'],
+  ['wildflower_bed', 'Wildflower Patch', 'plants_rugs', 'plants', [1, 1], 60, 'flower_shrub', { variant: 'wildflower' }, 'greenery', 'Mixed low wildflowers for informal planting.'],
+  ['boulder_large', 'Landscape Boulder', 'plants_rugs', 'plants', [1, 1], 140, 'boulder', {}, 'stone', 'Single weathered boulder for beds and verges.'],
+  ['rock_cluster', 'Rock Cluster', 'plants_rugs', 'plants', [1, 1], 120, 'boulder', { variant: 'cluster' }, 'stone', 'Grouped stones for a natural landscape break.'],
+  ['stepping_stone', 'Stepping Stone', 'plants_rugs', 'plants', [1, 1], 40, 'stepping_stone', {}, 'stone', 'Flat cut stone slab for garden paths.'],
+  ['herb_planter', 'Timber Herb Planter', 'plants_rugs', 'plants', [1, 1], 95, 'herb_planter', {}, 'timber', 'Slatted timber planter box filled with herbs.'],
+  ['grass_tuft', 'Ornamental Grass Tuft', 'plants_rugs', 'plants', [1, 1], 45, 'grass_tuft', {}, 'greenery', 'Fountain of fine grass blades for planting edges.'],
+
+  // Shopfronts and building kit (18)
+  ['shop_modern_grey', 'Modern Glass Shopfront', 'buildings', 'storefronts', [4, 1], 1800, 'storefront_module', { variant: 'modern_grey' }, 'concrete', 'Grey shopfront with a full-height glazed bay and glass door.'],
+  ['shop_brick_awning', 'Brick Shop with Awning', 'buildings', 'storefronts', [4, 1], 1800, 'storefront_module', { variant: 'brick_awning' }, 'brick', 'Brick shopfront under a soft pink fabric awning.'],
+  ['shop_grey_door', 'Grey Shopfront with Door', 'buildings', 'storefronts', [4, 1], 1700, 'storefront_module', { variant: 'grey_door' }, 'concrete', 'Pale grey shopfront with a two-pane window and solid door.'],
+  ['shop_brick_two_storey', 'Two-Storey Brick Shopfront', 'buildings', 'storefronts', [4, 2], 3400, 'storefront_module', { variant: 'brick_two_storey', height: 6.6 }, 'brick', 'Brick two-storey frontage with wide shop glazing and upper windows.'],
+  ['shop_wide_window', 'Wide Window Shopfront', 'buildings', 'storefronts', [4, 1], 1600, 'storefront_module', { variant: 'wide_window' }, 'concrete', 'Single-storey frontage opened up with a full-width window.'],
+  ['shop_concrete_door', 'Concrete Frontage with Recessed Door', 'buildings', 'storefronts', [4, 1], 1700, 'storefront_module', { variant: 'concrete_door' }, 'concrete', 'Board-formed concrete frontage with a dark recessed doorway.'],
+  ['shop_narrow', 'Narrow Shopfront', 'buildings', 'storefronts', [3, 1], 1500, 'storefront_module', { variant: 'narrow_shop', width: 3 }, 'concrete', 'Compact shop bay for tight high-street plots.'],
+  ['shop_glass_front', 'Full Glass Frontage', 'buildings', 'storefronts', [4, 1], 1900, 'storefront_module', { variant: 'glass_front' }, 'concrete', 'Mullioned glass frontage with a slim metal transom.'],
+  ['roof_parapet', 'Parapet Roof', 'buildings', 'commercial', [4, 3], 420, 'parapet_roof', {}, 'concrete', 'Flat roof with a parapet wall and rooftop plant.'],
+  ['roof_flat_slab', 'Flat Roof Slab', 'buildings', 'commercial', [4, 3], 320, 'parapet_roof', { variant: 'slab' }, 'concrete', 'Plain flat roof slab with a low edge upstand.'],
+  ['awning_purple', 'Purple Angled Awning', 'buildings', 'storefronts', [3, 1], 260, 'awning', {}, 'club', 'Angled fabric awning with a valance and support arms.'],
+  ['awning_black', 'Black Angled Awning', 'buildings', 'storefronts', [3, 1], 240, 'awning', {}, 'paint', 'Matte black awning for shopfronts and entrances.'],
+  ['shutter_grey', 'Grey Roller Shutter', 'buildings', 'storefronts', [3, 1], 380, 'roller_shutter', {}, 'concrete', 'Ribbed steel roller shutter in a heavy frame.'],
+  ['shutter_black', 'Black Roller Shutter', 'buildings', 'storefronts', [3, 1], 380, 'roller_shutter', {}, 'paint', 'Black ribbed roller shutter for late-night units.'],
+  ['entry_door_black', 'Black Entry Door', 'buildings', 'storefronts', [1, 1], 260, 'entry_door', {}, 'paint', 'Solid entry door with a stone surround and brass pull.'],
+  ['rooftop_rail', 'Rooftop Terrace Rail', 'buildings', 'commercial', [3, 1], 240, 'rooftop_rail', {}, 'steel', 'Metal terrace railing on a low concrete upstand.'],
+  ['water_tank', 'Rooftop Water Tank', 'buildings', 'commercial', [2, 2], 300, 'water_tank', {}, 'steel', 'Riveted rooftop water tank on a steel stand.'],
+  ['window_panel', 'Large Framed Window', 'buildings', 'storefronts', [2, 1], 300, 'window', { width: 2.2, height: 2.4 }, 'paint', 'Large two-pane window in a heavy black frame.', 'wall'],
+
+  // Street furniture (16)
+  ['lamp_modern', 'Modern Street Lamp', 'roads', 'lighting', [1, 1], 380, 'street_lamp', { variant: 'modern' }, 'steel', 'Tall street lamp with a curved arm and flat LED head.'],
+  ['lamp_lantern', 'Lantern Lamp Post', 'roads', 'lighting', [1, 1], 340, 'street_lamp', { variant: 'lantern', height: 3.8 }, 'steel', 'Traditional lantern head on a slim cast post.'],
+  ['traffic_light', 'Traffic Signal', 'roads', 'street_furniture', [1, 1], 520, 'traffic_light', {}, 'signal', 'Three-aspect signal head on a galvanised post.'],
+  ['bench_timber', 'Timber Park Bench', 'roads', 'street_furniture', [2, 1], 280, 'park_bench', { variant: 'timber' }, 'timber', 'Slatted timber bench with a steel frame and armrests.'],
+  ['bench_metal', 'Metal Park Bench', 'roads', 'street_furniture', [2, 1], 250, 'park_bench', { variant: 'metal' }, 'steel', 'All-metal bench for plazas and transit stops.'],
+  ['bin_round', 'Round Litter Bin', 'roads', 'street_furniture', [1, 1], 90, 'litter_bin', { variant: 'round' }, 'steel', 'Round street bin with an open top and side aperture.'],
+  ['bin_square', 'Square Litter Bin', 'roads', 'street_furniture', [1, 1], 90, 'litter_bin', { variant: 'square' }, 'steel', 'Square litter bin with a hooded opening.'],
+  ['hydrant', 'Fire Hydrant', 'roads', 'street_furniture', [1, 1], 140, 'fire_hydrant', {}, 'signal', 'Street fire hydrant with twin side outlets.'],
+  ['bus_shelter', 'Bus Shelter', 'roads', 'street_furniture', [4, 2], 1600, 'bus_shelter', {}, 'steel', 'Glazed bus shelter with a timber bench and route panel.'],
+  ['mailbox', 'Post Box', 'roads', 'street_furniture', [1, 1], 160, 'mailbox', {}, 'signal', 'Blue pillar post box with a domed top.'],
+  ['street_sign', 'Street Sign Post', 'roads', 'street_furniture', [1, 1], 180, 'street_sign', { variant: 'plates' }, 'signal', 'Twin street name plates on a slim post.'],
+  ['road_sign', 'Round Road Sign', 'roads', 'street_furniture', [1, 1], 90, 'street_sign', { variant: 'round' }, 'signal', 'Round sign on a galvanised post.'],
+  ['fence_metal', 'Metal Fence Section', 'roads', 'street_furniture', [2, 1], 220, 'fence_section', { variant: 'metal' }, 'steel', 'Vertical bar railing section with a top and bottom rail.'],
+  ['fence_timber', 'Post-and-Rail Fence', 'roads', 'street_furniture', [2, 1], 200, 'fence_section', { variant: 'timber' }, 'timber', 'Timber post-and-rail fence for parks and verges.'],
+  ['bike_rack', 'Bike Rack', 'roads', 'street_furniture', [1, 1], 120, 'bike_rack', {}, 'steel', 'Inverted-U cycle hoop with floor plates.'],
+  ['bollard', 'Steel Bollard', 'roads', 'street_furniture', [1, 1], 60, 'bollard', {}, 'steel', 'Stainless bollard with a domed cap.'],
+
+  // Roads and ground tiles (16)
+  ['ground_road_dashed', 'Road Tile (Lane Line)', 'roads', 'roads', [4, 4], 60, 'ground_tile', { variant: 'road_dashed' }, 'steel', 'Four-metre asphalt tile with a broken white lane line.'],
+  ['ground_road_double', 'Road Tile (Double Yellow)', 'roads', 'roads', [4, 4], 60, 'ground_tile', { variant: 'road_double' }, 'steel', 'Asphalt tile with double yellow centre lines.'],
+  ['ground_road_corner', 'Road Tile (Turn Markings)', 'roads', 'roads', [4, 4], 60, 'ground_tile', { variant: 'road_corner' }, 'steel', 'Asphalt tile with corner guide markings.'],
+  ['ground_intersection', 'Road Tile (Intersection)', 'roads', 'roads', [4, 4], 80, 'ground_tile', { variant: 'intersection' }, 'steel', 'Four-way junction tile with zebra approaches.'],
+  ['ground_crosswalk', 'Road Tile (Crossing)', 'roads', 'roads', [4, 4], 60, 'ground_tile', { variant: 'crosswalk' }, 'steel', 'Zebra crossing tile on asphalt.'],
+  ['ground_paving', 'Paving Tile', 'roads', 'sidewalks', [4, 4], 45, 'ground_tile', { variant: 'paving' }, 'concrete', 'Large concrete paving slabs with tight joints.'],
+  ['ground_paving_kerb', 'Paving Tile with Kerb', 'roads', 'sidewalks', [4, 4], 55, 'ground_tile', { variant: 'paving_kerb' }, 'concrete', 'Paving tile finished with a raised kerb edge.'],
+  ['ground_kerb', 'Kerb Strip', 'roads', 'sidewalks', [4, 4], 35, 'ground_tile', { variant: 'kerb' }, 'concrete', 'Straight kerb unit for road edges.'],
+  ['ground_grass', 'Grass Tile', 'roads', 'roads', [4, 4], 30, 'ground_tile', { variant: 'grass' }, 'greenery', 'Even grass tile for verges and lawns.'],
+  ['ground_dirt', 'Soil Tile', 'roads', 'roads', [4, 4], 25, 'ground_tile', { variant: 'dirt' }, 'stone', 'Bare soil tile for beds and building plots.'],
+  ['ground_slab', 'Concrete Slab Tile', 'roads', 'sidewalks', [4, 4], 45, 'ground_tile', { variant: 'slab' }, 'concrete', 'Large poured concrete slab with an expansion joint.'],
+  ['ground_herringbone', 'Herringbone Paver Tile', 'roads', 'sidewalks', [4, 4], 55, 'ground_tile', { variant: 'herringbone' }, 'timber', 'Herringbone brick pavers for plazas.'],
+  ['ground_brick', 'Brick Paver Tile', 'roads', 'sidewalks', [4, 4], 55, 'ground_tile', { variant: 'brick_paving' }, 'brick', 'Running-bond red brick paving.'],
+  ['ground_manhole', 'Manhole Tile', 'roads', 'roads', [4, 4], 50, 'ground_tile', { variant: 'manhole' }, 'steel', 'Asphalt tile with a cast iron manhole cover.'],
+  ['ground_grass_edge', 'Grass and Paving Tile', 'roads', 'roads', [4, 4], 40, 'ground_tile', { variant: 'grass_edge' }, 'greenery', 'Half grass, half paving tile for soft edges.'],
+  ['ground_road_lane', 'Road Tile (Bus Lane)', 'roads', 'roads', [4, 4], 65, 'ground_tile', { variant: 'road_lane' }, 'steel', 'Asphalt tile with a painted blue lane.'],
+
+  // Indoor plants, prints and electronics (18)
+  ['fig_plant', 'Fiddle-Leaf Fig', 'plants_rugs', 'plants', [1, 1], 130, 'houseplant', { variant: 'fig' }, 'greenery', 'Tall fiddle-leaf fig in a pale ceramic pot.'],
+  ['monstera', 'Monstera in Terracotta', 'plants_rugs', 'plants', [1, 1], 120, 'houseplant', { variant: 'monstera' }, 'greenery', 'Broad-leaved monstera in a warm terracotta pot.'],
+  ['succulent', 'Succulent Pot', 'plants_rugs', 'plants', [1, 1], 45, 'houseplant', { variant: 'succulent' }, 'greenery', 'Small spiked succulent in a grey pot.'],
+  ['hanging_pothos', 'Hanging Pothos', 'plants_rugs', 'plants', [1, 1], 95, 'hanging_plant', {}, 'greenery', 'Trailing pothos in a hanging basket.'],
+  ['snake_plant', 'Snake Plant', 'plants_rugs', 'plants', [1, 1], 85, 'houseplant', { variant: 'snake' }, 'greenery', 'Upright snake plant in a matte black pot.'],
+  ['print_pink', 'Pink Abstract Print', 'decor', 'art', [1, 1], 120, 'art_print', { variant: 'pink' }, 'club', 'Framed abstract with pink, blue and violet forms.', 'wall'],
+  ['print_mono', 'Monochrome Abstract Print', 'decor', 'art', [1, 1], 120, 'art_print', { variant: 'mono' }, 'paint', 'Framed black-and-cream geometric composition.', 'wall'],
+  ['print_landscape', 'Minimal Landscape Print', 'decor', 'art', [1, 1], 120, 'art_print', { variant: 'landscape' }, 'paint', 'Framed minimal landscape in soft grey tones.', 'wall'],
+  ['wall_clock', 'Wall Clock', 'decor', 'art', [1, 1], 90, 'clock', { variant: 'round' }, 'paint', 'Round wall clock with a slim black rim.', 'wall'],
+  ['speaker_small', 'Bookshelf Speaker', 'decor', 'electronics', [1, 1], 180, 'speaker', { variant: 'stack' }, 'tech', 'Compact bookshelf speaker with a black grille.'],
+  ['speaker_floor', 'Floor Speaker', 'decor', 'electronics', [1, 1], 260, 'speaker', { variant: 'stack', height: 1.0 }, 'tech', 'Tall floorstanding speaker for living rooms.'],
+  ['desktop_pc', 'Desktop Computer', 'decor', 'electronics', [1, 1], 320, 'desktop_pc', {}, 'tech', 'Monitor, keyboard and mouse on a slim stand.'],
+  ['potted_plant', 'Small Potted Plant', 'plants_rugs', 'plants', [1, 1], 55, 'houseplant', { variant: 'potted' }, 'greenery', 'Compact leafy plant in a white pot.'],
+  ['game_controller', 'Game Controller', 'decor', 'electronics', [1, 1], 45, 'game_controller', {}, 'tech', 'Twin-grip controller with thumbsticks and triggers.'],
+  ['fern_plant', 'Fern in Black Pot', 'plants_rugs', 'plants', [1, 1], 60, 'houseplant', { variant: 'fern' }, 'greenery', 'Soft fern fronds in a matte black pot.'],
+  ['side_stool', 'Low Side Table', 'living', 'tables', [1, 1], 85, 'side_stool', {}, 'timber', 'Low timber-topped side table with a steel frame.'],
+  ['wooden_bowl', 'Wooden Bowl', 'decor', 'vases', [1, 1], 35, 'wooden_bowl', {}, 'timber', 'Turned wooden bowl for fruit and keys.'],
+  ['squiggle', 'Abstract Squiggle Sculpture', 'decor', 'vases', [1, 1], 75, 'squiggle_sculpture', {}, 'paint', 'Small looping sculpture in matte stone finish.'],
+
+  // Architectural modules (20)
+  ['wall_panel_white', 'Painted Wall Panel', 'structure', 'walls', [1, 2], 110, 'wall_panel', { variant: 'paint' }, 'paint', 'Flat painted wall panel with a base and cornice.', 'wall'],
+  ['wall_panel_brick', 'Brick Wall Panel', 'structure', 'walls', [1, 2], 120, 'wall_panel', { variant: 'brick' }, 'brick', 'Exposed brick panel with mortar courses.', 'wall'],
+  ['wall_panel_wood', 'Oak Plank Wall Panel', 'structure', 'walls', [1, 2], 130, 'wall_panel', { variant: 'wood' }, 'timber', 'Vertical oak plank panel with shadow gaps.', 'wall'],
+  ['wall_panel_tile', 'White Tile Wall Panel', 'structure', 'walls', [1, 2], 125, 'wall_panel', { variant: 'tile' }, 'tile', 'Glazed white tile panel for kitchens and bathrooms.', 'wall'],
+  ['floor_panel_oak', 'Oak Plank Floor', 'structure', 'floors', [2, 2], 90, 'floor_panel', { variant: 'oak' }, 'floor', 'Oak floor panel laid in wide boards.'],
+  ['floor_panel_concrete', 'Concrete Floor Slab', 'structure', 'floors', [2, 2], 80, 'floor_panel', { variant: 'concrete' }, 'concrete', 'Polished concrete floor slab with a control joint.'],
+  ['floor_panel_checker', 'Checkerboard Tile Floor', 'structure', 'floors', [2, 2], 85, 'floor_panel', { variant: 'checker' }, 'tile', 'Classic checkerboard floor in grey and cream.'],
+  ['floor_panel_stone', 'Stone Floor Slab', 'structure', 'floors', [2, 2], 95, 'floor_panel', { variant: 'stone' }, 'stone', 'Large stone slab floor with a fine joint.'],
+  ['door_white', 'White Interior Door', 'structure', 'doors', [1, 1], 240, 'entry_door', {}, 'paint', 'White interior door in a simple painted frame.', 'wall'],
+  ['door_black', 'Black Interior Door', 'structure', 'doors', [1, 1], 240, 'entry_door', {}, 'paint', 'Black interior door with a slim brass pull.', 'wall'],
+  ['door_frame', 'Door Frame Opening', 'structure', 'doors', [1, 1], 140, 'door_frame', {}, 'paint', 'Painted door surround for an open doorway.', 'wall'],
+  ['window_large', 'Large Two-Pane Window', 'structure', 'doors', [2, 1], 280, 'window', { width: 1.8, height: 1.6, variant: 'standard' }, 'paint', 'Square two-pane window in a black frame.', 'wall'],
+  ['window_wide', 'Wide Horizontal Window', 'structure', 'doors', [2, 1], 300, 'window', { width: 1.9, height: 0.8, variant: 'standard' }, 'paint', 'Wide horizontal window for workrooms and shops.', 'wall'],
+  ['stair_timber', 'Timber Stair with Handrail', 'structure', 'stairs', [2, 2], 420, 'stair_kit', { variant: 'stair', steps: 4 }, 'timber', 'Open timber stair with a slim black handrail.'],
+  ['stair_deck', 'Timber Deck Steps', 'structure', 'stairs', [2, 1], 380, 'stair_kit', { variant: 'deck', steps: 3 }, 'timber', 'Short timber step run with a deck landing.'],
+  ['rail_glass_panel', 'Glass Railing Panel', 'structure', 'exterior', [2, 1], 260, 'glass_rail', {}, 'steel', 'Framed glass railing panel on a steel channel.'],
+  ['rail_glass_long', 'Long Glass Balustrade', 'structure', 'exterior', [4, 1], 460, 'glass_rail', { width: 4 }, 'steel', 'Long frameless glass balustrade with steel posts.'],
+  ['plinth', 'Stone Plinth', 'structure', 'grounds', [2, 1], 180, 'plinth', {}, 'stone', 'Cast stone plinth for displays and steps.'],
+  ['plinth_long', 'Long Stone Plinth', 'structure', 'grounds', [4, 1], 260, 'plinth', { width: 3.6 }, 'stone', 'Long cast stone plinth for planters and seating.'],
+  ['floor_grate', 'Metal Floor Grate', 'structure', 'floors', [1, 1], 60, 'floor_grate', {}, 'steel', 'Recessed metal drainage grate.'],
+];
+
+for (const row of WORLD_SET) {
+  const [suffix, name, category, subcategory, size, price, kind, params, paletteKey, description, layer] = row;
+  add({
+    id: `world_${suffix}`,
+    name,
+    category,
+    subcategory,
+    size,
+    description,
+    model: { kind, params: params ?? {} },
+    colors: WORLD_PALETTES[paletteKey] ?? WORLD_PAINT,
+    price,
+    layer: layer ?? 'floor',
+    themes: ['outdoor_entertainment'],
+    styles: ['LoftLife World'],
+  });
+}
+
 export const EXPANSION_ITEMS = items;
 
 /** Server-owned price table derived from the catalog, never hand-maintained. */
