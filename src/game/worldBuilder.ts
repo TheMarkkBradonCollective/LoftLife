@@ -33,6 +33,7 @@ import { mountFoliageShrubs, createFoliageCluster } from './cityFoliage';
 import { addHotelEntranceDepth, addHotelForecourtProps } from './cityHotelProps';
 import { districtFacadeStyle, districtStorefrontTint, facadeStyleForBlock } from './cityArtDirection';
 import type { AvatarConfig, EmoteType, LightingMood } from './types';
+import { mainCastAvatar, type CastId } from './cast/mainCast';
 
 export interface WorldObstacle {
   type: 'circle' | 'box';
@@ -2571,8 +2572,39 @@ export function buildMainWorld(
   obstacles.push({type:'box',x:salonPos.x,z:salonPos.z-0.45,hw:2.65,hd:1.75});
 
   // 11. Animated City Visitors / NPCs
-  // LoftLife has no simulated pedestrians or NPCs; only connected players appear in-world.
-  const npcs: WorldNpc[] = [];
+  // LoftLife has no simulated pedestrians; only connected players walk the city. The
+  // main cast (Dre & Myah, cartoon scan models) stand on the hotel forecourt and greet
+  // players coming out of the lobby.
+  const mainCastSpots: { id: CastId; name: string; greeting: string; dx: number; dz: number }[] = [
+    { id: 'dre', name: 'Dre', greeting: "Yo, welcome to TheCity! The plaza's right here, and the party never really stops.", dx: -2.6, dz: 4.6 },
+    { id: 'myah', name: 'Myah', greeting: 'Hey! Love the fit. Come find us on the dance floor later.', dx: 2.6, dz: 4.6 },
+  ];
+  const npcs: WorldNpc[] = mainCastSpots.map((spot) => {
+    const rig = createAvatarRig(mainCastAvatar(spot.id));
+    const x = loftDoorPos.x + spot.dx;
+    const z = loftDoorPos.z + spot.dz;
+    // Face the lobby doors, turned slightly toward the walkway.
+    const yaw = Math.atan2(loftDoorPos.x - x, loftDoorPos.z + 2.2 - z);
+    rig.root.position.set(x, getCityGroundY(x, z), z);
+    rig.root.rotation.y = yaw;
+    rig.root.userData.npcId = `cast_${spot.id}`;
+    worldGroup.add(rig.root);
+    obstacles.push({ type: 'circle', x, z, r: 0.45 });
+    return {
+      id: `cast_${spot.id}`,
+      name: spot.name,
+      greeting: spot.greeting,
+      rig,
+      x,
+      z,
+      yaw,
+      waypoints: [],
+      wpIndex: 0,
+      waitTimer: 0,
+      idleEmote: 'idle' as EmoteType,
+      greetTimer: 0,
+    };
+  });
 
   // 12. Real-time Cars, Buses & Elevated Metro Trains
   // 10d. Public destinations: library, Med Deck, community centre, café, market,
@@ -2664,6 +2696,17 @@ export function buildMainWorld(
     hotelFacadeMat.emissiveIntensity = 0.25 + nightBoost * 0.95;
     for (const fMat of facadeMaterials) {
       fMat.emissiveIntensity = 0.18 + nightBoost * 0.85;
+    }
+
+    // 4. Main cast: idle, wave while greeting. Skip the work when the player is far away.
+    for (const npc of npcs) {
+      if (Math.hypot(playerX - npc.x, playerZ - npc.z) > 90) continue;
+      let emote: EmoteType = npc.idleEmote;
+      if (npc.greetTimer > 0) {
+        npc.greetTimer -= delta;
+        emote = 'wave';
+      }
+      npc.rig.updateAnimation(emote, false, elapsed, delta, 0);
     }
 
     // 5. Auto-swing Hotel Main Double Doors when UNLOCKED

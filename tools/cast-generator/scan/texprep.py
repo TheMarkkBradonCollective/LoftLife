@@ -1,6 +1,6 @@
 # blender -b -P texprep.py -- raw.glb rotz height target_tris out.glb Name texsize
 # env: LOGO=png,cx,cz,w  HAIRFIX=zmin,ybehind,xside  HEADZ=z (uv boost)
-import bpy, sys, math, mathutils, bmesh, os, numpy as np, time
+import bpy, sys, math, mathutils, bmesh, os, json, numpy as np, time
 from mathutils.bvhtree import BVHTree
 a = sys.argv[sys.argv.index("--")+1:]
 src, rotz, H, target, out, NAME, TS = a[0], float(a[1]), float(a[2]), int(a[3]), a[4], a[5], int(a[6])
@@ -89,9 +89,58 @@ def tri_arrays(ob):
     nr=np.zeros(len(me.vertices)*3); me.vertices.foreach_get('normal',nr); nr=nr.reshape(-1,3)
     return lt,vt,uv,co,nr
 
+def sample(img, uvs):
+    h,w=img.shape[:2]
+    x=uvs[:,0]*w-0.5; y=uvs[:,1]*h-0.5
+    x0=np.floor(x).astype(int); y0=np.floor(y).astype(int); fx=(x-x0)[:,None]; fy=(y-y0)[:,None]
+    def g(xx,yy): return img[np.clip(yy,0,h-1),np.clip(xx,0,w-1)]
+    return g(x0,y0)*(1-fx)*(1-fy)+g(x0+1,y0)*fx*(1-fy)+g(x0,y0+1)*(1-fx)*fy+g(x0+1,y0+1)*fx*fy
+
+# ---- hair / arm classification (HAIRSMOOTH, HAIRCURL, ARMFIX need JOINTS for the arm segments)
+HSM=os.environ.get('HAIRSMOOTH'); HCU=os.environ.get('HAIRCURL'); AFX=os.environ.get('ARMFIX'); JS=os.environ.get('JOINTS')
+UPARMS=[]
+if JS:
+    _J=json.load(open(JS))['joints']; _g=lambda n: np.array([_J[n]['pos'][0],-_J[n]['pos'][2],_J[n]['pos'][1]])
+    for s_ in 'lr':
+        a_=_g(f'upperarm_{s_}'); b_=_g(f'lowerarm_{s_}'); c_=_g(f'hand_{s_}'); UPARMS.append((a_, b_)); UPARMS.append((b_, b_+0.45*(c_-b_)))
+def armdist(p):
+    d=np.full(len(p),9.0)
+    for a_,b_ in UPARMS:
+        ab=b_-a_; t=np.clip(((p-a_)@ab)/(ab@ab),0,1); d=np.minimum(d,np.linalg.norm(p-(a_+t[:,None]*ab),axis=1))
+    return d
+def to_srgb(x): x=np.clip(x,0,1); return np.where(x<=0.0031308, x*12.92, 1.055*np.power(x,1/2.4)-0.055)
+def hair_region(p):
+    x,y,z=p[:,0],p[:,1],p[:,2]
+    reg=(z>1.40)|((y>0.02)&(z>1.02))|((np.abs(x)>0.15)&(z>1.30))
+    face=(np.abs(x)<0.085)&(y<-0.04)&(z>1.40)&(z<1.66)
+    return reg&~face&(armdist(p)>0.065)
+VLAB=None
+if HSM or HCU:
+    me=lo.data; nv=len(me.vertices)
+    vco=np.zeros(nv*3); me.vertices.foreach_get('co',vco); vco=vco.reshape(-1,3)
+    hlt0,hvt0,huv0,hco0,_=tri_arrays(hi)
+    bvh0=BVHTree.FromPolygons([tuple(x) for x in hco0],[tuple(x) for x in hvt0],all_triangles=True,epsilon=0.0)
+    fuv=huv0[hlt0].mean(1); vfi=np.array([bvh0.find_nearest(mathutils.Vector(c))[2] for c in vco])
+    vc=to_srgb(sample(HC,fuv[vfi])[:,:3]); mx=vc.max(1); sat=(mx-vc.min(1))/np.maximum(mx,1e-4)
+    lab=(hair_region(vco)&(sat<0.42)).astype(float)
+    ev=np.zeros(len(me.edges)*2,dtype=np.int64); me.edges.foreach_get('vertices',ev); ev=ev.reshape(-1,2)
+    deg=np.bincount(ev.ravel(),minlength=nv).astype(float)
+    def nbmean(a):
+        acc=np.zeros_like(a); np.add.at(acc,ev[:,0],a[ev[:,1]]); np.add.at(acc,ev[:,1],a[ev[:,0]])
+        return acc/np.maximum(deg,1)[:,None] if a.ndim==2 else acc/np.maximum(deg,1)
+    for _ in range(4): lab=0.5*lab+0.5*nbmean(lab)
+    lab=lab*hair_region(vco)
+    VLAB=np.clip((lab-0.35)/0.3,0,1); print("hair verts", int((VLAB>0.5).sum()), "of", nv)
+    if HSM:
+        it_,lam,mu=int(HSM.split(',')[0]),0.6,-0.63
+        w=VLAB[:,None]
+        for k in range(it_):
+            for f_ in (lam,mu): vco=vco+f_*w*(nbmean(vco)-vco)
+        me.vertices.foreach_set('co',vco.ravel()); me.update(); print("hair smoothed", it_)
 # rasterise lo UV -> per-texel 3D position/normal
 lt,vt,uv,co,nr=tri_arrays(lo)
-P=np.zeros((TH,TW,3),np.float32); N=np.zeros((TH,TW,3),np.float32); MASK=np.zeros((TH,TW),bool)
+P=np.zeros((TH,TW,3),np.float32); N=np.zeros((TH,TW,3),np.float32); MASK=np.zeros((TH,TW),bool); LB=np.zeros((TH,TW),np.float32)
+VL=VLAB if VLAB is not None else np.zeros(len(lo.data.vertices))
 U=uv[lt]*np.array([TW,TH])-0.5  # pixel centre coords
 for t in range(len(lt)):
     p0,p1,p2=U[t]
@@ -116,18 +165,12 @@ for t in range(len(lt)):
     yy,xx=ys[ins],xs[ins]
     new=~MASK[yy,xx]
     P[yy[new],xx[new]]=pts[new]; N[yy[new],xx[new]]=nn[new]; MASK[yy[new],xx[new]]=True
+    LB[yy[new],xx[new]]=(VL[v[0]]*l0c+VL[v[1]]*l1c+VL[v[2]]*l2c)[new]
 A=U[:,1]-U[:,0]; B_=U[:,2]-U[:,0]; print("uvarea px", np.abs(A[:,0]*B_[:,1]-A[:,1]*B_[:,0]).sum()/2)
 print("raster", MASK.sum(), time.time()-T0)
 
-def sample(img, uvs):
-    h,w=img.shape[:2]
-    x=uvs[:,0]*w-0.5; y=uvs[:,1]*h-0.5
-    x0=np.floor(x).astype(int); y0=np.floor(y).astype(int); fx=(x-x0)[:,None]; fy=(y-y0)[:,None]
-    def g(xx,yy): return img[np.clip(yy,0,h-1),np.clip(xx,0,w-1)]
-    return g(x0,y0)*(1-fx)*(1-fy)+g(x0+1,y0)*fx*(1-fy)+g(x0,y0+1)*(1-fx)*fy+g(x0+1,y0+1)*fx*fy
-
 idx=np.argwhere(MASK)
-pts=P[MASK]; nrm=N[MASK]
+pts=P[MASK]; nrm=N[MASK]; tlab=LB[MASK]
 if DECIMATE:
     hlt,hvt,huv,hco,hnr=tri_arrays(hi)
     bvh=BVHTree.FromPolygons([tuple(x) for x in hco], [tuple(x) for x in hvt], all_triangles=True, epsilon=0.0)
@@ -155,6 +198,27 @@ else:
 # colour fixes (pixels are linear floats in Blender; convert for HSV-ish tests)
 rgb=np.clip(col[:,:3],0,1)
 srgb=np.where(rgb<=0.0031308, rgb*12.92, 1.055*np.power(rgb,1/2.4)-0.055)
+if HCU:
+    cp_,K,tile_h,gain=HCU.split(','); K=int(K); tile_h=float(tile_h); gain=float(gain)
+    S=np.load(cp_)  # sRGB float, rows top-down, tileable
+    hv=vco[VLAB>0.5]; hv=hv[hv[:,2]>1.35]; cx_,cy_=hv[:,0].mean(),hv[:,1].mean()
+    ang=np.arctan2(pts[:,0]-cx_, pts[:,1]-cy_)
+    uu=((ang/(2*np.pi)+0.5)*K)%1.0; vv=(-pts[:,2]/tile_h)%1.0
+    sh_,sw_=S.shape[:2]; xf=uu*sw_; yf=vv*sh_; x0=np.floor(xf).astype(int); y0=np.floor(yf).astype(int); fx=(xf-x0)[:,None]; fy=(yf-y0)[:,None]
+    gg=lambda a,b: S[b%sh_, a%sw_]
+    sc_=gg(x0,y0)*(1-fx)*(1-fy)+gg(x0+1,y0)*fx*(1-fy)+gg(x0,y0+1)*(1-fx)*fy+gg(x0+1,y0+1)*fx*fy
+    mx0=srgb.max(1); sat0=(mx0-srgb.min(1))/np.maximum(mx0,1e-4)
+    wgt=np.clip((tlab-0.3)/0.4,0,1)*np.clip((0.5-sat0)/0.1,0,1)*(armdist(pts)>0.06)
+    srgb=srgb*(1-wgt[:,None])+np.clip(sc_[:,:3]*gain,0,1)*wgt[:,None]
+    if orm is not None: orm[:,1]=orm[:,1]*(1-wgt)+0.5*wgt; orm[:,2]=orm[:,2]*(1-wgt)
+    print("curl texels", int((wgt>0.5).sum()), "axis", cx_, cy_)
+if AFX:
+    ad=armdist(pts); mxa=srgb.max(1); sata=(mxa-srgb.min(1))/np.maximum(mxa,1e-4)
+    arm=(ad<0.085)&(np.abs(pts[:,0])>0.165)
+    skin=np.median(srgb[arm&(sata>0.42)&(mxa>0.25)],axis=0)
+    bad=arm&(((sata<0.42)&(mxa<0.45))|(mxa<0.75*skin.max()))
+    bw=np.clip((0.085-ad)/0.01,0,1)
+    srgb[bad]=srgb[bad]*(1-bw[bad,None])+skin*bw[bad,None]; print("armfix texels", int(bad.sum()), "skin", skin)
 HAIR=os.environ.get('HAIRFIX')
 for HAIRX in (HAIR.split(';') if HAIR else []):
     zmin,ybehind,xside=[float(v) for v in HAIRX.split(',')]

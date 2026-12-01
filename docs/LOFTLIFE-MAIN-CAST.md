@@ -46,15 +46,22 @@ same 12 clips, so idle / walk / run / jump work through the normal adapter. `cas
 adapter to load no wearables (clothes, hair and face are baked in), so outfits cannot be swapped on these.
 Pipeline: `tools/cast-generator/scan/`.
 
-A second, more cartoony pass (matching the hair/clothing pack sheets) is opt-in with
-`castScanAvatar(id, 'cartoon')`: `ll_cast_dre_scan_cartoon.glb` (13k tris) and
-`ll_cast_myah_scan_cartoon.glb` (20k tris), same rig, clips, texture sizes and `complete` flag.
+A second, more cartoony pass (matching the hair/clothing pack sheets) is now the **default**:
+`castScanAvatar(id)` / `mainCastAvatar(id)` load `ll_cast_dre_scan_cartoon.glb` (13k tris) and
+`ll_cast_myah_scan_cartoon.glb` (20k tris), same rig, clips, texture sizes and `complete` flag. The first,
+semi-realistic pass stays selectable with `castScanAvatar(id, 'scan')`.
 Both were generated with TRELLIS v1 from new pack-style A-pose art; the faces are re-projected from that art,
-Dre's chest logo is a clean decal and the hallucinated back print was painted out.
+Dre's chest logo is a clean decal and the hallucinated back print was painted out. Myah's hair was smoothed
+(Taubin smoothing on the hair region) and re-textured with a tileable curl texture (`texprep.py` `HAIRSMOOTH`,
+`HAIRCURL`); `ARMFIX` repaints stray hair-coloured texels on the upper arms.
+
+Where they appear: `worldBuilder.ts` places Dre and Myah (`mainCastAvatar`) on the Grand Hotel forecourt,
+either side of the walkway out of the lobby, as idle `WorldNpc`s. Players can click them or walk up and use
+"Talk to Dre / Myah"; they wave and say a greeting. They only animate when the player is within 90 m.
 
 ```ts
-const dre = createCharacterCreatorAvatar(castScanAvatar('dre'));
-const myahCartoon = createCharacterCreatorAvatar(castScanAvatar('myah', 'cartoon'));
+const dre = createCharacterCreatorAvatar(mainCastAvatar('dre'));          // cartoon scan (default)
+const myahOld = createCharacterCreatorAvatar(castScanAvatar('myah', 'scan')); // first scan pass
 ```
 
 ## Rig and shape contract

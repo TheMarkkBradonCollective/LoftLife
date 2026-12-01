@@ -216,10 +216,15 @@ export const CAST_SCAN_BODY: Record<CastScanStyle, Record<CastId, string>> = {
   cartoon: { dre: 'll_cast_dre_scan_cartoon.glb', myah: 'll_cast_myah_scan_cartoon.glb' },
 };
 
-/** Dre or Myah as a single textured scan model (signature look only, not changeable). */
-export function castScanAvatar(id: CastId, style: CastScanStyle = 'scan'): CastAvatarConfig {
+/** Dre or Myah as a single textured scan model (signature look only, not changeable). Defaults to the cartoon pass; pass 'scan' for the first, semi-realistic one. */
+export function castScanAvatar(id: CastId, style: CastScanStyle = 'cartoon'): CastAvatarConfig {
   const cast: CastLook = { body: CAST_SCAN_BODY[style][id], complete: true, wearables: [] };
   return { ...BASE[id], cast };
+}
+
+/** The look the game uses wherever Dre or Myah appear (currently the cartoon scan model). */
+export function mainCastAvatar(id: CastId): CastAvatarConfig {
+  return castScanAvatar(id, 'cartoon');
 }
 
 export function castWardrobeFor(id: CastId): CastWearable[] {
