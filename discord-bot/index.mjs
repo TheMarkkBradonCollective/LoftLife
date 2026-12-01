@@ -39,7 +39,7 @@ async function log(guild, message) {
 }
 async function guildFor(id = GUILD_ID) {
   const guild = await client.guilds.fetch(id);
-  await guild.channels.fetch();
+  await Promise.all([guild.channels.fetch(), guild.roles.fetch()]);
   return guild;
 }
 function requireControl(req, res, next) {
