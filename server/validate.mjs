@@ -3,6 +3,7 @@
  * Shapes mirror src/game/types.ts. Unknown keys are dropped, and out-of-range
  * values are rejected rather than silently corrected so bugs surface loudly.
  */
+import { sanitizeCreatorLook } from '../shared/creator-bases.mjs';
 import { badRequest } from './errors.mjs';
 import { isKnownFurniture } from './economy.mjs';
 import { MAX_LEVELS } from '../shared/building.mjs';
@@ -124,7 +125,14 @@ export function sanitizeAvatar(input, fallbackName = 'Newcomer') {
     eyebrows: oneOf(input.eyebrows ?? DEFAULT_AVATAR.eyebrows, EYEBROWS, 'avatar.eyebrows'),
     eyeStyle: oneOf(input.eyeStyle ?? DEFAULT_AVATAR.eyeStyle, EYE_STYLES, 'avatar.eyeStyle'),
     makeupStyle: oneOf(input.makeupStyle ?? DEFAULT_AVATAR.makeupStyle, MAKEUP_STYLES, 'avatar.makeupStyle'),
+    // Free character-creator look (base body, sliders, starter wardrobe). Sanitised, never rejected.
+    ...(input.creator ? creatorField(input.creator) : {}),
   };
+}
+
+function creatorField(raw) {
+  const creator = sanitizeCreatorLook(raw);
+  return creator ? { creator } : {};
 }
 
 /** A saved outfit is wardrobe-only; foundational appearance is never copied. */

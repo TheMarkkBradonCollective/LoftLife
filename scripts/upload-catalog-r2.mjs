@@ -7,6 +7,7 @@
  *   catalog/v1/models/kenney/<kit>/<file>.glb
  *   catalog/v1/models/charactercreator/<file>.glb
  *   catalog/v1/models/loftlife-cast/<file>.glb
+ *   catalog/v1/models/loftlife-creator/<file>.glb   (free character-creator body + starter wardrobe)
  *   catalog/v1/manifest/<manifest>.json
  *
  * Set VITE_ASSET_BASE_URL to the public R2/CDN root ending in /catalog/v1.
@@ -67,6 +68,7 @@ addTree(path.join(root, 'public', 'models', 'charactercreator'), 'catalog/v1/mod
 addTree(path.join(root, 'public', 'models', 'loftlife-cast'), 'catalog/v1/models/loftlife-cast');
 addTree(path.join(root, 'public', 'models', 'humanforge-clothing'), 'catalog/v1/models/humanforge-clothing');
 addTree(path.join(root, 'public', 'models', 'humanforge-wearables'), 'catalog/v1/models/humanforge-wearables');
+addTree(path.join(root, 'public', 'models', 'loftlife-creator'), 'catalog/v1/models/loftlife-creator');
 for (const manifest of ['preview-manifest.json', 'kenney-preview-manifest.json']) {
   const local = path.join(root, 'shared', 'catalog', manifest);
   if (fs.existsSync(local)) {
