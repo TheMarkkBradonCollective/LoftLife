@@ -1,7 +1,7 @@
 import express from 'express';
 import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
-import { Client, GatewayIntentBits, ChannelType, PermissionsBitField, REST, Routes, SlashCommandBuilder } from 'discord.js';
+import { Client, GatewayIntentBits, ChannelType, PermissionsBitField, EmbedBuilder } from 'discord.js';
 import {
   joinVoiceChannel, createAudioPlayer, createAudioResource, AudioPlayerStatus,
   NoSubscriberBehavior, entersState, VoiceConnectionStatus, getVoiceConnection, StreamType
@@ -277,6 +277,179 @@ client.on('messageCreate', async message => {
   }
 });
 
+
+const SERVER_LAYOUT = [
+  { category: 'COMMUNITY', channels: [
+    ['welcome', 'Start here and find your way around LoftLife.'],
+    ['announcements', 'Official LoftLife community announcements.'],
+    ['rules', 'Community expectations and safety guidelines.'],
+    ['introductions', 'Say hello and introduce yourself.'],
+    ['community-chat', 'General community conversation.'],
+    ['suggestions', 'Share thoughtful ideas to improve LoftLife.'],
+    ['polls', 'Community polls and feedback.']
+  ]},
+  { category: 'LOFTLIFE', channels: [
+    ['game-updates', 'Official development updates.'],
+    ['patch-notes', 'Changes included in each release.'],
+    ['known-bugs', 'Issues the team is already tracking.'],
+    ['bug-reports', 'Report reproducible game issues.'],
+    ['feature-requests', 'Suggest new game features.'],
+    ['sneak-peeks', 'Previews of upcoming LoftLife content.'],
+    ['screenshots-and-clips', 'Share gameplay screenshots and clips.']
+  ]},
+  { category: 'SOCIAL & WORLDS', channels: [
+    ['show-your-world', 'Showcase places you have created.'],
+    ['room-designs', 'Share room layouts and decorating ideas.'],
+    ['outfit-showcase', 'Share your character outfits.'],
+    ['find-friends', 'Meet other players and find people to play with.'],
+    ['events-and-parties', 'Community events and player gatherings.'],
+    ['world-advertisements', 'Promote your approved player-created worlds.']
+  ]},
+  { category: 'STAFF OPERATIONS', staffOnly: true, channels: [
+    ['staff-announcements', 'Official internal staff notices.'],
+    ['staff-chat', 'Staff coordination.'],
+    ['player-reports', 'Review player reports and escalations.'],
+    ['moderation-logs', 'Moderation actions and audit notes.'],
+    ['applications', 'Staff and creator applications.'],
+    ['staff-resources', 'Internal procedures and reference material.']
+  ]}
+];
+
+const CHANNEL_EMBEDS = {
+  welcome: {
+    title: 'Welcome to LoftLife!',
+    description: 'A social world to create, connect, explore, meet people, and build places of your own. Start by reading the rules, introducing yourself, and checking the latest announcements.',
+    fields: [
+      { name: 'Start here', value: 'Read #rules and introduce yourself in #introductions.' },
+      { name: 'Explore', value: 'Visit #show-your-world, #room-designs, and #events-and-parties.' },
+      { name: 'Need help?', value: 'Use the appropriate community channel or contact the Support Team.' }
+    ],
+    footer: 'LoftLife • Create. Connect. Explore.'
+  },
+  rules: {
+    title: 'LoftLife Community Guidelines',
+    description: 'Help keep LoftLife welcoming, respectful, and safe for everyone.',
+    fields: [
+      { name: 'Respect people', value: 'Treat members respectfully. Harassment, hate, threats, and targeted bullying are not allowed.' },
+      { name: 'Keep it appropriate', value: 'Keep messages, names, profiles, and shared content suitable for a broad community.' },
+      { name: 'Protect privacy', value: 'Do not share private information, account credentials, or another person’s personal details.' },
+      { name: 'No spam or scams', value: 'Avoid spam, impersonation, malicious links, and deceptive promotions.' },
+      { name: 'Use the right channels', value: 'Keep conversations on topic and follow moderator instructions.' },
+      { name: 'Report concerns', value: 'Contact the Moderator team or use the available reporting process when something needs attention.' }
+    ],
+    footer: 'Guidelines may be updated as LoftLife grows.'
+  },
+  announcements: {
+    title: 'Official LoftLife Announcements',
+    description: 'Important community news, service notices, and official announcements will be posted here. Keep an eye on this channel for updates.',
+    footer: 'Official LoftLife communication'
+  },
+  'game-updates': {
+    title: 'LoftLife Development Updates',
+    description: 'Development progress, previews, testing notices, and feature updates will be shared here. Formal release changes belong in #patch-notes.',
+    footer: 'LoftLife Development'
+  },
+  'bug-reports': {
+    title: 'Report a Bug',
+    description: 'Help the team investigate issues. Include the device/platform, what you were doing, what you expected, what happened, and clear reproduction steps. Do not post passwords, private account data, or sensitive personal information.',
+    footer: 'Please be constructive and include enough detail to reproduce the issue.'
+  },
+  suggestions: {
+    title: 'Share a Suggestion',
+    description: 'Tell us what would make LoftLife better. Explain the idea, who it helps, and how you imagine it working. Search the channel first to avoid duplicate suggestions.',
+    footer: 'Community feedback helps guide development.'
+  },
+  'find-friends': {
+    title: 'Find Your People',
+    description: 'Looking for people to explore, build, attend events, or hang out with? Share your interests and the kinds of activities you enjoy. Keep personal contact details private.',
+    footer: 'Be welcoming and respect everyone’s boundaries.'
+  }
+};
+
+async function ensureServerTextChannel(guild, category, name, topic, overwrites) {
+  let channel = guild.channels.cache.find(c => c.type === ChannelType.GuildText && c.parentId === category.id && c.name === name);
+  if (!channel) {
+    channel = await guild.channels.create({
+      name, type: ChannelType.GuildText, parent: category.id, topic,
+      permissionOverwrites: overwrites,
+      reason: 'LoftLife official server layout'
+    });
+  } else {
+    if (channel.topic !== topic) await channel.setTopic(topic);
+    await channel.permissionOverwrites.set(overwrites, 'LoftLife official server layout reconciliation');
+  }
+  return channel;
+}
+
+async function ensureChannelEmbed(channel, key, spec) {
+  const marker = 'loftlife:server-guide:' + key;
+  const embed = new EmbedBuilder()
+    .setColor(0x72B7A5)
+    .setTitle(spec.title)
+    .setDescription(spec.description)
+    .setFooter({ text: marker + ' • ' + spec.footer });
+  if (spec.fields) embed.addFields(spec.fields);
+  const recent = await channel.messages.fetch({ limit: 20 });
+  const existing = recent.find(message => message.author.id === client.user.id &&
+    message.embeds.some(item => item.footer?.text?.startsWith(marker)));
+  if (existing) await existing.edit({ embeds: [embed] });
+  else await channel.send({ embeds: [embed] });
+}
+
+async function setupOfficialServer(guild) {
+  const everyone = guild.roles.everyone;
+  const memberRole = guild.roles.cache.find(role => role.name === 'LoftLife Member' || role.name === 'Verified Member');
+  const staffRoles = ['Founder', 'Directors', 'Management', 'Administrators', 'LoftLife Administration', 'Head Moderator', 'Moderator', 'Support Team', 'Event Team']
+    .map(name => guild.roles.cache.find(role => role.name === name)).filter(Boolean);
+  const staffOverwrites = [
+    { id: everyone.id, deny: [PermissionsBitField.Flags.ViewChannel] },
+    ...staffRoles.map(role => ({ id: role.id, allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.ReadMessageHistory, PermissionsBitField.Flags.SendMessages] }))
+  ];
+  const publicOverwrites = [
+    { id: everyone.id, allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.ReadMessageHistory] },
+    { id: everyone.id, deny: [PermissionsBitField.Flags.SendMessages] }
+  ];
+  if (memberRole) publicOverwrites.push({ id: memberRole.id, allow: [PermissionsBitField.Flags.SendMessages] });
+  const summary = { categories: [], channels: [], embeds: [] };
+
+  for (const group of SERVER_LAYOUT) {
+    let category = guild.channels.cache.find(c => c.type === ChannelType.GuildCategory && c.name === group.category);
+    if (!category) category = await guild.channels.create({ name: group.category, type: ChannelType.GuildCategory, reason: 'LoftLife official server layout' });
+    const overwrites = group.staffOnly ? staffOverwrites : publicOverwrites;
+    await category.permissionOverwrites.set(overwrites, 'LoftLife official server category permissions');
+    summary.categories.push(category.name);
+    for (let index = 0; index < group.channels.length; index++) {
+      const [name, topic] = group.channels[index];
+      const channel = await ensureServerTextChannel(guild, category, name, topic, overwrites);
+      await channel.setPosition(index).catch(() => {});
+      summary.channels.push(name);
+      if (CHANNEL_EMBEDS[name]) {
+        await ensureChannelEmbed(channel, name, CHANNEL_EMBEDS[name]);
+        summary.embeds.push(name);
+      }
+    }
+  }
+
+  const voiceCategoryName = 'VOICE LOUNGES';
+  let voiceCategory = guild.channels.cache.find(c => c.type === ChannelType.GuildCategory && c.name === voiceCategoryName);
+  if (!voiceCategory) voiceCategory = await guild.channels.create({ name: voiceCategoryName, type: ChannelType.GuildCategory, reason: 'LoftLife official voice layout' });
+  await voiceCategory.permissionOverwrites.set([
+    { id: everyone.id, allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.Connect] }
+  ], 'LoftLife voice lounge permissions');
+  const voiceNames = ['Community Lounge', 'Gaming Lounge', 'Events & Parties'];
+  for (let index = 0; index < voiceNames.length; index++) {
+    let voice = guild.channels.cache.find(c => c.type === ChannelType.GuildVoice && c.parentId === voiceCategory.id && c.name === voiceNames[index]);
+    if (!voice) voice = await guild.channels.create({ name: voiceNames[index], type: ChannelType.GuildVoice, parent: voiceCategory.id, reason: 'LoftLife official voice layout' });
+    await voice.setPosition(index).catch(() => {});
+    summary.channels.push(voice.name);
+  }
+  let staffVoice = guild.channels.cache.find(c => c.type === ChannelType.GuildVoice && c.parentId === voiceCategory.id && c.name === 'Staff Meeting Room');
+  if (!staffVoice) staffVoice = await guild.channels.create({ name: 'Staff Meeting Room', type: ChannelType.GuildVoice, parent: voiceCategory.id, permissionOverwrites: staffOverwrites, reason: 'LoftLife staff voice room' });
+  await staffVoice.permissionOverwrites.set(staffOverwrites, 'LoftLife staff voice permissions');
+  summary.channels.push(staffVoice.name);
+  return summary;
+}
+
 const app = express();
 app.use(express.json({ limit: '16kb' }));
 app.get('/health', (_req, res) => {
@@ -288,6 +461,18 @@ app.get('/health', (_req, res) => {
   });
 });
 app.use('/control', requireControl);
+
+app.post('/control/server/setup', async (_req, res) => {
+  try {
+    const guild = await guildFor();
+    const result = await setupOfficialServer(guild);
+    await log(guild, 'LoftLife official server layout reconciled. Categories: ' + result.categories.join(', ') + '.');
+    return res.json({ ok: true, ...result });
+  } catch (error) {
+    console.error('Official server setup failed:', error);
+    return res.status(500).json({ error: error.message });
+  }
+});
 
 app.post('/control/music/:action', async (req, res) => {
   const action = req.params.action;
