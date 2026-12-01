@@ -6,6 +6,8 @@ _Last updated: 30 November 2026_
 
 This document is the product-level source of truth for what LoftLife is meant to become and why. It complements, rather than replaces, the implementation-focused [docs/ROADMAP.md](docs/ROADMAP.md), architecture notes and validation reports.
 
+- [Discord community integration](docs/DISCORD-COMMUNITY-INTEGRATION.md) — official server structure, private user-created city categories, account linking, role synchronization, permissions, bot architecture and rollout phases.
+
 ---
 
 ## 1. The vision
