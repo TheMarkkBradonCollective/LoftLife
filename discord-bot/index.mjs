@@ -302,7 +302,7 @@ async function cityProvision(guild, body) {
   const name = cityName(body.name);
   const ownerDiscordId = String(body.ownerDiscordId || '');
   if (!/^\d{15,22}$/.test(ownerDiscordId)) throw new Error('A linked Discord owner ID is required.');
-  const suffix = cityId.slice(-8);
+  const suffix = citySuffix(cityId);
   const [ownerRole, staffRole, memberRole] = await Promise.all([
     ensureCityRole(guild, 'Owner', suffix, 0xD8A64A),
     ensureCityRole(guild, 'Staff', suffix, 0x7296D8),
@@ -331,7 +331,9 @@ async function cityProvision(guild, body) {
     { id: memberRole.id, deny: [PermissionsBitField.Flags.ViewChannel] }
   ];
   const announcement = [
-    ...baseOverwrites,
+    { id: everyone, deny: [PermissionsBitField.Flags.ViewChannel] },
+    { id: ownerRole.id, allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.ReadMessageHistory, PermissionsBitField.Flags.SendMessages] },
+    { id: staffRole.id, allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.ReadMessageHistory, PermissionsBitField.Flags.SendMessages] },
     { id: memberRole.id, allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.ReadMessageHistory], deny: [PermissionsBitField.Flags.SendMessages] }
   ];
   const channels = await Promise.all([
