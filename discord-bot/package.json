@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "node index.mjs",
-    "dev": "node --watch index.mjs"
+    "dev": "node --watch index.mjs",
+    "register": "node register-commands.mjs"
   },
   "engines": {
     "node": ">=24.17.0"
