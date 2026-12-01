@@ -120,13 +120,12 @@ async function updatePlatformRoles(guild) {
         reason: 'LoftLife official role hierarchy update'
       });
       created.push(spec.name);
-    } else if (role.color !== spec.color || role.permissions.bitfield !== 0n) {
+    } else if (role.color !== spec.color) {
       await role.edit({
         color: spec.color,
-        permissions: [],
         hoist: ['Founder', 'Directors', 'Management', 'Administrators'].includes(spec.name),
         mentionable: false,
-        reason: 'Normalize LoftLife managed role settings'
+        reason: 'Normalize LoftLife managed role appearance'
       });
     }
     managed.push(role);
