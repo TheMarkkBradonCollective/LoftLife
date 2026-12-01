@@ -262,5 +262,131 @@ app.post('/control/voice/rename', async (req, res) => {
   }
 });
 
+
+function cityKey(value) {
+  const id = String(value || '').trim();
+  if (!/^[a-zA-Z0-9_-]{3,80}$/.test(id)) throw new Error('A valid LoftLife city ID is required.');
+  return id;
+}
+function cityName(value) {
+  const name = String(value || '').replace(/[\u0000-\u001f\u007f@#:]/g, '').replace(/\s+/g, ' ').trim();
+  if (name.length < 2 || name.length > 40) throw new Error('City name must be 2–40 safe characters.');
+  return name;
+}
+function cityRoleName(kind, suffix) { return 'LL ' + kind + ' ' + suffix; }
+async function findCityResources(guild, cityId) {
+  const suffix = cityId.slice(-8);
+  const category = guild.channels.cache.find(c => c.type === ChannelType.GuildCategory && c.name.endsWith('· ' + suffix)) || null;
+  const roles = {};
+  for (const kind of ['Owner', 'Staff', 'Member']) roles[kind.toLowerCase()] = guild.roles.cache.find(r => r.name === cityRoleName(kind, suffix)) || null;
+  return { suffix, category, roles };
+}
+async function ensureCityRole(guild, kind, suffix, color) {
+  const name = cityRoleName(kind, suffix);
+  return guild.roles.cache.find(r => r.name === name) ||
+    guild.roles.create({ name, color, hoist: kind === 'Owner', mentionable: false, reason: 'LoftLife city integration' });
+}
+async function ensureCityChannel(guild, category, name, topic, overwrites) {
+  const existing = guild.channels.cache.find(c => c.parentId === category.id && c.name === name && c.type === ChannelType.GuildText);
+  if (existing) {
+    if (existing.topic !== topic) await existing.setTopic(topic);
+    await existing.permissionOverwrites.set(overwrites, 'LoftLife city permission reconciliation');
+    return existing;
+  }
+  return guild.channels.create({ name, type: ChannelType.GuildText, parent: category.id, topic, permissionOverwrites: overwrites, reason: 'LoftLife city space provisioning' });
+}
+async function cityProvision(guild, body) {
+  const cityId = cityKey(body.cityId);
+  const name = cityName(body.name);
+  const ownerDiscordId = String(body.ownerDiscordId || '');
+  if (!/^\d{15,22}$/.test(ownerDiscordId)) throw new Error('A linked Discord owner ID is required.');
+  const suffix = cityId.slice(-8);
+  const [ownerRole, staffRole, memberRole] = await Promise.all([
+    ensureCityRole(guild, 'Owner', suffix, 0xD8A64A),
+    ensureCityRole(guild, 'Staff', suffix, 0x7296D8),
+    ensureCityRole(guild, 'Member', suffix, 0x69A889)
+  ]);
+  const everyone = guild.roles.everyone.id;
+  const marker = 'loftlife-city:' + cityId;
+  const categoryName = 'CITY • ' + name.slice(0, 38) + ' · ' + suffix;
+  let category = guild.channels.cache.find(c => c.type === ChannelType.GuildCategory && c.name.endsWith('· ' + suffix));
+  const baseOverwrites = [
+    { id: everyone, deny: [PermissionsBitField.Flags.ViewChannel] },
+    { id: ownerRole.id, allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.ReadMessageHistory, PermissionsBitField.Flags.SendMessages, PermissionsBitField.Flags.Connect, PermissionsBitField.Flags.Speak] },
+    { id: staffRole.id, allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.ReadMessageHistory, PermissionsBitField.Flags.SendMessages, PermissionsBitField.Flags.Connect, PermissionsBitField.Flags.Speak] },
+    { id: memberRole.id, allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.ReadMessageHistory, PermissionsBitField.Flags.SendMessages, PermissionsBitField.Flags.Connect, PermissionsBitField.Flags.Speak] }
+  ];
+  if (!category) {
+    category = await guild.channels.create({ name: categoryName, type: ChannelType.GuildCategory, permissionOverwrites: baseOverwrites, reason: 'LoftLife private city space ' + cityId });
+  } else {
+    if (category.name !== categoryName) await category.setName(categoryName);
+    await category.permissionOverwrites.set(baseOverwrites, 'LoftLife city permission reconciliation');
+  }
+  const staffOnly = [
+    { id: everyone, deny: [PermissionsBitField.Flags.ViewChannel] },
+    { id: ownerRole.id, allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.ReadMessageHistory, PermissionsBitField.Flags.SendMessages] },
+    { id: staffRole.id, allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.ReadMessageHistory, PermissionsBitField.Flags.SendMessages] },
+    { id: memberRole.id, deny: [PermissionsBitField.Flags.ViewChannel] }
+  ];
+  const announcement = [
+    ...baseOverwrites,
+    { id: memberRole.id, allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.ReadMessageHistory], deny: [PermissionsBitField.Flags.SendMessages] }
+  ];
+  const channels = await Promise.all([
+    ensureCityChannel(guild, category, 'city-announcements', marker + ':announcements', announcement),
+    ensureCityChannel(guild, category, 'city-chat', marker + ':chat', baseOverwrites),
+    ensureCityChannel(guild, category, 'events', marker + ':events', baseOverwrites),
+    ensureCityChannel(guild, category, 'staff-room', marker + ':staff', staffOnly)
+  ]);
+  const owner = await guild.members.fetch(ownerDiscordId);
+  await owner.roles.add([ownerRole, staffRole, memberRole], 'LoftLife city owner provisioning');
+  return { ok: true, cityId, categoryId: category.id, roleIds: { owner: ownerRole.id, staff: staffRole.id, member: memberRole.id }, channelIds: Object.fromEntries(channels.map(c => [c.name, c.id])) };
+}
+async function cityMembership(guild, body) {
+  const cityId = cityKey(body.cityId);
+  const discordUserId = String(body.discordUserId || '');
+  if (!/^\d{15,22}$/.test(discordUserId)) throw new Error('A linked Discord user ID is required.');
+  const kind = body.role === 'owner' ? 'Owner' : body.role === 'staff' ? 'Staff' : 'Member';
+  const action = body.action === 'leave' ? 'leave' : body.action === 'join' ? 'join' : '';
+  if (!action) throw new Error('Membership action must be join or leave.');
+  const { category, roles } = await findCityResources(guild, cityId);
+  if (!category) throw new Error('City Discord space does not exist.');
+  const role = roles[kind.toLowerCase()];
+  if (!role) throw new Error('City role does not exist.');
+  const member = await guild.members.fetch(discordUserId);
+  if (action === 'join') await member.roles.add(role, 'LoftLife city ' + kind.toLowerCase() + ' membership sync');
+  else await member.roles.remove([roles.member, roles.staff, roles.owner].filter(Boolean), 'LoftLife city membership revoked');
+  return { ok: true, cityId, discordUserId, action, role: kind.toLowerCase() };
+}
+async function cityArchive(guild, body) {
+  const cityId = cityKey(body.cityId);
+  const { category, roles } = await findCityResources(guild, cityId);
+  if (!category) return { ok: true, cityId, archived: true, alreadyArchived: true };
+  await category.permissionOverwrites.edit(guild.roles.everyone, { ViewChannel: false }, { reason: 'LoftLife city archived' });
+  for (const role of Object.values(roles)) if (role) await category.permissionOverwrites.delete(role).catch(() => {});
+  await category.setName('ARCHIVED • ' + category.name.slice(0, 80));
+  return { ok: true, cityId, archived: true };
+}
+app.post('/control/cities/provision', async (req, res) => {
+  try {
+    const guild = await guildFor();
+    const result = await cityProvision(guild, req.body || {});
+    await log(guild, 'Provisioned private Discord space for LoftLife city ' + result.cityId + '.');
+    return res.status(201).json(result);
+  } catch (error) { return res.status(400).json({ error: error.message }); }
+});
+app.post('/control/cities/membership', async (req, res) => {
+  try { return res.json(await cityMembership(await guildFor(), req.body || {})); }
+  catch (error) { return res.status(400).json({ error: error.message }); }
+});
+app.post('/control/cities/archive', async (req, res) => {
+  try {
+    const guild = await guildFor();
+    const result = await cityArchive(guild, req.body || {});
+    await log(guild, 'Archived Discord space for LoftLife city ' + result.cityId + '.');
+    return res.json(result);
+  } catch (error) { return res.status(400).json({ error: error.message }); }
+});
+
 app.listen(PORT, '0.0.0.0', () => console.log('LoftLife control API listening on ' + PORT));
 client.login(process.env.DISCORD_BOT_TOKEN);
