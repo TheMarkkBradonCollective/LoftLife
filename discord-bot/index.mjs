@@ -177,8 +177,8 @@ client.on('interactionCreate', async interaction => {
       return respond('I cannot update the roles yet: give the LoftLife bot role the Manage Roles permission, then run /update again.');
     }
 
-    if (botMember.roles.highest.position <= PLATFORM_ROLES.length) {
-      return respond('I can reach the server, but my role is too low to build the full hierarchy. In Server Settings → Roles, move the LoftLife bot role above the Founder role and all other LoftLife roles, then run /update again. No role changes were made.');
+    if (botMember.roles.highest.position <= PLATFORM_ROLES.length + LEGACY_PLATFORM_ROLE_NAMES.length + 1) {
+      return respond('I can reach the server, but my role is too low to build the full hierarchy. In Server Settings → Roles, move the LoftLife bot role above the Founder role and all other LoftLife roles, then run /update again. The bot needs enough room to position the full official hierarchy above the remaining server roles. No role changes were made.');
     }
     const { managed, legacy, created } = await updatePlatformRoles(guild, botMember);
 
