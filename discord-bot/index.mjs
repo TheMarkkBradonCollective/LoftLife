@@ -338,12 +338,20 @@ client.on('voiceStateUpdate', async (before, after) => {
         permissionOverwrites,
         reason: 'LoftLife Join-to-Create'
       });
+      const chatOverwrites = [
+        { id: guild.roles.everyone.id, deny: [PermissionsBitField.Flags.ViewChannel] },
+        { id: after.member.id, allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.ReadMessageHistory, PermissionsBitField.Flags.SendMessages] }
+      ];
+      if (memberRole) chatOverwrites.push({
+        id: memberRole.id,
+        allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.ReadMessageHistory, PermissionsBitField.Flags.SendMessages]
+      });
       const chat = await guild.channels.create({
         name: roomName + '-chat',
         type: ChannelType.GuildText,
         parent: category.id,
-        permissionOverwrites,
-        topic: 'Temporary text chat paired with ' + room.name + '. Removed when the voice room becomes empty.',
+        permissionOverwrites: chatOverwrites,
+        topic: 'Private temporary text chat paired with ' + room.name + '. Removed when the voice room becomes empty.',
         reason: 'LoftLife Join-to-Create companion chat'
       });
       roomsByOwner.set(room.id, after.member.id);
