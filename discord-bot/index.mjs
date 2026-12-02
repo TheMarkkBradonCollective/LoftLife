@@ -27,6 +27,7 @@ const client = new Client({
   ]
 });
 const roomsByOwner = new Map();
+const roomChats = new Map();
 const players = new Map();
 const queues = new Map();
 const activeChannels = new Map();
@@ -329,14 +330,25 @@ client.on('voiceStateUpdate', async (before, after) => {
         id: memberRole.id,
         allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.Connect, PermissionsBitField.Flags.Speak]
       });
+      const roomName = after.member.displayName.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 70) || 'player';
       const room = await guild.channels.create({
-        name: (after.member.displayName + "'s room").slice(0, 95),
+        name: roomName + '-room',
         type: ChannelType.GuildVoice,
         parent: category.id,
         permissionOverwrites,
         reason: 'LoftLife Join-to-Create'
       });
+      const chat = await guild.channels.create({
+        name: roomName + '-chat',
+        type: ChannelType.GuildText,
+        parent: category.id,
+        permissionOverwrites,
+        topic: 'Temporary text chat paired with ' + room.name + '. Removed when the voice room becomes empty.',
+        reason: 'LoftLife Join-to-Create companion chat'
+      });
       roomsByOwner.set(room.id, after.member.id);
+      roomChats.set(room.id, chat.id);
+      await chat.send({ embeds: [new EmbedBuilder().setColor(0x78C58B).setTitle('Room Chat').setDescription('This chat belongs to the temporary voice room **' + room.name + '**. Keep conversation respectful and on topic.').setFooter({ text: 'LoftLife Join-to-Create' })] });
       await after.setChannel(room, 'LoftLife temporary voice room');
       await log(guild, 'Created temporary voice room "' + room.name + '" for ' + after.member.user.tag + '.');
     } catch (error) {
@@ -346,6 +358,9 @@ client.on('voiceStateUpdate', async (before, after) => {
   const old = before.channel;
   if (old && roomsByOwner.has(old.id) && old.members.size === 0) {
     roomsByOwner.delete(old.id);
+    const chatId = roomChats.get(old.id);
+    roomChats.delete(old.id);
+    if (chatId) await guild.channels.delete(chatId, 'LoftLife temporary room is empty').catch(() => {});
     await old.delete('LoftLife temporary room is empty').catch(() => {});
   }
 });
