@@ -124,7 +124,7 @@ async function updatePlatformRoles(guild, botMember) {
       role = await guild.roles.create({
         name: spec.name,
         color: spec.color,
-        hoist: ['Founder', 'Directors', 'Management', 'Administrators'].includes(spec.name),
+        hoist: ['Founder', 'Directors', 'Management', 'Head Administrator', 'Administrators'].includes(spec.name),
         mentionable: false,
         permissions: [],
         reason: 'LoftLife official role hierarchy update'
@@ -328,7 +328,7 @@ client.on('voiceStateUpdate', async (before, after) => {
       ];
       if (memberRole) permissionOverwrites.push({
         id: memberRole.id,
-        allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.Connect, PermissionsBitField.Flags.Speak]
+        allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.ReadMessageHistory, PermissionsBitField.Flags.SendMessages, PermissionsBitField.Flags.Connect, PermissionsBitField.Flags.Speak]
       });
       const roomName = after.member.displayName.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 70) || 'player';
       const room = await guild.channels.create({
