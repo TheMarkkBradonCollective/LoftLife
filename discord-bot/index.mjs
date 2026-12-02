@@ -215,7 +215,8 @@ async function setupCommunityServer(guild) {
   if (!createChannel) createChannel = await guild.channels.create({ name: CREATE_CHANNEL_NAME, type: ChannelType.GuildVoice, parent: voiceCategory.id, userLimit: 1, reason: 'LoftLife Join-to-Create lobby' });
   return { categories: specs.map(s => s.name).concat(VOICE_CATEGORY_NAME), voiceChannel: createChannel.name };
 }
-\nclient.on('interactionCreate', async interaction => {
+
+client.on('interactionCreate', async interaction => {
   if (interaction.isStringSelectMenu() && interaction.customId === 'loftlife:self-roles') {
     try {
       const member = await interaction.guild.members.fetch(interaction.user.id);
@@ -342,10 +343,6 @@ client.on('voiceStateUpdate', async (before, after) => {
         { id: guild.roles.everyone.id, deny: [PermissionsBitField.Flags.ViewChannel] },
         { id: after.member.id, allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.ReadMessageHistory, PermissionsBitField.Flags.SendMessages] }
       ];
-      if (memberRole) chatOverwrites.push({
-        id: memberRole.id,
-        allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.ReadMessageHistory, PermissionsBitField.Flags.SendMessages]
-      });
       const chat = await guild.channels.create({
         name: roomName + '-chat',
         type: ChannelType.GuildText,
