@@ -290,9 +290,29 @@ client.on('interactionCreate', async interaction => {
   }
 });
 
+async function registerGuildCommands() {
+  const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_BOT_TOKEN);
+  const route = Routes.applicationGuildCommands(client.user.id, GUILD_ID);
+  const commands = [
+    new SlashCommandBuilder().setName('update').setDescription('Create and reconcile the official LoftLife role hierarchy'),
+    new SlashCommandBuilder().setName('setup').setDescription('Set up LoftLife channels, embeds, role picker, and Join-to-Create')
+  ];
+  const existing = await rest.get(route);
+  for (const command of commands) {
+    const current = existing.find(item => item.name === command.name);
+    if (current) {
+      await rest.patch(Routes.applicationGuildCommand(client.user.id, GUILD_ID, current.id), { body: command.toJSON() });
+    } else {
+      await rest.post(route, { body: command.toJSON() });
+    }
+  }
+  console.log('Registered or updated /update and /setup without replacing other guild commands.');
+}
+
 client.once('ready', async () => {
   try {
     console.log('LoftLife Gateway online as ' + client.user.tag);
+    await registerGuildCommands();
     const guild = await guildFor();
     guildReady = true;
     console.log('Connected to ' + guild.name + ' (' + guild.id + ')');
