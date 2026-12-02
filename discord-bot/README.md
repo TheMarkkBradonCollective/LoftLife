@@ -6,7 +6,8 @@ The gateway is a separate, long-running Node.js service for the one official Lof
 
 - Guild connection and health check at `GET /health`.
 - Automatic baseline member role assignment.
-- Join-to-create temporary voice rooms and owner-only room rename.
+- Join-to-create temporary voice rooms with paired temporary text chats; both are removed when the voice room becomes empty.
+- `/setup` provisions the official server categories/channels, idempotent welcome/rules/announcement/role-picker embeds, opt-in community roles, and the Join-to-Create lobby.
 - Authenticated audio control endpoints.
 - Basic rapid-message moderation.
 - Private player-city category provisioning and city-scoped role controls.
@@ -98,6 +99,17 @@ Set `DISCORD_CLIENT_ID` to the Discord application (client) ID. Register the gui
 npm run register
 ```
 
-Restart the gateway, then run `/update` in the official LoftLife server as a server administrator. The command defers its response immediately, then creates/reconciles the platform roles in this order (highest to lowest): Founder, Directors, Management, Administrators, LoftLife Administration, Head Moderator, Moderator, Support Team, Event Team, Verified Member, LoftLife Member, Guest.
+Restart the gateway, then run `/update` in the official LoftLife server as a server administrator. The command defers its response immediately, then creates/reconciles the platform roles in this order (highest to lowest): Founder, Directors, Management, Head Administrator, Administrators, Head Moderator, Moderators, Support Team, Event Team, Verified Member, LoftLife Member, Guest. The old `LoftLife Administration` role is renamed to `Head Administrator` when no role with the new name already exists. Existing legacy/duplicate roles are moved below Guest rather than deleted.
 
 The command requires the bot to have **Manage Roles**, and the bot's role must be above every role it manages. Managed platform roles are created with no Discord permissions by default; platform authority must be granted deliberately by server owners. Existing legacy/duplicate roles are not deleted automatically. The command does not assign Founder to anyone; assign that role manually to the authorized founder account after verifying identity.
+
+
+## Official server layout and onboarding
+
+After deploying the gateway and registering commands, run `/setup` as a server administrator in the official server. It reuses matching channels and posts or updates its own marked embeds in:
+
+- **START HERE**: `#welcome`, `#rules`, `#choose-your-roles`
+- **COMMUNITY**: `#announcements`, `#general-chat`, `#introductions`, `#events`
+- **VOICE LOUNGES**: `➕ Create a Room`
+
+The role picker offers opt-in `Events`, `Game Nights`, `Development Updates`, and `Creator Community` roles. These are notification/community-interest roles, not staff permissions. Members can change selections from the same menu. Joining the voice lobby creates a temporary voice room and companion text chat; both are deleted when the voice room becomes empty. The bot needs Manage Channels, Manage Roles, View Channel, Send Messages, Read Message History, Connect, and Speak permissions for these workflows.
