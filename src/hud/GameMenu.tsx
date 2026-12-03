@@ -40,7 +40,16 @@ import {
   Accessibility,
   Radio,
 } from 'lucide-react';
-import { api, ApiError, type FriendEntry, type SuiteState, type TouchLayoutPreferences, type WorldSummary } from '../net/api';
+import {
+  api,
+  ApiError,
+  type DiscordLinkCode,
+  type DiscordLinkStatus,
+  type FriendEntry,
+  type SuiteState,
+  type TouchLayoutPreferences,
+  type WorldSummary,
+} from '../net/api';
 import { useSession } from '../session';
 import { LoftMark } from '../brand/Mark';
 import { useSettings } from '../platform/settings';
@@ -214,6 +223,10 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
   const [leaving, setLeaving] = useState(false);
   const [leaveError, setLeaveError] = useState<string | null>(null);
   const [adminAvailable, setAdminAvailable] = useState(false);
+  const [discordStatus, setDiscordStatus] = useState<DiscordLinkStatus | null>(null);
+  const [discordCode, setDiscordCode] = useState<DiscordLinkCode | null>(null);
+  const [discordBusy, setDiscordBusy] = useState(false);
+  const [discordError, setDiscordError] = useState<string | null>(null);
 
   const locationTitle = world
     ? world.name
@@ -245,6 +258,50 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
 
   const canManageWorld = Boolean(world && world.canEdit);
   const memberCount = 1 + players.length;
+
+  // Account linking status is only needed while the settings panel is open.
+  useEffect(() => {
+    if (!open || section !== 'settings' || !online || guest) return undefined;
+    let active = true;
+    setDiscordError(null);
+    api
+      .discordStatus()
+      .then((status) => {
+        if (active) setDiscordStatus(status);
+      })
+      .catch(() => {
+        if (active) setDiscordStatus(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, section, online, guest]);
+
+  async function requestDiscordCode() {
+    setDiscordBusy(true);
+    setDiscordError(null);
+    try {
+      setDiscordCode(await api.discordLinkCode());
+    } catch (error) {
+      setDiscordError(error instanceof ApiError ? error.message : 'Could not create a link code.');
+    } finally {
+      setDiscordBusy(false);
+    }
+  }
+
+  async function unlinkDiscord() {
+    setDiscordBusy(true);
+    setDiscordError(null);
+    try {
+      await api.discordUnlink();
+      setDiscordStatus({ linked: false });
+      setDiscordCode(null);
+    } catch (error) {
+      setDiscordError(error instanceof ApiError ? error.message : 'Could not unlink right now.');
+    } finally {
+      setDiscordBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -1066,6 +1123,72 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       >
                         Retry saving
                       </HudButton>
+                    )}
+                  </MenuCard>
+
+                  <MenuCard className="space-y-2">
+                    <SectionHeading hint={discordStatus?.linked ? 'Linked' : 'Optional'}>
+                      Discord
+                    </SectionHeading>
+                    <MenuRow
+                      title={
+                        discordStatus?.linked
+                          ? `Linked as ${discordStatus.discordUsername || discordStatus.handle || 'Discord account'}`
+                          : 'Link your LoftLife account'
+                      }
+                      detail={
+                        discordStatus?.linked
+                          ? 'Your Discord account is verified. Staff roles sync automatically.'
+                          : 'Generate a one-time code, then run /link in the LoftLife Discord server.'
+                      }
+                      icon={<MessageCircle className="w-4 h-4" />}
+                    >
+                      {!online || guest ? (
+                        <span className="text-[11px] font-semibold text-black/45">Sign in to link</span>
+                      ) : discordBusy ? (
+                        <HudBadge tone="live">Working…</HudBadge>
+                      ) : discordStatus?.linked ? (
+                        <HudButton theme="light" variant="quiet" onClick={() => void unlinkDiscord()}>
+                          Unlink
+                        </HudButton>
+                      ) : (
+                        <HudButton
+                          theme="light"
+                          variant="primary"
+                          onClick={() => void requestDiscordCode()}
+                        >
+                          Get link code
+                        </HudButton>
+                      )}
+                    </MenuRow>
+                    {discordCode && (
+                      <div className="space-y-1 rounded-lg bg-slate-100 px-3 py-2 text-[11px] text-slate-700">
+                        <p className="font-mono-tabular text-[13px] font-semibold text-[var(--ll-ink)]">
+                          {discordCode.code}
+                        </p>
+                        <p>
+                          In the LoftLife Discord run{' '}
+                          <span className="font-mono-tabular">/link code:{discordCode.code}</span>.
+                        </p>
+                        <p>
+                          Expires in 10 minutes. Join at{' '}
+                          <a
+                            className="underline"
+                            href="https://discord.gg/X4nADtJxK"
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            discord.gg/X4nADtJxK
+                          </a>
+                          .
+                        </p>
+                      </div>
+                    )}
+                    {discordError && (
+                      <p className="flex items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-2 text-[11px] text-amber-800">
+                        <AlertTriangle className="mt-0.5 w-3.5 h-3.5 shrink-0" />
+                        {discordError}
+                      </p>
                     )}
                   </MenuCard>
 

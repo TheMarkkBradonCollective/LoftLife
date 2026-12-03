@@ -22,10 +22,10 @@ jobs:
     if: inputs.confirm == 'deploy'
     runs-on: ubuntu-latest
     steps:
-      - name: Check out the approved feature branch
+      - name: Check out main
         uses: actions/checkout@v4
         with:
-          ref: feature/loftlife-discord-all-in-one
+          ref: main
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -37,9 +37,17 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: "92d9592953c4d46474ae07993913f710"
-        run: npx --yes wrangler@4 deploy --config wrangler.jsonc
+          LOFTLIFE_API_URL: ${{ vars.LOFTLIFE_API_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=()
+          if [ -n "${LOFTLIFE_API_URL:-}" ]; then
+            args+=(--var "LOFTLIFE_API_URL:$LOFTLIFE_API_URL")
+          fi
+          npx --yes wrangler@4 deploy --config wrangler.jsonc "${args[@]}"
 
-      - name: Create and connect a private control secret
+      - name: Connect the gateway to LoftLife
         working-directory: discord-bot
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -47,9 +55,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Two independent service secrets: the interaction Worker -> gateway
+          # control API, and the gateway -> LoftLife account-linking API.
           CONTROL_SECRET="$(openssl rand -hex 32)"
+          SERVICE_SECRET="$(openssl rand -hex 32)"
           echo "::add-mask::$CONTROL_SECRET"
+          echo "::add-mask::$SERVICE_SECRET"
+
           printf '%s' "$CONTROL_SECRET" | npx --yes wrangler@4 secret put CONTROL_SECRET --name loftlife-discord-gateway --config wrangler.jsonc
+          printf '%s' "$SERVICE_SECRET" | npx --yes wrangler@4 secret put LOFTLIFE_API_SECRET --name loftlife-discord-gateway --config wrangler.jsonc
+
           printf '%s' "$CONTROL_SECRET" | npx --yes wrangler@4 secret put BOT_CONTROL_SECRET --name loftlife-discord
           printf '%s' "https://loftlife-discord-gateway.themarkkbrandoncollective.workers.dev" | npx --yes wrangler@4 secret put BOT_CONTROL_URL --name loftlife-discord
-          echo "Gateway deployed and existing interaction Worker connected."
+
+          # The same value must exist on the main LoftLife Worker, which verifies
+          # the gateway's signed account-linking requests.
+          printf '%s' "$SERVICE_SECRET" | npx --yes wrangler@4 secret put DISCORD_SERVICE_SECRET --name loftlife
+
+          echo "Gateway deployed; control and account-linking secrets connected."

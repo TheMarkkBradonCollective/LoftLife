@@ -52,6 +52,23 @@ export interface SessionUser {
   createdAt: number;
 }
 
+/** Reply from the account-linking routes. */
+export interface DiscordLinkStatus {
+  linked: boolean;
+  handle?: string | null;
+  displayName?: string | null;
+  discordUserId?: string | null;
+  discordUsername?: string | null;
+  linkedAt?: number | null;
+  staffRole?: string | null;
+}
+
+export interface DiscordLinkCode {
+  code: string;
+  expiresAt: number;
+  instructions: string;
+}
+
 export type VoiceRangeSetting = 'off' | 'whisper' | 'talk' | 'shout';
 export type MicrophoneMode =
   | 'push-to-talk'
@@ -532,6 +549,15 @@ export const api = {
   createAdminAccount: (body: { email: string; handle: string; displayName: string; role: LoftStaffRole | 'player'; departments: string[] }) => request<{ ok: boolean; account: { id: string; handle: string; email: string; role: string }; temporaryPassword: string }>('/admin/console/accounts', { method: 'POST', body }),
 
   logout: () => request<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
+
+  // Discord account linking. The code is redeemed in Discord with `/link`.
+  discordStatus: () => request<DiscordLinkStatus>('/discord/status'),
+  discordLinkCode: () =>
+    request<DiscordLinkCode>('/discord/link/code', { method: 'POST' }),
+  discordUnlink: () =>
+    request<{ unlinked: boolean; discordUserId: string | null }>('/discord/link', {
+      method: 'DELETE',
+    }),
 
   me: () =>
     request<{

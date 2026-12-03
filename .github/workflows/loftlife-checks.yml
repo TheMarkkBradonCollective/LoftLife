@@ -17,6 +17,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+
+      - name: Discord gateway tests
+        working-directory: discord-bot
+        run: npm ci && npm test
       - run: npm run lint
       - run: npm run check:city
       - run: npm run check:hotel

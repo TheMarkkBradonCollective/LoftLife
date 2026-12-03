@@ -289,6 +289,27 @@ CREATE TABLE IF NOT EXISTS audit_log (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS audit_created ON audit_log(created_at DESC);
+
+-- One LoftLife account <-> one Discord account. Codes are single-use and
+-- stored as digests only; the plaintext code exists only to be pasted into
+-- Discord once.
+CREATE TABLE IF NOT EXISTS discord_links (
+  user_id          TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  discord_user_id  TEXT NOT NULL UNIQUE,
+  discord_username TEXT NOT NULL DEFAULT '',
+  linked_at        INTEGER NOT NULL,
+  updated_at       INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS discord_links_discord ON discord_links(discord_user_id);
+
+CREATE TABLE IF NOT EXISTS discord_link_codes (
+  code_hash   TEXT PRIMARY KEY,
+  user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at  INTEGER NOT NULL,
+  expires_at  INTEGER NOT NULL,
+  consumed_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS discord_link_codes_user ON discord_link_codes(user_id, created_at DESC);
 `);
 
 // Databases created before voice preferences existed keep their rows; the
