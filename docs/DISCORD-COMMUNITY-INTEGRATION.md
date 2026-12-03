@@ -1,6 +1,6 @@
 # LoftLife Discord Community Integration
 
-_Status: The gateway now has authenticated city-space provisioning, per-city Owner/Staff/Member roles, private channel templates, membership role updates, and archive controls. LoftLife OAuth linking, authoritative membership outbox delivery, persisted Discord ID mapping, and admin/player UI remain to be connected._
+_Status: The gateway now has the canonical seven-tier role hierarchy, a private staff layout, Join-to-Create with restart recovery, 22 commands, and LoftLife account linking through a signed service API with an in-game settings panel. City spaces and archive controls are unchanged. Still open: the authoritative membership outbox/reconciliation worker, OAuth2 instead of the one-time-code flow, and admin-visible sync job status._
 
 **Community invite:** https://discord.gg/X4nADtJxK
 
@@ -37,9 +37,9 @@ The template should be configurable by the city owner within platform limits. Ke
 
 ### Platform roles
 
-- LoftLife Administration — platform-wide oversight and emergency support.
-- LoftLife Moderator — platform-wide community moderation, not automatic ownership of city operations.
-- Verified LoftLife Member — linked and verified game account.
+- Founder → Director → Management → Administrator → Moderator → Support — platform-wide oversight and moderation, in that order. Founder can only be managed by the server owner or another Founder.
+- Member — baseline community access.
+- Verified Member — linked and verified game account.
 - Guest — Discord member who has not linked a LoftLife account.
 
 ### Per-city roles
@@ -123,8 +123,9 @@ Use the existing LoftLife stack and account/city authority:
 - [x] Audit and document the existing Discord gateway (`discord-bot/index.mjs`).
 - [x] Add authenticated city-space provisioning, private channel templates, per-city roles, member-role updates, and archive controls to the gateway.
 - [ ] Verify deployed secrets, bot permissions, health checks, and server configuration against the live official server.
-- [ ] Implement Discord OAuth account linking and unlinking in the Cloudflare Worker.
-- [ ] Add tests for token secrecy, callback validation, and account-link uniqueness.
+- [x] Implement account linking and unlinking (one-time code flow, signed service API) in both backends, with an in-game settings panel.
+- [x] Add tests for token secrecy, signature validation, and account-link uniqueness.
+- [ ] Replace the one-time-code flow with Discord OAuth2 if redirect-based linking is preferred later.
 
 ### Phase 2 — City spaces
 - [x] Add idempotent gateway provisioning for a private category, announcements, city chat, events, and staff room.
@@ -136,9 +137,10 @@ Use the existing LoftLife stack and account/city authority:
 
 ### Phase 3 — Membership synchronization
 - [x] Provide a bot endpoint to grant or revoke a city-specific Member, Staff, or Owner role for a linked Discord user.
-- [ ] Add Discord OAuth identity mapping and sync city membership/staff roles through the outbox/retry queue.
-- [ ] Add reconciliation and admin-visible job status.
-- Test join/leave/kick/ban/unlink/owner-transfer and Discord outage scenarios.
+- [x] Map Discord identities to LoftLife accounts and sync platform staff roles on link, join and `/sync`.
+- [ ] Add the outbox/retry queue for city membership events and periodic reconciliation.
+- [ ] Add admin-visible job status.
+- Test join/leave/kick/ban/unlink/owner-transfer and Discord outage scenarios against a staging server.
 
 ### Phase 4 — Community enhancements
 - Publish game status, patch notes, and event announcements.

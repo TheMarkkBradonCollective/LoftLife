@@ -36,6 +36,7 @@ import {
 } from './economy.mjs';
 import { ApiError, forbidden, handler, notFound, unauthorized } from './errors.mjs';
 import { createGuestSession, guestForToken, revokeGuestSession } from './guests.mjs';
+import { createDiscordRouter } from './discord.mjs';
 import {
   attachRealtime,
   broadcastWorldEdit,
@@ -106,7 +107,15 @@ const ROOT = process.cwd();
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '512kb' }));
+  app.use(
+    express.json({
+      limit: '512kb',
+      // Kept so signed service requests can be verified byte-for-byte.
+      verify: (req, _res, buffer) => {
+        req.rawBody = buffer.toString('utf8');
+      },
+    })
+  );
 
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -204,6 +213,10 @@ export function createApp() {
       });
     })
   );
+
+  /* ------------------------------- discord ------------------------------ */
+
+  app.use('/api/discord', createDiscordRouter({ writeLimiter }));
 
   /* ------------------------------ profiles ------------------------------ */
 

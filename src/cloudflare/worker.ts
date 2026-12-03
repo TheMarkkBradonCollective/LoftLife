@@ -6,6 +6,7 @@ import { handleEconomyRoute } from './economy';
 import { cityTravelDestinations, handleTransitRoute } from './transit';
 import { handlePlatformRoute } from './platform';
 import { founderBootstrap, handleAdminRoute } from './admin';
+import { handleDiscordRoute } from './discord';
 export { LoftLifeRealtime } from './realtime';
 import {
   hashPassword,
@@ -67,6 +68,8 @@ export interface CloudflareEnv {
   LOFTLIFE_SESSION_SECRET?: string;
   /** Comma-separated exact account handles for the two founders (Markk and Alijah). */
   LOFTLIFE_FOUNDER_EMAILS?: string;
+  /** Shared HMAC secret used by the Discord gateway's service requests. */
+  DISCORD_SERVICE_SECRET?: string;
   GAME_ORIGIN?: string;
   REALTIME?: { idFromName(name: string): unknown; get(id: unknown): { fetch(request: Request): Promise<Response> } };
   ASSETS?: WorkerFetcher;
@@ -1059,6 +1062,19 @@ export default {
         if (!env.REALTIME) return fail('Realtime Durable Object binding is not configured.',503,'realtime_unconfigured');
         const id = env.REALTIME.idFromName('party:global');
         return env.REALTIME.get(id).fetch(new Request('https://loftlife-internal/internal/party/presence-snapshot?details=1'));
+      }
+
+      if (url.pathname.startsWith('/api/discord/')) {
+        const auth = await currentAccount(request, env);
+        const sql = auth?.sql ?? (await database(env));
+        if (!sql) return fail('DATABASE_URL is not configured.', 503, 'unconfigured');
+        const discordResponse = await handleDiscordRoute(
+          request,
+          sql,
+          auth?.account ?? null,
+          env.DISCORD_SERVICE_SECRET
+        );
+        if (discordResponse) return discordResponse;
       }
 
       if (url.pathname === '/api/settings' || url.pathname.startsWith('/api/messages/')) {
