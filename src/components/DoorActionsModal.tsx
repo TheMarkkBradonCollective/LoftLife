@@ -1,6 +1,7 @@
 import React from 'react';
 import { Bell, DoorClosed, DoorOpen, KeyRound, Lock, LogIn, LogOut, X } from 'lucide-react';
 import { doorActionAvailability } from '../../shared/doors.mjs';
+import { doorbellOffer } from '../../shared/doorbell-rules.mjs';
 import { sfx } from '../game/audio';
 
 export interface DoorPanelRecord {
@@ -68,15 +69,12 @@ export const DoorActionsModal: React.FC<DoorActionsModalProps> = ({
   };
   const actor = { userId, role };
   const availability = doorActionAvailability(state, actor);
-  const isOwner = Boolean(userId && door.ownerId === userId);
-  const roomNumber = door.id.startsWith('suite-entry:') ? door.id.slice('suite-entry:'.length) : null;
-  const canRing =
-    roomNumber &&
-    state.locked &&
-    !isOwner &&
-    role !== 'admin' &&
-    role !== 'founder' &&
-    Boolean(onRingDoorbell);
+  // Ring the doorbell only when it can actually succeed as far as this client
+  // can tell. Guests, vacant suites, staff and the owner get no dead option;
+  // the gateway still answers offline / not-in-room when the bell is rung.
+  const bell = doorbellOffer({ door: state, userId, role });
+  const canRing = bell.ok && Boolean(onRingDoorbell);
+  const roomNumber = bell.roomNumber ?? null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 pointer-events-auto">

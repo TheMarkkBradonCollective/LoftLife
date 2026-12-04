@@ -1464,6 +1464,44 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       return isWorldPosWalkable(x, z, list, 0.25, suiteOpen, bathOpen);
     }
 
+    // Dev-only probe for `?dev=qa-doorway`: reads the live avatar and the
+    // same walkability function movement uses, and can place a body for a
+    // scripted test. It is never installed outside the QA capture URL.
+    const qaWindow = window as Window & { __loftlife_qa_view?: Record<string, unknown> };
+    if (captureParams?.get('dev') === 'qa-doorway') {
+      qaWindow.__loftlife_qa_view = {
+        get location() {
+          return propsRef.current.location;
+        },
+        get x() {
+          return handles.avatarState.x;
+        },
+        get z() {
+          return handles.avatarState.z;
+        },
+        get yaw() {
+          return handles.avatarState.yaw;
+        },
+        get doors() {
+          return doorStatesNow();
+        },
+        setPose(x: number, z: number, yaw?: number) {
+          const av = handles.avatarState;
+          av.x = x;
+          av.z = z;
+          if (typeof yaw === 'number') av.yaw = yaw;
+          av.path = [];
+          av.pendingPortal = null;
+          av.pendingHallDoor = null;
+          av.pendingDoorId = null;
+          av.seatedUid = null;
+        },
+        canStand(x: number, z: number) {
+          return checkWalkableForLoc(x, z, propsRef.current.location, propsRef.current.items);
+        },
+      };
+    }
+
     function findNearestWalkable(
       fromX: number,
       fromZ: number,
@@ -4426,6 +4464,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       mediaStage.dispose();
       cityEnv.dispose();
       renderer.dispose();
+      delete qaWindow.__loftlife_qa_view;
       if (renderer.domElement.parentNode === mount) {
         mount.removeChild(renderer.domElement);
       }

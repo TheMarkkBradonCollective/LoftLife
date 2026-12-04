@@ -322,19 +322,36 @@ const VOICE_PREFS_KEY = 'loftlife_voice_prefs_v1';
 const GUEST_TOKEN_KEY = 'loftlife_guest_session_v1';
 const GUEST_NAME_KEY = 'loftlife_guest_name_v1';
 const GUEST_ROOM_KEY = 'loftlife_guest_room_v1';
-function readGuestToken() { try { return localStorage.getItem(GUEST_TOKEN_KEY); } catch { return null; } }
-function readGuestName() { try { return localStorage.getItem(GUEST_NAME_KEY); } catch { return null; } }
-function readGuestRoomNumber() { try { return localStorage.getItem(GUEST_ROOM_KEY); } catch { return null; } }
+/**
+ * Guest credentials normally live in localStorage so a visit survives a
+ * reload. The two-client door QA opens independent guests in two tabs of one
+ * browser; `?dev=qa-doorway&slot=b` scopes that tab's guest to sessionStorage
+ * so the second tab is a separate player instead of sharing the first.
+ */
+function guestStorage(): Storage | null {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('dev') === 'qa-doorway' && params.get('slot')) return window.sessionStorage;
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+function readGuestToken() { try { return guestStorage()?.getItem(GUEST_TOKEN_KEY) ?? null; } catch { return null; } }
+function readGuestName() { try { return guestStorage()?.getItem(GUEST_NAME_KEY) ?? null; } catch { return null; } }
+function readGuestRoomNumber() { try { return guestStorage()?.getItem(GUEST_ROOM_KEY) ?? null; } catch { return null; } }
 function writeGuestSession(token: string | null, name: string | null, roomNumber: string | null) {
   try {
+    const store = guestStorage();
+    if (!store) return;
     if (token && name && roomNumber) {
-      localStorage.setItem(GUEST_TOKEN_KEY, token);
-      localStorage.setItem(GUEST_NAME_KEY, name);
-      localStorage.setItem(GUEST_ROOM_KEY, roomNumber);
+      store.setItem(GUEST_TOKEN_KEY, token);
+      store.setItem(GUEST_NAME_KEY, name);
+      store.setItem(GUEST_ROOM_KEY, roomNumber);
     } else {
-      localStorage.removeItem(GUEST_TOKEN_KEY);
-      localStorage.removeItem(GUEST_NAME_KEY);
-      localStorage.removeItem(GUEST_ROOM_KEY);
+      store.removeItem(GUEST_TOKEN_KEY);
+      store.removeItem(GUEST_NAME_KEY);
+      store.removeItem(GUEST_ROOM_KEY);
     }
   } catch { /* Guest session remains active for this tab if storage is unavailable. */ }
 }

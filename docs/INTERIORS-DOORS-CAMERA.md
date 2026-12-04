@@ -205,12 +205,96 @@ at revision 15 for both, with the guest back in suite 204 and the bathroom still
 at its open revision. The guest's entry, lock observation and denial were
 observed live; the out-of-range rejection was observed on the guest's socket.
 
-Known gaps in this browser pass: lobby, hallway and bathroom were not captured
-at both orientations (the suite pass above is the portrait/landscape evidence),
-doorway collision was not exercised with real movement (it remains a client-side
-collider), and the guest menu still offers "Ring the doorbell" on a locked door,
-which the gateway refuses. Third-person mode was not re-run in this pass; it is
-unchanged by the ISO-only edits.
+That pass left three gaps: lobby, hallway and bathroom were not captured at both
+orientations, doorway collision was not exercised with real movement, and the
+guest menu offered "Ring the doorbell" on a locked door that the gateway refuses.
+The post-merge QA pass below closes them.
+
+## Post-merge QA (7b64389)
+
+### Physical doorway collision with two independent players
+
+Two guests in one cloud browser, separate gateways sockets and separate room
+allocations ("City Capture" in Suite 201, the second tab in Suite 202). Both
+stood on the floor 2 corridor at suite 201's door and walked north with real
+keyboard input while the owner changed the authoritative record.
+
+| Door record | Player A (owner, 201) | Player B (visitor, 202) |
+| --- | --- | --- |
+| closed, revision 0 | stopped at z = -3.517, still in `hallway` | stopped at z = -3.517, still in `hallway` |
+| locked, revision 1 | stopped at z = -3.517, still in `hallway` | stopped at z = -3.517, still in `hallway` |
+| open, revision 3 | crossed to z = -3.906 and entered suite 201 (`room`) | crossed to z = -3.906 and entered as a visitor (`resident_room`) |
+| closed again, revision 4 | stopped at z = -3.517, still in `hallway` | — (visitor had already entered; the record stayed closed) |
+
+The leaf animation eases from the broadcast record, but collision reads
+`open && !locked` immediately, so a remote player cannot walk through a closed
+leaf and can walk through as soon as the owner opens it. The same pass locked
+and reopened the bathroom and public restroom records and saw their leaves
+block and clear their own thresholds.
+
+### Automated collision regression
+
+`server/test/door-collision.test.mjs` bundles the shipping TypeScript and builds
+the real hallway, suite and lobby geometry headlessly. Two independent walkers
+step against the client's own `isWalkable` / `isWorldPosWalkable` and assert:
+
+- closed and locked suite leaves stop both bodies before the threshold;
+- an open leaf lets both through, and closing it restores collision;
+- south and east-end doors use their world rotation rather than world X;
+- the suite entry, bathroom, lobby restroom and all six floors' suite doors
+  block while closed;
+- a body offset beyond the leaf width is wall, not doorway.
+
+### Doorbell availability
+
+`doorbellOffer` in `shared/doorbell-rules.mjs` is the menu's gate. It refuses
+non-suite doors, unlocked doors, vacant suites, the owner, staff and guests, so
+no visitor is shown a button the gateway will reject. The gateway still answers
+`offline` / `not_in_room` at ring time, which the modal closes into a HUD hint.
+Two clients were checked with suite 201 locked: the guest's menu showed
+`Locked · City Capture`, disabled Open/Enter with "This door is locked.", the
+owner-only Unlock, and **no Ring the doorbell row**. Unit coverage is in
+`server/test/doorbell-offer.test.mjs`.
+
+### Portrait and landscape interiors
+
+Captured in the cloud browser at 1280x720 and 390x844 as a guest in suite 201:
+
+- `artifacts/qa-2/lobby-landscape.png`, `lobby-portrait.png`
+- `artifacts/qa-2/hallway-landscape.png`, `hallway-portrait.png`
+- `artifacts/qa-2/suite-landscape.png`, `suite-portrait.png`
+- `artifacts/qa-2/bathroom-landscape.png`, `bathroom-portrait.png`
+- `artifacts/qa-2/guest-locked-door-menu.png`
+
+Every interior keeps the avatar framed and the doors legible at both aspect
+ratios. On the narrow suite view the far room edges sit outside the frame (the
+character is centred and uncropped); this is the intended portrait trade-off,
+not a cropped avatar. The lobby still reads brighter than the corridors, as
+noted under Known limits.
+
+### Third-person follow
+
+`artifacts/qa-2/third-person-suite-landscape.png` and
+`third-person-suite-portrait.png` show Play view behind the avatar after the ISO
+changes. The mode still uses its own distance/FOV (`playViewDistance`) and was
+not touched by the door or interior-framing work; the existing
+`camera-modes.test.mjs` play-view assertions still pass.
+
+### Multiplayer and portal regression
+
+Both players stayed connected while the door changed. Opening suite 201 carried
+the owner to `room` and the visitor to `resident_room` at the same frame, with
+the visitor's live layout loaded; no movement rejection or reconnect appeared.
+`npm test` (324 checks, including the Node gateway and Durable Object two-client
+door suites) and `npm run build` / `npm run lint` all pass.
+
+### Dev-only QA hooks
+
+`?dev=qa-doorway` installs `window.__loftlife_qa` (React setters plus the
+shipping `sendDoorAction`) and `window.__loftlife_qa_view` (live pose, door
+records and the movement walkability function). `&slot=b` scopes that tab's
+guest credentials to sessionStorage so a second tab is a genuinely separate
+guest instead of sharing the first. Neither hook exists outside that URL.
 
 ## Known limits
 

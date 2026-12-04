@@ -66,7 +66,7 @@ export function PlatformApp() {
     if (devCapture.current) return;
     const params = new URLSearchParams(window.location.search);
     const dev = params.get('dev');
-    if (dev !== 'capture-city' && dev !== 'capture-interior') return;
+    if (dev !== 'capture-city' && dev !== 'capture-interior' && dev !== 'qa-doorway') return;
     if (session.status !== 'offline') return;
     devCapture.current = true;
     navigate('play/city');

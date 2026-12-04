@@ -275,6 +275,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const devCaptureParams =
     typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
   const devCaptureCity = devCaptureParams?.get('dev') === 'capture-city';
+  const devQaDoorway = devCaptureParams?.get('dev') === 'qa-doorway';
   const devCaptureInterior = devCaptureParams?.get('dev') === 'capture-interior';
   const devCaptureShot = devCaptureParams?.get('shot');
   const devCaptureQuality = devCaptureCity ? devCaptureParams?.get('quality') : null;
@@ -570,6 +571,55 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     setMode('walk');
     setViewMode('isometric');
   }, [devCaptureInterior, devCaptureShot, gameplayAllowed, session.status]);
+
+  // Dev-only QA bridge for the two-client interior/door browser suite
+  // (`?dev=qa-doorway`). It exposes the same React setters and gateway action
+  // path the UI uses, so a headless browser can place two players and then
+  // exercise real keyboard movement against authoritative door state.
+  useEffect(() => {
+    if (!devQaDoorway) return;
+    const target = window as unknown as Record<string, unknown>;
+    target.__loftlife_qa = {
+      get status() {
+        return session.status;
+      },
+      get playerSuiteNumber() {
+        return playerSuiteNumber;
+      },
+      get playerSuiteFloor() {
+        return playerSuiteFloor;
+      },
+      get location() {
+        return location;
+      },
+      get viewMode() {
+        return viewMode;
+      },
+      get doors() {
+        return session.doorStates;
+      },
+      setLocation,
+      setMode,
+      setViewMode,
+      setHallwayFloor,
+      openDoorPanel: (id: string) => setDoorPanelId(id),
+      closeDoorPanel: () => setDoorPanelId(null),
+      sendDoorAction: (id: string, action: string) => session.sendDoorAction(id, action),
+    };
+    return () => {
+      delete target.__loftlife_qa;
+    };
+  }, [
+    devQaDoorway,
+    location,
+    viewMode,
+    playerSuiteNumber,
+    playerSuiteFloor,
+    session,
+    setLocation,
+    setMode,
+    setViewMode,
+  ]);
 
   // Guest rooms are temporary hotel allocations, never device saves.
   useEffect(() => {
