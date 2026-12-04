@@ -23,6 +23,8 @@ import { canEnterWorld, canEditWorld } from './worlds.mjs';
 import { handleInstanceMedia } from './mediaStore.mjs';
 import { dmScopeId, isBlockedBetween, recordMessage } from './social.mjs';
 import { dmAllowed } from './settings.mjs';
+import { applyDoorActionForPlayer, doorBroadcast, listDoorStates } from './doors.mjs';
+import { sanitizeDoorRequest } from '../shared/doors.mjs';
 import {
   acceptPartyInvite,
   createParty,
@@ -266,6 +268,7 @@ function joinInstance(player, instance) {
     players: uniquePlayers(instance).map(playerView),
     vehicles: vehiclesFor(instance.id),
     guestLayouts: guestLayouts.list(),
+    doors: listDoorStates(player),
   });
   broadcast(
     instance,
@@ -486,6 +489,50 @@ function handleFixture(player, msg) {
   broadcast(instance, fixture, player.connId);
 }
 
+const MAX_DOOR_ACTIONS_PER_5S = 12;
+
+/**
+ * Authoritative door action. The gateway validates identity, rate limits the
+ * socket, then lets server/doors.mjs decide permissions and persist the result.
+ * Everyone in the instance receives the same post-action state.
+ */
+function handleDoor(player, msg) {
+  const request = sanitizeDoorRequest(msg);
+  if (!request) {
+    return send(player.ws, {
+      t: 'door_error',
+      code: 'bad_request',
+      message: 'That door action was not valid.',
+      doorId: String(msg?.doorId ?? ''),
+    });
+  }
+  const at = now();
+  player.doorBudget = (player.doorBudget ?? []).filter((time) => at - time < 5_000);
+  if (player.doorBudget.length >= MAX_DOOR_ACTIONS_PER_5S) {
+    return send(player.ws, {
+      t: 'door_error',
+      code: 'rate_limited',
+      message: 'Slow down — too many door actions.',
+      doorId: request.doorId,
+    });
+  }
+  player.doorBudget.push(at);
+
+  const result = applyDoorActionForPlayer(player, request.doorId, request.action);
+  if (!result.ok) {
+    return send(player.ws, {
+      t: 'door_error',
+      code: result.error,
+      message: result.message,
+      doorId: request.doorId,
+    });
+  }
+  const payload = { t: 'door', door: doorBroadcast(result.state) };
+  const instance = instances.get(player.instanceId);
+  if (instance) broadcast(instance, payload);
+  else send(player.ws, payload);
+}
+
 function clamp(value, limit) {
   if (!Number.isFinite(value)) return 0;
   return Math.max(-limit, Math.min(limit, value));
@@ -498,7 +545,11 @@ function handlePose(player, msg) {
   let nextX = clamp(Number(msg.x), MAX_CITY_COORD);
   let nextZ = clamp(Number(msg.z), MAX_CITY_COORD);
   const location = String(msg.location ?? 'world');
-  if (!player.positioned || now() - player.joinedAt < SPAWN_GRACE_MS) {
+  // Portal transitions jump between separate coordinate spaces, so distance
+  // across them is meaningless. Snap on a location change instead of treating
+  // the jump as impossible movement and leaving the server pose stale.
+  const locationChanged = ALLOWED_LOCATIONS.has(location) && location !== player.location;
+  if (!player.positioned || locationChanged || now() - player.joinedAt < SPAWN_GRACE_MS) {
     // The client owns its spawn. World poses must not land inside the hotel
     // door. Room, lobby and airport coordinates are local and stay as sent.
     if (location === 'world') {
@@ -979,6 +1030,7 @@ export function attachRealtime(httpServer) {
       lastChatAt: 0,
       chatBudget: [],
       mediaRecent: [],
+      doorBudget: [],
       poseCount: 0,
       poseWindowStart: now(),
       teleportStrikes: 0,
@@ -1120,6 +1172,8 @@ export function attachRealtime(httpServer) {
           return handleGuestLayout(player, msg);
         case 'fixture':
           return handleFixture(player, msg);
+        case 'door':
+          return handleDoor(player, msg);
         case 'voice':
           return handleVoice(player, instances.get(player.instanceId), msg);
         case 'transit':

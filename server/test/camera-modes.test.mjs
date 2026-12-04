@@ -8,6 +8,8 @@ import {
   cutawayAroundSubject,
   cutawayForCamera,
   followCamera,
+  interiorFov,
+  interiorFraming,
   panBoundsFor,
   panCamera,
   playViewDistance,
@@ -240,4 +242,30 @@ test('walls between the camera and the player cut away inside a large room', () 
     12
   );
   assert.equal(outside.east, true);
+});
+
+test('portrait interiors pull the ISO arm back and widen the view, landscape keeps it', () => {
+  const landscape = interiorFraming(HALF, 16 / 9);
+  const portrait = interiorFraming(HALF, 390 / 844);
+  assert.equal(landscape.portrait, false);
+  assert.equal(portrait.portrait, true);
+  assert.ok(portrait.offsetZ > landscape.offsetZ, 'portrait arm is longer');
+  assert.ok(portrait.offsetY >= landscape.offsetY, 'portrait eye is not lower');
+  assert.ok(portrait.fov > landscape.fov, 'portrait FOV is wider');
+  assert.equal(portrait.targetY, landscape.targetY, 'the look-at height is unchanged');
+  assert.equal(portrait.minDistance, landscape.minDistance);
+});
+
+test('interior framing scales with the room and stays within sane camera limits', () => {
+  const small = interiorFraming(4, 1.6);
+  const large = interiorFraming(16, 1.6);
+  assert.ok(large.offsetZ > small.offsetZ);
+  assert.ok(large.offsetX > small.offsetX);
+  assert.equal(large.fov, small.fov, 'the same aspect keeps the same FOV');
+  for (const aspect of [0.4, 0.5, 0.75, 1, 4 / 3, 16 / 9, 3.2]) {
+    const frame = interiorFraming(HALF, aspect);
+    assert.ok(frame.fov >= 30 && frame.fov <= 58, `fov ${frame.fov} at ${aspect}`);
+    assert.ok(frame.maxDistance >= frame.minDistance);
+    assert.equal(interiorFov(aspect), frame.fov);
+  }
 });

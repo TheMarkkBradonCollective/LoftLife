@@ -249,6 +249,45 @@ export function closeDistanceFor(wideDistance, factor = 0.45, minDistance = 3.2)
 }
 
 /**
+ * Aspect-aware ISO framing for one interior.
+ *
+ * A portrait phone sees roughly a third of the horizontal world that a
+ * landscape window sees at the same vertical FOV, so the same suite camera
+ * leaves the player small and the room cropped. The arm is lengthened (never
+ * the walls), the camera is lifted a little, and the vertical FOV widens in
+ * portrait. Landscape, tablet and desktop keep the suite framing unchanged.
+ *
+ * `half` is the largest half-extent of the interior, `aspect` is width/height.
+ *
+ * @param {number} half
+ * @param {number} [aspect]
+ */
+export function interiorFraming(half, aspect) {
+  const base = suiteCameraFrame(half);
+  const ratio = Number.isFinite(aspect) && aspect > 0 ? Math.max(0.4, Math.min(3.2, Number(aspect))) : 16 / 9;
+  const portrait = ratio < 0.95;
+  // 1 / aspect^0.62 fits the room width on a portrait phone without turning
+  // the view into a distant dollhouse on a landscape monitor.
+  const fit = Math.max(1, Math.min(1.85, Math.pow(1 / Math.min(ratio, 1), 0.62)));
+  return {
+    offsetX: base.offsetX * fit,
+    offsetY: base.offsetY * (portrait ? 1.1 : 1),
+    offsetZ: base.offsetZ * fit,
+    targetY: base.targetY,
+    minPolarAngle: base.minPolarAngle,
+    maxDistance: base.maxDistance * fit,
+    minDistance: base.minDistance,
+    fov: ratio < 0.72 ? 46 : portrait ? 42 : 36,
+    portrait,
+  };
+}
+
+/** Vertical FOV used by ISO mode for a viewport aspect (width / height). */
+export function interiorFov(aspect) {
+  return interiorFraming(7, aspect).fov;
+}
+
+/**
  * Distance and clamped value for the chase camera in Play View.
  * @param {number} baseDistance
  * @param {boolean} close

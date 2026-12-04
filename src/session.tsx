@@ -54,6 +54,7 @@ import {
   type TransitVehicle,
   type TravelEvent,
   type GuestRoomLayout,
+  type DoorUpdate,
 } from './net/realtime';
 import { VoiceManager, type VoiceDevice, type VoiceStatus } from './net/voice';
 import {
@@ -170,6 +171,11 @@ interface SessionValue {
   guestRoomNumber: string | null;
   /** Live guest rooms currently held in gateway memory. */
   guestLayouts: GuestRoomLayout[];
+  /** Authoritative door records for every door the gateway knows about. */
+  doorStates: Record<string, DoorUpdate>;
+  doorError: { code: string; message: string; doorId: string } | null;
+  clearDoorError: () => void;
+  sendDoorAction: (doorId: string, action: string) => boolean;
   /** True after the gateway has reported guest layouts for this connection. */
   guestLayoutReady: boolean;
   fixtureEvent: {
@@ -357,6 +363,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [guestName, setGuestName] = useState<string | null>(() => readGuestName());
   const [guestRoomNumber, setGuestRoomNumber] = useState<string | null>(() => readGuestRoomNumber());
   const [guestLayouts, setGuestLayouts] = useState<GuestRoomLayout[]>([]);
+  const [doorStates, setDoorStates] = useState<Record<string, DoorUpdate>>({});
+  const [doorError, setDoorError] = useState<SessionValue['doorError']>(null);
   const [fixtureEvent, setFixtureEvent] = useState<SessionValue['fixtureEvent']>(null);
   const [guestLayoutReady, setGuestLayoutReady] = useState(false);
   const [realtimeActive, setRealtimeActive] = useState(false);
@@ -632,10 +640,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       place: { kind: 'city' },
       avatar: null,
       onStatus: setConnection,
-      onReady: ({ instance: info, you, players, guestLayouts: layouts }) => {
+      onReady: ({ instance: info, you, players, guestLayouts: layouts, doors }) => {
         selfConnRef.current = you.connId;
         setInstance(info);
         setGuestLayouts(layouts ?? []);
+        setDoorStates(
+          Object.fromEntries(((doors ?? []) as DoorUpdate[]).map((door) => [door.id, door]))
+        );
         setGuestLayoutReady(true);
         if (pendingWorldRef.current) {
           const worldId = pendingWorldRef.current;
@@ -656,6 +667,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           .catch(() => {
             // Party state simply stays empty until the next action.
           });
+      },
+      onDoor: (door) => {
+        setDoorStates((current) => ({ ...current, [door.id]: door }));
+      },
+      onDoorError: (code, message, doorId) => {
+        setDoorError({ code, message, doorId });
       },
       onFixture: (fixture) => {
         setFixtureEvent((current) => ({ ...fixture, id: (current?.id ?? 0) + 1 }));
@@ -1414,6 +1431,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const getVoiceLevel = useCallback(() => voiceRef.current?.getLevel() ?? 0, []);
 
+  // Door actions are optimistic only in the sense that the menu closes; the
+  // state itself always comes back from the authority as a `door` message.
+  const sendDoorAction = useCallback<SessionValue['sendDoorAction']>((doorId, action) => {
+    const sent = realtimeRef.current?.sendDoorAction(doorId, action) ?? false;
+    if (!sent) {
+      setDoorError({ code: 'offline', message: 'Connect to TheCity to use doors.', doorId });
+    }
+    return sent;
+  }, []);
+  const clearDoorError = useCallback(() => setDoorError(null), []);
+
   const setChatOpen = useCallback((open: boolean) => setChatOpenState(open), []);
   const toggleChat = useCallback(() => setChatOpenState((open) => !open), []);
 
@@ -1423,6 +1451,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       guestName,
       guestRoomNumber,
       guestLayouts,
+      doorStates,
+      doorError,
+      clearDoorError,
+      sendDoorAction,
       guestLayoutReady,
       fixtureEvent,
       sendFixture,
@@ -1522,6 +1554,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       guestName,
       guestRoomNumber,
       guestLayouts,
+      doorStates,
+      doorError,
+      clearDoorError,
+      sendDoorAction,
       guestLayoutReady,
       fixtureEvent,
       sendFixture,

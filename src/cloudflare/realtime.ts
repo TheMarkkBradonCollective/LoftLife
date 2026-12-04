@@ -5,6 +5,19 @@ import { CITY_INSTANCE, resolveInstance } from '../../shared/instance.mjs';
 import { createGuestLayoutStore } from '../../shared/guest-layout.mjs';
 import { sanitizeFixtureMessage } from '../../shared/light-fixtures.mjs';
 import { findClearHotelSpawn } from '../../shared/safe-spawn.mjs';
+import {
+  LOBBY_DOORS,
+  applyDoorAction,
+  bathroomDoorId,
+  createDoorState,
+  doorDefinitionForId,
+  doorKindForId,
+  doorSyncPayload,
+  playerWithinDoorRange,
+  sanitizeDoorRequest,
+  suiteDoorId,
+} from '../../shared/doors.mjs';
+import { HOTEL_FLOORS, roomsOnFloor } from '../../shared/hotel-layout.mjs';
 import { settingsFor } from './platform';
 import {
   CITY_TRAVEL_DESTINATIONS,
@@ -43,6 +56,10 @@ type Player = {
   connectedAt?: number; departed?: boolean; guestRoom?: string;
   riding?: string | null; transitLineId?: string | null; transitSeat?: number | null;
   transitStartStop?: number; transitStartedAt?: number;
+  /** Account role, used for administrative door access. Never broadcast. */
+  role?: string | null;
+  /** Sliding window for door actions (12 per 5 s). */
+  doorBudget?: number[];
   taxiId?: string; taxiSeat?: number; taxiBoardedAt?: number;
   taxiX?: number; taxiZ?: number; taxiHeading?: number;
   taxiPath?: Array<{ x: number; z: number }>; taxiStartedAt?: number; taxiDurationMs?: number;
@@ -79,6 +96,8 @@ const TRANSIT_SEATS = 6;
 const TRANSIT_BOARD_RADIUS = 10;
 const TRANSIT_MAX_RIDE_MS = 180000;
 const encoder = new TextEncoder();
+/** Mutable door record; the shared module owns the field set. */
+type DoorRecord = ReturnType<typeof createDoorState>;
 
 function send(ws: WebSocket, value: unknown) {
   if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(value));
@@ -126,6 +145,7 @@ interface DurableObjectStateLike {
     setAlarm?(scheduledTime: number): Promise<void> | void;
     getAlarm?(): Promise<number | null> | number | null;
   };
+  blockConcurrencyWhile?(fn: () => Promise<void>): void;
 }
 declare class WebSocketPair {
   0: WebSocket;
@@ -138,7 +158,26 @@ export class LoftLifeRealtime {
   private mediaLoaded = new Set<string>();
   private mediaHydrated = false;
   private guestLayouts = createGuestLayoutStore();
-  constructor(private ctx: DurableObjectStateLike, private env: Env) {}
+  /**
+   * Doors are authoritative in this Durable Object and persisted in its
+   * durable storage, so a locked suite stays locked across eviction and
+   * re-instantiation. Only mutable state is stored; ownership is re-derived
+   * from the suite/account records on every resolve.
+   */
+  private doorStates = new Map<string, DoorRecord>();
+  private doorsHydrated = false;
+  private doorHydration: Promise<void> | null = null;
+  /**
+   * Door actions are serialised. Resolving ownership awaits the account
+   * database, so two players tapping at once could otherwise both read the
+   * pre-action state and the last write would win with a stale revision.
+   */
+  private doorQueue: Promise<void> = Promise.resolve();
+  constructor(private ctx: DurableObjectStateLike, private env: Env) {
+    this.ctx.blockConcurrencyWhile?.(async () => {
+      await this.ensureDoors();
+    });
+  }
   private lastSnapshotAt = 0;
 
   private async mediaMap() {
@@ -157,6 +196,267 @@ export class LoftLifeRealtime {
     if (!this.env.DATABASE_URL) throw new Error('DATABASE_URL is not configured');
     this.sql ??= neon(this.env.DATABASE_URL) as unknown as Sql;
     return this.sql;
+  }
+
+  /* ------------------------------- doors -------------------------------- */
+
+  /** Hydrate the persisted door map exactly once per instance. */
+  private async ensureDoors() {
+    if (this.doorsHydrated) return;
+    this.doorHydration ??= (async () => {
+      const saved = await this.ctx.storage.get<
+        Record<string, {
+          open?: boolean;
+          locked?: boolean;
+          revision?: number;
+          updatedAt?: number;
+          ownerId?: string | null;
+          ownerName?: string | null;
+        }>
+      >('door-states');
+      if (saved && typeof saved === 'object') {
+        for (const [id, value] of Object.entries(saved)) {
+          const definition = doorDefinitionForId(id);
+          if (!definition || this.knownDoorId(id) === false) continue;
+          if (!value || typeof value !== 'object') continue;
+          this.doorStates.set(
+            id,
+            createDoorState({
+              id,
+              kind: definition.kind,
+              label: definition.label,
+              ownerId: typeof value.ownerId === 'string' ? value.ownerId : null,
+              ownerName: typeof value.ownerName === 'string' ? value.ownerName : null,
+              locked: value.locked === true,
+              open: value.open === true,
+              revision: Number(value.revision) || 0,
+              updatedAt: Number(value.updatedAt) || Date.now(),
+            })
+          );
+        }
+      }
+      this.doorsHydrated = true;
+    })();
+    await this.doorHydration;
+  }
+
+  private async persistDoors() {
+    const saved: Record<
+      string,
+      {
+        open: boolean;
+        locked: boolean;
+        revision: number;
+        updatedAt: number;
+        ownerId: string | null;
+        ownerName: string | null;
+      }
+    > = {};
+    for (const [id, state] of this.doorStates) {
+      saved[id] = {
+        open: state.open,
+        locked: state.locked,
+        revision: state.revision ?? 0,
+        updatedAt: state.updatedAt ?? Date.now(),
+        ownerId: state.ownerId,
+        ownerName: state.ownerName,
+      };
+    }
+    await this.ctx.storage.put('door-states', saved);
+  }
+
+  /** Only doors that exist in the hotel layout are addressable. */
+  private knownDoorId(id: string): boolean {
+    const definition = doorDefinitionForId(id);
+    if (!definition) return false;
+    if (definition.kind === 'amenity') return LOBBY_DOORS.some((door) => door.id === id);
+    if (definition.kind === 'housekeeping') {
+      const floor = Number(id.split(':').at(-1));
+      return floor === 7 && HOTEL_FLOORS.includes(floor);
+    }
+    const room = id.slice(id.indexOf(':') + 1);
+    if (!/^\d{3}$/.test(room)) return false;
+    const floor = Number(room.slice(0, 1));
+    const index = Number(room.slice(1));
+    return HOTEL_FLOORS.includes(floor) && index >= 1 && index <= roomsOnFloor(floor);
+  }
+
+  /**
+   * Owner of a suite-scoped door, derived server-side. The client never sends
+   * an owner id; a guest owns the ephemeral room the gateway allocated.
+   */
+  private async doorOwnerFor(id: string, player?: Player): Promise<{ ownerId: string | null; ownerName: string | null }> {
+    const kind = doorKindForId(id);
+    if (kind !== 'suite' && kind !== 'bathroom') return { ownerId: null, ownerName: null };
+    const room = id.slice(id.indexOf(':') + 1);
+    if (player?.isGuest && player.guestRoom && player.guestRoom === room) {
+      return { ownerId: player.userId, ownerName: player.name };
+    }
+    try {
+      const suite = await this.suiteRow(room);
+      if (suite) return { ownerId: suite.owner_id, ownerName: suite.display_name ?? null };
+    } catch {
+      // An unavailable account database must not take doors down; the door
+      // reverts to staff-only management until ownership can be resolved.
+    }
+    return { ownerId: null, ownerName: null };
+  }
+
+  private doorStateFor(id: string, owner: { ownerId: string | null; ownerName: string | null } | null) {
+    const definition = doorDefinitionForId(id);
+    if (!definition) return null;
+    let state = this.doorStates.get(id);
+    if (!state) {
+      state = createDoorState({
+        id,
+        kind: definition.kind,
+        label: definition.label,
+        ownerId: owner?.ownerId ?? null,
+        ownerName: owner?.ownerName ?? null,
+      });
+    } else if (owner?.ownerId && state.ownerId !== owner.ownerId) {
+      // Suite reallocation: ownership follows the current record.
+      state.ownerId = owner.ownerId;
+      state.ownerName = owner.ownerName;
+    }
+    return state;
+  }
+
+  /** Doors a joining player needs: public lobby doors, their own suite, persisted state. */
+  private async doorSnapshot(player: Player) {
+    await this.ensureDoors();
+    const out = new Map<string, DoorRecord>();
+    for (const door of LOBBY_DOORS) {
+      const state = this.doorStateFor(door.id, null);
+      if (state) out.set(door.id, state);
+    }
+    for (const [id, state] of this.doorStates) {
+      if (!out.has(id)) out.set(id, state);
+    }
+    let room: string | null = null;
+    if (player.isGuest) {
+      room = player.guestRoom || null;
+    } else {
+      try {
+        const rows = (await this.database().query(
+          'SELECT number FROM ll_suites WHERE owner_id=$1 LIMIT 1',
+          [player.userId]
+        )) as Array<{ number?: string }>;
+        room = rows[0]?.number ? String(rows[0].number) : null;
+      } catch {
+        room = null;
+      }
+    }
+    if (room) {
+      const owner = await this.doorOwnerFor(suiteDoorId(room), player);
+      for (const id of [suiteDoorId(room), bathroomDoorId(room)]) {
+        const state = this.doorStateFor(id, owner);
+        if (state) out.set(id, state);
+      }
+    }
+    return [...out.values()].map(doorSyncPayload);
+  }
+
+  /**
+   * Authoritative door mutation. Permissions and the action set are validated
+   * by the shared domain module; the accepted state is persisted and fanned
+   * out to every player in the instance so nobody sees a stale lock state.
+   */
+  private door(ws: HibernatableWebSocket, player: Player, message: Record<string, unknown>) {
+    const run = this.doorQueue.then(() => this.applyDoor(ws, player, message));
+    this.doorQueue = run.catch(() => undefined);
+    return run;
+  }
+
+  private async applyDoor(ws: HibernatableWebSocket, player: Player, message: Record<string, unknown>) {
+    const now = Date.now();
+    // A queued action may have waited behind another; use the newest
+    // attachment so its own budget and role are accurate.
+    player = (ws.deserializeAttachment() ?? player) as Player;
+    const budget = (player.doorBudget ?? []).filter((at) => now - at < 5_000);
+    if (budget.length >= 12) {
+      send(ws, {
+        t: 'door_error',
+        code: 'rate_limited',
+        message: 'Too many door actions; wait a moment.',
+        doorId: String(message.doorId ?? ''),
+      });
+      return;
+    }
+    budget.push(now);
+    player.doorBudget = budget;
+    ws.serializeAttachment({ ...player, lastSeen: now });
+
+    const request = sanitizeDoorRequest(message);
+    if (!request) {
+      send(ws, {
+        t: 'door_error',
+        code: 'bad_request',
+        message: 'That door action was not valid.',
+        doorId: String(message.doorId ?? ''),
+      });
+      return;
+    }
+    if (!this.knownDoorId(request.doorId)) {
+      send(ws, {
+        t: 'door_error',
+        code: 'not_found',
+        message: 'That door does not exist.',
+        doorId: request.doorId,
+      });
+      return;
+    }
+    if (!playerWithinDoorRange(player, request.doorId)) {
+      send(ws, {
+        t: 'door_error',
+        code: 'out_of_range',
+        message: 'Move closer to that door.',
+        doorId: request.doorId,
+      });
+      return;
+    }
+
+    await this.ensureDoors();
+    const owner = await this.doorOwnerFor(request.doorId, player);
+    const stored = this.doorStateFor(request.doorId, owner);
+    if (!stored) {
+      send(ws, {
+        t: 'door_error',
+        code: 'not_found',
+        message: 'That door does not exist.',
+        doorId: request.doorId,
+      });
+      return;
+    }
+
+    // DoorState carries mutable state only; the capability comes from the
+    // definition (a bathroom or suite door is lockable, a lobby door is not
+    // freely lockable by players).
+    const current = { ...stored, lockable: doorDefinitionForId(request.doorId)?.lockable ?? true };
+    const result = applyDoorAction(
+      current,
+      request.action,
+      { userId: player.userId, role: player.isGuest ? 'guest' : player.role ?? 'player' },
+      now
+    );
+    if (!result.ok) {
+      send(ws, {
+        t: 'door_error',
+        code: result.error,
+        message: result.message,
+        doorId: request.doorId,
+      });
+      return;
+    }
+
+    this.doorStates.set(result.state.id, result.state);
+    try {
+      await this.persistDoors();
+    } catch {
+      // A storage hiccup must not desync the live instance: the broadcast
+      // still carries the accepted state, and persistence retries next action.
+    }
+    this.broadcast(player.instanceId, { t: 'door', door: doorSyncPayload(result.state) });
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -445,6 +745,9 @@ export class LoftLifeRealtime {
       case 'fixture':
         this.fixture(player, message);
         return;
+      case 'door':
+        await this.door(ws, player, message);
+        return;
       case 'joinFriend': {
         if (player.isGuest) { error(ws, 'forbidden', 'Guest visitors cannot join friends'); return; }
         const handle = String(message.handle ?? '').trim().replace(/^@/, '').toLowerCase();
@@ -521,6 +824,7 @@ export class LoftLifeRealtime {
       const player: Player = {
         connId: crypto.randomUUID(), userId: guest.guest_id, handle: 'guest', instanceId,
         guestRoom: String((payload as { room?: string }).room ?? ''),
+        role: 'guest',
         name: guest.display_name, avatar: guestAvatarFromMessage(guestAvatar, guest.display_name), isGuest: true,
         x: 0, y: 0, z: 0, yaw: 0, emote: 'idle', location: 'world', voice: false, voiceMode: 'say',
         connectedAt: Date.now(), lastSeen: Date.now(), lastChatAt: 0, lastPoseAt: 0,
@@ -536,7 +840,8 @@ export class LoftLifeRealtime {
       const existingPlayers = active.filter((entry) => entry.userId !== player.userId);
       ws.serializeAttachment(player);
       await this.replaceDuplicateConnections(ws, player);
-      send(ws, { t: 'ready', instance: { id: instanceId, kind: 'city', worldId: null, capacity: MAX_PLAYERS, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers.map(publicPlayer), guestLayouts: this.guestLayouts.list() });
+      const guestDoors = await this.doorSnapshot(player);
+      send(ws, { t: 'ready', instance: { id: instanceId, kind: 'city', worldId: null, capacity: MAX_PLAYERS, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers.map(publicPlayer), guestLayouts: this.guestLayouts.list(), doors: guestDoors });
       this.broadcast(instanceId, { t: 'join', player: publicPlayer(player) }, ws);
       this.broadcastSnapshot(instanceId, true);
       this.scheduleSweep();
@@ -621,6 +926,7 @@ export class LoftLifeRealtime {
     try { avatar = profiles[0]?.avatar_json ? JSON.parse(profiles[0].avatar_json) : null; } catch { avatar = null; }
     const player: Player = {
       connId: crypto.randomUUID(), userId: account.id, handle: account.handle,
+      role: account.role || 'player',
       name: account.display_name || account.handle, avatar, instanceId,
       x: 0, y: 0, z: 0, yaw: 0, emote: 'idle', location: 'world', voice: false, voiceMode: 'say',
       lastSeen: Date.now(), lastChatAt: 0, lastPoseAt: 0,
@@ -631,7 +937,8 @@ export class LoftLifeRealtime {
     await this.replaceDuplicateConnections(ws, player);
     const players = this.players(instanceId);
     const existingPlayers = players.filter((entry) => entry.connId !== player.connId);
-    send(ws, { t: 'ready', instance: { id: instanceId, kind: instanceId.startsWith('world:') ? 'world' : 'city', worldId: instanceId.startsWith('world:') ? instanceId.slice(6) : null, capacity, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers.map(publicPlayer), guestLayouts: this.guestLayouts.list() });
+    const doors = await this.doorSnapshot(player);
+    send(ws, { t: 'ready', instance: { id: instanceId, kind: instanceId.startsWith('world:') ? 'world' : 'city', worldId: instanceId.startsWith('world:') ? instanceId.slice(6) : null, capacity, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers.map(publicPlayer), guestLayouts: this.guestLayouts.list(), doors });
     try {
       await this.updatePartyPresence(account.id, instanceId);
     } catch (error) {

@@ -18,6 +18,12 @@ import {
 import { createLobbyTelevision } from './mediaProps';
 import { bathroomLayout } from './bathroomLayout';
 import { bathroomGroup } from './bathroomMeshes';
+import { createDoorRig, doorsBlockPoint, type DoorRig } from './doorRig';
+import { buildInteriorCeiling } from './interiorOcclusion';
+import {
+  housekeepingDoorId,
+  suiteDoorId,
+} from '../../shared/doors.mjs';
 
 export interface HotelSeat {
   id: string;
@@ -52,6 +58,10 @@ export interface HotelLobbyHandles {
   streetDoorPos: { x: number; z: number };
   seats: HotelSeat[];
   npcs: HotelNpc[];
+  /** Physical, interactive doors (amenities + restroom). */
+  interactiveDoors: DoorRig[];
+  /** Real ceiling geometry, faded by the interior occlusion system. */
+  ceilings: THREE.Object3D[];
   updateLobby: (elapsed: number, delta: number, px: number, pz: number) => void;
   isWalkable: (x: number, z: number, radius?: number) => boolean;
   setWallCutaway: (hidden: WallCutState) => void;
@@ -68,8 +78,11 @@ export interface HallwayDoorSlot {
   resident: ActiveResident | null;
   isPlayerSuite: boolean;
   unlocked: boolean;
+  /** Universal door id, refreshed by setFloorState (`suite-entry:<room>`). */
+  doorId: string;
   doorGroup: THREE.Group;
   doorPivot: THREE.Group;
+  doorRig: DoorRig;
   ledMat: THREE.MeshStandardMaterial;
   plaqueMat: THREE.MeshStandardMaterial;
   plaqueTex: THREE.CanvasTexture;
@@ -83,6 +96,9 @@ export interface HotelHallwayHandles {
   elevRightDoor: THREE.Mesh;
   elevatorPos: { x: number; z: number };
   doors: HallwayDoorSlot[];
+  interactiveDoors: DoorRig[];
+  ceilings: THREE.Object3D[];
+  setDoorStates: (states: Record<string, { open: boolean; locked: boolean }>) => void;
   setFloorState: (
     floor: number,
     unlockedRooms: Set<string>,
@@ -844,20 +860,31 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
   lobbyGroup.add(cafe);
 
   // ── Amenity doors on the east wall ───────────────────────────────────────
+  // Real hinged leaves from the universal door system, not static panels.
+  const lobbyDoors: DoorRig[] = [];
   const amenity = [
-    { z: -8.0, label: 'THE COPPER ROOM', sub: 'RESTAURANT · BAR', accent: '#d49a45' },
-    { z: 7.0, label: 'FITNESS & SPA', sub: 'POOL · SAUNA', accent: '#38bdf8' },
+    { id: 'lobby:restaurant', z: -8.0, label: 'THE COPPER ROOM', sub: 'RESTAURANT · BAR', accent: '#d49a45' },
+    { id: 'lobby:spa', z: 7.0, label: 'FITNESS & SPA', sub: 'POOL · SAUNA', accent: '#38bdf8' },
   ] as const;
   for (const item of amenity) {
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.7, 0.2), walnutMat);
-    frame.position.set(HALF_X - 0.04, 1.35, item.z - 0.85);
-    lobbyGroup.add(frame);
-    const frame2 = frame.clone();
-    frame2.position.z = item.z + 0.85;
-    lobbyGroup.add(frame2);
-    const door = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.62, 1.6), walnutMat);
-    door.position.set(HALF_X - 0.1, 1.31, item.z);
-    lobbyGroup.add(door);
+    const rig = createDoorRig({
+      id: item.id,
+      style: 'amenity',
+      width: 1.6,
+      height: 2.6,
+      hinge: 'left',
+      swing: -1,
+      frameColor: 0x4b3120,
+      leafColor: 0x4b3120,
+      label: item.label,
+    });
+    rig.group.position.set(HALF_X - 0.1, 0, item.z);
+    rig.group.rotation.y = -Math.PI / 2;
+    rig.setInteractionPoint(HALF_X - 0.6, item.z, 3.0);
+    rig.setState(false, false, true);
+    lobbyGroup.add(rig.group);
+    lobbyDoors.push(rig);
+
     const texture = createSignCanvasTexture(item.label, item.sub, '#101820', item.accent, maxAnisotropy);
     const sign = new THREE.Mesh(
       new THREE.BoxGeometry(1.9, 0.46, 0.06),
@@ -868,7 +895,8 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
     lobbyGroup.add(sign);
   }
 
-  // Public restroom in the south-east corner: stalls, two sinks, a door.
+  // Public restroom in the south-east corner: stalls, two sinks and a real
+  // hinged door from the universal system (the plan no longer parks a leaf).
   const lobbyRestroom = bathroomLayout({
     kind: 'public',
     minX: 11.15,
@@ -876,6 +904,7 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
     maxX: 15.55,
     maxZ: 11.55,
     door: 'w',
+    doorLeaf: false,
   });
   const lobbyBath = bathroomGroup(lobbyRestroom);
   lobbyBath.userData.zoneId = 'city/hotel/lobby/bath';
@@ -886,6 +915,36 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
     ceiling: lobbyRestroom.ceiling,
   };
   lobbyGroup.add(lobbyBath);
+
+  const restroomDoor = createDoorRig({
+    id: 'lobby:restroom',
+    style: 'bathroom',
+    width: 0.9,
+    height: 2.05,
+    hinge: 'left',
+    swing: 1,
+    frameColor: 0xc9c0b2,
+    leafColor: 0xece6dc,
+    label: 'Restroom',
+  });
+  restroomDoor.group.position.set(11.14, 0, (lobbyRestroom.bounds.minZ + lobbyRestroom.bounds.maxZ) / 2);
+  restroomDoor.group.rotation.y = Math.PI / 2;
+  restroomDoor.setInteractionPoint(10.45, (lobbyRestroom.bounds.minZ + lobbyRestroom.bounds.maxZ) / 2, 2.6);
+  restroomDoor.setState(false, false, true);
+  lobbyGroup.add(restroomDoor.group);
+  lobbyDoors.push(restroomDoor);
+
+  // A real ceiling is part of the architecture. In ISO the occlusion system
+  // fades it while the camera looks down into the lobby, and restores it as
+  // soon as the camera is back under it.
+  const lobbyCeiling = buildInteriorCeiling({
+    width: HALF_X * 2 - 0.26,
+    depth: HALF_Z * 2 - 0.26,
+    height: 4.97,
+    lights: 6,
+    color: 0xefe8dc,
+  });
+  lobbyGroup.add(lobbyCeiling);
   signPanel(lobbyGroup, 'RESTROOMS', 'LOBBY', 10.7, 2.4, 10.05, maxAnisotropy, -Math.PI / 2);
   signPanel(lobbyGroup, 'BUSINESS CENTRE', 'PRINT · MEETINGS', -8.4, 3.1, HALF_Z - 0.18, maxAnisotropy, Math.PI);
 
@@ -1204,6 +1263,9 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
     ) {
       return false;
     }
+    // A closed leaf blocks its own threshold, whether it is locked or simply
+    // shut. The interaction system opens it; walking through is physical.
+    if (doorsBlockPoint(lobbyDoors, x, z, radius)) return false;
     if (allowStreetCorridor || allowElevCorridor) return true;
     for (const blocker of blockers) {
       if (
@@ -1229,6 +1291,8 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
     streetDoorPos,
     seats,
     npcs,
+    interactiveDoors: lobbyDoors,
+    ceilings: [lobbyCeiling],
     updateLobby,
     isWalkable,
     setWallCutaway: lobbyWallCut.setWallCutaway,
@@ -1418,6 +1482,17 @@ export function buildHotelHallway(maxAnisotropy: number): HotelHallwayHandles {
   elevatorGroup.add(floorSign);
   hallwayGroup.add(elevatorGroup);
 
+  // Real corridor ceiling. The ISO occlusion system fades it when the camera
+  // is above the corridor, so the architecture stays intact.
+  const hallwayCeiling = buildInteriorCeiling({
+    width: 23.7,
+    depth: 8.05,
+    height: 3.36,
+    lights: 4,
+    color: 0xe8ddd0,
+  });
+  hallwayGroup.add(hallwayCeiling);
+
   // Warm Sconce Lights along Corridor
   const sconceMat = new THREE.MeshStandardMaterial({
     color: 0xfff1c9,
@@ -1584,15 +1659,18 @@ export function buildHotelHallway(maxAnisotropy: number): HotelHallwayHandles {
     doorGroup.rotation.y = isEnd ? -Math.PI / 2 : side === 'north' ? 0 : Math.PI;
     doorGroup.userData.hallDoorIndex = idx;
 
-    // Door Jambs
-    for (const jx of [-0.54, 0.54]) {
-      const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.35, 0.2), walnutMat);
-      jamb.position.set(jx, 1.175, 0);
-      doorGroup.add(jamb);
-    }
-    const hdr = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.1, 0.22), walnutMat);
-    hdr.position.set(0, 2.35, 0);
-    doorGroup.add(hdr);
+    // Universal physical door: frame, hinged leaf, handles and animation.
+    const doorRig = createDoorRig({
+      id: `suite-entry:${idx}`,
+      style: 'suite',
+      width: 0.96,
+      height: 2.26,
+      hinge: 'left',
+      swing: -1,
+      frameColor: 0x3a2a1c,
+      leafColor: 0x623d26,
+    });
+    doorGroup.add(doorRig.group);
 
     // Warm room glow behind openable door
     const insideGlow = new THREE.Mesh(
@@ -1606,20 +1684,7 @@ export function buildHotelHallway(maxAnisotropy: number): HotelHallwayHandles {
     insideGlow.position.set(0, 1.14, -0.35);
     doorGroup.add(insideGlow);
 
-    // Hinged Door Pivot
-    const doorPivot = new THREE.Group();
-    doorPivot.position.set(-0.48, 0, 0);
-    const panel = new THREE.Mesh(
-      new THREE.BoxGeometry(0.96, 2.26, 0.07),
-      new THREE.MeshStandardMaterial({ color: 0x623d26, roughness: 0.42 })
-    );
-    panel.position.set(0.48, 1.13, 0);
-    panel.castShadow = true;
-    doorPivot.add(panel);
-    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 0.12), brassMat);
-    handle.position.set(0.84, 1.04, 0.05);
-    doorPivot.add(handle);
-    doorGroup.add(doorPivot);
+    const doorPivot = doorRig.leafPivot;
 
     // Plaque above door
     const plaqueTex = createSignCanvasTexture(
@@ -1663,8 +1728,10 @@ export function buildHotelHallway(maxAnisotropy: number): HotelHallwayHandles {
       resident: null,
       isPlayerSuite: false,
       unlocked: false,
+      doorId: `suite-entry:${idx}`,
       doorGroup,
       doorPivot,
+      doorRig,
       ledMat,
       plaqueMat,
       plaqueTex,
@@ -1706,6 +1773,16 @@ export function buildHotelHallway(maxAnisotropy: number): HotelHallwayHandles {
       d.isPlayerSuite = isPlayer;
       d.resident = resident;
       d.unlocked = unlocked;
+      // Door identity follows the floor: suite-entry:<room> or the
+      // floor-7 housekeeping door.
+      const doorId = isHousekeeping ? housekeepingDoorId(floor) : suiteDoorId(roomNum);
+      d.doorId = doorId;
+      d.doorRig.setId(doorId);
+      d.doorRig.setInteractionPoint(
+        d.side === 'north' ? d.x : d.side === 'south' ? d.x : d.x - 1.0,
+        d.side === 'north' ? -3.0 : d.side === 'south' ? 3.0 : 0,
+        d.kind === 'housekeeping' ? 2.4 : 3.2
+      );
 
       const subLabel = isHousekeeping
         ? 'HOUSEKEEPING'
@@ -1742,32 +1819,41 @@ export function buildHotelHallway(maxAnisotropy: number): HotelHallwayHandles {
     elevLeftDoor.position.x = THREE.MathUtils.lerp(elevLeftDoor.position.x, -0.46 - slide, dk);
     elevRightDoor.position.x = THREE.MathUtils.lerp(elevRightDoor.position.x, 0.46 + slide, dk);
 
-    // Suite doors swing inward (-Z) when unlocked & player approaches
+    // Suite doors are player-driven. Their visual state comes from the
+    // authoritative door record via setDoorStates; the rig eases to it.
+    for (const d of doors) d.doorRig.update(delta);
+  }
+
+  function setDoorStates(states: Record<string, { open: boolean; locked: boolean }>) {
     for (const d of doors) {
-      const dist = Math.hypot(px - d.x, pz - d.z);
-      const targetAngle = d.unlocked && dist < 2.0 ? -1.25 : 0;
-      d.doorPivot.rotation.y = THREE.MathUtils.lerp(d.doorPivot.rotation.y, targetAngle, dk);
+      const state = states[d.doorId];
+      if (!state) continue;
+      d.doorRig.setState(state.open, state.locked);
+      d.unlocked = !state.locked;
+      const led = state.locked ? 0xd94040 : state.open ? 0x39ff14 : 0xf5c94a;
+      d.ledMat.color.setHex(led);
+      d.ledMat.emissive.setHex(led);
     }
   }
 
   function isWalkable(x: number, z: number, radius = 0.28): boolean {
     const inElev = Math.abs(z) < 0.72 && x >= -12.35 && x <= -11.4;
-    let inUnlockedDoor = false;
-    for (const d of doors) {
+    // An open doorway is walkable; a closed (locked or merely shut) leaf is
+    // solid collision at its own threshold.
+    const inOpenDoor = doors.some((d) => {
+      if (!d.doorRig.isOpen()) return false;
       const inThreshold =
         d.side === 'north'
           ? z <= -3.55 && z >= -4.8
           : d.side === 'south'
           ? z >= 3.55 && z <= 4.8
           : x >= 11.1 && x <= 12.45 && Math.abs(z - d.z) < 0.55;
-      if (d.unlocked && Math.abs(x - d.x) < (d.side === 'end' ? 1.3 : 0.55) && inThreshold) {
-        inUnlockedDoor = true;
-        break;
-      }
-    }
+      return Math.abs(x - d.x) < (d.side === 'end' ? 1.3 : 0.55) && inThreshold;
+    });
+    if (doorsBlockPoint(doors.map((d) => d.doorRig), x, z, radius)) return false;
     if (
       !inElev &&
-      !inUnlockedDoor &&
+      !inOpenDoor &&
       (x < -11.7 + radius || x > 11.7 - radius || z < -3.9 + radius || z > 3.9 - radius)
     ) {
       return false;
@@ -1792,6 +1878,9 @@ export function buildHotelHallway(maxAnisotropy: number): HotelHallwayHandles {
     elevRightDoor,
     elevatorPos: { x: -11.3, z: 0 },
     doors,
+    interactiveDoors: doors.map((d) => d.doorRig),
+    ceilings: [hallwayCeiling],
+    setDoorStates,
     setFloorState,
     updateHallway,
     isWalkable,

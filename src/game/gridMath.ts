@@ -267,13 +267,27 @@ export function isWorldPosWalkable(
   z: number,
   items: PlacedItem[],
   radius = 0.25,
-  doorUnlocked = false
+  doorUnlocked = false,
+  bathroomDoorOpen = true
 ): boolean {
   const half = GRID_SIZE / 2 - radius;
   const inDoorwayCorridor =
     doorUnlocked && z >= 4.64 && z <= 5.36 && x >= -7.3 && x <= -6.5;
   if (!inDoorwayCorridor && (x < -half || x > half || z < -half || z > half)) {
     return false;
+  }
+
+  // The bathroom doorway is a real door: a closed leaf is solid collision at
+  // the opening instead of an always-open gap.
+  if (!bathroomDoorOpen) {
+    const plan = SUITE_BATHROOM;
+    const gapX = Math.abs(x - plan.door.x) < plan.doorWidth / 2 + radius * 0.35;
+    const gapZ = Math.abs(z - plan.door.z) < plan.doorWidth / 2 + radius * 0.35;
+    const wallX = Math.abs(x - plan.door.x) < 0.13 + radius * 0.7;
+    const wallZ = Math.abs(z - plan.door.z) < 0.13 + radius * 0.7;
+    const blocked =
+      plan.doorAxis === 'x' ? gapX && wallZ : gapZ && wallX;
+    if (blocked) return false;
   }
 
   for (const item of items) {

@@ -5,6 +5,7 @@ import { CityMapModal } from './components/CityMapModal';
 import { ElevatorPanelModal } from './components/ElevatorPanelModal';
 import { HotelDoorTerminalModal } from './components/HotelDoorTerminalModal';
 import { HotelDoorbellModal, type DoorbellRequest } from './components/HotelDoorbellModal';
+import { DoorActionsModal } from './components/DoorActionsModal';
 import { TravelModal } from './components/TravelModal';
 import { TaxiDestinationModal } from './components/TaxiDestinationModal';
 import { TravelTransition, type TransitionMode } from './components/TravelTransition';
@@ -310,6 +311,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     roomNumber: string;
   } | null>(null);
   const [elevatorModalOpen, setElevatorModalOpen] = useState(false);
+  const [doorPanelId, setDoorPanelId] = useState<string | null>(null);
   const [travelMode, setTravelMode] = useState<'rail' | 'air' | null>(null);
   const [travelDestinations, setTravelDestinations] = useState<{
     city: TravelDestination[];
@@ -902,6 +904,12 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     if (!activeResident || activeResident.status !== 'Guest stay') return;
     const live = session.guestLayouts.find((layout) => layout.userId === activeResident.id && !layout.reset);
     if (!live) {
+      // A live layout is only sent when the guest room changes. Absence is not
+      // an eviction; wait for an explicit reset before leaving the room.
+      const reset = session.guestLayouts.some(
+        (layout) => layout.userId === activeResident.id && layout.reset
+      );
+      if (!reset) return;
       setActiveResident(null);
       setHallwayFloor(2);
       setLocation('hallway');
@@ -949,7 +957,6 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
   const handleEnterSuiteFromHallway = useCallback(
     (roomNumber: string) => {
-      if (session.status === 'guest' && roomNumber !== playerSuiteNumber) { showHint('Guest visitors cannot enter resident suites.'); return; }
       if (!gameplayAllowed) {
         showHint(MOBILE_GAMEPLAY_MESSAGE);
         return;
@@ -963,7 +970,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       const liveGuest = session.guestLayouts.find(
         (layout) => layout.roomNumber === roomNumber && !layout.reset
       );
-      if (liveGuest && session.status !== 'guest') {
+      if (liveGuest) {
         const resident: ActiveResident = {
           id: liveGuest.userId,
           name: 'Guest',
@@ -983,6 +990,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         setLocation('resident_room');
         setMode('walk');
         showHint(`Guest Room ${liveGuest.roomNumber} · furniture is live and not saved`);
+        return;
+      }
+      if (session.status === 'guest') {
+        showHint('That suite is not open right now.');
         return;
       }
       const res = HOTEL_RESIDENTS.find((r) => r.roomNumber === roomNumber);
@@ -2209,6 +2220,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     doorTerminalOpen ||
     doorbellRequest !== null ||
     elevatorModalOpen ||
+    doorPanelId !== null ||
     travelMode !== null ||
     session.taxiTrip?.state === 'waiting' ||
     Boolean(session.travel) ||
@@ -2222,6 +2234,14 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     menuOpen ||
     worldMenuOpen ||
     conflictOpen;
+
+  // Door refusals come from the authority (locked, not the owner, offline) and
+  // are surfaced once instead of silently doing nothing.
+  useEffect(() => {
+    if (!session.doorError) return;
+    showHint(session.doorError.message);
+    session.clearDoorError();
+  }, [session.doorError, session.clearDoorError, showHint]);
 
   // Android back closes the top layer first, then minimizes the app. The
   // wrapper dispatches `loftlife:native-back`; Cordova WebViews use the
@@ -2521,6 +2541,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onUnlockHallwayDoor={handleUnlockHallwayDoor}
         onEnterSuiteFromHallway={handleEnterSuiteFromHallway}
         onRingDoorbell={handleRingDoorbell}
+        doorStates={session.doorStates}
+        onDoorAction={(doorId, action) => session.sendDoorAction(doorId, action)}
+        onOpenDoorPanel={setDoorPanelId}
         graphicsQuality={settings.graphics.quality}
         mediaWorldId={activeWorld?.id ?? null}
         mediaDevices={session.mediaDevices}
@@ -2956,6 +2979,23 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       )}
 
       <HotelDoorbellModal request={doorbellRequest} onAnswer={handleAnswerDoorbell} />
+
+      <DoorActionsModal
+        door={doorPanelId ? session.doorStates[doorPanelId] ?? null : null}
+        userId={
+          session.user?.id ??
+          (playerSuiteNumber
+            ? session.doorStates[`suite-entry:${playerSuiteNumber}`]?.ownerId ?? null
+            : null)
+        }
+        role={session.status === 'guest' ? 'guest' : 'player'}
+        onRingDoorbell={handleRingDoorbell}
+        onAction={(doorId, action) => {
+          session.sendDoorAction(doorId, action);
+          setDoorPanelId(null);
+        }}
+        onClose={() => setDoorPanelId(null)}
+      />
 
       <HotelDoorTerminalModal
         open={doorTerminalOpen}

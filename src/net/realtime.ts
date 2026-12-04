@@ -184,6 +184,23 @@ export interface HotelEvent {
   accepted?: boolean;
 }
 
+/** Authoritative door record broadcast by the gateway / Durable Object. */
+export interface DoorUpdate {
+  id: string;
+  kind: string;
+  label: string;
+  ownerId: string | null;
+  ownerName: string | null;
+  granted: string[];
+  public: boolean;
+  lockable: boolean;
+  range: number;
+  locked: boolean;
+  open: boolean;
+  revision: number;
+  updatedAt: number;
+}
+
 /** Live guest-room furniture. Memory on the gateway only; never a saved suite. */
 export interface GuestRoomLayout {
   userId: string;
@@ -215,7 +232,10 @@ export interface RealtimeOptions {
     you: RemotePlayer;
     players: RemotePlayer[];
     guestLayouts?: GuestRoomLayout[];
+    doors?: DoorUpdate[];
   }) => void;
+  onDoor?: (door: DoorUpdate) => void;
+  onDoorError?: (code: string, message: string, doorId: string) => void;
   onGuestLayout?: (layout: GuestRoomLayout) => void;
   onFixture?: (fixture: {
     zoneId: string;
@@ -348,7 +368,20 @@ export class RealtimeClient {
             you: msg.you as RemotePlayer,
             players: (msg.players as RemotePlayer[]) ?? [],
             guestLayouts: (msg.guestLayouts as GuestRoomLayout[]) ?? [],
+            doors: (msg.doors as DoorUpdate[]) ?? [],
           });
+          break;
+        case 'door':
+          if (msg.door && typeof msg.door === 'object') {
+            this.options.onDoor?.(msg.door as DoorUpdate);
+          }
+          break;
+        case 'door_error':
+          this.options.onDoorError?.(
+            String(msg.code ?? 'door_error'),
+            String(msg.message ?? 'That door cannot be used.'),
+            String(msg.doorId ?? '')
+          );
           break;
         case 'guest_layout':
           this.options.onGuestLayout?.(msg as unknown as GuestRoomLayout);
@@ -603,6 +636,13 @@ export class RealtimeClient {
   }) {
     if (this.socket?.readyState !== WebSocket.OPEN) return false;
     this.socket.send(JSON.stringify({ t: 'guest_layout', ...payload }));
+    return true;
+  }
+
+  /** One door action. The gateway is the authority and answers with `door`. */
+  sendDoorAction(doorId: string, action: string) {
+    if (this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.socket.send(JSON.stringify({ t: 'door', doorId, action }));
     return true;
   }
 
