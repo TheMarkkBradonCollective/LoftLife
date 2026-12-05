@@ -313,6 +313,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   } | null>(null);
   const [elevatorModalOpen, setElevatorModalOpen] = useState(false);
   const [doorPanelId, setDoorPanelId] = useState<string | null>(null);
+  const [doorPanelPosition, setDoorPanelPosition] = useState<{ x: number; y: number } | null>(null);
   const [travelMode, setTravelMode] = useState<'rail' | 'air' | null>(null);
   const [travelDestinations, setTravelDestinations] = useState<{
     city: TravelDestination[];
@@ -2593,7 +2594,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onRingDoorbell={handleRingDoorbell}
         doorStates={session.doorStates}
         onDoorAction={(doorId, action) => session.sendDoorAction(doorId, action)}
-        onOpenDoorPanel={setDoorPanelId}
+        onOpenDoorPanel={(id, position) => { setDoorPanelId(id); setDoorPanelPosition(position ?? null); }}
         graphicsQuality={settings.graphics.quality}
         mediaWorldId={activeWorld?.id ?? null}
         mediaDevices={session.mediaDevices}
@@ -3031,6 +3032,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       <HotelDoorbellModal request={doorbellRequest} onAnswer={handleAnswerDoorbell} />
 
       <DoorActionsModal
+        position={doorPanelPosition}
         door={doorPanelId ? session.doorStates[doorPanelId] ?? null : null}
         userId={
           session.user?.id ??
@@ -3043,6 +3045,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onAction={(doorId, action) => {
           session.sendDoorAction(doorId, action);
           setDoorPanelId(null);
+          setDoorPanelPosition(null);
           // Exit is a real room transition, not merely a server-side door toggle.
           // The avatar can then walk through the now-open physical doorway.
           if (action === 'exit') {
@@ -3050,7 +3053,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
             handleChangeLocation('hallway');
           }
         }}
-        onClose={() => setDoorPanelId(null)}
+        onClose={() => { setDoorPanelId(null); setDoorPanelPosition(null); }}
       />
 
       <HotelDoorTerminalModal
