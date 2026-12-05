@@ -338,7 +338,7 @@ interface RoomViewportProps {
   /** Send one door action; the gateway decides whether it is allowed. */
   onDoorAction?: (doorId: string, action: string) => void;
   /** Open the contextual door menu (available actions come from the state). */
-  onOpenDoorPanel?: (doorId: string) => void;
+  onOpenDoorPanel?: (doorId: string, screenPosition?: { x: number; y: number }) => void;
   /** Ring a real player's suite doorbell; the gateway checks the owner is home. */
   onRingDoorbell: (roomNumber: string) => void;
   /** Set while the player is inside a loft rather than their hotel suite. */
@@ -1398,6 +1398,20 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       };
     }
 
+    const doorScreenPosition = (id: string) => {
+      const rig = doorRigsHere().find((entry) => entry.id === id);
+      if (!rig) return undefined;
+      const point = new THREE.Vector3(rig.interaction.x, 1.25, rig.interaction.z).project(camera);
+      const rect = renderer.domElement.getBoundingClientRect();
+      return {
+        x: rect.left + ((point.x + 1) / 2) * rect.width,
+        y: rect.top + ((1 - point.y) / 2) * rect.height,
+      };
+    };
+    const openDoorPanel = (id: string) => {
+      propsRef.current.onOpenDoorPanel?.(id, doorScreenPosition(id));
+    };
+
     const doorPromptFor = (hit: NonNullable<ReturnType<typeof doorNearby>>) => {
       const state = hit.state;
       const label = state?.label ?? hit.rig.group.userData.doorStyle ?? 'Door';
@@ -1407,7 +1421,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         execute: () => {
           releaseCursorForModal();
           sfx.playClick();
-          propsRef.current.onOpenDoorPanel?.(hit.id);
+          openDoorPanel(hit.id);
         },
       };
     };
@@ -3352,7 +3366,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
                   av.pendingPortal = null;
                   releaseCursorForModal();
                   propsRef.current.onEmoteChange('idle');
-                  propsRef.current.onOpenDoorPanel?.(doorId);
+                  openDoorPanel(doorId);
                 } else if (av.pendingPortal === 'toWorld') {
                   av.pendingPortal = null;
                   av.portalCooldown = 1.0;

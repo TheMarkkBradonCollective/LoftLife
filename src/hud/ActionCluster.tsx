@@ -39,59 +39,65 @@ export const ActionCluster: React.FC<ActionClusterProps> = ({
   const align = side === 'left' ? 'items-start' : 'items-end';
 
   return (
-    <div
-      className={cx('fixed z-40 flex flex-col gap-2.5 pointer-events-none', align)}
-      data-hud="actions"
-      style={{
-        [edge]: `calc(18px + var(--ll-safe-${edge}, 0px))`,
-        bottom: 'calc(20px + var(--ll-safe-bottom, 0px))',
-        opacity,
-      }}
-    >
-      {/* Secondary actions sit above the primary one so thumbs never cross. */}
+    <>
+      {/* Non-world controls remain tucked to the screen edge. */}
       <div
-        className={cx(
-          columns === 2 ? 'grid gap-2 pointer-events-auto' : 'flex flex-col gap-2 pointer-events-auto',
-          columns === 1 && (side === 'right' ? 'items-end' : 'items-start')
-        )}
-        style={columns === 2 ? { gridTemplateColumns: 'repeat(2, max-content)' } : undefined}
+        className={cx('fixed z-40 flex flex-col gap-2.5 pointer-events-none', align)}
+        data-hud="actions"
+        style={{
+          [edge]: `calc(18px + var(--ll-safe-${edge}, 0px))`,
+          bottom: 'calc(20px + var(--ll-safe-bottom, 0px))',
+          opacity,
+        }}
       >
-        {actions.map((action, index) => (
-          <div
-            key={action.id}
-            className={cx('flex items-center gap-2', side === 'left' && 'flex-row-reverse')}
-            style={{ animationDelay: `${Math.min(index, 4) * 25}ms` }}
-          >
-            {showLabels && columns === 1 && (
-              <span
-                className="ll-hud-text text-[12px] font-extrabold"
-                aria-hidden="true"
-              >
-                {action.label}
-              </span>
-            )}
-            <button
-              type="button"
-              aria-label={action.hint ? `${action.label} — ${action.hint}` : action.label}
-              aria-pressed={action.pressed}
-              disabled={action.disabled}
-              title={action.hint ?? action.label}
-              onClick={action.onPress}
-              className={cx(
-                'll-focus ll-glass ll-animate-pop inline-flex items-center justify-center rounded-full text-white disabled:opacity-40 disabled:pointer-events-none'
-              )}
-              style={{ width: secondarySize, height: secondarySize }}
+        <div
+          className={cx(
+            columns === 2 ? 'grid gap-2 pointer-events-auto' : 'flex flex-col gap-2 pointer-events-auto',
+            columns === 1 && (side === 'right' ? 'items-end' : 'items-start')
+          )}
+          style={columns === 2 ? { gridTemplateColumns: 'repeat(2, max-content)' } : undefined}
+        >
+          {actions.map((action, index) => (
+            <div
+              key={action.id}
+              className={cx('flex items-center gap-2', side === 'left' && 'flex-row-reverse')}
+              style={{ animationDelay: `${Math.min(index, 4) * 25}ms` }}
             >
-              <span aria-hidden="true" className="[&>svg]:h-5 [&>svg]:w-5">
-                {action.icon}
-              </span>
-            </button>
-          </div>
-        ))}
+              {showLabels && columns === 1 && (
+                <span className="ll-hud-text text-[12px] font-extrabold" aria-hidden="true">
+                  {action.label}
+                </span>
+              )}
+              <button
+                type="button"
+                aria-label={action.hint ? `${action.label} — ${action.hint}` : action.label}
+                aria-pressed={action.pressed}
+                disabled={action.disabled}
+                title={action.hint ?? action.label}
+                onClick={action.onPress}
+                className={cx('ll-focus ll-glass ll-animate-pop inline-flex items-center justify-center rounded-full text-white disabled:opacity-40 disabled:pointer-events-none')}
+                style={{ width: secondarySize, height: secondarySize }}
+              >
+                <span aria-hidden="true" className="[&>svg]:h-5 [&>svg]:w-5">{action.icon}</span>
+              </button>
+            </div>
+          ))}
+        </div>
       </div>
 
+      {/* The active world interaction appears beside the avatar, not in the HUD. */}
       {primary && (
-        <div className="flex flex-col items-center gap-1.5 pointer-events-auto">
+        <div
+          className="fixed z-50 pointer-events-none"
+          data-world-interaction="active"
+          style={{
+            left: 'clamp(12px, calc(50% + 54px), calc(100vw - 190px))',
+            top: '50%',
+            transform: 'translateY(-50%)',
+            opacity,
+            maxWidth: 'min(178px, calc(100vw - 24px))',
+          }}
+        >
           <button
             key={primary.id}
             type="button"
@@ -99,23 +105,18 @@ export const ActionCluster: React.FC<ActionClusterProps> = ({
             aria-pressed={primary.pressed}
             disabled={primary.disabled}
             onClick={primary.onPress}
-            className="ll-action-primary ll-focus ll-animate-pop relative flex flex-col items-center justify-center gap-0.5"
-            style={{ width: primarySize, height: primarySize }}
-            data-pressed={primary.pressed ? 'true' : 'false'}
+            className="pointer-events-auto ll-focus ll-animate-pop flex w-full items-center gap-2 rounded-xl border border-white/20 bg-slate-950/75 px-3 py-2 text-left text-white shadow-lg backdrop-blur-md disabled:opacity-40"
           >
-            <span aria-hidden="true" className="[&>svg]:h-6 [&>svg]:w-6">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10 [&>svg]:h-4 [&>svg]:w-4">
               {primary.icon}
             </span>
-            <span className="text-[11px] font-extrabold leading-none tracking-wide">
-              {primary.verb}
+            <span className="min-w-0">
+              <span className="block truncate text-xs font-bold">{primary.label}</span>
+              <span className="block text-[10px] font-semibold uppercase tracking-wider text-white/65">{primary.verb}{primary.hint ? ` · ${primary.hint}` : ''}</span>
             </span>
           </button>
-          <span className="ll-prompt" aria-live="polite">
-            {primary.label}
-            {primary.hint && <span>{primary.hint}</span>}
-          </span>
         </div>
       )}
-    </div>
+    </>
   );
 };

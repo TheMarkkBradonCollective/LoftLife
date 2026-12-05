@@ -19,6 +19,7 @@ export interface DoorPanelRecord {
 
 interface DoorActionsModalProps {
   door: DoorPanelRecord | null;
+  position?: { x: number; y: number } | null;
   /** Signed-in account, used for owner/staff action availability. */
   userId?: string | null;
   role?: string | null;
@@ -45,6 +46,7 @@ const ACTION_COPY: Record<string, { label: string; icon: React.ReactNode; primar
  */
 export const DoorActionsModal: React.FC<DoorActionsModalProps> = ({
   door,
+  position,
   userId,
   role,
   onRingDoorbell,
@@ -77,15 +79,28 @@ export const DoorActionsModal: React.FC<DoorActionsModalProps> = ({
   const roomNumber = bell.roomNumber ?? null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 pointer-events-auto">
-      <div className="w-[min(420px,94vw)] rounded-2xl bg-[var(--ll-panel)] border border-[var(--ll-lamp)]/45 text-slate-100 neon-panel-glow overflow-hidden">
-        <div className="px-5 py-4 border-b border-[var(--ll-lamp)]/15 flex items-center justify-between bg-[var(--ll-panel-raised)]">
+    <div
+      className="fixed z-50 pointer-events-none"
+      style={{
+        left: position
+          ? `min(${Math.max(12, position.x + 18)}px, calc(100vw - 312px))`
+          : 'max(12px, calc(50% + 96px))',
+        top: position
+          ? `clamp(12px, ${position.y - 24}px, calc(100dvh - 230px))`
+          : '42%',
+        transform: position ? 'none' : 'translateY(-50%)',
+        maxWidth: 'min(300px, calc(100vw - 24px))',
+      }}
+      data-world-interaction="door"
+    >
+      <div className="pointer-events-auto w-full rounded-xl bg-slate-950/78 backdrop-blur-md border border-white/20 text-slate-100 shadow-xl overflow-hidden">
+        <div className="px-3.5 py-2.5 border-b border-white/10 flex items-center justify-between bg-white/5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[var(--ll-lamp)]/12 border border-[var(--ll-lamp)]/50 flex items-center justify-center text-[var(--ll-lamp)]">
+            <div className="w-8 h-8 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center text-white">
               {state.locked ? <Lock className="w-5 h-5" /> : <DoorOpen className="w-5 h-5" />}
             </div>
             <div>
-              <h2 className="font-display text-base font-bold text-white">{state.label}</h2>
+              <h2 className="font-display text-sm font-bold text-white">{state.label}</h2>
               <p className="text-xs text-slate-400">
                 {state.locked ? 'Locked' : state.open ? 'Open' : 'Closed'}
                 {state.ownerName ? ` · ${state.ownerName}` : ''}
@@ -106,7 +121,7 @@ export const DoorActionsModal: React.FC<DoorActionsModalProps> = ({
           </button>
         </div>
 
-        <div className="p-4 space-y-2">
+        <div className="p-2.5 space-y-1.5">
           {availability.map((entry) => {
             const copy = ACTION_COPY[entry.action];
             if (!copy) return null;
@@ -123,12 +138,12 @@ export const DoorActionsModal: React.FC<DoorActionsModalProps> = ({
                   else sfx.playToggle(entry.action === 'open' || entry.action === 'enter' || entry.action === 'exit');
                   onAction(door.id, entry.action);
                 }}
-                className={`w-full px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between transition-colors ${
+                className={`w-full px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between transition-colors ${
                   entry.allowed
                     ? copy.primary
-                      ? 'bg-[var(--ll-lamp)] hover:bg-[var(--ll-lamp-hot)] text-[var(--ll-lamp-ink)] neon-btn-glow'
-                      : 'bg-[#131c16] border border-white/10 hover:bg-[#1a261e] text-slate-200'
-                    : 'bg-[#0f1511] border border-white/5 text-slate-600 cursor-not-allowed'
+                      ? 'bg-white/15 hover:bg-white/25 text-white border border-white/15'
+                      : 'bg-black/20 border border-white/10 hover:bg-white/10 text-slate-100'
+                    : 'bg-black/20 border border-white/5 text-slate-500 cursor-not-allowed'
                 }`}
               >
                 <span className="flex items-center gap-2">
@@ -156,9 +171,8 @@ export const DoorActionsModal: React.FC<DoorActionsModalProps> = ({
             </button>
           ) : null}
 
-          <p className="pt-1 text-[11px] leading-relaxed text-slate-500">
-            Only the owner can lock or unlock this door. Changes are saved and shared with
-            everyone in the hotel, so it stays locked after you leave.
+          <p className="pt-1 text-[10px] leading-relaxed text-slate-400">
+            Door controls depend on your access. Tap an action or move away to dismiss.
           </p>
         </div>
       </div>
