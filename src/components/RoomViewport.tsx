@@ -3239,6 +3239,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       ) {
         {
           av.path = [];
+          // Manual movement cancels an in-flight door approach as well as
+          // other click-to-walk actions. Leaving this id set can reopen the
+          // door modal after the player has already walked away.
+          av.pendingDoorId = null;
           av.pendingSeat = null;
           av.pendingPortal = null;
           av.pendingHallDoor = null;
@@ -3269,6 +3273,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             rightX = -_vec3.z;
             rightZ = _vec3.x;
             av.path = [];
+            av.pendingDoorId = null;
             av.pendingSeat = null;
             av.pendingPortal = null;
             av.pendingHallDoor = null;
@@ -3461,6 +3466,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               }
               if (!movedAny) {
                 av.path = [];
+                av.pendingDoorId = null;
                 propsRef.current.onEmoteChange('idle');
               } else {
                 isMoving = true;
@@ -3483,6 +3489,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               isMoving = movedX || movedZ;
               if (!isMoving && av.path.length > 0) {
                 av.path = [];
+                // A blocked approach must release its pending interaction;
+                // otherwise the avatar stays in a stale door-walk state.
+                av.pendingDoorId = null;
+                propsRef.current.onWalkHint?.('Can’t reach that door. Move closer and try again.');
                 propsRef.current.onEmoteChange('idle');
               }
             }
