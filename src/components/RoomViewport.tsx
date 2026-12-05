@@ -1871,6 +1871,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             },
           };
         }
+        if (Math.hypot(av.x - (HALF_LOBBY_X - 0.7), av.z - -2) < 2.0) {
+          return {
+            label: actionLabel('Fitness & Spa · Opening Later'),
+            execute: () =>
+              propsRef.current.onWalkHint?.(
+                'Fitness & Spa · The pool and sauna open in a future LoftLife release'
+              ),
+          };
+        }
         const nearbyLobbyDoor = doorNearby({ x: av.x, z: av.z });
         if (nearbyLobbyDoor) return doorPromptFor(nearbyLobbyDoor);
         for (const npc of lobbyHandles.npcs) {

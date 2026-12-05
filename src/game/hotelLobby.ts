@@ -1222,7 +1222,12 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
     blockers.push({ x: px, z: pz, hw: 0.6, hd: 0.6 });
   }
 
-  const doorCorridors = LOBBY_AMENITY_DOORS.map((door) => door.z);
+  // The spa is signage only in this release: no interior exists behind it, so
+  // its threshold is not walkable even if the leaf is opened from a door panel.
+  // Players are told it is coming later instead of stepping into a dead room.
+  const doorCorridors = LOBBY_AMENITY_DOORS.filter((door) => door.id !== 'lobby:spa').map(
+    (door) => door.z
+  );
   const restroomCorridorZ = restroomDoorZ;
 
   function updateLobby(elapsed: number, delta: number, px: number, pz: number) {
