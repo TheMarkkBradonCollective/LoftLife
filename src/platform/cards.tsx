@@ -81,10 +81,13 @@ export function CityEntryCard({
 
       <div className={`relative ${compact ? 'p-5 sm:p-6' : 'p-5 sm:p-8 lg:p-10'}`}>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge>Main public world</Badge>
+          <Badge>Hotel experience · Open now</Badge>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/35 px-2.5 py-1 text-[10px] font-semibold text-slate-200">
             <StatusDot tone={status.tone} />
             {status.label}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/35 px-2.5 py-1 text-[10px] font-semibold text-slate-300">
+            TheCity under development
           </span>
         </div>
 
@@ -93,11 +96,12 @@ export function CityEntryCard({
             compact ? 'text-3xl sm:text-4xl' : 'text-4xl sm:text-5xl lg:text-6xl'
           }`}
         >
-          The<span className="text-[var(--ll-lamp)]">City</span>
+          The Grand <span className="text-[var(--ll-lamp)]">Hotel</span>
         </h1>
         <p className={`mt-2 max-w-lg leading-relaxed text-slate-300 ${compact ? 'text-xs' : 'text-sm'}`}>
-          LoftLife&apos;s main social city: the Grand Hotel lobby, resident suite floors, the
-          A–Z street grid, LoftLine buses and everyone who happens to be around.
+          LoftLife&apos;s hotel-first social experience: a double-height lobby, the Copper Room
+          cafeteria, the Loft Boutique, resident suite floors and everyone who happens to be
+          around. TheCity returns in a future release.
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2 text-[11px]">
@@ -113,7 +117,7 @@ export function CityEntryCard({
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/35 px-2.5 py-1.5 text-slate-200">
             <MapPin className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
-            Starts at the Grand Hotel
+            Lobby, cafeteria and boutique
           </span>
         </div>
 
@@ -127,11 +131,11 @@ export function CityEntryCard({
             className={`${btnPrimary} px-5 py-3 text-sm tracking-wide`}
           >
             <DoorOpen className="h-4 w-4" />
-            {online ? 'ENTER THECITY' : 'Sign in to enter TheCity'}
+            {online ? 'ENTER THE GRAND HOTEL' : 'Sign in to check in'}
           </button>
           <span className="text-[11px] text-slate-400">
             {online
-              ? 'Your platform stays here — leave the world any time and come back to your dashboard.'
+              ? 'Your platform stays here — leave the hotel any time and come back to your dashboard.'
               : 'The platform dashboard is available in offline mode; online play needs an account.'}
           </span>
         </div>

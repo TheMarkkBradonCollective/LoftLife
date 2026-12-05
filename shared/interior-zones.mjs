@@ -39,6 +39,10 @@ export function zoneForLocation(location, nested) {
       return `city/hotel/suite${nest}`;
     case 'lobby':
       return `city/hotel/lobby${nest}`;
+    case 'cafeteria':
+      return 'city/hotel/cafeteria';
+    case 'boutique':
+      return 'city/hotel/boutique';
     case 'hallway':
       return 'city/hotel/hall';
     case 'airport':

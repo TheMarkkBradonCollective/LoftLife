@@ -6,6 +6,11 @@ import { createGuestLayoutStore } from '../../shared/guest-layout.mjs';
 import { sanitizeFixtureMessage } from '../../shared/light-fixtures.mjs';
 import { findClearHotelSpawn } from '../../shared/safe-spawn.mjs';
 import {
+  canEnterMainWorld,
+  isCityTravelDestination,
+  worldAccessDeniedMessage,
+} from '../../shared/world-access.mjs';
+import {
   LOBBY_DOORS,
   applyDoorAction,
   bathroomDoorId,
@@ -53,6 +58,7 @@ type Player = {
   emote: string; location: string; zone?: string; lastSeen: number; lastChatAt: number; lastPoseAt?: number;
   positioned?: boolean; teleportStrikes?: number; sessionExpiresAt?: number; joinedAt?: number;
   voice?: boolean; voiceMode?: 'whisper' | 'say' | 'shout'; voiceBudget?: number[];
+  worldAccessNotified?: boolean;
   connectedAt?: number; departed?: boolean; guestRoom?: string;
   riding?: string | null; transitLineId?: string | null; transitSeat?: number | null;
   transitStartStop?: number; transitStartedAt?: number;
@@ -681,6 +687,22 @@ export class LoftLifeRealtime {
           x: Number(message.x), y: Number(message.y), z: Number(message.z), yaw: Number(message.yaw),
         };
         if (![raw.x, raw.y, raw.z, raw.yaw].every(Number.isFinite)) return;
+        // Main-world lockdown. The instance also carries hotel multiplayer, so
+        // the socket stays up; a public account cannot take a world pose.
+        if (String(message.location ?? 'world') === 'world') {
+          const access = canEnterMainWorld(
+            { role: player.role, isGuest: player.isGuest },
+            this.env as unknown as Record<string, string | undefined>
+          );
+          if (!access.allowed) {
+            message.location = 'lobby';
+            player.location = 'lobby';
+            if (!player.worldAccessNotified) {
+              ws.serializeAttachment({ ...player, worldAccessNotified: true });
+              error(ws, 'world_under_development', worldAccessDeniedMessage(access));
+            }
+          }
+        }
         const inWorld = String(message.location ?? 'world') === 'world';
         const spawning = !player.positioned || now - Number(player.joinedAt ?? 0) < SPAWN_GRACE_MS;
         const clear = spawning && inWorld ? findClearHotelSpawn(raw.x, raw.z) : { x: raw.x, z: raw.z };
@@ -1253,6 +1275,19 @@ export class LoftLifeRealtime {
       return;
     }
     const kind = target.startsWith('world:') ? 'world' : 'city';
+    if (kind === 'city') {
+      const targetPlayer = this.players(target).find((entry) => entry.userId === targetUserId);
+      if (targetPlayer?.location === 'world') {
+        const worldAccess = canEnterMainWorld(
+          { role: player.role, isGuest: player.isGuest },
+          this.env as unknown as Record<string, string | undefined>
+        );
+        if (!worldAccess.allowed) {
+          error(ws, 'world_under_development', worldAccessDeniedMessage(worldAccess));
+          return;
+        }
+      }
+    }
     send(ws, { t: 'relocate', instance: { id: target, kind, worldId: kind === 'world' ? target.slice(6) : null } });
   }
 
@@ -1509,6 +1544,10 @@ export class LoftLifeRealtime {
         destination={id:`world:${worldId}`,label:String(row.name??'Player world'),kind:'world',location:'world',worldId,access:String(row.access??'private')};
       }
       if(!destination){error(ws,'not_found','That destination is not available');return;}
+      if(isCityTravelDestination(destination)){
+        const worldAccess=canEnterMainWorld({role:player.role,isGuest:player.isGuest},this.env as unknown as Record<string, string | undefined>);
+        if(!worldAccess.allowed){error(ws,'world_under_development',worldAccessDeniedMessage(worldAccess));return;}
+      }
       const now=Date.now();
       const departMs=mode==='rail'?2500:3000,travelMs=mode==='rail'?6000:8000;
       const journey={

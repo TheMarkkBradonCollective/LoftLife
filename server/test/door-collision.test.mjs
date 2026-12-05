@@ -256,22 +256,23 @@ test('the lobby restroom door is solid closed and passable open', () => {
   const lobby = api.buildHotelLobby(4);
   const door = lobby.interactiveDoors.find((rig) => rig.id === 'lobby:restroom');
   assert.ok(door, 'the lobby restroom has a physical door');
-  // The lobby's business nook furniture occupies x=10.0 here; stand on the
-  // clear run-up in front of the restroom door instead.
-  const start = { x: 10.6, z: 10.225 };
+  // The restroom is the north-east corner room (x 19.15-23.55, z 12.9-15.55)
+  // with its leaf on the west wall at x=19.14. Stand on the clear lounge
+  // run-up at x=18.0, z=14.225 and walk east through the threshold.
+  const start = { x: 18.0, z: 14.225 };
   const east = { x: 1, z: 0 };
 
   door.setState(false, false, true);
   const closed = [walk(start, east, 2.0, (x, z) => lobby.isWalkable(x, z)), walk(start, east, 2.0, (x, z) => lobby.isWalkable(x, z))];
   for (const result of closed) {
     assert.equal(result.blocked, true);
-    assert.ok(result.x < 10.75, `restroom leaf held both players out (x=${result.x.toFixed(3)})`);
+    assert.ok(result.x < 19.0, `restroom leaf held both players out (x=${result.x.toFixed(3)})`);
   }
 
   door.setState(true, false, true);
   const opened = [walk(start, east, 2.0, (x, z) => lobby.isWalkable(x, z)), walk(start, east, 2.0, (x, z) => lobby.isWalkable(x, z))];
   for (const result of opened) {
-    assert.ok(result.x > 11.3, `both players entered the open restroom (x=${result.x.toFixed(3)})`);
+    assert.ok(result.x > 19.5, `both players entered the open restroom (x=${result.x.toFixed(3)})`);
   }
 });
 

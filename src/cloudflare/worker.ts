@@ -22,6 +22,11 @@ import {
 import { normalizeVoicePreferences } from '../../shared/voice-controls.mjs';
 import { resolveInstance } from '../../shared/instance.mjs';
 import { firstFreeRoomNumber } from '../../shared/hotel-layout.mjs';
+import {
+  canEnterMainWorld,
+  isCityTravelDestination,
+  worldAccessPayload,
+} from '../../shared/world-access.mjs';
 import { normalizeControlsPayload } from '../../shared/keybindings.mjs';
 import { GENERAL_STORE_SHOP, TG_BANK, WELCOME_BALANCES } from '../../shared/finance.mjs';
 import {
@@ -1001,6 +1006,28 @@ export default {
     try {
       if (url.pathname === '/api/health') return await handleHealth(env);
 
+      // Main-world capability. The gateway and Durable Object re-check the same
+      // policy on every join, pose and journey, so this is presentation only.
+      if (url.pathname === '/api/world-access' && request.method === 'GET') {
+        const auth = await currentAccount(request, env);
+        const payload = auth
+          ? worldAccessPayload(
+              {
+                role: auth.account.role,
+                handle: auth.account.handle,
+                email: auth.account.email,
+              },
+              env as unknown as Record<string, string | undefined>
+            )
+          : worldAccessPayload(
+              { isGuest: true },
+              env as unknown as Record<string, string | undefined>
+            );
+        return new Response(JSON.stringify(payload), {
+          headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+        });
+      }
+
       if (url.pathname === '/api/guest/session') {
         if (!isSameOrigin(request)) return fail('Cross-origin request rejected.', 403, 'forbidden');
         if (request.method === 'POST' && rateLimited(request)) return fail('Too many attempts. Try again shortly.', 429, 'rate_limited');
@@ -1138,8 +1165,21 @@ export default {
             });
           }
         }
+        const worldAccess = canEnterMainWorld(
+          auth
+            ? {
+                role: auth.account.role,
+                handle: auth.account.handle,
+                email: auth.account.email,
+              }
+            : { isGuest: true },
+          env as unknown as Record<string, string | undefined>
+        );
+        const city = cityTravelDestinations().filter(
+          (entry) => worldAccess.allowed || !isCityTravelDestination(entry)
+        );
         return new Response(
-          JSON.stringify({ city: cityTravelDestinations(), worlds }),
+          JSON.stringify({ city, worlds, worldAccess }),
           { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }
         );
       }

@@ -18,7 +18,7 @@
  *   suite-entry:402     the suite's corridor door
  *   suite-bath:402      the ensuite bathroom door
  *   hallway:housekeeping:7
- *   lobby:restroom | lobby:lounge | lobby:restaurant | lobby:spa
+ *   lobby:restroom | lobby:cafeteria | lobby:boutique | lobby:spa
  */
 
 export const DOOR_ACTIONS = Object.freeze(['open', 'close', 'lock', 'unlock', 'enter', 'exit']);
@@ -33,12 +33,12 @@ export const DOOR_KINDS = Object.freeze({
   housekeeping: { range: 2.8, lockable: true, defaultLocked: true, public: false },
 });
 
-/** Lobby amenity doors, mirrored by the geometry in hotelBuilder. */
+/** Lobby amenity doors, mirrored by the geometry in hotelLobby.ts. */
 export const LOBBY_DOORS = Object.freeze([
-  { id: 'lobby:lounge', label: 'Lounge', kind: 'amenity', side: 'east', z: -0.5 },
-  { id: 'lobby:restaurant', label: 'The Copper Room', kind: 'amenity', side: 'east', z: -8.0 },
-  { id: 'lobby:spa', label: 'Fitness & Spa', kind: 'amenity', side: 'east', z: 7.0 },
-  { id: 'lobby:restroom', label: 'Restroom', kind: 'amenity', side: 'east', z: 10.2 },
+  { id: 'lobby:cafeteria', label: 'The Copper Room Cafeteria', kind: 'amenity', side: 'east', z: -11.0 },
+  { id: 'lobby:spa', label: 'Fitness & Spa', kind: 'amenity', side: 'east', z: -2.0 },
+  { id: 'lobby:boutique', label: 'The Loft Boutique', kind: 'amenity', side: 'east', z: 6.0 },
+  { id: 'lobby:restroom', label: 'Restroom', kind: 'amenity', side: 'east', z: 14.225 },
 ]);
 
 export const LOBBY_DOOR_IDS = Object.freeze(LOBBY_DOORS.map((door) => door.id));
@@ -313,10 +313,12 @@ export function doorDistance(point, origin) {
 }
 
 const HALLWAY_SLOT_X = Object.freeze({ 1: -9.2, 2: -4.6, 3: 0, 4: 4.6, 5: 9.2 });
+// Mirrors the door interaction points set by buildHotelLobby (48 m × 32 m hall).
 const LOBBY_INTERACTIONS = Object.freeze({
-  'lobby:restaurant': { x: 15.4, z: -8, range: 2.8 },
-  'lobby:spa': { x: 15.4, z: 7, range: 2.8 },
-  'lobby:restroom': { x: 10.45, z: 10.225, range: 2.8 },
+  'lobby:cafeteria': { x: 23.3, z: -11, range: 3.0 },
+  'lobby:spa': { x: 23.3, z: -2, range: 3.0 },
+  'lobby:boutique': { x: 23.3, z: 6, range: 3.0 },
+  'lobby:restroom': { x: 18.45, z: 14.225, range: 2.8 },
 });
 const ROOM_ID = /^[2-7](0[1-9]|1[01])$/;
 

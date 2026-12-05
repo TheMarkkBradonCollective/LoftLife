@@ -14,6 +14,11 @@
 import { badRequest, conflict, notFound } from './errors.mjs';
 import { travelWorlds } from './worlds.mjs';
 import { TRANSIT_HUBS } from './transit.mjs';
+import {
+  canEnterMainWorld,
+  isCityTravelDestination,
+  worldAccessDeniedMessage,
+} from '../shared/world-access.mjs';
 
 const RAIL_DEPART_MS = 2_500;
 const RAIL_TRAVEL_MS = 6_000;
@@ -70,8 +75,11 @@ function worldDestination(world) {
 }
 
 /** Every destination this account may actually enter, city first. */
-export function travelDestinations(player) {
-  const city = CITY_TRAVEL_DESTINATIONS.map((entry) => ({
+export function travelDestinations(player, access) {
+  const cityAccess = access ?? canEnterMainWorld(player);
+  const city = CITY_TRAVEL_DESTINATIONS.filter(
+    (entry) => cityAccess.allowed || !isCityTravelDestination(entry)
+  ).map((entry) => ({
     ...entry,
     spawn: entry.spawn ? { ...entry.spawn } : undefined,
   }));
@@ -86,10 +94,17 @@ export function travelDestinations(player) {
   return { city, worlds };
 }
 
-function destinationFor(player, destinationId) {
+function destinationFor(player, destinationId, access) {
   const id = String(destinationId ?? '');
   const city = cityById.get(id);
-  if (city) return { ...city, spawn: city.spawn ? { ...city.spawn } : undefined };
+  if (city) {
+    // The world is under development: refuse city destinations server-side, so
+    // a hand-crafted request cannot ride the train past the UI.
+    if (!access.allowed && isCityTravelDestination(city)) {
+      throw conflict(worldAccessDeniedMessage(access));
+    }
+    return { ...city, spawn: city.spawn ? { ...city.spawn } : undefined };
+  }
   if (id.startsWith('world:')) {
     if (player.isGuest) throw conflict('Guest sessions cannot visit player worlds');
     const worldId = id.slice('world:'.length);
@@ -118,8 +133,9 @@ function nearestHub(player) {
  * Start a journey. Throws when the player is not at the right gateway or the
  * destination would be unavailable to them.
  */
-export function startJourney(player, { mode, destinationId } = {}) {
+export function startJourney(player, { mode, destinationId, access } = {}) {
   const kind = String(mode ?? '');
+  const cityAccess = access ?? canEnterMainWorld(player);
   if (kind !== 'rail' && kind !== 'air') throw badRequest('Unknown travel mode');
   if (player.riding) throw conflict('Step off transit before starting a journey');
   if (player.journey) throw conflict('You are already travelling');
@@ -134,7 +150,7 @@ export function startJourney(player, { mode, destinationId } = {}) {
     throw conflict('Check in at the airport before boarding a flight');
   }
 
-  const destination = destinationFor(player, destinationId);
+  const destination = destinationFor(player, destinationId, cityAccess);
   const nowMs = Date.now();
   const departMs = kind === 'rail' ? RAIL_DEPART_MS : AIR_DEPART_MS;
   const travelMs = kind === 'rail' ? RAIL_TRAVEL_MS : AIR_TRAVEL_MS;

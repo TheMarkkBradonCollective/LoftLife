@@ -3,6 +3,8 @@ export type WorldLocation =
   | 'resident_room'
   | 'hallway'
   | 'lobby'
+  | 'cafeteria'
+  | 'boutique'
   | 'world'
   | 'airport'
   | 'clothing_store';

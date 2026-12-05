@@ -911,6 +911,12 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         showHint(MOBILE_GAMEPLAY_MESSAGE);
         return;
       }
+      // TheCity is under development. Hotel, rooms and the new amenities stay
+      // open; the gateway enforces the same rule server-side.
+      if (next === 'world' && !session.worldAccess.allowed) {
+        showHint(`${session.worldAccess.title} · ${session.worldAccess.message}`);
+        return;
+      }
       sfx.playToggle(next === 'world');
       setLocation(next);
       setNpcChat(null);
@@ -930,7 +936,13 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
             : 'Main City · Walk to Hotel Main Entrance & press E for Keycard / Guest Intercom'
         );
       } else if (next === 'lobby') {
-        showHint('Main Lobby · Walk into the North brass elevator to ride to your residential floor');
+        showHint(
+          'Grand Hotel Lobby · Reception, lounge, cafeteria and the Loft Boutique · Brass elevator to your floor'
+        );
+      } else if (next === 'cafeteria') {
+        showHint('The Copper Room Cafeteria · Order at the counter, then sit anywhere');
+      } else if (next === 'boutique') {
+        showHint('The Loft Boutique · Clothing racks, gifts and the fitting rooms');
       } else if (next === 'airport') {
         showHint('TheCity International Airport · Check in at a counter, clear security, then find your gate');
       } else if (next === 'clothing_store') {
@@ -948,7 +960,16 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         );
       }
     },
-    [gameplayAllowed, hallwayFloor, playerSuiteFloor, playerSuiteNumber, roomName, showHint, touchDevice]
+    [
+      gameplayAllowed,
+      hallwayFloor,
+      playerSuiteFloor,
+      playerSuiteNumber,
+      roomName,
+      session.worldAccess,
+      showHint,
+      touchDevice,
+    ]
   );
 
   useEffect(() => {
@@ -1400,7 +1421,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       showHint(
         session.status === 'guest'
           ? 'Guest Room · this layout is live while you are online and resets when you leave'
-          : 'You are in your room. Step out the west door to reach TheCity.'
+          : 'You are in your room. Step out the west door to the corridor and ride the elevator to the Grand Hotel Lobby.'
       );
     } else if (entry.kind === 'suite') {
       setLocation('room');
@@ -2563,6 +2584,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onBoardTransit={handleBoardTransit}
         onExitTransit={handleExitTransit}
         onChangeLocation={handleChangeLocation}
+        cityAccessAllowed={session.worldAccess.allowed}
+        cityUnderDevelopmentMessage={session.worldAccess.message}
         onSelectItem={setSelectedUid}
         onPlaceItem={handlePlaceItem}
         onFinishMove={handleFinishMove}
@@ -2957,6 +2980,20 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onTravel={(target) => {
           setTravelRequest({ ...target, at: Date.now() });
           setCityMapOpen(false);
+        }}
+        cityAccess={{
+          allowed: session.worldAccess.allowed,
+          badge: session.worldAccess.badge,
+          title: session.worldAccess.title,
+          message: session.worldAccess.message,
+        }}
+        onEnterCity={() => {
+          setCityMapOpen(false);
+          if (session.worldAccess.allowed) handleChangeLocation('world');
+        }}
+        onGoHotel={() => {
+          setCityMapOpen(false);
+          handleChangeLocation('lobby');
         }}
         onClose={() => setCityMapOpen(false)}
       />

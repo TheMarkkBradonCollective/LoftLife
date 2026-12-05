@@ -140,7 +140,7 @@ export function ExplorePage({
             description={
               query
                 ? 'Try a different name, kind or owner handle.'
-                : 'Worlds appear here after their owners publish them. TheCity is always available.'
+                : 'Worlds appear here after their owners publish them. The Grand Hotel is always open.'
             }
             action={
               query ? (
@@ -149,7 +149,7 @@ export function ExplorePage({
                 </button>
               ) : (
                 <button type="button" onClick={() => onEnter({ kind: 'city' })} className={btnSecondary}>
-                  Enter TheCity
+                  Enter the Grand Hotel
                 </button>
               )
             }

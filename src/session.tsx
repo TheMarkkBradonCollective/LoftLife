@@ -24,6 +24,8 @@ import {
   api,
   getToken,
   setToken,
+  DEFAULT_WORLD_ACCESS,
+  type WorldAccessState,
   type BankOverview,
   type InventoryEntry,
   type MakeoverResult,
@@ -279,8 +281,14 @@ interface SessionValue {
     zone?: string;
     emote: string;
   }) => void;
-  enterCity: () => void;
+  /** `false` when TheCity is under development and this account may not enter. */
+  enterCity: () => boolean;
   exitCity: () => void;
+  /** Server-resolved main-world capability (staff / beta / public). */
+  worldAccess: WorldAccessState;
+  worldAccessError: string | null;
+  clearWorldAccessError: () => void;
+  refreshWorldAccess: () => Promise<void>;
   enterWorld: (worldId: string) => Promise<void>;
   /** App-level handler for a server-requested instance move (friend/party join). */
   setRelocateHandler: (handler: ((worldId: string | null) => void) | null) => void;
@@ -396,6 +404,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [authError, setAuthError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [mustChangePassword, setMustChangePassword] = useState(false);
+  const [worldAccess, setWorldAccess] = useState<WorldAccessState>(DEFAULT_WORLD_ACCESS);
+  const [worldAccessError, setWorldAccessError] = useState<string | null>(null);
+  const worldAccessRef = useRef<WorldAccessState>(DEFAULT_WORLD_ACCESS);
+  worldAccessRef.current = worldAccess;
   const [justRegistered, setJustRegistered] = useState(false);
   const [syncState, setSyncState] = useState<SyncState>('local');
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -592,6 +604,24 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSyncState('synced');
     setSyncError(null);
   }, []);
+
+  /** Re-read the server's main-world capability. Never opens the city on failure. */
+  const loadWorldAccess = useCallback(async () => {
+    try {
+      const next = await api.worldAccess();
+      worldAccessRef.current = next;
+      setWorldAccess(next);
+    } catch {
+      worldAccessRef.current = DEFAULT_WORLD_ACCESS;
+      setWorldAccess(DEFAULT_WORLD_ACCESS);
+    }
+  }, []);
+
+  // The capability follows the account: signed in, guest or offline.
+  useEffect(() => {
+    if (status === 'loading') return;
+    void loadWorldAccess();
+  }, [status, loadWorldAccess]);
 
   // Restore an existing token on boot.
   useEffect(() => {
@@ -1282,9 +1312,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const enterCity = useCallback(() => {
-    pendingWorldRef.current = null; setRealtimeActive(true);
+    // This is the shared transport: it also carries hotel, hallway and room
+    // presence. The main world itself is gated by `worldAccess` on the client
+    // and by the gateway on every world pose and journey.
+    pendingWorldRef.current = null;
+    setRealtimeActive(true);
     realtimeRef.current?.switchPlace({ kind: 'city' });
+    return worldAccessRef.current.allowed;
   }, []);
+
+  const clearWorldAccessError = useCallback(() => setWorldAccessError(null), []);
 
   const exitCity = useCallback(() => {
     setRealtimeActive(false); pendingWorldRef.current = null;
@@ -1536,6 +1573,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       clearMediaError,
       setPose,
       enterCity,
+      worldAccess,
+      worldAccessError,
+      clearWorldAccessError,
+      refreshWorldAccess: loadWorldAccess,
       enterWorld,
       setRelocateHandler,
       clearChatError,
@@ -1668,6 +1709,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       getVoiceLevel,
       setChatOpen,
       toggleChat,
+      worldAccess,
+      worldAccessError,
+      clearWorldAccessError,
+      loadWorldAccess,
     ]
   );
 

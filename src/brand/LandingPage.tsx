@@ -95,10 +95,14 @@ export const LandingPage: React.FC<{
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> A living social world
           </p>
           <h1>
-            Come hang out in <span className="ll-gradient-text">TheCity</span>
+            Check in to the <span className="ll-gradient-text">Grand Hotel</span>
           </h1>
           <p className="ll-hero__lede">
-            Walk the streets, throw a party in your loft, watch videos with friends and DJ for the whole room.
+            A seven-floor hotel built for hanging out: a double-height lobby, the Copper Room cafeteria,
+            the Loft Boutique, your own suite, and friends down the corridor.
+          </p>
+          <p className="ll-hero__badge" role="note">
+            <span>TheCity</span> is under development and returns in a future LoftLife release.
           </p>
           <div className="ll-hero__actions">
             <button type="button" onClick={onSignIn} className="ll-btn ll-btn--lamp">
@@ -157,8 +161,8 @@ export const LandingPage: React.FC<{
           lofter={FEATURE_LOFTERS[2]}
           enter="left"
           icon={<MapPinned className="h-5 w-5" />}
-          title="Explore TheCity"
-          body="Hit the hotel, the shops and the airport. Hop in a taxi, meet people, find your spot."
+          title="Explore the Grand Hotel"
+          body="Check in at the lobby, grab a table in the cafeteria, browse the boutique and ride up to your floor."
         />
       </section>
 

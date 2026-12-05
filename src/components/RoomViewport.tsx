@@ -46,7 +46,13 @@ import { findCityVenueAt } from '../game/venueInterior';
 import type { VenueId } from '../game/venues';
 import { buildAirportTerminal } from '../game/airportBuilder';
 import { buildClothingStore } from '../game/clothingStoreBuilder';
+import { buildHotelCafeteria } from '../game/cafeteriaBuilder';
+import { buildHotelBoutique } from '../game/boutiqueBuilder';
 import { buildRoomArchitecture, SUITE_DOOR_Z } from '../game/roomBuilder';
+
+/** Grand Hotel lobby footprint (see game/hotelLobby.ts). */
+const HALF_LOBBY_X = 24;
+const HALF_LOBBY_Z = 16;
 import { SUITE_BATHROOM } from '../game/bathroomLayout';
 import { spiralClear } from '../game/safeSpawn';
 import {
@@ -299,6 +305,9 @@ interface RoomViewportProps {
   onOpenRailStation?: () => void;
   onExitTransit?: () => void;
   onChangeLocation: (next: WorldLocation) => void;
+  /** Server-resolved main-world access; false while TheCity is under development. */
+  cityAccessAllowed?: boolean;
+  cityUnderDevelopmentMessage?: string;
   onSelectItem: (uid: string | null) => void;
   onPlaceItem: (candidate: Omit<PlacedItem, 'uid'>) => void;
   onFinishMove: (
@@ -486,6 +495,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   onOpenRailStation,
   onExitTransit,
   onChangeLocation,
+  cityAccessAllowed = true,
+  cityUnderDevelopmentMessage,
   onSelectItem,
   onPlaceItem,
   onFinishMove,
@@ -567,6 +578,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
   const propsRef = useRef({
     location,
+    cityAccessAllowed,
+    cityUnderDevelopmentMessage,
     guestMode,
     hallwayFloor,
     playerSuiteNumber,
@@ -647,6 +660,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   });
   propsRef.current = {
     location,
+    cityAccessAllowed,
+    cityUnderDevelopmentMessage,
     guestMode,
     hallwayFloor,
     playerSuiteNumber,
@@ -744,6 +759,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     worldContainer: THREE.Group;
     airportContainer: THREE.Group;
     clothingStoreContainer: THREE.Group;
+    cafeteriaContainer: THREE.Group;
+    boutiqueContainer: THREE.Group;
     furnitureRoot: THREE.Group;
     furnitureMap: Map<string, THREE.Group>;
     popAnimations: Map<string, number>;
@@ -762,6 +779,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     mainWorld: ReturnType<typeof buildMainWorld>;
     airportHandles: ReturnType<typeof buildAirportTerminal>;
     clothingStoreHandles: ReturnType<typeof buildClothingStore>;
+    cafeteriaHandles: ReturnType<typeof buildHotelCafeteria>;
+    boutiqueHandles: ReturnType<typeof buildHotelBoutique>;
     keyLight: THREE.DirectionalLight;
     hemiLight: THREE.HemisphereLight;
     fillLight: THREE.DirectionalLight;
@@ -1088,6 +1107,19 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     clothingStoreContainer.add(clothingStoreHandles.storeGroup);
     scene.add(clothingStoreContainer);
 
+    // 4d. The Copper Room Cafeteria — hotel interior off the lobby's east wall.
+    const cafeteriaContainer = new THREE.Group();
+    const cafeteriaHandles = buildHotelCafeteria(maxAnisotropy);
+    cafeteriaContainer.add(cafeteriaHandles.cafeGroup);
+    scene.add(cafeteriaContainer);
+
+    // 4e. The Loft Boutique — gifts and clothing, reusing the store interior
+    // and the existing purchase path.
+    const boutiqueContainer = new THREE.Group();
+    const boutiqueHandles = buildHotelBoutique(maxAnisotropy);
+    boutiqueContainer.add(boutiqueHandles.storeGroup);
+    scene.add(boutiqueContainer);
+
     // Universal interior occlusion. Every interior registers its real ceilings
     // once; the manager fades them only while the ISO camera looks down through
     // them and restores them when the camera is back underneath.
@@ -1121,6 +1153,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     worldContainer.visible = propsRef.current.location === 'world';
     airportContainer.visible = propsRef.current.location === 'airport';
     clothingStoreContainer.visible = propsRef.current.location === 'clothing_store';
+    cafeteriaContainer.visible = propsRef.current.location === 'cafeteria';
+    boutiqueContainer.visible = propsRef.current.location === 'boutique';
 
     // 5. Player Avatar
     const avatarRig = createAvatarRig(propsRef.current.avatarConfig);
@@ -1131,6 +1165,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         ? airportHandles.entrancePos
         : propsRef.current.location === 'clothing_store'
         ? clothingStoreHandles.entrancePos
+        : propsRef.current.location === 'cafeteria'
+        ? cafeteriaHandles.entrancePos
+        : propsRef.current.location === 'boutique'
+        ? boutiqueHandles.entrancePos
         : { x: 0.5, z: 1.8 };
     avatarRig.root.position.set(initialCitySpawn.x, 0, initialCitySpawn.z);
     scene.add(avatarRig.root);
@@ -1172,6 +1210,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       worldContainer,
       airportContainer,
       clothingStoreContainer,
+      cafeteriaContainer,
+      boutiqueContainer,
       furnitureRoot,
       furnitureMap: new Map<string, THREE.Group>(),
       popAnimations: new Map<string, number>(),
@@ -1186,6 +1226,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       mainWorld,
       airportHandles,
       clothingStoreHandles,
+      cafeteriaHandles,
+      boutiqueHandles,
       keyLight,
       hemiLight,
       fillLight,
@@ -1260,6 +1302,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     seedEmissiveFixtures(hallwayHandles.hallwayGroup, 'city/hotel/hall', 6, false);
     seedEmissiveFixtures(airportHandles.airportGroup, 'city/airport', 8, false);
     seedEmissiveFixtures(clothingStoreHandles.storeGroup, 'city/store', 4, false);
+    seedEmissiveFixtures(cafeteriaHandles.cafeGroup, 'city/hotel/cafeteria', 8, false);
+    seedEmissiveFixtures(boutiqueHandles.storeGroup, 'city/hotel/boutique', 4, false);
     const interiorLighting = createInteriorLighting(scene);
     const windowPortals = createWindowPortals({
       renderer,
@@ -1471,6 +1515,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       if (loc === 'hallway') return hallwayHandles.isWalkable(x, z);
       if (loc === 'airport') return airportHandles.isWalkable(x, z);
       if (loc === 'clothing_store') return clothingStoreHandles.isWalkable(x, z);
+      if (loc === 'cafeteria') return cafeteriaHandles.isWalkable(x, z);
+      if (loc === 'boutique') return boutiqueHandles.isWalkable(x, z);
       // Door states are authoritative for collision too: a shut suite door or
       // bathroom door blocks its own opening until it is opened.
       const suiteOpen = doorIsOpen(suiteDoorId(activeRoomNumber()));
@@ -1807,9 +1853,19 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           Math.hypot(av.x - lobbyHandles.streetDoorPos.x, av.z - lobbyHandles.streetDoorPos.z) <
           1.95
         ) {
+          const cityOpen = propsRef.current.cityAccessAllowed !== false;
           return {
-            label: actionLabel('Exit to Main City'),
+            label: cityOpen
+              ? actionLabel('Exit to Main City')
+              : actionLabel('The City is Under Development'),
             execute: () => {
+              if (!cityOpen) {
+                propsRef.current.onWalkHint?.(
+                  propsRef.current.cityUnderDevelopmentMessage ??
+                    'The city will return in a future LoftLife release.'
+                );
+                return;
+              }
               sfx.playToggle(true);
               propsRef.current.onChangeLocation('world');
             },
@@ -1844,6 +1900,122 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           }
         }
         return considerMedia();
+      }
+
+      // 3a. The Copper Room Cafeteria
+      if (loc === 'cafeteria') {
+        if (
+          Math.hypot(
+            av.x - cafeteriaHandles.counterPos.x,
+            av.z - cafeteriaHandles.counterPos.z
+          ) < 2.8
+        ) {
+          return {
+            label: actionLabel('Order at the Copper Room Counter'),
+            execute: () => {
+              releaseCursorForModal();
+              sfx.playClick();
+              propsRef.current.onWalkHint?.(
+                'The Copper Room · Breakfast 7–11 · Lunch & dinner 11–22 · Coffee all day'
+              );
+            },
+          };
+        }
+        if (
+          Math.hypot(
+            av.x - cafeteriaHandles.kitchenPos.x,
+            av.z - cafeteriaHandles.kitchenPos.z
+          ) < 2.5
+        ) {
+          return {
+            label: actionLabel('Call Through to the Kitchen'),
+            execute: () =>
+              propsRef.current.onWalkHint?.(
+                'Kitchen pass · A cook takes your ticket and plates it at the counter'
+              ),
+          };
+        }
+        for (const s of cafeteriaHandles.seats) {
+          if (Math.hypot(av.x - s.seatPos.x, av.z - s.seatPos.z) < 1.9) {
+            return {
+              label: actionLabel(`Sit at ${s.label}`),
+              execute: () => {
+                sitOnSeat(s.id, s.seatPos, s.facingYaw, s.approachPos);
+                propsRef.current.onEmoteChange('sit');
+                sfx.playClick();
+              },
+            };
+          }
+        }
+        if (
+          Math.hypot(
+            av.x - cafeteriaHandles.entrancePos.x,
+            av.z - (cafeteriaHandles.entrancePos.z - 1.2)
+          ) < 2.2
+        ) {
+          return {
+            label: actionLabel('Return to the Hotel Lobby'),
+            execute: () => {
+              sfx.playToggle(true);
+              propsRef.current.onChangeLocation('lobby');
+            },
+          };
+        }
+        return null;
+      }
+
+      // 3a2. The Loft Boutique — gifts and clothing
+      if (loc === 'boutique') {
+        if (
+          Math.hypot(av.x - boutiqueHandles.checkoutPos.x, av.z - boutiqueHandles.checkoutPos.z) <
+          2.6
+        ) {
+          return {
+            label: actionLabel('Shop the Boutique Collection'),
+            execute: () => {
+              releaseCursorForModal();
+              sfx.playClick();
+              propsRef.current.onOpenClothingStore();
+            },
+          };
+        }
+        if (Math.hypot(av.x - boutiqueHandles.giftPos.x, av.z - boutiqueHandles.giftPos.z) < 2.4) {
+          return {
+            label: actionLabel('Browse Hotel Gifts'),
+            execute: () =>
+              propsRef.current.onWalkHint?.(
+                'Loft Boutique · Mugs, postcards, snow globes and hotel gifts — pay at the counter'
+              ),
+          };
+        }
+        if (
+          Math.hypot(av.x - boutiqueHandles.fittingPos.x, av.z - boutiqueHandles.fittingPos.z) < 2.2
+        ) {
+          return {
+            label: actionLabel('Try On in the Fitting Room'),
+            execute: () =>
+              propsRef.current.onWalkHint?.(
+                'Fitting room · Purchase first, then change outfits at your home closet'
+              ),
+          };
+        }
+        if (Math.hypot(av.x - boutiqueHandles.mirrorPos.x, av.z - boutiqueHandles.mirrorPos.z) < 2.2) {
+          return {
+            label: actionLabel('Check the Mirror'),
+            execute: () =>
+              propsRef.current.onWalkHint?.('Full-length mirror · Outfits are changed at your home closet'),
+          };
+        }
+        if (Math.hypot(av.x - boutiqueHandles.entrancePos.x, av.z - (boutiqueHandles.entrancePos.z - 1.4)) < 2.2) {
+          return {
+            label: actionLabel('Return to the Hotel Lobby'),
+            execute: () => {
+              sfx.playToggle(true);
+              propsRef.current.onChangeLocation('lobby');
+            },
+          };
+        }
+        return null;
       }
 
       // 3b. Inside TheCity International Airport
@@ -2799,6 +2971,32 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         return;
       }
 
+      // ---------------- 3c. CAFETERIA & BOUTIQUE FLOOR ----------------
+      if (loc === 'cafeteria' || loc === 'boutique') {
+        const plane =
+          loc === 'cafeteria'
+            ? cafeteriaHandles.groundRaycastPlane
+            : boutiqueHandles.groundRaycastPlane;
+        const walkable =
+          loc === 'cafeteria' ? cafeteriaHandles.isWalkable : boutiqueHandles.isWalkable;
+        const floorHits = raycaster.intersectObject(plane);
+        if (floorHits.length > 0) {
+          const pt = floorHits[0].point;
+          if (walkable(pt.x, pt.z)) {
+            standUpFromSeat();
+            av.pendingSeat = null;
+            av.pendingPortal = null;
+            av.y = 0;
+            av.path = [{ x: pt.x, z: pt.z }];
+            propsRef.current.onEmoteChange('walk');
+            rippleMesh.position.set(pt.x, 0.03, pt.z);
+            rippleLife = 1.0;
+            sfx.playClick();
+          }
+        }
+        return;
+      }
+
       // ---------------- 4. HOTEL SUITE EDIT MODE ----------------
       if (loc === 'room' && m === 'edit') {
         if (pId) {
@@ -3606,17 +3804,54 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           };
           cityArrivalViewRef.current = 'store';
           propsRef.current.onChangeLocation('world');
-        } else if (currentLoc === 'lobby' && av.z > 11.3 && Math.abs(av.x) < 2.1) {
+        } else if (
+          currentLoc === 'lobby' &&
+          av.x > HALF_LOBBY_X - 0.45 &&
+          Math.abs(av.z - -11) < 0.9
+        ) {
+          av.portalCooldown = 1.2;
+          av.path = [];
+          av.pendingPortal = null;
+          sfx.playToggle(true);
+          propsRef.current.onChangeLocation('cafeteria');
+        } else if (
+          currentLoc === 'lobby' &&
+          av.x > HALF_LOBBY_X - 0.45 &&
+          Math.abs(av.z - 6) < 0.9
+        ) {
+          av.portalCooldown = 1.2;
+          av.path = [];
+          av.pendingPortal = null;
+          sfx.playToggle(true);
+          propsRef.current.onChangeLocation('boutique');
+        } else if (currentLoc === 'cafeteria' && av.z > 8.5 && Math.abs(av.x) < 1.5) {
+          av.portalCooldown = 1.2;
+          av.path = [];
+          av.pendingPortal = null;
+          sfx.playToggle(true);
+          propsRef.current.onChangeLocation('lobby');
+        } else if (currentLoc === 'boutique' && av.z > 6.35 && Math.abs(av.x) < 2.2) {
+          av.portalCooldown = 1.2;
+          av.path = [];
+          av.pendingPortal = null;
+          sfx.playToggle(true);
+          propsRef.current.onChangeLocation('lobby');
+        } else if (
+          currentLoc === 'lobby' &&
+          av.z > HALF_LOBBY_Z - 0.5 &&
+          Math.abs(av.x) < 2.4 &&
+          propsRef.current.cityAccessAllowed !== false
+        ) {
           av.portalCooldown = 1.0;
           av.path = [];
           av.pendingPortal = null;
           sfx.playToggle(true);
           propsRef.current.onChangeLocation('world');
-        } else if (currentLoc === 'lobby' && av.z < -10.5 && Math.abs(av.x) < 1.15) {
+        } else if (currentLoc === 'lobby' && av.z < -15.0 && Math.abs(av.x) < 1.4) {
           av.portalCooldown = 1.6;
           av.path = [];
           av.pendingPortal = null;
-          av.z = -10.0;
+          av.z = -14.6;
           releaseCursorForModal();
           sfx.playElevatorDing();
           propsRef.current.onOpenElevator();
@@ -3680,7 +3915,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               ? airportHandles.airportGroup
               : currentLoc === 'clothing_store'
                 ? clothingStoreHandles.storeGroup
-                : null;
+                : currentLoc === 'cafeteria'
+                  ? cafeteriaHandles.cafeGroup
+                  : currentLoc === 'boutique'
+                    ? boutiqueHandles.storeGroup
+                    : null;
       if (interiorRoot) {
         const nestedZones = zonesUnder(interiorRoot);
         interiorZone = resolveInteriorZone(
@@ -3711,6 +3950,14 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         if (currentLoc === 'clothing_store') {
           const storeCeiling = clothingStoreHandles.storeGroup.getObjectByName('ceiling');
           if (storeCeiling) storeCeiling.visible = false;
+        }
+        if (currentLoc === 'boutique') {
+          const boutiqueCeiling = boutiqueHandles.storeGroup.getObjectByName('ceiling');
+          if (boutiqueCeiling) boutiqueCeiling.visible = false;
+        }
+        if (currentLoc === 'cafeteria') {
+          const cafeCeiling = cafeteriaHandles.cafeGroup.getObjectByName('ceiling');
+          if (cafeCeiling) cafeCeiling.visible = false;
         }
         const activeZone = nestedZones.find((zone) => zone.id === interiorZone);
         if (nested && activeZone) {
@@ -3804,14 +4051,18 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           lastIsoAspect = camera.aspect;
           const half =
             currentLoc === 'lobby'
-              ? 16
+              ? 24
               : currentLoc === 'hallway'
                 ? 12
                 : currentLoc === 'airport'
                   ? 16
                   : currentLoc === 'clothing_store'
                     ? 10.5
-                    : 7;
+                    : currentLoc === 'cafeteria'
+                      ? 12
+                      : currentLoc === 'boutique'
+                        ? 10.5
+                        : 7;
           // A phone rotation changes the aspect sharply. Refit the whole ISO
           // arm, not only its limits, so the character stays framed in portrait.
           if (Math.abs(camera.aspect - previousAspect) > 0.25) {
@@ -4080,7 +4331,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
                   )
                 : currentLoc === 'clothing_store'
                   ? cutawayAroundSubject(camPoint, subject, { x: 0, z: 0 }, 10.5, 7.5, handles.wallCut)
-                  : currentLoc === 'world'
+                  : currentLoc === 'cafeteria'
+                    ? cutawayAroundSubject(camPoint, subject, { x: 0, z: 0 }, 12, 9, handles.wallCut)
+                    : currentLoc === 'boutique'
+                      ? cutawayAroundSubject(camPoint, subject, { x: 0, z: 0 }, 10.5, 7.5, handles.wallCut)
+                      : currentLoc === 'world'
                     ? (() => {
                         // Destinations are dollhouses, exactly like the suite in
                         // iso mode: the roof is open and the walls between the
@@ -4131,7 +4386,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
                   ? handles.airportHandles.airportGroup
                   : currentLoc === 'clothing_store'
                     ? handles.clothingStoreHandles.storeGroup
-                    : null;
+                    : currentLoc === 'cafeteria'
+                      ? handles.cafeteriaHandles.cafeGroup
+                      : currentLoc === 'boutique'
+                        ? handles.boutiqueHandles.storeGroup
+                        : null;
           const bath = root?.children.find((child) => child.userData.zoneId === interiorZone);
           if (bath) applyBathroomCutaway(bath, cut, false);
         }         else if (inSuite) handles.roomHandles.setWallCutaway(cut);
@@ -4139,6 +4398,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         else if (inHallway) handles.hallwayHandles.setWallCutaway(cut);
         else if (currentLoc === 'airport') handles.airportHandles.setWallCutaway(cut);
         else if (currentLoc === 'clothing_store') handles.clothingStoreHandles.setWallCutaway(cut);
+        else if (currentLoc === 'cafeteria') handles.cafeteriaHandles.setWallCutaway(cut);
+        else if (currentLoc === 'boutique') handles.boutiqueHandles.setWallCutaway(cut);
       }
       const zoneRoot =
         inSuite
@@ -4149,7 +4410,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               ? handles.airportHandles.airportGroup
               : currentLoc === 'clothing_store'
                 ? handles.clothingStoreHandles.storeGroup
-                : null;
+                : currentLoc === 'cafeteria'
+                  ? handles.cafeteriaHandles.cafeGroup
+                  : currentLoc === 'boutique'
+                    ? handles.boutiqueHandles.storeGroup
+                    : null;
       if (zoneRoot) {
         for (const child of zoneRoot.children) {
           if (!child.userData.zoneId) continue;
@@ -4184,7 +4449,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         interiorOcclusion.update({
           camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
           player: subject,
-          bounds: { minX: -16, maxX: 16, minZ: -12, maxZ: 12 },
+          bounds: { minX: -24, maxX: 24, minZ: -16, maxZ: 16 },
           delta,
         });
       } else if (inHallway) {
@@ -4341,6 +4606,14 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         keyLight.position.set(av.x - 14, 24, av.z + 12);
       } else if (currentLoc === 'clothing_store') {
         clothingStoreHandles.updateStore(elapsed, delta, av.x, av.z);
+        keyLight.target.position.set(av.x, 0, av.z);
+        keyLight.position.set(av.x - 8, 18, av.z + 10);
+      } else if (currentLoc === 'cafeteria') {
+        cafeteriaHandles.updateCafe(elapsed, delta, av.x, av.z);
+        keyLight.target.position.set(av.x, 0, av.z);
+        keyLight.position.set(av.x - 8, 18, av.z + 12);
+      } else if (currentLoc === 'boutique') {
+        boutiqueHandles.updateStore(elapsed, delta, av.x, av.z);
         keyLight.target.position.set(av.x, 0, av.z);
         keyLight.position.set(av.x - 8, 18, av.z + 10);
       } else {
@@ -4529,7 +4802,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         h.cameraAnim.target.set(av.x, 0.8, av.z);
         h.cameraAnim.active = true;
       } else if (loc === 'lobby') {
-        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 16, true, h.camera.aspect);
+        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 24, true, h.camera.aspect);
+      } else if (loc === 'cafeteria') {
+        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 12, true, h.camera.aspect);
+      } else if (loc === 'boutique') {
+        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 10.5, true, h.camera.aspect);
       } else if (loc === 'hallway') {
         frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 12, true, h.camera.aspect);
       } else if (loc === 'airport') {
@@ -4566,6 +4843,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     h.worldContainer.visible = location === 'world';
     h.airportContainer.visible = location === 'airport';
     h.clothingStoreContainer.visible = location === 'clothing_store';
+    h.cafeteriaContainer.visible = location === 'cafeteria';
+    h.boutiqueContainer.visible = location === 'boutique';
 
     const fog = h.scene.fog as THREE.Fog;
 
@@ -4728,6 +5007,46 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.keyLight.shadow.camera.updateProjectionMatrix();
       h.keyLight.target.position.set(0, 0, 4);
       h.keyLight.position.set(-8, 14, 28);
+      propsRef.current.onEmoteChange('idle');
+    } else if (location === 'cafeteria') {
+      h.avatarState.x = h.cafeteriaHandles.entrancePos.x;
+      h.avatarState.z = h.cafeteriaHandles.entrancePos.z;
+      h.avatarState.yaw = Math.PI;
+      h.avatarState.y = 0;
+      h.playCam.yaw = 0;
+      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 12, vm === 'isometric', h.camera.aspect);
+      fog.near = 16;
+      fog.far = 60;
+      const cafeCeiling = h.cafeteriaHandles.cafeGroup.getObjectByName('ceiling');
+      if (cafeCeiling) cafeCeiling.visible = false;
+      const dc = 18;
+      h.keyLight.shadow.camera.left = -dc;
+      h.keyLight.shadow.camera.right = dc;
+      h.keyLight.shadow.camera.top = dc;
+      h.keyLight.shadow.camera.bottom = -dc;
+      h.keyLight.shadow.camera.updateProjectionMatrix();
+      h.keyLight.target.position.set(0, 0, 0);
+      h.keyLight.position.set(-10, 17, 14);
+      propsRef.current.onEmoteChange('idle');
+    } else if (location === 'boutique') {
+      h.avatarState.x = h.boutiqueHandles.entrancePos.x;
+      h.avatarState.z = h.boutiqueHandles.entrancePos.z;
+      h.avatarState.yaw = Math.PI;
+      h.avatarState.y = 0;
+      h.playCam.yaw = 0;
+      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 10.5, vm === 'isometric', h.camera.aspect);
+      fog.near = 14;
+      fog.far = 48;
+      const boutiqueCeiling = h.boutiqueHandles.storeGroup.getObjectByName('ceiling');
+      if (boutiqueCeiling) boutiqueCeiling.visible = false;
+      const db = 14;
+      h.keyLight.shadow.camera.left = -db;
+      h.keyLight.shadow.camera.right = db;
+      h.keyLight.shadow.camera.top = db;
+      h.keyLight.shadow.camera.bottom = -db;
+      h.keyLight.shadow.camera.updateProjectionMatrix();
+      h.keyLight.target.position.set(0, 0, 0);
+      h.keyLight.position.set(-10, 17, 11);
       propsRef.current.onEmoteChange('idle');
     } else if (location === 'clothing_store') {
       h.avatarState.x = 0;

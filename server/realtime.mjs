@@ -47,6 +47,8 @@ import {
   vehiclesFor,
 } from './transit.mjs';
 import { advanceJourney, releaseJourney, startJourney } from './travel.mjs';
+import { worldAccessDeniedMessage, worldAccessPayload } from '../shared/world-access.mjs';
+import { accessForPlayer, recordWorldAccess } from './worldAccess.mjs';
 import { normalizeAnimation } from '../shared/animation.mjs';
 import {
   DOORBELL_REASON_TEXT,
@@ -73,6 +75,8 @@ const IDLE_TIMEOUT_MS = 60_000;
 const ALLOWED_LOCATIONS = new Set([
   'world',
   'lobby',
+  'cafeteria',
+  'boutique',
   'hallway',
   'room',
   'resident_room',
@@ -105,6 +109,24 @@ function cityInstance() {
     kind: 'city',
     capacity: cityCapacity(),
   });
+}
+
+/**
+ * Join the city, or refuse with the under-development message. Used by every
+ * socket path that can reach the main world, so no hello variant bypasses it.
+ * @param {object} player
+ */
+/**
+ * Join the city transport, which also carries hotel, hallway and room presence.
+ * The socket is never refused here: a public account is pinned to hotel
+ * locations by handlePose, and city journeys are filtered by travel.mjs, so the
+ * hotel stays fully multiplayer while TheCity is under development.
+ */
+function joinHotelTransport(player) {
+  const access = accessForPlayer(player);
+  if (access.allowed) recordWorldAccess(player, access, 'gateway.join');
+  joinInstance(player, cityInstance());
+  return access;
 }
 
 function worldInstance(instanceId, worldId, capacity) {
@@ -269,6 +291,7 @@ function joinInstance(player, instance) {
     vehicles: vehiclesFor(instance.id),
     guestLayouts: guestLayouts.list(),
     doors: listDoorStates(player),
+    worldAccess: worldAccessPayload(accessForPlayer(player)),
   });
   broadcast(
     instance,
@@ -542,6 +565,25 @@ function handlePose(player, msg) {
   // While riding transit or travelling the server owns the position; client
   // poses are ignored so a modified client cannot steer a vehicle.
   if (player.riding || player.journey) return;
+  // TheCity is under development. The same socket carries hotel multiplayer,
+  // so it stays connected; a public account simply cannot report a world pose.
+  if (String(msg.location ?? 'world') === 'world') {
+    const access = accessForPlayer(player);
+    if (!access.allowed) {
+      msg.location = 'lobby';
+      player.location = 'lobby';
+      if (!player.worldAccessNotified) {
+        player.worldAccessNotified = true;
+        recordWorldAccess(player, access, 'gateway.pose');
+        send(player.ws, {
+          t: 'world_access',
+          access: worldAccessPayload(access),
+          code: 'world_under_development',
+          message: worldAccessDeniedMessage(access),
+        });
+      }
+    }
+  }
   let nextX = clamp(Number(msg.x), MAX_CITY_COORD);
   let nextZ = clamp(Number(msg.z), MAX_CITY_COORD);
   const location = String(msg.location ?? 'world');
@@ -600,6 +642,17 @@ function movePlayerToUser(player, targetUserId) {
     if (instance.id === player.instanceId) {
       send(player.ws, { t: 'instance', instance: publicInstance(instance) });
       return true;
+    }
+    // Following a friend standing in the city would be a side door into the
+    // closed world. Hotel and hallway positions remain joinable for everyone.
+    if (instance.kind === 'city' && target.location === 'world') {
+      const access = accessForPlayer(player);
+      if (!access.allowed) {
+        recordWorldAccess(player, access, 'gateway.joinFriend');
+        fail(player.ws, 'world_under_development', worldAccessDeniedMessage(access));
+        return false;
+      }
+      recordWorldAccess(player, access, 'gateway.joinFriend');
     }
     if (instance.members.size >= instance.capacity) {
       fail(player.ws, 'instance_full', 'That instance is full');
@@ -982,13 +1035,19 @@ function handleTransit(player, msg) {
 
 function handleTravel(player, msg) {
   if (msg.action === 'start') {
+    const access = accessForPlayer(player);
     try {
       const journey = startJourney(player, {
         mode: msg.mode,
         destinationId: msg.destinationId,
+        access,
       });
       send(player.ws, { t: 'travel', action: 'boarding', journey });
     } catch (error) {
+      // Refusals into the closed city are auditable, not just an error toast.
+      if (!access.allowed && error?.message === worldAccessDeniedMessage(access)) {
+        recordWorldAccess(player, access, 'gateway.travel');
+      }
       handlePartyError(player, error);
     }
     return;
@@ -1014,6 +1073,8 @@ export function attachRealtime(httpServer) {
       connId: `c_${Math.random().toString(36).slice(2, 10)}`,
       userId: null,
       handle: null,
+      email: null,
+      role: 'player',
       name: 'Resident',
       avatar: null,
       instanceId: null,
@@ -1043,6 +1104,7 @@ export function attachRealtime(httpServer) {
       journey: null,
       ip: req.socket.remoteAddress,
       isGuest: false,
+      worldAccessNotified: false,
       requestedInstance: null,
     };
 
@@ -1099,6 +1161,7 @@ export function attachRealtime(httpServer) {
           }
           player.isGuest = true;
           player.userId = guest.id;
+          player.role = 'guest';
           player.guestRoom = guest.roomNumber;
           player.handle = 'guest';
           player.name = guest.displayName;
@@ -1109,6 +1172,10 @@ export function attachRealtime(httpServer) {
           const profile = profileFor(user.id);
           player.userId = user.id;
           player.handle = user.handle;
+          player.email = user.email ?? null;
+          // The main-world gate re-reads this from the account on every entry;
+          // the client never supplies a role.
+          player.role = user.role ?? 'player';
           player.name = profile.name;
           player.avatar = profile.avatar;
         }
@@ -1130,7 +1197,7 @@ export function attachRealtime(httpServer) {
           if (place.kind === 'world') {
             return fail(ws, 'forbidden', 'That instance does not match this place');
           }
-          joinInstance(player, cityInstance());
+          joinHotelTransport(player);
         } else if (place.kind === 'world') {
           // Legacy sockets without an instance query keep the old behaviour.
           const world = db.prepare('SELECT * FROM worlds WHERE id = ?').get(String(place.worldId ?? ''));
@@ -1140,7 +1207,7 @@ export function attachRealtime(httpServer) {
           }
           joinInstance(player, worldInstance(`world:${world.id}`, world.id, world.max_visitors));
         } else {
-          joinInstance(player, cityInstance());
+          joinHotelTransport(player);
         }
         player.lastSeen = now();
         return;
