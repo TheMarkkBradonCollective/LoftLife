@@ -19,6 +19,7 @@ export interface DoorPanelRecord {
 
 interface DoorActionsModalProps {
   door: DoorPanelRecord | null;
+  position?: { x: number; y: number } | null;
   /** Signed-in account, used for owner/staff action availability. */
   userId?: string | null;
   role?: string | null;
@@ -45,6 +46,7 @@ const ACTION_COPY: Record<string, { label: string; icon: React.ReactNode; primar
  */
 export const DoorActionsModal: React.FC<DoorActionsModalProps> = ({
   door,
+  position,
   userId,
   role,
   onRingDoorbell,
@@ -80,9 +82,13 @@ export const DoorActionsModal: React.FC<DoorActionsModalProps> = ({
     <div
       className="fixed z-50 pointer-events-none"
       style={{
-        left: 'max(12px, calc(50% + 96px))',
-        top: '42%',
-        transform: 'translateY(-50%)',
+        left: position
+          ? `min(${Math.max(12, position.x + 18)}px, calc(100vw - 312px))`
+          : 'max(12px, calc(50% + 96px))',
+        top: position
+          ? `clamp(12px, ${position.y - 24}px, calc(100dvh - 230px))`
+          : '42%',
+        transform: position ? 'none' : 'translateY(-50%)',
         maxWidth: 'min(300px, calc(100vw - 24px))',
       }}
       data-world-interaction="door"
