@@ -3043,6 +3043,12 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onAction={(doorId, action) => {
           session.sendDoorAction(doorId, action);
           setDoorPanelId(null);
+          // Exit is a real room transition, not merely a server-side door toggle.
+          // The avatar can then walk through the now-open physical doorway.
+          if (action === 'exit') {
+            setHallwayFloor(playerSuiteFloor);
+            handleChangeLocation('hallway');
+          }
         }}
         onClose={() => setDoorPanelId(null)}
       />
