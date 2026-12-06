@@ -3,19 +3,29 @@ import assert from 'node:assert/strict';
 import { findInteriorPath } from '../../shared/interior-pathfinding.mjs';
 
 function followsPath(start, path, isWalkable) {
-  let current = start;
-  for (const next of path) {
-    const distance = Math.hypot(next.x - current.x, next.z - current.z);
-    const steps = Math.max(1, Math.ceil(distance / 0.1));
-    for (let i = 1; i <= steps; i++) {
-      const t = i / steps;
-      assert.equal(
-        isWalkable(current.x + (next.x - current.x) * t, current.z + (next.z - current.z) * t),
-        true,
-        'every segment of the route stays walkable'
-      );
+  let current = { ...start };
+  for (const target of path) {
+    let guard = 0;
+    while (Math.hypot(target.x - current.x, target.z - current.z) > 0.11 && guard++ < 1200) {
+      const dx = target.x - current.x;
+      const dz = target.z - current.z;
+      const distance = Math.hypot(dx, dz);
+      const step = Math.min(0.1, distance);
+      const nextX = current.x + (dx / distance) * step;
+      const nextZ = current.z + (dz / distance) * step;
+      let moved = false;
+      if (isWalkable(nextX, current.z)) {
+        current.x = nextX;
+        moved = true;
+      }
+      if (isWalkable(current.x, nextZ)) {
+        current.z = nextZ;
+        moved = true;
+      }
+      assert.equal(moved, true, 'the live axis-based movement can follow the route');
     }
-    current = next;
+    assert.ok(guard < 1200, 'the route reaches each waypoint');
+    current = { ...target };
   }
 }
 
