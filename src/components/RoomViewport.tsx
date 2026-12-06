@@ -88,9 +88,15 @@ import {
 } from '../../shared/camera-modes.mjs';
 import {
   bathroomDoorId,
+  doorStateOrDefault,
   nearestDoor,
   suiteDoorId,
 } from '../../shared/doors.mjs';
+import {
+  doorTransitionTarget,
+  resolveDoorApproach,
+  transitionAllowed,
+} from '../../shared/door-interaction.mjs';
 import { createInteriorOcclusion } from '../game/interiorOcclusion';
 import {
   interiorCameraFor,
@@ -138,6 +144,7 @@ function frameInteriorCamera(
 }
 import { WALL_ROT_STEPS, wallAxis } from '../../shared/room-walls.mjs';
 import { findInteriorPath } from '../../shared/interior-pathfinding.mjs';
+import { suiteDoorRoomStandPoint } from '../../shared/hotel-door-geometry.mjs';
 import { bindingHeld, bindingMatchesEvent } from '../../shared/keybindings.mjs';
 import { getBinding } from '../game/keybindings';
 import type {
@@ -854,6 +861,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       doorSwingTimer: number;
       portalCooldown: number;
       residentGreetTimer: number;
+      /** Timestamp of the last completed door use, for tap de-duplication. */
+      lastDoorActivationAt: number;
     };
     standUp: () => void;
     ensureUnstuck: () => void;
@@ -1131,7 +1140,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       ...hallwayHandles.ceilings.map((object) => ({ object, kind: 'ceiling' as const, height: 3.36 })),
     ]);
     // Suite doors live on the west wall; their prompts are on the room side.
-    roomHandles.entryDoorRig.setInteractionPoint(-6.15, SUITE_DOOR_Z, 3.2);
+    const roomDoorStand = suiteDoorRoomStandPoint();
+    roomHandles.entryDoorRig.setInteractionPoint(roomDoorStand.x, roomDoorStand.z, 3.2);
     roomHandles.bathroomDoor.setInteractionPoint(
       SUITE_BATHROOM.door.x,
       SUITE_BATHROOM.door.z + 0.95,
@@ -1294,6 +1304,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         doorSwingTimer: 0,
         portalCooldown: 0,
         residentGreetTimer: 0,
+        lastDoorActivationAt: 0,
       },
       standUp: () => {},
       ensureUnstuck: () => {},
@@ -1360,6 +1371,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           action.execute();
           return action.label;
         },
+        // Same entry point as a tap on the door mesh, for scripted QA.
+        tapDoor: (id: string) => {
+          walkToDoor(id);
+          return id;
+        },
         place: (x: number, z: number) => {
           handles.avatarState.x = x;
           handles.avatarState.z = z;
@@ -1398,7 +1414,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     // only render it, and collision reads the same record so a locked door is
     // never walkable while another client renders it closed.
     const doorStatesNow = () => propsRef.current.doorStates ?? {};
-    const doorRecord = (id: string) => doorStatesNow()[id] ?? null;
+    // A visible door always has a usable record. The authority's record wins;
+    // before it arrives (or while multiplayer reconnects) the shared definition
+    // supplies identity and defaults so a tap can never be a dead end. Defaults
+    // are conservative: a record the client may not resolve locally arrives
+    // locked until the server says otherwise.
+    const doorRecord = (id: string) =>
+      doorStatesNow()[id] ?? doorStateOrDefault(id, { locked: true });
     const doorIsOpen = (id: string) => {
       const state = doorRecord(id);
       return Boolean(state && state.open && !state.locked);
@@ -1471,27 +1493,83 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       };
     };
 
-    /** Walk to a door using the live collision map, then open its action menu. */
+    /**
+     * Use a door once the avatar is standing at it: open it when needed and,
+     * for doors that lead somewhere, complete the transition. Every path ends in
+     * a cleared movement/interaction state, so a failed tap can never leave the
+     * avatar frozen mid-command.
+     */
+    function activateDoor(id: string) {
+      const av = handles.avatarState;
+      const rig = doorRigsHere().find((entry) => entry.id === id);
+      const state = doorRecord(id);
+      const now = performance.now();
+      // Repeated taps on the same door must not fire two transitions.
+      if (!transitionAllowed(av.lastDoorActivationAt, now)) return;
+      av.lastDoorActivationAt = now;
+      if (!rig) return;
+
+      av.path = [];
+      av.pendingDoorId = null;
+      av.pendingPortal = null;
+      av.pendingHallDoor = null;
+      av.pendingSeat = null;
+      propsRef.current.onEmoteChange('idle');
+
+      if (!state) {
+        propsRef.current.onWalkHint?.('That door is not available right now.');
+        return;
+      }
+      if (state.locked) {
+        releaseCursorForModal();
+        sfx.playRemove();
+        propsRef.current.onWalkHint?.('That door is locked.');
+        openDoorPanel(id);
+        return;
+      }
+
+      if (!state.open) {
+        sfx.playToggle(true);
+        // Offline-safe: the app applies this locally when the socket is down and
+        // reconciles with the authority on reconnect.
+        propsRef.current.onDoorAction?.(id, 'open');
+      }
+
+      const target = doorTransitionTarget(id, propsRef.current.location);
+      if (!target) {
+        releaseCursorForModal();
+        openDoorPanel(id);
+        return;
+      }
+
+      av.portalCooldown = Math.max(av.portalCooldown, 0.9);
+      releaseCursorForModal();
+      if (target.location === 'hallway') {
+        propsRef.current.onChangeLocation('hallway');
+        return;
+      }
+      if (target.location === 'room') {
+        if (target.roomNumber) propsRef.current.onEnterSuiteFromHallway(target.roomNumber);
+        return;
+      }
+      propsRef.current.onChangeLocation(target.location as WorldLocation);
+    }
+
+    /** Walk to a door using the live collision map, then use it. */
     function walkToDoor(id: string) {
       const rig = doorRigsHere().find((entry) => entry.id === id);
       if (!rig) return;
       const av = handles.avatarState;
-      const target = { x: rig.interaction.x, z: rig.interaction.z };
       const loc = propsRef.current.location;
       const items = propsRef.current.items;
+      const state = doorRecord(id);
+      const range = state?.range ?? rig.interaction.range;
+      const stand = { x: rig.interaction.x, z: rig.interaction.z };
 
-      // If already close enough, open the menu immediately. Play/third-person
-      // deliberately has no click-to-walk, so never leave a queued path there.
-      const distance = Math.hypot(av.x - target.x, av.z - target.z);
-      if (distance <= rig.interaction.range) {
-        av.path = [];
-        av.pendingDoorId = null;
-        av.pendingPortal = null;
-        av.pendingHallDoor = null;
-        av.pendingSeat = null;
+      // If already close enough, interact immediately.
+      if (Math.hypot(av.x - stand.x, av.z - stand.z) <= range) {
         releaseCursorForModal();
-        propsRef.current.onEmoteChange('idle');
-        openDoorPanel(id);
+        activateDoor(id);
         return;
       }
       if (propsRef.current.viewMode !== 'isometric') {
@@ -1500,15 +1578,37 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       }
 
       // Use the exact same per-location collision predicate as live movement.
-      // A* routes around furniture, walls and closed leaves in the lobby,
-      // hallways, cafeteria, boutique, airport and suites.
+      // The standing point is sampled around the real leaf against that
+      // predicate, so furniture, piers and a closed leaf cannot make it
+      // unreachable (the old fixed anchor could be inside a chair or a wall).
+      const isWalkable = (x: number, z: number) => checkWalkableForLoc(x, z, loc, items);
+      // The leaf centre is read from the built group, not from a table: the same
+      // door id means the corridor leaf in the hallway and the in-room leaf in a
+      // suite, and only the live transform knows which one is here.
+      const leaf = new THREE.Vector3();
+      rig.group.getWorldPosition(leaf);
+      const approach = resolveDoorApproach({
+        doorId: id,
+        player: { x: av.x, z: av.z },
+        isWalkable,
+        center: { x: leaf.x, z: leaf.z },
+        range,
+      });
+      const target = approach ? { x: approach.x, z: approach.z } : stand;
       const path = findInteriorPath(
         { x: av.x, z: av.z },
         target,
-        (x: number, z: number) => checkWalkableForLoc(x, z, loc, items),
+        isWalkable,
         { step: 0.4, snapRadius: 2.4 }
       );
       if (path.length === 0) {
+        // Already standing on (or beside) the approach point: use the door now
+        // instead of reporting a false "unreachable" failure.
+        if (Math.hypot(av.x - target.x, av.z - target.z) <= 0.6) {
+          releaseCursorForModal();
+          activateDoor(id);
+          return;
+        }
         av.path = [];
         av.pendingDoorId = null;
         propsRef.current.onEmoteChange('idle');
@@ -3626,13 +3726,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               av.path.shift();
               if (av.path.length === 0) {
                 if (av.pendingDoorId) {
-                  // Arrived at the door: now the player chooses an action.
+                  // Arrived at the door: open it and complete the transition.
                   const doorId = av.pendingDoorId;
                   av.pendingDoorId = null;
                   av.pendingPortal = null;
-                  releaseCursorForModal();
-                  propsRef.current.onEmoteChange('idle');
-                  openDoorPanel(doorId);
+                  activateDoor(doorId);
                 } else if (av.pendingPortal === 'toWorld') {
                   av.pendingPortal = null;
                   av.portalCooldown = 1.0;
@@ -5151,7 +5249,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           ? activeResident.roomNumber
           : playerSuiteNumber;
       h.roomHandles.entryDoorRig.setId(suiteDoorId(activeRoomNumberNow));
-      h.roomHandles.entryDoorRig.setInteractionPoint(-6.15, SUITE_DOOR_Z, 3.2);
+      const roomDoorStand = suiteDoorRoomStandPoint();
+      h.roomHandles.entryDoorRig.setInteractionPoint(roomDoorStand.x, roomDoorStand.z, 3.2);
       h.roomHandles.bathroomDoor.setId(bathroomDoorId(activeRoomNumberNow));
       const roomItems =
         location === 'resident_room' && activeResident ? activeResident.items : propsRef.current.items;

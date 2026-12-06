@@ -9,7 +9,8 @@ import { bathroomDoorId, suiteDoorId } from '../../shared/doors.mjs';
 import { createFloorTexture } from './textures';
 import type { FloorStyleId, LightingMood, WallStyleId } from './types';
 
-export const SUITE_DOOR_Z = 5.0; // West wall doorway center Z (opening 4.5..5.5)
+export { SUITE_DOOR_Z } from '../../shared/hotel-door-geometry.mjs';
+import { SUITE_DOOR_Z } from '../../shared/hotel-door-geometry.mjs'; // West wall doorway center Z (opening 4.5..5.5)
 
 export interface RoomEnvironmentHandles {
   roomGroup: THREE.Group;

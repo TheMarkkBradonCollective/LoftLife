@@ -283,6 +283,7 @@ export class RealtimeClient {
   private closedByUser = false;
   private retryTimer: number | null = null;
   private poseTimer: number | null = null;
+  private resumeInstalled = false;
   // No pose is streamed until the scene has reported a real position; sending
   // the placeholder origin first would make the gateway treat the real spawn
   // as an impossible jump and pin the avatar at the origin.
@@ -326,11 +327,40 @@ export class RealtimeClient {
 
   connect() {
     this.closedByUser = false;
+    this.installResumeListeners();
     this.open();
+  }
+
+  /**
+   * Resume after a background pause (Android/Chrome throttle the socket and the
+   * page can be hidden for minutes). Waiting out the exponential backoff left
+   * the HUD on "Reconnecting…" with zero players long after the network came
+   * back, so a resume reconnects immediately.
+   */
+  resume() {
+    if (this.closedByUser) return;
+    const state = this.socket?.readyState;
+    if (state === WebSocket.OPEN || state === WebSocket.CONNECTING) return;
+    this.clearRetryTimer();
+    this.retry = 0;
+    this.open();
+  }
+
+  private installResumeListeners() {
+    if (this.resumeInstalled || typeof window === 'undefined') return;
+    this.resumeInstalled = true;
+    const resume = () => this.resume();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) resume();
+    });
+    window.addEventListener('online', resume);
+    window.addEventListener('pageshow', resume);
+    window.addEventListener('focus', resume);
   }
 
   private open() {
     if (this.socket && this.socket.readyState <= WebSocket.OPEN) return;
+    this.clearRetryTimer();
     this.options.onStatus?.(this.retry === 0 ? 'connecting' : 'reconnecting');
 
     const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
@@ -501,12 +531,11 @@ export class RealtimeClient {
         return;
       }
       if (event.code === 1008) {
-        this.retry += 1;
-        if (this.retry > 3) {
-          this.options.onStatus?.('offline');
-          return;
-        }
-        this.options.onStatus?.('reconnecting');
+        // An application rejection is often transient (token rotation, a cold
+        // Durable Object). Keep retrying at the capped delay instead of giving
+        // up forever; only the status label changes after several failures.
+        this.retry = Math.min(this.retry + 1, 6);
+        this.options.onStatus?.(this.retry > 3 ? 'offline' : 'reconnecting');
         const delay = Math.min(1000 * 2 ** (this.retry - 1), MAX_RETRY_DELAY);
         this.retryTimer = window.setTimeout(() => this.open(), delay);
         return;

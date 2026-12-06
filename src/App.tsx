@@ -10,6 +10,15 @@ import { TravelModal } from './components/TravelModal';
 import { TaxiDestinationModal } from './components/TaxiDestinationModal';
 import { TravelTransition, type TransitionMode } from './components/TravelTransition';
 import { roomRangeLabel } from '../shared/hotel-layout.mjs';
+import {
+  applyDoorAction,
+  canPassDoor,
+  doorIdsForLocation,
+  doorStateOrDefault,
+  sanitizeDoorState,
+} from '../shared/doors.mjs';
+import type { DoorState } from '../shared/doors.d.ts';
+import { localDoorFallbackAllowed, mergeDoorRecord } from '../shared/door-interaction.mjs';
 import { RoomSettingsModal } from './components/RoomSettingsModal';
 import { SyncConflictModal } from './components/SyncConflictModal';
 import { ShopModal } from './components/ShopModal';
@@ -314,6 +323,11 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const [elevatorModalOpen, setElevatorModalOpen] = useState(false);
   const [doorPanelId, setDoorPanelId] = useState<string | null>(null);
   const [doorPanelPosition, setDoorPanelPosition] = useState<{ x: number; y: number } | null>(null);
+  // Doors the player acted on while the realtime socket could not carry the
+  // request. The authority still owns door state; this overlay only exists so
+  // a guest is never sealed inside their own room by a reconnect, and it is
+  // dropped the moment the authority answers again.
+  const [localDoors, setLocalDoors] = useState<Record<string, DoorState>>({});
   const [travelMode, setTravelMode] = useState<'rail' | 'air' | null>(null);
   const [travelDestinations, setTravelDestinations] = useState<{
     city: TravelDestination[];
@@ -904,6 +918,82 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     session.saveAvatar(avatarConfig);
     showHint('Trying to save again…');
   }, [session, syncPaused, roomName, items, surfaces, mood, avatarConfig, showHint]);
+
+  // ── Door state available to the client ────────────────────────────────
+  // Every door visible in the current space always has a record: the
+  // authority's when it has one, otherwise the shared definition. Without this
+  // a missing/slow door record made the action menu render nothing at all, so
+  // tapping a door was a silent dead end.
+  const activeDoorRoomNumber =
+    location === 'resident_room' && activeResident
+      ? activeResident.roomNumber
+      : playerSuiteNumber;
+  const doorActor = useMemo(
+    () => ({
+      userId: session.user?.id ?? null,
+      role: session.status === 'guest' ? 'guest' : 'player',
+    }),
+    [session.user?.id, session.status]
+  );
+
+  const effectiveDoorStates = useMemo(() => {
+    // Normalise the wire record through the shared domain so kind, range and
+    // defaults always come from one place rather than from server text.
+    const merged: Record<string, DoorState> = {};
+    for (const [id, record] of Object.entries(session.doorStates)) {
+      const state = sanitizeDoorState({ ...record, id }) as DoorState | null;
+      if (state) merged[id] = state;
+    }
+    for (const [id, local] of Object.entries(localDoors)) {
+      const next = mergeDoorRecord(merged[id] ?? null, local);
+      if (next) merged[id] = next;
+    }
+    for (const id of doorIdsForLocation(location, hallwayFloor, activeDoorRoomNumber)) {
+      if (merged[id]) continue;
+      // Only the player's own space and the public lobby may be resolved
+      // without the authority; another resident's suite stays locked until the
+      // server answers so ownership and locks are never guessed locally.
+      const allowed = localDoorFallbackAllowed(id, {
+        location,
+        activeRoomNumber: activeDoorRoomNumber,
+      });
+      const state = doorStateOrDefault(id, { locked: !allowed }) as DoorState | null;
+      if (state) merged[id] = state;
+    }
+    return merged;
+  }, [session.doorStates, localDoors, location, hallwayFloor, activeDoorRoomNumber]);
+
+  // The authority's record always ends an offline override: once the socket is
+  // connected again the server's revision is the truth for every door.
+  useEffect(() => {
+    if (session.connection !== 'connected' || Object.keys(localDoors).length === 0) return;
+    setLocalDoors({});
+  }, [session.connection, localDoors]);
+
+  // A door panel belongs to the space it was opened in; walking through to
+  // another interior must not leave the old menu floating over the new room.
+  useEffect(() => {
+    setDoorPanelId(null);
+    setDoorPanelPosition(null);
+  }, [location]);
+
+  const handleDoorAction = useCallback(
+    (doorId: string, action: string) => {
+      const sent = session.sendDoorAction(doorId, action);
+      if (sent) return;
+      // Offline: apply the action locally, but only when the shared rules say
+      // this actor may take it. Permissions are the same on both sides.
+      const current = effectiveDoorStates[doorId];
+      if (!current) return;
+      const result = applyDoorAction(current, action, doorActor);
+      if (!result.ok) {
+        showHint(result.message);
+        return;
+      }
+      setLocalDoors((prev) => ({ ...prev, [doorId]: result.state as DoorState }));
+    },
+    [doorActor, effectiveDoorStates, session, showHint]
+  );
 
   const handleChangeLocation = useCallback(
     (next: WorldLocation) => {
@@ -2615,8 +2705,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onUnlockHallwayDoor={handleUnlockHallwayDoor}
         onEnterSuiteFromHallway={handleEnterSuiteFromHallway}
         onRingDoorbell={handleRingDoorbell}
-        doorStates={session.doorStates}
-        onDoorAction={(doorId, action) => session.sendDoorAction(doorId, action)}
+        doorStates={effectiveDoorStates}
+        onDoorAction={handleDoorAction}
         onOpenDoorPanel={(id, position) => { setDoorPanelId(id); setDoorPanelPosition(position ?? null); }}
         graphicsQuality={settings.graphics.quality}
         mediaWorldId={activeWorld?.id ?? null}
@@ -3070,24 +3160,29 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
       <DoorActionsModal
         position={doorPanelPosition}
-        door={doorPanelId ? session.doorStates[doorPanelId] ?? null : null}
+        door={doorPanelId ? effectiveDoorStates[doorPanelId] ?? null : null}
         userId={
           session.user?.id ??
           (playerSuiteNumber
-            ? session.doorStates[`suite-entry:${playerSuiteNumber}`]?.ownerId ?? null
+            ? effectiveDoorStates[`suite-entry:${playerSuiteNumber}`]?.ownerId ?? null
             : null)
         }
         role={session.status === 'guest' ? 'guest' : 'player'}
         onRingDoorbell={handleRingDoorbell}
         onAction={(doorId, action) => {
-          session.sendDoorAction(doorId, action);
+          const record = effectiveDoorStates[doorId] ?? null;
+          handleDoorAction(doorId, action);
           setDoorPanelId(null);
           setDoorPanelPosition(null);
-          // Exit is a real room transition, not merely a server-side door toggle.
-          // The avatar can then walk through the now-open physical doorway.
+          // Exit/enter are real transitions, not merely a door toggle. They run
+          // only when the shared permission rules allow this actor to pass, so
+          // a rejected action can never move the player through a locked door.
+          if (!record || !canPassDoor(record, doorActor)) return;
           if (action === 'exit') {
             setHallwayFloor(playerSuiteFloor);
             handleChangeLocation('hallway');
+          } else if (action === 'enter' && location === 'hallway' && doorId.startsWith('suite-entry:')) {
+            handleEnterSuiteFromHallway(doorId.slice('suite-entry:'.length));
           }
         }}
         onClose={() => { setDoorPanelId(null); setDoorPanelPosition(null); }}
