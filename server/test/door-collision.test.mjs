@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { findInteriorPath } from '../../shared/interior-pathfinding.mjs';
 import { mkdirSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -294,5 +295,58 @@ test('every one of the elevator-floor suite doors is solid while closed', () => 
         `floor ${floor} ${slot.roomNumber} closed leaf blocks its threshold`
       );
     }
+  }
+});
+
+
+function assertRouteStaysWalkable(start, path, isWalkable, label) {
+  assert.ok(path.length > 0, `${label}: route exists`);
+  let from = start;
+  for (const to of path) {
+    const distance = Math.hypot(to.x - from.x, to.z - from.z);
+    const samples = Math.max(1, Math.ceil(distance / 0.12));
+    for (let i = 1; i <= samples; i++) {
+      const t = i / samples;
+      assert.equal(
+        isWalkable(from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t),
+        true,
+        `${label}: route segment remains collision-safe`
+      );
+    }
+    from = to;
+  }
+}
+
+test('lobby door approaches route around furniture to every amenity and restroom', () => {
+  const lobby = api.buildHotelLobby(4);
+  const start = { x: 0, z: 0 };
+  for (const rig of lobby.interactiveDoors) {
+    rig.setState(false, false, true);
+    const path = findInteriorPath(
+      start,
+      { x: rig.interaction.x, z: rig.interaction.z },
+      (x, z) => lobby.isWalkable(x, z)
+    );
+    assertRouteStaysWalkable(start, path, lobby.isWalkable, rig.id);
+    const end = path.at(-1);
+    assert.ok(
+      Math.hypot(end.x - rig.interaction.x, end.z - rig.interaction.z) <= 2.4,
+      `${rig.id}: route ends beside its interaction point`
+    );
+  }
+});
+
+test('hallway door approaches route from the elevator to every suite door', () => {
+  const hallway = hallwayOnFloor(2, ['201']);
+  const start = { x: -11.3, z: 0 };
+  for (const slot of hallway.doors) {
+    slot.doorRig.setState(false, false, true);
+    const target = slot.doorRig.interaction;
+    const path = findInteriorPath(
+      start,
+      { x: target.x, z: target.z },
+      (x, z) => hallway.isWalkable(x, z)
+    );
+    assertRouteStaysWalkable(start, path, hallway.isWalkable, slot.doorId);
   }
 });
