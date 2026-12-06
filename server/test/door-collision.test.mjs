@@ -360,3 +360,26 @@ test('hallway door approaches route from the elevator to every suite door', () =
     assertRouteStaysWalkable(start, path, hallway.isWalkable, slot.doorId);
   }
 });
+
+
+test('lobby entrance and elevator approaches use their real builder-owned coordinates', () => {
+  const lobby = api.buildHotelLobby(4);
+  const start = { x: 0, z: 0 };
+  for (const [label, target] of [
+    ['main entrance', lobby.streetDoorPos],
+    ['lobby elevator bank', lobby.elevatorPos],
+  ]) {
+    const path = findInteriorPath(start, target, (x, z) => lobby.isWalkable(x, z));
+    assertRouteStaysWalkable(start, path, lobby.isWalkable, label);
+    const end = path.at(-1);
+    assert.ok(Math.hypot(end.x - target.x, end.z - target.z) <= 2.4, `${label}: arrives at the real approach point`);
+  }
+});
+
+test('hallway elevator approach is reachable through hallway collision', () => {
+  const hallway = hallwayOnFloor(2);
+  const start = { x: 0, z: 0 };
+  const target = hallway.elevatorPos;
+  const path = findInteriorPath(start, target, (x, z) => hallway.isWalkable(x, z));
+  assertRouteStaysWalkable(start, path, hallway.isWalkable, 'hallway elevator');
+});
