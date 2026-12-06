@@ -1559,6 +1559,28 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       return isWorldPosWalkable(x, z, list, 0.25, suiteOpen, bathOpen);
     }
 
+    /** Set a collision-aware click-to-walk route for any hotel interior. */
+    function setInteriorWalkPath(target: { x: number; z: number }, loc = propsRef.current.location): boolean {
+      const av = handles.avatarState;
+      const path = findInteriorPath(
+        { x: av.x, z: av.z },
+        target,
+        (x, z) => checkWalkableForLoc(x, z, loc, propsRef.current.items),
+        { step: 0.4, snapRadius: 2.4 }
+      );
+      if (path.length === 0) {
+        av.path = [];
+        if (Math.hypot(av.x - target.x, av.z - target.z) > 0.45) {
+          propsRef.current.onWalkHint?.('That spot is blocked or unreachable. Choose a clear route.');
+          propsRef.current.onEmoteChange('idle');
+          return false;
+        }
+        return true;
+      }
+      av.path = path;
+      return true;
+    }
+
     // Dev-only probe for `?dev=qa-doorway`: reads the live avatar and the
     // same walkability function movement uses, and can place a body for a
     // scripted test. It is never installed outside the QA capture URL.
@@ -2860,12 +2882,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         if (elevHits.length > 0) {
           standUpFromSeat();
           av.pendingSeat = null;
-          if (Math.hypot(av.x - 0, av.z - -6.7) < 1.35) {
+          if (Math.hypot(av.x - lobbyHandles.elevatorPos.x, av.z - lobbyHandles.elevatorPos.z) < 1.35) {
             releaseCursorForModal();
             sfx.playElevatorDing();
             propsRef.current.onOpenElevator();
-          } else {
-            av.path = [{ x: 0, z: -6.7 }];
+          } else if (setInteriorWalkPath(lobbyHandles.elevatorPos, 'lobby')) {
             av.pendingPortal = 'openElevator';
             propsRef.current.onEmoteChange('walk');
             propsRef.current.onWalkHint?.('Walking to Lobby Elevator...');
@@ -2878,14 +2899,12 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         if (streetDoorHits.length > 0) {
           standUpFromSeat();
           av.pendingSeat = null;
-          av.path = [
-            { x: 0, z: 6.9 },
-            { x: 0, z: 7.7 },
-          ];
-          av.pendingPortal = 'toWorld';
-          propsRef.current.onEmoteChange('walk');
-          propsRef.current.onWalkHint?.('Walking out to M St & 15th St...');
-          sfx.playClick();
+          if (setInteriorWalkPath(lobbyHandles.streetDoorPos, 'lobby')) {
+            av.pendingPortal = 'toWorld';
+            propsRef.current.onEmoteChange('walk');
+            propsRef.current.onWalkHint?.('Walking to the main entrance...');
+            sfx.playClick();
+          }
           return;
         }
 
@@ -2914,7 +2933,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           const s = lobbyHandles.seats[0];
           standUpFromSeat();
           av.pendingPortal = null;
-          av.path = [{ x: s.approachPos.x, z: s.approachPos.z }];
+          if (!setInteriorWalkPath({ x: s.approachPos.x, z: s.approachPos.z }, 'lobby')) return;
           av.pendingSeat = {
             uid: s.id,
             seatPos: s.seatPos,
@@ -2948,11 +2967,12 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             standUpFromSeat();
             av.pendingSeat = null;
             av.pendingPortal = null;
-            av.path = [{ x: pt.x, z: pt.z }];
-            propsRef.current.onEmoteChange('walk');
-            rippleMesh.position.set(pt.x, 0.03, pt.z);
-            rippleLife = 1.0;
-            sfx.playClick();
+            if (setInteriorWalkPath({ x: pt.x, z: pt.z }, 'lobby')) {
+              propsRef.current.onEmoteChange('walk');
+              rippleMesh.position.set(pt.x, 0.03, pt.z);
+              rippleLife = 1.0;
+              sfx.playClick();
+            }
           }
         }
         return;
@@ -2965,12 +2985,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           av.seatedUid = null;
           av.pendingHallDoor = null;
           av.y = 0;
-          if (Math.hypot(av.x - -10.7, av.z - 0) < 1.35) {
+          if (Math.hypot(av.x - hallwayHandles.elevatorPos.x, av.z - hallwayHandles.elevatorPos.z) < 1.35) {
             releaseCursorForModal();
             sfx.playElevatorDing();
             propsRef.current.onOpenElevator();
-          } else {
-            av.path = [{ x: -10.7, z: 0 }];
+          } else if (setInteriorWalkPath(hallwayHandles.elevatorPos, 'hallway')) {
             av.pendingPortal = 'openElevator';
             propsRef.current.onEmoteChange('walk');
             propsRef.current.onWalkHint?.('Walking to Elevator...');
@@ -3005,11 +3024,12 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             av.pendingPortal = null;
             av.pendingHallDoor = null;
             av.y = 0;
-            av.path = [{ x: pt.x, z: pt.z }];
-            propsRef.current.onEmoteChange('walk');
-            rippleMesh.position.set(pt.x, 0.03, pt.z);
-            rippleLife = 1.0;
-            sfx.playClick();
+            if (setInteriorWalkPath({ x: pt.x, z: pt.z }, 'hallway')) {
+              propsRef.current.onEmoteChange('walk');
+              rippleMesh.position.set(pt.x, 0.03, pt.z);
+              rippleLife = 1.0;
+              sfx.playClick();
+            }
           }
         }
         return;
@@ -3031,11 +3051,12 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             av.pendingSeat = null;
             av.pendingPortal = null;
             av.y = 0;
-            av.path = [{ x: pt.x, z: pt.z }];
-            propsRef.current.onEmoteChange('walk');
-            rippleMesh.position.set(pt.x, 0.03, pt.z);
-            rippleLife = 1.0;
-            sfx.playClick();
+            if (setInteriorWalkPath({ x: pt.x, z: pt.z }, loc)) {
+              propsRef.current.onEmoteChange('walk');
+              rippleMesh.position.set(pt.x, 0.03, pt.z);
+              rippleLife = 1.0;
+              sfx.playClick();
+            }
           }
         }
         return;
