@@ -1573,9 +1573,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         if (Math.hypot(av.x - target.x, av.z - target.z) > 0.45) {
           propsRef.current.onWalkHint?.('That spot is blocked or unreachable. Choose a clear route.');
           propsRef.current.onEmoteChange('idle');
-          return false;
         }
-        return true;
+        return false;
       }
       av.path = path;
       return true;
@@ -2899,7 +2898,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         if (streetDoorHits.length > 0) {
           standUpFromSeat();
           av.pendingSeat = null;
-          if (setInteriorWalkPath(lobbyHandles.streetDoorPos, 'lobby')) {
+          const streetTarget = lobbyHandles.streetDoorPos;
+          if (Math.hypot(av.x - streetTarget.x, av.z - streetTarget.z) < 0.75) {
+            av.pendingPortal = null;
+            propsRef.current.onChangeLocation('world');
+          } else if (setInteriorWalkPath(streetTarget, 'lobby')) {
             av.pendingPortal = 'toWorld';
             propsRef.current.onEmoteChange('walk');
             propsRef.current.onWalkHint?.('Walking to the main entrance...');
