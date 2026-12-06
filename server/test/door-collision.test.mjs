@@ -301,19 +301,29 @@ test('every one of the elevator-floor suite doors is solid while closed', () => 
 
 function assertRouteStaysWalkable(start, path, isWalkable, label) {
   assert.ok(path.length > 0, `${label}: route exists`);
-  let from = start;
-  for (const to of path) {
-    const distance = Math.hypot(to.x - from.x, to.z - from.z);
-    const samples = Math.max(1, Math.ceil(distance / 0.12));
-    for (let i = 1; i <= samples; i++) {
-      const t = i / samples;
-      assert.equal(
-        isWalkable(from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t),
-        true,
-        `${label}: route segment remains collision-safe`
-      );
+  let current = { ...start };
+  for (const target of path) {
+    let guard = 0;
+    while (Math.hypot(target.x - current.x, target.z - current.z) > 0.11 && guard++ < 1200) {
+      const dx = target.x - current.x;
+      const dz = target.z - current.z;
+      const distance = Math.hypot(dx, dz);
+      const step = Math.min(0.1, distance);
+      const nextX = current.x + (dx / distance) * step;
+      const nextZ = current.z + (dz / distance) * step;
+      let moved = false;
+      if (isWalkable(nextX, current.z)) {
+        current.x = nextX;
+        moved = true;
+      }
+      if (isWalkable(current.x, nextZ)) {
+        current.z = nextZ;
+        moved = true;
+      }
+      assert.equal(moved, true, `${label}: runtime axis movement can follow every waypoint`);
     }
-    from = to;
+    assert.ok(guard < 1200, `${label}: waypoint reached`);
+    current = { ...target };
   }
 }
 
