@@ -137,6 +137,7 @@ function frameInteriorCamera(
   }
 }
 import { WALL_ROT_STEPS, wallAxis } from '../../shared/room-walls.mjs';
+import { findInteriorPath } from '../../shared/interior-pathfinding.mjs';
 import { bindingHeld, bindingMatchesEvent } from '../../shared/keybindings.mjs';
 import { getBinding } from '../game/keybindings';
 import type {
@@ -1470,18 +1471,52 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       };
     };
 
-    /** Walk to a door, then open its action menu. Never teleports. */
+    /** Walk to a door using the live collision map, then open its action menu. */
     function walkToDoor(id: string) {
       const rig = doorRigsHere().find((entry) => entry.id === id);
       if (!rig) return;
       const av = handles.avatarState;
       const target = { x: rig.interaction.x, z: rig.interaction.z };
       const loc = propsRef.current.location;
-      const path =
-        loc === 'room' || loc === 'resident_room'
-          ? findPath(av.x, av.z, target.x, target.z, propsRef.current.items)
-          : [];
-      av.path = path.length > 0 ? path : [target];
+      const items = propsRef.current.items;
+
+      // If already close enough, open the menu immediately. Play/third-person
+      // deliberately has no click-to-walk, so never leave a queued path there.
+      const distance = Math.hypot(av.x - target.x, av.z - target.z);
+      if (distance <= rig.interaction.range) {
+        av.path = [];
+        av.pendingDoorId = null;
+        av.pendingPortal = null;
+        av.pendingHallDoor = null;
+        av.pendingSeat = null;
+        releaseCursorForModal();
+        propsRef.current.onEmoteChange('idle');
+        openDoorPanel(id);
+        return;
+      }
+      if (propsRef.current.viewMode !== 'isometric') {
+        propsRef.current.onWalkHint?.('Move closer to the door, then interact.');
+        return;
+      }
+
+      // Use the exact same per-location collision predicate as live movement.
+      // A* routes around furniture, walls and closed leaves in the lobby,
+      // hallways, cafeteria, boutique, airport and suites.
+      const path = findInteriorPath(
+        { x: av.x, z: av.z },
+        target,
+        (x, z) => checkWalkableForLoc(x, z, loc, items),
+        { step: 0.4, snapRadius: 2.4 }
+      );
+      if (path.length === 0) {
+        av.path = [];
+        av.pendingDoorId = null;
+        propsRef.current.onEmoteChange('idle');
+        propsRef.current.onWalkHint?.('Can’t reach that door from here. Move to a clear spot and try again.');
+        return;
+      }
+
+      av.path = path;
       av.pendingDoorId = id;
       av.pendingPortal = null;
       av.pendingHallDoor = null;
@@ -3549,17 +3584,17 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           const speed = currentLoc === 'world' ? 4.2 : 2.8;
 
           if (dist <= speed * delta + 0.04) {
-            if (
-              currentLoc === 'world' &&
-              !isMainWorldPosWalkable(
-                target.x,
-                target.z,
-                mainWorld.obstacles,
-                0.28,
-                propsRef.current.mainDoorUnlocked
-              )
-            ) {
+            const targetIsWalkable = checkWalkableForLoc(
+              target.x,
+              target.z,
+              currentLoc,
+              currentItems
+            );
+            if (!targetIsWalkable) {
               av.path = [];
+              av.pendingDoorId = null;
+              av.pendingPortal = null;
+              propsRef.current.onWalkHint?.('That spot is blocked. Choose a clear approach.');
               propsRef.current.onEmoteChange('idle');
             } else {
               av.x = target.x;
