@@ -1490,7 +1490,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const sendDoorAction = useCallback<SessionValue['sendDoorAction']>((doorId, action) => {
     const sent = realtimeRef.current?.sendDoorAction(doorId, action) ?? false;
     if (!sent) {
-      setDoorError({ code: 'offline', message: 'Connect to TheCity to use doors.', doorId });
+      // The app now applies permitted actions locally while the socket is down,
+      // so this is a status note rather than a refusal.
+      setDoorError({
+        code: 'offline',
+        message: 'Offline · door control applies on this device until TheCity reconnects.',
+        doorId,
+      });
     }
     return sent;
   }, []);

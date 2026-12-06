@@ -21,6 +21,10 @@ import {
   housekeepingDoorId,
   suiteDoorId,
 } from '../../shared/doors.mjs';
+import {
+  HALLWAY_DOOR_X,
+  hallwayDoorStandPoint,
+} from '../../shared/hotel-door-geometry.mjs';
 
 export interface HotelSeat {
   id: string;
@@ -215,7 +219,9 @@ export function buildHotelHallway(maxAnisotropy: number): HotelHallwayHandles {
   });
 
   // Five suite doors on each side of the corridor (ten total per floor).
-  const doorXs = [-9.2, -4.6, 0, 4.6, 9.2];
+  // The centres come from the shared door geometry so the interaction zones
+  // and the server's range check can never drift away from the walls.
+  const doorXs = [...HALLWAY_DOOR_X];
   // Five suites on the north side, five on the south, and one east-end room.
   // Floor 7 turns the end door into housekeeping, giving 65 total suites.
   const doorSlots = [
@@ -610,9 +616,10 @@ export function buildHotelHallway(maxAnisotropy: number): HotelHallwayHandles {
       const doorId = isHousekeeping ? housekeepingDoorId(floor) : suiteDoorId(roomNum);
       d.doorId = doorId;
       d.doorRig.setId(doorId);
+      const stand = hallwayDoorStandPoint({ side: d.side, x: d.x, z: d.z }) ?? { x: d.x, z: 0 };
       d.doorRig.setInteractionPoint(
-        d.side === 'north' ? d.x : d.side === 'south' ? d.x : d.x - 1.0,
-        d.side === 'north' ? -3.0 : d.side === 'south' ? 3.0 : 0,
+        stand.x,
+        stand.z,
         d.kind === 'housekeeping' ? 2.4 : 3.2
       );
 

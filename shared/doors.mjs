@@ -21,6 +21,9 @@
  *   lobby:restroom | lobby:cafeteria | lobby:boutique | lobby:spa
  */
 
+import { doorStandPoint } from './door-interaction.mjs';
+import { roomNumberForSlot, ROOM_SLOTS_PER_FLOOR } from './hotel-layout.mjs';
+
 export const DOOR_ACTIONS = Object.freeze(['open', 'close', 'lock', 'unlock', 'enter', 'exit']);
 
 /** Roles that may manage any door (administrative access). */
@@ -312,15 +315,55 @@ export function doorDistance(point, origin) {
   return Math.hypot(point.x - origin.x, point.z - origin.z);
 }
 
-const HALLWAY_SLOT_X = Object.freeze({ 1: -9.2, 2: -4.6, 3: 0, 4: 4.6, 5: 9.2 });
-// Mirrors the door interaction points set by buildHotelLobby (48 m × 32 m hall).
-const LOBBY_INTERACTIONS = Object.freeze({
-  'lobby:cafeteria': { x: 23.3, z: -11, range: 3.0 },
-  'lobby:spa': { x: 23.3, z: -2, range: 3.0 },
-  'lobby:boutique': { x: 23.3, z: 6, range: 3.0 },
-  'lobby:restroom': { x: 18.45, z: 14.225, range: 2.8 },
-});
 const ROOM_ID = /^[2-7](0[1-9]|1[01])$/;
+
+/**
+ * Door ids that physically exist in one space. The client uses this to seed a
+ * usable record for every door the player can see, so a tap never lands on a
+ * door the HUD has no state for (that was the "walk into the door and nothing
+ * happens" failure).
+ *
+ * @param {string} location
+ * @param {number} floor
+ * @param {string} [roomNumber] the room the player is currently in
+ * @returns {string[]}
+ */
+export function doorIdsForLocation(location, floor, roomNumber) {
+  const value = String(location ?? '');
+  if (value === 'lobby') return [...LOBBY_DOOR_IDS];
+  if (value === 'room' || value === 'resident_room') {
+    const room = String(roomNumber ?? '').trim();
+    return ROOM_ID.test(room) ? [suiteDoorId(room), bathroomDoorId(room)] : [];
+  }
+  if (value === 'hallway') {
+    const level = Number(floor);
+    const ids = [];
+    for (let slot = 0; slot < ROOM_SLOTS_PER_FLOOR; slot++) {
+      const number = roomNumberForSlot(level, slot);
+      ids.push(number ? suiteDoorId(number) : housekeepingDoorId(level));
+    }
+    return ids;
+  }
+  return [];
+}
+
+/**
+ * A usable door record even when the authority has not sent one yet. Identity
+ * and defaults come from the shared domain; ownership is never invented.
+ *
+ * @param {string} doorId
+ * @param {{ locked?: boolean }} [overrides]
+ */
+export function doorStateOrDefault(doorId, overrides = {}) {
+  const definition = doorDefinitionForId(doorId);
+  if (!definition) return null;
+  return createDoorState({
+    id: definition.id,
+    kind: definition.kind,
+    label: definition.label,
+    locked: typeof overrides.locked === 'boolean' ? overrides.locked : undefined,
+  });
+}
 
 /**
  * Where a door can be used from, in the coordinates of each space it opens
@@ -336,32 +379,40 @@ export function doorInteractionPoints(doorId) {
   if (doorId.startsWith('suite-entry:')) {
     const room = doorId.slice('suite-entry:'.length);
     if (!ROOM_ID.test(room)) return null;
-    const unit = Number(room.slice(1));
-    const points = [];
-    if (unit <= 10) {
-      const x = HALLWAY_SLOT_X[unit <= 5 ? unit : unit - 5];
-      points.push({ location: 'hallway', x, z: unit <= 5 ? -3 : 3, range: 3.2 });
-    } else {
-      points.push({ location: 'hallway', x: 10.96, z: 0, range: 3.2 });
-    }
-    // Owners may lock and unlock from inside the suite as well.
-    points.push({ location: 'room', x: -6.15, z: 5, range: 3.2 });
-    points.push({ location: 'resident_room', x: -6.15, z: 5, range: 3.2 });
-    return points;
+    // Both standing points come from the generated corridor/room geometry.
+    const hallway = doorStandPoint(doorId, 'hallway');
+    const inside = doorStandPoint(doorId, 'room');
+    if (!hallway || !inside) return null;
+    return [
+      { location: 'hallway', ...hallway, range: 3.2 },
+      // Owners may lock and unlock from inside the suite as well.
+      { location: 'room', ...inside, range: 3.2 },
+      { location: 'resident_room', ...inside, range: 3.2 },
+    ];
   }
   if (doorId.startsWith('suite-bath:')) {
     const room = doorId.slice('suite-bath:'.length);
     if (!ROOM_ID.test(room)) return null;
+    const inside = doorStandPoint(doorId, 'room');
+    if (!inside) return null;
     return [
-      { location: 'room', x: 5.05, z: -2.2, range: 2.4 },
-      { location: 'resident_room', x: 5.05, z: -2.2, range: 2.4 },
+      { location: 'room', ...inside, range: 2.4 },
+      { location: 'resident_room', ...inside, range: 2.4 },
     ];
   }
   if (doorId.startsWith('hallway:housekeeping:')) {
-    return [{ location: 'hallway', x: 10.96, z: 0, range: 2.4 }];
+    const stand = doorStandPoint(doorId, 'hallway');
+    return stand ? [{ location: 'hallway', ...stand, range: 2.4 }] : null;
   }
-  const lobby = LOBBY_INTERACTIONS[doorId];
-  return lobby ? [{ location: 'lobby', ...lobby }] : null;
+  const stand = doorStandPoint(doorId, 'lobby');
+  if (!stand) return null;
+  return [
+    {
+      location: 'lobby',
+      ...stand,
+      range: doorId === 'lobby:restroom' ? 2.8 : 3.0,
+    },
+  ];
 }
 
 /**

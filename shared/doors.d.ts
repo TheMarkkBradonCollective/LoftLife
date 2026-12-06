@@ -83,6 +83,11 @@ export interface DoorInteractionPoint {
   range: number;
 }
 export function doorInteractionPoints(doorId: string): DoorInteractionPoint[] | null;
+export function doorIdsForLocation(location: string, floor: number, roomNumber?: string): string[];
+export function doorStateOrDefault(
+  doorId: string,
+  overrides?: { locked?: boolean }
+): DoorState | null;
 export function playerWithinDoorRange(
   player: { x?: number; z?: number; location?: string } | null | undefined,
   doorId: string

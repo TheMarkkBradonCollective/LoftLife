@@ -10,6 +10,11 @@ import { bathroomLayout } from './bathroomLayout';
 import { bathroomGroup } from './bathroomMeshes';
 import { createDoorRig, doorsBlockPoint, type DoorRig } from './doorRig';
 import { buildInteriorCeiling } from './interiorOcclusion';
+import {
+  LOBBY_AMENITY_DOOR_X,
+  lobbyDoorStandPoint,
+  restroomStandPoint,
+} from '../../shared/hotel-door-geometry.mjs';
 
 /**
  * The Grand Hotel lobby.
@@ -884,9 +889,10 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
       leafColor: 0x4b3120,
       label: item.label,
     });
-    rig.group.position.set(HALF_X - 0.1, 0, item.z);
+    rig.group.position.set(LOBBY_AMENITY_DOOR_X, 0, item.z);
     rig.group.rotation.y = -Math.PI / 2;
-    rig.setInteractionPoint(HALF_X - 0.7, item.z, 3.0);
+    const stand = lobbyDoorStandPoint(item.z);
+    rig.setInteractionPoint(stand.x, stand.z, 3.0);
     rig.setState(false, false, true);
     lobbyGroup.add(rig.group);
     lobbyDoors.push(rig);
@@ -938,7 +944,8 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
   const restroomDoorZ = (LOBBY_RESTROOM.minZ + LOBBY_RESTROOM.maxZ) / 2;
   restroomDoor.group.position.set(LOBBY_RESTROOM.minX - 0.01, 0, restroomDoorZ);
   restroomDoor.group.rotation.y = Math.PI / 2;
-  restroomDoor.setInteractionPoint(LOBBY_RESTROOM.minX - 0.7, restroomDoorZ, 2.8);
+  const restroomStand = restroomStandPoint(restroomDoorZ);
+  restroomDoor.setInteractionPoint(restroomStand.x, restroomStand.z, 2.8);
   restroomDoor.setState(false, false, true);
   lobbyGroup.add(restroomDoor.group);
   lobbyDoors.push(restroomDoor);

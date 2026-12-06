@@ -173,10 +173,14 @@ export function findInteriorPath(start, goal, isWalkable, options = {}) {
     }
     return true;
   };
-  // The live controller resolves collision one axis at a time (X, then Z).
-  // A shortcut is safe only if at least one axis order can traverse it; a
-  // geometrically clear diagonal alone is not enough around tight corners.
+  // The live controller applies collision one axis at a time (X, then Z), so a
+  // shortcut must survive BOTH the straight line the avatar actually walks and
+  // at least one axis order around a corner. Testing only the L routes let the
+  // smoothed route clip a corner: the avatar then slid along the obstacle
+  // forever without reaching the waypoint, which is how a door tap could leave
+  // the player stuck against a counter or a wall pier.
   const lineClear = (from, to) => {
+    if (!segmentClear(from, to)) return false;
     const xFirst = { x: to.x, z: from.z };
     const zFirst = { x: from.x, z: to.z };
     return (
