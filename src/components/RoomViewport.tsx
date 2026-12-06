@@ -1505,7 +1505,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       const path = findInteriorPath(
         { x: av.x, z: av.z },
         target,
-        (x, z) => checkWalkableForLoc(x, z, loc, items),
+        (x: number, z: number) => checkWalkableForLoc(x, z, loc, items),
         { step: 0.4, snapRadius: 2.4 }
       );
       if (path.length === 0) {
@@ -1565,7 +1565,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       const path = findInteriorPath(
         { x: av.x, z: av.z },
         target,
-        (x, z) => checkWalkableForLoc(x, z, loc, propsRef.current.items),
+        (x: number, z: number) => checkWalkableForLoc(x, z, loc, propsRef.current.items),
         { step: 0.4, snapRadius: 2.4 }
       );
       if (path.length === 0) {
