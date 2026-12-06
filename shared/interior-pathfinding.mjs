@@ -161,7 +161,7 @@ export function findInteriorPath(start, goal, isWalkable, options = {}) {
 
   // Greedy line-of-sight smoothing keeps the route readable and avoids dozens
   // of tiny stop/start corrections while preserving collision clearance.
-  const lineClear = (from, to) => {
+  const segmentClear = (from, to) => {
     const distance = Math.hypot(to.x - from.x, to.z - from.z);
     const samples = Math.max(1, Math.ceil(distance / (step * 0.45)));
     for (let i = 1; i <= samples; i++) {
@@ -172,6 +172,17 @@ export function findInteriorPath(start, goal, isWalkable, options = {}) {
       )) return false;
     }
     return true;
+  };
+  // The live controller resolves collision one axis at a time (X, then Z).
+  // A shortcut is safe only if at least one axis order can traverse it; a
+  // geometrically clear diagonal alone is not enough around tight corners.
+  const lineClear = (from, to) => {
+    const xFirst = { x: to.x, z: from.z };
+    const zFirst = { x: from.x, z: to.z };
+    return (
+      (segmentClear(from, xFirst) && segmentClear(xFirst, to)) ||
+      (segmentClear(from, zFirst) && segmentClear(zFirst, to))
+    );
   };
   const raw = cells.map(point);
   const result = [];
