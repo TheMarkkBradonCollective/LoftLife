@@ -2,45 +2,136 @@
  * Server layout: categories, channels and the access rules that keep private
  * areas private.
  *
- * Access is declarative. Every managed channel states what `@everyone` gets
- * (`none`, `read`, `write`) and, for private areas or restricted channels, an
- * explicit role → level map. `channelOverwrites` turns that into Discord
- * overwrites every run, so a drifted or manually widened overwrite is corrected
- * rather than trusted. `verifyChannelAccess` reads Discord back and reports any
- * mismatch.
+ * Seven department categories mirror the role hierarchy, plus the public
+ * community and the voice lounges. Access is declarative. Every managed channel
+ * states what `@everyone` gets (`none`, `read`, `write`) and, for private
+ * areas or restricted channels, an explicit role → level map.
+ * `channelOverwrites` turns that into Discord overwrites every run, so a
+ * drifted or manually widened overwrite is corrected rather than trusted.
+ * `verifyChannelAccess` reads Discord back and reports any mismatch.
+ *
+ * Channels that existed under the old layout are reused through `legacy`
+ * names: `/setup` renames them in place (or moves them between categories) so
+ * channel IDs, message history and pinned content survive. Nothing with
+ * history is deleted.
  *
  * Pure data + helpers: `/setup` performs the Discord calls, so the layout and
  * access rules are verified without a live guild.
  */
 
 export const CATEGORY_ORDER = Object.freeze([
-  'START HERE',
-  'COMMUNITY',
-  'EVENTS',
-  'VOICE LOUNGES',
-  'SUPPORT',
-  'MODERATION',
+  'EXECUTIVE HEADQUARTERS',
+  'DEVELOPMENT HEADQUARTERS',
   'ADMINISTRATION',
-  'LEADERSHIP',
+  'MODERATION',
+  'SUPPORT',
+  'COMMUNITY & OPERATIONS',
+  'PUBLIC COMMUNITY',
+  'VOICE LOUNGES',
 ]);
 
 /** Private categories deny @everyone at category and channel level. */
 export const PRIVATE_CATEGORY_NAMES = Object.freeze([
-  'MODERATION',
+  'EXECUTIVE HEADQUARTERS',
+  'DEVELOPMENT HEADQUARTERS',
   'ADMINISTRATION',
-  'LEADERSHIP',
+  'MODERATION',
+  'SUPPORT',
+  'COMMUNITY & OPERATIONS',
 ]);
 
-/** Categories that only existed in the old layout; deleted once empty. */
-export const LEGACY_CATEGORY_NAMES = Object.freeze(['LOFTLIFE STAFF', 'HELP & SUPPORT']);
+/**
+ * Earlier category names to reuse or retire. A managed category claims the
+ * first match and renames it; channels then move out of the others, and the
+ * empties are removed by `/setup`. A legacy category that still holds
+ * unmanaged channels is kept and reported.
+ */
+export const CATEGORY_LEGACY_NAMES = Object.freeze({
+  'EXECUTIVE HEADQUARTERS': ['LEADERSHIP'],
+  'DEVELOPMENT HEADQUARTERS': [],
+  ADMINISTRATION: [],
+  MODERATION: [],
+  SUPPORT: ['HELP & SUPPORT'],
+  'COMMUNITY & OPERATIONS': ['EVENTS'],
+  'PUBLIC COMMUNITY': ['START HERE', 'COMMUNITY'],
+  'VOICE LOUNGES': [],
+});
 
+/** Categories that only existed in old layouts; deleted once empty. */
+export const LEGACY_CATEGORY_NAMES = Object.freeze(['START HERE', 'COMMUNITY', 'EVENTS', 'LEADERSHIP', 'LOFTLIFE STAFF', 'HELP & SUPPORT']);
+
+/** Role groups used by channel overwrites. Every member of the group matches. */
 export const ROLE_GROUP = Object.freeze({
   founder: ['Founder'],
-  leadership: ['Founder', 'Directors', 'Management'],
-  administration: ['Founder', 'Directors', 'Management', 'Administrators'],
-  moderation: ['Founder', 'Directors', 'Management', 'Administrators', 'Head Moderator', 'Moderator'],
-  staff: ['Founder', 'Directors', 'Management', 'Administrators', 'Head Moderator', 'Moderator', 'Support Team'],
-  events: ['Event Team'],
+  executive: ['Founder', 'Co-Founder', 'Executive Director', 'Director', 'Assistant Director'],
+  development: [
+    'Head Developer',
+    'Lead Developer',
+    'Senior Developer',
+    'Developer',
+    'Junior Developer',
+    'Frontend Developer',
+    'Backend Developer',
+    'Game Systems Developer',
+    'UI/UX Designer',
+    '3D Artist',
+    'Technical Artist',
+    'QA Lead',
+    'QA Tester',
+  ],
+  administration: [
+    'Head Administrator',
+    'Assistant Head Administrator',
+    'Senior Administrator',
+    'Administrator',
+    'Junior Administrator',
+  ],
+  moderation: ['Head Moderator', 'Senior Moderator', 'Moderator', 'Trial Moderator'],
+  support: ['Head of Support', 'Assistant Head of Support', 'Senior Support', 'Support Agent', 'Trial Support'],
+  communityOps: [
+    'Community Manager',
+    'Events Manager',
+    'Event Team',
+    'Content Creator',
+    'Partnership Manager',
+  ],
+  community: ['Verified Member', 'LoftLife Member', 'Player', 'Guest'],
+  cityCreator: ['City Creator'],
+  // Every internal staff role across the five staff departments.
+  staff: [
+    'Founder',
+    'Co-Founder',
+    'Executive Director',
+    'Director',
+    'Assistant Director',
+    'Head Developer',
+    'Lead Developer',
+    'Senior Developer',
+    'Developer',
+    'Junior Developer',
+    'Frontend Developer',
+    'Backend Developer',
+    'Game Systems Developer',
+    'UI/UX Designer',
+    '3D Artist',
+    'Technical Artist',
+    'QA Lead',
+    'QA Tester',
+    'Head Administrator',
+    'Assistant Head Administrator',
+    'Senior Administrator',
+    'Administrator',
+    'Junior Administrator',
+    'Head Moderator',
+    'Senior Moderator',
+    'Moderator',
+    'Trial Moderator',
+    'Head of Support',
+    'Assistant Head of Support',
+    'Senior Support',
+    'Support Agent',
+    'Trial Support',
+  ],
 });
 
 /**
@@ -52,105 +143,457 @@ export const ROLE_GROUP = Object.freeze({
  * - `readOnly`  shorthand for `everyone: 'read'`
  */
 export const CHANNEL_SPECS = Object.freeze([
-  // START HERE -----------------------------------------------------------------
+  // EXECUTIVE HEADQUARTERS -----------------------------------------------------
   {
-    category: 'START HERE',
-    name: 'rules',
-    topic: 'LoftLife community rules',
-    access: { everyone: 'read', roles: { ...group('staff', 'manage') } },
+    category: 'EXECUTIVE HEADQUARTERS',
+    name: 'executive-chat',
+    legacy: ['founder-headquarters'],
+    topic: 'Executive leadership discussion',
+    access: { everyone: 'none', roles: { ...group('executive', 'write') } },
   },
   {
-    category: 'START HERE',
-    name: 'choose-your-roles',
-    topic: 'Optional notification roles — opt in and out any time',
-    access: { everyone: 'read', roles: { ...group('moderation', 'manage') } },
+    category: 'EXECUTIVE HEADQUARTERS',
+    name: 'executive-announcements',
+    legacy: ['directors-room'],
+    topic: 'Executive announcements to leadership',
+    access: {
+      everyone: 'none',
+      roles: {
+        ...group('executive', 'read'),
+        Founder: 'manage',
+        'Co-Founder': 'write',
+        'Executive Director': 'write',
+      },
+    },
   },
   {
-    category: 'START HERE',
-    name: 'account-linking',
-    topic: 'How to link your LoftLife account',
-    access: { everyone: 'read', roles: { ...group('staff', 'manage') } },
+    category: 'EXECUTIVE HEADQUARTERS',
+    name: 'leadership-meetings',
+    legacy: ['management-office'],
+    topic: 'Leadership meeting notes and agendas',
+    access: { everyone: 'none', roles: { ...group('executive', 'write') } },
+  },
+  {
+    category: 'EXECUTIVE HEADQUARTERS',
+    name: 'executive-logs',
+    topic: 'Executive actions, appointments and escalations',
+    access: { everyone: 'none', roles: { ...group('executive', 'read'), Founder: 'manage' } },
   },
 
-  // COMMUNITY ------------------------------------------------------------------
+  // DEVELOPMENT HEADQUARTERS ---------------------------------------------------
   {
-    category: 'COMMUNITY',
-    name: 'welcome',
-    topic: 'Welcome to LoftLife — start here',
-    access: { everyone: 'read', roles: { ...group('staff', 'manage') } },
+    category: 'DEVELOPMENT HEADQUARTERS',
+    name: 'developer-chat',
+    topic: 'Development coordination and day-to-day engineering',
+    access: {
+      everyone: 'none',
+      roles: { ...group('development', 'write'), ...group('executive', 'read') },
+    },
   },
   {
-    category: 'COMMUNITY',
-    name: 'introductions',
-    topic: 'Introduce yourself',
-    access: { everyone: 'write', roles: { ...group('moderation', 'manage') } },
+    category: 'DEVELOPMENT HEADQUARTERS',
+    name: 'development-announcements',
+    topic: 'Development announcements and technical decisions',
+    access: {
+      everyone: 'none',
+      roles: {
+        ...group('development', 'read'),
+        'Head Developer': 'write',
+        'Lead Developer': 'write',
+        ...group('executive', 'read'),
+      },
+    },
   },
   {
-    category: 'COMMUNITY',
-    name: 'general-chat',
-    topic: 'Community conversation',
-    access: { everyone: 'write', roles: { ...group('moderation', 'manage') } },
+    category: 'DEVELOPMENT HEADQUARTERS',
+    name: 'development-roadmap',
+    topic: 'Roadmap, milestones and technical planning',
+    access: {
+      everyone: 'none',
+      roles: {
+        ...group('development', 'read'),
+        'Head Developer': 'write',
+        'Lead Developer': 'write',
+        ...group('executive', 'read'),
+      },
+    },
   },
   {
-    category: 'COMMUNITY',
-    name: 'loftlife-updates',
-    legacy: ['announcements'],
-    topic: 'Official LoftLife development updates and releases',
-    access: { everyone: 'read', roles: { ...group('leadership', 'manage') } },
+    category: 'DEVELOPMENT HEADQUARTERS',
+    name: 'bug-reports',
+    legacy: ['technical-support'],
+    topic: 'Bug reports — include what you did, what happened and your device',
+    access: {
+      everyone: 'write',
+      roles: { ...group('development', 'write'), ...group('moderation', 'read') },
+    },
   },
   {
-    category: 'COMMUNITY',
-    name: 'game-discussion',
-    topic: 'Gameplay discussion, tips and player resources',
-    access: { everyone: 'write', roles: { ...group('moderation', 'manage') } },
+    category: 'DEVELOPMENT HEADQUARTERS',
+    name: 'feature-requests',
+    topic: 'Feature requests and gameplay suggestions for the development team',
+    access: {
+      everyone: 'write',
+      roles: { ...group('development', 'write'), ...group('moderation', 'read') },
+    },
   },
   {
-    category: 'COMMUNITY',
+    category: 'DEVELOPMENT HEADQUARTERS',
+    name: 'code-reviews',
+    topic: 'Code review queue and review notes',
+    access: {
+      everyone: 'none',
+      roles: { ...group('development', 'write'), ...group('executive', 'read') },
+    },
+  },
+  {
+    category: 'DEVELOPMENT HEADQUARTERS',
+    name: 'testing-and-qa',
+    topic: 'Testing coordination, QA reports and release sign-off',
+    access: {
+      everyone: 'none',
+      roles: { ...group('development', 'write'), ...group('executive', 'read') },
+    },
+  },
+  {
+    category: 'DEVELOPMENT HEADQUARTERS',
+    name: 'releases-and-deployments',
+    topic: 'Release notes, deployment status and rollbacks',
+    access: {
+      everyone: 'none',
+      roles: {
+        ...group('development', 'read'),
+        'Head Developer': 'write',
+        'Lead Developer': 'write',
+        ...group('executive', 'read'),
+      },
+    },
+  },
+
+  // ADMINISTRATION -------------------------------------------------------------
+  {
+    category: 'ADMINISTRATION',
+    name: 'admin-chat',
+    legacy: ['administrator-headquarters'],
+    topic: 'Administrator coordination',
+    access: {
+      everyone: 'none',
+      roles: { ...group('administration', 'write'), ...group('executive', 'read') },
+    },
+  },
+  {
+    category: 'ADMINISTRATION',
+    name: 'admin-announcements',
+    legacy: ['staff-announcements'],
+    topic: 'Internal staff announcements',
+    access: {
+      everyone: 'none',
+      roles: {
+        ...group('administration', 'read'),
+        'Head Administrator': 'write',
+        'Assistant Head Administrator': 'write',
+        ...group('executive', 'write'),
+      },
+    },
+  },
+  {
+    category: 'ADMINISTRATION',
+    name: 'admin-reports',
+    topic: 'Escalated reports and staff performance notes',
+    access: {
+      everyone: 'none',
+      roles: {
+        ...group('administration', 'write'),
+        ...group('moderation', 'read'),
+        ...group('executive', 'read'),
+      },
+    },
+  },
+  {
+    category: 'ADMINISTRATION',
+    name: 'staff-applications',
+    topic: 'Staff applications and recruitment decisions',
+    access: {
+      everyone: 'none',
+      roles: { ...group('administration', 'write'), ...group('executive', 'read') },
+    },
+  },
+  {
+    category: 'ADMINISTRATION',
+    name: 'administrative-logs',
+    legacy: ['internal-operations'],
+    topic: 'Administrative actions, role sync and platform audits',
+    access: {
+      everyone: 'none',
+      roles: {
+        ...group('administration', 'read'),
+        'Head Administrator': 'write',
+        ...group('executive', 'read'),
+      },
+    },
+  },
+
+  // MODERATION -----------------------------------------------------------------
+  {
+    category: 'MODERATION',
+    name: 'moderator-chat',
+    legacy: ['moderator-headquarters'],
+    topic: 'Moderator coordination',
+    access: {
+      everyone: 'none',
+      roles: {
+        ...group('moderation', 'write'),
+        ...group('administration', 'read'),
+        ...group('executive', 'read'),
+      },
+    },
+  },
+  {
+    category: 'MODERATION',
+    name: 'moderation-reports',
+    legacy: ['member-reports'],
+    topic: 'Member report intake and escalation',
+    access: {
+      everyone: 'none',
+      roles: {
+        ...group('moderation', 'write'),
+        ...group('administration', 'read'),
+        ...group('executive', 'read'),
+      },
+    },
+  },
+  {
+    category: 'MODERATION',
+    name: 'moderation-logs',
+    legacy: ['mod-log'],
+    topic: 'Moderation action log',
+    access: {
+      everyone: 'none',
+      roles: {
+        ...group('moderation', 'read'),
+        'Head Moderator': 'write',
+        ...group('administration', 'manage'),
+        ...group('executive', 'read'),
+      },
+    },
+  },
+  {
+    category: 'MODERATION',
+    name: 'member-appeals',
+    topic: 'Appeals against moderation actions',
+    access: {
+      everyone: 'none',
+      roles: {
+        ...group('moderation', 'write'),
+        ...group('administration', 'read'),
+        ...group('executive', 'read'),
+      },
+    },
+  },
+
+  // SUPPORT --------------------------------------------------------------------
+  {
+    category: 'SUPPORT',
+    name: 'support-chat',
+    legacy: ['support-headquarters'],
+    topic: 'Support team coordination',
+    access: {
+      everyone: 'none',
+      roles: {
+        ...group('support', 'write'),
+        ...group('administration', 'read'),
+        ...group('executive', 'read'),
+      },
+    },
+  },
+  {
+    category: 'SUPPORT',
+    name: 'support-tickets',
+    topic: 'Support ticket queue and handling notes',
+    access: {
+      everyone: 'none',
+      roles: {
+        ...group('support', 'write'),
+        ...group('administration', 'read'),
+        ...group('executive', 'read'),
+      },
+    },
+  },
+  {
+    category: 'SUPPORT',
+    name: 'support-logs',
+    topic: 'Support outcomes and follow-ups',
+    access: {
+      everyone: 'none',
+      roles: {
+        ...group('support', 'read'),
+        'Head of Support': 'write',
+        ...group('administration', 'read'),
+        ...group('executive', 'read'),
+      },
+    },
+  },
+  {
+    category: 'SUPPORT',
+    name: 'member-questions',
+    legacy: ['member-support', 'support'],
+    topic: 'Ask a question and a support agent will answer it',
+    slowmode: 15,
+    access: {
+      everyone: 'write',
+      roles: { ...group('support', 'manage'), ...group('moderation', 'manage') },
+    },
+  },
+
+  // COMMUNITY & OPERATIONS -----------------------------------------------------
+  {
+    category: 'COMMUNITY & OPERATIONS',
+    name: 'community-chat',
+    topic: 'Community team and operations coordination',
+    access: {
+      everyone: 'none',
+      roles: {
+        ...group('communityOps', 'write'),
+        ...group('administration', 'read'),
+        ...group('executive', 'read'),
+      },
+    },
+  },
+  {
+    category: 'COMMUNITY & OPERATIONS',
+    name: 'event-planning',
+    topic: 'Event planning and scheduling',
+    access: {
+      everyone: 'none',
+      roles: { ...group('communityOps', 'write'), ...group('executive', 'read') },
+    },
+  },
+  {
+    category: 'COMMUNITY & OPERATIONS',
+    name: 'event-announcements',
+    topic: 'Scheduled LoftLife events and activities',
+    access: {
+      everyone: 'read',
+      roles: { ...group('communityOps', 'write'), ...group('executive', 'manage') },
+    },
+  },
+  {
+    category: 'COMMUNITY & OPERATIONS',
+    name: 'content-team',
+    topic: 'Content production, media kits and creator collaboration',
+    access: {
+      everyone: 'none',
+      roles: { ...group('communityOps', 'write'), ...group('executive', 'read') },
+    },
+  },
+  {
+    category: 'COMMUNITY & OPERATIONS',
+    name: 'partnerships',
+    topic: 'Partner relationships and partnership requests',
+    access: {
+      everyone: 'none',
+      roles: {
+        ...group('communityOps', 'write'),
+        ...group('administration', 'read'),
+        ...group('executive', 'read'),
+      },
+    },
+  },
+  {
+    category: 'COMMUNITY & OPERATIONS',
     name: 'city-creators',
     topic: 'City creation resources — City Creator role only',
     access: {
       everyone: 'none',
-      roles: { 'City Creator': 'write', ...group('administration', 'manage') },
+      roles: {
+        ...group('cityCreator', 'write'),
+        ...group('administration', 'manage'),
+        ...group('executive', 'read'),
+      },
     },
   },
   {
-    category: 'COMMUNITY',
+    category: 'COMMUNITY & OPERATIONS',
     name: 'community-events',
     legacy: ['events'],
     topic: 'Community events and activities',
     access: {
       everyone: 'read',
-      roles: { 'Event Team': 'write', ...group('moderation', 'manage') },
+      roles: {
+        'Event Team': 'write',
+        'Events Manager': 'write',
+        ...group('moderation', 'manage'),
+      },
     },
   },
 
-  // EVENTS ---------------------------------------------------------------------
+  // PUBLIC COMMUNITY -----------------------------------------------------------
   {
-    category: 'EVENTS',
-    name: 'event-announcements',
-    topic: 'Scheduled LoftLife events',
+    category: 'PUBLIC COMMUNITY',
+    name: 'welcome',
+    topic: 'Welcome to LoftLife — start here',
+    access: { everyone: 'read', roles: { ...group('moderation', 'manage'), ...group('executive', 'manage') } },
+  },
+  {
+    category: 'PUBLIC COMMUNITY',
+    name: 'rules',
+    topic: 'LoftLife community rules',
+    access: { everyone: 'read', roles: { ...group('moderation', 'manage'), ...group('executive', 'manage') } },
+  },
+  {
+    category: 'PUBLIC COMMUNITY',
+    name: 'announcements',
+    topic: 'Official LoftLife announcements',
+    access: { everyone: 'read', roles: { ...group('executive', 'manage') } },
+  },
+  {
+    category: 'PUBLIC COMMUNITY',
+    name: 'updates',
+    legacy: ['loftlife-updates'],
+    topic: 'Release notes, maintenance and development updates',
     access: {
       everyone: 'read',
-      roles: { 'Event Team': 'write', ...group('leadership', 'manage') },
+      roles: { ...group('development', 'write'), ...group('executive', 'manage') },
     },
   },
   {
-    category: 'EVENTS',
-    name: 'event-planning',
-    topic: 'Event planning — Event Team and leadership',
+    category: 'PUBLIC COMMUNITY',
+    name: 'general-chat',
+    topic: 'Community conversation',
+    access: { everyone: 'write', roles: { ...group('moderation', 'manage') } },
+  },
+  {
+    category: 'PUBLIC COMMUNITY',
+    name: 'introductions',
+    topic: 'Introduce yourself',
+    access: { everyone: 'write', roles: { ...group('moderation', 'manage') } },
+  },
+  {
+    category: 'PUBLIC COMMUNITY',
+    name: 'suggestions',
+    topic: 'Suggestions for the community and the game',
     access: {
-      everyone: 'none',
-      roles: { 'Event Team': 'write', ...group('leadership', 'manage') },
+      everyone: 'write',
+      roles: { ...group('communityOps', 'manage'), ...group('moderation', 'manage') },
     },
   },
   {
-    category: 'EVENTS',
-    name: 'event-coordination',
-    topic: 'Event coordination on the day',
-    access: {
-      everyone: 'none',
-      roles: { 'Event Team': 'write', ...group('administration', 'manage') },
-    },
+    category: 'PUBLIC COMMUNITY',
+    name: 'game-discussion',
+    topic: 'Gameplay discussion, tips and player resources',
+    access: { everyone: 'write', roles: { ...group('moderation', 'manage') } },
+  },
+  {
+    category: 'PUBLIC COMMUNITY',
+    name: 'choose-your-roles',
+    topic: 'Optional notification roles — opt in and out any time',
+    access: { everyone: 'read', roles: { ...group('moderation', 'manage') } },
+  },
+  {
+    category: 'PUBLIC COMMUNITY',
+    name: 'account-linking',
+    topic: 'How to link your LoftLife account',
+    access: { everyone: 'read', roles: { ...group('support', 'manage'), ...group('administration', 'manage') } },
   },
 
   // VOICE LOUNGES --------------------------------------------------------------
@@ -166,140 +609,6 @@ export const CHANNEL_SPECS = Object.freeze([
     type: 'voice',
     topic: 'Join to create a private temporary room',
   },
-
-  // SUPPORT --------------------------------------------------------------------
-  {
-    category: 'SUPPORT',
-    name: 'member-support',
-    legacy: ['support'],
-    topic: 'Ask for help; the Support Team will respond',
-    slowmode: 15,
-    access: {
-      everyone: 'write',
-      roles: { 'Support Team': 'manage', ...group('moderation', 'manage') },
-    },
-  },
-  {
-    category: 'SUPPORT',
-    name: 'technical-support',
-    topic: 'Game bugs, crashes and technical problems',
-    slowmode: 30,
-    access: {
-      everyone: 'write',
-      roles: { 'Support Team': 'manage', ...group('administration', 'manage') },
-    },
-  },
-  {
-    category: 'SUPPORT',
-    name: 'account-assistance',
-    topic: 'Account, login and linking help — never post your password',
-    slowmode: 30,
-    access: {
-      everyone: 'write',
-      roles: { 'Support Team': 'manage', ...group('administration', 'manage') },
-    },
-  },
-  {
-    category: 'SUPPORT',
-    name: 'support-headquarters',
-    topic: 'Support Team coordination',
-    access: {
-      everyone: 'none',
-      roles: { 'Support Team': 'write', ...group('administration', 'manage') },
-    },
-  },
-
-  // MODERATION -----------------------------------------------------------------
-  {
-    category: 'MODERATION',
-    name: 'moderator-headquarters',
-    topic: 'Moderator coordination',
-    access: {
-      everyone: 'none',
-      roles: { Moderator: 'write', ...group('administration', 'manage') },
-    },
-  },
-  {
-    category: 'MODERATION',
-    name: 'member-reports',
-    topic: 'Member report intake and escalation',
-    access: {
-      everyone: 'none',
-      roles: {
-        Moderator: 'read',
-        'Head Moderator': 'write',
-        ...group('administration', 'manage'),
-      },
-    },
-  },
-  {
-    category: 'MODERATION',
-    name: 'moderation-logs',
-    legacy: ['mod-log'],
-    topic: 'Moderation action log',
-    access: {
-      everyone: 'none',
-      roles: {
-        Moderator: 'read',
-        'Head Moderator': 'write',
-        ...group('administration', 'manage'),
-      },
-    },
-  },
-
-  // ADMINISTRATION -------------------------------------------------------------
-  {
-    category: 'ADMINISTRATION',
-    name: 'administrator-headquarters',
-    topic: 'Administrator coordination',
-    access: {
-      everyone: 'none',
-      roles: { Administrators: 'write', ...group('leadership', 'manage') },
-    },
-  },
-  {
-    category: 'ADMINISTRATION',
-    name: 'staff-announcements',
-    legacy: ['staff-chat'],
-    topic: 'Internal staff announcements',
-    access: {
-      everyone: 'none',
-      roles: { ...group('staff', 'read'), ...group('leadership', 'write') },
-    },
-  },
-  {
-    category: 'ADMINISTRATION',
-    name: 'internal-operations',
-    legacy: ['integration-logs'],
-    topic: 'Bot and platform integration events and audits',
-    access: {
-      everyone: 'none',
-      roles: { Administrators: 'write', ...group('leadership', 'manage') },
-    },
-  },
-
-  // LEADERSHIP -----------------------------------------------------------------
-  {
-    category: 'LEADERSHIP',
-    name: 'founder-headquarters',
-    topic: 'Founder headquarters',
-    access: { everyone: 'none', roles: { Founder: 'manage' } },
-  },
-  {
-    category: 'LEADERSHIP',
-    name: 'directors-room',
-    topic: 'Directors room',
-    access: { everyone: 'none', roles: { Directors: 'manage', Founder: 'manage' } },
-  },
-  {
-    category: 'LEADERSHIP',
-    name: 'management-office',
-    topic: 'Management office',
-    access: {
-      everyone: 'none',
-      roles: { Management: 'manage', Directors: 'read', Founder: 'manage' },
-    },
-  },
 ]);
 
 function group(name, level) {
@@ -308,13 +617,14 @@ function group(name, level) {
 
 /** Channel names the gateway looks up by role (logs, announcements). */
 export const CHANNEL_NAMES = Object.freeze({
-  updates: 'loftlife-updates',
-  support: 'member-support',
-  technicalSupport: 'technical-support',
-  accountAssistance: 'account-assistance',
+  updates: 'updates',
+  announcements: 'announcements',
+  support: 'member-questions',
+  technicalSupport: 'bug-reports',
+  accountAssistance: 'support-tickets',
   moderationLogs: 'moderation-logs',
-  integrationLogs: 'internal-operations',
-  staffAnnouncements: 'staff-announcements',
+  integrationLogs: 'administrative-logs',
+  staffAnnouncements: 'admin-announcements',
   chooseYourRoles: 'choose-your-roles',
   welcome: 'welcome',
   rules: 'rules',
@@ -336,9 +646,10 @@ export function specByName(name) {
   return CHANNEL_SPECS.find((spec) => spec.name === name) ?? null;
 }
 
+/** A channel hidden from @everyone at channel level. */
 export function isPrivateChannel(spec) {
   if (!spec) return false;
-  return isPrivateCategory(spec.category) || spec.access?.everyone === 'none';
+  return spec.access?.everyone === 'none';
 }
 
 /**
@@ -466,7 +777,7 @@ export function findDuplicateChannels(channels) {
   return [...groups.values()].filter((group) => group.length > 1);
 }
 
-/** Channel names that should be private; used by the security audit. */
+/** Channel names that should be hidden from @everyone. */
 export function privateChannelNames() {
   return CHANNEL_SPECS.filter((spec) => isPrivateChannel(spec)).map((spec) => spec.name);
 }

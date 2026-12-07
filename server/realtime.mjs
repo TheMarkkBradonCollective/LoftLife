@@ -200,6 +200,7 @@ function playerView(player) {
     location: player.location,
     floor: player.floor ?? 1,
     zone: player.zone || '',
+    room: player.room ?? null,
     voice: Boolean(player.voice),
     voiceMode: player.voiceMode ?? 'say',
     riding: player.riding ?? null,
@@ -634,6 +635,11 @@ function handlePose(player, msg) {
     player.floor = Math.min(9, Math.max(1, Math.floor(Number(msg.floor))));
   }
   if (typeof msg.zone === 'string' && /^[a-z0-9/_-]{0,64}$/i.test(msg.zone)) player.zone = msg.zone;
+  // Hotel suite identity. Every suite shares one local coordinate space, so a
+  // seat is only occupied when the other player is in the same suite. Bounded
+  // to a short numeric id so a modified client cannot inject state.
+  if (typeof msg.room === 'string' && /^[0-9]{1,8}$/.test(msg.room)) player.room = msg.room;
+  else if (msg.room === null || msg.room === '') player.room = null;
   // Only the shared animation vocabulary is accepted. A modified client cannot
   // inject arbitrary labels that other players would then try to render.
   const emote = normalizeAnimation(msg.emote);
@@ -1094,6 +1100,7 @@ export function attachRealtime(httpServer) {
       yaw: 0,
       emote: 'idle',
       location: 'world',
+      room: null,
       lastSeen: now(),
       lastPoseAt: now(),
       joinedAt: now(),

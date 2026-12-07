@@ -13,10 +13,12 @@ import {
   ROLE_TIERS,
   TIER_BY_KEY,
   canManageRole,
+  canModerateAsTier,
   canModerateMember,
   canSelfAssignRole,
   highestTierForRoleNames,
   isStaffTier,
+  permissionsForTier,
   tierForRoleName,
 } from './roles.mjs';
 
@@ -49,7 +51,7 @@ export function hasTierAtLeast(member, minTier) {
  * Requirements on a community tier (Player, Member, City Creator, Guest…) are
  * open to everyone — those tiers are not staff gates.
  */
-export function authorize({ member, guild, minTier }) {
+export function authorize({ member, guild, minTier, capability }) {
   const tier = memberTier(member);
   const required = TIER_BY_KEY[minTier];
   if (!required) return { allowed: false, tier, reason: 'Unknown permission level.' };
@@ -62,11 +64,31 @@ export function authorize({ member, guild, minTier }) {
       reason: `This command requires ${required.name} or higher.`,
     };
   }
+  // Being senior is not the same as being allowed to moderate: development,
+  // support and community staff outrank some moderation tiers but must never
+  // inherit moderation powers from their position.
+  if (required.moderates && !canModerateAsTier(tier)) {
+    return {
+      allowed: false,
+      tier,
+      reason: `Your role is staff, but it does not include moderation powers (${required.name} or higher is required).`,
+    };
+  }
   if (tier.rank < required.rank) {
     return {
       allowed: false,
       tier,
       reason: `This command requires ${required.name} or higher (you are ${tier.name}).`,
+    };
+  }
+  // Rank alone is not authority: a tier must also carry the capability the
+  // command needs (a Junior Administrator cannot ban, a Trial Moderator cannot
+  // kick) even though it outranks the minimum tier.
+  if (capability && !permissionsForTier(tier).includes(capability)) {
+    return {
+      allowed: false,
+      tier,
+      reason: `${tier.name} does not include the ${capability} permission.`,
     };
   }
   return { allowed: true, tier };
@@ -101,6 +123,7 @@ export function checkModerationTarget({ actor, target, guild, botMember, action 
 
   if (actor.id !== guild.ownerId) {
     if (!isStaffTier(actorTier)) return 'You do not have a LoftLife staff role.';
+    if (!canModerateAsTier(actorTier)) return 'Your role does not include moderation powers.';
     if (!canModerateMember(actorTier, targetTier)) {
       return `You cannot ${action} someone at or above your own tier.`;
     }
@@ -128,6 +151,7 @@ export function checkRoleAssignment({ actor, targetRole, guild, botMember }) {
     },
     {
       targetTier: tierForRoleName(targetRole?.name),
+      targetName: targetRole?.name,
       targetPosition: targetRole?.position ?? 0,
       botHighestPosition: highestPosition(botMember),
     }

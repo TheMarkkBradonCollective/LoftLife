@@ -112,33 +112,53 @@ export function createPlatformClient({ baseUrl, secret, timeoutMs = 8000, logger
 }
 
 /**
- * Map a platform staff role onto the canonical Discord tier name.
+ * Map a platform staff role onto the canonical Discord role name.
  *
- * The platform keeps its own six staff roles; Discord has a wider hierarchy.
- * A platform moderator flagged as senior maps to Head Moderator, and platform
- * support maps to the Support Team tier. Nothing here grants authority the
- * platform has not already recorded.
+ * The platform keeps its own coarse staff roles; Discord has the 41-role
+ * hierarchy. Platform "management" is the executive layer, so it maps to
+ * Executive Director, and platform support maps to Head of Support. Anything
+ * finer (a specific developer or support-agent seat) is assigned by hand in
+ * Discord. Nothing here grants authority the platform has not already
+ * recorded.
  */
 export function discordRoleForPlatformStaff(staffRole, { seniorModerator = false } = {}) {
-  switch (String(staffRole ?? '').toLowerCase()) {
+  switch (String(staffRole ?? '').trim().toLowerCase()) {
     case 'founder':
       return 'Founder';
+    case 'co-founder':
+    case 'co_founder':
+      return 'Co-Founder';
+    case 'executive_director':
+    case 'executive-director':
+      return 'Executive Director';
     case 'director':
-      return 'Directors';
+      return 'Director';
     case 'management':
-      return 'Management';
+      return 'Executive Director';
+    case 'head_administrator':
+    case 'head-administrator':
+    case 'head_admin':
+      return 'Head Administrator';
     case 'administrator':
     case 'admin':
-      return 'Administrators';
+      return 'Administrator';
     case 'head_moderator':
     case 'head-moderator':
       return 'Head Moderator';
+    case 'senior_moderator':
+    case 'senior-moderator':
+      return 'Senior Moderator';
     case 'moderator':
       return seniorModerator ? 'Head Moderator' : 'Moderator';
+    case 'head_of_support':
+    case 'head-of-support':
     case 'support_team':
     case 'support-team':
     case 'support':
-      return 'Support Team';
+      return 'Head of Support';
+    case 'support_agent':
+    case 'support-agent':
+      return 'Support Agent';
     default:
       return null;
   }

@@ -21,12 +21,28 @@ test('administrative commands are founder-gated', () => {
   assert.equal(COMMAND_BY_NAME.update.defaultPermission, 'Administrator');
 });
 
-test('moderation commands require at least moderator', () => {
-  for (const name of ['warn', 'timeout', 'kick', 'purge', 'slowmode', 'lock', 'unlock']) {
-    assert.ok(['moderator', 'administrators'].includes(COMMAND_BY_NAME[name].tier), name);
+test('moderation commands require a moderation tier and the matching capability', () => {
+  for (const name of ['warn', 'timeout', 'untimeout', 'purge', 'slowmode', 'lock', 'unlock']) {
+    assert.equal(COMMAND_BY_NAME[name].tier, 'trial-moderator', name);
+    assert.ok(['ModerateMembers', 'ManageMessages'].includes(COMMAND_BY_NAME[name].capability), name);
   }
-  assert.equal(COMMAND_BY_NAME.ban.tier, 'administrators');
-  assert.equal(COMMAND_BY_NAME.unban.tier, 'administrators');
+  for (const name of ['kick', 'ban', 'unban']) {
+    assert.equal(COMMAND_BY_NAME[name].tier, 'moderator', name);
+  }
+  assert.equal(COMMAND_BY_NAME.kick.capability, 'KickMembers');
+  assert.equal(COMMAND_BY_NAME.ban.capability, 'BanMembers');
+  assert.equal(COMMAND_BY_NAME.unban.capability, 'BanMembers');
+});
+
+test('leadership-only commands are gated to executive tiers', () => {
+  assert.equal(COMMAND_BY_NAME.announce.tier, 'director');
+  assert.equal(COMMAND_BY_NAME.sync.tier, 'administrator');
+});
+
+test('no capability gate is attached to community commands', () => {
+  for (const name of ['link', 'unlink', 'whois', 'help', 'ping', 'userinfo', 'serverinfo', 'room']) {
+    assert.equal(COMMAND_BY_NAME[name].capability, undefined, name);
+  }
 });
 
 test('member commands are available to everyone', () => {

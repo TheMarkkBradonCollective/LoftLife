@@ -3,7 +3,7 @@
  *
  * Discord errors can embed request headers (including the bot token) in their
  * message. Anything that passes through here is scrubbed before it reaches
- * stdout, which is what the container platform captures.
+ * stdout, which is what the host captures.
  */
 
 const SECRET_PATTERNS = [

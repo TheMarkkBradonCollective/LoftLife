@@ -280,6 +280,8 @@ docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, 
 
 ## Documentation
 
+- [docs/INTERACTIONS.md](docs/INTERACTIONS.md) — the universal click-to-interact standard:
+  controls, interaction registry, approach/occupancy rules, seating, doors and how to add an object.
 - [docs/CITY-MASTERPLAN.md](docs/CITY-MASTERPLAN.md) — the city's districts, street hierarchy,
   destination register, transit network, implementation and validation record.
 - [docs/AUDIT.md](docs/AUDIT.md) — honest audit of the codebase as found, plus the work done.

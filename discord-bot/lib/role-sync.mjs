@@ -12,6 +12,7 @@
 import { PermissionFlagsBits } from 'discord.js';
 import {
   ROLE_TIERS,
+  SUPPLEMENTAL_ROLE_SPECS,
   orderedRoleIds,
   planRoleReconciliation,
   positionPayload,
@@ -92,6 +93,8 @@ export async function reconcileRoles(guild, botMember, { memberRoleName = 'LoftL
     permissionsApplied: [],
     permissionIssues: [],
     hierarchy: [],
+    warnings: [...plan.warnings],
+    orderedCorrectly: false,
     audit: [],
   };
 
@@ -108,11 +111,18 @@ export async function reconcileRoles(guild, botMember, { memberRoleName = 'LoftL
   // 2. Create missing canonical tiers and normalize name, colour, hoist and
   //    permissions on every tier.
   const resolved = {};
+  const aboveBotIds = new Set((plan.aboveBot ?? []).map((entry) => entry.role?.id).filter(Boolean));
   for (const entry of plan.canonical) {
     const { tier } = entry;
     const desired = permissionBits(tier.permissions);
     const existing = liveRole(guild, entry.role?.id);
     if (existing) {
+      if (aboveBotIds.has(existing.id)) {
+        // Discord refuses edits on roles above the bot; the owner keeps these.
+        resolved[tier.key] = existing.id;
+        report.kept.push(`${tier.name}: above the bot role, left unchanged`);
+        continue;
+      }
       await existing.edit({
         color: tier.color,
         hoist: tier.hoist,
@@ -136,6 +146,34 @@ export async function reconcileRoles(guild, botMember, { memberRoleName = 'LoftL
     report.created.push(tier.name);
     report.permissionsApplied.push(`${tier.name}: ${tier.permissions.join(', ') || 'none'}`);
     report.audit.push({ action: 'role.created', detail: tier.name });
+  }
+
+  // 2b. Supplemental roles the platform or the member picker drives. They sit
+  //     outside the 41-role ladder and grant no authority.
+  for (const spec of SUPPLEMENTAL_ROLE_SPECS) {
+    const existing = guild.roles.cache.find((role) => role.name === spec.name) ?? null;
+    if (existing) {
+      await existing.edit({
+        color: spec.color,
+        hoist: false,
+        mentionable: false,
+        permissions: permissionBits(spec.permissions),
+        reason: 'Normalize LoftLife working role',
+      });
+      resolved[spec.key] = existing.id;
+      continue;
+    }
+    const created = await guild.roles.create({
+      name: spec.name,
+      color: spec.color,
+      hoist: false,
+      mentionable: false,
+      permissions: permissionBits(spec.permissions),
+      reason: 'LoftLife working role',
+    });
+    resolved[spec.key] = created.id;
+    report.created.push(spec.name);
+    report.audit.push({ action: 'role.created', detail: spec.name });
   }
 
   // 3. Migrate obsolete/duplicate roles, verify, then delete them.
@@ -198,13 +236,23 @@ export async function reconcileRoles(guild, botMember, { memberRoleName = 'LoftL
     }
   }
 
-  // 4. Position the ladder. Canonical tiers stay contiguous at the top.
+  // 4. Position the ladder. Canonical tiers stay contiguous at the top. When
+  //    Discord has no room yet (the bot role is still low in a young server)
+  //    the roles are already created and normalized; the order is applied on
+  //    the next run once the bot role has been raised.
   await guild.roles.fetch();
-  const ids = orderedRoleIds(plan, { resolvedRoles: resolved });
-  await guild.roles.setPositions(
-    positionPayload(ids, plan.highestAssignablePosition),
-    'LoftLife official role hierarchy'
-  );
+  const ids = orderedRoleIds(plan, { resolvedRoles: resolved }).filter((id) => !aboveBotIds.has(id));
+  if (plan.positioningBlocked) {
+    report.kept.push(
+      'Role order was not applied: Discord needs room below the bot role for every LoftLife role. ' +
+        'Raise the bot role above the department roles (below Founder and Co-Founder), then run /update again.'
+    );
+  } else {
+    await guild.roles.setPositions(
+      positionPayload(ids, plan.highestAssignablePosition),
+      'LoftLife official role hierarchy'
+    );
+  }
 
   // 5. Read back the real order and permissions so the reply reflects Discord,
   //    not intent.
@@ -215,14 +263,18 @@ export async function reconcileRoles(guild, botMember, { memberRoleName = 'LoftL
     .sort((a, b) => b.position - a.position)
     .map((role) => `${role.name} (${role.position})`);
 
-  const expectedOrder = ROLE_TIERS.map((tier) => tier.name);
-  const actualOrder = report.hierarchy.map((line) => line.replace(/\s*\(\d+\)$/, ''));
-  report.orderedCorrectly = expectedOrder.every((name, index) => actualOrder[index] === name);
+  const aboveBotNames = new Set((plan.aboveBot ?? []).map((entry) => entry.tier.name));
+  const expectedOrder = ROLE_TIERS.map((tier) => tier.name).filter((name) => !aboveBotNames.has(name));
+  const actualOrder = report.hierarchy
+    .map((line) => line.replace(/\s*\(\d+\)$/, ''))
+    .filter((name) => !aboveBotNames.has(name));
+  report.orderedCorrectly =
+    !plan.positioningBlocked && expectedOrder.every((name, index) => actualOrder[index] === name);
 
   for (const tier of ROLE_TIERS) {
     const id = resolved[tier.key];
     const role = liveRole(guild, id);
-    if (!role) continue;
+    if (!role || aboveBotIds.has(id)) continue;
     const expected = permissionBits(tier.permissions);
     const actual = BigInt(role.permissions?.bitfield ?? 0n);
     if (actual !== expected) {
@@ -246,13 +298,13 @@ export async function reconcileRoles(guild, botMember, { memberRoleName = 'LoftL
 }
 
 /** Ensure a single role exists by name without touching permissions elsewhere. */
-export async function ensureRole(guild, name, { color, permissions = [] } = {}) {
+export async function ensureRole(guild, name, { color, permissions = [], hoist = false } = {}) {
   const existing = guild.roles.cache.find((role) => role.name === name);
   if (existing) return existing;
   const created = await guild.roles.create({
     name,
     color,
-    hoist: false,
+    hoist,
     mentionable: false,
     permissions: permissionBits(permissions),
     reason: 'LoftLife setup',

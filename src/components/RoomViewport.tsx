@@ -58,6 +58,32 @@ import { buildHotelBoutique } from '../game/boutiqueBuilder';
 import type { AmenityInterior } from '../game/amenityInterior';
 import { buildRoomArchitecture, SUITE_DOOR_Z } from '../game/roomBuilder';
 
+/**
+ * One selectable object, resolved from the shared interaction registry.
+ *
+ * Every door, seat, lift, counter, mirror and future object becomes one of
+ * these. `beginInteraction` is the only function that moves the body towards an
+ * object and runs it, so no location branch can invent its own controls.
+ */
+type InteractionKind = 'door' | 'seat' | 'bed' | 'elevator' | 'portal' | 'npc' | 'anchor' | 'media' | 'transit';
+interface InteractionTarget {
+  id: string;
+  kind: InteractionKind;
+  label: string;
+  /** Object centre (door leaf, seat, counter). */
+  x: number;
+  z: number;
+  /** Preferred standing point; resolved against live collision on use. */
+  approach?: { x: number; z: number } | null;
+  range?: number;
+  seat?: {
+    seatPos: { x: number; y: number; z: number };
+    approachPos: { x: number; z: number };
+    facingYaw: number;
+  };
+  run: () => void;
+}
+
 /** Niagara Loft Casino lobby footprint (see game/hotelLobby.ts). */
 const HALF_LOBBY_X = 24;
 const HALF_LOBBY_Z = 16;
@@ -142,11 +168,18 @@ import {
   nearestDoor,
   suiteDoorId,
 } from '../../shared/doors.mjs';
+import { doorTransitionTarget, transitionAllowed } from '../../shared/door-interaction.mjs';
 import {
-  doorTransitionTarget,
-  resolveDoorApproach,
-  transitionAllowed,
-} from '../../shared/door-interaction.mjs';
+  ARRIVAL_RADIUS,
+  createInteractionRegistry,
+  interactionAllowed,
+  interactionRange,
+  interactionReasonText,
+  occupiedSeatKeys,
+  planSeatInteraction,
+  resolveApproach,
+  seatKey,
+} from '../../shared/interactions.mjs';
 import { createInteriorOcclusion } from '../game/interiorOcclusion';
 import {
   interiorCameraFor,
@@ -351,10 +384,13 @@ interface RoomViewportProps {
   remotePlayers?: RemotePlayer[];
   playerPoseRef?: React.MutableRefObject<{
     x: number;
+    y?: number;
     z: number;
     yaw: number;
     known?: boolean;
     zone?: string;
+    /** Hotel suite the body is inside; keeps seat occupancy per-suite. */
+    room?: string | null;
   }>;
   transitLines?: TransitLine[];
   transitVehicles?: TransitVehicle[];
@@ -903,6 +939,12 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         facingYaw: number;
         exitPos?: { x: number; z: number };
       } | null;
+      /** Universal interaction in flight; runs on path arrival. */
+      pendingAction: (InteractionTarget & { at: number }) | null;
+      lastInteractionId: string | null;
+      lastInteractionAt: number;
+      /** Whether the current seat is a chair (sit) or a bed (lie). */
+      seatedKind: 'seat' | 'bed';
       pendingPortal:
         | 'toWorld'
         | 'toLobby'
@@ -1379,6 +1421,12 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           facingYaw: number;
           exitPos?: { x: number; z: number };
         } | null,
+        /** Universal interaction in flight; runs on path arrival. */
+        pendingAction: null as (InteractionTarget & { at: number }) | null,
+        lastInteractionId: null as string | null,
+        lastInteractionAt: 0,
+        /** Device the local avatar is seated on, for occupancy and E-to-stand. */
+        seatedKind: 'seat' as 'seat' | 'bed',
         pendingPortal: null as
           | 'toWorld'
           | 'toLobby'
@@ -1471,6 +1519,28 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         tapDoor: (id: string) => {
           walkToDoor(id);
           return id;
+        },
+        // Universal interaction probe: every seat and anchor in this space,
+        // plus the same beginInteraction path a click uses.
+        seats: () =>
+          seatTargetsNow().map((seat) => ({
+            id: seat.id,
+            kind: seat.kind,
+            label: seat.label,
+            x: seat.x,
+            z: seat.z,
+          })),
+        anchors: () => anchorTargetsNow().map((anchor) => ({ id: anchor.id, label: anchor.label })),
+        seated: () => handles.avatarState.seatedUid,
+        seatedKind: () => handles.avatarState.seatedKind,
+        pending: () => handles.avatarState.pendingAction?.id ?? null,
+        tapSeat: (id: string) => {
+          const target = seatById(id);
+          return target ? beginInteraction(target) : false;
+        },
+        tapAnchor: (id: string) => {
+          const target = anchorTargetsNow().find((anchor) => anchor.id === id);
+          return target ? beginInteraction(target) : false;
         },
         place: (x: number, z: number) => {
           handles.avatarState.x = x;
@@ -1581,11 +1651,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       const suffix = state?.locked ? ' · Locked' : '';
       return {
         label: actionLabel(`${label}${suffix}`),
-        execute: () => {
-          releaseCursorForModal();
-          sfx.playClick();
-          openDoorPanel(hit.id);
-        },
+        // E uses the door exactly like a click: walk to it if needed, then
+        // open, transition or show the permission panel. A second, different
+        // door behaviour for the keyboard is what this system replaces.
+        execute: () => walkToDoor(hit.id),
       };
     };
 
@@ -1609,7 +1678,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       av.pendingDoorId = null;
       av.pendingPortal = null;
       av.pendingHallDoor = null;
-      av.pendingSeat = null;
+      av.pendingSeat = null; av.pendingAction = null;
       propsRef.current.onEmoteChange('idle');
 
       if (!state) {
@@ -1651,74 +1720,31 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       propsRef.current.onChangeLocation(target.location as WorldLocation);
     }
 
-    /** Walk to a door using the live collision map, then use it. */
+    /**
+     * Walk to a door using the universal pipeline, then use it.
+     *
+     * The leaf centre comes from the built group, so the same id resolves to
+     * the corridor leaf in the hallway and the in-room leaf in a suite. The
+     * approach is sampled against the live collision map by the shared domain,
+     * and works in both Isometric and Third-Person views.
+     */
     function walkToDoor(id: string) {
       const rig = doorRigsHere().find((entry) => entry.id === id);
       if (!rig) return;
-      const av = handles.avatarState;
-      const loc = propsRef.current.location;
-      const items = propsRef.current.items;
       const state = doorRecord(id);
       const range = state?.range ?? rig.interaction.range;
-      const stand = { x: rig.interaction.x, z: rig.interaction.z };
-
-      // If already close enough, interact immediately.
-      if (Math.hypot(av.x - stand.x, av.z - stand.z) <= range) {
-        releaseCursorForModal();
-        activateDoor(id);
-        return;
-      }
-      if (propsRef.current.viewMode !== 'isometric') {
-        propsRef.current.onWalkHint?.('Move closer to the door, then interact.');
-        return;
-      }
-
-      // Use the exact same per-location collision predicate as live movement.
-      // The standing point is sampled around the real leaf against that
-      // predicate, so furniture, piers and a closed leaf cannot make it
-      // unreachable (the old fixed anchor could be inside a chair or a wall).
-      const isWalkable = (x: number, z: number) => checkWalkableForLoc(x, z, loc, items);
-      // The leaf centre is read from the built group, not from a table: the same
-      // door id means the corridor leaf in the hallway and the in-room leaf in a
-      // suite, and only the live transform knows which one is here.
       const leaf = new THREE.Vector3();
       rig.group.getWorldPosition(leaf);
-      const approach = resolveDoorApproach({
-        doorId: id,
-        player: { x: av.x, z: av.z },
-        isWalkable,
-        center: { x: leaf.x, z: leaf.z },
+      beginInteraction({
+        id,
+        kind: 'door',
+        label: state?.label ?? (rig.group.userData.doorStyle as string) ?? 'Door',
+        x: leaf.x,
+        z: leaf.z,
+        approach: { x: rig.interaction.x, z: rig.interaction.z },
         range,
+        run: () => activateDoor(id),
       });
-      const target = approach ? { x: approach.x, z: approach.z } : stand;
-      const path = findInteriorPath(
-        { x: av.x, z: av.z },
-        target,
-        isWalkable,
-        { step: 0.4, snapRadius: 2.4 }
-      );
-      if (path.length === 0) {
-        // Already standing on (or beside) the approach point: use the door now
-        // instead of reporting a false "unreachable" failure.
-        if (Math.hypot(av.x - target.x, av.z - target.z) <= 0.6) {
-          releaseCursorForModal();
-          activateDoor(id);
-          return;
-        }
-        av.path = [];
-        av.pendingDoorId = null;
-        propsRef.current.onEmoteChange('idle');
-        propsRef.current.onWalkHint?.('Can’t reach that door from here. Move to a clear spot and try again.');
-        return;
-      }
-
-      av.path = path;
-      av.pendingDoorId = id;
-      av.pendingPortal = null;
-      av.pendingHallDoor = null;
-      av.pendingSeat = null;
-      propsRef.current.onEmoteChange('walk');
-      propsRef.current.onWalkHint?.('Walking to door…');
     }
 
     // Reveal one door's state on every rig in the current interior. The leaf
@@ -1863,13 +1889,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         av.seatExitPos = null;
       }
       av.y = curLoc === 'world' ? getCityGroundY(av.x, av.z) : 0;
+      av.seatedKind = 'seat';
     }
 
     function sitOnSeat(
       uid: string,
       seatPos: { x: number; y: number; z: number },
       facingYaw: number,
-      approachPos?: { x: number; z: number }
+      approachPos?: { x: number; z: number },
+      kind: 'seat' | 'bed' = 'seat'
     ) {
       const av = handles.avatarState;
       const curLoc = propsRef.current.location;
@@ -1887,11 +1915,633 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         curList
       );
       av.path = [];
+      av.pendingAction = null;
+      av.pendingSeat = null; av.pendingAction = null;
       av.x = seatPos.x;
       av.y = seatPos.y - 0.35;
       av.z = seatPos.z;
       av.yaw = facingYaw;
       av.seatedUid = uid;
+      av.seatedKind = kind;
+    }
+
+    // ── Universal interaction pipeline ──────────────────────────────────────
+    // Every door, seat, lift, counter and future object resolves through these
+    // functions. Availability, approach points and seat occupancy come from
+    // shared/interactions.mjs; movement uses the same collision predicate and
+    // A* as walking. No location branch owns its own seating or door-walk code.
+
+    const isWalkableHere = (x: number, z: number) =>
+      checkWalkableForLoc(x, z, propsRef.current.location, propsRef.current.items);
+
+    const seatSpaceId = () => {
+      const loc = propsRef.current.location;
+      if (loc === 'room') return `suite:${propsRef.current.playerSuiteNumber ?? 'own'}`;
+      if (loc === 'resident_room') {
+        return `suite:${propsRef.current.activeResident?.roomNumber ?? 'guest'}`;
+      }
+      return loc;
+    };
+
+    const seatRoomId = (): string | null => {
+      const loc = propsRef.current.location;
+      if (loc === 'room') return propsRef.current.playerSuiteNumber ?? null;
+      if (loc === 'resident_room') return propsRef.current.activeResident?.roomNumber ?? null;
+      return null;
+    };
+
+    /** Authoritative poses of every other player in the shared space. */
+    const occupancyPlayers = () =>
+      (propsRef.current.remotePlayers ?? []).map((player) => ({
+        connId: player.connId,
+        userId: player.userId,
+        name: player.name || player.handle,
+        x: player.x,
+        z: player.z,
+        location: player.location,
+        room: (player as { room?: string | null }).room ?? null,
+      }));
+
+    const seatAnimationFor = (kind: InteractionKind): 'sit' | 'lie' =>
+      kind === 'bed' ? 'lie' : 'sit';
+
+    const seatTarget = (
+      seat: {
+        id: string;
+        label: string;
+        seatPos: { x: number; y: number; z: number };
+        approachPos: { x: number; z: number };
+        facingYaw: number;
+      },
+      kind: InteractionKind = 'seat'
+    ): InteractionTarget => ({
+      id: seat.id,
+      kind,
+      label: seat.label,
+      x: seat.seatPos.x,
+      z: seat.seatPos.z,
+      approach: seat.approachPos,
+      range: interactionRange(kind),
+      seat: {
+        seatPos: seat.seatPos,
+        approachPos: seat.approachPos,
+        facingYaw: seat.facingYaw,
+      },
+      run: () => {},
+    });
+
+    /** Every seat in the current space, from the builders' real geometry. */
+    function seatTargetsNow(): InteractionTarget[] {
+      const loc = propsRef.current.location;
+      if (loc === 'world') return mainWorld.seats.map((seat) => seatTarget(seat));
+      if (loc === 'lobby') return lobbyHandles.seats.map((seat) => seatTarget(seat));
+      const amenity = amenityIdFor(loc);
+      if (amenity) return amenities[amenity].seats.map((seat) => seatTarget(seat));
+      if (loc === 'airport') return airportHandles.seats.map((seat) => seatTarget(seat));
+      if (loc === 'room' || loc === 'resident_room') {
+        return propsRef.current.items.flatMap((item) => {
+          const info = getSeatWorldInfo(item);
+          if (!info) return [];
+          const cat = getCatalogItem(item.catalogId);
+          return [
+            seatTarget(
+              { id: item.uid, label: cat?.name ?? 'Seat', ...info },
+              item.catalogId === 'cozy_bed' ? 'bed' : 'seat'
+            ),
+          ];
+        });
+      }
+      return [];
+    }
+
+    /** The shared registry is the only lookup for "what did I just click". */
+    function seatRegistryNow() {
+      return createInteractionRegistry(
+        seatTargetsNow().map((target) => ({
+          id: target.id,
+          kind: target.kind,
+          label: target.label,
+          location: propsRef.current.location,
+          position: { x: target.x, z: target.z },
+          approach: target.approach ?? null,
+          range: target.range,
+          seat: target.seat ?? null,
+          data: target,
+        }))
+      );
+    }
+
+    function seatNearPoint(point: { x: number; z: number }, maxDistance = 1.4) {
+      const hit = seatRegistryNow().nearest(point, { maxDistance });
+      return hit ? (hit.target.data as InteractionTarget) : null;
+    }
+
+    function seatById(id: string | undefined | null) {
+      if (!id) return null;
+      return seatTargetsNow().find((target) => target.id === id) ?? null;
+    }
+
+    /** Nearest seat within E range; ties resolve to the closest, never seat[0]. */
+    function nearestSeatIn<
+      T extends {
+        id: string;
+        label: string;
+        seatPos: { x: number; y: number; z: number };
+        approachPos: { x: number; z: number };
+        facingYaw: number;
+      }
+    >(seats: readonly T[], maxDistance: number): T | null {
+      const av = handles.avatarState;
+      let best: T | null = null;
+      let bestDistance = maxDistance;
+      for (const seat of seats) {
+        const distance = Math.hypot(av.x - seat.seatPos.x, av.z - seat.seatPos.z);
+        if (distance >= bestDistance) continue;
+        best = seat;
+        bestDistance = distance;
+      }
+      return best;
+    }
+
+    /** Occupant of one seat, resolved from authoritative player poses. */
+    function seatOccupant(id: string) {
+      const target = seatById(id);
+      if (!target?.seat) return null;
+      const occupied = occupiedSeatKeys(
+        [{ id: target.id, seatPos: target.seat.seatPos }],
+        occupancyPlayers(),
+        {
+          spaceId: seatSpaceId(),
+          location: propsRef.current.location,
+          room: seatRoomId(),
+        }
+      );
+      return occupied.get(seatKey(seatSpaceId(), target.id)) ?? null;
+    }
+
+    /** Drop every pending command before a new one starts. */
+    function cancelInteraction() {
+      const av = handles.avatarState;
+      av.path = [];
+      av.pendingAction = null;
+      av.pendingDoorId = null;
+      av.pendingSeat = null; av.pendingAction = null;
+      av.pendingPortal = null;
+      av.pendingHallDoor = null;
+      av.pendingNpcId = null;
+    }
+
+    /**
+     * The universal click/tap/E entry point.
+     *
+     * Click and tap always walk to a collision-checked approach point first and
+     * run on arrival. E (`direct`) only acts when the player is already inside
+     * the object's interaction range, matching the keyboard contract. Seats are
+     * checked against the shared occupancy rule before any movement starts.
+     */
+    function beginInteraction(
+      target: InteractionTarget,
+      options: { direct?: boolean } = {}
+    ): boolean {
+      const av = handles.avatarState;
+      const now = performance.now();
+      if (propsRef.current.modalOpen) return false;
+      const loc = propsRef.current.location;
+      if (loc === 'room' && propsRef.current.mode === 'edit') return false;
+      if (target.seat && av.seatedUid === target.id) {
+        // Using the seat you are already on stands you up.
+        standUpFromSeat();
+        propsRef.current.onEmoteChange('idle');
+        propsRef.current.onWalkHint?.('Stood up.');
+        sfx.playClick();
+        return true;
+      }
+      if (target.seat && av.seatedUid) {
+        // Another seat: stand first, then plan the walk from a walkable point.
+        standUpFromSeat();
+        propsRef.current.onEmoteChange('idle');
+      }
+      if (!target.seat && av.seatedUid) {
+        // Doors, lifts and counters are used standing up.
+        standUpFromSeat();
+        propsRef.current.onEmoteChange('idle');
+      }
+      if (
+        !options.direct &&
+        av.lastInteractionId === target.id &&
+        !interactionAllowed(av.lastInteractionAt, now)
+      ) {
+        return true;
+      }
+
+      const range = interactionRange(target.kind, target.range);
+      let approach = target.approach ?? null;
+      let resolved = target;
+
+      if (resolved.seat) {
+        const plan = planSeatInteraction({
+          seat: {
+            id: resolved.id,
+            label: resolved.label,
+            kind: resolved.kind,
+            seatPos: resolved.seat.seatPos,
+            approachPos: resolved.seat.approachPos,
+            facingYaw: resolved.seat.facingYaw,
+          },
+          player: { x: av.x, z: av.z },
+          players: occupancyPlayers(),
+          spaceId: seatSpaceId(),
+          location: loc,
+          room: seatRoomId(),
+          isWalkable: isWalkableHere,
+          range,
+        });
+        if (plan.status !== 'available') {
+          sfx.playRemove();
+          propsRef.current.onWalkHint?.(interactionReasonText(plan.status, resolved.label));
+          return true;
+        }
+        approach = plan.approach ?? approach;
+        resolved = {
+          ...resolved,
+          approach,
+          seat: { ...resolved.seat, facingYaw: plan.facingYaw },
+        };
+      } else {
+        // A builder stand point is a hint: furniture can be placed over it. If
+        // it is no longer walkable, re-sample around the object.
+        let reachable = false;
+        if (approach) {
+          try {
+            reachable = Boolean(isWalkableHere(approach.x, approach.z));
+          } catch {
+            reachable = false;
+          }
+        }
+        if (!reachable) {
+          const resolvedPoint = resolveApproach({
+            center: { x: resolved.x, z: resolved.z },
+            player: { x: av.x, z: av.z },
+            preferred: approach,
+            isWalkable: isWalkableHere,
+            range,
+          });
+          approach = resolvedPoint ? { x: resolvedPoint.x, z: resolvedPoint.z } : null;
+        }
+      }
+
+      const perform = () => {
+        av.lastInteractionId = resolved.id;
+        av.lastInteractionAt = performance.now();
+        if (resolved.seat) {
+          sitOnSeat(
+            resolved.id,
+            resolved.seat.seatPos,
+            resolved.seat.facingYaw,
+            resolved.approach ?? resolved.seat.approachPos,
+            resolved.kind === 'bed' ? 'bed' : 'seat'
+          );
+          propsRef.current.onEmoteChange(seatAnimationFor(resolved.kind));
+          sfx.playClick();
+          return;
+        }
+        resolved.run();
+      };
+
+      const nearTarget = Math.hypot(av.x - resolved.x, av.z - resolved.z) <= range;
+      if (options.direct) {
+        if (!nearTarget) return false;
+        cancelInteraction();
+        perform();
+        return true;
+      }
+
+      if (!approach) {
+        sfx.playRemove();
+        propsRef.current.onWalkHint?.(interactionReasonText('unreachable', resolved.label));
+        return true;
+      }
+      const distanceToApproach = Math.hypot(av.x - approach.x, av.z - approach.z);
+      if (distanceToApproach <= ARRIVAL_RADIUS) {
+        cancelInteraction();
+        perform();
+        return true;
+      }
+      if (Math.hypot(av.x - resolved.x, av.z - resolved.z) <= Math.min(range, 1.1)) {
+        cancelInteraction();
+        perform();
+        return true;
+      }
+
+      const path =
+        loc === 'world'
+          ? buildPlazaPath(av.x, av.z, approach.x, approach.z)
+          : findInteriorPath(
+              { x: av.x, z: av.z },
+              approach,
+              isWalkableHere,
+              { step: 0.4, snapRadius: 2.4 }
+            );
+      if (path.length === 0) {
+        if (distanceToApproach <= 0.85) {
+          cancelInteraction();
+          perform();
+          return true;
+        }
+        cancelInteraction();
+        propsRef.current.onWalkHint?.(
+          interactionReasonText('unreachable', resolved.label)
+        );
+        propsRef.current.onEmoteChange('idle');
+        return true;
+      }
+
+      cancelInteraction();
+      av.path = path;
+      // Seats have no pre-built run function: their sit/lie pose is composed in
+      // `perform`, so the pending action must carry that closure, not the
+      // target's placeholder.
+      av.pendingAction = { ...resolved, approach, at: now, run: perform };
+      av.lastInteractionId = resolved.id;
+      av.lastInteractionAt = now;
+      propsRef.current.onEmoteChange('walk');
+      propsRef.current.onWalkHint?.(`Walking to ${resolved.label}…`);
+      sfx.playClick();
+      return true;
+    }
+
+    /**
+     * Contextual anchors: mirrors, closets, counters, cafés, check-in desks,
+     * fitting rooms and merchandise. Each one is plain registry data with a
+     * range and an action, so clicking it uses the same walk-then-run pipeline
+     * as a door or a chair. New objects add an entry here, never a new control.
+     */
+    function anchorTargetsNow(): InteractionTarget[] {
+      const loc = propsRef.current.location;
+      const targets: InteractionTarget[] = [];
+      const add = (
+        id: string,
+        label: string,
+        x: number,
+        z: number,
+        run: () => void,
+        range = 2.4
+      ) => {
+        targets.push({ id, kind: 'anchor', label, x, z, range, run });
+      };
+
+      if (loc === 'room') {
+        add(
+          'suite:mirror',
+          'Bathroom Mirror',
+          SUITE_BATHROOM.mirror.x,
+          SUITE_BATHROOM.mirror.z,
+          () => {
+            releaseCursorForModal();
+            propsRef.current.onOpenBathroomMirror();
+          },
+          1.9
+        );
+        add(
+          'suite:closet',
+          'Closet',
+          4.8,
+          5.35,
+          () => {
+            releaseCursorForModal();
+            propsRef.current.onOpenCloset();
+          },
+          1.9
+        );
+      }
+
+      const amenity = amenityIdFor(loc);
+      if (amenity) {
+        const interior = amenities[amenity];
+        for (const anchor of interior.anchors) {
+          add(anchor.id, anchor.label, anchor.x, anchor.z, () => {
+            releaseCursorForModal();
+            sfx.playClick();
+            propsRef.current.onWalkHint?.(anchor.hint);
+          }, anchor.range);
+        }
+        // The amenity doorway is a portal, not a door rig: clicking it must
+        // leave the room the same way walking through the threshold does.
+        add(
+          `${amenity}:exit`,
+          interior.exitTo === 'lobby' ? 'Return to the Hotel Lobby' : 'Return to the Casino Floor',
+          interior.entrancePos.x,
+          interior.entrancePos.z - 1.2,
+          () => {
+            sfx.playToggle(true);
+            propsRef.current.onChangeLocation(interior.exitTo);
+          },
+          2.2
+        );
+      }
+
+      if (loc === 'boutique') {
+        add(
+          'boutique:checkout',
+          'Boutique Collection',
+          boutiqueHandles.checkoutPos.x,
+          boutiqueHandles.checkoutPos.z,
+          () => {
+            releaseCursorForModal();
+            sfx.playClick();
+            propsRef.current.onOpenClothingStore();
+          },
+          2.6
+        );
+        add(
+          'boutique:gifts',
+          'Hotel Gifts',
+          boutiqueHandles.giftPos.x,
+          boutiqueHandles.giftPos.z,
+          () =>
+            propsRef.current.onWalkHint?.(
+              'Loft Boutique · Mugs, postcards, snow globes and hotel gifts — pay at the counter'
+            ),
+          2.4
+        );
+        add(
+          'boutique:fitting',
+          'Fitting Room',
+          boutiqueHandles.fittingPos.x,
+          boutiqueHandles.fittingPos.z,
+          () =>
+            propsRef.current.onWalkHint?.(
+              'Fitting room · Purchase first, then change outfits at your home closet'
+            ),
+          2.2
+        );
+        add(
+          'boutique:mirror',
+          'Boutique Mirror',
+          boutiqueHandles.mirrorPos.x,
+          boutiqueHandles.mirrorPos.z,
+          () =>
+            propsRef.current.onWalkHint?.('Full-length mirror · Outfits are changed at your home closet'),
+          2.2
+        );
+        add(
+          'boutique:exit',
+          'Return to the Hotel Lobby',
+          boutiqueHandles.entrancePos.x,
+          boutiqueHandles.entrancePos.z - 1.4,
+          () => {
+            sfx.playToggle(true);
+            propsRef.current.onChangeLocation('lobby');
+          },
+          2.2
+        );
+      }
+
+      if (loc === 'airport') {
+        add(
+          'airport:check-in',
+          'Check-In Desk',
+          airportHandles.checkInPos.x,
+          airportHandles.checkInPos.z,
+          () => {
+            releaseCursorForModal();
+            sfx.playClick();
+            propsRef.current.onOpenAirportDeparture();
+          },
+          3.2
+        );
+        add(
+          'airport:gate',
+          'Departure Gate',
+          airportHandles.gatePos.x,
+          airportHandles.gatePos.z,
+          () => {
+            releaseCursorForModal();
+            sfx.playClick();
+            propsRef.current.onOpenAirportDeparture();
+          },
+          3.2
+        );
+        add(
+          'airport:baggage',
+          'Baggage Carousel',
+          airportHandles.baggagePos.x,
+          airportHandles.baggagePos.z,
+          () => {
+            sfx.playToggle(true);
+            propsRef.current.onWalkHint?.(
+              'Baggage carousel 1 · Your bag will arrive on the next belt loop'
+            );
+          },
+          3.0
+        );
+        add(
+          'airport:cafe',
+          'Airport Café',
+          airportHandles.cafePos.x,
+          airportHandles.cafePos.z,
+          () => propsRef.current.onWalkHint?.('Coffee, pastries and a seat with a view of the apron.'),
+          2.6
+        );
+        add(
+          'airport:transport',
+          'Ground Transport',
+          airportHandles.transportPos.x,
+          airportHandles.transportPos.z,
+          () => propsRef.current.onWalkHint?.('Taxis and the LoftLine stop outside Arrivals.'),
+          2.6
+        );
+        add(
+          'airport:exit',
+          'Exit to City · Airport Drop-off',
+          airportHandles.entrancePos.x,
+          airportHandles.entrancePos.z,
+          () => {
+            sfx.playToggle(true);
+            citySpawnTargetRef.current = {
+              x: CITY_LAYOUT.airportDoorPos.x,
+              z: CITY_LAYOUT.airportDoorPos.z - 3.4,
+            };
+            cityArrivalViewRef.current = 'airport';
+            propsRef.current.onChangeLocation('world');
+          },
+          2.4
+        );
+      }
+
+      if (loc === 'clothing_store') {
+        add(
+          'store:checkout',
+          'Threads Collection',
+          clothingStoreHandles.checkoutPos.x,
+          clothingStoreHandles.checkoutPos.z,
+          () => {
+            releaseCursorForModal();
+            sfx.playClick();
+            propsRef.current.onOpenClothingStore();
+          },
+          2.6
+        );
+        add(
+          'store:fitting',
+          'Fitting Room',
+          clothingStoreHandles.fittingPos.x,
+          clothingStoreHandles.fittingPos.z,
+          () =>
+            propsRef.current.onWalkHint?.(
+              'Fitting room · Purchase first, then change outfits at your home closet'
+            ),
+          2.2
+        );
+        add(
+          'store:mirror',
+          'Store Mirror',
+          clothingStoreHandles.mirrorPos.x,
+          clothingStoreHandles.mirrorPos.z,
+          () =>
+            propsRef.current.onWalkHint?.('Full-length mirror · Outfits are changed at your home closet'),
+          2.2
+        );
+        add(
+          'store:exit',
+          'Exit to the City',
+          clothingStoreHandles.entrancePos.x,
+          clothingStoreHandles.entrancePos.z,
+          () => {
+            sfx.playToggle(true);
+            citySpawnTargetRef.current = {
+              x: CITY_LAYOUT.clothingStoreDoorPos.x,
+              z: CITY_LAYOUT.clothingStoreDoorPos.z + 3.4,
+            };
+            cityArrivalViewRef.current = 'store';
+            propsRef.current.onChangeLocation('world');
+          },
+          2.4
+        );
+      }
+
+      return targets;
+    }
+
+    /**
+     * Click a counter, mirror or merchandise display. The ray has already been
+     * built by the pointer handler; anchors are picked by ray proximity so an
+     * anchor still works when its decoration is grouped deep inside a builder.
+     */
+    function tapAnchorAlongRay(): boolean {
+      const targets = anchorTargetsNow();
+      if (targets.length === 0) return false;
+      const point = new THREE.Vector3();
+      let best: InteractionTarget | null = null;
+      let bestDistance = 1.0;
+      for (const target of targets) {
+        point.set(target.x, 1.05, target.z);
+        const distance = raycaster.ray.distanceToPoint(point);
+        if (distance >= bestDistance) continue;
+        bestDistance = distance;
+        best = target;
+      }
+      return best ? beginInteraction(best) : false;
     }
 
     handles.standUp = standUpFromSeat;
@@ -2058,10 +2708,24 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             const seatInfo = getSeatWorldInfo(bestItem);
             if (seatInfo) {
               const isBed = bestItem.catalogId === 'cozy_bed';
-              return { label: actionLabel((isBed ? 'Lie Down on ' : 'Sit on ') + cat.name), execute: () => {
-                sitOnSeat(bestItem!.uid, seatInfo.seatPos, seatInfo.facingYaw, seatInfo.approachPos);
-                propsRef.current.onEmoteChange(isBed ? 'lie' : 'sit'); sfx.playClick();
-              }};
+              const target = seatTarget(
+                { id: bestItem.uid, label: cat.name, ...seatInfo },
+                isBed ? 'bed' : 'seat'
+              );
+              const occupant = seatOccupant(target.id);
+              if (occupant) {
+                return {
+                  label: actionLabel(`${cat.name} · Occupied`),
+                  execute: () =>
+                    propsRef.current.onWalkHint?.(interactionReasonText('occupied', cat.name)),
+                };
+              }
+              return {
+                label: actionLabel((isBed ? 'Lie Down on ' : 'Sit on ') + cat.name),
+                execute: () => {
+                  beginInteraction(target, { direct: true });
+                },
+              };
             }
           }
         }
@@ -2187,17 +2851,25 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             };
           }
         }
-        for (const s of lobbyHandles.seats) {
-          if (Math.hypot(av.x - s.seatPos.x, av.z - s.seatPos.z) < 1.95) {
+        const lobbySeat = nearestSeatIn(lobbyHandles.seats, 1.95);
+        if (lobbySeat) {
+          const target = seatTarget(lobbySeat);
+          const occupant = seatOccupant(target.id);
+          if (occupant) {
             return {
-              label: actionLabel(`Sit on ${s.label}`),
-              execute: () => {
-                sitOnSeat(s.id, s.seatPos, s.facingYaw, s.approachPos);
-                propsRef.current.onEmoteChange('sit');
-                sfx.playClick();
-              },
+              label: actionLabel(`${lobbySeat.label} · Occupied`),
+              execute: () =>
+                propsRef.current.onWalkHint?.(
+                  interactionReasonText('occupied', lobbySeat.label)
+                ),
             };
           }
+          return {
+            label: actionLabel(`Sit on ${lobbySeat.label}`),
+            execute: () => {
+              beginInteraction(target, { direct: true });
+            },
+          };
         }
         return considerMedia();
       }
@@ -2220,17 +2892,25 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             };
           }
         }
-        for (const s of amenity.seats) {
-          if (Math.hypot(av.x - s.seatPos.x, av.z - s.seatPos.z) < 1.9) {
+        const amenitySeat = nearestSeatIn(amenity.seats, 1.9);
+        if (amenitySeat) {
+          const target = seatTarget(amenitySeat);
+          const occupant = seatOccupant(target.id);
+          if (occupant) {
             return {
-              label: actionLabel(`Sit at ${s.label}`),
-              execute: () => {
-                sitOnSeat(s.id, s.seatPos, s.facingYaw, s.approachPos);
-                propsRef.current.onEmoteChange('sit');
-                sfx.playClick();
-              },
+              label: actionLabel(`${amenitySeat.label} · Occupied`),
+              execute: () =>
+                propsRef.current.onWalkHint?.(
+                  interactionReasonText('occupied', amenitySeat.label)
+                ),
             };
           }
+          return {
+            label: actionLabel(`Sit at ${amenitySeat.label}`),
+            execute: () => {
+              beginInteraction(target, { direct: true });
+            },
+          };
         }
         if (
           Math.hypot(av.x - amenity.entrancePos.x, av.z - (amenity.entrancePos.z - 1.2)) < 2.2 ||
@@ -2353,17 +3033,25 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             };
           }
         }
-        for (const s of airportHandles.seats) {
-          if (Math.hypot(av.x - s.seatPos.x, av.z - s.seatPos.z) < 1.9) {
+        const airportSeat = nearestSeatIn(airportHandles.seats, 1.9);
+        if (airportSeat) {
+          const target = seatTarget(airportSeat);
+          const occupant = seatOccupant(target.id);
+          if (occupant) {
             return {
-              label: actionLabel(`Sit at ${s.label}`),
-              execute: () => {
-                sitOnSeat(s.id, s.seatPos, s.facingYaw, s.approachPos);
-                propsRef.current.onEmoteChange('sit');
-                sfx.playClick();
-              },
+              label: actionLabel(`${airportSeat.label} · Occupied`),
+              execute: () =>
+                propsRef.current.onWalkHint?.(
+                  interactionReasonText('occupied', airportSeat.label)
+                ),
             };
           }
+          return {
+            label: actionLabel(`Sit at ${airportSeat.label}`),
+            execute: () => {
+              beginInteraction(target, { direct: true });
+            },
+          };
         }
         if (entranceDist < 2.2) {
           return {
@@ -2502,17 +3190,23 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           };
         }
       }
-      for (const s of mainWorld.seats) {
-        if (Math.hypot(av.x - s.seatPos.x, av.z - s.seatPos.z) < 1.75) {
+      const worldSeat = nearestSeatIn(mainWorld.seats, 1.75);
+      if (worldSeat) {
+        const target = seatTarget(worldSeat);
+        const occupant = seatOccupant(target.id);
+        if (occupant) {
           return {
-            label: actionLabel(`Sit on ${s.label}`),
-            execute: () => {
-              sitOnSeat(s.id, s.seatPos, s.facingYaw, s.approachPos);
-              propsRef.current.onEmoteChange('sit');
-              sfx.playClick();
-            },
+            label: actionLabel(`${worldSeat.label} · Occupied`),
+            execute: () =>
+              propsRef.current.onWalkHint?.(interactionReasonText('occupied', worldSeat.label)),
           };
         }
+        return {
+          label: actionLabel(`Sit on ${worldSeat.label}`),
+          execute: () => {
+            beginInteraction(target, { direct: true });
+          },
+        };
       }
       // Autonomous taxis: the server decides whether dispatch accepts a hail.
       for (const vehicle of propsRef.current.transitVehicles ?? []) {
@@ -2633,6 +3327,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     let lastLookY = 0;
     let draggingLook = false;
     let lastMoveRaycast = 0;
+    let lastHoverCheck = 0;
     let dragCandidate: {
       uid: string;
       catalogId: string;
@@ -2788,6 +3483,67 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       });
     }
 
+    /**
+     * Groups that can answer a click in the current space. Used only for the
+     * Play View "interact instead of grabbing the cursor" test and the PC hover
+     * cursor, so the cost stays a handful of raycasts per click.
+     */
+    const interactiveGroupsNow = (): THREE.Object3D[] => {
+      const loc = propsRef.current.location;
+      if (loc === 'world') {
+        return [
+          mainWorld.loftPortalGroup,
+          mainWorld.djDeckGroup,
+          ...mainWorld.seats.map((seat) => seat.mesh),
+          ...mainWorld.npcs.map((npc) => npc.rig.root),
+        ];
+      }
+      if (loc === 'lobby') {
+        return [
+          lobbyHandles.elevatorGroup,
+          lobbyHandles.streetDoorGroup,
+          ...lobbyHandles.seats.map((seat) => seat.mesh),
+          ...lobbyHandles.interactiveDoors.map((door) => door.group),
+        ];
+      }
+      if (loc === 'hallway') {
+        return [
+          hallwayHandles.elevatorGroup,
+          ...hallwayHandles.doors.map((door) => door.doorGroup),
+        ];
+      }
+      const amenity = amenityIdFor(loc);
+      if (amenity) return [amenities[amenity].group];
+      if (loc === 'boutique') return [boutiqueHandles.storeGroup];
+      if (loc === 'airport') return [airportHandles.airportGroup];
+      if (loc === 'clothing_store') return [clothingStoreHandles.storeGroup];
+      // Suite: only doors and furniture that actually interacts. Including all
+      // furniture would stop empty decor clicks from grabbing Pointer Lock in
+      // Play View.
+      const suiteGroups = doorRigsHere().map((rig) => rig.group);
+      for (const item of propsRef.current.items) {
+        const cat = getCatalogItem(item.catalogId);
+        if (!cat?.sittable && !cat?.interactive) continue;
+        const group = handles.furnitureMap.get(item.uid);
+        if (group) suiteGroups.push(group);
+      }
+      return suiteGroups;
+    };
+
+    const interactiveHitAt = (clientX: number, clientY: number) => {
+      updateNDC(clientX, clientY);
+      raycaster.setFromCamera(pointerNDC, camera);
+      const groups = interactiveGroupsNow();
+      if (raycaster.intersectObjects(groups, true).length > 0) return true;
+      // Anchors (mirrors, counters, racks) are picked by ray proximity.
+      const point = new THREE.Vector3();
+      for (const anchor of anchorTargetsNow()) {
+        point.set(anchor.x, 1.05, anchor.z);
+        if (raycaster.ray.distanceToPoint(point) <= 1.0) return true;
+      }
+      return false;
+    };
+
     const activeFloorPlane = () =>
       floorShells.get(propsRef.current.buildLevel)?.floorPlane ?? roomHandles.floorRaycastPlane;
     const wallPlaneFor = (side: 'north' | 'south' | 'east' | 'west') => {
@@ -2897,6 +3653,18 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       if (now - lastMoveRaycast < 24) return;
       lastMoveRaycast = now;
 
+      // Subtle PC hover affordance: the cursor becomes a pointer over anything
+      // the universal interaction system would accept. Throttled so moving the
+      // mouse never runs a raycast per frame.
+      if (!propsRef.current.isTouch) {
+        if (now - lastHoverCheck > 140) {
+          lastHoverCheck = now;
+          renderer.domElement.style.cursor = interactiveHitAt(e.clientX, e.clientY)
+            ? 'pointer'
+            : '';
+        }
+      }
+
       if (propsRef.current.location === 'room' && propsRef.current.mode === 'edit') {
         updateGhostAtPointer(e.clientX, e.clientY);
       }
@@ -2934,20 +3702,25 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
       if (dist > 6) return;
 
-      // In Play View: clicking canvas requests Pointer Lock for free mouse-look.
-      // Phones skip this: a tap is an interaction, not a cursor grab.
+      // In Play View a click on an interactable is an interaction; clicking
+      // empty space still requests Pointer Lock for free mouse-look. Phones
+      // skip the lock entirely: a tap is always an interaction.
       if (propsRef.current.viewMode === 'play' && !propsRef.current.isTouch) {
-        if (document.pointerLockElement !== renderer.domElement) {
-          try {
-            const maybePromise = renderer.domElement.requestPointerLock?.() as unknown as Promise<void> | undefined;
-            if (maybePromise && typeof maybePromise.catch === 'function') {
-              maybePromise.catch(() => {});
+        if (interactiveHitAt(e.clientX, e.clientY)) {
+          // Fall through to the universal interaction dispatch below.
+        } else {
+          if (document.pointerLockElement !== renderer.domElement) {
+            try {
+              const maybePromise = renderer.domElement.requestPointerLock?.() as unknown as Promise<void> | undefined;
+              if (maybePromise && typeof maybePromise.catch === 'function') {
+                maybePromise.catch(() => {});
+              }
+            } catch {
+              // Pointer lock may be blocked in some iframes; drag-look remains active
             }
-          } catch {
-            // Pointer lock may be blocked in some iframes; drag-look remains active
           }
+          return;
         }
-        return;
       }
 
       const {
@@ -2981,7 +3754,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         const portalHits = raycaster.intersectObject(mainWorld.loftPortalGroup, true);
         if (portalHits.length > 0) {
           standUpFromSeat();
-          av.pendingSeat = null;
+          av.pendingSeat = null; av.pendingAction = null;
           av.pendingNpcId = null;
           av.pendingHallDoor = null;
 
@@ -3028,7 +3801,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           const npc = mainWorld.npcs.find((n) => n.id === obj?.userData.npcId);
           if (npc) {
             standUpFromSeat();
-            av.pendingSeat = null;
+            av.pendingSeat = null; av.pendingAction = null;
             av.pendingPortal = null;
             const ang = Math.atan2(av.x - npc.x, av.z - npc.z);
             const stopX = npc.x + Math.sin(ang) * 1.15;
@@ -3058,37 +3831,17 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         if (seatHits.length > 0) {
           let obj: THREE.Object3D | null = seatHits[0].object;
           while (obj && !obj.userData.worldSeatId) obj = obj.parent;
-          const targetSeat = mainWorld.seats.find((s) => s.id === obj?.userData.worldSeatId);
-          if (targetSeat) {
-            standUpFromSeat();
-            av.pendingPortal = null;
-            av.pendingNpcId = null;
-            av.path = buildPlazaPath(
-              av.x,
-              av.z,
-              targetSeat.approachPos.x,
-              targetSeat.approachPos.z
-            );
-            av.pendingSeat = {
-              uid: targetSeat.id,
-              seatPos: targetSeat.seatPos,
-              facingYaw: targetSeat.facingYaw,
-              exitPos: targetSeat.approachPos,
-            };
-            propsRef.current.onEmoteChange('walk');
-            propsRef.current.onWalkHint?.(`Walking to ${targetSeat.label}`);
-            sfx.playClick();
-            return;
-          }
+          const target = seatById(obj?.userData.worldSeatId as string | undefined);
+          if (target && beginInteraction(target)) return;
+          const near = seatNearPoint(seatHits[0].point, 1.5);
+          if (near && beginInteraction(near)) return;
         }
 
         const groundHits = raycaster.intersectObject(mainWorld.groundRaycastPlane);
         if (groundHits.length > 0) {
           const pt = groundHits[0].point;
           standUpFromSeat();
-          av.pendingSeat = null;
-          av.pendingPortal = null;
-          av.pendingNpcId = null;
+          cancelInteraction();
           av.path = buildPlazaPath(av.x, av.z, pt.x, pt.z);
           propsRef.current.onEmoteChange('walk');
           const dest = av.path[av.path.length - 1];
@@ -3104,7 +3857,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         const elevHits = raycaster.intersectObject(lobbyHandles.elevatorGroup, true);
         if (elevHits.length > 0) {
           standUpFromSeat();
-          av.pendingSeat = null;
+          av.pendingSeat = null; av.pendingAction = null;
           if (Math.hypot(av.x - lobbyHandles.elevatorPos.x, av.z - lobbyHandles.elevatorPos.z) < 1.35) {
             releaseCursorForModal();
             sfx.playElevatorDing();
@@ -3121,7 +3874,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         const streetDoorHits = raycaster.intersectObject(lobbyHandles.streetDoorGroup, true);
         if (streetDoorHits.length > 0) {
           standUpFromSeat();
-          av.pendingSeat = null;
+          av.pendingSeat = null; av.pendingAction = null;
           const streetTarget = lobbyHandles.streetDoorPos;
           if (Math.hypot(av.x - streetTarget.x, av.z - streetTarget.z) < 0.75) {
             av.pendingPortal = null;
@@ -3142,7 +3895,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         if (npcHits.length > 0) {
           const morgan = lobbyHandles.npcs[0];
           standUpFromSeat();
-          av.pendingSeat = null;
+          av.pendingSeat = null; av.pendingAction = null;
           av.pendingPortal = null;
           av.path = [{ x: -4.15, z: -1.2 }];
           morgan.greetTimer = 4.0;
@@ -3157,19 +3910,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           true
         );
         if (seatHits.length > 0) {
-          const s = lobbyHandles.seats[0];
-          standUpFromSeat();
-          av.pendingPortal = null;
-          if (!setInteriorWalkPath({ x: s.approachPos.x, z: s.approachPos.z }, 'lobby')) return;
-          av.pendingSeat = {
-            uid: s.id,
-            seatPos: s.seatPos,
-            facingYaw: s.facingYaw,
-            exitPos: s.approachPos,
-          };
-          propsRef.current.onEmoteChange('walk');
-          sfx.playClick();
-          return;
+          let obj: THREE.Object3D | null = seatHits[0].object;
+          while (obj && !obj.userData.hotelSeatId) obj = obj.parent;
+          const picked = seatById(obj?.userData.hotelSeatId as string | undefined);
+          if (picked && beginInteraction(picked)) return;
+          // Fall back to the nearest seat to the hit point; never seat[0].
+          const near = seatNearPoint(seatHits[0].point, 1.6);
+          if (near && beginInteraction(near)) return;
         }
 
         const lobbyDoorHits = raycaster.intersectObjects(
@@ -3182,18 +3929,18 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         const doorId = obj?.userData.doorId as string | undefined;
         if (doorId) {
           av.seatedUid = null;
-          av.pendingPortal = null;
+          cancelInteraction();
           walkToDoor(doorId);
           return;
         }
       }
+      if (tapAnchorAlongRay()) return;
       const floorHits = raycaster.intersectObject(lobbyHandles.groundRaycastPlane);
         if (floorHits.length > 0) {
           const pt = floorHits[0].point;
           if (lobbyHandles.isWalkable(pt.x, pt.z)) {
             standUpFromSeat();
-            av.pendingSeat = null;
-            av.pendingPortal = null;
+            cancelInteraction();
             if (setInteriorWalkPath({ x: pt.x, z: pt.z }, 'lobby')) {
               propsRef.current.onEmoteChange('walk');
               rippleMesh.position.set(pt.x, 0.03, pt.z);
@@ -3287,8 +4034,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           const pt = floorHits[0].point;
           if (hallwayHandles.isWalkable(pt.x, pt.z)) {
             av.seatedUid = null;
-            av.pendingPortal = null;
-            av.pendingHallDoor = null;
+            cancelInteraction();
             av.y = 0;
             if (setInteriorWalkPath({ x: pt.x, z: pt.z }, 'hallway')) {
               propsRef.current.onEmoteChange('walk');
@@ -3310,19 +4056,64 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         const walkable = amenityFloor
           ? amenities[amenityFloor].isWalkable
           : boutiqueHandles.isWalkable;
+        const sceneGroup = amenityFloor
+          ? amenities[amenityFloor].group
+          : boutiqueHandles.storeGroup;
+        const sceneHits = raycaster.intersectObject(sceneGroup, true);
+        if (sceneHits.length > 0) {
+          const nearSeat = seatNearPoint(sceneHits[0].point, 1.5);
+          if (nearSeat && beginInteraction(nearSeat)) return;
+        }
+        if (tapAnchorAlongRay()) return;
         const floorHits = raycaster.intersectObject(plane);
         if (floorHits.length > 0) {
           const pt = floorHits[0].point;
           if (walkable(pt.x, pt.z)) {
             standUpFromSeat();
-            av.pendingSeat = null;
-            av.pendingPortal = null;
+            cancelInteraction();
             av.y = 0;
             if (setInteriorWalkPath({ x: pt.x, z: pt.z }, loc)) {
               propsRef.current.onEmoteChange('walk');
               rippleMesh.position.set(pt.x, 0.03, pt.z);
               rippleLife = 1.0;
               sfx.playClick();
+            }
+          }
+        }
+        return;
+      }
+
+      // ---------------- 3d. AIRPORT & CLOTHING STORE ----------------
+      if (loc === 'airport' || loc === 'clothing_store') {
+        const group =
+          loc === 'airport'
+            ? airportHandles.airportGroup
+            : clothingStoreHandles.storeGroup;
+        const sceneHits = raycaster.intersectObject(group, true);
+        if (sceneHits.length > 0) {
+          const nearSeat = seatNearPoint(sceneHits[0].point, 1.5);
+          if (nearSeat && beginInteraction(nearSeat)) return;
+        }
+        if (tapAnchorAlongRay()) return;
+        if (propsRef.current.viewMode !== 'play') {
+          const plane =
+            loc === 'airport'
+              ? airportHandles.groundRaycastPlane
+              : clothingStoreHandles.groundRaycastPlane;
+          const walkable =
+            loc === 'airport' ? airportHandles.isWalkable : clothingStoreHandles.isWalkable;
+          const floorHits = raycaster.intersectObject(plane);
+          if (floorHits.length > 0) {
+            const pt = floorHits[0].point;
+            if (walkable(pt.x, pt.z)) {
+              standUpFromSeat();
+              cancelInteraction();
+              if (setInteriorWalkPath({ x: pt.x, z: pt.z }, loc)) {
+                propsRef.current.onEmoteChange('walk');
+                rippleMesh.position.set(pt.x, 0.03, pt.z);
+                rippleLife = 1.0;
+                sfx.playClick();
+              }
             }
           }
         }
@@ -3409,7 +4200,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       const doorHits = raycaster.intersectObject(roomHandles.exitDoorGroup, true);
       if (doorHits.length > 0) {
         standUpFromSeat();
-        av.pendingSeat = null;
+        av.pendingSeat = null; av.pendingAction = null;
         av.pendingNpcId = null;
         walkToDoor(entryDoorId());
         return;
@@ -3417,11 +4208,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       const bathDoorHits = raycaster.intersectObject(roomHandles.bathroomDoor.group, true);
       if (bathDoorHits.length > 0) {
         standUpFromSeat();
-        av.pendingSeat = null;
+        av.pendingSeat = null; av.pendingAction = null;
         av.pendingNpcId = null;
         walkToDoor(bathroomDoorIdNow());
         return;
       }
+
+      if (tapAnchorAlongRay()) return;
 
       const furHits = raycaster.intersectObjects(furnitureRoot.children, true);
       if (furHits.length > 0) {
@@ -3446,28 +4239,12 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             if (cat.sittable) {
               const seatInfo = getSeatWorldInfo(item);
               if (seatInfo) {
-                standUpFromSeat();
-                av.pendingPortal = null;
-                const safeApproach = findNearestWalkable(
-                  seatInfo.seatPos.x,
-                  seatInfo.seatPos.z,
-                  seatInfo.approachPos.x,
-                  seatInfo.approachPos.z,
-                  loc,
-                  list
+                const isBed = item.catalogId === 'cozy_bed';
+                const target = seatTarget(
+                  { id: item.uid, label: cat.name, ...seatInfo },
+                  isBed ? 'bed' : 'seat'
                 );
-                const path = findPath(av.x, av.z, safeApproach.x, safeApproach.z, list);
-                av.path = path.length > 0 ? path : [safeApproach];
-                av.pendingSeat = {
-                  uid: item.uid,
-                  seatPos: seatInfo.seatPos,
-                  facingYaw: seatInfo.facingYaw,
-                  exitPos: safeApproach,
-                };
-                propsRef.current.onEmoteChange('walk');
-                propsRef.current.onWalkHint?.(`Walking to sit on ${cat.name}`);
-                sfx.playClick();
-                return;
+                if (beginInteraction(target)) return;
               }
             }
           }
@@ -3480,8 +4257,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       if (propsRef.current.viewMode !== 'play' && floorHits.length > 0) {
         const pt = floorHits[0].point;
         standUpFromSeat();
-        av.pendingSeat = null;
-        av.pendingPortal = null;
+        cancelInteraction();
         const path = findPath(av.x, av.z, pt.x, pt.z, list);
         if (path.length > 0) {
           av.path = path;
@@ -3704,7 +4480,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         av.z += (ride.z - av.z) * follow;
         av.yaw += shortestAngleDiff(av.yaw, ride.heading) * (1 - Math.exp(-10 * delta));
         av.path = [];
-        av.pendingSeat = null;
+        av.pendingSeat = null; av.pendingAction = null;
         av.pendingPortal = null;
         av.pendingHallDoor = null;
         av.pendingNpcId = null;
@@ -3787,7 +4563,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           // other click-to-walk actions. Leaving this id set can reopen the
           // door modal after the player has already walked away.
           av.pendingDoorId = null;
-          av.pendingSeat = null;
+          av.pendingAction = null;
+          av.pendingSeat = null; av.pendingAction = null;
           av.pendingPortal = null;
           av.pendingHallDoor = null;
           av.pendingNpcId = null;
@@ -3818,7 +4595,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             rightZ = _vec3.x;
             av.path = [];
             av.pendingDoorId = null;
-            av.pendingSeat = null;
+            av.pendingAction = null;
+            av.pendingSeat = null; av.pendingAction = null;
             av.pendingPortal = null;
             av.pendingHallDoor = null;
             av.pendingNpcId = null;
@@ -3863,7 +4641,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       }
 
       // Isometric point-and-click walking remains available alongside direct movement.
-      if (canWalk && !ride && currentView === 'isometric' && av.path.length > 0) {
+      // Click-to-walk is Isometric-only, but an interaction the player already
+      // committed to (a door, a seat, a counter) follows its path in both
+      // camera modes, so Third-Person clicks are not dead ends.
+      if (
+        canWalk &&
+        !ride &&
+        (currentView === 'isometric' || av.pendingAction) &&
+        av.path.length > 0
+      ) {
         {
           const target = av.path[0];
           const dx = target.x - av.x;
@@ -3882,6 +4668,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               av.path = [];
               av.pendingDoorId = null;
               av.pendingPortal = null;
+              av.pendingAction = null;
               propsRef.current.onWalkHint?.('That spot is blocked. Choose a clear approach.');
               propsRef.current.onEmoteChange('idle');
             } else {
@@ -3889,7 +4676,14 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               av.z = target.z;
               av.path.shift();
               if (av.path.length === 0) {
-                if (av.pendingDoorId) {
+                if (av.pendingAction) {
+                  // Universal arrival: seats sit, doors transition, counters and
+                  // mirrors run their registered action. One arrival path.
+                  const action = av.pendingAction;
+                  av.pendingAction = null;
+                  av.lastInteractionAt = performance.now();
+                  action.run();
+                } else if (av.pendingDoorId) {
                   // Arrived at the door: open it and complete the transition.
                   const doorId = av.pendingDoorId;
                   av.pendingDoorId = null;
@@ -3962,7 +4756,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
                   propsRef.current.onEmoteChange('idle');
                 } else if (av.pendingSeat) {
                   const ps = av.pendingSeat;
-                  av.pendingSeat = null;
+                  av.pendingSeat = null; av.pendingAction = null;
                   sitOnSeat(ps.uid, ps.seatPos, ps.facingYaw, ps.exitPos);
                   propsRef.current.onEmoteChange('sit');
                 } else if (av.pendingNpcId) {
@@ -4009,6 +4803,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               if (!movedAny) {
                 av.path = [];
                 av.pendingDoorId = null;
+                av.pendingAction = null;
                 propsRef.current.onEmoteChange('idle');
               } else {
                 isMoving = true;
@@ -4034,6 +4829,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
                 // A blocked approach must release its pending interaction;
                 // otherwise the avatar stays in a stale door-walk state.
                 av.pendingDoorId = null;
+                av.pendingAction = null;
                 propsRef.current.onWalkHint?.('Can’t reach that door. Move closer and try again.');
                 propsRef.current.onEmoteChange('idle');
               }
@@ -4348,9 +5144,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       // Share player coords for live City Map & Street HUD
       if (propsRef.current.playerPoseRef) {
         propsRef.current.playerPoseRef.current.x = av.x;
+        propsRef.current.playerPoseRef.current.y = av.y;
         propsRef.current.playerPoseRef.current.z = av.z;
         propsRef.current.playerPoseRef.current.zone = interiorZone;
         propsRef.current.playerPoseRef.current.yaw = av.yaw;
+        propsRef.current.playerPoseRef.current.room = seatRoomId();
         propsRef.current.playerPoseRef.current.known = true;
       }
       if (currentLoc === 'world') {
@@ -4869,7 +5667,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       const effectiveEmote: EmoteType = isMoving
         ? sprinting ? 'run' : 'walk'
         : av.seatedUid
-        ? 'sit'
+        ? av.seatedKind === 'bed'
+          ? 'lie'
+          : 'sit'
         : propsRef.current.activeEmote;
 
       const animElapsed = isMoving && sprinting ? elapsed * 1.35 : elapsed;
@@ -5195,6 +5995,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
     h.avatarState.path = [];
     h.avatarState.pendingSeat = null;
+    h.avatarState.pendingAction = null;
+    h.avatarState.seatedKind = 'seat';
     h.avatarState.pendingPortal = null;
     h.avatarState.pendingHallDoor = null;
     h.avatarState.pendingDoorId = null;
@@ -5713,6 +6515,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     if (activeEmote !== 'walk') {
       h.avatarState.path = [];
       h.avatarState.pendingSeat = null;
+      h.avatarState.pendingAction = null;
       h.avatarState.pendingPortal = null;
     }
   }, [emoteTriggerId, activeEmote]);

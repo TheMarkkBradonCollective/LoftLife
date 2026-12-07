@@ -26,18 +26,19 @@ export const COMMANDS = Object.freeze([
   {
     name: 'announce',
     description: 'Post a branded announcement',
-    tier: 'management',
+    tier: 'director',
     defaultPermission: 'ManageGuild',
     options: [
       { type: 'string', name: 'message', description: 'Announcement body', required: true, max: 3500 },
       { type: 'string', name: 'title', description: 'Announcement title', required: false, max: 240 },
-      { type: 'channel', name: 'channel', description: 'Where to post (default: #loftlife-updates)', required: false },
+      { type: 'channel', name: 'channel', description: 'Where to post (default: #updates)', required: false },
     ],
   },
   {
     name: 'warn',
     description: 'Warn a member and record it in the moderation log',
-    tier: 'moderator',
+    tier: 'trial-moderator',
+    capability: 'ModerateMembers',
     defaultPermission: 'ModerateMembers',
     options: [
       { type: 'user', name: 'member', description: 'Member to warn', required: true },
@@ -47,7 +48,8 @@ export const COMMANDS = Object.freeze([
   {
     name: 'timeout',
     description: 'Time a member out',
-    tier: 'moderator',
+    tier: 'trial-moderator',
+    capability: 'ModerateMembers',
     defaultPermission: 'ModerateMembers',
     options: [
       { type: 'user', name: 'member', description: 'Member to time out', required: true },
@@ -58,7 +60,8 @@ export const COMMANDS = Object.freeze([
   {
     name: 'untimeout',
     description: 'Remove a member’s timeout',
-    tier: 'moderator',
+    tier: 'trial-moderator',
+    capability: 'ModerateMembers',
     defaultPermission: 'ModerateMembers',
     options: [
       { type: 'user', name: 'member', description: 'Member to release', required: true },
@@ -69,6 +72,7 @@ export const COMMANDS = Object.freeze([
     name: 'kick',
     description: 'Kick a member',
     tier: 'moderator',
+    capability: 'KickMembers',
     defaultPermission: 'KickMembers',
     options: [
       { type: 'user', name: 'member', description: 'Member to kick', required: true },
@@ -78,7 +82,8 @@ export const COMMANDS = Object.freeze([
   {
     name: 'ban',
     description: 'Ban a member',
-    tier: 'administrators',
+    tier: 'moderator',
+    capability: 'BanMembers',
     defaultPermission: 'BanMembers',
     options: [
       { type: 'user', name: 'member', description: 'Member to ban', required: true },
@@ -89,7 +94,8 @@ export const COMMANDS = Object.freeze([
   {
     name: 'unban',
     description: 'Unban a user ID',
-    tier: 'administrators',
+    tier: 'moderator',
+    capability: 'BanMembers',
     defaultPermission: 'BanMembers',
     options: [
       { type: 'string', name: 'user_id', description: 'Discord user ID', required: true, max: 25 },
@@ -99,7 +105,8 @@ export const COMMANDS = Object.freeze([
   {
     name: 'purge',
     description: 'Delete recent messages in this channel',
-    tier: 'moderator',
+    tier: 'trial-moderator',
+    capability: 'ManageMessages',
     defaultPermission: 'ManageMessages',
     options: [
       { type: 'integer', name: 'count', description: 'How many (1-100)', required: true, min: 1, max: 100 },
@@ -109,7 +116,8 @@ export const COMMANDS = Object.freeze([
   {
     name: 'slowmode',
     description: 'Set channel slowmode',
-    tier: 'moderator',
+    tier: 'trial-moderator',
+    capability: 'ManageMessages',
     defaultPermission: 'ManageChannels',
     options: [
       { type: 'integer', name: 'seconds', description: '0 to disable (max 21600)', required: true, min: 0, max: 21600 },
@@ -118,14 +126,16 @@ export const COMMANDS = Object.freeze([
   {
     name: 'lock',
     description: 'Lock this channel for @everyone',
-    tier: 'moderator',
+    tier: 'trial-moderator',
+    capability: 'ManageMessages',
     defaultPermission: 'ManageChannels',
     options: [{ type: 'string', name: 'reason', description: 'Why', required: false, max: 300 }],
   },
   {
     name: 'unlock',
     description: 'Unlock this channel for @everyone',
-    tier: 'moderator',
+    tier: 'trial-moderator',
+    capability: 'ManageMessages',
     defaultPermission: 'ManageChannels',
     options: [{ type: 'string', name: 'reason', description: 'Why', required: false, max: 300 }],
   },
@@ -176,7 +186,7 @@ export const COMMANDS = Object.freeze([
   {
     name: 'sync',
     description: 'Re-apply LoftLife roles for a member from the platform',
-    tier: 'management',
+    tier: 'administrator',
     defaultPermission: 'ManageRoles',
     options: [{ type: 'user', name: 'member', description: 'Member to synchronize', required: true }],
   },
