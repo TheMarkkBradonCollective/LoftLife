@@ -11,6 +11,7 @@ import type {
   LightingMood,
   PlacedItem,
   RoomSurfaceConfig,
+  ShoeStyleId,
   TopStyleId,
 } from '../game/types';
 
@@ -303,10 +304,20 @@ export interface OutfitConfig {
   topColor: string;
   bottomStyle: BottomStyleId;
   bottomColor: string;
+  shoeStyle: ShoeStyleId;
   shoeColor: string;
   accessory: AccessoryId;
   jewelry: JewelryId;
   carry: CarryId;
+  /** Authored character wardrobe (hair, clothes, shoes, extras, tints only). */
+  creator?: {
+    hair?: string;
+    top?: string;
+    bottom?: string;
+    shoes?: string;
+    extras?: string[];
+    colors?: Record<string, string>;
+  };
 }
 
 export interface SavedOutfit {

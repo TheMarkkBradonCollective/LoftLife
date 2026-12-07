@@ -21,7 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { HAIR_COLORS, OUTFIT_COLORS, SKIN_TONES } from '../game/catalog';
-import { CHARACTER_MAKEOVER, DEFAULT_AVATAR } from '../../shared/character.mjs';
+import { CHARACTER_MAKEOVER, DEFAULT_AVATAR, applyOutfit } from '../../shared/character.mjs';
 import { sfx } from '../game/audio';
 import { api, type SavedOutfit, type ShopEntry, type Wallet } from '../net/api';
 import type {
@@ -438,7 +438,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
     setError(null);
     try {
       await onSaveOutfit(outfitName.trim() || 'My Outfit', draft);
-      setFlash('Outfit saved to your account');
+      setFlash('Outfit saved');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not save the outfit');
     } finally {
@@ -475,17 +475,11 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
   };
 
   const wearOutfit = (outfit: SavedOutfit) => {
-    update({
-      topStyle: outfit.config.topStyle,
-      topColor: outfit.config.topColor,
-      bottomStyle: outfit.config.bottomStyle,
-      bottomColor: outfit.config.bottomColor,
-      shoeStyle: (outfit.config as { shoeStyle?: ShoeStyleId }).shoeStyle ?? 'sneakers',
-      shoeColor: outfit.config.shoeColor,
-      accessory: outfit.config.accessory,
-      jewelry: outfit.config.jewelry,
-      carry: outfit.config.carry,
-    });
+    setError(null);
+    // Applies the authored character's clothes too, so the 3D preview and the
+    // in-world body both change. Foundational features are never in an outfit.
+    setDraft((current) => applyOutfit(current, outfit.config) as AvatarConfig);
+    sfx.playClick();
     setFlash(`Wearing ${outfit.name}`);
   };
 
@@ -798,6 +792,16 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
 
             {category === 'wardrobe' && (
               <div className="space-y-5">
+                {draft.creator ? (
+                  <div className={`rounded-xl border p-3 ${panel}`}>
+                    <p className={`text-[10px] leading-relaxed ${muted}`}>
+                      This character wears the authored LoftLife wardrobe. Change the hair, top,
+                      bottom, shoes and extras in the <strong>Creator</strong> tab — those are the
+                      garments the 3D body actually renders, and saved outfits carry them too.
+                    </p>
+                  </div>
+                ) : (
+                  <>
                 <div>
                   {sectionTitle('Top', 'Only owned pieces can be worn')}
                   <div className="grid grid-cols-2 gap-1.5">
@@ -928,6 +932,8 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                   Locked pieces are purchased at LoftLife Threads. Ownership follows your account to
                   every device.
                 </p>
+                  </>
+                )}
               </div>
             )}
 
@@ -957,7 +963,8 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                     </button>
                   </div>
                   <p className={`mt-2 text-[10px] ${muted}`}>
-                    Unlimited outfits, synced to your account. Foundations are not saved in an outfit.
+                    Unlimited outfits. Signed in they sync to your account; a guest visit keeps them
+                    on this device. Foundations are not saved in an outfit.
                   </p>
                 </div>
 
