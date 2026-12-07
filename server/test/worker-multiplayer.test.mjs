@@ -253,6 +253,22 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const firstMessage = (pair, type) => pair.client.messages.find((message) => message.t === type);
 const lastSnapshot = (pair) =>
   [...pair.client.messages].reverse().find((message) => message.t === 'snapshot');
+/**
+ * Wait for a snapshot that satisfies `predicate`.
+ *
+ * Snapshots are throttled to 10 Hz, so a fixed sleep is a race on a loaded
+ * machine. Polling the real messages keeps the assertion exact without betting
+ * on wall-clock timing.
+ */
+async function waitForSnapshot(pair, predicate, timeout = 1500) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    const snapshot = lastSnapshot(pair);
+    if (snapshot && predicate(snapshot)) return snapshot;
+    await sleep(10);
+  }
+  return lastSnapshot(pair);
+}
 
 function websocketRequest(instance) {
   return new Request(`${ORIGIN}/ws?instance=${encodeURIComponent(instance)}`, {
@@ -545,16 +561,24 @@ test('worker: pose floor and suite room are broadcast so floors never merge', as
   const a = await connect('city', alice.token, { kind: 'city' });
   const b = await connect('city', bob.token, { kind: 'city' });
 
-  // Snapshots are throttled to 10 Hz; let the join snapshot age first.
+  // Snapshots are throttled to 10 Hz, so wait for the broadcast instead of
+  // sleeping a fixed time.
   await sleep(120);
   await send(a, { t: 'pose', x: 1, z: 2, y: 0, yaw: 0, location: 'resident_room', floor: 5, room: '501' });
-  const seen = lastSnapshot(b.pair).players.find((player) => player.userId === alice.account.id);
+  const snapshot = await waitForSnapshot(b.pair, (frame) =>
+    frame.players.some((player) => player.userId === alice.account.id && player.floor === 5)
+  );
+  const seen = snapshot.players.find((player) => player.userId === alice.account.id);
   assert.equal(seen.floor, 5, 'the production snapshot carries the floor');
   assert.equal(seen.room, '501', 'the suite number is broadcast');
 
-  await sleep(100);
+  // Pose messages are throttled; let the pose settle before changing floor.
+  await sleep(150);
   await send(a, { t: 'pose', x: 1, z: 2, y: 0, yaw: 0, location: 'hallway', floor: 6, room: null });
-  const moved = lastSnapshot(b.pair).players.find((player) => player.userId === alice.account.id);
+  const movedFrame = await waitForSnapshot(b.pair, (frame) =>
+    frame.players.some((player) => player.userId === alice.account.id && player.floor === 6)
+  );
+  const moved = movedFrame.players.find((player) => player.userId === alice.account.id);
   assert.equal(moved.floor, 6, 'a floor change is broadcast');
   assert.equal(moved.room, null, 'leaving the suite clears the room');
 

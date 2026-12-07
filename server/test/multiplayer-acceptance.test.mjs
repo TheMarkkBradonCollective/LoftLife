@@ -187,8 +187,17 @@ test('city: a stationary player keeps one position and is never reported as movi
     clientA.send({ t: 'pose', ...AIRPORT_SPAWN, y: 0, yaw: 0.4, emote: 'idle', location: 'world' });
   }
 
+  // The first snapshot that mentions the player can still be the join snapshot
+  // at the default origin; wait for the pose itself, then assert it never moved.
   const snapshot = await clientB.waitFor(
-    (m) => m.t === 'snapshot' && m.players.some((player) => player.userId === mover.user.id)
+    (m) =>
+      m.t === 'snapshot' &&
+      m.players.some(
+        (player) =>
+          player.userId === mover.user.id &&
+          Math.abs(player.x - AIRPORT_SPAWN.x) < 0.05 &&
+          Math.abs(player.z - AIRPORT_SPAWN.z) < 0.05
+      )
   );
   const me = snapshot.players.find((player) => player.userId === mover.user.id);
   assert.equal(me.x, AIRPORT_SPAWN.x);
