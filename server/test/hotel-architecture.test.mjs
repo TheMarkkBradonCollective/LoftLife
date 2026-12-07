@@ -44,6 +44,7 @@ import {
   roomNumbersForFloor,
   roomsOnFloor,
 } from '../../shared/hotel-layout.mjs';
+import { LOBBY_EAST_DOOR_Z } from '../../shared/hotel-door-geometry.mjs';
 import {
   HALLWAY_DOOR_WALL_Z,
   HALLWAY_DOOR_X,
@@ -87,9 +88,9 @@ test('vertical cores align and every core fits every level it serves', () => {
     }
   }
   // The public lift reaches the lobby, the casino and the rooftop.
-  assert.deepEqual(CORES['elevator-main'].serves, [1, 2, 9]);
+  assert.deepEqual(CORES['lift-arrival'].serves, [1, 2, 9]);
   // The gallery lift reaches every residential level.
-  assert.deepEqual(CORES['elevator-gallery'].serves, HOTEL_FLOORS);
+  assert.deepEqual(CORES['lift-gallery'].serves, HOTEL_FLOORS);
 });
 
 test('the elevator serves every level from the lobby to the rooftop', () => {
@@ -183,38 +184,62 @@ test('the room schedule and the directory agree with the game layout', () => {
   assert.ok(directory.spaces.some((space) => space.id === 'roof-pool'));
 });
 
-test('the lobby carries the resort amenities and the four east amenity doors', () => {
+test('Level 1 is a non-square composite of public plates', () => {
   const lobby = levelByNumber(LEVEL_LOBBY);
+  assert.ok(lobby.plates.length >= 4, 'level 1 is composed of four plates');
   const ids = lobby.spaces.map((space) => space.id);
   for (const id of [
-    'lobby-entrance',
-    'lobby-reception',
-    'lobby-atrium',
-    'lobby-lounge-north',
+    'arrival-porch',
+    'arrival-hall',
+    'reception',
+    'lobby-lounge',
+    'lobby-bar',
     'lobby-restrooms',
-    'lobby-elevator-bank',
-    'lobby-casino-door',
-    'lobby-food-court-door',
-    'lobby-boutique-door',
-    'lobby-offices-door',
+    'arcade-spine',
+    'shop-boutique',
+    'cafeteria-hall',
+    'kitchen-hot',
+    'spa-lobby',
+    'spa-treatment',
+    'spa-fitness',
   ]) {
     assert.ok(ids.includes(id), `lobby has ${id}`);
   }
+  for (const id of [
+    'arrival-hall',
+    'arcade-spine',
+    'cafeteria-hall',
+    'spa-lobby',
+    'back-of-house',
+    'lobby-restrooms',
+  ]) {
+    assert.ok(ids.includes(id), `lobby has ${id}`);
+  }
+  const doorIds = Object.keys(LOBBY_EAST_DOOR_Z);
+  assert.equal(doorIds.length, 5, 'five east amenity leaves');
+  for (const z of Object.values(LOBBY_EAST_DOOR_Z)) assert.equal(typeof z, 'number');
 });
 
-test('the entertainment level has distinct gaming, VIP, lounge and service zones', () => {
+test('Level 2 is a non-square gaming and entertainment composition', () => {
   const level = levelByNumber(LEVEL_ENTERTAINMENT);
+  assert.ok(level.plates.length >= 3, 'level 2 is composed of three plates');
   const ids = level.spaces.map((space) => space.id);
   for (const id of [
-    'casino-slots',
-    'casino-tables',
-    'casino-poker',
+    'casino-entry',
+    'casino-reception',
+    'casino-floor',
+    'casino-slot-bank',
     'casino-high-limit',
-    'casino-vip-suites',
-    'casino-cascade',
+    'casino-poker',
+    'casino-cashier',
     'casino-restrooms',
-    'casino-storage',
-    'casino-elevator',
+    'sky-bar',
+    'vip-lounge',
+    'ent-arcade',
+    'ent-theatre',
+    'ent-bowling',
+    'ent-stage',
+    'ent-restrooms',
   ]) {
     assert.ok(ids.includes(id), `entertainment level has ${id}`);
   }
@@ -224,8 +249,8 @@ test('the rooftop is a full resort deck: pool, cabanas, bar, changing and restro
   const level = levelByNumber(LEVEL_ROOFTOP);
   const pool = level.spaces.find((space) => space.id === 'roof-pool');
   assert.ok(pool);
-  assert.equal(pool.rect.w, 22);
-  assert.equal(pool.rect.d, 14);
+  assert.equal(pool.rect.w, 24);
+  assert.equal(pool.rect.d, 16);
   const ids = level.spaces.map((space) => space.id);
   for (const id of [
     'roof-cabanas',
@@ -234,90 +259,39 @@ test('the rooftop is a full resort deck: pool, cabanas, bar, changing and restro
     'roof-restrooms',
     'roof-maintenance',
     'roof-arrival',
-    'roof-landscape',
+    'roof-garden',
   ]) {
     assert.ok(ids.includes(id), `rooftop has ${id}`);
   }
 });
 
-test('Level 1 draws the complete resort wing and every east-door amenity', () => {
-  const level = levelByNumber(1);
-  const wings = levelWings(level);
-  assert.deepEqual(wings.map((wing) => wing.id), ['resort-wing', 'food-court', 'boutique', 'offices']);
-  const resort = wings.find((wing) => wing.id === 'resort-wing');
-  assert.equal(resort.plate.w, 44);
-  assert.equal(resort.plate.d, 34);
-  assert.equal(resort.entry.x, 24);
-  assert.equal(resort.entry.z, 1.8);
-  const names = levelSpaces(level).map((space) => space.name);
-  for (const name of [
-    'Fitness Centre',
-    'Spa',
-    'Beauty Salon',
-    'Community & Event Room',
-    "Men's Locker Room",
-    "Women's Locker Room",
-    'Laundry',
-    'Housekeeping',
-    'Staff Offices',
-    'Management Offices',
-    'Maintenance',
-    'Storage',
-    'Cafeteria & Shared Dining',
-    'Gift Merchandise',
-    'Clothing Floor',
-  ]) {
-    assert.ok(names.includes(name), `Level 1 map includes ${name}`);
+test('each residential level has its own adjoining programme', () => {
+  const signatures = new Set();
+  for (const floor of HOTEL_FLOORS) {
+    const level = levelByNumber(floor);
+    assert.equal(level.plates.length, 2, `level ${floor} has the gallery plus its annex`);
+    const annex = level.spaces.find((space) => space.id.includes('winter') || space.id.includes('sky-lounge') || space.id.includes('atrium') || space.id.includes('terrace') || space.id.includes('housekeeping') || space.id.includes('pool-view'));
+    assert.ok(annex, `level ${floor} has an annex room`);
+    signatures.add(level.spaces.map((space) => space.name).join('|'));
   }
-  // The drawn menu room rectangles must fill the wing plate, not float in it.
-  const wingArea = resort.spaces.reduce((sum, space) => sum + space.rect.w * space.rect.d, 0);
-  assert.ok(wingArea > 44 * 34 * 0.75, 'resort wing rooms cover the plate');
+  assert.equal(signatures.size, HOTEL_FLOORS.length, 'no two residential floors repeat');
 });
 
-test('Level 2 draws the casino plus the complete entertainment wing', () => {
-  const level = levelByNumber(2);
-  const wings = levelWings(level);
-  assert.equal(wings.length, 1);
-  const wing = wings[0];
-  assert.equal(wing.id, 'entertainment-wing');
-  assert.equal(wing.plate.w, 44);
-  assert.equal(wing.plate.d, 30);
-  assert.equal(wing.entry.x, 0);
-  assert.equal(wing.entry.z, -15);
-  const names = levelSpaces(level).map((space) => space.name);
-  for (const name of [
-    'Slot & Social Gaming Banks',
-    'Poker Room',
-    'Private VIP Rooms',
-    'Arcade',
-    'Grand Theatre',
-    'Sports Bar & Grill',
-    'Sky Lounge',
-    'Afterglow Dance Floor',
-    'Karaoke Room One',
-    'Karaoke Room Two',
-    'Restrooms',
-    'Coat Check',
-  ]) {
-    assert.ok(names.includes(name), `Level 2 map includes ${name}`);
-  }
-});
-
-test('the required room rectangles never overlap another room on their wing', () => {
-  for (const level of [levelByNumber(1), levelByNumber(2)]) {
-    for (const wing of levelWings(level)) {
-      const rooms = wing.spaces.filter((space) => space.kind === 'amenity' || space.kind === 'service');
-      for (let i = 0; i < rooms.length; i += 1) {
-        for (let j = i + 1; j < rooms.length; j += 1) {
-          const a = rooms[i].rect;
-          const b = rooms[j].rect;
-          const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
-          const overlapZ = Math.min(a.z + a.d, b.z + b.d) - Math.max(a.z, b.z);
-          assert.ok(
-            overlapX <= 0.01 || overlapZ <= 0.01,
-            `${wing.id}: ${rooms[i].id} overlaps ${rooms[j].id}`
-          );
-        }
+test('the level rooms never overlap another room', () => {
+  for (const level of LEVELS) {
+    const rooms = level.spaces.filter(
+      (space) => (space.kind === 'amenity' || space.kind === 'service') && space.kind !== 'outdoor'
+    );
+    for (let i = 0; i < rooms.length; i += 1) {
+      for (let j = i + 1; j < rooms.length; j += 1) {
+        const a = rooms[i].rect;
+        const b = rooms[j].rect;
+        const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+        const overlapZ = Math.min(a.z + a.d, b.z + b.d) - Math.max(a.z, b.z);
+        assert.ok(
+          overlapX <= 0.01 || overlapZ <= 0.01,
+          `level ${level.number}: ${rooms[i].id} overlaps ${rooms[j].id}`
+        );
       }
     }
   }

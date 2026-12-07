@@ -1287,22 +1287,22 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         );
       } else if (next === 'lobby') {
         showHint(
-          'Niagara Loft Casino · Gaming floor, food court, boutique and back-of-house offices · Brass elevator to your floor'
+          'LoftLife Meridian · Arrival hall, reception, lobby bar, shops and the atrium lifts to every level'
         );
       } else if (next === 'casino') {
         showHint(
-          'Niagara Loft Casino · Slot banks, table games, the Cascade Lounge and the High Limit room'
+          'Meridian Gaming Floor · Slot banks, table games, the sky bar and the High Limit room'
         );
       } else if (next === 'rooftop') {
         showHint('Rooftop Pool · Deck, cabanas, poolside bar, changing rooms and restrooms');
       } else if (next === 'food_court') {
-        showHint('The Falls Food Court · Five restaurants, shared seating, drinks and tray return');
+        showHint('Meridian Cafeteria · Service counters, shared seating and tray return');
       } else if (next === 'restrooms') {
         showHint('Public Restrooms · Women, men and a family/accessible room');
       } else if (next === 'offices') {
         showHint('Casino Offices · Security, managers, meeting room and the staff break room');
       } else if (next === 'boutique') {
-        showHint('The Loft Boutique · Clothing racks, gifts and the fitting rooms');
+        showHint('Meridian Boutique · Clothing racks, gifts and the fitting rooms');
       } else if (next === 'airport') {
         showHint('TheCity International Airport · Check in at a counter, clear security, then find your gate');
       } else if (next === 'clothing_store') {
@@ -1833,12 +1833,12 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     entryAppliedRef.current = true;
     if (entry.kind === 'city') {
       if (devCaptureInterior && devCaptureShot === 'window-in') setLocation('world');
-      else if (!devCaptureInterior) setLocation('room');
+      else if (!devCaptureInterior) setLocation('lobby');
       session.enterCity();
       showHint(
         session.status === 'guest'
-          ? 'Guest Room · this layout is live while you are online and resets when you leave'
-          : 'You are in your room. Step out the west door to the corridor and ride the elevator to the Grand Hotel Lobby.'
+          ? 'Guest visit · LoftLife Meridian arrival hall. The building is live while you are online and resets when you leave.'
+          : 'Welcome to the LoftLife Meridian. The lobby lifts and the atrium stairs serve all nine levels.'
       );
     } else if (entry.kind === 'suite') {
       setLocation('room');
@@ -3419,17 +3419,17 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     : location === 'clothing_store'
     ? 'Threads'
     : location === 'lobby'
-    ? 'Niagara Loft Casino'
+    ? 'LoftLife Meridian'
     : location === 'casino'
-    ? 'Niagara Loft Casino'
+    ? 'Meridian Gaming Floor'
     : location === 'food_court'
-    ? 'The Falls Food Court'
+    ? 'Meridian Cafeteria'
     : location === 'restrooms'
     ? 'Public Restrooms'
     : location === 'offices'
     ? 'Casino Offices'
     : location === 'boutique'
-    ? 'The Loft Boutique'
+    ? 'Meridian Boutique'
     : location === 'resort-wing'
     ? 'Resort Amenities'
     : location === 'entertainment-wing'

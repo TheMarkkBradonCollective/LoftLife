@@ -95,11 +95,11 @@ export const LandingPage: React.FC<{
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> A living social world
           </p>
           <h1>
-            Check in to the <span className="ll-gradient-text">Niagara Loft Casino</span>
+            Check in to the <span className="ll-gradient-text">LoftLife Meridian</span>
           </h1>
           <p className="ll-hero__lede">
-            A nine-level casino resort built for hanging out: a double-height lobby, the gaming floor,
-            The Falls Food Court, the Loft Boutique, your own suite, and friends down the corridor.
+            A nine-level city resort built for hanging out: a double-height arrival hall, the gaming
+            floor, the cafeteria, the rooftop pool, your own suite, and friends down the gallery.
           </p>
           <p className="ll-hero__badge" role="note">
             <span>TheCity</span> is under development and returns in a future LoftLife release.
@@ -161,8 +161,8 @@ export const LandingPage: React.FC<{
           lofter={FEATURE_LOFTERS[2]}
           enter="left"
           icon={<MapPinned className="h-5 w-5" />}
-          title="Explore the Niagara Loft Casino"
-          body="Check in at the lobby, play the gaming floor, grab a table in the food court, browse the boutique and ride up to your floor."
+          title="Explore the LoftLife Meridian"
+          body="Check in at the arrival hall, play the gaming floor, grab a table in the cafeteria, take the lift to the rooftop pool and ride back down to your suite."
         />
       </section>
 

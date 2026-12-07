@@ -71,8 +71,8 @@ test.before(async () => {
   const outfile = path.join(TMP, 'bundle.mjs');
   mkdirSync(TMP, { recursive: true });
   const source = [
-    `export { buildHotelHallway, buildHotelLobby } from ${JSON.stringify(
-      path.join(ROOT, 'src/game/hotelBuilder.ts')
+    `export { buildMeridianGallery, buildMeridianLobby } from ${JSON.stringify(
+      path.join(ROOT, 'src/game/resort/resortBuilding.ts')
     )};`,
     `export { isWorldPosWalkable } from ${JSON.stringify(
       path.join(ROOT, 'src/game/gridMath.ts')
@@ -115,7 +115,7 @@ function walk(start, direction, distance, isWalkable, step = 0.025) {
 }
 
 function hallwayOnFloor(floor, unlockedRooms = []) {
-  const hallway = api.buildHotelHallway(4);
+  const hallway = api.buildMeridianGallery();
   hallway.setFloorState(floor, new Set(unlockedRooms), [], 'Walker', '301', floor, 4);
   return hallway;
 }
@@ -254,26 +254,26 @@ test('suite entry and bathroom doors collide in the suite with two bodies', () =
 });
 
 test('the lobby restroom door is solid closed and passable open', () => {
-  const lobby = api.buildHotelLobby(4);
+  const lobby = api.buildMeridianLobby();
   const door = lobby.interactiveDoors.find((rig) => rig.id === 'lobby:restrooms');
   assert.ok(door, 'the lobby restroom has a physical door');
-  // The restroom is the north-east corner room (x 19.15-23.55, z 12.9-15.55)
-  // with its leaf on the west wall at x=19.14. Stand on the clear lounge
-  // run-up at x=18.0, z=14.225 and walk east through the threshold.
-  const start = { x: 18.0, z: 14.225 };
-  const east = { x: 1, z: 0 };
+  // The restroom is the west block (x -34..-30, z -6..2) with its leaf on the
+  // south wall at x=-32. Stand on the lobby-side run-up at z=3.2 and walk
+  // north through the threshold.
+  const start = { x: -32, z: 3.2 };
+  const north = { x: 0, z: -1 };
 
   door.setState(false, false, true);
-  const closed = [walk(start, east, 2.0, (x, z) => lobby.isWalkable(x, z)), walk(start, east, 2.0, (x, z) => lobby.isWalkable(x, z))];
+  const closed = [walk(start, north, 2.0, (x, z) => lobby.isWalkable(x, z)), walk(start, north, 2.0, (x, z) => lobby.isWalkable(x, z))];
   for (const result of closed) {
     assert.equal(result.blocked, true);
-    assert.ok(result.x < 19.0, `restroom leaf held both players out (x=${result.x.toFixed(3)})`);
+    assert.ok(result.z > 1.6, `restroom leaf held both players out (z=${result.z.toFixed(3)})`);
   }
 
   door.setState(true, false, true);
-  const opened = [walk(start, east, 2.0, (x, z) => lobby.isWalkable(x, z)), walk(start, east, 2.0, (x, z) => lobby.isWalkable(x, z))];
+  const opened = [walk(start, north, 2.0, (x, z) => lobby.isWalkable(x, z)), walk(start, north, 2.0, (x, z) => lobby.isWalkable(x, z))];
   for (const result of opened) {
-    assert.ok(result.x > 19.5, `both players entered the open restroom (x=${result.x.toFixed(3)})`);
+    assert.ok(result.z < 1.4, `both players entered the open restroom (z=${result.z.toFixed(3)})`);
   }
 });
 
@@ -328,7 +328,7 @@ function assertRouteStaysWalkable(start, path, isWalkable, label) {
 }
 
 test('lobby door approaches route around furniture to every amenity and restroom', () => {
-  const lobby = api.buildHotelLobby(4);
+  const lobby = api.buildMeridianLobby();
   const start = { x: 0, z: 0 };
   for (const rig of lobby.interactiveDoors) {
     rig.setState(false, false, true);
@@ -363,7 +363,7 @@ test('hallway door approaches route from the elevator to every suite door', () =
 
 
 test('lobby entrance and elevator approaches use their real builder-owned coordinates', () => {
-  const lobby = api.buildHotelLobby(4);
+  const lobby = api.buildMeridianLobby();
   const start = { x: 0, z: 0 };
   for (const [label, target] of [
     ['main entrance', lobby.streetDoorPos],

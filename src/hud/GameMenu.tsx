@@ -247,7 +247,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
     : location === 'clothing_store'
     ? 'Threads'
     : location === 'lobby'
-    ? 'Niagara Loft Casino'
+    ? 'LoftLife Meridian'
     : location === 'hallway'
     ? 'Hallway'
     : location === 'resident_room'

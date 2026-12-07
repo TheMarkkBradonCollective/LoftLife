@@ -84,8 +84,8 @@ test.before(async () => {
   const outfile = path.join(TMP, 'bundle.mjs');
   mkdirSync(TMP, { recursive: true });
   const source = [
-    `export { buildHotelHallway, buildHotelLobby } from ${JSON.stringify(
-      path.join(ROOT, 'src/game/hotelBuilder.ts')
+    `export { buildMeridianGallery, buildMeridianLobby } from ${JSON.stringify(
+      path.join(ROOT, 'src/game/resort/resortBuilding.ts')
     )};`,
     `export { isWorldPosWalkable } from ${JSON.stringify(
       path.join(ROOT, 'src/game/gridMath.ts')
@@ -110,7 +110,7 @@ test.after(() => {
 });
 
 function hallwayOnFloor(floor, unlockedRooms = []) {
-  const hallway = api.buildHotelHallway(4);
+  const hallway = api.buildMeridianGallery();
   hallway.setFloorState(floor, new Set(unlockedRooms), [], 'Walker', '402', 4, 4);
   return hallway;
 }
@@ -271,7 +271,7 @@ test('shared interaction points equal the coordinates the builders actually crea
     );
   }
 
-  const lobby = api.buildHotelLobby(4);
+  const lobby = api.buildMeridianLobby();
   for (const rig of lobby.interactiveDoors) {
     const points = doorInteractionPoints(rig.id);
     assert.ok(points && points.length === 1, `${rig.id}: one lobby point`);
@@ -283,7 +283,7 @@ test('shared interaction points equal the coordinates the builders actually crea
 });
 
 test('every lobby amenity and restroom door has a reachable approach from the hall', () => {
-  const lobby = api.buildHotelLobby(4);
+  const lobby = api.buildMeridianLobby();
   const start = { x: 0, z: 0 };
   for (const rig of lobby.interactiveDoors) {
     for (const open of [false, true]) {

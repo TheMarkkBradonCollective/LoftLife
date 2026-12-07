@@ -7,21 +7,22 @@ that exists in the game: the plate sizes, core positions, suite numbers and door
 are the runtime values, not an illustration.
 
 > Regenerate with `npm run plans:render` (or `node scripts/render-architecture-plans.mjs`).
+> The building is the **LoftLife Meridian**, a composite city resort with non-rectangular public floors.
 
 ## Drawing index
 
 | Drawing | Title | Content |
 | --- | --- | --- |
 | [A-00](A-00-overview.svg) | Building overview & section | Nine stacked levels to scale, core shafts, heights |
-| [A-01](A-01.svg) | Level 1 — Grand Lobby & Resort Amenities | Complete floor plan, 4315 m² plate |
-| [A-02](A-02.svg) | Level 2 — Casino & Entertainment | Complete floor plan, 2640 m² plate |
-| [A-03](A-03.svg) | Level 3 — Residential Suites (301 – 311) | Complete floor plan, 311.04 m² plate |
-| [A-04](A-04.svg) | Level 4 — Residential Suites (401 – 411) | Complete floor plan, 311.04 m² plate |
-| [A-05](A-05.svg) | Level 5 — Residential Suites (501 – 511) | Complete floor plan, 311.04 m² plate |
-| [A-06](A-06.svg) | Level 6 — Residential Suites (601 – 611) | Complete floor plan, 311.04 m² plate |
-| [A-07](A-07.svg) | Level 7 — Residential Suites (701 – 710) & Housekeeping | Complete floor plan, 311.04 m² plate |
-| [A-08](A-08.svg) | Level 8 — Residential Suites (801 – 811) | Complete floor plan, 311.04 m² plate |
-| [A-09](A-09.svg) | Level 9 — Rooftop Pool & Recreation | Complete floor plan, 1320 m² plate |
+| [A-01](A-01.svg) | Level 1 — Arrival Hall & Public Amenities | Complete floor plan, 3120 m² plate |
+| [A-02](A-02.svg) | Level 2 — Gaming Hall & Entertainment | Complete floor plan, 3080 m² plate |
+| [A-03](A-03.svg) | Level 3 — Resident Suites 301 – 311 & Winter Garden | Complete floor plan, 529.44 m² plate |
+| [A-04](A-04.svg) | Level 4 — Resident Suites 401 – 411 & Sky Lounge | Complete floor plan, 529.44 m² plate |
+| [A-05](A-05.svg) | Level 5 — Resident Suites 501 – 511 & Atrium Void & Reading Gallery | Complete floor plan, 512.64 m² plate |
+| [A-06](A-06.svg) | Level 6 — Resident Suites 601 – 611 & South Terrace | Complete floor plan, 517.44 m² plate |
+| [A-07](A-07.svg) | Level 7 — Resident Suites 701 – 710 & Housekeeping | Complete floor plan, 391.68 m² plate |
+| [A-08](A-08.svg) | Level 8 — Resident Suites 801 – 811 & Pool-View Lounge | Complete floor plan, 433.68 m² plate |
+| [A-09](A-09.svg) | Level 9 — Sky Pool & Rooftop Resort | Complete floor plan, 1576 m² plate |
 | [A-10](A-10-directory.svg) | Building directory | Level directory + all 65 suite numbers |
 
 ## Suite room plans
