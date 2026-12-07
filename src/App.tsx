@@ -1638,12 +1638,12 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     entryAppliedRef.current = true;
     if (entry.kind === 'city') {
       if (devCaptureInterior && devCaptureShot === 'window-in') setLocation('world');
-      else if (!devCaptureInterior) setLocation('room');
+      else if (!devCaptureInterior) setLocation('lobby');
       session.enterCity();
       showHint(
         session.status === 'guest'
-          ? 'Guest Room · this layout is live while you are online and resets when you leave'
-          : 'You are in your room. Step out the west door to the corridor and ride the elevator to the Grand Hotel Lobby.'
+          ? 'Guest visit · LoftLife Meridian arrival hall. The building is live while you are online and resets when you leave.'
+          : 'Welcome to the LoftLife Meridian. The lobby lifts and the atrium stairs serve all nine levels.'
       );
     } else if (entry.kind === 'suite') {
       setLocation('room');
