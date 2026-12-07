@@ -52,6 +52,50 @@ export declare function panBoundsFor(location: string): {
   maxZ: number;
 };
 
+export declare const SUITE_CAMERA: {
+  offsetX: number;
+  offsetY: number;
+  offsetZ: number;
+  targetY: number;
+  minPolarAngle: number;
+  maxDistance: number;
+  minDistance: number;
+  half: number;
+};
+
+export declare function suiteCameraFrame(half: number): {
+  offsetX: number;
+  offsetY: number;
+  offsetZ: number;
+  targetY: number;
+  minPolarAngle: number;
+  maxDistance: number;
+  minDistance: number;
+};
+
+export declare function cutawayAroundSubject(
+  camera: { x: number; z: number },
+  subject: { x: number; z: number },
+  origin: { x: number; z: number },
+  halfX: number,
+  halfZ: number,
+  previous?: Partial<WallCutState>
+): WallCutState;
+
+export declare function interiorFraming(half: number, aspect?: number): {
+  offsetX: number;
+  offsetY: number;
+  offsetZ: number;
+  targetY: number;
+  minPolarAngle: number;
+  maxDistance: number;
+  minDistance: number;
+  fov: number;
+  portrait: boolean;
+};
+
+export declare function interiorFov(aspect: number): number;
+
 export declare function closeDistanceFor(
   wideDistance: number,
   factor?: number,

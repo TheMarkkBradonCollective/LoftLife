@@ -166,7 +166,21 @@ function buildFittingRooms(group: THREE.Group, wallMat: THREE.Material, curtainM
   return rooms;
 }
 
-export function buildClothingStore(maxAnisotropy: number): StoreHandles {
+/**
+ * Build the clothing store interior.
+ *
+ * `options` lets a second location (the hotel boutique) reuse this exact room,
+ * stock, checkout and collision while carrying its own brand signage. Every
+ * field defaults to the city store's original wording.
+ */
+export function buildClothingStore(
+  maxAnisotropy: number,
+  options: { label?: string; sub?: string; saleLabel?: string; saleSub?: string } = {}
+): StoreHandles {
+  const signLabel = options.label ?? 'LOFTLIFE THREADS';
+  const signSub = options.sub ?? 'CITY STYLE · EVERYDAY WEAR';
+  const saleLabel = options.saleLabel ?? 'NEW SEASON';
+  const saleSub = options.saleSub ?? 'CURATED IN THE CITY';
   const storeGroup = new THREE.Group();
   storeGroup.name = 'loftlife-threads';
 
@@ -270,7 +284,7 @@ export function buildClothingStore(maxAnisotropy: number): StoreHandles {
   const logo = new THREE.Mesh(
     new THREE.PlaneGeometry(5.4, 1.3),
     new THREE.MeshBasicMaterial({
-      map: canvasSign('LOFTLIFE THREADS', 'CITY STYLE · EVERYDAY WEAR', '#f7f3ea', '#23302a', '#39ff14', maxAnisotropy),
+      map: canvasSign(signLabel, signSub, '#f7f3ea', '#23302a', '#39ff14', maxAnisotropy),
       transparent: true,
     })
   );
@@ -278,7 +292,7 @@ export function buildClothingStore(maxAnisotropy: number): StoreHandles {
   const saleSign = new THREE.Mesh(
     new THREE.PlaneGeometry(2.8, 0.7),
     new THREE.MeshBasicMaterial({
-      map: canvasSign('NEW SEASON', 'CURATED IN THE CITY', '#101510', '#e8e1d4', '#23302a', maxAnisotropy),
+      map: canvasSign(saleLabel, saleSub, '#101510', '#e8e1d4', '#23302a', maxAnisotropy),
       transparent: true,
     })
   );

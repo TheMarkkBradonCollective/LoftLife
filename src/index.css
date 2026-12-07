@@ -1276,6 +1276,25 @@ button:active:not(:disabled),
     align-items: center;
     animation: ll-rise-in 700ms var(--ll-ease) both;
   }
+  .ll-hero__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 0 0;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: rgba(124, 58, 237, 0.06);
+    border: 1px dashed rgba(124, 58, 237, 0.35);
+    font-size: 12px;
+    line-height: 1.5;
+    color: #5b21b6;
+  }
+
+  .ll-hero__badge span {
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+
   .ll-hero__kicker {
     display: inline-flex;
     align-items: center;

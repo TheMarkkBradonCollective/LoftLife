@@ -18,22 +18,35 @@ import {
   CHECK_IN_COUNTER_COUNT,
 } from '../../shared/airport-layout.mjs';
 
-test('hotel is seven floors with eleven door slots and 65 suites', () => {
-  assert.equal(HOTEL_FLOOR_COUNT, 7);
+test('hotel is nine levels with eleven door slots and 65 suites', () => {
+  assert.equal(HOTEL_FLOOR_COUNT, 9);
   assert.equal(HOTEL_TOTAL_ROOMS, 65);
   assert.equal(ROOM_SLOTS_PER_FLOOR, 11);
   assert.equal(hotelRoomSlots().length, 65);
   assert.equal(new Set(hotelRoomSlots().map((slot) => slot.number)).size, 65);
 });
 
-test('registered accounts are allocated only from the 54 suites on Floors 3–7', () => {
+test('registered accounts can own any of the 65 suites, including Level 8', () => {
   assert.equal(roomForAllocationIndex(1).number, '402');
   assert.equal(roomForAllocationIndex(2).number, '301');
-  assert.equal(roomForAllocationIndex(54).number, '710');
+  assert.equal(roomForAllocationIndex(65).floor, 8);
+  assert.equal(roomForAllocationIndex(66), null);
   assert.equal(firstFreeRoomNumber([]).number, '402');
   assert.equal(firstFreeRoomNumber(['402']).number, '301');
   assert.equal(firstFreeRoomNumber(['402', '301', '302']).number, '303');
-  assert.equal(firstFreeRoomNumber(hotelRoomSlots().map((slot) => slot.number).filter((number) => !number.startsWith('2'))), null);
+  assert.equal(
+    firstFreeRoomNumber(
+      hotelRoomSlots()
+        .map((slot) => slot.number)
+        .filter((number) => !number.startsWith('8'))
+    ).number,
+    '801',
+    'Level 8 suites remain available to residents instead of being reserved for guests'
+  );
+  assert.equal(
+    firstFreeRoomNumber(hotelRoomSlots().map((slot) => slot.number)),
+    null
+  );
 });
 
 test('doorbell permission requires the owner online and physically inside the room', () => {

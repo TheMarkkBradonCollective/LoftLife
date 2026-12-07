@@ -39,12 +39,28 @@ export function zoneForLocation(location, nested) {
       return `city/hotel/suite${nest}`;
     case 'lobby':
       return `city/hotel/lobby${nest}`;
+    case 'casino':
+      return 'city/hotel/casino';
+    case 'food_court':
+      return 'city/hotel/food-court';
+    case 'restrooms':
+      return 'city/hotel/restrooms';
+    case 'offices':
+      return 'city/hotel/offices';
+    case 'boutique':
+      return 'city/hotel/boutique';
     case 'hallway':
       return 'city/hotel/hall';
     case 'airport':
       return `city/airport${nest}`;
     case 'clothing_store':
       return `city/store${nest}`;
+    case 'rooftop':
+      return 'city/hotel/rooftop';
+    case 'resort-wing':
+      return 'city/hotel/resort-wing';
+    case 'entertainment-wing':
+      return 'city/hotel/entertainment-wing';
     case 'world':
       return 'city';
     default:

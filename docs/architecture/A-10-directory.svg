@@ -1,0 +1,550 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100" role="img" aria-label="LoftLife building directory and suite schedule">
+<title>LoftLife building directory and suite schedule</title>
+<rect x="0" y="0" width="1600" height="1100" fill="#fff" stroke="none" stroke-width="1" opacity="1"/>
+<rect x="40" y="34" width="1520" height="66" fill="#fff" stroke="#000" stroke-width="1.2" opacity="1"/>
+<line x1="40" y1="66" x2="1560" y2="66" stroke="#000" stroke-width="0.8" opacity="1"/>
+<text x="58" y="56" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#000" text-anchor="start" letter-spacing="1.4" opacity="1">LOFTLIFE · NIAGARA LOFT RESORT &amp; CASINO</text>
+<text x="58" y="84" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="1.1" opacity="1">CONTEMPORARY CITY RESORT · ARCHITECTURAL DRAWING SET</text>
+<text x="1542" y="55" font-family="'Courier New', Courier, monospace" font-size="17" font-weight="700" fill="#000" text-anchor="end" opacity="1">A-10</text>
+<text x="1542" y="82" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#555" text-anchor="end" opacity="1">SCHEDULE / 10</text>
+<text x="1542" y="24" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#000" text-anchor="end" opacity="1">BUILDING DIRECTORY &amp; ROOM SCHEDULE</text>
+<text x="1542" y="12" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8" font-weight="400" fill="#555" text-anchor="end" opacity="1">NUMBERING, AREAS AND DRAWING REFERENCES</text>
+<text x="60" y="140" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#000" text-anchor="start" letter-spacing="1.2" opacity="1">LEVEL DIRECTORY</text>
+<line x1="60" y1="148" x2="1540" y2="148" stroke="#000" stroke-width="1.2" opacity="1"/>
+<text x="60" y="168" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.6" opacity="1">LEVEL</text>
+<text x="130" y="168" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.6" opacity="1">NAME</text>
+<text x="430" y="168" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.6" opacity="1">USE</text>
+<text x="900" y="168" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.6" opacity="1">SUITES</text>
+<text x="1030" y="168" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.6" opacity="1">RANGE</text>
+<text x="1160" y="168" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.6" opacity="1">AREA m²</text>
+<text x="1320" y="168" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.6" opacity="1">DRAWING</text>
+<line x1="60" y1="174" x2="1540" y2="174" stroke="#000" stroke-width="0.8" opacity="1"/>
+<text x="60" y="194" font-family="'Courier New', Courier, monospace" font-size="9.5" font-weight="700" fill="#000" text-anchor="start" opacity="1">01</text>
+<text x="130" y="194" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Lobby &amp; Resort Amenities</text>
+<text x="430" y="194" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">PUBLIC</text>
+<text x="900" y="194" font-family="'Courier New', Courier, monospace" font-size="9" font-weight="400" fill="#000" text-anchor="start" opacity="1">—</text>
+<text x="1030" y="194" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">—</text>
+<text x="1160" y="194" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">4315</text>
+<text x="1320" y="194" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">A-01.svg</text>
+<rect x="60" y="204" width="1480" height="26" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="60" y="220" font-family="'Courier New', Courier, monospace" font-size="9.5" font-weight="700" fill="#000" text-anchor="start" opacity="1">02</text>
+<text x="130" y="220" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="400" fill="#000" text-anchor="start" opacity="1">Casino &amp; Entertainment</text>
+<text x="430" y="220" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">ENTERTAINMENT</text>
+<text x="900" y="220" font-family="'Courier New', Courier, monospace" font-size="9" font-weight="400" fill="#000" text-anchor="start" opacity="1">—</text>
+<text x="1030" y="220" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">—</text>
+<text x="1160" y="220" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">2640</text>
+<text x="1320" y="220" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">A-02.svg</text>
+<text x="60" y="246" font-family="'Courier New', Courier, monospace" font-size="9.5" font-weight="700" fill="#000" text-anchor="start" opacity="1">03</text>
+<text x="130" y="246" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="400" fill="#000" text-anchor="start" opacity="1">Residential Suites (301 – 311)</text>
+<text x="430" y="246" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RESIDENTIAL</text>
+<text x="900" y="246" font-family="'Courier New', Courier, monospace" font-size="9" font-weight="400" fill="#000" text-anchor="start" opacity="1">11</text>
+<text x="1030" y="246" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">301 – 311</text>
+<text x="1160" y="246" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">311.04</text>
+<text x="1320" y="246" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">A-03.svg</text>
+<rect x="60" y="256" width="1480" height="26" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="60" y="272" font-family="'Courier New', Courier, monospace" font-size="9.5" font-weight="700" fill="#000" text-anchor="start" opacity="1">04</text>
+<text x="130" y="272" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="400" fill="#000" text-anchor="start" opacity="1">Residential Suites (401 – 411)</text>
+<text x="430" y="272" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RESIDENTIAL</text>
+<text x="900" y="272" font-family="'Courier New', Courier, monospace" font-size="9" font-weight="400" fill="#000" text-anchor="start" opacity="1">11</text>
+<text x="1030" y="272" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">401 – 411</text>
+<text x="1160" y="272" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">311.04</text>
+<text x="1320" y="272" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">A-04.svg</text>
+<text x="60" y="298" font-family="'Courier New', Courier, monospace" font-size="9.5" font-weight="700" fill="#000" text-anchor="start" opacity="1">05</text>
+<text x="130" y="298" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="400" fill="#000" text-anchor="start" opacity="1">Residential Suites (501 – 511)</text>
+<text x="430" y="298" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RESIDENTIAL</text>
+<text x="900" y="298" font-family="'Courier New', Courier, monospace" font-size="9" font-weight="400" fill="#000" text-anchor="start" opacity="1">11</text>
+<text x="1030" y="298" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">501 – 511</text>
+<text x="1160" y="298" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">311.04</text>
+<text x="1320" y="298" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">A-05.svg</text>
+<rect x="60" y="308" width="1480" height="26" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="60" y="324" font-family="'Courier New', Courier, monospace" font-size="9.5" font-weight="700" fill="#000" text-anchor="start" opacity="1">06</text>
+<text x="130" y="324" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="400" fill="#000" text-anchor="start" opacity="1">Residential Suites (601 – 611)</text>
+<text x="430" y="324" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RESIDENTIAL</text>
+<text x="900" y="324" font-family="'Courier New', Courier, monospace" font-size="9" font-weight="400" fill="#000" text-anchor="start" opacity="1">11</text>
+<text x="1030" y="324" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">601 – 611</text>
+<text x="1160" y="324" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">311.04</text>
+<text x="1320" y="324" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">A-06.svg</text>
+<text x="60" y="350" font-family="'Courier New', Courier, monospace" font-size="9.5" font-weight="700" fill="#000" text-anchor="start" opacity="1">07</text>
+<text x="130" y="350" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="400" fill="#000" text-anchor="start" opacity="1">Residential Suites (701 – 710) &amp; Housekeeping</text>
+<text x="430" y="350" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RESIDENTIAL</text>
+<text x="900" y="350" font-family="'Courier New', Courier, monospace" font-size="9" font-weight="400" fill="#000" text-anchor="start" opacity="1">10</text>
+<text x="1030" y="350" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">701 – 710</text>
+<text x="1160" y="350" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">311.04</text>
+<text x="1320" y="350" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">A-07.svg</text>
+<rect x="60" y="360" width="1480" height="26" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="60" y="376" font-family="'Courier New', Courier, monospace" font-size="9.5" font-weight="700" fill="#000" text-anchor="start" opacity="1">08</text>
+<text x="130" y="376" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="400" fill="#000" text-anchor="start" opacity="1">Residential Suites (801 – 811)</text>
+<text x="430" y="376" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RESIDENTIAL</text>
+<text x="900" y="376" font-family="'Courier New', Courier, monospace" font-size="9" font-weight="400" fill="#000" text-anchor="start" opacity="1">11</text>
+<text x="1030" y="376" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">801 – 811</text>
+<text x="1160" y="376" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">311.04</text>
+<text x="1320" y="376" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">A-08.svg</text>
+<text x="60" y="402" font-family="'Courier New', Courier, monospace" font-size="9.5" font-weight="700" fill="#000" text-anchor="start" opacity="1">09</text>
+<text x="130" y="402" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="400" fill="#000" text-anchor="start" opacity="1">Rooftop Pool &amp; Recreation</text>
+<text x="430" y="402" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RECREATION</text>
+<text x="900" y="402" font-family="'Courier New', Courier, monospace" font-size="9" font-weight="400" fill="#000" text-anchor="start" opacity="1">—</text>
+<text x="1030" y="402" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">—</text>
+<text x="1160" y="402" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">1320</text>
+<text x="1320" y="402" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">A-09.svg</text>
+<line x1="60" y1="412" x2="1540" y2="412" stroke="#000" stroke-width="0.8" opacity="1"/>
+<text x="60" y="452" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#000" text-anchor="start" letter-spacing="1.2" opacity="1">SUITE NUMBERING SCHEDULE</text>
+<text x="1540" y="452" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8" font-weight="400" fill="#555" text-anchor="end" opacity="1">65 private suites · 11 concurrent guest stays · every suite has its own plan</text>
+<line x1="60" y1="460" x2="1540" y2="460" stroke="#000" stroke-width="1.2" opacity="1"/>
+<rect x="60" y="472" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="60" y="484" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">301</text>
+<text x="98" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L3</text>
+<text x="136" y="484" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="218" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="272" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="334" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-301</text>
+<text x="60" y="502.4" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">302</text>
+<text x="98" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L3</text>
+<text x="136" y="502.4" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="218" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="272" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="334" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-302</text>
+<rect x="60" y="508.8" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="60" y="520.8" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">303</text>
+<text x="98" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L3</text>
+<text x="136" y="520.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="218" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="272" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="334" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-303</text>
+<text x="60" y="539.2" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">304</text>
+<text x="98" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L3</text>
+<text x="136" y="539.2" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="218" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="272" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="334" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-304</text>
+<rect x="60" y="545.6" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="60" y="557.6" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">305</text>
+<text x="98" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L3</text>
+<text x="136" y="557.6" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="218" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="272" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="334" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-305</text>
+<text x="60" y="576" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">306</text>
+<text x="98" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L3</text>
+<text x="136" y="576" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="218" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="272" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="334" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-306</text>
+<rect x="60" y="582.4" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="60" y="594.4" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">307</text>
+<text x="98" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L3</text>
+<text x="136" y="594.4" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="218" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="272" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="334" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-307</text>
+<text x="60" y="612.8" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">308</text>
+<text x="98" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L3</text>
+<text x="136" y="612.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="218" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="272" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="334" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-308</text>
+<rect x="60" y="619.2" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="60" y="631.2" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">309</text>
+<text x="98" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L3</text>
+<text x="136" y="631.2" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="218" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="272" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="334" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-309</text>
+<text x="60" y="649.6" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">310</text>
+<text x="98" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L3</text>
+<text x="136" y="649.6" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="218" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="272" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="334" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-310</text>
+<rect x="60" y="656" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="60" y="668" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">311</text>
+<text x="98" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L3</text>
+<text x="136" y="668" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Corner Suite</text>
+<text x="218" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="272" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="334" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-311</text>
+<text x="60" y="686.4" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">401</text>
+<text x="98" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L4</text>
+<text x="136" y="686.4" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="218" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="272" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="334" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-401</text>
+<rect x="60" y="692.8" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="60" y="704.8" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">402</text>
+<text x="98" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L4</text>
+<text x="136" y="704.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="218" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="272" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="334" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-402</text>
+<rect x="352" y="472" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="352" y="484" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">403</text>
+<text x="390" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L4</text>
+<text x="428" y="484" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="510" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="564" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="626" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-403</text>
+<text x="352" y="502.4" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">404</text>
+<text x="390" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L4</text>
+<text x="428" y="502.4" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="510" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="564" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="626" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-404</text>
+<rect x="352" y="508.8" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="352" y="520.8" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">405</text>
+<text x="390" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L4</text>
+<text x="428" y="520.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="510" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="564" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="626" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-405</text>
+<text x="352" y="539.2" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">406</text>
+<text x="390" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L4</text>
+<text x="428" y="539.2" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="510" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="564" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="626" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-406</text>
+<rect x="352" y="545.6" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="352" y="557.6" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">407</text>
+<text x="390" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L4</text>
+<text x="428" y="557.6" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="510" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="564" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="626" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-407</text>
+<text x="352" y="576" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">408</text>
+<text x="390" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L4</text>
+<text x="428" y="576" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="510" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="564" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="626" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-408</text>
+<rect x="352" y="582.4" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="352" y="594.4" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">409</text>
+<text x="390" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L4</text>
+<text x="428" y="594.4" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="510" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="564" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="626" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-409</text>
+<text x="352" y="612.8" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">410</text>
+<text x="390" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L4</text>
+<text x="428" y="612.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="510" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="564" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="626" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-410</text>
+<rect x="352" y="619.2" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="352" y="631.2" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">411</text>
+<text x="390" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L4</text>
+<text x="428" y="631.2" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Corner Suite</text>
+<text x="510" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="564" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="626" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-411</text>
+<text x="352" y="649.6" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">501</text>
+<text x="390" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L5</text>
+<text x="428" y="649.6" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="510" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="564" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="626" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-501</text>
+<rect x="352" y="656" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="352" y="668" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">502</text>
+<text x="390" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L5</text>
+<text x="428" y="668" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="510" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="564" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="626" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-502</text>
+<text x="352" y="686.4" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">503</text>
+<text x="390" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L5</text>
+<text x="428" y="686.4" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="510" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="564" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="626" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-503</text>
+<rect x="352" y="692.8" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="352" y="704.8" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">504</text>
+<text x="390" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L5</text>
+<text x="428" y="704.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="510" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="564" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="626" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-504</text>
+<rect x="644" y="472" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="644" y="484" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">505</text>
+<text x="682" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L5</text>
+<text x="720" y="484" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="802" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="856" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="918" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-505</text>
+<text x="644" y="502.4" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">506</text>
+<text x="682" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L5</text>
+<text x="720" y="502.4" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="802" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="856" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="918" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-506</text>
+<rect x="644" y="508.8" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="644" y="520.8" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">507</text>
+<text x="682" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L5</text>
+<text x="720" y="520.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="802" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="856" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="918" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-507</text>
+<text x="644" y="539.2" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">508</text>
+<text x="682" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L5</text>
+<text x="720" y="539.2" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="802" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="856" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="918" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-508</text>
+<rect x="644" y="545.6" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="644" y="557.6" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">509</text>
+<text x="682" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L5</text>
+<text x="720" y="557.6" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="802" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="856" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="918" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-509</text>
+<text x="644" y="576" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">510</text>
+<text x="682" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L5</text>
+<text x="720" y="576" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="802" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="856" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="918" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-510</text>
+<rect x="644" y="582.4" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="644" y="594.4" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">511</text>
+<text x="682" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L5</text>
+<text x="720" y="594.4" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Corner Suite</text>
+<text x="802" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="856" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="918" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-511</text>
+<text x="644" y="612.8" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">601</text>
+<text x="682" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L6</text>
+<text x="720" y="612.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="802" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="856" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="918" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-601</text>
+<rect x="644" y="619.2" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="644" y="631.2" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">602</text>
+<text x="682" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L6</text>
+<text x="720" y="631.2" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="802" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="856" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="918" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-602</text>
+<text x="644" y="649.6" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">603</text>
+<text x="682" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L6</text>
+<text x="720" y="649.6" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="802" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="856" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="918" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-603</text>
+<rect x="644" y="656" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="644" y="668" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">604</text>
+<text x="682" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L6</text>
+<text x="720" y="668" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="802" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="856" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="918" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-604</text>
+<text x="644" y="686.4" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">605</text>
+<text x="682" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L6</text>
+<text x="720" y="686.4" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="802" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="856" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="918" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-605</text>
+<rect x="644" y="692.8" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="644" y="704.8" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">606</text>
+<text x="682" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L6</text>
+<text x="720" y="704.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="802" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="856" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="918" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-606</text>
+<rect x="936" y="472" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="936" y="484" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">607</text>
+<text x="974" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L6</text>
+<text x="1012" y="484" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="1094" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1148" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1210" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-607</text>
+<text x="936" y="502.4" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">608</text>
+<text x="974" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L6</text>
+<text x="1012" y="502.4" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="1094" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1148" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1210" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-608</text>
+<rect x="936" y="508.8" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="936" y="520.8" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">609</text>
+<text x="974" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L6</text>
+<text x="1012" y="520.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="1094" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1148" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1210" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-609</text>
+<text x="936" y="539.2" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">610</text>
+<text x="974" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L6</text>
+<text x="1012" y="539.2" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="1094" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1148" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1210" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-610</text>
+<rect x="936" y="545.6" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="936" y="557.6" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">611</text>
+<text x="974" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L6</text>
+<text x="1012" y="557.6" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Corner Suite</text>
+<text x="1094" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1148" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1210" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-611</text>
+<text x="936" y="576" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">701</text>
+<text x="974" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L7</text>
+<text x="1012" y="576" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="1094" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1148" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1210" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-701</text>
+<rect x="936" y="582.4" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="936" y="594.4" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">702</text>
+<text x="974" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L7</text>
+<text x="1012" y="594.4" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="1094" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1148" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1210" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-702</text>
+<text x="936" y="612.8" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">703</text>
+<text x="974" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L7</text>
+<text x="1012" y="612.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="1094" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1148" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1210" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-703</text>
+<rect x="936" y="619.2" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="936" y="631.2" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">704</text>
+<text x="974" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L7</text>
+<text x="1012" y="631.2" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="1094" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1148" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1210" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-704</text>
+<text x="936" y="649.6" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">705</text>
+<text x="974" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L7</text>
+<text x="1012" y="649.6" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="1094" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1148" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1210" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-705</text>
+<rect x="936" y="656" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="936" y="668" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">706</text>
+<text x="974" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L7</text>
+<text x="1012" y="668" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="1094" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1148" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1210" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-706</text>
+<text x="936" y="686.4" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">707</text>
+<text x="974" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L7</text>
+<text x="1012" y="686.4" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="1094" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1148" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1210" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-707</text>
+<rect x="936" y="692.8" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="936" y="704.8" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">708</text>
+<text x="974" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L7</text>
+<text x="1012" y="704.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="1094" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1148" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1210" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-708</text>
+<rect x="1228" y="472" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="1228" y="484" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">709</text>
+<text x="1266" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L7</text>
+<text x="1304" y="484" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="1386" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1440" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1502" y="484" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-709</text>
+<text x="1228" y="502.4" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">710</text>
+<text x="1266" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L7</text>
+<text x="1304" y="502.4" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="1386" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1440" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1502" y="502.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-710</text>
+<rect x="1228" y="508.8" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="1228" y="520.8" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">801</text>
+<text x="1266" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L8</text>
+<text x="1304" y="520.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="1386" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1440" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1502" y="520.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-801</text>
+<text x="1228" y="539.2" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">802</text>
+<text x="1266" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L8</text>
+<text x="1304" y="539.2" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="1386" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1440" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1502" y="539.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-802</text>
+<rect x="1228" y="545.6" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="1228" y="557.6" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">803</text>
+<text x="1266" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L8</text>
+<text x="1304" y="557.6" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="1386" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1440" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1502" y="557.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-803</text>
+<text x="1228" y="576" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">804</text>
+<text x="1266" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L8</text>
+<text x="1304" y="576" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="1386" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1440" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1502" y="576" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-804</text>
+<rect x="1228" y="582.4" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="1228" y="594.4" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">805</text>
+<text x="1266" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L8</text>
+<text x="1304" y="594.4" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Deluxe Suite</text>
+<text x="1386" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1440" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1502" y="594.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-805</text>
+<text x="1228" y="612.8" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">806</text>
+<text x="1266" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L8</text>
+<text x="1304" y="612.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="1386" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1440" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1502" y="612.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-806</text>
+<rect x="1228" y="619.2" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="1228" y="631.2" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">807</text>
+<text x="1266" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L8</text>
+<text x="1304" y="631.2" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="1386" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1440" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1502" y="631.2" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-807</text>
+<text x="1228" y="649.6" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">808</text>
+<text x="1266" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L8</text>
+<text x="1304" y="649.6" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="1386" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1440" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1502" y="649.6" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-808</text>
+<rect x="1228" y="656" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="1228" y="668" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">809</text>
+<text x="1266" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L8</text>
+<text x="1304" y="668" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="1386" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1440" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1502" y="668" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-809</text>
+<text x="1228" y="686.4" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">810</text>
+<text x="1266" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L8</text>
+<text x="1304" y="686.4" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Grand Suite</text>
+<text x="1386" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1440" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1502" y="686.4" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-810</text>
+<rect x="1228" y="692.8" width="280" height="18.4" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
+<text x="1228" y="704.8" font-family="'Courier New', Courier, monospace" font-size="8.8" font-weight="700" fill="#000" text-anchor="start" opacity="1">811</text>
+<text x="1266" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">L8</text>
+<text x="1304" y="704.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.8" font-weight="400" fill="#000" text-anchor="start" opacity="1">Corner Suite</text>
+<text x="1386" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">14×14</text>
+<text x="1440" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">196 m²</text>
+<text x="1502" y="704.8" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-811</text>
+<line x1="60" y1="729.2" x2="1540" y2="729.2" stroke="#000" stroke-width="0.8" opacity="1"/>
+<text x="60" y="745.2" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#000" text-anchor="start" letter-spacing="0.8" opacity="1">TOTAL SUITES 65</text>
+<text x="1540" y="745.2" font-family="'Courier New', Courier, monospace" font-size="8" font-weight="400" fill="#555" text-anchor="end" opacity="1">BUILDING HEIGHT 35.15 m · 9 LEVELS · 6 RESIDENTIAL</text>
+<text x="60" y="781.2" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#000" text-anchor="start" letter-spacing="0.6" opacity="1">Room numbering</text>
+<text x="60" y="796.2" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8" font-weight="400" fill="#555" text-anchor="start" opacity="1">Level digit + two-digit suite: 301 is level 3, door slot 1; 811 is level 8, slot 11. Suite 402 is the signature suite.</text>
+<text x="60" y="811.2" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8" font-weight="400" fill="#555" text-anchor="start" opacity="1">Level 7 ends at 710; its east-end door is the housekeeping and linen room, shown on A-07.</text>
+<rect x="1118" y="800" width="442" height="246" fill="#fff" stroke="#000" stroke-width="1.6" opacity="1"/>
+<line x1="1118" y1="834" x2="1560" y2="834" stroke="#000" stroke-width="0.9" opacity="1"/>
+<line x1="1118" y1="874" x2="1560" y2="874" stroke="#000" stroke-width="0.9" opacity="1"/>
+<line x1="1118" y1="966" x2="1560" y2="966" stroke="#000" stroke-width="0.9" opacity="1"/>
+<line x1="1214" y1="874" x2="1214" y2="966" stroke="#000" stroke-width="0.9" opacity="1"/>
+<text x="1132" y="823" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#000" text-anchor="start" letter-spacing="2" opacity="1">LOFTLIFE</text>
+<text x="1546" y="823" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#555" text-anchor="end" letter-spacing="0.8" opacity="1">NIAGARA LOFT RESORT</text>
+<text x="1132" y="853" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.9" opacity="1">DRAWING</text>
+<text x="1132" y="868" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#000" text-anchor="start" opacity="1">Building directory &amp; room schedule</text>
+<text x="1132" y="892" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.9" opacity="1">DRAWING No.</text>
+<text x="1132" y="922" font-family="'Courier New', Courier, monospace" font-size="24" font-weight="700" fill="#000" text-anchor="start" opacity="1">A-10</text>
+<text x="1228" y="892" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">SCALE</text>
+<text x="1308" y="892" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">NTS</text>
+<text x="1228" y="916" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">GROSS AREA</text>
+<text x="1308" y="916" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">35.15 m total</text>
+<text x="1228" y="940" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">SHEET</text>
+<text x="1308" y="940" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">A-10 / 10</text>
+<text x="1418" y="892" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">DATE</text>
+<text x="1418" y="904" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">2026-12-07</text>
+<text x="1418" y="924" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">STATUS</text>
+<text x="1418" y="936" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">ISSUED FOR BUILD</text>
+<text x="1132" y="990" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.7" opacity="1">ARCHITECTURAL · BLACK &amp; WHITE PRESENTATION</text>
+<text x="1132" y="1008" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#999" text-anchor="start" opacity="1">Do not scale from this drawing. All dimensions in metres.</text>
+<text x="1132" y="1024" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#999" text-anchor="start" opacity="1">Original LoftLife design. Suites 14.0 × 14.0 m; gallery levels as drawn.</text>
+<text x="1132" y="1038" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#999" text-anchor="start" opacity="1">Level heights: lobby 6.35 m · typical 3.6 m floor-to-floor.</text>
+</svg>

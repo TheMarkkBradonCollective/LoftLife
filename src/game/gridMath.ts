@@ -1,6 +1,11 @@
 import { getCatalogItem, GRID_SIZE } from './catalog';
 import { SUITE_BATHROOM } from './bathroomLayout';
 import { SUITE_CLOSET_BLOCK } from './suiteFixtures';
+import {
+  SUITE_DOOR_HALF_OPENING,
+  SUITE_DOOR_WALL_X,
+  SUITE_DOOR_Z,
+} from '../../shared/hotel-door-geometry.mjs';
 import { levelElevation } from '../../shared/building.mjs';
 import type { PlacedItem } from './types';
 import {
@@ -267,13 +272,36 @@ export function isWorldPosWalkable(
   z: number,
   items: PlacedItem[],
   radius = 0.25,
-  doorUnlocked = false
+  doorUnlocked = false,
+  bathroomDoorOpen = true
 ): boolean {
   const half = GRID_SIZE / 2 - radius;
+  // The suite doorway is a threshold pocket cut through the west wall at the
+  // generated opening, not a floating rectangle. Its half-width is the real
+  // opening minus the body radius, so a player can never clip a jamb, and its
+  // depth spans the wall face so the exit trigger is always physically
+  // reachable from inside the room.
+  const doorwayHalfWidth = Math.max(0.24, SUITE_DOOR_HALF_OPENING - radius * 0.6);
   const inDoorwayCorridor =
-    doorUnlocked && z >= 4.64 && z <= 5.36 && x >= -7.3 && x <= -6.5;
+    doorUnlocked &&
+    Math.abs(z - SUITE_DOOR_Z) <= doorwayHalfWidth &&
+    x >= SUITE_DOOR_WALL_X - 0.3 &&
+    x <= SUITE_DOOR_WALL_X + 0.52;
   if (!inDoorwayCorridor && (x < -half || x > half || z < -half || z > half)) {
     return false;
+  }
+
+  // The bathroom doorway is a real door: a closed leaf is solid collision at
+  // the opening instead of an always-open gap.
+  if (!bathroomDoorOpen) {
+    const plan = SUITE_BATHROOM;
+    const gapX = Math.abs(x - plan.door.x) < plan.doorWidth / 2 + radius * 0.35;
+    const gapZ = Math.abs(z - plan.door.z) < plan.doorWidth / 2 + radius * 0.35;
+    const wallX = Math.abs(x - plan.door.x) < 0.13 + radius * 0.7;
+    const wallZ = Math.abs(z - plan.door.z) < 0.13 + radius * 0.7;
+    const blocked =
+      plan.doorAxis === 'x' ? gapX && wallZ : gapZ && wallX;
+    if (blocked) return false;
   }
 
   for (const item of items) {

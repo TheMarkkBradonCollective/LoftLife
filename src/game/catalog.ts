@@ -752,10 +752,10 @@ export const HOTEL_RESIDENTS: import('./types').ActiveResident[] = [
   {
     id: 'res_nora',
     name: 'Nora',
-    roomNumber: '202',
-    floor: 2,
-    status: 'Reading & tea in Suite 202',
-    greeting: 'Welcome down to Floor 2! Feel free to look around Suite 202 anytime.',
+    roomNumber: '311',
+    floor: 3,
+    status: 'Reading & tea in Suite 311',
+    greeting: 'Welcome down to Level 3! Feel free to look around Suite 311 anytime.',
     avatar: {
       name: 'Nora',
       skinTone: '#6f452d',

@@ -8,6 +8,7 @@
 import crypto from 'node:crypto';
 import { db, newId, now, tx } from './db.mjs';
 import { badRequest, unauthorized, tooMany } from './errors.mjs';
+import { MAX_GUEST_ROOMS, firstFreeGuestRoom, floorForRoom } from '../shared/hotel-layout.mjs';
 
 const GUEST_TTL_MS = 12 * 60 * 60 * 1000;
 const DISPLAY_NAME_MAX = 32;
@@ -45,18 +46,30 @@ export function createGuestSession(displayName) {
   const createdAt = now();
   const expiresAt = createdAt + GUEST_TTL_MS;
 
-  // Allocate one of the eleven Floor 2 guest rooms atomically. Expired sessions
-  // release their room; active guests never share a guest-room number.
+  // Borrow any unowned suite, spread across the residential floors. Resident
+  // suites and active guest rooms are both excluded, so a guest can never be
+  // placed in a room an account owns, and no whole floor is set aside. Expired
+  // sessions release their suite.
   const create = () => tx(() => {
     db.prepare('DELETE FROM guest_sessions WHERE expires_at <= ?').run(createdAt);
-    const used = new Set(
-      db.prepare('SELECT guest_room_number FROM guest_sessions WHERE guest_room_number IS NOT NULL')
-        .all().map((row) => row.guest_room_number)
-    );
-    const guestRoomNumber = Array.from({ length: 11 }, (_, index) => `2${String(index + 1).padStart(2, '0')}`)
-      .find((room) => !used.has(room));
+    const live = db
+      .prepare('SELECT COUNT(*) AS n FROM guest_sessions WHERE expires_at > ?')
+      .get(createdAt).n;
+    if (live >= MAX_GUEST_ROOMS) {
+      throw tooMany(
+        `All ${MAX_GUEST_ROOMS} guest stays are currently occupied. Please try again later or create an account.`
+      );
+    }
+    const used = new Set([
+      ...db.prepare('SELECT number FROM suites').all().map((row) => row.number),
+      ...db.prepare('SELECT guest_room_number FROM guest_sessions WHERE guest_room_number IS NOT NULL')
+        .all().map((row) => row.guest_room_number),
+    ]);
+    const guestRoomNumber = firstFreeGuestRoom(used)?.number;
     if (!guestRoomNumber) {
-      throw tooMany('All 11 guest rooms are currently occupied. Please try again later or create an account.');
+      throw tooMany(
+        `All ${MAX_GUEST_ROOMS} guest stays are currently occupied. Please try again later or create an account.`
+      );
     }
     db.prepare(
       'INSERT INTO guest_sessions (token_hash, guest_id, display_name, created_at, expires_at, guest_room_number) VALUES (?, ?, ?, ?, ?, ?)'
@@ -66,7 +79,12 @@ export function createGuestSession(displayName) {
   const guestRoomNumber = create();
 
   return {
-    guest: { id: guestId, displayName: name, roomNumber: guestRoomNumber, floor: 2 },
+    guest: {
+      id: guestId,
+      displayName: name,
+      roomNumber: guestRoomNumber,
+      floor: floorForRoom(guestRoomNumber),
+    },
     token,
     expiresAt,
   };
@@ -88,9 +106,21 @@ export function guestForToken(token) {
     id: row.guest_id,
     displayName: row.display_name,
     roomNumber: row.guest_room_number,
-    floor: 2,
+    floor: floorForRoom(row.guest_room_number),
     isGuest: true,
   };
+}
+
+/**
+ * Rooms currently borrowed by live guest sessions. Account registration must
+ * skip these, or a new resident could be handed a room a guest is standing in.
+ * @returns {string[]}
+ */
+export function occupiedGuestRoomNumbers() {
+  return db
+    .prepare('SELECT guest_room_number FROM guest_sessions WHERE expires_at > ? AND guest_room_number IS NOT NULL')
+    .all(now())
+    .map((row) => row.guest_room_number);
 }
 
 export function revokeGuestSession(token) {

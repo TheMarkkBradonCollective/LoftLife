@@ -15,6 +15,10 @@ process.env.LOFTLIFE_INSTANCE_CAPACITY = '40';
 // The suite creates many accounts from one address; production keeps the
 // default of 12 auth attempts per minute per IP.
 process.env.LOFTLIFE_AUTH_RATE_MAX = '500';
+// This suite exercises the preserved city machinery (transit, rail, travel
+// destinations). The shipping default is `restricted`; the lockdown itself is
+// asserted end-to-end in server/test/world-access.test.mjs.
+process.env.LOFTLIFE_WORLD_ACCESS = 'open';
 
 let startServer;
 let closeDb;

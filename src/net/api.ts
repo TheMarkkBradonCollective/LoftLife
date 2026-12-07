@@ -52,6 +52,63 @@ export interface SessionUser {
   createdAt: number;
 }
 
+/** Main-world capability, resolved server-side from the account role. */
+export interface WorldAccessState {
+  status: 'under_development' | 'live';
+  allowed: boolean;
+  reason: string;
+  role: string;
+  badge: string | null;
+  title: string;
+  message: string;
+  flag: 'restricted' | 'open';
+  notice: {
+    status: string;
+    eyebrow: string;
+    title: string;
+    message: string;
+    hotelLabel: string;
+    hotelHref: string;
+  };
+}
+
+/** Conservative default used before the capability is known. */
+export const DEFAULT_WORLD_ACCESS: WorldAccessState = {
+  status: 'under_development',
+  allowed: false,
+  reason: 'under_development',
+  role: 'player',
+  badge: null,
+  title: 'THE CITY IS UNDER DEVELOPMENT',
+  message: "We're building something bigger. The city will return in a future LoftLife release.",
+  flag: 'restricted',
+  notice: {
+    status: 'under_development',
+    eyebrow: 'TheCity',
+    title: 'THE CITY IS UNDER DEVELOPMENT',
+    message: "We're building something bigger. The city will return in a future LoftLife release.",
+    hotelLabel: 'Niagara Loft Casino',
+    hotelHref: '#hotel',
+  },
+};
+
+/** Reply from the account-linking routes. */
+export interface DiscordLinkStatus {
+  linked: boolean;
+  handle?: string | null;
+  displayName?: string | null;
+  discordUserId?: string | null;
+  discordUsername?: string | null;
+  linkedAt?: number | null;
+  staffRole?: string | null;
+}
+
+export interface DiscordLinkCode {
+  code: string;
+  expiresAt: number;
+  instructions: string;
+}
+
 export type VoiceRangeSetting = 'off' | 'whisper' | 'talk' | 'shout';
 export type MicrophoneMode =
   | 'push-to-talk'
@@ -532,6 +589,17 @@ export const api = {
   createAdminAccount: (body: { email: string; handle: string; displayName: string; role: LoftStaffRole | 'player'; departments: string[] }) => request<{ ok: boolean; account: { id: string; handle: string; email: string; role: string }; temporaryPassword: string }>('/admin/console/accounts', { method: 'POST', body }),
 
   logout: () => request<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
+
+  // Discord account linking. The code is redeemed in Discord with `/link`.
+  discordStatus: () => request<DiscordLinkStatus>('/discord/status'),
+  discordLinkCode: () =>
+    request<DiscordLinkCode>('/discord/link/code', { method: 'POST' }),
+  discordUnlink: () =>
+    request<{ unlinked: boolean; discordUserId: string | null }>('/discord/link', {
+      method: 'DELETE',
+    }),
+
+  worldAccess: () => request<WorldAccessState>('/world-access', { auth: false }),
 
   me: () =>
     request<{

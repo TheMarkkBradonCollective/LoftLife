@@ -54,7 +54,7 @@ function Root() {
   }
   if (status === 'loading' || hold) {
     const label = status === 'loading' ? 'Opening the loft' : 'Welcome in';
-    return <BootScreen progress={progress} label={label} detail="TheCity is just ahead" />;
+    return <BootScreen progress={progress} label={label} detail="The Grand Hotel is just ahead" />;
   }
   return (
     <div className="ll-screen h-full w-full">

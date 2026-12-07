@@ -2,13 +2,24 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { AuthGate } from './components/AuthGate';
 import { AvatarModal } from './components/AvatarModal';
 import { CityMapModal } from './components/CityMapModal';
+import { BuildingDirectoryModal } from './components/BuildingDirectoryModal';
 import { ElevatorPanelModal } from './components/ElevatorPanelModal';
 import { HotelDoorTerminalModal } from './components/HotelDoorTerminalModal';
 import { HotelDoorbellModal, type DoorbellRequest } from './components/HotelDoorbellModal';
+import { DoorActionsModal } from './components/DoorActionsModal';
 import { TravelModal } from './components/TravelModal';
 import { TaxiDestinationModal } from './components/TaxiDestinationModal';
 import { TravelTransition, type TransitionMode } from './components/TravelTransition';
 import { roomRangeLabel } from '../shared/hotel-layout.mjs';
+import {
+  applyDoorAction,
+  canPassDoor,
+  doorIdsForLocation,
+  doorStateOrDefault,
+  sanitizeDoorState,
+} from '../shared/doors.mjs';
+import type { DoorState } from '../shared/doors.d.ts';
+import { localDoorFallbackAllowed, mergeDoorRecord } from '../shared/door-interaction.mjs';
 import { RoomSettingsModal } from './components/RoomSettingsModal';
 import { SyncConflictModal } from './components/SyncConflictModal';
 import { ShopModal } from './components/ShopModal';
@@ -36,6 +47,12 @@ const RoomViewport = lazy(() =>
 );
 import { api, type SavedOutfit, type TravelDestination, type WorldSummary } from './net/api';
 import { VOICE_RANGE_INFO } from '../shared/voice-controls.mjs';
+import {
+  ENTERTAINMENT_FLOOR,
+  ROOFTOP_FLOOR,
+  floorForRoom,
+  levelPurpose,
+} from '../shared/hotel-layout.mjs';
 import { isEditableElement } from '../shared/desktop-shortcuts.mjs';
 import { bindingMatchesEvent } from '../shared/keybindings.mjs';
 import { useKeybindings } from './game/keybindings';
@@ -57,6 +74,7 @@ import {
   ROOM_PRESETS,
 } from './game/catalog';
 import { guestRoomSnapshot } from './game/guestRoom';
+import { stairDestination } from '../shared/stairs.mjs';
 import { presentCityLabel } from './game/cityLayout';
 import { fixtureApplies, isLightFixture, lightZoneId } from '../shared/light-fixtures.mjs';
 import { getEffectiveSize, isValidPlacement, roomFacingRotation, SNAP_STEP, snapGrid } from './game/gridMath';
@@ -243,9 +261,12 @@ interface AppProps {
 export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const session = useSession();
   const playerSuiteNumber = session.status === 'guest'
-    ? session.guestRoomNumber ?? '201'
+    ? session.guestRoomNumber ?? '801'
     : session.suite?.number ?? PLAYER_SUITE_NUMBER;
-  const playerSuiteFloor = session.status === 'guest' ? 2 : session.suite?.floor ?? PLAYER_SUITE_FLOOR;
+  const playerSuiteFloor =
+    session.status === 'guest'
+      ? floorForRoom(session.guestRoomNumber ?? '') || PLAYER_SUITE_FLOOR
+      : session.suite?.floor ?? PLAYER_SUITE_FLOOR;
   const { settings } = useSettings();
 
   // Server-owned state wins when signed in; localStorage stays the offline path.
@@ -274,6 +295,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const devCaptureParams =
     typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
   const devCaptureCity = devCaptureParams?.get('dev') === 'capture-city';
+  const devQaDoorway = devCaptureParams?.get('dev') === 'qa-doorway';
   const devCaptureInterior = devCaptureParams?.get('dev') === 'capture-interior';
   const devCaptureShot = devCaptureParams?.get('shot');
   const devCaptureQuality = devCaptureCity ? devCaptureParams?.get('quality') : null;
@@ -284,9 +306,15 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     if (devCaptureInterior && devCaptureShot === 'lobby') return 'lobby';
     if (devCaptureInterior && devCaptureShot === 'airport') return 'airport';
     if (devCaptureInterior && devCaptureShot === 'store') return 'clothing_store';
+    if (devCaptureInterior && devCaptureShot === 'casino') return 'casino';
+    if (devCaptureInterior && devCaptureShot === 'hallway') return 'hallway';
+    if (devCaptureInterior && devCaptureShot === 'resort-wing') return 'resort-wing';
+    if (devCaptureInterior && devCaptureShot === 'entertainment-wing') return 'entertainment-wing';
+    if (devCaptureInterior && devCaptureShot === 'rooftop') return 'rooftop';
     if (devCaptureInterior && devCaptureShot === 'window-in') return 'world';
     return 'room';
   });
+
   useEffect(() => {
     if (!devCaptureCity) return;
     setLocation('world');
@@ -310,6 +338,13 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     roomNumber: string;
   } | null>(null);
   const [elevatorModalOpen, setElevatorModalOpen] = useState(false);
+  const [doorPanelId, setDoorPanelId] = useState<string | null>(null);
+  const [doorPanelPosition, setDoorPanelPosition] = useState<{ x: number; y: number } | null>(null);
+  // Doors the player acted on while the realtime socket could not carry the
+  // request. The authority still owns door state; this overlay only exists so
+  // a guest is never sealed inside their own room by a reconnect, and it is
+  // dropped the moment the authority answers again.
+  const [localDoors, setLocalDoors] = useState<Record<string, DoorState>>({});
   const [travelMode, setTravelMode] = useState<'rail' | 'air' | null>(null);
   const [travelDestinations, setTravelDestinations] = useState<{
     city: TravelDestination[];
@@ -411,7 +446,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       setActiveWorld(null);
       setActiveResident(null);
       if (!devCaptureInterior) setLocation('room');
-      setHallwayFloor(2);
+      setHallwayFloor(
+        session.guestRoomNumber ? floorForRoom(session.guestRoomNumber) : PLAYER_SUITE_FLOOR
+      );
       setUnlockedRooms(session.guestRoomNumber ? [session.guestRoomNumber] : []);
       setMainDoorUnlocked(true);
       setRoomDoorUnlocked(true);
@@ -425,7 +462,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       setAvatarConfig(saved.avatar);
       setActiveWorld(null);
       setActiveResident(null);
-      setLocation('room');
+      // Capture shots own their location, including the new wing/rooftop shots.
+      if (!devCaptureInterior) setLocation('room');
       setHallwayFloor(playerSuiteFloor);
       setUnlockedRooms([]);
       setMainDoorUnlocked(false);
@@ -493,6 +531,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     session.status === 'online' && Boolean(session.suite) && Boolean(session.profile)
   );
   const [cityMapOpen, setCityMapOpen] = useState(false);
+  const [buildingMapOpen, setBuildingMapOpen] = useState(false);
   const [cityStreet, setCityStreet] = useState('M St & 15th St');
   // Z toggles the camera distance only: close avatar view vs wide room view.
   const [closeZoom, setCloseZoom] = useState(false);
@@ -560,6 +599,11 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     if (devCaptureShot === 'lobby') setLocation('lobby');
     else if (devCaptureShot === 'airport') setLocation('airport');
     else if (devCaptureShot === 'store') setLocation('clothing_store');
+    else if (devCaptureShot === 'casino') setLocation('casino');
+    else if (devCaptureShot === 'hallway') setLocation('hallway');
+    else if (devCaptureShot === 'resort-wing') setLocation('resort-wing');
+    else if (devCaptureShot === 'entertainment-wing') setLocation('entertainment-wing');
+    else if (devCaptureShot === 'rooftop') setLocation('rooftop');
     else if (devCaptureShot === 'suite-tv') {
       const marco = HOTEL_RESIDENTS.find((resident) => resident.roomNumber === '608');
       if (marco) setActiveResident(marco);
@@ -568,6 +612,55 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     setMode('walk');
     setViewMode('isometric');
   }, [devCaptureInterior, devCaptureShot, gameplayAllowed, session.status]);
+
+  // Dev-only QA bridge for the two-client interior/door browser suite
+  // (`?dev=qa-doorway`). It exposes the same React setters and gateway action
+  // path the UI uses, so a headless browser can place two players and then
+  // exercise real keyboard movement against authoritative door state.
+  useEffect(() => {
+    if (!devQaDoorway) return;
+    const target = window as unknown as Record<string, unknown>;
+    target.__loftlife_qa = {
+      get status() {
+        return session.status;
+      },
+      get playerSuiteNumber() {
+        return playerSuiteNumber;
+      },
+      get playerSuiteFloor() {
+        return playerSuiteFloor;
+      },
+      get location() {
+        return location;
+      },
+      get viewMode() {
+        return viewMode;
+      },
+      get doors() {
+        return session.doorStates;
+      },
+      setLocation,
+      setMode,
+      setViewMode,
+      setHallwayFloor,
+      openDoorPanel: (id: string) => setDoorPanelId(id),
+      closeDoorPanel: () => setDoorPanelId(null),
+      sendDoorAction: (id: string, action: string) => session.sendDoorAction(id, action),
+    };
+    return () => {
+      delete target.__loftlife_qa;
+    };
+  }, [
+    devQaDoorway,
+    location,
+    viewMode,
+    playerSuiteNumber,
+    playerSuiteFloor,
+    session,
+    setLocation,
+    setMode,
+    setViewMode,
+  ]);
 
   // Guest rooms are temporary hotel allocations, never device saves.
   useEffect(() => {
@@ -770,6 +863,18 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     setSyncPaused(false);
   }, [session.status]);
 
+  // Level used for presence. Hallway coordinates repeat on every residential
+  // floor, so without this two players on different floors were drawn into the
+  // same corridor.
+  const presenceFloor = useMemo(() => {
+    if (location === 'hallway') return hallwayFloor;
+    if (location === 'rooftop') return 9;
+    if (location === 'casino' || location === 'entertainment-wing') return 2;
+    if (location === 'resident_room') return activeResident?.floor ?? playerSuiteFloor;
+    if (location === 'room') return playerSuiteFloor;
+    return 1;
+  }, [activeResident?.floor, hallwayFloor, location, playerSuiteFloor]);
+
   // Stream position/emote to the realtime gateway while online.
   useEffect(() => {
     if (session.status !== 'online' && session.status !== 'guest') return;
@@ -793,13 +898,14 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         z: pose.z,
         yaw: pose.yaw,
         location,
+        floor: presenceFloor,
         zone: pose.zone,
         emote: locomotion,
       });
       session.setVoiceAnchor({ x: pose.x, z: pose.z, location, zone: pose.zone });
     }, 100);
     return () => window.clearInterval(timer);
-  }, [session.status, session.setPose, session.setVoiceAnchor, location, activeEmote]);
+  }, [session.status, session.setPose, session.setVoiceAnchor, location, presenceFloor, activeEmote]);
 
   const showHint = useCallback((text: string | null) => {
     setWalkHint(text);
@@ -852,10 +958,92 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     showHint('Trying to save again…');
   }, [session, syncPaused, roomName, items, surfaces, mood, avatarConfig, showHint]);
 
+  // ── Door state available to the client ────────────────────────────────
+  // Every door visible in the current space always has a record: the
+  // authority's when it has one, otherwise the shared definition. Without this
+  // a missing/slow door record made the action menu render nothing at all, so
+  // tapping a door was a silent dead end.
+  const activeDoorRoomNumber =
+    location === 'resident_room' && activeResident
+      ? activeResident.roomNumber
+      : playerSuiteNumber;
+  const doorActor = useMemo(
+    () => ({
+      userId: session.user?.id ?? null,
+      role: session.status === 'guest' ? 'guest' : 'player',
+    }),
+    [session.user?.id, session.status]
+  );
+
+  const effectiveDoorStates = useMemo(() => {
+    // Normalise the wire record through the shared domain so kind, range and
+    // defaults always come from one place rather than from server text.
+    const merged: Record<string, DoorState> = {};
+    for (const [id, record] of Object.entries(session.doorStates)) {
+      const state = sanitizeDoorState({ ...record, id }) as DoorState | null;
+      if (state) merged[id] = state;
+    }
+    for (const [id, local] of Object.entries(localDoors)) {
+      const next = mergeDoorRecord(merged[id] ?? null, local);
+      if (next) merged[id] = next;
+    }
+    for (const id of doorIdsForLocation(location, hallwayFloor, activeDoorRoomNumber)) {
+      if (merged[id]) continue;
+      // Only the player's own space and the public lobby may be resolved
+      // without the authority; another resident's suite stays locked until the
+      // server answers so ownership and locks are never guessed locally.
+      const allowed = localDoorFallbackAllowed(id, {
+        location,
+        activeRoomNumber: activeDoorRoomNumber,
+      });
+      const state = doorStateOrDefault(id, { locked: !allowed }) as DoorState | null;
+      if (state) merged[id] = state;
+    }
+    return merged;
+  }, [session.doorStates, localDoors, location, hallwayFloor, activeDoorRoomNumber]);
+
+  // The authority's record always ends an offline override: once the socket is
+  // connected again the server's revision is the truth for every door.
+  useEffect(() => {
+    if (session.connection !== 'connected' || Object.keys(localDoors).length === 0) return;
+    setLocalDoors({});
+  }, [session.connection, localDoors]);
+
+  // A door panel belongs to the space it was opened in; walking through to
+  // another interior must not leave the old menu floating over the new room.
+  useEffect(() => {
+    setDoorPanelId(null);
+    setDoorPanelPosition(null);
+  }, [location]);
+
+  const handleDoorAction = useCallback(
+    (doorId: string, action: string) => {
+      const sent = session.sendDoorAction(doorId, action);
+      if (sent) return;
+      // Offline: apply the action locally, but only when the shared rules say
+      // this actor may take it. Permissions are the same on both sides.
+      const current = effectiveDoorStates[doorId];
+      if (!current) return;
+      const result = applyDoorAction(current, action, doorActor);
+      if (!result.ok) {
+        showHint(result.message);
+        return;
+      }
+      setLocalDoors((prev) => ({ ...prev, [doorId]: result.state as DoorState }));
+    },
+    [doorActor, effectiveDoorStates, session, showHint]
+  );
+
   const handleChangeLocation = useCallback(
     (next: WorldLocation) => {
       if (!gameplayAllowed && next !== 'room') {
         showHint(MOBILE_GAMEPLAY_MESSAGE);
+        return;
+      }
+      // TheCity is under development. Hotel, rooms and the new amenities stay
+      // open; the gateway enforces the same rule server-side.
+      if (next === 'world' && !session.worldAccess.allowed) {
+        showHint(`${session.worldAccess.title} · ${session.worldAccess.message}`);
         return;
       }
       sfx.playToggle(next === 'world');
@@ -877,7 +1065,23 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
             : 'Main City · Walk to Hotel Main Entrance & press E for Keycard / Guest Intercom'
         );
       } else if (next === 'lobby') {
-        showHint('Main Lobby · Walk into the North brass elevator to ride to your residential floor');
+        showHint(
+          'Niagara Loft Casino · Gaming floor, food court, boutique and back-of-house offices · Brass elevator to your floor'
+        );
+      } else if (next === 'casino') {
+        showHint(
+          'Niagara Loft Casino · Slot banks, table games, the Cascade Lounge and the High Limit room'
+        );
+      } else if (next === 'rooftop') {
+        showHint('Rooftop Pool · Deck, cabanas, poolside bar, changing rooms and restrooms');
+      } else if (next === 'food_court') {
+        showHint('The Falls Food Court · Five restaurants, shared seating, drinks and tray return');
+      } else if (next === 'restrooms') {
+        showHint('Public Restrooms · Women, men and a family/accessible room');
+      } else if (next === 'offices') {
+        showHint('Casino Offices · Security, managers, meeting room and the staff break room');
+      } else if (next === 'boutique') {
+        showHint('The Loft Boutique · Clothing racks, gifts and the fitting rooms');
       } else if (next === 'airport') {
         showHint('TheCity International Airport · Check in at a counter, clear security, then find your gate');
       } else if (next === 'clothing_store') {
@@ -895,15 +1099,30 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         );
       }
     },
-    [gameplayAllowed, hallwayFloor, playerSuiteFloor, playerSuiteNumber, roomName, showHint, touchDevice]
+    [
+      gameplayAllowed,
+      hallwayFloor,
+      playerSuiteFloor,
+      playerSuiteNumber,
+      roomName,
+      session.worldAccess,
+      showHint,
+      touchDevice,
+    ]
   );
 
   useEffect(() => {
     if (!activeResident || activeResident.status !== 'Guest stay') return;
     const live = session.guestLayouts.find((layout) => layout.userId === activeResident.id && !layout.reset);
     if (!live) {
+      // A live layout is only sent when the guest room changes. Absence is not
+      // an eviction; wait for an explicit reset before leaving the room.
+      const reset = session.guestLayouts.some(
+        (layout) => layout.userId === activeResident.id && layout.reset
+      );
+      if (!reset) return;
       setActiveResident(null);
-      setHallwayFloor(2);
+      setHallwayFloor(activeResident.floor);
       setLocation('hallway');
       showHint('That guest left. Their room has been reset.');
       return;
@@ -925,11 +1144,11 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const handleEnterGuestRoom = useCallback(() => {
     if (session.status !== 'guest') return;
     setRoomName('Guest Room'); setRoomDoorUnlocked(true); setMainDoorUnlocked(true);
-    setHallwayFloor(2);
+    setHallwayFloor(playerSuiteFloor);
     setUnlockedRooms((prev) => prev.includes(playerSuiteNumber) ? prev : [...prev, playerSuiteNumber]);
     setActiveResident(null); setMode('walk'); setLocation('room');
-    showHint(`Welcome to Guest Room ${playerSuiteNumber} · Floor 2. Your room is temporary and is not saved.`);
-  }, [session.status, playerSuiteNumber, showHint]);
+    showHint(`Welcome to Guest Room ${playerSuiteNumber} · Level ${playerSuiteFloor}. Your room is temporary and is not saved.`);
+  }, [session.status, playerSuiteNumber, playerSuiteFloor, showHint]);
 
   const handleUnlockRoomDoor = useCallback(() => {
     if (session.status === 'guest') { showHint('Guest visits cannot enter shared resident suites.'); return; }
@@ -949,7 +1168,6 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
   const handleEnterSuiteFromHallway = useCallback(
     (roomNumber: string) => {
-      if (session.status === 'guest' && roomNumber !== playerSuiteNumber) { showHint('Guest visitors cannot enter resident suites.'); return; }
       if (!gameplayAllowed) {
         showHint(MOBILE_GAMEPLAY_MESSAGE);
         return;
@@ -963,12 +1181,12 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       const liveGuest = session.guestLayouts.find(
         (layout) => layout.roomNumber === roomNumber && !layout.reset
       );
-      if (liveGuest && session.status !== 'guest') {
+      if (liveGuest) {
         const resident: ActiveResident = {
           id: liveGuest.userId,
           name: 'Guest',
           roomNumber: liveGuest.roomNumber,
-          floor: 2,
+          floor: floorForRoom(liveGuest.roomNumber),
           status: 'Guest stay',
           greeting: 'This guest room is temporary. The layout is live while they are online.',
           avatar: DEFAULT_AVATAR,
@@ -983,6 +1201,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         setLocation('resident_room');
         setMode('walk');
         showHint(`Guest Room ${liveGuest.roomNumber} · furniture is live and not saved`);
+        return;
+      }
+      if (session.status === 'guest') {
+        showHint('That suite is not open right now.');
         return;
       }
       const res = HOTEL_RESIDENTS.find((r) => r.roomNumber === roomNumber);
@@ -1139,33 +1361,90 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         showHint(MOBILE_GAMEPLAY_MESSAGE);
         return;
       }
-      if (session.status === 'guest' && floor !== 'L' && floor !== 2) {
+      if (
+        session.status === 'guest' &&
+        floor !== 'L' &&
+        floor !== playerSuiteFloor &&
+        floor !== ENTERTAINMENT_FLOOR
+      ) {
         setElevatorModalOpen(false);
-        showHint('Guest elevator access is limited to Floor 2 and the Main Lobby.');
+        showHint(
+          `Guest elevator access is limited to the Grand Lobby, the Casino (Level ${ENTERTAINMENT_FLOOR}) and your suite on Level ${playerSuiteFloor}.`
+        );
         return;
       }
       setElevatorModalOpen(false);
       const startedAt = Date.now();
       setElevatorTransition({
-        label: floor === 'L' ? 'Grand Hotel Lobby' : `Floor ${floor}`,
+        label: floor === 'L' ? 'Grand Lobby' : `Level ${floor}`,
         detail:
           floor === 'L'
             ? 'Lobby · Reception & Concierge'
-            : `Suites ${roomRangeLabel(floor)} · Elevator Lobby`,
+            : levelPurpose(floor),
         startedAt,
         arriveAt: startedAt + 850,
       });
       if (floor === 'L') {
         handleChangeLocation('lobby');
+      } else if (floor === ENTERTAINMENT_FLOOR) {
+        handleChangeLocation('casino');
+        showHint('Casino & Entertainment · Gaming floor, poker, VIP rooms and the Cascade sky lounge');
+      } else if (floor === ROOFTOP_FLOOR) {
+        handleChangeLocation('rooftop');
+        showHint('Rooftop Pool · Deck, cabanas, poolside bar and changing rooms');
       } else {
         setHallwayFloor(floor);
         setLocation('hallway');
         setActiveResident(null);
         setMode('walk');
-        showHint(`Arrived on Floor ${floor} · Walk down the hallway to Suites ${roomRangeLabel(floor)}`);
+        showHint(`Arrived on Level ${floor} · Walk the gallery to Suites ${roomRangeLabel(floor)}`);
       }
     },
     [gameplayAllowed, handleChangeLocation, session.status, showHint]
+  );
+
+  /**
+   * Functional stairwell. The flight chain runs Lobby <-> Casino <-> gallery
+   * 3..8 <-> Rooftop, so every level is reachable without the lift. Each
+   * landing only offers the direction it really has; arriving always uses the
+   * destination's normal spawn, so a stair can never strand a player.
+   */
+  const handleUseStairs = useCallback(
+    (direction: 'up' | 'down') => {
+      if (!gameplayAllowed) {
+        showHint(MOBILE_GAMEPLAY_MESSAGE);
+        return;
+      }
+      const currentBuildingFloor =
+        location === 'lobby' || location === 'resort-wing'
+          ? 1
+          : location === 'casino' || location === 'entertainment-wing'
+            ? ENTERTAINMENT_FLOOR
+            : location === 'rooftop'
+              ? ROOFTOP_FLOOR
+              : hallwayFloor;
+      const destination = stairDestination(location, currentBuildingFloor, direction);
+      if (!destination) {
+        showHint('That stair flight is closed. Use the other landing or the elevator.');
+        return;
+      }
+      const startedAt = Date.now();
+      setElevatorTransition({
+        label: destination.label,
+        detail: `Stairwell · ${direction === 'up' ? 'Up' : 'Down'} from Level ${currentBuildingFloor}`,
+        startedAt,
+        arriveAt: startedAt + 700,
+      });
+      if (destination.location === 'hallway') {
+        setHallwayFloor(destination.floor);
+        setActiveResident(null);
+        handleChangeLocation('hallway');
+      } else {
+        handleChangeLocation(destination.location as WorldLocation);
+      }
+      showHint(`Stairwell · Arrived at ${destination.label}`);
+    },
+    [gameplayAllowed, hallwayFloor, handleChangeLocation, location, showHint]
   );
 
   /** Load a player-created world into the room builder. */
@@ -1338,7 +1617,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       showHint(
         session.status === 'guest'
           ? 'Guest Room · this layout is live while you are online and resets when you leave'
-          : 'You are in your room. Step out the west door to reach TheCity.'
+          : 'You are in your room. Step out the west door to the corridor and ride the elevator to the Grand Hotel Lobby.'
       );
     } else if (entry.kind === 'suite') {
       setLocation('room');
@@ -2206,9 +2485,11 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const anyModalOpen =
     avatarModalOpen ||
     cityMapOpen ||
+    buildingMapOpen ||
     doorTerminalOpen ||
     doorbellRequest !== null ||
     elevatorModalOpen ||
+    doorPanelId !== null ||
     travelMode !== null ||
     session.taxiTrip?.state === 'waiting' ||
     Boolean(session.travel) ||
@@ -2222,6 +2503,14 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     menuOpen ||
     worldMenuOpen ||
     conflictOpen;
+
+  // Door refusals come from the authority (locked, not the owner, offline) and
+  // are surfaced once instead of silently doing nothing.
+  useEffect(() => {
+    if (!session.doorError) return;
+    showHint(session.doorError.message);
+    session.clearDoorError();
+  }, [session.doorError, session.clearDoorError, showHint]);
 
   // Android back closes the top layer first, then minimizes the app. The
   // wrapper dispatches `loftlife:native-back`; Cordova WebViews use the
@@ -2259,6 +2548,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       }
       if (cityMapOpen) {
         setCityMapOpen(false);
+        return true;
+      }
+      if (buildingMapOpen) {
+        setBuildingMapOpen(false);
         return true;
       }
       if (doorTerminalOpen) {
@@ -2396,7 +2689,23 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     : location === 'clothing_store'
     ? 'Threads'
     : location === 'lobby'
-    ? 'Grand Hotel'
+    ? 'Niagara Loft Casino'
+    : location === 'casino'
+    ? 'Niagara Loft Casino'
+    : location === 'food_court'
+    ? 'The Falls Food Court'
+    : location === 'restrooms'
+    ? 'Public Restrooms'
+    : location === 'offices'
+    ? 'Casino Offices'
+    : location === 'boutique'
+    ? 'The Loft Boutique'
+    : location === 'resort-wing'
+    ? 'Resort Amenities'
+    : location === 'entertainment-wing'
+    ? 'Arcade & Theatre'
+    : location === 'rooftop'
+    ? 'Rooftop Pool'
     : location === 'hallway'
     ? `Floor ${hallwayFloor}`
     : location === 'resident_room' && activeResident
@@ -2415,6 +2724,22 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     ? 'Clothing shop'
     : location === 'lobby'
     ? 'Lobby'
+    : location === 'casino'
+    ? 'Gaming floor'
+    : location === 'food_court'
+    ? 'Five restaurants'
+    : location === 'restrooms'
+    ? 'Lobby level'
+    : location === 'offices'
+    ? 'Back of house'
+    : location === 'boutique'
+    ? 'Gifts & clothing'
+    : location === 'resort-wing'
+    ? 'Level 1 · Fitness, spa & services'
+    : location === 'entertainment-wing'
+    ? 'Level 2 · Arcade, theatre & VIP'
+    : location === 'rooftop'
+    ? 'Level 9 · Pool, cabanas & bar'
     : location === 'hallway'
     ? `Suites ${roomRangeLabel(hallwayFloor)}`
     : location === 'resident_room' && activeResident
@@ -2432,11 +2757,11 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     }
     return session.remotePlayers.filter(
       (player) =>
-        player.location === location ||
+        (player.location === location && (player.floor ?? 1) === presenceFloor) ||
         // Riders on the bus are still in the city scene.
         (location === 'world' && player.location === 'transit')
     );
-  }, [session.status, session.remotePlayers, session.instance, activeWorld, location]);
+  }, [session.status, session.remotePlayers, session.instance, activeWorld, location, presenceFloor]);
 
   return (
     <div className="relative w-screen h-screen overflow-hidden select-none">
@@ -2492,6 +2817,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onBoardTransit={handleBoardTransit}
         onExitTransit={handleExitTransit}
         onChangeLocation={handleChangeLocation}
+        onUseStairs={handleUseStairs}
+        cityAccessAllowed={session.worldAccess.allowed}
+        cityUnderDevelopmentMessage={session.worldAccess.message}
         onSelectItem={setSelectedUid}
         onPlaceItem={handlePlaceItem}
         onFinishMove={handleFinishMove}
@@ -2521,6 +2849,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onUnlockHallwayDoor={handleUnlockHallwayDoor}
         onEnterSuiteFromHallway={handleEnterSuiteFromHallway}
         onRingDoorbell={handleRingDoorbell}
+        doorStates={effectiveDoorStates}
+        onDoorAction={handleDoorAction}
+        onOpenDoorPanel={(id, position) => { setDoorPanelId(id); setDoorPanelPosition(position ?? null); }}
         graphicsQuality={settings.graphics.quality}
         mediaWorldId={activeWorld?.id ?? null}
         mediaDevices={session.mediaDevices}
@@ -2678,6 +3009,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onLeaveWorld={handleLeaveWorldConfirmed}
         onEditRoom={() => handleModeSwitch('edit')}
         onOpenCityMap={() => setCityMapOpen(true)}
+        onOpenBuildingMap={() => setBuildingMapOpen(true)}
         onOpenRoomSettings={() => setRoomSettingsOpen(true)}
         onOpenAvatar={() => { setAvatarStudioMode('studio'); setAvatarModalOpen(true); }}
         onOpenShop={() => setShopOpen(true)}
@@ -2884,7 +3216,53 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           setTravelRequest({ ...target, at: Date.now() });
           setCityMapOpen(false);
         }}
+        cityAccess={{
+          allowed: session.worldAccess.allowed,
+          badge: session.worldAccess.badge,
+          title: session.worldAccess.title,
+          message: session.worldAccess.message,
+        }}
+        onEnterCity={() => {
+          setCityMapOpen(false);
+          if (session.worldAccess.allowed) handleChangeLocation('world');
+        }}
+        onGoHotel={() => {
+          setCityMapOpen(false);
+          handleChangeLocation('lobby');
+        }}
         onClose={() => setCityMapOpen(false)}
+      />
+
+      {/* Building directory: every level, every space, every suite plan. */}
+      <BuildingDirectoryModal
+        open={buildingMapOpen}
+        currentLevel={
+          location === 'lobby' ||
+          location === 'food_court' ||
+          location === 'boutique' ||
+          location === 'offices' ||
+          location === 'restrooms'
+            ? 1
+            : location === 'casino'
+              ? ENTERTAINMENT_FLOOR
+              : location === 'rooftop'
+                ? ROOFTOP_FLOOR
+                : location === 'hallway'
+                  ? hallwayFloor
+                  : (activeResident?.floor ?? playerSuiteFloor)
+        }
+        currentLocation={location}
+        suiteNumber={playerSuiteNumber}
+        onClose={() => setBuildingMapOpen(false)}
+        onTravelToLevel={(level) => {
+          setBuildingMapOpen(false);
+          handleArriveFloor(level === 1 ? 'L' : level);
+        }}
+        onTravelToRoom={(roomNumber) => {
+          if (roomNumber !== playerSuiteNumber) return;
+          setBuildingMapOpen(false);
+          handleChangeLocation('room');
+        }}
       />
 
       {/* Central M menu: map, world info, management, leave and controls. */}
@@ -2956,6 +3334,36 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       )}
 
       <HotelDoorbellModal request={doorbellRequest} onAnswer={handleAnswerDoorbell} />
+
+      <DoorActionsModal
+        position={doorPanelPosition}
+        door={doorPanelId ? effectiveDoorStates[doorPanelId] ?? null : null}
+        userId={
+          session.user?.id ??
+          (playerSuiteNumber
+            ? effectiveDoorStates[`suite-entry:${playerSuiteNumber}`]?.ownerId ?? null
+            : null)
+        }
+        role={session.status === 'guest' ? 'guest' : 'player'}
+        onRingDoorbell={handleRingDoorbell}
+        onAction={(doorId, action) => {
+          const record = effectiveDoorStates[doorId] ?? null;
+          handleDoorAction(doorId, action);
+          setDoorPanelId(null);
+          setDoorPanelPosition(null);
+          // Exit/enter are real transitions, not merely a door toggle. They run
+          // only when the shared permission rules allow this actor to pass, so
+          // a rejected action can never move the player through a locked door.
+          if (!record || !canPassDoor(record, doorActor)) return;
+          if (action === 'exit') {
+            setHallwayFloor(playerSuiteFloor);
+            handleChangeLocation('hallway');
+          } else if (action === 'enter' && location === 'hallway' && doorId.startsWith('suite-entry:')) {
+            handleEnterSuiteFromHallway(doorId.slice('suite-entry:'.length));
+          }
+        }}
+        onClose={() => { setDoorPanelId(null); setDoorPanelPosition(null); }}
+      />
 
       <HotelDoorTerminalModal
         open={doorTerminalOpen}

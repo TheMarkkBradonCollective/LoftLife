@@ -6,6 +6,7 @@ import { handleEconomyRoute } from './economy';
 import { cityTravelDestinations, handleTransitRoute } from './transit';
 import { handlePlatformRoute } from './platform';
 import { founderBootstrap, handleAdminRoute } from './admin';
+import { handleDiscordRoute } from './discord';
 export { LoftLifeRealtime } from './realtime';
 import {
   hashPassword,
@@ -20,7 +21,18 @@ import {
 } from '../../shared/auth-core.mjs';
 import { normalizeVoicePreferences } from '../../shared/voice-controls.mjs';
 import { resolveInstance } from '../../shared/instance.mjs';
-import { firstFreeRoomNumber } from '../../shared/hotel-layout.mjs';
+import {
+  MAX_GUEST_ROOMS,
+  firstFreeRoomNumber,
+  floorForRoom,
+  guestRoomAllocationOrder,
+  hotelRoomAllocationOrder,
+} from '../../shared/hotel-layout.mjs';
+import {
+  canEnterMainWorld,
+  isCityTravelDestination,
+  worldAccessPayload,
+} from '../../shared/world-access.mjs';
 import { normalizeControlsPayload } from '../../shared/keybindings.mjs';
 import { GENERAL_STORE_SHOP, TG_BANK, WELCOME_BALANCES } from '../../shared/finance.mjs';
 import {
@@ -67,6 +79,8 @@ export interface CloudflareEnv {
   LOFTLIFE_SESSION_SECRET?: string;
   /** Comma-separated exact account handles for the two founders (Markk and Alijah). */
   LOFTLIFE_FOUNDER_EMAILS?: string;
+  /** Shared HMAC secret used by the Discord gateway's service requests. */
+  DISCORD_SERVICE_SECRET?: string;
   GAME_ORIGIN?: string;
   REALTIME?: { idFromName(name: string): unknown; get(id: unknown): { fetch(request: Request): Promise<Response> } };
   ASSETS?: WorkerFetcher;
@@ -188,9 +202,20 @@ async function provisionGameAccount(sql: Sql, account: AccountRow, avatarInput?:
     'INSERT INTO ll_hotel_room_allocations (owner_id, created_at) VALUES ($1,$2) ON CONFLICT (owner_id) DO NOTHING',
     [account.id, at]
   );
-  const usedSuiteRows = await sql.query('SELECT number FROM ll_suites') as Array<{ number: string }>;
-  const allocation = firstFreeRoomNumber(usedSuiteRows.map((row) => row.number));
-  if (!allocation) throw new Error('All 54 registered hotel suites are assigned.');
+  const [usedSuiteRows, occupiedGuestRows] = await Promise.all([
+    sql.query('SELECT number FROM ll_suites') as Promise<Array<{ number: string }>>,
+    sql.query(
+      'SELECT guest_room_number FROM ll_guest_sessions WHERE expires_at > $1 AND guest_room_number IS NOT NULL',
+      [Date.now()]
+    ) as Promise<Array<{ guest_room_number: string }>>,
+  ]);
+  const allocation = firstFreeRoomNumber([
+    ...usedSuiteRows.map((row) => row.number),
+    ...occupiedGuestRows.map((row) => row.guest_room_number),
+  ]);
+  if (!allocation) {
+    throw new Error(`All ${hotelRoomAllocationOrder().length} hotel suites are assigned.`);
+  }
   const suiteFloor = allocation.floor;
   const suiteNumber = allocation.number;
   await sql.query(
@@ -478,8 +503,6 @@ async function handleRegister(request: Request, env: CloudflareEnv): Promise<Res
   }
 
   const accountCount = await sql.query('SELECT COUNT(*) AS total FROM ll_accounts') as Array<{total:string|number}>;
-  const suiteCount = await sql.query('SELECT COUNT(*) AS total FROM ll_suites') as Array<{total:string|number}>;
-  if (Number(suiteCount[0]?.total ?? 0) >= 54) return fail('All 54 registered hotel suites are assigned. The hotel has reached its account limit.', 409, 'hotel_full');
   const account: AccountRow = {
     id: `usr_${crypto.randomUUID()}`,
     handle,
@@ -604,21 +627,46 @@ async function handleGuestSession(request: Request, env: CloudflareEnv): Promise
     const issuedAt = Math.floor(Date.now() / 1000);
     const expiresAt = issuedAt + GUEST_SESSION_TTL_SECONDS;
     await sql.query('DELETE FROM ll_guest_sessions WHERE expires_at <= $1', [Date.now()]);
+    const liveGuests = await sql.query(
+      'SELECT COUNT(*)::int AS total FROM ll_guest_sessions WHERE expires_at > $1',
+      [Date.now()]
+    ) as Array<{ total: number | string }>;
+    if (Number(liveGuests[0]?.total ?? 0) >= MAX_GUEST_ROOMS) {
+      return fail(`All ${MAX_GUEST_ROOMS} guest stays are currently occupied. Please try again later or create an account.`, 429, 'guest_rooms_full');
+    }
+    // Borrow any unowned suite, spread across the residential floors. Resident
+    // suites and live guest rooms are excluded, so no floor is set aside and a
+    // guest can never be placed in a room an account owns.
+    const [suiteRows, guestRows] = await Promise.all([
+      sql.query('SELECT number FROM ll_suites') as Promise<Array<{ number: string }>>,
+      sql.query(
+        'SELECT guest_room_number FROM ll_guest_sessions WHERE expires_at > $1 AND guest_room_number IS NOT NULL',
+        [Date.now()]
+      ) as Promise<Array<{ guest_room_number: string }>>,
+    ]);
+    const usedRooms = new Set([
+      ...suiteRows.map((row) => row.number),
+      ...guestRows.map((row) => row.guest_room_number),
+    ]);
     let guestRoomNumber: string | null = null;
-    for (let room = 1; room <= 11 && !guestRoomNumber; room += 1) {
-      const candidate = `2${String(room).padStart(2, '0')}`;
+    for (const slot of guestRoomAllocationOrder()) {
+      if (usedRooms.has(slot.number)) continue;
       const allocated = await sql.query(
         'INSERT INTO ll_guest_sessions (jti_hash, guest_id, display_name, created_at, expires_at, guest_room_number) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (guest_room_number) DO NOTHING RETURNING guest_room_number',
-        [await sha256Hex(jti), guestId, displayName, Date.now(), expiresAt * 1000, candidate]
+        [await sha256Hex(jti), guestId, displayName, Date.now(), expiresAt * 1000, slot.number]
       ) as Array<{ guest_room_number: string }>;
-      if (allocated[0]?.guest_room_number) guestRoomNumber = allocated[0].guest_room_number;
+      if (allocated[0]?.guest_room_number) {
+        guestRoomNumber = slot.number;
+        break;
+      }
     }
-    if (!guestRoomNumber) return fail('All 11 guest rooms are currently occupied. Please try again later or create an account.', 429, 'guest_rooms_full');
+    if (!guestRoomNumber) return fail(`All ${guestRoomAllocationOrder().length} guest stays are currently occupied. Please try again later or create an account.`, 429, 'guest_rooms_full');
+    const guestFloor = floorForRoom(guestRoomNumber);
     const guestToken = await signAuthToken(
-      { sub: guestId, kind: 'guest', name: displayName, room: guestRoomNumber, floor: 2, sid: jti, iat: issuedAt, exp: expiresAt },
+      { sub: guestId, kind: 'guest', name: displayName, room: guestRoomNumber, floor: guestFloor, sid: jti, iat: issuedAt, exp: expiresAt },
       secret
     );
-    return json({ guest: { id: guestId, displayName, roomNumber: guestRoomNumber, floor: 2 }, token: guestToken, expiresAt: expiresAt * 1000 }, 201);
+    return json({ guest: { id: guestId, displayName, roomNumber: guestRoomNumber, floor: guestFloor }, token: guestToken, expiresAt: expiresAt * 1000 }, 201);
   }
 
   if (request.method === 'DELETE') {
@@ -950,7 +998,7 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
       // canonical hotel so this account still owns a unique room.
       const usedRows = await sql.query('SELECT number FROM ll_suites') as Array<{ number: string }>;
       const allocation = firstFreeRoomNumber(usedRows.map((suite) => suite.number));
-      if (!allocation) return fail('All 54 registered hotel suites are assigned.', 409, 'hotel_full');
+      if (!allocation) return fail(`All ${hotelRoomAllocationOrder().length} hotel suites are assigned.`, 409, 'hotel_full');
       const created=await sql.query('INSERT INTO ll_suites (id,owner_id,number,floor,name,items_json,surfaces_json,mood,is_public,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,FALSE,$9) RETURNING *',[crypto.randomUUID(),account.id,allocation.number,allocation.floor,name,JSON.stringify(items),JSON.stringify({floor:surfaces.floor,wall:surfaces.wall}),body.mood??'morning',at]) as Array<Record<string,unknown>>;
       row=created[0];
     }
@@ -997,6 +1045,28 @@ export default {
 
     try {
       if (url.pathname === '/api/health') return await handleHealth(env);
+
+      // Main-world capability. The gateway and Durable Object re-check the same
+      // policy on every join, pose and journey, so this is presentation only.
+      if (url.pathname === '/api/world-access' && request.method === 'GET') {
+        const auth = await currentAccount(request, env);
+        const payload = auth
+          ? worldAccessPayload(
+              {
+                role: auth.account.role,
+                handle: auth.account.handle,
+                email: auth.account.email,
+              },
+              env as unknown as Record<string, string | undefined>
+            )
+          : worldAccessPayload(
+              { isGuest: true },
+              env as unknown as Record<string, string | undefined>
+            );
+        return new Response(JSON.stringify(payload), {
+          headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+        });
+      }
 
       if (url.pathname === '/api/guest/session') {
         if (!isSameOrigin(request)) return fail('Cross-origin request rejected.', 403, 'forbidden');
@@ -1061,6 +1131,19 @@ export default {
         return env.REALTIME.get(id).fetch(new Request('https://loftlife-internal/internal/party/presence-snapshot?details=1'));
       }
 
+      if (url.pathname.startsWith('/api/discord/')) {
+        const auth = await currentAccount(request, env);
+        const sql = auth?.sql ?? (await database(env));
+        if (!sql) return fail('DATABASE_URL is not configured.', 503, 'unconfigured');
+        const discordResponse = await handleDiscordRoute(
+          request,
+          sql,
+          auth?.account ?? null,
+          env.DISCORD_SERVICE_SECRET
+        );
+        if (discordResponse) return discordResponse;
+      }
+
       if (url.pathname === '/api/settings' || url.pathname.startsWith('/api/messages/')) {
         const auth = await currentAccount(request, env);
         const sql = auth?.sql ?? (await database(env));
@@ -1122,8 +1205,21 @@ export default {
             });
           }
         }
+        const worldAccess = canEnterMainWorld(
+          auth
+            ? {
+                role: auth.account.role,
+                handle: auth.account.handle,
+                email: auth.account.email,
+              }
+            : { isGuest: true },
+          env as unknown as Record<string, string | undefined>
+        );
+        const city = cityTravelDestinations().filter(
+          (entry) => worldAccess.allowed || !isCityTravelDestination(entry)
+        );
         return new Response(
-          JSON.stringify({ city: cityTravelDestinations(), worlds }),
+          JSON.stringify({ city, worlds, worldAccess }),
           { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }
         );
       }

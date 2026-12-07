@@ -36,6 +36,7 @@ import {
 import { CITY_VENUES } from '../game/venues';
 import { AIRPORT_BOUNDS } from '../../shared/airport-layout.mjs';
 import { buildHotelHallway, buildHotelLobby } from '../game/hotelBuilder';
+import { buildRooftopDeck } from '../game/rooftopBuilder';
 import { applySceneLighting } from '../game/sceneLighting';
 import { createInteriorLighting, seedEmissiveFixtures } from '../game/interiorLighting';
 import { createWindowPortals } from '../game/windowPortal';
@@ -46,7 +47,62 @@ import { findCityVenueAt } from '../game/venueInterior';
 import type { VenueId } from '../game/venues';
 import { buildAirportTerminal } from '../game/airportBuilder';
 import { buildClothingStore } from '../game/clothingStoreBuilder';
+import { buildCasinoFloor } from '../game/casinoBuilder';
+import { buildFoodCourt } from '../game/foodCourtBuilder';
+import { buildPublicRestrooms } from '../game/publicRestroomBuilder';
+import { buildCasinoOffices } from '../game/casinoOfficesBuilder';
+import { buildResortWing } from '../game/resortWingBuilder';
+import { stairPointsAt } from '../../shared/stairs.mjs';
+import { buildEntertainmentWing } from '../game/entertainmentWingBuilder';
+import { buildHotelBoutique } from '../game/boutiqueBuilder';
+import type { AmenityInterior } from '../game/amenityInterior';
 import { buildRoomArchitecture, SUITE_DOOR_Z } from '../game/roomBuilder';
+
+/** Niagara Loft Casino lobby footprint (see game/hotelLobby.ts). */
+const HALF_LOBBY_X = 24;
+const HALF_LOBBY_Z = 16;
+
+/**
+ * Walkable casino-resort interiors that open off the lobby's east wall. All of
+ * them satisfy AmenityInterior, so one branch drives visibility, collision,
+ * interactions, cutaway, camera framing and the exit threshold.
+ */
+const AMENITY_IDS = [
+  'casino',
+  'food_court',
+  'restrooms',
+  'offices',
+  'resort-wing',
+  'entertainment-wing',
+] as const;
+type AmenityId = (typeof AMENITY_IDS)[number];
+const AMENITY_FRAME: Record<AmenityId, { half: number; hx: number; hz: number }> = {
+  casino: { half: 22, hx: 22, hz: 15 },
+  food_court: { half: 14, hx: 14, hz: 11 },
+  restrooms: { half: 9, hx: 9, hz: 7 },
+  offices: { half: 11, hx: 11, hz: 8 },
+  'resort-wing': { half: 24, hx: 22, hz: 17 },
+  'entertainment-wing': { half: 22, hx: 22, hz: 15 },
+};
+function amenityIdFor(location: WorldLocation): AmenityId | null {
+  return (AMENITY_IDS as readonly string[]).includes(location)
+    ? (location as AmenityId)
+    : null;
+}
+
+/**
+ * The lobby's east-wall thresholds. Walking through any of them enters the
+ * interior that leaf leads to, using the same transition table as tapping it.
+ */
+function lobbyAmenityPortal(x: number, z: number): WorldLocation | null {
+  if (x <= HALF_LOBBY_X - 0.45) return null;
+  for (const [id, doorZ] of Object.entries(LOBBY_EAST_DOOR_Z)) {
+    if (Math.abs(z - doorZ) >= 0.9) continue;
+    const target = doorTransitionTarget(id, 'lobby');
+    return target ? (target.location as WorldLocation) : null;
+  }
+  return null;
+}
 import { SUITE_BATHROOM } from '../game/bathroomLayout';
 import { spiralClear } from '../game/safeSpawn';
 import {
@@ -75,17 +131,38 @@ import {
   closeDistanceFor,
   cutawayAroundSubject,
   followCamera,
+  interiorFov,
+  interiorFraming,
   playViewDistance,
   suiteCameraFrame,
 } from '../../shared/camera-modes.mjs';
+import {
+  bathroomDoorId,
+  doorStateOrDefault,
+  nearestDoor,
+  suiteDoorId,
+} from '../../shared/doors.mjs';
+import {
+  doorTransitionTarget,
+  resolveDoorApproach,
+  transitionAllowed,
+} from '../../shared/door-interaction.mjs';
+import { createInteriorOcclusion } from '../game/interiorOcclusion';
 import {
   interiorCameraFor,
   resolveInteriorZone,
   zoneForLocation,
 } from '../../shared/interior-zones.mjs';
 import { applyBathroomCutaway } from '../game/bathroomMeshes';
+import type { DoorRig } from '../game/doorRig';
 
-/** The high-rise suite orbit, aimed at a point inside any interior. */
+/**
+ * The ISO orbit aimed at a point inside any interior.
+ *
+ * `aspect` is the live viewport ratio: portrait phones get a longer spring arm,
+ * a slightly higher eye and a wider vertical FOV so the same room stays framed.
+ * Landscape, tablet and desktop keep the suite framing.
+ */
 function frameInteriorCamera(
   controls: {
     minAzimuthAngle: number;
@@ -99,9 +176,10 @@ function frameInteriorCamera(
   focusX: number,
   focusZ: number,
   half: number,
-  isometric: boolean
+  isometric: boolean,
+  aspect = 16 / 9
 ) {
-  const frame = suiteCameraFrame(half);
+  const frame = interiorFraming(half, aspect);
   controls.minAzimuthAngle = -Infinity;
   controls.maxAzimuthAngle = Infinity;
   controls.minPolarAngle = frame.minPolarAngle;
@@ -115,6 +193,11 @@ function frameInteriorCamera(
   }
 }
 import { WALL_ROT_STEPS, wallAxis } from '../../shared/room-walls.mjs';
+import { findInteriorPath } from '../../shared/interior-pathfinding.mjs';
+import {
+  LOBBY_EAST_DOOR_Z,
+  suiteDoorRoomStandPoint,
+} from '../../shared/hotel-door-geometry.mjs';
 import { bindingHeld, bindingMatchesEvent } from '../../shared/keybindings.mjs';
 import { getBinding } from '../game/keybindings';
 import type {
@@ -283,6 +366,11 @@ interface RoomViewportProps {
   onOpenRailStation?: () => void;
   onExitTransit?: () => void;
   onChangeLocation: (next: WorldLocation) => void;
+  /** Take the stair flight at the current landing. */
+  onUseStairs?: (direction: 'up' | 'down') => void;
+  /** Server-resolved main-world access; false while TheCity is under development. */
+  cityAccessAllowed?: boolean;
+  cityUnderDevelopmentMessage?: string;
   onSelectItem: (uid: string | null) => void;
   onPlaceItem: (candidate: Omit<PlacedItem, 'uid'>) => void;
   onFinishMove: (
@@ -317,6 +405,12 @@ interface RoomViewportProps {
   onUnlockRoomDoor: () => void;
   onUnlockHallwayDoor: (roomNumber: string) => void;
   onEnterSuiteFromHallway: (roomNumber: string) => void;
+  /** Authoritative door records keyed by the universal door id. */
+  doorStates?: Record<string, DoorView>;
+  /** Send one door action; the gateway decides whether it is allowed. */
+  onDoorAction?: (doorId: string, action: string) => void;
+  /** Open the contextual door menu (available actions come from the state). */
+  onOpenDoorPanel?: (doorId: string, screenPosition?: { x: number; y: number }) => void;
   /** Ring a real player's suite doorbell; the gateway checks the owner is home. */
   onRingDoorbell: (roomNumber: string) => void;
   /** Set while the player is inside a loft rather than their hotel suite. */
@@ -328,6 +422,20 @@ interface RoomViewportProps {
   onOpenMedia?: (target: MediaTarget) => void;
   onMediaSync?: (spaceId: string) => void;
   onPlaybackUnmute?: () => void;
+}
+
+/** A door record as rendered here; the authoritative shape lives in shared/doors.mjs. */
+export interface DoorView {
+  id: string;
+  label?: string;
+  kind?: string;
+  ownerId?: string | null;
+  ownerName?: string | null;
+  lockable?: boolean;
+  range?: number;
+  locked: boolean;
+  open: boolean;
+  revision?: number;
 }
 
 const _vec3 = new THREE.Vector3();
@@ -388,7 +496,9 @@ function syncOutdoorExposure(
   location: WorldLocation,
   venueInterior: boolean
 ) {
-  const outdoor = location === 'world' && !venueInterior;
+  // The rooftop is a real open-air plate, so it needs the outdoor exposure and
+  // sky environment instead of the interior lighting rig.
+  const outdoor = (location === 'world' || location === 'rooftop') && !venueInterior;
   h.cityEnv.setOutdoor(outdoor);
   h.renderer.toneMappingExposure = outdoor
     ? CITY_ENVIRONMENT.outdoorExposure
@@ -450,6 +560,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   onOpenRailStation,
   onExitTransit,
   onChangeLocation,
+  onUseStairs,
+  cityAccessAllowed = true,
+  cityUnderDevelopmentMessage,
   onSelectItem,
   onPlaceItem,
   onFinishMove,
@@ -475,6 +588,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   onUnlockRoomDoor,
   onUnlockHallwayDoor,
   onEnterSuiteFromHallway,
+  doorStates,
+  onDoorAction,
+  onOpenDoorPanel,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   // Absolute city arrival point for the next world transition. Waterfront,
@@ -528,6 +644,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
   const propsRef = useRef({
     location,
+    cityAccessAllowed,
+    cityUnderDevelopmentMessage,
     guestMode,
     hallwayFloor,
     playerSuiteNumber,
@@ -568,6 +686,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     onOpenRailStation,
     onExitTransit,
     onChangeLocation,
+    onUseStairs,
     onSelectItem,
     onPlaceItem,
     onFinishMove,
@@ -594,6 +713,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     onUnlockHallwayDoor,
     onEnterSuiteFromHallway,
     onRingDoorbell,
+    doorStates,
+    onDoorAction,
+    onOpenDoorPanel,
     mediaWorldId,
     mediaDevices,
     personalVolume,
@@ -605,6 +727,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   });
   propsRef.current = {
     location,
+    cityAccessAllowed,
+    cityUnderDevelopmentMessage,
     guestMode,
     hallwayFloor,
     playerSuiteNumber,
@@ -645,6 +769,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     onOpenRailStation,
     onExitTransit,
     onChangeLocation,
+    onUseStairs,
     onSelectItem,
     onPlaceItem,
     onFinishMove,
@@ -671,6 +796,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     onUnlockHallwayDoor,
     onEnterSuiteFromHallway,
     onRingDoorbell,
+    doorStates,
+    onDoorAction,
+    onOpenDoorPanel,
     mediaWorldId,
     mediaDevices,
     personalVolume,
@@ -699,6 +827,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     worldContainer: THREE.Group;
     airportContainer: THREE.Group;
     clothingStoreContainer: THREE.Group;
+    amenityContainers: Record<AmenityId, THREE.Group>;
+    boutiqueContainer: THREE.Group;
+    rooftopContainer: THREE.Group;
     furnitureRoot: THREE.Group;
     furnitureMap: Map<string, THREE.Group>;
     popAnimations: Map<string, number>;
@@ -717,6 +848,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     mainWorld: ReturnType<typeof buildMainWorld>;
     airportHandles: ReturnType<typeof buildAirportTerminal>;
     clothingStoreHandles: ReturnType<typeof buildClothingStore>;
+    amenities: Record<AmenityId, AmenityInterior>;
+    boutiqueHandles: ReturnType<typeof buildHotelBoutique>;
+    rooftopHandles: ReturnType<typeof buildRooftopDeck>;
     keyLight: THREE.DirectionalLight;
     hemiLight: THREE.HemisphereLight;
     fillLight: THREE.DirectionalLight;
@@ -778,6 +912,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         | 'openElevator'
         | null;
       pendingHallDoor: string | null;
+      /** Door id the avatar is walking to so its action menu can open. */
+      pendingDoorId: string | null;
       pendingNpcId: string | null;
       seatedUid: string | null;
       seatExitPos: { x: number; z: number } | null;
@@ -787,6 +923,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       doorSwingTimer: number;
       portalCooldown: number;
       residentGreetTimer: number;
+      /** Timestamp of the last completed door use, for tap de-duplication. */
+      lastDoorActivationAt: number;
     };
     standUp: () => void;
     ensureUnstuck: () => void;
@@ -1041,6 +1179,61 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     clothingStoreContainer.add(clothingStoreHandles.storeGroup);
     scene.add(clothingStoreContainer);
 
+    // 4d. The casino-resort interiors off the lobby's east wall: the gaming
+    // floor, the food court, the public restrooms and the back-of-house
+    // offices. Each returns the same AmenityInterior contract.
+    const amenityBuilders: Record<AmenityId, (anisotropy: number) => AmenityInterior> = {
+      casino: buildCasinoFloor,
+      food_court: buildFoodCourt,
+      restrooms: buildPublicRestrooms,
+      offices: buildCasinoOffices,
+      'resort-wing': buildResortWing,
+      'entertainment-wing': buildEntertainmentWing,
+    };
+    const amenities = {} as Record<AmenityId, AmenityInterior>;
+    const amenityContainers = {} as Record<AmenityId, THREE.Group>;
+    for (const id of AMENITY_IDS) {
+      const built = amenityBuilders[id](maxAnisotropy);
+      const container = new THREE.Group();
+      container.name = `amenity-${id}`;
+      container.add(built.group);
+      scene.add(container);
+      amenities[id] = built;
+      amenityContainers[id] = container;
+    }
+
+    // 4e. The Loft Boutique — gifts and clothing, reusing the store interior
+    // and the existing purchase path.
+    const boutiqueContainer = new THREE.Group();
+    const boutiqueHandles = buildHotelBoutique(maxAnisotropy);
+    boutiqueContainer.add(boutiqueHandles.storeGroup);
+    scene.add(boutiqueContainer);
+
+    // 4f. Level 9 rooftop pool deck. Reached by the main elevator; the deck is
+    // open to the sky, so it registers no interior ceilings.
+    const rooftopContainer = new THREE.Group();
+    const rooftopHandles = buildRooftopDeck(maxAnisotropy);
+    rooftopContainer.add(rooftopHandles.group);
+    scene.add(rooftopContainer);
+
+    // Universal interior occlusion. Every interior registers its real ceilings
+    // once; the manager fades them only while the ISO camera looks down through
+    // them and restores them when the camera is back underneath.
+    const interiorOcclusion = createInteriorOcclusion();
+    interiorOcclusion.registerAll([
+      ...roomHandles.ceilings.map((object) => ({ object, kind: 'ceiling' as const, height: 3.42 })),
+      ...lobbyHandles.ceilings.map((object) => ({ object, kind: 'ceiling' as const, height: 4.97 })),
+      ...hallwayHandles.ceilings.map((object) => ({ object, kind: 'ceiling' as const, height: 3.36 })),
+    ]);
+    // Suite doors live on the west wall; their prompts are on the room side.
+    const roomDoorStand = suiteDoorRoomStandPoint();
+    roomHandles.entryDoorRig.setInteractionPoint(roomDoorStand.x, roomDoorStand.z, 3.2);
+    roomHandles.bathroomDoor.setInteractionPoint(
+      SUITE_BATHROOM.door.x,
+      SUITE_BATHROOM.door.z + 0.95,
+      2.4
+    );
+
     // Rideable LoftLine vehicles + stop markers (server-owned positions).
     const transitGroup = new THREE.Group();
     transitGroup.name = 'loftline';
@@ -1057,9 +1250,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     worldContainer.visible = propsRef.current.location === 'world';
     airportContainer.visible = propsRef.current.location === 'airport';
     clothingStoreContainer.visible = propsRef.current.location === 'clothing_store';
+    for (const id of AMENITY_IDS) {
+      amenityContainers[id].visible = propsRef.current.location === id;
+    }
+    boutiqueContainer.visible = propsRef.current.location === 'boutique';
+    rooftopContainer.visible = propsRef.current.location === 'rooftop';
 
     // 5. Player Avatar
     const avatarRig = createAvatarRig(propsRef.current.avatarConfig);
+    const initialAmenity = amenityIdFor(propsRef.current.location);
     const initialCitySpawn =
       propsRef.current.location === 'world'
         ? mainWorld.loftDoorEntryPos
@@ -1067,6 +1266,12 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         ? airportHandles.entrancePos
         : propsRef.current.location === 'clothing_store'
         ? clothingStoreHandles.entrancePos
+        : initialAmenity
+        ? amenities[initialAmenity].entrancePos
+        : propsRef.current.location === 'boutique'
+        ? boutiqueHandles.entrancePos
+        : propsRef.current.location === 'rooftop'
+        ? rooftopHandles.elevatorPos
         : { x: 0.5, z: 1.8 };
     avatarRig.root.position.set(initialCitySpawn.x, 0, initialCitySpawn.z);
     scene.add(avatarRig.root);
@@ -1108,6 +1313,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       worldContainer,
       airportContainer,
       clothingStoreContainer,
+      amenityContainers,
+      boutiqueContainer,
+      rooftopContainer,
       furnitureRoot,
       furnitureMap: new Map<string, THREE.Group>(),
       popAnimations: new Map<string, number>(),
@@ -1122,6 +1330,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       mainWorld,
       airportHandles,
       clothingStoreHandles,
+      amenities,
+      boutiqueHandles,
+      rooftopHandles,
       keyLight,
       hemiLight,
       fillLight,
@@ -1177,6 +1388,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           | 'openElevator'
           | null,
         pendingHallDoor: null as string | null,
+        pendingDoorId: null as string | null,
         pendingNpcId: null as string | null,
         seatedUid: null as string | null,
         seatExitPos: null as { x: number; z: number } | null,
@@ -1186,6 +1398,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         doorSwingTimer: 0,
         portalCooldown: 0,
         residentGreetTimer: 0,
+        lastDoorActivationAt: 0,
       },
       standUp: () => {},
       ensureUnstuck: () => {},
@@ -1195,6 +1408,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     seedEmissiveFixtures(hallwayHandles.hallwayGroup, 'city/hotel/hall', 6, false);
     seedEmissiveFixtures(airportHandles.airportGroup, 'city/airport', 8, false);
     seedEmissiveFixtures(clothingStoreHandles.storeGroup, 'city/store', 4, false);
+    for (const id of AMENITY_IDS) {
+      seedEmissiveFixtures(amenities[id].group, `city/hotel/${id.replace('_', '-')}`, 10, false);
+    }
+    seedEmissiveFixtures(boutiqueHandles.storeGroup, 'city/hotel/boutique', 4, false);
     const interiorLighting = createInteriorLighting(scene);
     const windowPortals = createWindowPortals({
       renderer,
@@ -1229,6 +1446,32 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         mode: () => propsRef.current.mode,
         location: () => propsRef.current.location,
         avatar: () => ({ x: handles.avatarState.x, z: handles.avatarState.z }),
+        doors: () => ({
+          location: propsRef.current.location,
+          room: activeRoomNumber(),
+          rigs: doorRigsHere().map((rig) => ({
+            id: rig.id,
+            x: rig.interaction?.x,
+            z: rig.interaction?.z,
+            range: rig.interaction?.range,
+            open: rig.isOpen(),
+            leafAngle: rig.leafPivot.rotation.y,
+          })),
+          nearby: doorNearby({ x: handles.avatarState.x, z: handles.avatarState.z }),
+          action: getNearbyAction()?.label ?? null,
+          states: doorStatesNow(),
+        }),
+        interact: () => {
+          const action = getNearbyAction();
+          if (!action) return null;
+          action.execute();
+          return action.label;
+        },
+        // Same entry point as a tap on the door mesh, for scripted QA.
+        tapDoor: (id: string) => {
+          walkToDoor(id);
+          return id;
+        },
         place: (x: number, z: number) => {
           handles.avatarState.x = x;
           handles.avatarState.z = z;
@@ -1262,6 +1505,233 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       for (const k of Object.keys(keys)) keys[k] = false;
     };
 
+    // ── Universal door helpers ───────────────────────────────────────────────
+    // One lookup path for every interior. The state is authoritative; the rigs
+    // only render it, and collision reads the same record so a locked door is
+    // never walkable while another client renders it closed.
+    const doorStatesNow = () => propsRef.current.doorStates ?? {};
+    // A visible door always has a usable record. The authority's record wins;
+    // before it arrives (or while multiplayer reconnects) the shared definition
+    // supplies identity and defaults so a tap can never be a dead end. Defaults
+    // are conservative: a record the client may not resolve locally arrives
+    // locked until the server says otherwise.
+    const doorRecord = (id: string) =>
+      doorStatesNow()[id] ?? doorStateOrDefault(id, { locked: true });
+    const doorIsOpen = (id: string) => {
+      const state = doorRecord(id);
+      return Boolean(state && state.open && !state.locked);
+    };
+    const doorIsLocked = (id: string) => doorRecord(id)?.locked === true;
+    const activeRoomNumber = () =>
+      propsRef.current.location === 'resident_room'
+        ? propsRef.current.activeResident?.roomNumber ?? propsRef.current.playerSuiteNumber
+        : propsRef.current.playerSuiteNumber;
+    const entryDoorId = () => suiteDoorId(activeRoomNumber());
+    const bathroomDoorIdNow = () => bathroomDoorId(activeRoomNumber());
+
+    function doorRigsHere(): DoorRig[] {
+      const loc = propsRef.current.location;
+      if (loc === 'hallway') return hallwayHandles.interactiveDoors;
+      if (loc === 'lobby') return lobbyHandles.interactiveDoors;
+      if (loc === 'room' || loc === 'resident_room') return roomHandles.interactiveDoors;
+      return [];
+    }
+
+    function doorNearby(point: { x: number; z: number }) {
+      const rigs = doorRigsHere();
+      if (rigs.length === 0) return null;
+      const states = doorStatesNow();
+      const entries = rigs.map((rig) => ({
+        id: rig.id,
+        x: rig.interaction.x,
+        z: rig.interaction.z,
+        range: states[rig.id]?.range ?? rig.interaction.range,
+        rig,
+      }));
+      const hit = nearestDoor(point, entries) as {
+        door: (typeof entries)[number];
+        distance: number;
+      } | null;
+      if (!hit) return null;
+      return {
+        id: hit.door.id,
+        rig: hit.door.rig,
+        state: states[hit.door.id] ?? null,
+        distance: hit.distance,
+      };
+    }
+
+    const doorScreenPosition = (id: string) => {
+      const rig = doorRigsHere().find((entry) => entry.id === id);
+      if (!rig) return undefined;
+      const point = new THREE.Vector3(rig.interaction.x, 1.25, rig.interaction.z).project(camera);
+      const rect = renderer.domElement.getBoundingClientRect();
+      return {
+        x: rect.left + ((point.x + 1) / 2) * rect.width,
+        y: rect.top + ((1 - point.y) / 2) * rect.height,
+      };
+    };
+    const openDoorPanel = (id: string) => {
+      propsRef.current.onOpenDoorPanel?.(id, doorScreenPosition(id));
+    };
+
+    const doorPromptFor = (hit: NonNullable<ReturnType<typeof doorNearby>>) => {
+      const state = hit.state;
+      const label = state?.label ?? hit.rig.group.userData.doorStyle ?? 'Door';
+      const suffix = state?.locked ? ' · Locked' : '';
+      return {
+        label: actionLabel(`${label}${suffix}`),
+        execute: () => {
+          releaseCursorForModal();
+          sfx.playClick();
+          openDoorPanel(hit.id);
+        },
+      };
+    };
+
+    /**
+     * Use a door once the avatar is standing at it: open it when needed and,
+     * for doors that lead somewhere, complete the transition. Every path ends in
+     * a cleared movement/interaction state, so a failed tap can never leave the
+     * avatar frozen mid-command.
+     */
+    function activateDoor(id: string) {
+      const av = handles.avatarState;
+      const rig = doorRigsHere().find((entry) => entry.id === id);
+      const state = doorRecord(id);
+      const now = performance.now();
+      // Repeated taps on the same door must not fire two transitions.
+      if (!transitionAllowed(av.lastDoorActivationAt, now)) return;
+      av.lastDoorActivationAt = now;
+      if (!rig) return;
+
+      av.path = [];
+      av.pendingDoorId = null;
+      av.pendingPortal = null;
+      av.pendingHallDoor = null;
+      av.pendingSeat = null;
+      propsRef.current.onEmoteChange('idle');
+
+      if (!state) {
+        propsRef.current.onWalkHint?.('That door is not available right now.');
+        return;
+      }
+      if (state.locked) {
+        releaseCursorForModal();
+        sfx.playRemove();
+        propsRef.current.onWalkHint?.('That door is locked.');
+        openDoorPanel(id);
+        return;
+      }
+
+      if (!state.open) {
+        sfx.playToggle(true);
+        // Offline-safe: the app applies this locally when the socket is down and
+        // reconciles with the authority on reconnect.
+        propsRef.current.onDoorAction?.(id, 'open');
+      }
+
+      const target = doorTransitionTarget(id, propsRef.current.location);
+      if (!target) {
+        releaseCursorForModal();
+        openDoorPanel(id);
+        return;
+      }
+
+      av.portalCooldown = Math.max(av.portalCooldown, 0.9);
+      releaseCursorForModal();
+      if (target.location === 'hallway') {
+        propsRef.current.onChangeLocation('hallway');
+        return;
+      }
+      if (target.location === 'room') {
+        if (target.roomNumber) propsRef.current.onEnterSuiteFromHallway(target.roomNumber);
+        return;
+      }
+      propsRef.current.onChangeLocation(target.location as WorldLocation);
+    }
+
+    /** Walk to a door using the live collision map, then use it. */
+    function walkToDoor(id: string) {
+      const rig = doorRigsHere().find((entry) => entry.id === id);
+      if (!rig) return;
+      const av = handles.avatarState;
+      const loc = propsRef.current.location;
+      const items = propsRef.current.items;
+      const state = doorRecord(id);
+      const range = state?.range ?? rig.interaction.range;
+      const stand = { x: rig.interaction.x, z: rig.interaction.z };
+
+      // If already close enough, interact immediately.
+      if (Math.hypot(av.x - stand.x, av.z - stand.z) <= range) {
+        releaseCursorForModal();
+        activateDoor(id);
+        return;
+      }
+      if (propsRef.current.viewMode !== 'isometric') {
+        propsRef.current.onWalkHint?.('Move closer to the door, then interact.');
+        return;
+      }
+
+      // Use the exact same per-location collision predicate as live movement.
+      // The standing point is sampled around the real leaf against that
+      // predicate, so furniture, piers and a closed leaf cannot make it
+      // unreachable (the old fixed anchor could be inside a chair or a wall).
+      const isWalkable = (x: number, z: number) => checkWalkableForLoc(x, z, loc, items);
+      // The leaf centre is read from the built group, not from a table: the same
+      // door id means the corridor leaf in the hallway and the in-room leaf in a
+      // suite, and only the live transform knows which one is here.
+      const leaf = new THREE.Vector3();
+      rig.group.getWorldPosition(leaf);
+      const approach = resolveDoorApproach({
+        doorId: id,
+        player: { x: av.x, z: av.z },
+        isWalkable,
+        center: { x: leaf.x, z: leaf.z },
+        range,
+      });
+      const target = approach ? { x: approach.x, z: approach.z } : stand;
+      const path = findInteriorPath(
+        { x: av.x, z: av.z },
+        target,
+        isWalkable,
+        { step: 0.4, snapRadius: 2.4 }
+      );
+      if (path.length === 0) {
+        // Already standing on (or beside) the approach point: use the door now
+        // instead of reporting a false "unreachable" failure.
+        if (Math.hypot(av.x - target.x, av.z - target.z) <= 0.6) {
+          releaseCursorForModal();
+          activateDoor(id);
+          return;
+        }
+        av.path = [];
+        av.pendingDoorId = null;
+        propsRef.current.onEmoteChange('idle');
+        propsRef.current.onWalkHint?.('Can’t reach that door from here. Move to a clear spot and try again.');
+        return;
+      }
+
+      av.path = path;
+      av.pendingDoorId = id;
+      av.pendingPortal = null;
+      av.pendingHallDoor = null;
+      av.pendingSeat = null;
+      propsRef.current.onEmoteChange('walk');
+      propsRef.current.onWalkHint?.('Walking to door…');
+    }
+
+    // Reveal one door's state on every rig in the current interior. The leaf
+    // animation is owned by the rig; the record is owned by the server.
+    function syncDoorRigs() {
+      const states = doorStatesNow();
+      for (const rig of doorRigsHere()) {
+        const state = states[rig.id];
+        if (!state) continue;
+        rig.setState(state.open, state.locked);
+      }
+    }
+
     function checkWalkableForLoc(x: number, z: number, loc: WorldLocation, list: PlacedItem[]) {
       if (loc === 'world') {
         return isMainWorldPosWalkable(
@@ -1276,8 +1746,74 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       if (loc === 'hallway') return hallwayHandles.isWalkable(x, z);
       if (loc === 'airport') return airportHandles.isWalkable(x, z);
       if (loc === 'clothing_store') return clothingStoreHandles.isWalkable(x, z);
-      const suiteOpen = loc === 'resident_room' || propsRef.current.roomDoorUnlocked;
-      return isWorldPosWalkable(x, z, list, 0.25, suiteOpen);
+      const amenity = amenityIdFor(loc);
+      if (amenity) return amenities[amenity].isWalkable(x, z);
+      if (loc === 'boutique') return boutiqueHandles.isWalkable(x, z);
+      if (loc === 'rooftop') return rooftopHandles.isWalkable(x, z);
+      // Door states are authoritative for collision too: a shut suite door or
+      // bathroom door blocks its own opening until it is opened.
+      const suiteOpen = doorIsOpen(suiteDoorId(activeRoomNumber()));
+      const bathOpen = doorIsOpen(bathroomDoorId(activeRoomNumber()));
+      return isWorldPosWalkable(x, z, list, 0.25, suiteOpen, bathOpen);
+    }
+
+    /** Set a collision-aware click-to-walk route for any hotel interior. */
+    function setInteriorWalkPath(target: { x: number; z: number }, loc = propsRef.current.location): boolean {
+      const av = handles.avatarState;
+      const path = findInteriorPath(
+        { x: av.x, z: av.z },
+        target,
+        (x: number, z: number) => checkWalkableForLoc(x, z, loc, propsRef.current.items),
+        { step: 0.4, snapRadius: 2.4 }
+      );
+      if (path.length === 0) {
+        av.path = [];
+        if (Math.hypot(av.x - target.x, av.z - target.z) > 0.45) {
+          propsRef.current.onWalkHint?.('That spot is blocked or unreachable. Choose a clear route.');
+          propsRef.current.onEmoteChange('idle');
+        }
+        return false;
+      }
+      av.path = path;
+      return true;
+    }
+
+    // Dev-only probe for `?dev=qa-doorway`: reads the live avatar and the
+    // same walkability function movement uses, and can place a body for a
+    // scripted test. It is never installed outside the QA capture URL.
+    const qaWindow = window as Window & { __loftlife_qa_view?: Record<string, unknown> };
+    if (captureParams?.get('dev') === 'qa-doorway') {
+      qaWindow.__loftlife_qa_view = {
+        get location() {
+          return propsRef.current.location;
+        },
+        get x() {
+          return handles.avatarState.x;
+        },
+        get z() {
+          return handles.avatarState.z;
+        },
+        get yaw() {
+          return handles.avatarState.yaw;
+        },
+        get doors() {
+          return doorStatesNow();
+        },
+        setPose(x: number, z: number, yaw?: number) {
+          const av = handles.avatarState;
+          av.x = x;
+          av.z = z;
+          if (typeof yaw === 'number') av.yaw = yaw;
+          av.path = [];
+          av.pendingPortal = null;
+          av.pendingHallDoor = null;
+          av.pendingDoorId = null;
+          av.seatedUid = null;
+        },
+        canStand(x: number, z: number) {
+          return checkWalkableForLoc(x, z, propsRef.current.location, propsRef.current.items);
+        },
+      };
     }
 
     function findNearestWalkable(
@@ -1448,31 +1984,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         if (loc === 'room' && Math.hypot(av.x - 4.8, av.z - 5.35) < 1.75) {
           return { label: actionLabel('Open Closet'), execute: () => { releaseCursorForModal(); propsRef.current.onOpenCloset(); } };
         }
-        if (loc === 'room' && propsRef.current.guestMode && Math.hypot(av.x + 6.4, av.z - SUITE_DOOR_Z) < 1.75) {
-          return { label: actionLabel('Exit to Guest Hallway'), execute: () => { sfx.playToggle(true); propsRef.current.onChangeLocation('hallway'); } };
-        }
-        if (Math.hypot(av.x - -6.4, av.z - SUITE_DOOR_Z) < 1.75) {
-          if (loc === 'room' && !suiteUnlocked) {
-            return {
-              label: actionLabel(`Enter Keycard (Suite ${propsRef.current.playerSuiteNumber})`),
-              execute: () => {
-                sfx.playKeycardBeep();
-                av.doorSwingTimer = 2.0;
-                propsRef.current.onUnlockRoomDoor();
-                propsRef.current.onWalkHint?.(
-                  `Keycard accepted · Suite ${propsRef.current.playerSuiteNumber} door unlocked! Walk out to Hallway`
-                );
-              },
-            };
-          }
-          return {
-            label: actionLabel('Exit to Floor Hallway'),
-            execute: () => {
-              sfx.playToggle(true);
-              propsRef.current.onChangeLocation('hallway');
-            },
-          };
-        }
+        // Every doorway in the suite (entry and bathroom) uses the universal
+        // menu. The prompt only exists inside the door's interaction range.
+        const nearbyDoor = doorNearby({ x: av.x, z: av.z });
+        if (nearbyDoor) return doorPromptFor(nearbyDoor);
 
         if (
           loc === 'resident_room' &&
@@ -1553,6 +2068,22 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         return null;
       }
 
+      // Stair landings are checked before the location-specific branches.
+      // Every interior used to return from its own branch first, which made
+      // the lobby, hallway and rooftop flights unusable even though the unit
+      // tests passed.
+      for (const point of stairPointsAt(loc)) {
+        if (Math.hypot(av.x - point.x, av.z - point.z) < 1.9) {
+          return {
+            label: actionLabel(`Take stairs ${point.direction}`),
+            execute: () => {
+              sfx.playToggle(true);
+              propsRef.current.onUseStairs?.(point.direction);
+            },
+          };
+        }
+      }
+
       // 2. Inside Hotel Hallway (Floors 2, 3, 4)
       if (loc === 'hallway') {
         if (
@@ -1569,50 +2100,37 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           };
         }
 
-        for (const d of hallwayHandles.doors) {
-          if (Math.hypot(av.x - d.x, av.z - d.z) < 1.7) {
-            if (d.unlocked) {
-              const ownerLabel = d.isPlayerSuite
-                ? `Your Suite ${d.roomNumber}`
-                : `${d.resident?.name}'s Suite ${d.roomNumber}`;
-              return {
-                label: actionLabel(`Enter ${ownerLabel}`),
-                execute: () => {
-                  sfx.playToggle(true);
-                  propsRef.current.onEnterSuiteFromHallway(d.roomNumber);
-                },
-              };
-            }
-            if (d.isPlayerSuite) {
-              return {
-                label: actionLabel(`Enter Keycard (Suite ${d.roomNumber})`),
-                execute: () => {
-                  sfx.playKeycardBeep();
-                  propsRef.current.onUnlockHallwayDoor(d.roomNumber);
-                  propsRef.current.onWalkHint?.(
-                    `Keycard accepted · Walk through to enter Suite ${d.roomNumber}`
-                  );
-                },
-              };
-            }
-            if (d.kind === 'housekeeping') {
-              return {
-                label: 'Housekeeping · Staff Only',
-                execute: () => {
-                  sfx.playRemove();
-                  propsRef.current.onWalkHint?.('Housekeeping room · Staff only');
-                },
-              };
-            }
-            // Real doorbell: the owner must be online and inside their suite.
-            return {
-              label: actionLabel(`Ring Doorbell · Suite ${d.roomNumber}`),
-              execute: () => {
-                sfx.playIntercomRing();
-                propsRef.current.onRingDoorbell(d.roomNumber);
-              },
-            };
-          }
+        const nearbyHallDoor = doorNearby({ x: av.x, z: av.z });
+        if (nearbyHallDoor) return doorPromptFor(nearbyHallDoor);
+        return null;
+      }
+
+      // 2b. Rooftop pool deck: the lift is the only vertical route, so it must
+      // always answer from the arrival mat.
+      if (loc === 'rooftop') {
+        if (
+          Math.hypot(av.x - rooftopHandles.elevatorPos.x, av.z - rooftopHandles.elevatorPos.z) < 2.4
+        ) {
+          return {
+            label: actionLabel('Ride Elevator'),
+            execute: () => {
+              releaseCursorForModal();
+              sfx.playElevatorDing();
+              propsRef.current.onOpenElevator();
+            },
+          };
+        }
+        const anchor = rooftopHandles.anchors.find(
+          (entry) => Math.hypot(av.x - entry.x, av.z - entry.z) < (entry.range ?? 2.2)
+        );
+        if (anchor) {
+          return {
+            label: actionLabel(anchor.label),
+            execute: () => {
+              sfx.playClick();
+              propsRef.current.onWalkHint?.(anchor.hint);
+            },
+          };
         }
         return null;
       }
@@ -1635,14 +2153,26 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           Math.hypot(av.x - lobbyHandles.streetDoorPos.x, av.z - lobbyHandles.streetDoorPos.z) <
           1.95
         ) {
+          const cityOpen = propsRef.current.cityAccessAllowed !== false;
           return {
-            label: actionLabel('Exit to Main City'),
+            label: cityOpen
+              ? actionLabel('Exit to Main City')
+              : actionLabel('The City is Under Development'),
             execute: () => {
+              if (!cityOpen) {
+                propsRef.current.onWalkHint?.(
+                  propsRef.current.cityUnderDevelopmentMessage ??
+                    'The city will return in a future LoftLife release.'
+                );
+                return;
+              }
               sfx.playToggle(true);
               propsRef.current.onChangeLocation('world');
             },
           };
         }
+        const nearbyLobbyDoor = doorNearby({ x: av.x, z: av.z });
+        if (nearbyLobbyDoor) return doorPromptFor(nearbyLobbyDoor);
         for (const npc of lobbyHandles.npcs) {
           if (Math.hypot(av.x - (npc.x + 2.0), av.z - npc.z) < 2.15) {
             return {
@@ -1670,6 +2200,111 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           }
         }
         return considerMedia();
+      }
+
+      // 3a. Casino-resort amenities: gaming floor, food court, public
+      // restrooms and offices. Every one shares the AmenityInterior contract,
+      // so anchors, seats and the exit behave identically in all four.
+      const amenityLoc = amenityIdFor(loc);
+      if (amenityLoc) {
+        const amenity = amenities[amenityLoc];
+        for (const anchor of amenity.anchors) {
+          if (Math.hypot(av.x - anchor.x, av.z - anchor.z) < (anchor.range ?? 2.6)) {
+            return {
+              label: actionLabel(anchor.label),
+              execute: () => {
+                releaseCursorForModal();
+                sfx.playClick();
+                propsRef.current.onWalkHint?.(anchor.hint);
+              },
+            };
+          }
+        }
+        for (const s of amenity.seats) {
+          if (Math.hypot(av.x - s.seatPos.x, av.z - s.seatPos.z) < 1.9) {
+            return {
+              label: actionLabel(`Sit at ${s.label}`),
+              execute: () => {
+                sitOnSeat(s.id, s.seatPos, s.facingYaw, s.approachPos);
+                propsRef.current.onEmoteChange('sit');
+                sfx.playClick();
+              },
+            };
+          }
+        }
+        if (
+          Math.hypot(av.x - amenity.entrancePos.x, av.z - (amenity.entrancePos.z - 1.2)) < 2.2 ||
+          (amenity.exitSide === 'west' &&
+            av.x < amenity.entrancePos.x + 1.6 &&
+            Math.abs(av.z - amenity.entrancePos.z) < 2.2)
+        ) {
+          return {
+            label: actionLabel(
+              amenity.exitTo === 'lobby'
+                ? 'Return to the Hotel Lobby'
+                : 'Return to the Casino Floor'
+            ),
+            execute: () => {
+              sfx.playToggle(true);
+              propsRef.current.onChangeLocation(amenity.exitTo);
+            },
+          };
+        }
+        return null;
+      }
+
+      // 3a2. The Loft Boutique — gifts and clothing
+      if (loc === 'boutique') {
+        if (
+          Math.hypot(av.x - boutiqueHandles.checkoutPos.x, av.z - boutiqueHandles.checkoutPos.z) <
+          2.6
+        ) {
+          return {
+            label: actionLabel('Shop the Boutique Collection'),
+            execute: () => {
+              releaseCursorForModal();
+              sfx.playClick();
+              propsRef.current.onOpenClothingStore();
+            },
+          };
+        }
+        if (Math.hypot(av.x - boutiqueHandles.giftPos.x, av.z - boutiqueHandles.giftPos.z) < 2.4) {
+          return {
+            label: actionLabel('Browse Hotel Gifts'),
+            execute: () =>
+              propsRef.current.onWalkHint?.(
+                'Loft Boutique · Mugs, postcards, snow globes and hotel gifts — pay at the counter'
+              ),
+          };
+        }
+        if (
+          Math.hypot(av.x - boutiqueHandles.fittingPos.x, av.z - boutiqueHandles.fittingPos.z) < 2.2
+        ) {
+          return {
+            label: actionLabel('Try On in the Fitting Room'),
+            execute: () =>
+              propsRef.current.onWalkHint?.(
+                'Fitting room · Purchase first, then change outfits at your home closet'
+              ),
+          };
+        }
+        if (Math.hypot(av.x - boutiqueHandles.mirrorPos.x, av.z - boutiqueHandles.mirrorPos.z) < 2.2) {
+          return {
+            label: actionLabel('Check the Mirror'),
+            execute: () =>
+              propsRef.current.onWalkHint?.('Full-length mirror · Outfits are changed at your home closet'),
+          };
+        }
+        if (Math.hypot(av.x - boutiqueHandles.entrancePos.x, av.z - (boutiqueHandles.entrancePos.z - 1.4)) < 2.2) {
+          return {
+            label: actionLabel('Return to the Hotel Lobby'),
+            execute: () => {
+              sfx.playToggle(true);
+              propsRef.current.onChangeLocation('lobby');
+            },
+          };
+        }
+        return null;
       }
 
       // 3b. Inside TheCity International Airport
@@ -2470,12 +3105,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         if (elevHits.length > 0) {
           standUpFromSeat();
           av.pendingSeat = null;
-          if (Math.hypot(av.x - 0, av.z - -6.7) < 1.35) {
+          if (Math.hypot(av.x - lobbyHandles.elevatorPos.x, av.z - lobbyHandles.elevatorPos.z) < 1.35) {
             releaseCursorForModal();
             sfx.playElevatorDing();
             propsRef.current.onOpenElevator();
-          } else {
-            av.path = [{ x: 0, z: -6.7 }];
+          } else if (setInteriorWalkPath(lobbyHandles.elevatorPos, 'lobby')) {
             av.pendingPortal = 'openElevator';
             propsRef.current.onEmoteChange('walk');
             propsRef.current.onWalkHint?.('Walking to Lobby Elevator...');
@@ -2488,14 +3122,16 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         if (streetDoorHits.length > 0) {
           standUpFromSeat();
           av.pendingSeat = null;
-          av.path = [
-            { x: 0, z: 6.9 },
-            { x: 0, z: 7.7 },
-          ];
-          av.pendingPortal = 'toWorld';
-          propsRef.current.onEmoteChange('walk');
-          propsRef.current.onWalkHint?.('Walking out to M St & 15th St...');
-          sfx.playClick();
+          const streetTarget = lobbyHandles.streetDoorPos;
+          if (Math.hypot(av.x - streetTarget.x, av.z - streetTarget.z) < 0.75) {
+            av.pendingPortal = null;
+            propsRef.current.onChangeLocation('world');
+          } else if (setInteriorWalkPath(streetTarget, 'lobby')) {
+            av.pendingPortal = 'toWorld';
+            propsRef.current.onEmoteChange('walk');
+            propsRef.current.onWalkHint?.('Walking to the main entrance...');
+            sfx.playClick();
+          }
           return;
         }
 
@@ -2524,7 +3160,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           const s = lobbyHandles.seats[0];
           standUpFromSeat();
           av.pendingPortal = null;
-          av.path = [{ x: s.approachPos.x, z: s.approachPos.z }];
+          if (!setInteriorWalkPath({ x: s.approachPos.x, z: s.approachPos.z }, 'lobby')) return;
           av.pendingSeat = {
             uid: s.id,
             seatPos: s.seatPos,
@@ -2536,18 +3172,73 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           return;
         }
 
-        const floorHits = raycaster.intersectObject(lobbyHandles.groundRaycastPlane);
+        const lobbyDoorHits = raycaster.intersectObjects(
+        lobbyHandles.interactiveDoors.map((door) => door.group),
+        true
+      );
+      if (lobbyDoorHits.length > 0) {
+        let obj: THREE.Object3D | null = lobbyDoorHits[0].object;
+        while (obj && obj.userData.doorId === undefined) obj = obj.parent;
+        const doorId = obj?.userData.doorId as string | undefined;
+        if (doorId) {
+          av.seatedUid = null;
+          av.pendingPortal = null;
+          walkToDoor(doorId);
+          return;
+        }
+      }
+      const floorHits = raycaster.intersectObject(lobbyHandles.groundRaycastPlane);
         if (floorHits.length > 0) {
           const pt = floorHits[0].point;
           if (lobbyHandles.isWalkable(pt.x, pt.z)) {
             standUpFromSeat();
             av.pendingSeat = null;
             av.pendingPortal = null;
-            av.path = [{ x: pt.x, z: pt.z }];
+            if (setInteriorWalkPath({ x: pt.x, z: pt.z }, 'lobby')) {
+              propsRef.current.onEmoteChange('walk');
+              rippleMesh.position.set(pt.x, 0.03, pt.z);
+              rippleLife = 1.0;
+              sfx.playClick();
+            }
+          }
+        }
+        return;
+      }
+
+      // ---------------- 2b. ROOFTOP POOL DECK INTERACTIONS ----------------
+      if (loc === 'rooftop') {
+        const roofElevHits = raycaster.intersectObject(rooftopHandles.elevatorGroup, true);
+        if (roofElevHits.length > 0) {
+          av.seatedUid = null;
+          av.y = 0;
+          if (
+            Math.hypot(av.x - rooftopHandles.elevatorPos.x, av.z - rooftopHandles.elevatorPos.z) <
+            1.6
+          ) {
+            releaseCursorForModal();
+            sfx.playElevatorDing();
+            propsRef.current.onOpenElevator();
+          } else if (setInteriorWalkPath(rooftopHandles.elevatorPos, 'rooftop')) {
+            av.pendingPortal = 'openElevator';
             propsRef.current.onEmoteChange('walk');
-            rippleMesh.position.set(pt.x, 0.03, pt.z);
-            rippleLife = 1.0;
+            propsRef.current.onWalkHint?.('Walking to the rooftop elevator...');
             sfx.playClick();
+          }
+          return;
+        }
+        const roofFloorHits = raycaster.intersectObject(rooftopHandles.groundRaycastPlane);
+        if (roofFloorHits.length > 0) {
+          const pt = roofFloorHits[0].point;
+          if (rooftopHandles.isWalkable(pt.x, pt.z)) {
+            standUpFromSeat();
+            av.pendingSeat = null;
+            av.pendingPortal = null;
+            if (setInteriorWalkPath({ x: pt.x, z: pt.z }, 'rooftop')) {
+              propsRef.current.onEmoteChange('walk');
+              rippleMesh.position.set(pt.x, 0.03, pt.z);
+              rippleLife = 1.0;
+              sfx.playClick();
+            }
           }
         }
         return;
@@ -2560,12 +3251,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           av.seatedUid = null;
           av.pendingHallDoor = null;
           av.y = 0;
-          if (Math.hypot(av.x - -10.7, av.z - 0) < 1.35) {
+          if (Math.hypot(av.x - hallwayHandles.elevatorPos.x, av.z - hallwayHandles.elevatorPos.z) < 1.35) {
             releaseCursorForModal();
             sfx.playElevatorDing();
             propsRef.current.onOpenElevator();
-          } else {
-            av.path = [{ x: -10.7, z: 0 }];
+          } else if (setInteriorWalkPath(hallwayHandles.elevatorPos, 'hallway')) {
             av.pendingPortal = 'openElevator';
             propsRef.current.onEmoteChange('walk');
             propsRef.current.onWalkHint?.('Walking to Elevator...');
@@ -2587,11 +3277,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             av.seatedUid = null;
             av.pendingPortal = null;
             av.y = 0;
-            av.path = [{ x: slot.x, z: -2.2 }];
-            av.pendingHallDoor = slot.roomNumber;
-            propsRef.current.onEmoteChange('walk');
-            propsRef.current.onWalkHint?.(`Walking to Suite ${slot.roomNumber}...`);
-            sfx.playClick();
+            walkToDoor(slot.doorId);
             return;
           }
         }
@@ -2604,11 +3290,40 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             av.pendingPortal = null;
             av.pendingHallDoor = null;
             av.y = 0;
-            av.path = [{ x: pt.x, z: pt.z }];
-            propsRef.current.onEmoteChange('walk');
-            rippleMesh.position.set(pt.x, 0.03, pt.z);
-            rippleLife = 1.0;
-            sfx.playClick();
+            if (setInteriorWalkPath({ x: pt.x, z: pt.z }, 'hallway')) {
+              propsRef.current.onEmoteChange('walk');
+              rippleMesh.position.set(pt.x, 0.03, pt.z);
+              rippleLife = 1.0;
+              sfx.playClick();
+            }
+          }
+        }
+        return;
+      }
+
+      // ---------------- 3c. CASINO AMENITIES & BOUTIQUE FLOOR ----------------
+      const amenityFloor = amenityIdFor(loc);
+      if (amenityFloor || loc === 'boutique') {
+        const plane = amenityFloor
+          ? amenities[amenityFloor].groundRaycastPlane
+          : boutiqueHandles.groundRaycastPlane;
+        const walkable = amenityFloor
+          ? amenities[amenityFloor].isWalkable
+          : boutiqueHandles.isWalkable;
+        const floorHits = raycaster.intersectObject(plane);
+        if (floorHits.length > 0) {
+          const pt = floorHits[0].point;
+          if (walkable(pt.x, pt.z)) {
+            standUpFromSeat();
+            av.pendingSeat = null;
+            av.pendingPortal = null;
+            av.y = 0;
+            if (setInteriorWalkPath({ x: pt.x, z: pt.z }, loc)) {
+              propsRef.current.onEmoteChange('walk');
+              rippleMesh.position.set(pt.x, 0.03, pt.z);
+              rippleLife = 1.0;
+              sfx.playClick();
+            }
           }
         }
         return;
@@ -2689,46 +3404,22 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         }
       }
 
+      // Tapping either physical suite door walks to it and opens its menu;
+      // permissions decide which actions are offered.
       const doorHits = raycaster.intersectObject(roomHandles.exitDoorGroup, true);
       if (doorHits.length > 0) {
         standUpFromSeat();
         av.pendingSeat = null;
         av.pendingNpcId = null;
-
-        const nearSuiteDoor = Math.hypot(av.x - -6.4, av.z - SUITE_DOOR_Z) < 1.85;
-        if (loc === 'room' && !propsRef.current.roomDoorUnlocked && nearSuiteDoor) {
-          sfx.playKeycardBeep();
-          av.doorSwingTimer = 1.8;
-          propsRef.current.onUnlockRoomDoor();
-          propsRef.current.onWalkHint?.(
-            `Keycard entered · Suite ${propsRef.current.playerSuiteNumber} unlocked!`
-          );
-          return;
-        }
-
-        if (loc === 'room' && !propsRef.current.roomDoorUnlocked) {
-          const path = findPath(av.x, av.z, -6.15, SUITE_DOOR_Z, list);
-          av.path = path.length > 0 ? path : [{ x: -6.15, z: SUITE_DOOR_Z }];
-          av.pendingPortal = 'toHallway';
-          propsRef.current.onEmoteChange('walk');
-          propsRef.current.onWalkHint?.('Walking to Suite Door to tap Keycard...');
-          sfx.playClick();
-          return;
-        }
-
-        const path = findPath(av.x, av.z, -6.15, SUITE_DOOR_Z, list);
-        av.path =
-          path.length > 0
-            ? [...path, { x: -7.05, z: SUITE_DOOR_Z }]
-            : [
-                { x: -6.15, z: SUITE_DOOR_Z },
-                { x: -7.05, z: SUITE_DOOR_Z },
-              ];
-        av.pendingPortal = 'toHallway';
-        av.doorSwingTimer = 1.4;
-        propsRef.current.onEmoteChange('walk');
-        propsRef.current.onWalkHint?.(`Stepping out to Floor Hallway...`);
-        sfx.playToggle(true);
+        walkToDoor(entryDoorId());
+        return;
+      }
+      const bathDoorHits = raycaster.intersectObject(roomHandles.bathroomDoor.group, true);
+      if (bathDoorHits.length > 0) {
+        standUpFromSeat();
+        av.pendingSeat = null;
+        av.pendingNpcId = null;
+        walkToDoor(bathroomDoorIdNow());
         return;
       }
 
@@ -2870,6 +3561,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     let isoOcclusionScale = 1;
     let interiorZone = zoneForLocation(propsRef.current.location);
     let interiorFade = 1;
+    let lastIsoAspect = camera.aspect;
     let nestedOrbit = false;
     let savedMaxDistance = 30;
     let savedMinPolar = 0.25;
@@ -3091,6 +3783,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       ) {
         {
           av.path = [];
+          // Manual movement cancels an in-flight door approach as well as
+          // other click-to-walk actions. Leaving this id set can reopen the
+          // door modal after the player has already walked away.
+          av.pendingDoorId = null;
           av.pendingSeat = null;
           av.pendingPortal = null;
           av.pendingHallDoor = null;
@@ -3121,6 +3817,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             rightX = -_vec3.z;
             rightZ = _vec3.x;
             av.path = [];
+            av.pendingDoorId = null;
             av.pendingSeat = null;
             av.pendingPortal = null;
             av.pendingHallDoor = null;
@@ -3175,24 +3872,30 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           const speed = currentLoc === 'world' ? 4.2 : 2.8;
 
           if (dist <= speed * delta + 0.04) {
-            if (
-              currentLoc === 'world' &&
-              !isMainWorldPosWalkable(
-                target.x,
-                target.z,
-                mainWorld.obstacles,
-                0.28,
-                propsRef.current.mainDoorUnlocked
-              )
-            ) {
+            const targetIsWalkable = checkWalkableForLoc(
+              target.x,
+              target.z,
+              currentLoc,
+              currentItems
+            );
+            if (!targetIsWalkable) {
               av.path = [];
+              av.pendingDoorId = null;
+              av.pendingPortal = null;
+              propsRef.current.onWalkHint?.('That spot is blocked. Choose a clear approach.');
               propsRef.current.onEmoteChange('idle');
             } else {
               av.x = target.x;
               av.z = target.z;
               av.path.shift();
               if (av.path.length === 0) {
-                if (av.pendingPortal === 'toWorld') {
+                if (av.pendingDoorId) {
+                  // Arrived at the door: open it and complete the transition.
+                  const doorId = av.pendingDoorId;
+                  av.pendingDoorId = null;
+                  av.pendingPortal = null;
+                  activateDoor(doorId);
+                } else if (av.pendingPortal === 'toWorld') {
                   av.pendingPortal = null;
                   av.portalCooldown = 1.0;
                   propsRef.current.onChangeLocation('world');
@@ -3202,13 +3905,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
                   propsRef.current.onChangeLocation('lobby');
                 } else if (av.pendingPortal === 'toHallway') {
                   av.pendingPortal = null;
-                  if (currentLoc === 'room' && !propsRef.current.roomDoorUnlocked) {
-                    sfx.playKeycardBeep();
-                    av.doorSwingTimer = 1.6;
-                    propsRef.current.onUnlockRoomDoor();
-                    propsRef.current.onWalkHint?.(
-                      `Keycard tapped · Walk through Suite ${propsRef.current.playerSuiteNumber} door to Hallway`
-                    );
+                  if (!doorIsOpen(entryDoorId())) {
+                    propsRef.current.onWalkHint?.('Open the suite door before walking out.');
                     propsRef.current.onEmoteChange('idle');
                   } else {
                     av.portalCooldown = 1.0;
@@ -3310,6 +4008,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               }
               if (!movedAny) {
                 av.path = [];
+                av.pendingDoorId = null;
                 propsRef.current.onEmoteChange('idle');
               } else {
                 isMoving = true;
@@ -3332,6 +4031,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               isMoving = movedX || movedZ;
               if (!isMoving && av.path.length > 0) {
                 av.path = [];
+                // A blocked approach must release its pending interaction;
+                // otherwise the avatar stays in a stale door-walk state.
+                av.pendingDoorId = null;
+                propsRef.current.onWalkHint?.('Can’t reach that door. Move closer and try again.');
                 propsRef.current.onEmoteChange('idle');
               }
             }
@@ -3368,14 +4071,12 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
       // Walk-through door & elevator triggers across all hotel spaces
       if (av.portalCooldown <= 0 && !propsRef.current.modalOpen) {
-        const suiteDoorOpenable =
-          currentLoc === 'resident_room' || propsRef.current.roomDoorUnlocked;
+        const suiteEntryOpen = doorIsOpen(entryDoorId());
 
         if (
           (currentLoc === 'room' || currentLoc === 'resident_room') &&
-          (currentLoc === 'resident_room' || currentMode === 'walk') &&
-          suiteDoorOpenable &&
-          av.x < -6.72 &&
+          suiteEntryOpen &&
+          av.x < -6.9 &&
           Math.abs(av.z - SUITE_DOOR_Z) < 0.56
         ) {
           av.portalCooldown = 1.0;
@@ -3433,17 +4134,66 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           };
           cityArrivalViewRef.current = 'store';
           propsRef.current.onChangeLocation('world');
-        } else if (currentLoc === 'lobby' && av.z > 11.3 && Math.abs(av.x) < 2.1) {
+        } else if (currentLoc === 'lobby' && lobbyAmenityPortal(av.x, av.z)) {
+          const destination = lobbyAmenityPortal(av.x, av.z)!;
+          av.portalCooldown = 1.2;
+          av.path = [];
+          av.pendingPortal = null;
+          sfx.playToggle(true);
+          propsRef.current.onChangeLocation(destination);
+        } else if (
+          amenityIdFor(currentLoc) &&
+          (amenities[amenityIdFor(currentLoc)!].exitSide === 'west'
+            ? av.x < amenities[amenityIdFor(currentLoc)!].exitLine &&
+              Math.abs(av.z - amenities[amenityIdFor(currentLoc)!].entrancePos.z) <
+                amenities[amenityIdFor(currentLoc)!].exitHalfWidth
+            : av.z > amenities[amenityIdFor(currentLoc)!].exitLine &&
+              Math.abs(av.x - amenities[amenityIdFor(currentLoc)!].entrancePos.x) <
+                amenities[amenityIdFor(currentLoc)!].exitHalfWidth)
+        ) {
+          const leaving = amenityIdFor(currentLoc)!;
+          av.portalCooldown = 1.2;
+          av.path = [];
+          av.pendingPortal = null;
+          sfx.playToggle(true);
+          propsRef.current.onChangeLocation(amenities[leaving].exitTo);
+        } else if (currentLoc === 'casino' && av.z < -14.55 && Math.abs(av.x) < 1.7) {
+          // North doorway from the gaming floor into the entertainment wing.
+          av.portalCooldown = 1.2;
+          av.path = [];
+          av.pendingPortal = null;
+          sfx.playToggle(true);
+          propsRef.current.onChangeLocation('entertainment-wing');
+        } else if (currentLoc === 'boutique' && av.z > 6.35 && Math.abs(av.x) < 2.2) {
+          av.portalCooldown = 1.2;
+          av.path = [];
+          av.pendingPortal = null;
+          sfx.playToggle(true);
+          propsRef.current.onChangeLocation('lobby');
+        } else if (
+          currentLoc === 'lobby' &&
+          av.z > HALF_LOBBY_Z - 0.5 &&
+          Math.abs(av.x) < 2.4 &&
+          propsRef.current.cityAccessAllowed !== false
+        ) {
           av.portalCooldown = 1.0;
           av.path = [];
           av.pendingPortal = null;
           sfx.playToggle(true);
           propsRef.current.onChangeLocation('world');
-        } else if (currentLoc === 'lobby' && av.z < -10.5 && Math.abs(av.x) < 1.15) {
+        } else if (currentLoc === 'lobby' && av.z < -15.0 && Math.abs(av.x) < 1.4) {
           av.portalCooldown = 1.6;
           av.path = [];
           av.pendingPortal = null;
-          av.z = -10.0;
+          av.z = -14.6;
+          releaseCursorForModal();
+          sfx.playElevatorDing();
+          propsRef.current.onOpenElevator();
+        } else if (currentLoc === 'rooftop' && av.z < -12.4 && Math.abs(av.x) < 1.5) {
+          av.portalCooldown = 1.6;
+          av.path = [];
+          av.pendingPortal = null;
+          av.z = -12.0;
           releaseCursorForModal();
           sfx.playElevatorDing();
           propsRef.current.onOpenElevator();
@@ -3457,14 +4207,22 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           propsRef.current.onOpenElevator();
         } else if (currentLoc === 'hallway') {
           for (const d of hallwayHandles.doors) {
-            if (d.unlocked && av.z < -2.74 && Math.abs(av.x - d.x) < 0.52) {
-              av.portalCooldown = 1.0;
-              av.path = [];
-              av.pendingHallDoor = null;
-              sfx.playToggle(true);
-              propsRef.current.onEnterSuiteFromHallway(d.roomNumber);
-              break;
-            }
+                          const doorState = doorRecord(d.doorId);
+              const entersFromNorth = d.side === 'north' && av.z < -3.58;
+              const entersFromSouth = d.side === 'south' && av.z > 3.58;
+              const entersFromEnd = d.side === 'end' && av.x > 11.42;
+              if (
+                doorState?.open &&
+                !doorState.locked &&
+                Math.abs(av.x - d.x) < 0.52 &&
+                (entersFromNorth || entersFromSouth || entersFromEnd)
+              ) {
+                av.portalCooldown = 1.0;
+                av.path = [];
+                av.pendingHallDoor = null;
+                propsRef.current.onEnterSuiteFromHallway(d.roomNumber);
+                break;
+              }
           }
         }
       }
@@ -3499,7 +4257,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               ? airportHandles.airportGroup
               : currentLoc === 'clothing_store'
                 ? clothingStoreHandles.storeGroup
-                : null;
+                : amenityIdFor(currentLoc)
+                  ? amenities[amenityIdFor(currentLoc)!].group
+                  : currentLoc === 'boutique'
+                    ? boutiqueHandles.storeGroup
+                    : null;
       if (interiorRoot) {
         const nestedZones = zonesUnder(interiorRoot);
         interiorZone = resolveInteriorZone(
@@ -3530,6 +4292,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         if (currentLoc === 'clothing_store') {
           const storeCeiling = clothingStoreHandles.storeGroup.getObjectByName('ceiling');
           if (storeCeiling) storeCeiling.visible = false;
+        }
+        if (currentLoc === 'boutique') {
+          const boutiqueCeiling = boutiqueHandles.storeGroup.getObjectByName('ceiling');
+          if (boutiqueCeiling) boutiqueCeiling.visible = false;
+        }
+        const amenityCeilingId = amenityIdFor(currentLoc);
+        if (amenityCeilingId) {
+          const amenityCeiling = amenities[amenityCeilingId].group.getObjectByName('ceiling');
+          if (amenityCeiling) amenityCeiling.visible = false;
         }
         const activeZone = nestedZones.find((zone) => zone.id === interiorZone);
         if (nested && activeZone) {
@@ -3610,6 +4381,42 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       }
 
       // 2. Camera Update (Play View Third-Person GTA Chase vs Isometric Orbit)
+      // Viewport changes (phone rotation, tablet split view, desktop resize)
+      // refit the ISO arm and FOV. Play View keeps its own fixed lens.
+      if (currentView !== 'play') {
+        const wantedFov = interiorFov(camera.aspect);
+        if (Math.abs(camera.fov - wantedFov) > 0.01) {
+          camera.fov = wantedFov;
+          camera.updateProjectionMatrix();
+        }
+        if (Math.abs(camera.aspect - lastIsoAspect) > 0.01) {
+          const previousAspect = lastIsoAspect;
+          lastIsoAspect = camera.aspect;
+          const half =
+            currentLoc === 'lobby'
+              ? 24
+              : currentLoc === 'hallway'
+                ? 12
+                : currentLoc === 'airport'
+                  ? 16
+                  : currentLoc === 'clothing_store'
+                    ? 10.5
+                    : amenityIdFor(currentLoc)
+                      ? AMENITY_FRAME[amenityIdFor(currentLoc)!].half
+                      : currentLoc === 'boutique'
+                        ? 10.5
+                        : 7;
+          // A phone rotation changes the aspect sharply. Refit the whole ISO
+          // arm, not only its limits, so the character stays framed in portrait.
+          if (Math.abs(camera.aspect - previousAspect) > 0.25) {
+            frameInteriorCamera(controls, handles.cameraAnim, av.x, av.z, half, true, camera.aspect);
+          } else {
+            const frame = interiorFraming(half, camera.aspect);
+            controls.maxDistance = Math.max(controls.maxDistance, frame.maxDistance);
+            controls.minDistance = Math.min(controls.minDistance, frame.minDistance);
+          }
+        }
+      }
       if (currentView === 'play') {
         const fwdX = -Math.sin(handles.playCam.yaw);
         const fwdZ = -Math.cos(handles.playCam.yaw);
@@ -3781,7 +4588,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           if (handles.venueFramedId !== venueNow.id) {
             handles.venueFramedId = venueNow.id;
             const span = Math.min(venueNow.u1 - venueNow.u0, venueNow.z1 - venueNow.z0) / 2;
-            frameInteriorCamera(controls, handles.cameraAnim, av.x, av.z, Math.max(span, 7), true);
+            frameInteriorCamera(controls, handles.cameraAnim, av.x, av.z, Math.max(span, 7), true, camera.aspect);
           }
         } else if (handles.venueCeiling) {
           controls.maxDistance = 48;
@@ -3867,7 +4674,18 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
                   )
                 : currentLoc === 'clothing_store'
                   ? cutawayAroundSubject(camPoint, subject, { x: 0, z: 0 }, 10.5, 7.5, handles.wallCut)
-                  : currentLoc === 'world'
+                  : amenityIdFor(currentLoc)
+                    ? cutawayAroundSubject(
+                        camPoint,
+                        subject,
+                        { x: 0, z: 0 },
+                        AMENITY_FRAME[amenityIdFor(currentLoc)!].hx,
+                        AMENITY_FRAME[amenityIdFor(currentLoc)!].hz,
+                        handles.wallCut
+                      )
+                    : currentLoc === 'boutique'
+                      ? cutawayAroundSubject(camPoint, subject, { x: 0, z: 0 }, 10.5, 7.5, handles.wallCut)
+                      : currentLoc === 'world'
                     ? (() => {
                         // Destinations are dollhouses, exactly like the suite in
                         // iso mode: the roof is open and the walls between the
@@ -3918,7 +4736,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
                   ? handles.airportHandles.airportGroup
                   : currentLoc === 'clothing_store'
                     ? handles.clothingStoreHandles.storeGroup
-                    : null;
+                    : amenityIdFor(currentLoc)
+                      ? handles.amenities[amenityIdFor(currentLoc)!].group
+                      : currentLoc === 'boutique'
+                        ? handles.boutiqueHandles.storeGroup
+                        : null;
           const bath = root?.children.find((child) => child.userData.zoneId === interiorZone);
           if (bath) applyBathroomCutaway(bath, cut, false);
         }         else if (inSuite) handles.roomHandles.setWallCutaway(cut);
@@ -3926,6 +4748,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         else if (inHallway) handles.hallwayHandles.setWallCutaway(cut);
         else if (currentLoc === 'airport') handles.airportHandles.setWallCutaway(cut);
         else if (currentLoc === 'clothing_store') handles.clothingStoreHandles.setWallCutaway(cut);
+        else if (amenityIdFor(currentLoc)) {
+          handles.amenities[amenityIdFor(currentLoc)!].setWallCutaway(cut);
+        }
+        else if (currentLoc === 'boutique') handles.boutiqueHandles.setWallCutaway(cut);
       }
       const zoneRoot =
         inSuite
@@ -3936,7 +4762,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               ? handles.airportHandles.airportGroup
               : currentLoc === 'clothing_store'
                 ? handles.clothingStoreHandles.storeGroup
-                : null;
+                : amenityIdFor(currentLoc)
+                  ? handles.amenities[amenityIdFor(currentLoc)!].group
+                  : currentLoc === 'boutique'
+                    ? handles.boutiqueHandles.storeGroup
+                    : null;
       if (zoneRoot) {
         for (const child of zoneRoot.children) {
           if (!child.userData.zoneId) continue;
@@ -3947,6 +4777,44 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           }
         }
       }
+      // Door rendering, prompts and the ceiling occlusion pass all run after
+      // the camera has settled, so their decisions match what is on screen.
+      syncDoorRigs();
+      if (inSuite) {
+        roomHandles.entryDoorRig.update(delta);
+        roomHandles.bathroomDoor.update(delta);
+      } else if (inLobby) {
+        for (const rig of lobbyHandles.interactiveDoors) rig.update(delta);
+      }
+      const nearbyDoorNow = doorNearby(subject);
+      for (const rig of doorRigsHere()) {
+        rig.setHighlighted(Boolean(nearbyDoorNow && nearbyDoorNow.id === rig.id));
+      }
+      if (inSuite) {
+        interiorOcclusion.update({
+          camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+          player: subject,
+          bounds: { minX: -GRID_SIZE / 2, maxX: GRID_SIZE / 2, minZ: -GRID_SIZE / 2, maxZ: GRID_SIZE / 2 },
+          delta,
+        });
+      } else if (inLobby) {
+        interiorOcclusion.update({
+          camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+          player: subject,
+          bounds: { minX: -24, maxX: 24, minZ: -16, maxZ: 16 },
+          delta,
+        });
+      } else if (inHallway) {
+        interiorOcclusion.update({
+          camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+          player: subject,
+          bounds: { minX: -12, maxX: 12, minZ: -4.2, maxZ: 4.2 },
+          delta,
+        });
+      } else {
+        interiorOcclusion.clear();
+      }
+
       // Wall-mounted decor follows its wall every frame, so art placed or
       // recoloured while a wall is hidden cannot pop back into view.
       for (const item of currentItems) {
@@ -3965,28 +4833,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         propsRef.current.onProximityPrompt?.(nextLabel);
       }
 
-      // Suite door hinge swing animation (only swings when unlocked!)
-      const isRoomUnlocked = currentLoc === 'resident_room' || propsRef.current.roomDoorUnlocked;
-      const nearRoomDoor =
-        isRoomUnlocked &&
-        (currentLoc === 'room' || currentLoc === 'resident_room') &&
-        av.x < -5.1 &&
-        Math.abs(av.z - SUITE_DOOR_Z) < 1.5;
-
-      if (isRoomUnlocked && (av.doorSwingTimer > 0 || nearRoomDoor)) {
-        av.doorSwingTimer = Math.max(0, av.doorSwingTimer - delta * 0.8);
-        roomHandles.doorLeafPivot.rotation.y = THREE.MathUtils.lerp(
-          roomHandles.doorLeafPivot.rotation.y,
-          -1.28,
-          1 - Math.exp(-9 * delta)
-        );
-      } else {
-        roomHandles.doorLeafPivot.rotation.y = THREE.MathUtils.lerp(
-          roomHandles.doorLeafPivot.rotation.y,
-          0,
-          1 - Math.exp(-8 * delta)
-        );
-      }
+      // Suite and bathroom leaves animate from the authoritative door record
+      // (see syncDoorRigs above); proximity alone never opens a door.
+      av.doorSwingTimer = 0;
 
       if (av.seatedUid && (currentLoc === 'room' || currentLoc === 'resident_room')) {
         const seatItem = currentItems.find((it) => it.uid === av.seatedUid);
@@ -4111,6 +4960,19 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         clothingStoreHandles.updateStore(elapsed, delta, av.x, av.z);
         keyLight.target.position.set(av.x, 0, av.z);
         keyLight.position.set(av.x - 8, 18, av.z + 10);
+      } else if (amenityIdFor(currentLoc)) {
+        const amenityNow = amenityIdFor(currentLoc)!;
+        amenities[amenityNow].update(elapsed, delta, av.x, av.z);
+        keyLight.target.position.set(av.x, 0, av.z);
+        keyLight.position.set(av.x - 10, 18, av.z + 12);
+      } else if (currentLoc === 'boutique') {
+        boutiqueHandles.updateStore(elapsed, delta, av.x, av.z);
+        keyLight.target.position.set(av.x, 0, av.z);
+        keyLight.position.set(av.x - 8, 18, av.z + 10);
+      } else if (currentLoc === 'rooftop') {
+        rooftopHandles.update(elapsed, delta, av.x, av.z);
+        keyLight.target.position.set(av.x, 0, av.z);
+        keyLight.position.set(av.x - 10, 24, av.z + 14);
       } else {
         keyLight.target.position.set(av.x, 0, av.z);
         keyLight.position.set(av.x - 12, 18, av.z + 8);
@@ -4256,6 +5118,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       mediaStage.dispose();
       cityEnv.dispose();
       renderer.dispose();
+      delete qaWindow.__loftlife_qa_view;
       if (renderer.domElement.parentNode === mount) {
         mount.removeChild(renderer.domElement);
       }
@@ -4288,7 +5151,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         document.exitPointerLock?.();
       }
       h.controls.enabled = true;
-      h.camera.fov = 36;
+      h.camera.fov = interiorFov(h.camera.aspect);
       h.camera.updateProjectionMatrix();
       const av = h.avatarState;
       if (loc === 'world') {
@@ -4296,15 +5159,29 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         h.cameraAnim.target.set(av.x, 0.8, av.z);
         h.cameraAnim.active = true;
       } else if (loc === 'lobby') {
-        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 16, true);
+        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 24, true, h.camera.aspect);
+      } else if (amenityIdFor(loc)) {
+        frameInteriorCamera(
+          h.controls,
+          h.cameraAnim,
+          av.x,
+          av.z,
+          AMENITY_FRAME[amenityIdFor(loc)!].half,
+          true,
+          h.camera.aspect
+        );
+      } else if (loc === 'boutique') {
+        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 10.5, true, h.camera.aspect);
+      } else if (loc === 'rooftop') {
+        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 20, true, h.camera.aspect);
       } else if (loc === 'hallway') {
-        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 12, true);
+        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 12, true, h.camera.aspect);
       } else if (loc === 'airport') {
-        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 16, true);
+        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 16, true, h.camera.aspect);
       } else if (loc === 'clothing_store') {
-        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 10.5, true);
+        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 10.5, true, h.camera.aspect);
       } else {
-        frameInteriorCamera(h.controls, h.cameraAnim, 0, 0, 7, true);
+        frameInteriorCamera(h.controls, h.cameraAnim, 0, 0, 7, true, h.camera.aspect);
       }
     }
   }, [viewMode]);
@@ -4320,6 +5197,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     h.avatarState.pendingSeat = null;
     h.avatarState.pendingPortal = null;
     h.avatarState.pendingHallDoor = null;
+    h.avatarState.pendingDoorId = null;
     h.avatarState.pendingNpcId = null;
     h.avatarState.seatedUid = null;
     h.avatarState.seatExitPos = null;
@@ -4332,6 +5210,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     h.worldContainer.visible = location === 'world';
     h.airportContainer.visible = location === 'airport';
     h.clothingStoreContainer.visible = location === 'clothing_store';
+    for (const id of AMENITY_IDS) h.amenityContainers[id].visible = location === id;
+    h.boutiqueContainer.visible = location === 'boutique';
+    h.rooftopContainer.visible = location === 'rooftop';
 
     const fog = h.scene.fog as THREE.Fog;
 
@@ -4426,7 +5307,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         h.playCam.yaw = 0;
       }
       h.avatarState.y = 0;
-      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 16, vm === 'isometric');
+      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 16, vm === 'isometric', h.camera.aspect);
       fog.near = 28;
       fog.far = 90;
       const d = 24;
@@ -4460,7 +5341,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         h.playCam.yaw = -Math.PI / 2;
       }
       h.avatarState.y = 0;
-      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 12, vm === 'isometric');
+      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 12, vm === 'isometric', h.camera.aspect);
       fog.near = 35;
       fog.far = 90;
       const d = 18;
@@ -4482,7 +5363,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.avatarState.yaw = Math.PI;
       h.avatarState.y = 0;
       h.playCam.yaw = 0;
-      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 16, vm === 'isometric');
+      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 16, vm === 'isometric', h.camera.aspect);
       fog.near = 16;
       fog.far = 72;
       h.airportHandles.setCeilingVisible(false);
@@ -4495,13 +5376,73 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.keyLight.target.position.set(0, 0, 4);
       h.keyLight.position.set(-8, 14, 28);
       propsRef.current.onEmoteChange('idle');
+    } else if (amenityIdFor(location)) {
+      const amenity = h.amenities[amenityIdFor(location)!];
+      h.avatarState.x = amenity.entrancePos.x;
+      h.avatarState.z = amenity.entrancePos.z;
+      h.avatarState.yaw = Math.PI;
+      h.avatarState.y = 0;
+      h.playCam.yaw = 0;
+      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, AMENITY_FRAME[amenityIdFor(location)!].half, vm === 'isometric', h.camera.aspect);
+      fog.near = 18;
+      fog.far = 72;
+      const amenityCeiling = amenity.group.getObjectByName('ceiling');
+      if (amenityCeiling) amenityCeiling.visible = false;
+      const da = 24;
+      h.keyLight.shadow.camera.left = -da;
+      h.keyLight.shadow.camera.right = da;
+      h.keyLight.shadow.camera.top = da;
+      h.keyLight.shadow.camera.bottom = -da;
+      h.keyLight.shadow.camera.updateProjectionMatrix();
+      h.keyLight.target.position.set(0, 0, 0);
+      h.keyLight.position.set(-12, 18, 14);
+      propsRef.current.onEmoteChange('idle');
+    } else if (location === 'rooftop') {
+      // Step out of the lift onto the arrival mat, facing the pool deck.
+      h.avatarState.x = h.rooftopHandles.elevatorPos.x;
+      h.avatarState.z = h.rooftopHandles.elevatorPos.z;
+      h.avatarState.yaw = 0;
+      h.avatarState.y = 0;
+      h.playCam.yaw = Math.PI;
+      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 20, vm === 'isometric', h.camera.aspect);
+      fog.near = 26;
+      fog.far = 110;
+      const dr = 26;
+      h.keyLight.shadow.camera.left = -dr;
+      h.keyLight.shadow.camera.right = dr;
+      h.keyLight.shadow.camera.top = dr;
+      h.keyLight.shadow.camera.bottom = -dr;
+      h.keyLight.shadow.camera.updateProjectionMatrix();
+      h.keyLight.target.position.set(0, 0, 2);
+      h.keyLight.position.set(-10, 22, 16);
+      propsRef.current.onEmoteChange('idle');
+    } else if (location === 'boutique') {
+      h.avatarState.x = h.boutiqueHandles.entrancePos.x;
+      h.avatarState.z = h.boutiqueHandles.entrancePos.z;
+      h.avatarState.yaw = Math.PI;
+      h.avatarState.y = 0;
+      h.playCam.yaw = 0;
+      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 10.5, vm === 'isometric', h.camera.aspect);
+      fog.near = 14;
+      fog.far = 48;
+      const boutiqueCeiling = h.boutiqueHandles.storeGroup.getObjectByName('ceiling');
+      if (boutiqueCeiling) boutiqueCeiling.visible = false;
+      const db = 14;
+      h.keyLight.shadow.camera.left = -db;
+      h.keyLight.shadow.camera.right = db;
+      h.keyLight.shadow.camera.top = db;
+      h.keyLight.shadow.camera.bottom = -db;
+      h.keyLight.shadow.camera.updateProjectionMatrix();
+      h.keyLight.target.position.set(0, 0, 0);
+      h.keyLight.position.set(-10, 17, 11);
+      propsRef.current.onEmoteChange('idle');
     } else if (location === 'clothing_store') {
       h.avatarState.x = 0;
       h.avatarState.z = 5.6;
       h.avatarState.yaw = Math.PI;
       h.avatarState.y = 0;
       h.playCam.yaw = 0;
-      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 10.5, vm === 'isometric');
+      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 10.5, vm === 'isometric', h.camera.aspect);
       fog.near = 14;
       fog.far = 48;
       const storeCeiling = h.clothingStoreHandles.storeGroup.getObjectByName('ceiling');
@@ -4523,6 +5464,16 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         h.avatarState.yaw = Math.PI / 2;
         h.playCam.yaw = -Math.PI / 2;
       }
+      // Door identities follow the room the player actually walked into, so a
+      // resident's bathroom is not the player's and permissions stay separate.
+      const activeRoomNumberNow =
+        location === 'resident_room' && activeResident
+          ? activeResident.roomNumber
+          : playerSuiteNumber;
+      h.roomHandles.entryDoorRig.setId(suiteDoorId(activeRoomNumberNow));
+      const roomDoorStand = suiteDoorRoomStandPoint();
+      h.roomHandles.entryDoorRig.setInteractionPoint(roomDoorStand.x, roomDoorStand.z, 3.2);
+      h.roomHandles.bathroomDoor.setId(bathroomDoorId(activeRoomNumberNow));
       const roomItems =
         location === 'resident_room' && activeResident ? activeResident.items : propsRef.current.items;
       const roomOpen = location === 'resident_room' || propsRef.current.roomDoorUnlocked;

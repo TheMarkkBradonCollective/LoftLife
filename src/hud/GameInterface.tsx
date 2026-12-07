@@ -247,6 +247,20 @@ export const GameInterface: React.FC<GameInterfaceProps> = ({
           />
         ))}
 
+      {/* Desktop has no action cluster, so the in-range door/furniture prompt
+          is shown as one compact, clickable pill instead. */}
+      {state !== 'menu' && !touch && nearbyLabel && (
+        <div className="fixed inset-x-0 bottom-6 z-40 flex justify-center pointer-events-none">
+          <button
+            type="button"
+            onClick={onInteract}
+            className="pointer-events-auto rounded-full border border-white/15 bg-black/75 px-4 py-2 text-sm font-semibold text-white shadow-xl backdrop-blur hover:bg-black/85"
+          >
+            {nearbyLabel}
+          </button>
+        </div>
+      )}
+
       {editing && build && (
         <BuildPanel build={build} presentation={presentation} touch={touch} />
       )}

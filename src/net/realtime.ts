@@ -22,6 +22,8 @@ export interface RemotePlayer {
   yaw: number;
   emote: string;
   location: string;
+  /** Building level, so two players on different suite floors do not merge. */
+  floor?: number;
   /** Nested interior path, e.g. city/hotel/suite/bath. Omitted on older clients. */
   zone?: string;
   voice?: boolean;
@@ -184,6 +186,23 @@ export interface HotelEvent {
   accepted?: boolean;
 }
 
+/** Authoritative door record broadcast by the gateway / Durable Object. */
+export interface DoorUpdate {
+  id: string;
+  kind: string;
+  label: string;
+  ownerId: string | null;
+  ownerName: string | null;
+  granted: string[];
+  public: boolean;
+  lockable: boolean;
+  range: number;
+  locked: boolean;
+  open: boolean;
+  revision: number;
+  updatedAt: number;
+}
+
 /** Live guest-room furniture. Memory on the gateway only; never a saved suite. */
 export interface GuestRoomLayout {
   userId: string;
@@ -215,7 +234,10 @@ export interface RealtimeOptions {
     you: RemotePlayer;
     players: RemotePlayer[];
     guestLayouts?: GuestRoomLayout[];
+    doors?: DoorUpdate[];
   }) => void;
+  onDoor?: (door: DoorUpdate) => void;
+  onDoorError?: (code: string, message: string, doorId: string) => void;
   onGuestLayout?: (layout: GuestRoomLayout) => void;
   onFixture?: (fixture: {
     zoneId: string;
@@ -263,6 +285,7 @@ export class RealtimeClient {
   private closedByUser = false;
   private retryTimer: number | null = null;
   private poseTimer: number | null = null;
+  private resumeInstalled = false;
   // No pose is streamed until the scene has reported a real position; sending
   // the placeholder origin first would make the gateway treat the real spawn
   // as an impossible jump and pin the avatar at the origin.
@@ -274,6 +297,7 @@ export class RealtimeClient {
     yaw: number;
     emote: string;
     location: string;
+    floor: number;
     zone: string;
     voice: boolean;
     voiceMode: 'whisper' | 'say' | 'shout';
@@ -284,6 +308,7 @@ export class RealtimeClient {
     yaw: 0,
     emote: 'idle',
     location: 'world',
+    floor: 1,
     zone: 'city',
     voice: false,
     voiceMode: 'say',
@@ -306,11 +331,40 @@ export class RealtimeClient {
 
   connect() {
     this.closedByUser = false;
+    this.installResumeListeners();
     this.open();
+  }
+
+  /**
+   * Resume after a background pause (Android/Chrome throttle the socket and the
+   * page can be hidden for minutes). Waiting out the exponential backoff left
+   * the HUD on "Reconnecting…" with zero players long after the network came
+   * back, so a resume reconnects immediately.
+   */
+  resume() {
+    if (this.closedByUser) return;
+    const state = this.socket?.readyState;
+    if (state === WebSocket.OPEN || state === WebSocket.CONNECTING) return;
+    this.clearRetryTimer();
+    this.retry = 0;
+    this.open();
+  }
+
+  private installResumeListeners() {
+    if (this.resumeInstalled || typeof window === 'undefined') return;
+    this.resumeInstalled = true;
+    const resume = () => this.resume();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) resume();
+    });
+    window.addEventListener('online', resume);
+    window.addEventListener('pageshow', resume);
+    window.addEventListener('focus', resume);
   }
 
   private open() {
     if (this.socket && this.socket.readyState <= WebSocket.OPEN) return;
+    this.clearRetryTimer();
     this.options.onStatus?.(this.retry === 0 ? 'connecting' : 'reconnecting');
 
     const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
@@ -348,7 +402,20 @@ export class RealtimeClient {
             you: msg.you as RemotePlayer,
             players: (msg.players as RemotePlayer[]) ?? [],
             guestLayouts: (msg.guestLayouts as GuestRoomLayout[]) ?? [],
+            doors: (msg.doors as DoorUpdate[]) ?? [],
           });
+          break;
+        case 'door':
+          if (msg.door && typeof msg.door === 'object') {
+            this.options.onDoor?.(msg.door as DoorUpdate);
+          }
+          break;
+        case 'door_error':
+          this.options.onDoorError?.(
+            String(msg.code ?? 'door_error'),
+            String(msg.message ?? 'That door cannot be used.'),
+            String(msg.doorId ?? '')
+          );
           break;
         case 'guest_layout':
           this.options.onGuestLayout?.(msg as unknown as GuestRoomLayout);
@@ -468,12 +535,11 @@ export class RealtimeClient {
         return;
       }
       if (event.code === 1008) {
-        this.retry += 1;
-        if (this.retry > 3) {
-          this.options.onStatus?.('offline');
-          return;
-        }
-        this.options.onStatus?.('reconnecting');
+        // An application rejection is often transient (token rotation, a cold
+        // Durable Object). Keep retrying at the capped delay instead of giving
+        // up forever; only the status label changes after several failures.
+        this.retry = Math.min(this.retry + 1, 6);
+        this.options.onStatus?.(this.retry > 3 ? 'offline' : 'reconnecting');
         const delay = Math.min(1000 * 2 ** (this.retry - 1), MAX_RETRY_DELAY);
         this.retryTimer = window.setTimeout(() => this.open(), delay);
         return;
@@ -603,6 +669,13 @@ export class RealtimeClient {
   }) {
     if (this.socket?.readyState !== WebSocket.OPEN) return false;
     this.socket.send(JSON.stringify({ t: 'guest_layout', ...payload }));
+    return true;
+  }
+
+  /** One door action. The gateway is the authority and answers with `door`. */
+  sendDoorAction(doorId: string, action: string) {
+    if (this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.socket.send(JSON.stringify({ t: 'door', doorId, action }));
     return true;
   }
 

@@ -231,6 +231,10 @@ before(async () => {
   env = {
     DATABASE_URL: 'postgresql://test:test@fake.neon.test/loftlife',
     LOFTLIFE_SESSION_SECRET: SECRET,
+    // These tests exercise the preserved city machinery, so they run as if the
+    // world were reopened. The lockdown itself is asserted separately below
+    // and in server/test/world-access.test.mjs.
+    LOFTLIFE_WORLD_ACCESS: 'open',
   };
   durable = new workerModule.LoftLifeRealtime(ctx, env);
   env.REALTIME = {
@@ -402,6 +406,27 @@ test('worker: scheduled transit and intercity gateways are exposed without AI ca
   const destinations = await destinationsResponse.json();
   assert.ok(destinations.city.length >= 4);
   assert.deepEqual(destinations.worlds, [], 'guests cannot list player worlds');
+
+  // Flip the same env binding to the shipping default: the worker must stop
+  // advertising city destinations to the public.
+  env.LOFTLIFE_WORLD_ACCESS = 'restricted';
+  try {
+    const lockedResponse = await worker.fetch(
+      new Request(`${ORIGIN}/api/travel/destinations`),
+      env
+    );
+    assert.equal(lockedResponse.status, 200);
+    const locked = await lockedResponse.json();
+    assert.deepEqual(
+      locked.city.map((entry) => entry.location),
+      ['lobby'],
+      'only the hotel remains reachable while the streets are closed'
+    );
+    assert.equal(locked.worldAccess.allowed, false);
+    assert.equal(locked.worldAccess.title, 'THE CITY IS UNDER DEVELOPMENT');
+  } finally {
+    env.LOFTLIFE_WORLD_ACCESS = 'open';
+  }
 
   const guest = await openGuest('Transit Guest');
   const snapshot = guest.pair.client.messages.filter((message) => message.t === 'snapshot').at(-1);

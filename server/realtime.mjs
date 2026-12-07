@@ -23,6 +23,8 @@ import { canEnterWorld, canEditWorld } from './worlds.mjs';
 import { handleInstanceMedia } from './mediaStore.mjs';
 import { dmScopeId, isBlockedBetween, recordMessage } from './social.mjs';
 import { dmAllowed } from './settings.mjs';
+import { applyDoorActionForPlayer, doorBroadcast, listDoorStates } from './doors.mjs';
+import { sanitizeDoorRequest } from '../shared/doors.mjs';
 import {
   acceptPartyInvite,
   createParty,
@@ -45,6 +47,8 @@ import {
   vehiclesFor,
 } from './transit.mjs';
 import { advanceJourney, releaseJourney, startJourney } from './travel.mjs';
+import { worldAccessDeniedMessage, worldAccessPayload } from '../shared/world-access.mjs';
+import { accessForPlayer, recordWorldAccess } from './worldAccess.mjs';
 import { normalizeAnimation } from '../shared/animation.mjs';
 import {
   DOORBELL_REASON_TEXT,
@@ -71,11 +75,19 @@ const IDLE_TIMEOUT_MS = 60_000;
 const ALLOWED_LOCATIONS = new Set([
   'world',
   'lobby',
+  'casino',
+  'food_court',
+  'restrooms',
+  'offices',
+  'boutique',
   'hallway',
   'room',
   'resident_room',
   'airport',
   'clothing_store',
+  'rooftop',
+  'resort-wing',
+  'entertainment-wing',
   'transit',
 ]);
 const LOCAL_RANGES = { whisper: 4, say: 14, shout: 35 };
@@ -103,6 +115,24 @@ function cityInstance() {
     kind: 'city',
     capacity: cityCapacity(),
   });
+}
+
+/**
+ * Join the city, or refuse with the under-development message. Used by every
+ * socket path that can reach the main world, so no hello variant bypasses it.
+ * @param {object} player
+ */
+/**
+ * Join the city transport, which also carries hotel, hallway and room presence.
+ * The socket is never refused here: a public account is pinned to hotel
+ * locations by handlePose, and city journeys are filtered by travel.mjs, so the
+ * hotel stays fully multiplayer while TheCity is under development.
+ */
+function joinHotelTransport(player) {
+  const access = accessForPlayer(player);
+  if (access.allowed) recordWorldAccess(player, access, 'gateway.join');
+  joinInstance(player, cityInstance());
+  return access;
 }
 
 function worldInstance(instanceId, worldId, capacity) {
@@ -168,6 +198,7 @@ function playerView(player) {
     yaw: round(player.yaw, 2),
     emote: player.emote,
     location: player.location,
+    floor: player.floor ?? 1,
     zone: player.zone || '',
     voice: Boolean(player.voice),
     voiceMode: player.voiceMode ?? 'say',
@@ -266,6 +297,8 @@ function joinInstance(player, instance) {
     players: uniquePlayers(instance).map(playerView),
     vehicles: vehiclesFor(instance.id),
     guestLayouts: guestLayouts.list(),
+    doors: listDoorStates(player),
+    worldAccess: worldAccessPayload(accessForPlayer(player)),
   });
   broadcast(
     instance,
@@ -486,6 +519,50 @@ function handleFixture(player, msg) {
   broadcast(instance, fixture, player.connId);
 }
 
+const MAX_DOOR_ACTIONS_PER_5S = 12;
+
+/**
+ * Authoritative door action. The gateway validates identity, rate limits the
+ * socket, then lets server/doors.mjs decide permissions and persist the result.
+ * Everyone in the instance receives the same post-action state.
+ */
+function handleDoor(player, msg) {
+  const request = sanitizeDoorRequest(msg);
+  if (!request) {
+    return send(player.ws, {
+      t: 'door_error',
+      code: 'bad_request',
+      message: 'That door action was not valid.',
+      doorId: String(msg?.doorId ?? ''),
+    });
+  }
+  const at = now();
+  player.doorBudget = (player.doorBudget ?? []).filter((time) => at - time < 5_000);
+  if (player.doorBudget.length >= MAX_DOOR_ACTIONS_PER_5S) {
+    return send(player.ws, {
+      t: 'door_error',
+      code: 'rate_limited',
+      message: 'Slow down — too many door actions.',
+      doorId: request.doorId,
+    });
+  }
+  player.doorBudget.push(at);
+
+  const result = applyDoorActionForPlayer(player, request.doorId, request.action);
+  if (!result.ok) {
+    return send(player.ws, {
+      t: 'door_error',
+      code: result.error,
+      message: result.message,
+      doorId: request.doorId,
+    });
+  }
+  const payload = { t: 'door', door: doorBroadcast(result.state) };
+  const instance = instances.get(player.instanceId);
+  if (instance) broadcast(instance, payload);
+  else send(player.ws, payload);
+}
+
 function clamp(value, limit) {
   if (!Number.isFinite(value)) return 0;
   return Math.max(-limit, Math.min(limit, value));
@@ -495,10 +572,33 @@ function handlePose(player, msg) {
   // While riding transit or travelling the server owns the position; client
   // poses are ignored so a modified client cannot steer a vehicle.
   if (player.riding || player.journey) return;
+  // TheCity is under development. The same socket carries hotel multiplayer,
+  // so it stays connected; a public account simply cannot report a world pose.
+  if (String(msg.location ?? 'world') === 'world') {
+    const access = accessForPlayer(player);
+    if (!access.allowed) {
+      msg.location = 'lobby';
+      player.location = 'lobby';
+      if (!player.worldAccessNotified) {
+        player.worldAccessNotified = true;
+        recordWorldAccess(player, access, 'gateway.pose');
+        send(player.ws, {
+          t: 'world_access',
+          access: worldAccessPayload(access),
+          code: 'world_under_development',
+          message: worldAccessDeniedMessage(access),
+        });
+      }
+    }
+  }
   let nextX = clamp(Number(msg.x), MAX_CITY_COORD);
   let nextZ = clamp(Number(msg.z), MAX_CITY_COORD);
   const location = String(msg.location ?? 'world');
-  if (!player.positioned || now() - player.joinedAt < SPAWN_GRACE_MS) {
+  // Portal transitions jump between separate coordinate spaces, so distance
+  // across them is meaningless. Snap on a location change instead of treating
+  // the jump as impossible movement and leaving the server pose stale.
+  const locationChanged = ALLOWED_LOCATIONS.has(location) && location !== player.location;
+  if (!player.positioned || locationChanged || now() - player.joinedAt < SPAWN_GRACE_MS) {
     // The client owns its spawn. World poses must not land inside the hotel
     // door. Room, lobby and airport coordinates are local and stay as sent.
     if (location === 'world') {
@@ -530,6 +630,9 @@ function handlePose(player, msg) {
   player.y = clamp(Number(msg.y), 3);
   player.yaw = Number.isFinite(Number(msg.yaw)) ? Number(msg.yaw) : player.yaw;
   if (ALLOWED_LOCATIONS.has(msg.location)) player.location = msg.location;
+  if (Number.isFinite(Number(msg.floor))) {
+    player.floor = Math.min(9, Math.max(1, Math.floor(Number(msg.floor))));
+  }
   if (typeof msg.zone === 'string' && /^[a-z0-9/_-]{0,64}$/i.test(msg.zone)) player.zone = msg.zone;
   // Only the shared animation vocabulary is accepted. A modified client cannot
   // inject arbitrary labels that other players would then try to render.
@@ -549,6 +652,17 @@ function movePlayerToUser(player, targetUserId) {
     if (instance.id === player.instanceId) {
       send(player.ws, { t: 'instance', instance: publicInstance(instance) });
       return true;
+    }
+    // Following a friend standing in the city would be a side door into the
+    // closed world. Hotel and hallway positions remain joinable for everyone.
+    if (instance.kind === 'city' && target.location === 'world') {
+      const access = accessForPlayer(player);
+      if (!access.allowed) {
+        recordWorldAccess(player, access, 'gateway.joinFriend');
+        fail(player.ws, 'world_under_development', worldAccessDeniedMessage(access));
+        return false;
+      }
+      recordWorldAccess(player, access, 'gateway.joinFriend');
     }
     if (instance.members.size >= instance.capacity) {
       fail(player.ws, 'instance_full', 'That instance is full');
@@ -931,13 +1045,19 @@ function handleTransit(player, msg) {
 
 function handleTravel(player, msg) {
   if (msg.action === 'start') {
+    const access = accessForPlayer(player);
     try {
       const journey = startJourney(player, {
         mode: msg.mode,
         destinationId: msg.destinationId,
+        access,
       });
       send(player.ws, { t: 'travel', action: 'boarding', journey });
     } catch (error) {
+      // Refusals into the closed city are auditable, not just an error toast.
+      if (!access.allowed && error?.message === worldAccessDeniedMessage(access)) {
+        recordWorldAccess(player, access, 'gateway.travel');
+      }
       handlePartyError(player, error);
     }
     return;
@@ -963,6 +1083,8 @@ export function attachRealtime(httpServer) {
       connId: `c_${Math.random().toString(36).slice(2, 10)}`,
       userId: null,
       handle: null,
+      email: null,
+      role: 'player',
       name: 'Resident',
       avatar: null,
       instanceId: null,
@@ -979,6 +1101,7 @@ export function attachRealtime(httpServer) {
       lastChatAt: 0,
       chatBudget: [],
       mediaRecent: [],
+      doorBudget: [],
       poseCount: 0,
       poseWindowStart: now(),
       teleportStrikes: 0,
@@ -991,6 +1114,7 @@ export function attachRealtime(httpServer) {
       journey: null,
       ip: req.socket.remoteAddress,
       isGuest: false,
+      worldAccessNotified: false,
       requestedInstance: null,
     };
 
@@ -1047,6 +1171,7 @@ export function attachRealtime(httpServer) {
           }
           player.isGuest = true;
           player.userId = guest.id;
+          player.role = 'guest';
           player.guestRoom = guest.roomNumber;
           player.handle = 'guest';
           player.name = guest.displayName;
@@ -1057,6 +1182,10 @@ export function attachRealtime(httpServer) {
           const profile = profileFor(user.id);
           player.userId = user.id;
           player.handle = user.handle;
+          player.email = user.email ?? null;
+          // The main-world gate re-reads this from the account on every entry;
+          // the client never supplies a role.
+          player.role = user.role ?? 'player';
           player.name = profile.name;
           player.avatar = profile.avatar;
         }
@@ -1078,7 +1207,7 @@ export function attachRealtime(httpServer) {
           if (place.kind === 'world') {
             return fail(ws, 'forbidden', 'That instance does not match this place');
           }
-          joinInstance(player, cityInstance());
+          joinHotelTransport(player);
         } else if (place.kind === 'world') {
           // Legacy sockets without an instance query keep the old behaviour.
           const world = db.prepare('SELECT * FROM worlds WHERE id = ?').get(String(place.worldId ?? ''));
@@ -1088,7 +1217,7 @@ export function attachRealtime(httpServer) {
           }
           joinInstance(player, worldInstance(`world:${world.id}`, world.id, world.max_visitors));
         } else {
-          joinInstance(player, cityInstance());
+          joinHotelTransport(player);
         }
         player.lastSeen = now();
         return;
@@ -1120,6 +1249,8 @@ export function attachRealtime(httpServer) {
           return handleGuestLayout(player, msg);
         case 'fixture':
           return handleFixture(player, msg);
+        case 'door':
+          return handleDoor(player, msg);
         case 'voice':
           return handleVoice(player, instances.get(player.instanceId), msg);
         case 'transit':

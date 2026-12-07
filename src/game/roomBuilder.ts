@@ -3,10 +3,14 @@ import { GRID_SIZE, PLAYER_SUITE_NUMBER, WALL_STYLES } from './catalog';
 import { SUITE_BATHROOM } from './bathroomLayout';
 import { SUITE_CLOSET } from './suiteFixtures';
 import { bathroomGroup } from './bathroomMeshes';
+import { createDoorRig, type DoorRig } from './doorRig';
+import { buildInteriorCeiling } from './interiorOcclusion';
+import { bathroomDoorId, suiteDoorId } from '../../shared/doors.mjs';
 import { createFloorTexture } from './textures';
 import type { FloorStyleId, LightingMood, WallStyleId } from './types';
 
-export const SUITE_DOOR_Z = 5.0; // West wall doorway center Z (opening 4.5..5.5)
+export { SUITE_DOOR_Z } from '../../shared/hotel-door-geometry.mjs';
+import { SUITE_DOOR_Z } from '../../shared/hotel-door-geometry.mjs'; // West wall doorway center Z (opening 4.5..5.5)
 
 export interface RoomEnvironmentHandles {
   roomGroup: THREE.Group;
@@ -19,6 +23,12 @@ export interface RoomEnvironmentHandles {
   gridOverlay: THREE.Group;
   exitDoorGroup: THREE.Group;
   doorLeafPivot: THREE.Group;
+  /** Universal physical doors inside the suite (entry + bathroom). */
+  entryDoorRig: DoorRig;
+  bathroomDoor: DoorRig;
+  interactiveDoors: DoorRig[];
+  /** Real ceiling geometry, faded by the interior occlusion system. */
+  ceilings: THREE.Object3D[];
   windowSkyMat: THREE.MeshBasicMaterial;
   windowSunMat: THREE.MeshBasicMaterial;
   updateSurfaces: (floor: FloorStyleId, wall: WallStyleId, maxAnisotropy: number) => void;
@@ -498,40 +508,22 @@ export function buildRoomArchitecture(
     metalness: 0.88,
   });
 
-  for (const dz of [-0.52, 0.52]) {
-    const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.28, 0.08), doorFrameMat);
-    jamb.position.set(0, 1.14, dz);
-    jamb.castShadow = true;
-    exitDoorGroup.add(jamb);
-  }
-  const doorHeader = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 1.12), doorFrameMat);
-  doorHeader.position.set(0, 2.28, 0);
-  exitDoorGroup.add(doorHeader);
-
-  // Hinged Suite Door Leaf
-  const doorLeafPivot = new THREE.Group();
-  doorLeafPivot.position.set(0.01, 0, -0.46);
-
-  const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.22, 0.92), doorWoodMat);
-  doorPanel.position.set(0, 1.11, 0.46);
-  doorPanel.castShadow = true;
-  doorLeafPivot.add(doorPanel);
-
-  // Brass inlay trim on luxury hotel door
-  const trimBar = new THREE.Mesh(new THREE.BoxGeometry(0.065, 1.75, 0.04), doorBrassMat);
-  trimBar.position.set(0, 1.12, 0.22);
-  doorLeafPivot.add(trimBar);
-
-  // Brass lever handle
-  const escutcheon = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.05), doorBrassMat);
-  escutcheon.position.set(0.01, 1.02, 0.82);
-  doorLeafPivot.add(escutcheon);
-
-  const lever = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.022, 0.14), doorBrassMat);
-  lever.position.set(0.045, 1.03, 0.77);
-  doorLeafPivot.add(lever);
-
-  exitDoorGroup.add(doorLeafPivot);
+  // Universal physical suite door. The wall runs along Z, so the rig is
+  // rotated: local +X maps to world +Z and the hinge sits on the north jamb.
+  const entryDoorRig = createDoorRig({
+    id: suiteDoorId(PLAYER_SUITE_NUMBER),
+    style: 'suite',
+    width: 0.96,
+    height: 2.26,
+    hinge: 'left',
+    swing: -1,
+    frameColor: 0x262932,
+    leafColor: 0x5c3a24,
+    keypad: false,
+  });
+  entryDoorRig.group.rotation.y = -Math.PI / 2;
+  exitDoorGroup.add(entryDoorRig.group);
+  const doorLeafPivot = entryDoorRig.leafPivot;
 
   // Suite Number Brass Plaque beside Door
   let plaqueTex = createSuitePlaqueTexture(PLAYER_SUITE_NUMBER);
@@ -754,6 +746,43 @@ export function buildRoomArchitecture(
   };
   roomGroup.add(suiteBath);
 
+  // The bathroom doorway gets a real hinged, lockable door. The plan no longer
+  // parks a decorative leaf beside the opening.
+  const bathroomDoor = createDoorRig({
+    id: bathroomDoorId(PLAYER_SUITE_NUMBER),
+    style: 'bathroom',
+    width: 0.9,
+    height: 2.02,
+    hinge: 'left',
+    swing: -1,
+    frameColor: 0xd6cec1,
+    leafColor: 0xece6dc,
+    label: 'Bathroom',
+  });
+  bathroomDoor.group.position.set(
+    SUITE_BATHROOM.door.x,
+    0,
+    SUITE_BATHROOM.door.z
+  );
+  bathroomDoor.setInteractionPoint(
+    SUITE_BATHROOM.door.x,
+    SUITE_BATHROOM.door.z + 0.95,
+    2.4
+  );
+  bathroomDoor.setState(false, false, true);
+  suiteBath.add(bathroomDoor.group);
+
+  // A real ceiling completes the interior. It fades only while the ISO camera
+  // looks down through it, never permanently.
+  const roomCeiling = buildInteriorCeiling({
+    width: GRID_SIZE - 0.3,
+    depth: GRID_SIZE - 0.3,
+    height: wallHeight - 0.03,
+    lights: 4,
+    color: 0xefe8dc,
+  });
+  roomGroup.add(roomCeiling);
+
   return {
     roomGroup,
     floorTopMesh,
@@ -765,6 +794,10 @@ export function buildRoomArchitecture(
     gridOverlay,
     exitDoorGroup,
     doorLeafPivot,
+    entryDoorRig,
+    bathroomDoor,
+    interactiveDoors: [entryDoorRig, bathroomDoor],
+    ceilings: [roomCeiling],
     windowSkyMat,
     windowSunMat,
     updateSurfaces,

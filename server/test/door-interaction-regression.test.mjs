@@ -1,0 +1,399 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+import { findInteriorPath } from '../../shared/interior-pathfinding.mjs';
+import {
+  doorTransitionTarget,
+  localDoorFallbackAllowed,
+  mergeDoorRecord,
+  resolveDoorApproach,
+  transitionAllowed,
+} from '../../shared/door-interaction.mjs';
+import {
+  applyDoorAction,
+  canPassDoor,
+  createDoorState,
+  doorIdsForLocation,
+  doorInteractionPoints,
+  doorStateOrDefault,
+} from '../../shared/doors.mjs';
+
+/**
+ * Door interaction regressions against the shipping hotel geometry.
+ *
+ * These tests assemble the real hallway and lobby builders with esbuild and
+ * drive the actual walkability predicates and shared door domain. Nothing here
+ * re-implements collision: a failure means a player really cannot stand where
+ * the code sends them.
+ */
+
+const ROOT = process.cwd();
+const TMP = path.join(ROOT, '.tmp', `door-interaction-bundle-${process.pid}`);
+mkdirSync(path.join(ROOT, '.tmp'), { recursive: true });
+
+function installCanvasShim() {
+  const makeCtx = () =>
+    new Proxy(
+      { canvas: { width: 256, height: 256 } },
+      {
+        get(target, prop) {
+          if (prop in target) return target[prop];
+          if (prop === 'measureText') return () => ({ width: 12 });
+          if (
+            prop === 'createLinearGradient' ||
+            prop === 'createRadialGradient' ||
+            prop === 'createPattern'
+          ) {
+            return () => ({ addColorStop() {} });
+          }
+          if (prop === 'getImageData') return () => ({ data: new Uint8ClampedArray(4) });
+          return () => {};
+        },
+        set() {
+          return true;
+        },
+      }
+    );
+  globalThis.document = {
+    createElement(tag) {
+      if (tag === 'canvas') {
+        return { width: 256, height: 256, getContext: () => makeCtx() };
+      }
+      return {};
+    },
+  };
+  globalThis.window = {
+    devicePixelRatio: 1,
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  globalThis.self = globalThis;
+}
+
+let api;
+
+test.before(async () => {
+  installCanvasShim();
+  const { build } = await import('esbuild');
+  const entry = path.join(TMP, 'entry.ts');
+  const outfile = path.join(TMP, 'bundle.mjs');
+  mkdirSync(TMP, { recursive: true });
+  const source = [
+    `export { buildHotelHallway, buildHotelLobby } from ${JSON.stringify(
+      path.join(ROOT, 'src/game/hotelBuilder.ts')
+    )};`,
+    `export { isWorldPosWalkable } from ${JSON.stringify(
+      path.join(ROOT, 'src/game/gridMath.ts')
+    )};`,
+    `export { doorsBlockPoint } from ${JSON.stringify(path.join(ROOT, 'src/game/doorRig.ts'))};`,
+  ].join('\n');
+  writeFileSync(entry, source);
+  await build({
+    entryPoints: [entry],
+    outfile,
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    external: ['three'],
+    logLevel: 'silent',
+  });
+  api = await import(pathToFileURL(outfile).href);
+});
+
+test.after(() => {
+  rmSync(TMP, { recursive: true, force: true });
+});
+
+function hallwayOnFloor(floor, unlockedRooms = []) {
+  const hallway = api.buildHotelHallway(4);
+  hallway.setFloorState(floor, new Set(unlockedRooms), [], 'Walker', '402', 4, 4);
+  return hallway;
+}
+
+/** Follow a route with the render loop's axis-at-a-time movement controller. */
+function assertAxisRoute(start, path, isWalkable, label) {
+  assert.ok(path.length > 0, `${label}: a route exists`);
+  let current = { ...start };
+  for (const target of path) {
+    let guard = 0;
+    while (Math.hypot(target.x - current.x, target.z - current.z) > 0.11 && guard++ < 1600) {
+      const dx = target.x - current.x;
+      const dz = target.z - current.z;
+      const distance = Math.hypot(dx, dz);
+      const step = Math.min(0.1, distance);
+      const nextX = current.x + (dx / distance) * step;
+      const nextZ = current.z + (dz / distance) * step;
+      let moved = false;
+      if (isWalkable(nextX, current.z)) {
+        current.x = nextX;
+        moved = true;
+      }
+      if (isWalkable(current.x, nextZ)) {
+        current.z = nextZ;
+        moved = true;
+      }
+      assert.equal(moved, true, `${label}: live movement can follow every waypoint`);
+    }
+    assert.ok(guard < 1600, `${label}: waypoint reached`);
+    current = { ...target };
+  }
+  return current;
+}
+
+test('every hallway suite door has a reachable corridor-side approach, open or shut', () => {
+  for (const floor of [2, 3, 4, 5, 6, 7]) {
+    const hallway = hallwayOnFloor(floor);
+    const start = { x: -11.3, z: 0 };
+    for (const slot of hallway.doors) {
+      for (const open of [false, true]) {
+        slot.doorRig.setState(open, false, true);
+        const isWalkable = (x, z) => hallway.isWalkable(x, z);
+        const approach = resolveDoorApproach({
+          doorId: slot.doorId,
+          player: start,
+          isWalkable,
+          center: { x: slot.x, z: slot.z },
+          range: 3.2,
+        });
+        assert.ok(approach, `floor ${floor} ${slot.doorId}: an approach point exists`);
+        assert.ok(
+          Math.abs(approach.z) < 3.92,
+          `floor ${floor} ${slot.doorId}: approach stays on the corridor side (z=${approach.z.toFixed(2)})`
+        );
+        assert.equal(
+          isWalkable(approach.x, approach.z),
+          true,
+          `floor ${floor} ${slot.doorId}: the approach itself is walkable`
+        );
+        const route = findInteriorPath(
+          start,
+          { x: approach.x, z: approach.z },
+          isWalkable
+        );
+        assertAxisRoute(start, route, isWalkable, `floor ${floor} ${slot.doorId}`);
+      }
+    }
+  }
+});
+
+test('a shut leaf still lets the player reach its approach, and blocks only the threshold', () => {
+  const hallway = hallwayOnFloor(3);
+  const slot = hallway.doors.find((door) => door.roomNumber === '301');
+  assert.ok(slot);
+  const isWalkable = (x, z) => hallway.isWalkable(x, z);
+  slot.doorRig.setState(false, false, true);
+
+  const approach = resolveDoorApproach({
+    doorId: slot.doorId,
+    player: { x: -9.2, z: 0 },
+    isWalkable,
+    center: { x: slot.x, z: slot.z },
+    range: 3.2,
+  });
+  assert.ok(approach);
+  assert.ok(approach.z > -3.9, 'the approach is outside the closed leaf');
+  assert.equal(api.doorsBlockPoint([slot.doorRig], slot.x, -4.2, 0.28), true);
+
+  // The player can stand at the approach and open the door there.
+  assert.equal(isWalkable(approach.x, approach.z), true);
+
+  slot.doorRig.setState(true, false, true);
+  assert.equal(api.doorsBlockPoint([slot.doorRig], slot.x, -4.2, 0.28), false);
+});
+
+test('a guest suite exit is physically reachable and crosses through the doorway', () => {
+  const items = [];
+  const walkable = (open) => (x, z) => api.isWorldPosWalkable(x, z, items, 0.28, open, true);
+  const spawn = { x: -5.85, z: 5 };
+  const center = { x: -7, z: 5 };
+
+  for (const open of [true, false]) {
+    const isWalkable = walkable(open);
+    const approach = resolveDoorApproach({
+      doorId: 'suite-entry:402',
+      player: { x: -2, z: 3 },
+      isWalkable,
+      center,
+      range: 3.2,
+    });
+    assert.ok(approach, `open=${open}: an in-room approach exists`);
+    assert.ok(approach.x > -6.75, `open=${open}: approach is inside the room`);
+
+    const route = findInteriorPath(spawn, { x: approach.x, z: approach.z }, isWalkable);
+    assertAxisRoute(spawn, route, isWalkable, `suite exit open=${open}`);
+  }
+
+  // With the door open the avatar can reach the walk-through trigger band.
+  const openWalk = walkable(true);
+  let point = { x: -6.2, z: 5 };
+  let crossed = false;
+  for (let i = 0; i < 40; i++) {
+    if (!openWalk(point.x - 0.05, point.z)) break;
+    point = { x: point.x - 0.05, z: point.z };
+    if (point.x < -6.9 && Math.abs(point.z - 5) < 0.56) crossed = true;
+  }
+  assert.equal(crossed, true, 'the open doorway reaches the exit trigger band');
+
+  // With it shut the same approach is held inside the room.
+  const shutWalk = walkable(false);
+  let shutPoint = { x: -6.2, z: 5 };
+  for (let i = 0; i < 40; i++) {
+    if (!shutWalk(shutPoint.x - 0.05, shutPoint.z)) break;
+    shutPoint = { x: shutPoint.x - 0.05, z: shutPoint.z };
+  }
+  assert.ok(shutPoint.x > -6.9, `the closed leaf keeps the player inside (x=${shutPoint.x.toFixed(2)})`);
+});
+
+test('the suite doorway collision uses the body radius, not a fixed rectangle', () => {
+  const wide = (x, z) => api.isWorldPosWalkable(x, z, [], 0.4, true, true);
+  const narrow = (x, z) => api.isWorldPosWalkable(x, z, [], 0.25, true, true);
+  assert.equal(narrow(-7.0, 5.0), true, 'the doorway centre is open');
+  assert.equal(wide(-7.0, 5.0), true, 'a wide body still fits the centre');
+  assert.equal(narrow(-7.0, 5.35), true, 'a narrow body clears the jamb');
+  assert.equal(wide(-7.0, 5.35), false, 'a wide body is stopped by the jamb');
+});
+
+test('shared interaction points equal the coordinates the builders actually create', () => {
+  const hallway = hallwayOnFloor(4);
+  for (const slot of hallway.doors) {
+    const points = doorInteractionPoints(slot.doorId);
+    assert.ok(points, `${slot.doorId}: shared points exist`);
+    const hallwayPoint = points.find((point) => point.location === 'hallway');
+    assert.ok(hallwayPoint, `${slot.doorId}: hallway point exists`);
+    assert.ok(
+      Math.hypot(hallwayPoint.x - slot.doorRig.interaction.x, hallwayPoint.z - slot.doorRig.interaction.z) < 1e-6,
+      `${slot.doorId}: shared anchor matches the built rig`
+    );
+  }
+
+  const lobby = api.buildHotelLobby(4);
+  for (const rig of lobby.interactiveDoors) {
+    const points = doorInteractionPoints(rig.id);
+    assert.ok(points && points.length === 1, `${rig.id}: one lobby point`);
+    assert.ok(
+      Math.hypot(points[0].x - rig.interaction.x, points[0].z - rig.interaction.z) < 1e-6,
+      `${rig.id}: shared anchor matches the built rig`
+    );
+  }
+});
+
+test('every lobby amenity and restroom door has a reachable approach from the hall', () => {
+  const lobby = api.buildHotelLobby(4);
+  const start = { x: 0, z: 0 };
+  for (const rig of lobby.interactiveDoors) {
+    for (const open of [false, true]) {
+      rig.setState(open, false, true);
+      const isWalkable = (x, z) => lobby.isWalkable(x, z);
+      const approach = resolveDoorApproach({
+        doorId: rig.id,
+        player: start,
+        isWalkable,
+        center: { x: rig.interaction.x - 0.7, z: rig.interaction.z },
+        range: 3.0,
+      });
+      assert.ok(approach, `${rig.id} open=${open}: approach exists`);
+      assert.equal(isWalkable(approach.x, approach.z), true, `${rig.id}: approach is walkable`);
+      const route = findInteriorPath(start, { x: approach.x, z: approach.z }, isWalkable);
+      assertAxisRoute(start, route, isWalkable, `${rig.id} open=${open}`);
+    }
+  }
+});
+
+test('door ids for a space include every physical door', () => {
+  const hallway = doorIdsForLocation('hallway', 4, '402');
+  assert.equal(hallway.length, 11);
+  assert.ok(hallway.includes('suite-entry:402'));
+  const housekeeping = doorIdsForLocation('hallway', 7, '702');
+  assert.ok(housekeeping.includes('hallway:housekeeping:7'));
+  const lobby = doorIdsForLocation('lobby', 1);
+  assert.equal(lobby.length, 6);
+  for (const id of ['lobby:casino', 'lobby:food-court', 'lobby:boutique', 'lobby:offices', 'lobby:restrooms', 'lobby:resort-wing']) {
+    assert.ok(lobby.includes(id), id);
+  }
+  assert.deepEqual(doorIdsForLocation('room', 4, '402'), ['suite-entry:402', 'suite-bath:402']);
+});
+
+test('a missing authority record still yields a usable, locked-by-default door', () => {
+  const state = doorStateOrDefault('suite-entry:301', { locked: true });
+  assert.ok(state);
+  assert.equal(state.kind, 'suite');
+  assert.equal(state.locked, true);
+  assert.equal(state.open, false);
+  assert.equal(state.ownerId, null, 'ownership is never invented client-side');
+  assert.equal(doorStateOrDefault('not-a-door'), null);
+});
+
+test('local door resolution is scoped to the player’s own space and the lobby', () => {
+  const ownRoom = { location: 'resident_room', activeRoomNumber: '301' };
+  assert.equal(localDoorFallbackAllowed('suite-entry:301', ownRoom), true);
+  assert.equal(localDoorFallbackAllowed('suite-bath:301', ownRoom), true);
+  assert.equal(localDoorFallbackAllowed('suite-entry:302', ownRoom), false);
+  assert.equal(localDoorFallbackAllowed('suite-entry:402', { location: 'hallway', activeRoomNumber: '402' }), true);
+  assert.equal(localDoorFallbackAllowed('suite-entry:403', { location: 'hallway', activeRoomNumber: '402' }), false);
+  assert.equal(localDoorFallbackAllowed('lobby:casino', { location: 'lobby' }), true);
+  assert.equal(localDoorFallbackAllowed('lobby:casino', { location: 'room', activeRoomNumber: '402' }), false);
+  assert.equal(localDoorFallbackAllowed('hallway:housekeeping:7', { location: 'hallway', activeRoomNumber: '702' }), false);
+});
+
+test('offline control lets a guest leave their room but never enters another suite', () => {
+  const own = createDoorState({
+    id: 'suite-entry:801',
+    kind: 'suite',
+    ownerId: 'guest-1',
+    ownerName: 'Guest',
+  });
+  const opened = applyDoorAction(own, 'open', { userId: 'guest-1', role: 'guest' });
+  assert.equal(opened.ok, true);
+  assert.equal(opened.state.open, true);
+  const exited = applyDoorAction(opened.state, 'exit', { userId: 'guest-1', role: 'guest' });
+  assert.equal(exited.ok, true);
+
+  const other = createDoorState({
+    id: 'suite-entry:802',
+    kind: 'suite',
+    ownerId: 'resident-2',
+    ownerName: 'Resident',
+    locked: true,
+  });
+  assert.equal(canPassDoor(other, { userId: 'guest-1', role: 'guest' }), false);
+  const denied = applyDoorAction(other, 'open', { userId: 'guest-1', role: 'guest' });
+  assert.equal(denied.ok, false);
+  assert.equal(denied.error, 'locked');
+});
+
+test('repeated taps do not create duplicate transitions', () => {
+  assert.equal(transitionAllowed(0, 1000), true);
+  assert.equal(transitionAllowed(1000, 1100), false);
+  assert.equal(transitionAllowed(1000, 1700), true);
+  assert.equal(transitionAllowed(1000, 1699, 700), false);
+});
+
+test('transition targets match the space the door belongs to', () => {
+  assert.deepEqual(doorTransitionTarget('suite-entry:301', 'room'), { location: 'hallway' });
+  assert.deepEqual(doorTransitionTarget('suite-entry:301', 'resident_room'), { location: 'hallway' });
+  assert.deepEqual(doorTransitionTarget('suite-entry:301', 'hallway'), {
+    location: 'room',
+    roomNumber: '301',
+  });
+  assert.deepEqual(doorTransitionTarget('lobby:casino', 'lobby'), { location: 'casino' });
+  assert.deepEqual(doorTransitionTarget('lobby:food-court', 'lobby'), { location: 'food_court' });
+  assert.deepEqual(doorTransitionTarget('lobby:boutique', 'lobby'), { location: 'boutique' });
+  assert.deepEqual(doorTransitionTarget('lobby:offices', 'lobby'), { location: 'offices' });
+  assert.deepEqual(doorTransitionTarget('lobby:restrooms', 'lobby'), { location: 'restrooms' });
+  assert.equal(doorTransitionTarget('suite-bath:301', 'room'), null);
+  assert.equal(doorTransitionTarget('suite-entry:301', 'casino'), null);
+});
+
+test('the authority record wins once its revision catches up', () => {
+  const local = { open: true, locked: false, revision: 3 };
+  const server = { open: false, locked: true, revision: 3 };
+  assert.equal(mergeDoorRecord(server, local), server);
+  assert.equal(mergeDoorRecord(null, local), local);
+  assert.equal(mergeDoorRecord(server, null), server);
+  const newerLocal = { open: true, locked: false, revision: 4 };
+  assert.equal(mergeDoorRecord(server, newerLocal), newerLocal);
+});

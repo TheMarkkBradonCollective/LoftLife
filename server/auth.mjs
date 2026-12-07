@@ -17,16 +17,20 @@ import {
 import { EDGE_TOKEN_PREFIX, edgeUserForToken } from './edge-auth.mjs';
 import { STARTER_SUITE } from './starter.mjs';
 import { DEFAULT_AVATAR, sanitizeAvatar } from './validate.mjs';
-import { firstFreeRoomNumber } from '../shared/hotel-layout.mjs';
+import { firstFreeRoomNumber, hotelRoomAllocationOrder } from '../shared/hotel-layout.mjs';
+import { occupiedGuestRoomNumbers } from './guests.mjs';
 
 export { DEFAULT_AVATAR };
 
-// Move any legacy resident accounts out of the newly reserved guest floor.
-// Ownership and room contents remain attached to the same account; only the
-// room number/floor changes to a free registered suite.
+// Move any legacy resident accounts out of the casino level (a historical
+// build placed suites on floor 2). Ownership and room contents remain attached
+// to the same account; only the room number/floor changes to a free suite.
 tx(() => {
   const legacy = db.prepare('SELECT owner_id FROM suites WHERE floor = 2 ORDER BY updated_at, owner_id').all();
-  const used = new Set(db.prepare('SELECT number FROM suites WHERE floor <> 2').all().map((row) => row.number));
+  const used = new Set([
+    ...db.prepare('SELECT number FROM suites WHERE floor <> 2').all().map((row) => row.number),
+    ...occupiedGuestRoomNumbers(),
+  ]);
   for (const row of legacy) {
     const allocation = firstFreeRoomNumber(used);
     if (!allocation) throw conflict('Cannot reserve Floor 2: the registered hotel suite limit has been reached.');
@@ -201,14 +205,18 @@ export function registerUser({ handle, email, password, displayName, avatar }) {
       );
     }
 
-    // Every account gets its own suite from the canonical 65-room hotel.
+    // Every account gets its own suite from the canonical 65-room hotel. Live
+    // guest stays are excluded, so a guest and a resident never share a room.
     // Previously every account was handed Suite 402, which made the doorbell,
     // the hallway plaques and the elevator directory lie about occupancy.
-    const assignedCount = db.prepare('SELECT COUNT(*) AS n FROM suites').get().n;
-    if (assignedCount >= 54) throw conflict('All 54 registered hotel suites are assigned. The hotel has reached its account limit.');
-    const usedNumbers = db.prepare('SELECT number FROM suites').all().map((row) => row.number);
+    const usedNumbers = [
+      ...db.prepare('SELECT number FROM suites').all().map((row) => row.number),
+      ...occupiedGuestRoomNumbers(),
+    ];
     const allocation = firstFreeRoomNumber(usedNumbers);
-    if (!allocation) throw conflict('All 54 registered hotel suites are assigned. The hotel has reached its account limit.');
+    if (!allocation) {
+      throw conflict(`All ${hotelRoomAllocationOrder().length} hotel suites are assigned. The hotel has reached its account limit.`);
+    }
     db.prepare(
       `INSERT INTO suites (id, owner_id, number, floor, name, items_json, surfaces_json, mood, is_public, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`

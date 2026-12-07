@@ -199,6 +199,45 @@ test('city: a stationary player keeps one position and is never reported as movi
   clientB.close();
 });
 
+test('hotel: lobby, rooftop and amenity wings relay presence and floor changes', async () => {
+  const a = await newAccount();
+  const b = await newAccount();
+  const { client: clientA } = await joinCity(a.token);
+  const { client: clientB } = await joinCity(b.token);
+
+  const seenAt = (location, floor) =>
+    clientB.waitFor(
+      (m) =>
+        m.t === 'snapshot' &&
+        m.players.some(
+          (player) =>
+            player.userId === a.user.id &&
+            player.location === location &&
+            player.floor === floor
+        )
+    );
+
+  clientA.send({ t: 'pose', x: 3, z: 2, y: 0, yaw: 0.2, location: 'lobby', floor: 1 });
+  let snapshot = await seenAt('lobby', 1);
+  let seen = snapshot.players.find((player) => player.userId === a.user.id);
+  assert.equal(seen.x, 3, 'hotel-local lobby coordinates are relayed unchanged');
+
+  clientA.send({ t: 'pose', x: 4, z: 6, y: 0, yaw: 0.2, location: 'resort-wing', floor: 1 });
+  await seenAt('resort-wing', 1);
+
+  clientA.send({ t: 'pose', x: 0, z: 9, y: 0, yaw: 0.2, location: 'hallway', floor: 5 });
+  snapshot = await seenAt('hallway', 5);
+  seen = snapshot.players.find((player) => player.userId === a.user.id);
+  assert.equal(seen.floor, 5, 'a suite-floor change is broadcast with the pose');
+
+  clientA.send({ t: 'pose', x: -8, z: 4, y: 0, yaw: 0.2, location: 'rooftop', floor: 9 });
+  await seenAt('rooftop', 9);
+
+  assert.equal(clientA.ws.readyState, WebSocket.OPEN);
+  clientA.close();
+  clientB.close();
+});
+
 test('city: impossible movement is rejected and repeated attempts disconnect', async () => {
   const cheater = await newAccount();
   const watcher = await newAccount();

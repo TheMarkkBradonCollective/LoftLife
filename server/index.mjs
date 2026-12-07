@@ -36,6 +36,7 @@ import {
 } from './economy.mjs';
 import { ApiError, forbidden, handler, notFound, unauthorized } from './errors.mjs';
 import { createGuestSession, guestForToken, revokeGuestSession } from './guests.mjs';
+import { createDiscordRouter } from './discord.mjs';
 import {
   attachRealtime,
   broadcastWorldEdit,
@@ -46,6 +47,8 @@ import {
 import { partyFor, partyView, pendingInvitesFor } from './parties.mjs';
 import { transitHubs, transitLines } from './transit.mjs';
 import { travelDestinations } from './travel.mjs';
+import { worldAccessForActor } from './worldAccess.mjs';
+import { canEnterMainWorld } from '../shared/world-access.mjs';
 import {
   acceptFriend,
   applyMakeover,
@@ -106,7 +109,15 @@ const ROOT = process.cwd();
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '512kb' }));
+  app.use(
+    express.json({
+      limit: '512kb',
+      // Kept so signed service requests can be verified byte-for-byte.
+      verify: (req, _res, buffer) => {
+        req.rawBody = buffer.toString('utf8');
+      },
+    })
+  );
 
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -127,6 +138,27 @@ export function createApp() {
     const row = db.prepare('SELECT COUNT(*) AS n FROM users').get();
     res.json({ ok: true, accounts: row.n, realtime: presenceSnapshot() });
   });
+
+  /**
+   * Main-world capability. The client uses this only to render the hotel-first
+   * navigation; the gateway re-checks on every socket join and journey.
+   */
+  app.get(
+    '/api/world-access',
+    optionalAuth,
+    handler((req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(
+        req.user
+          ? worldAccessForActor({
+              userId: req.user.id,
+              handle: req.user.handle,
+              email: req.user.email,
+            })
+          : worldAccessForActor(null)
+      );
+    })
+  );
 
   /* -------------------------------- auth -------------------------------- */
 
@@ -204,6 +236,10 @@ export function createApp() {
       });
     })
   );
+
+  /* ------------------------------- discord ------------------------------ */
+
+  app.use('/api/discord', createDiscordRouter({ writeLimiter }));
 
   /* ------------------------------ profiles ------------------------------ */
 
@@ -734,9 +770,15 @@ export function createApp() {
     handler((req, res) => {
       res.setHeader('Cache-Control', 'no-store');
       const player = req.user
-        ? { userId: req.user.id, isGuest: false }
+        ? {
+            userId: req.user.id,
+            handle: req.user.handle,
+            email: req.user.email,
+            role: req.user.role,
+            isGuest: false,
+          }
         : { userId: null, isGuest: true };
-      res.json(travelDestinations(player));
+      res.json(travelDestinations(player, canEnterMainWorld(player)));
     })
   );
 

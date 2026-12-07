@@ -38,6 +38,10 @@ export interface BathroomPlan {
   /** Where the player stands to use the mirror. */
   mirror: { x: number; z: number };
   door: { x: number; z: number };
+  /** Clear opening width of the doorway, metres. */
+  doorWidth: number;
+  /** Wall axis the doorway sits in: 'x' for north/south walls, 'z' for east/west. */
+  doorAxis: 'x' | 'z';
   bounds: { minX: number; minZ: number; maxX: number; maxZ: number };
   ceiling: number;
 }
@@ -50,6 +54,11 @@ export interface BathroomOptions {
   maxZ: number;
   /** Which wall has the doorway. */
   door: 'n' | 's' | 'e' | 'w';
+  /**
+   * Park a decorative leaf beside the opening. Off for bathrooms that get a
+   * real hinged door from the universal door system.
+   */
+  doorLeaf?: boolean;
 }
 
 const WALL_H = 2.35;
@@ -77,7 +86,8 @@ function addWall(
   from: number,
   to: number,
   gap: { at: number; width: number } | null,
-  mat: BathMat
+  mat: BathMat,
+  parkLeaf = true
 ) {
   const span = (a: number, b: number) => {
     if (b - a < 0.08) return;
@@ -98,13 +108,14 @@ function addWall(
   const half = gap.width / 2;
   span(from, gap.at - half);
   span(gap.at + half, to);
-  // Lintel and a door leaf parked beside the opening.
+      // Lintel above the opening. A parked decorative leaf is only used where
+    // no interactive door is installed.
   if (axis === 'x') {
     box(parts, mat, to - from, 0.28, THICK, (from + to) / 2, WALL_H - 0.14, fixed);
-    box(parts, 'door', 0.46, 2.02, 0.06, gap.at - half - 0.28, 1.02, fixed);
+    if (parkLeaf) box(parts, 'door', 0.46, 2.02, 0.06, gap.at - half - 0.28, 1.02, fixed);
   } else {
     box(parts, mat, THICK, 0.28, to - from, fixed, WALL_H - 0.14, (from + to) / 2);
-    box(parts, 'door', 0.06, 2.02, 0.46, fixed, 1.02, gap.at - half - 0.28);
+    if (parkLeaf) box(parts, 'door', 0.06, 2.02, 0.46, fixed, 1.02, gap.at - half - 0.28);
   }
 }
 
@@ -159,10 +170,12 @@ export function bathroomLayout(options: BathroomOptions): BathroomPlan {
   const doorAt =
     door === 'n' || door === 's' ? cx : cz;
   const gap = { at: doorAt, width: DOOR_W };
-  addWall(parts, blocks, 'x', minZ, minX, maxX, door === 's' ? gap : null, 'wall');
-  addWall(parts, blocks, 'x', maxZ, minX, maxX, door === 'n' ? gap : null, 'wall');
-  addWall(parts, blocks, 'z', minX, minZ, maxZ, door === 'w' ? gap : null, 'wall');
-  addWall(parts, blocks, 'z', maxX, minZ, maxZ, door === 'e' ? gap : null, 'wall');
+  const parkLeaf = options.doorLeaf !== false;
+  addWall(parts, blocks, 'x', minZ, minX, maxX, door === 's' ? gap : null, 'wall', parkLeaf);
+  addWall(parts, blocks, 'x', maxZ, minX, maxX, door === 'n' ? gap : null, 'wall', parkLeaf);
+  addWall(parts, blocks, 'z', minX, minZ, maxZ, door === 'w' ? gap : null, 'wall', parkLeaf);
+  addWall(parts, blocks, 'z', maxX, minZ, maxZ, door === 'e' ? gap : null, 'wall', parkLeaf);
+  const doorAxis: 'x' | 'z' = door === 'n' || door === 's' ? 'x' : 'z';
 
   const doorPoint = {
     x: door === 'w' ? minX : door === 'e' ? maxX : cx,
@@ -182,7 +195,7 @@ export function bathroomLayout(options: BathroomOptions): BathroomPlan {
     else if (fitTub) tub(parts, blocks, maxX - 0.9, cz);
     box(parts, 'towel', 0.46, 0.06, 0.08, maxX - 0.2, 1.35, cz);
     const mirror = { x: sinkX, z: sinkZ + (door === 'n' ? 0.85 : door === 's' ? -0.85 : 0.7) };
-    return { parts, blocks, mirror, door: doorPoint, bounds: { minX, minZ, maxX, maxZ }, ceiling: WALL_H };
+    return { parts, blocks, mirror, door: doorPoint, doorWidth: DOOR_W, doorAxis, bounds: { minX, minZ, maxX, maxZ }, ceiling: WALL_H };
   }
 
   const stalls = width >= 3.6 ? 2 : 1;
@@ -204,7 +217,7 @@ export function bathroomLayout(options: BathroomOptions): BathroomPlan {
     x: door === 'e' || door === 'w' ? sinkX + (door === 'e' ? 0.7 : -0.7) : cx + width * 0.18,
     z: door === 'e' || door === 'w' ? cz : sinkZ + (door === 'n' ? -0.75 : 0.75),
   };
-  return { parts, blocks, mirror, door: doorPoint, bounds: { minX, minZ, maxX, maxZ }, ceiling: WALL_H };
+  return { parts, blocks, mirror, door: doorPoint, doorWidth: DOOR_W, doorAxis, bounds: { minX, minZ, maxX, maxZ }, ceiling: WALL_H };
 }
 
 /** Personal suite bathroom, south-east corner of the 14 m room. */

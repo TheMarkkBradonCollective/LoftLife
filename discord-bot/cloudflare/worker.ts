@@ -37,6 +37,11 @@ interface Env {
   DISCORD_BOT_TOKEN: string;
   CONTROL_SECRET: string;
   GUILD_ID: string;
+  LOFTLIFE_API_URL?: string;
+  LOFTLIFE_API_SECRET?: string;
+  MEMBER_ROLE_NAME?: string;
+  LINK_SYNC_STAFF_ROLES?: string;
+  LINK_SYNC_FOUNDER_ROLE?: string;
 }
 
 export class DiscordGatewayContainer extends DurableObject<Env> {
@@ -82,6 +87,13 @@ export class DiscordGatewayContainer extends DurableObject<Env> {
           DISCORD_BOT_TOKEN: this.bindings.DISCORD_BOT_TOKEN,
           CONTROL_SECRET: this.bindings.CONTROL_SECRET,
           GUILD_ID: this.bindings.GUILD_ID,
+          // Account linking is optional; the gateway reports it as disabled
+          // when these are absent instead of guessing at a platform URL.
+          LOFTLIFE_API_URL: this.bindings.LOFTLIFE_API_URL ?? '',
+          LOFTLIFE_API_SECRET: this.bindings.LOFTLIFE_API_SECRET ?? '',
+          MEMBER_ROLE_NAME: this.bindings.MEMBER_ROLE_NAME ?? 'Member',
+          LINK_SYNC_STAFF_ROLES: this.bindings.LINK_SYNC_STAFF_ROLES ?? 'true',
+          LINK_SYNC_FOUNDER_ROLE: this.bindings.LINK_SYNC_FOUNDER_ROLE ?? 'false',
           PORT: String(PORT)
         }
       });
@@ -89,7 +101,9 @@ export class DiscordGatewayContainer extends DurableObject<Env> {
     this.observeExit();
     await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
     const port = container.getTcpPort(PORT);
-    for (let attempt = 0; attempt < 100; attempt++) {
+    // Cold containers can take tens of seconds to boot Node and connect to
+    // Discord; allow up to 50s before reporting a failure.
+    for (let attempt = 0; attempt < 250; attempt++) {
       try {
         const response = await port.fetch("http://container/health", {
           signal: AbortSignal.timeout(1000)
