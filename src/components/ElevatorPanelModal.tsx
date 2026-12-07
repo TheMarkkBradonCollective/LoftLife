@@ -2,7 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpDown, Building2, Home, X } from 'lucide-react';
 import { sfx } from '../game/audio';
 import { HOTEL_RESIDENTS } from '../game/catalog';
-import { elevatorStops as hotelElevatorStops, HOTEL_TOTAL_ROOMS } from '../../shared/hotel-layout.mjs';
+import {
+  elevatorStops as hotelElevatorStops,
+  guestElevatorStops,
+  ENTERTAINMENT_FLOOR,
+  HOTEL_TOTAL_ROOMS,
+} from '../../shared/hotel-layout.mjs';
 import type { ActiveResident, WorldLocation } from '../game/types';
 
 interface ElevatorPanelModalProps {
@@ -64,7 +69,7 @@ export const ElevatorPanelModal: React.FC<ElevatorPanelModalProps> = ({
     label: string;
     description: string;
   }[];
-  const availableStops = guestMode ? elevatorStops.filter((stop) => stop.id === 'L' || stop.id === 2) : elevatorStops;
+  const availableStops = guestMode ? (guestElevatorStops() as typeof elevatorStops) : elevatorStops;
   const activeStopId: 'L' | number = currentLocation === 'lobby' ? 'L' : currentFloor;
 
   const handleSelectFloor = (stopId: 'L' | number) => {
@@ -126,7 +131,8 @@ export const ElevatorPanelModal: React.FC<ElevatorPanelModalProps> = ({
           {availableStops.map((stop) => {
             const isHere = activeStopId === stop.id && !travelingTo;
             const isTargetVisit = targetVisitResident?.floor === stop.id;
-            const floorResidents = stop.id === 2 ? [] : HOTEL_RESIDENTS.filter((r) => r.floor === stop.id);
+            const floorResidents =
+              stop.id === ENTERTAINMENT_FLOOR ? [] : HOTEL_RESIDENTS.filter((r) => r.floor === stop.id);
 
             return (
               <button

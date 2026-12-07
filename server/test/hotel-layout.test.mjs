@@ -16,10 +16,10 @@ import {
   firstFreeRoomNumber,
 } from '../../shared/hotel-layout.mjs';
 
-test('hotel has seven floors, 11 guest rooms and 54 resident suites', () => {
-  assert.equal(HOTEL_FLOORS.length, 6, 'six residential floors above the lobby');
+test('hotel has nine levels, 11 guest rooms and 54 resident suites', () => {
+  assert.equal(HOTEL_FLOORS.length, 6, 'six residential levels between the casino and the rooftop');
   assert.equal(HOTEL_TOTAL_ROOMS, 65);
-  assert.equal(GUEST_FLOOR, 2);
+  assert.equal(GUEST_FLOOR, 8);
   assert.equal(GUEST_ROOM_COUNT, 11);
   assert.equal(REGISTERED_ROOM_COUNT, 54);
   assert.equal(hotelRoomAllocationOrder().length, 54);
@@ -30,7 +30,7 @@ test('hotel has seven floors, 11 guest rooms and 54 resident suites', () => {
   assert.equal(HOTEL_FLOORS.reduce((sum, floor) => sum + roomsOnFloor(floor), 0), 65);
 });
 
-test('standard floors have eleven rooms and floor 7 has ten', () => {
+test('standard levels have eleven rooms and Level 7 has ten', () => {
   for (const floor of HOTEL_FLOORS) {
     assert.equal(roomsOnFloor(floor), floor === HOUSEKEEPING_FLOOR ? 10 : 11);
     assert.equal(roomNumbersForFloor(floor).length, floor === HOUSEKEEPING_FLOOR ? 10 : 11);
@@ -42,7 +42,7 @@ test('existing suite 402 keeps its number and floor', () => {
   assert.ok(roomNumbersForFloor(4).includes(PLAYER_SUITE_NUMBER));
 });
 
-test('floor 7 end slot is housekeeping, not a suite', () => {
+test('Level 7 end slot is housekeeping, not a suite', () => {
   assert.equal(roomNumberForSlot(HOUSEKEEPING_FLOOR, 10), null);
   assert.equal(roomRangeLabel(HOUSEKEEPING_FLOOR), '701 – 710');
   assert.equal(roomRangeLabel(4), '401 – 411');

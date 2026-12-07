@@ -390,7 +390,7 @@ export function buildHotelHallway(maxAnisotropy: number): HotelHallwayHandles {
   // Floor directory beside the lift: this is the signage guests actually read.
   const directoryTex = createSignCanvasTexture(
     'FLOOR DIRECTORY',
-    'SUITES 01–11 · ICE · STAIRS',
+    'SUITES 01–11 · ICE · LIFT',
     '#181b24',
     '#d4af5a',
     maxAnisotropy

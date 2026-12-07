@@ -623,10 +623,10 @@ async function handleGuestSession(request: Request, env: CloudflareEnv): Promise
     }
     if (!guestRoomNumber) return fail('All 11 guest rooms are currently occupied. Please try again later or create an account.', 429, 'guest_rooms_full');
     const guestToken = await signAuthToken(
-      { sub: guestId, kind: 'guest', name: displayName, room: guestRoomNumber, floor: 2, sid: jti, iat: issuedAt, exp: expiresAt },
+      { sub: guestId, kind: 'guest', name: displayName, room: guestRoomNumber, floor: 8, sid: jti, iat: issuedAt, exp: expiresAt },
       secret
     );
-    return json({ guest: { id: guestId, displayName, roomNumber: guestRoomNumber, floor: 2 }, token: guestToken, expiresAt: expiresAt * 1000 }, 201);
+    return json({ guest: { id: guestId, displayName, roomNumber: guestRoomNumber, floor: 8 }, token: guestToken, expiresAt: expiresAt * 1000 }, 201);
   }
 
   if (request.method === 'DELETE') {

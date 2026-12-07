@@ -181,8 +181,8 @@ test('every hallway suite door has a reachable corridor-side approach, open or s
 });
 
 test('a shut leaf still lets the player reach its approach, and blocks only the threshold', () => {
-  const hallway = hallwayOnFloor(2);
-  const slot = hallway.doors.find((door) => door.roomNumber === '201');
+  const hallway = hallwayOnFloor(3);
+  const slot = hallway.doors.find((door) => door.roomNumber === '301');
   assert.ok(slot);
   const isWalkable = (x, z) => hallway.isWalkable(x, z);
   slot.doorRig.setState(false, false, true);
@@ -318,7 +318,7 @@ test('door ids for a space include every physical door', () => {
 });
 
 test('a missing authority record still yields a usable, locked-by-default door', () => {
-  const state = doorStateOrDefault('suite-entry:201', { locked: true });
+  const state = doorStateOrDefault('suite-entry:301', { locked: true });
   assert.ok(state);
   assert.equal(state.kind, 'suite');
   assert.equal(state.locked, true);
@@ -328,10 +328,10 @@ test('a missing authority record still yields a usable, locked-by-default door',
 });
 
 test('local door resolution is scoped to the player’s own space and the lobby', () => {
-  const ownRoom = { location: 'resident_room', activeRoomNumber: '201' };
-  assert.equal(localDoorFallbackAllowed('suite-entry:201', ownRoom), true);
-  assert.equal(localDoorFallbackAllowed('suite-bath:201', ownRoom), true);
-  assert.equal(localDoorFallbackAllowed('suite-entry:202', ownRoom), false);
+  const ownRoom = { location: 'resident_room', activeRoomNumber: '301' };
+  assert.equal(localDoorFallbackAllowed('suite-entry:301', ownRoom), true);
+  assert.equal(localDoorFallbackAllowed('suite-bath:301', ownRoom), true);
+  assert.equal(localDoorFallbackAllowed('suite-entry:302', ownRoom), false);
   assert.equal(localDoorFallbackAllowed('suite-entry:402', { location: 'hallway', activeRoomNumber: '402' }), true);
   assert.equal(localDoorFallbackAllowed('suite-entry:403', { location: 'hallway', activeRoomNumber: '402' }), false);
   assert.equal(localDoorFallbackAllowed('lobby:casino', { location: 'lobby' }), true);
@@ -341,7 +341,7 @@ test('local door resolution is scoped to the player’s own space and the lobby'
 
 test('offline control lets a guest leave their room but never enters another suite', () => {
   const own = createDoorState({
-    id: 'suite-entry:201',
+    id: 'suite-entry:801',
     kind: 'suite',
     ownerId: 'guest-1',
     ownerName: 'Guest',
@@ -353,7 +353,7 @@ test('offline control lets a guest leave their room but never enters another sui
   assert.equal(exited.ok, true);
 
   const other = createDoorState({
-    id: 'suite-entry:202',
+    id: 'suite-entry:802',
     kind: 'suite',
     ownerId: 'resident-2',
     ownerName: 'Resident',
@@ -373,19 +373,19 @@ test('repeated taps do not create duplicate transitions', () => {
 });
 
 test('transition targets match the space the door belongs to', () => {
-  assert.deepEqual(doorTransitionTarget('suite-entry:201', 'room'), { location: 'hallway' });
-  assert.deepEqual(doorTransitionTarget('suite-entry:201', 'resident_room'), { location: 'hallway' });
-  assert.deepEqual(doorTransitionTarget('suite-entry:201', 'hallway'), {
+  assert.deepEqual(doorTransitionTarget('suite-entry:301', 'room'), { location: 'hallway' });
+  assert.deepEqual(doorTransitionTarget('suite-entry:301', 'resident_room'), { location: 'hallway' });
+  assert.deepEqual(doorTransitionTarget('suite-entry:301', 'hallway'), {
     location: 'room',
-    roomNumber: '201',
+    roomNumber: '301',
   });
   assert.deepEqual(doorTransitionTarget('lobby:casino', 'lobby'), { location: 'casino' });
   assert.deepEqual(doorTransitionTarget('lobby:food-court', 'lobby'), { location: 'food_court' });
   assert.deepEqual(doorTransitionTarget('lobby:boutique', 'lobby'), { location: 'boutique' });
   assert.deepEqual(doorTransitionTarget('lobby:offices', 'lobby'), { location: 'offices' });
   assert.deepEqual(doorTransitionTarget('lobby:restrooms', 'lobby'), { location: 'restrooms' });
-  assert.equal(doorTransitionTarget('suite-bath:201', 'room'), null);
-  assert.equal(doorTransitionTarget('suite-entry:201', 'casino'), null);
+  assert.equal(doorTransitionTarget('suite-bath:301', 'room'), null);
+  assert.equal(doorTransitionTarget('suite-entry:301', 'casino'), null);
 });
 
 test('the authority record wins once its revision catches up', () => {

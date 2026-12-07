@@ -36,6 +36,7 @@ import {
 import { CITY_VENUES } from '../game/venues';
 import { AIRPORT_BOUNDS } from '../../shared/airport-layout.mjs';
 import { buildHotelHallway, buildHotelLobby } from '../game/hotelBuilder';
+import { buildRooftopDeck } from '../game/rooftopBuilder';
 import { applySceneLighting } from '../game/sceneLighting';
 import { createInteriorLighting, seedEmissiveFixtures } from '../game/interiorLighting';
 import { createWindowPortals } from '../game/windowPortal';
@@ -809,6 +810,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     clothingStoreContainer: THREE.Group;
     amenityContainers: Record<AmenityId, THREE.Group>;
     boutiqueContainer: THREE.Group;
+    rooftopContainer: THREE.Group;
     furnitureRoot: THREE.Group;
     furnitureMap: Map<string, THREE.Group>;
     popAnimations: Map<string, number>;
@@ -829,6 +831,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     clothingStoreHandles: ReturnType<typeof buildClothingStore>;
     amenities: Record<AmenityId, AmenityInterior>;
     boutiqueHandles: ReturnType<typeof buildHotelBoutique>;
+    rooftopHandles: ReturnType<typeof buildRooftopDeck>;
     keyLight: THREE.DirectionalLight;
     hemiLight: THREE.HemisphereLight;
     fillLight: THREE.DirectionalLight;
@@ -1185,6 +1188,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     boutiqueContainer.add(boutiqueHandles.storeGroup);
     scene.add(boutiqueContainer);
 
+    // 4f. Level 9 rooftop pool deck. Reached by the main elevator; the deck is
+    // open to the sky, so it registers no interior ceilings.
+    const rooftopContainer = new THREE.Group();
+    const rooftopHandles = buildRooftopDeck(maxAnisotropy);
+    rooftopContainer.add(rooftopHandles.group);
+    scene.add(rooftopContainer);
+
     // Universal interior occlusion. Every interior registers its real ceilings
     // once; the manager fades them only while the ISO camera looks down through
     // them and restores them when the camera is back underneath.
@@ -1223,6 +1233,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       amenityContainers[id].visible = propsRef.current.location === id;
     }
     boutiqueContainer.visible = propsRef.current.location === 'boutique';
+    rooftopContainer.visible = propsRef.current.location === 'rooftop';
 
     // 5. Player Avatar
     const avatarRig = createAvatarRig(propsRef.current.avatarConfig);
@@ -1238,6 +1249,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         ? amenities[initialAmenity].entrancePos
         : propsRef.current.location === 'boutique'
         ? boutiqueHandles.entrancePos
+        : propsRef.current.location === 'rooftop'
+        ? rooftopHandles.elevatorPos
         : { x: 0.5, z: 1.8 };
     avatarRig.root.position.set(initialCitySpawn.x, 0, initialCitySpawn.z);
     scene.add(avatarRig.root);
@@ -1281,6 +1294,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       clothingStoreContainer,
       amenityContainers,
       boutiqueContainer,
+      rooftopContainer,
       furnitureRoot,
       furnitureMap: new Map<string, THREE.Group>(),
       popAnimations: new Map<string, number>(),
@@ -1297,6 +1311,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       clothingStoreHandles,
       amenities,
       boutiqueHandles,
+      rooftopHandles,
       keyLight,
       hemiLight,
       fillLight,
@@ -1713,6 +1728,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       const amenity = amenityIdFor(loc);
       if (amenity) return amenities[amenity].isWalkable(x, z);
       if (loc === 'boutique') return boutiqueHandles.isWalkable(x, z);
+      if (loc === 'rooftop') return rooftopHandles.isWalkable(x, z);
       // Door states are authoritative for collision too: a shut suite door or
       // bathroom door blocks its own opening until it is opened.
       const suiteOpen = doorIsOpen(suiteDoorId(activeRoomNumber()));
@@ -2049,6 +2065,36 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
         const nearbyHallDoor = doorNearby({ x: av.x, z: av.z });
         if (nearbyHallDoor) return doorPromptFor(nearbyHallDoor);
+        return null;
+      }
+
+      // 2b. Rooftop pool deck: the lift is the only vertical route, so it must
+      // always answer from the arrival mat.
+      if (loc === 'rooftop') {
+        if (
+          Math.hypot(av.x - rooftopHandles.elevatorPos.x, av.z - rooftopHandles.elevatorPos.z) < 2.4
+        ) {
+          return {
+            label: actionLabel('Ride Elevator'),
+            execute: () => {
+              releaseCursorForModal();
+              sfx.playElevatorDing();
+              propsRef.current.onOpenElevator();
+            },
+          };
+        }
+        const anchor = rooftopHandles.anchors.find(
+          (entry) => Math.hypot(av.x - entry.x, av.z - entry.z) < (entry.range ?? 2.2)
+        );
+        if (anchor) {
+          return {
+            label: actionLabel(anchor.label),
+            execute: () => {
+              sfx.playClick();
+              propsRef.current.onWalkHint?.(anchor.hint);
+            },
+          };
+        }
         return null;
       }
 
@@ -3119,6 +3165,45 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         return;
       }
 
+      // ---------------- 2b. ROOFTOP POOL DECK INTERACTIONS ----------------
+      if (loc === 'rooftop') {
+        const roofElevHits = raycaster.intersectObject(rooftopHandles.elevatorGroup, true);
+        if (roofElevHits.length > 0) {
+          av.seatedUid = null;
+          av.y = 0;
+          if (
+            Math.hypot(av.x - rooftopHandles.elevatorPos.x, av.z - rooftopHandles.elevatorPos.z) <
+            1.6
+          ) {
+            releaseCursorForModal();
+            sfx.playElevatorDing();
+            propsRef.current.onOpenElevator();
+          } else if (setInteriorWalkPath(rooftopHandles.elevatorPos, 'rooftop')) {
+            av.pendingPortal = 'openElevator';
+            propsRef.current.onEmoteChange('walk');
+            propsRef.current.onWalkHint?.('Walking to the rooftop elevator...');
+            sfx.playClick();
+          }
+          return;
+        }
+        const roofFloorHits = raycaster.intersectObject(rooftopHandles.groundRaycastPlane);
+        if (roofFloorHits.length > 0) {
+          const pt = roofFloorHits[0].point;
+          if (rooftopHandles.isWalkable(pt.x, pt.z)) {
+            standUpFromSeat();
+            av.pendingSeat = null;
+            av.pendingPortal = null;
+            if (setInteriorWalkPath({ x: pt.x, z: pt.z }, 'rooftop')) {
+              propsRef.current.onEmoteChange('walk');
+              rippleMesh.position.set(pt.x, 0.03, pt.z);
+              rippleLife = 1.0;
+              sfx.playClick();
+            }
+          }
+        }
+        return;
+      }
+
       // ---------------- 3. HOTEL HALLWAY INTERACTIONS ----------------
       if (loc === 'hallway') {
         const elevHits = raycaster.intersectObject(hallwayHandles.elevatorGroup, true);
@@ -4053,6 +4138,14 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           releaseCursorForModal();
           sfx.playElevatorDing();
           propsRef.current.onOpenElevator();
+        } else if (currentLoc === 'rooftop' && av.z < -12.4 && Math.abs(av.x) < 1.5) {
+          av.portalCooldown = 1.6;
+          av.path = [];
+          av.pendingPortal = null;
+          av.z = -12.0;
+          releaseCursorForModal();
+          sfx.playElevatorDing();
+          propsRef.current.onOpenElevator();
         } else if (currentLoc === 'hallway' && av.x < -11.45 && Math.abs(av.z) < 0.78) {
           av.portalCooldown = 1.6;
           av.path = [];
@@ -4825,6 +4918,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         boutiqueHandles.updateStore(elapsed, delta, av.x, av.z);
         keyLight.target.position.set(av.x, 0, av.z);
         keyLight.position.set(av.x - 8, 18, av.z + 10);
+      } else if (currentLoc === 'rooftop') {
+        rooftopHandles.update(elapsed, delta, av.x, av.z);
+        keyLight.target.position.set(av.x, 0, av.z);
+        keyLight.position.set(av.x - 10, 24, av.z + 14);
       } else {
         keyLight.target.position.set(av.x, 0, av.z);
         keyLight.position.set(av.x - 12, 18, av.z + 8);
@@ -5024,6 +5121,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         );
       } else if (loc === 'boutique') {
         frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 10.5, true, h.camera.aspect);
+      } else if (loc === 'rooftop') {
+        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 20, true, h.camera.aspect);
       } else if (loc === 'hallway') {
         frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 12, true, h.camera.aspect);
       } else if (loc === 'airport') {
@@ -5062,6 +5161,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     h.clothingStoreContainer.visible = location === 'clothing_store';
     for (const id of AMENITY_IDS) h.amenityContainers[id].visible = location === id;
     h.boutiqueContainer.visible = location === 'boutique';
+    h.rooftopContainer.visible = location === 'rooftop';
 
     const fog = h.scene.fog as THREE.Fog;
 
@@ -5245,6 +5345,25 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.keyLight.shadow.camera.updateProjectionMatrix();
       h.keyLight.target.position.set(0, 0, 0);
       h.keyLight.position.set(-12, 18, 14);
+      propsRef.current.onEmoteChange('idle');
+    } else if (location === 'rooftop') {
+      // Step out of the lift onto the arrival mat, facing the pool deck.
+      h.avatarState.x = h.rooftopHandles.elevatorPos.x;
+      h.avatarState.z = h.rooftopHandles.elevatorPos.z;
+      h.avatarState.yaw = 0;
+      h.avatarState.y = 0;
+      h.playCam.yaw = Math.PI;
+      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 20, vm === 'isometric', h.camera.aspect);
+      fog.near = 26;
+      fog.far = 110;
+      const dr = 26;
+      h.keyLight.shadow.camera.left = -dr;
+      h.keyLight.shadow.camera.right = dr;
+      h.keyLight.shadow.camera.top = dr;
+      h.keyLight.shadow.camera.bottom = -dr;
+      h.keyLight.shadow.camera.updateProjectionMatrix();
+      h.keyLight.target.position.set(0, 0, 2);
+      h.keyLight.position.set(-10, 22, 16);
       propsRef.current.onEmoteChange('idle');
     } else if (location === 'boutique') {
       h.avatarState.x = h.boutiqueHandles.entrancePos.x;

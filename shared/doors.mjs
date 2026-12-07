@@ -351,7 +351,7 @@ export function doorDistance(point, origin) {
   return Math.hypot(point.x - origin.x, point.z - origin.z);
 }
 
-const ROOM_ID = /^[2-7](0[1-9]|1[01])$/;
+const ROOM_ID = /^[3-8](0[1-9]|1[01])$/;
 
 /**
  * Door ids that physically exist in one space. The client uses this to seed a

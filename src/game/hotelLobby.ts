@@ -591,7 +591,7 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
 
   const elevSignTex = createSignCanvasTexture(
     'ELEVATORS',
-    'FLOOR 2 GUESTS · 3–7 RESIDENTS',
+    'LEVELS 1–9 · SUITES 3–8',
     '#0b100e',
     '#39ff14',
     maxAnisotropy

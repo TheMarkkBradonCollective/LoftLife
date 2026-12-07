@@ -116,19 +116,19 @@ function walk(start, direction, distance, isWalkable, step = 0.025) {
 
 function hallwayOnFloor(floor, unlockedRooms = []) {
   const hallway = api.buildHotelHallway(4);
-  hallway.setFloorState(floor, new Set(unlockedRooms), [], 'Walker', '201', floor, 4);
+  hallway.setFloorState(floor, new Set(unlockedRooms), [], 'Walker', '301', floor, 4);
   return hallway;
 }
 
 test('two independent players are stopped by a closed suite door and pass when it opens', () => {
-  const hallway = hallwayOnFloor(2, ['201']);
-  const slot = hallway.doors.find((door) => door.roomNumber === '201');
-  assert.ok(slot, 'suite 201 has a physical door');
-  const entryId = 'suite-entry:201';
+  const hallway = hallwayOnFloor(3, ['301']);
+  const slot = hallway.doors.find((door) => door.roomNumber === '301');
+  assert.ok(slot, 'suite 301 has a physical door');
+  const entryId = 'suite-entry:301';
   slot.doorRig.setId(entryId);
 
   const north = slot.side === 'north';
-  assert.equal(north, true, 'suite 201 is on the north corridor wall');
+  assert.equal(north, true, 'suite 301 is on the north corridor wall');
   const start = { x: slot.x, z: -3.0 };
   const into = { x: 0, z: -1 };
 
@@ -165,8 +165,8 @@ test('two independent players are stopped by a closed suite door and pass when i
 });
 
 test('closed leaves block the whole opening; an open leaf only clears its own doorway', () => {
-  const hallway = hallwayOnFloor(2);
-  const slot = hallway.doors.find((door) => door.roomNumber === '203');
+  const hallway = hallwayOnFloor(3);
+  const slot = hallway.doors.find((door) => door.roomNumber === '303');
   assert.ok(slot);
   const rigs = hallway.interactiveDoors;
 
@@ -193,7 +193,7 @@ test('closed leaves block the whole opening; an open leaf only clears its own do
 });
 
 test('rotated south and end doors use their world rotation for collision', () => {
-  const hallway = hallwayOnFloor(2);
+  const hallway = hallwayOnFloor(3);
   const south = hallway.doors.find((door) => door.side === 'south');
   const end = hallway.doors.find((door) => door.side === 'end');
   assert.ok(south && end, 'floor has south and end doors');
@@ -347,7 +347,7 @@ test('lobby door approaches route around furniture to every amenity and restroom
 });
 
 test('hallway door approaches route from the elevator to every suite door', () => {
-  const hallway = hallwayOnFloor(2, ['201']);
+  const hallway = hallwayOnFloor(3, ['301']);
   const start = { x: -11.3, z: 0 };
   for (const slot of hallway.doors) {
     slot.doorRig.setState(false, false, true);
@@ -377,7 +377,7 @@ test('lobby entrance and elevator approaches use their real builder-owned coordi
 });
 
 test('hallway elevator approach is reachable through hallway collision', () => {
-  const hallway = hallwayOnFloor(2);
+  const hallway = hallwayOnFloor(3);
   const start = { x: 0, z: 0 };
   const target = hallway.elevatorPos;
   const path = findInteriorPath(start, target, (x, z) => hallway.isWalkable(x, z));

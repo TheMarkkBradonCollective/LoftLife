@@ -8,7 +8,7 @@ import {
 } from '../../shared/doorbell-rules.mjs';
 
 const residentDoor = {
-  id: 'suite-entry:201',
+  id: 'suite-entry:301',
   kind: 'suite',
   locked: true,
   open: false,
@@ -18,7 +18,7 @@ const residentDoor = {
 test('a registered visitor is offered the doorbell on a locked resident suite', () => {
   const offer = doorbellOffer({ door: residentDoor, userId: 'u_visitor', role: 'player' });
   assert.equal(offer.ok, true);
-  assert.equal(offer.roomNumber, '201');
+  assert.equal(offer.roomNumber, '301');
 });
 
 test('guests are never offered a resident doorbell the gateway would refuse', () => {
@@ -64,7 +64,7 @@ test('only a locked suite entry has a bell', () => {
     'unlocked'
   );
   for (const id of [
-    'suite-bath:201',
+    'suite-bath:301',
     'lobby:restrooms',
     'hallway:housekeeping:7',
   ]) {

@@ -4,6 +4,7 @@ export type WorldLocation =
   | 'hallway'
   | 'lobby'
   | 'casino'
+  | 'rooftop'
   | 'food_court'
   | 'restrooms'
   | 'offices'

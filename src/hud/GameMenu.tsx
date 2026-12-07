@@ -130,6 +130,7 @@ export interface GameMenuProps {
   onLeaveWorld: () => Promise<void>;
   onEditRoom: () => void;
   onOpenCityMap: () => void;
+  onOpenBuildingMap: () => void;
   onOpenRoomSettings: () => void;
   onOpenAvatar: () => void;
   onOpenShop: () => void;
@@ -542,6 +543,14 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                           Open city map
                         </HudButton>
                       )}
+                      <HudButton
+                        theme="light"
+                        variant={location === 'world' ? 'secondary' : 'primary'}
+                        icon={<Building2 className="w-4 h-4" />}
+                        onClick={() => closeThen(props.onOpenBuildingMap)}
+                      >
+                        Building directory
+                      </HudButton>
                       {!guest && (
                         <HudButton
                           theme="light"

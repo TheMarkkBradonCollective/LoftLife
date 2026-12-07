@@ -51,13 +51,13 @@ seedUser('u_admin', 'Mod', 'admin');
 seedSuite('s_402', 'u_owner', '402', 4);
 db.prepare(
   `INSERT INTO guest_sessions (token_hash, guest_id, display_name, created_at, expires_at, guest_room_number)
-   VALUES ('hash', 'g_1', 'Guest User - Sam', ?, ?, '201')`
+   VALUES ('hash', 'g_1', 'Guest User - Sam', ?, ?, '801')`
 ).run(CREATED, CREATED + 60 * 60 * 1000);
 
 const owner = { userId: 'u_owner', isGuest: false, name: 'Dre' };
 const other = { userId: 'u_other', isGuest: false, name: 'Mya' };
 const admin = { userId: 'u_admin', isGuest: false, name: 'Mod', role: 'admin' };
-const guest = { userId: 'g_1', isGuest: true, name: 'Guest User - Sam', guestRoom: '201' };
+const guest = { userId: 'g_1', isGuest: true, name: 'Guest User - Sam', guestRoom: '801' };
 
 const ENTRY = suiteDoorId('402');
 const BATH = bathroomDoorId('402');
@@ -179,7 +179,7 @@ test('public lobby doors are open to everyone and lockable only by staff', () =>
 });
 
 test('a guest owns their live guest room and can lock it', () => {
-  const id = suiteDoorId('201');
+  const id = suiteDoorId('801');
   assert.equal(stateOf(other, id).ownerId, 'g_1');
   assert.equal(applyDoorActionForPlayer(guest, id, 'lock').ok, true);
   const refused = applyDoorActionForPlayer(other, id, 'open');

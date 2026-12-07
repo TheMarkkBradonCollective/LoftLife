@@ -34,7 +34,8 @@ Other scripts:
 | `npm run assets:gallery` | Rebuild the searchable `public/asset-gallery.html` preview gallery |
 | `npm run assets:upload` | Upload previews, GLBs, textures and manifests to R2 under `catalog/v1/` (needs `CATALOG_R2_BUCKET` + `CLOUDFLARE_API_TOKEN`; `-- --dry-run` lists what it would send) |
 | `npm run db:seed` | Apply the catalog migration + generated seed to Neon (`--apply`, needs `DATABASE_URL`) |
-| `npm test` | 208 integration/acceptance checks: HTTP API, permissions, CUBITS/TG-Banking/cash, economy, parties, voice signalling, transit seats, character animation, city crowd, vehicle/character libraries, Cloudflare-issued identity, two-client city movement, 64-player capacity, the shipping Worker/Durable Object path, the catalog/preview pipeline, and multi-storey build persistence |
+| `npm test` | The integration/acceptance suite: HTTP API, permissions, CUBITS/TG-Banking/cash, economy, parties, voice signalling, transit seats, character animation, city crowd, vehicle/character libraries, Cloudflare-issued identity, two-client city movement, 64-player capacity, the shipping Worker/Durable Object path, the catalog/preview pipeline, multi-storey build persistence, and the nine-level building/architecture gate |
+| `npm run plans:render` | Regenerate the black-and-white architectural drawing set (`docs/architecture/`) from the shared building data |
 | `npm run lint` | `tsc --noEmit` |
 
 Catalog assets are generated, not hand-drawn: `shared/catalog/expansion.mjs` records the authored
@@ -156,8 +157,12 @@ known gaps, priorities and long-term roadmap. The more implementation-specific s
   Recolour/rotate/move/duplicate/delete, undo, 5 floor finishes, 6 wall paints, 3 lighting moods,
   3 starter layouts.
 - Character studio: skin tones, 6 hairstyles, 4 tops, accessories, hair/outfit colours.
-- Main Hotel: lobby, 4 floors, brass elevator, keycard door terminal, numbered suite doors,
-  resident NPC suites and greetings.
+- Nine-level Niagara Loft Resort: grand lobby with a double-height atrium and four amenity
+doors, a casino/entertainment floor, six residential suite galleries (301–811), and a rooftop
+pool deck with cabanas and a poolside bar. Brass elevator to all nine levels, keycard door
+terminals, numbered suite doors, resident NPC suites and greetings. Architectural package:
+[docs/BUILDING-9-LEVEL.md](docs/BUILDING-9-LEVEL.md) and the black-and-white drawing set in
+[docs/architecture/](docs/architecture/README.md).
 - Main City: a 725-block, 13-district world on the A–Z × 1st–30th grid — an eight-lane M Street
   boulevard, avenue/street/residential hierarchy, civic plaza, Central Park, entertainment and
   retail promenades, luxury waterfront, industrial yards and a three-block airport campus.

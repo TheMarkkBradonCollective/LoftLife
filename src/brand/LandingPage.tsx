@@ -98,7 +98,7 @@ export const LandingPage: React.FC<{
             Check in to the <span className="ll-gradient-text">Niagara Loft Casino</span>
           </h1>
           <p className="ll-hero__lede">
-            A seven-floor casino resort built for hanging out: a double-height lobby, the gaming floor,
+            A nine-level casino resort built for hanging out: a double-height lobby, the gaming floor,
             The Falls Food Court, the Loft Boutique, your own suite, and friends down the corridor.
           </p>
           <p className="ll-hero__badge" role="note">
