@@ -1,405 +1,239 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { ChannelType, PermissionsBitField } from 'discord.js';
 import {
   CATEGORY_ORDER,
+  CHANNEL_NAMES,
   CHANNEL_SPECS,
+  LEGACY_CATEGORY_NAMES,
   PRIVATE_CATEGORY_NAMES,
-  ROLE_GROUP,
+  accessLevelFor,
   categoryOverwrites,
+  channelsForRole,
   channelOverwrites,
   expectedAccess,
   findDuplicateChannels,
   isPrivateCategory,
-  isPrivateChannel,
   privateChannelNames,
+  specByName,
 } from '../lib/layout.mjs';
-import { EMBED_MARKER, markerFor, setupEmbeds, actionEmbed } from '../lib/embeds.mjs';
-import { ROLE_TIERS, SELF_ASSIGNABLE_ROLES, SUPPLEMENTAL_ROLE_SPECS } from '../lib/roles.mjs';
+import { ROLE_GROUP, ROLE_TIERS } from '../lib/roles.mjs';
+import { EMBED_MARKER, setupEmbeds } from '../lib/embeds.mjs';
 
-const FLAGS = {
-  ViewChannel: 1024n,
-  ReadMessageHistory: 65536n,
-  SendMessages: 2048n,
-  ManageMessages: 8192n,
-  Connect: 1048576n,
-  Speak: 2097152n,
-  CreatePublicThreads: 34359738368n,
-  CreatePrivateThreads: 68719476736n,
-  MentionEveryone: 131072n,
-  AttachFiles: 32768n,
-  EmbedLinks: 16384n,
-  AddReactions: 64n,
-  ManageThreads: 17179869184n,
-};
+const FLAGS = PermissionsBitField.Flags;
 const EVERYONE = 'everyone';
+const ROLE_IDS = Object.freeze(Object.fromEntries(ROLE_TIERS.map((tier) => [tier.name, `id:${tier.key}`])));
 
-const ROLES = Object.fromEntries(
-  [...ROLE_TIERS.map((tier) => tier.name), ...SUPPLEMENTAL_ROLE_SPECS.map((spec) => spec.name)].map(
-    (name) => [name, `r-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`]
-  )
-);
+const rowsFor = (name) => channelOverwrites(specByName(name), ROLE_IDS, FLAGS, EVERYONE);
+const rowFor = (rows, id) => rows.find((row) => row.id === id);
+const can = (row, flag) => Boolean(row && BigInt(row.allow) & BigInt(flag) && !(BigInt(row.deny) & BigInt(flag)));
 
-const spec = (name) => CHANNEL_SPECS.find((item) => item.name === name);
-const overwrite = (rows, id) => rows.find((row) => row.id === id);
-const canView = (row) => Boolean(row.allow & FLAGS.ViewChannel) && !(row.deny & FLAGS.ViewChannel);
-const canSend = (row) => Boolean(row.allow & FLAGS.SendMessages) && !(row.deny & FLAGS.SendMessages);
-
-test('categories follow the requested order and department privacy', () => {
+test('the seven requested categories exist in order, plus the preserved voice lounges', () => {
   assert.deepEqual(CATEGORY_ORDER, [
-    'EXECUTIVE HEADQUARTERS',
-    'DEVELOPMENT HEADQUARTERS',
-    'ADMINISTRATION',
-    'MODERATION',
+    'INFORMATION',
+    'COMMUNITY',
+    'LOFTLIFE GAME',
+    'CITY CREATORS',
     'SUPPORT',
-    'COMMUNITY & OPERATIONS',
-    'PUBLIC COMMUNITY',
+    'STAFF',
+    'DEVELOPMENT',
     'VOICE LOUNGES',
   ]);
-  assert.deepEqual(PRIVATE_CATEGORY_NAMES, [
-    'EXECUTIVE HEADQUARTERS',
-    'DEVELOPMENT HEADQUARTERS',
-    'ADMINISTRATION',
-    'MODERATION',
-    'SUPPORT',
-    'COMMUNITY & OPERATIONS',
-  ]);
-  assert.equal(isPrivateCategory('PUBLIC COMMUNITY'), false);
-  assert.equal(isPrivateCategory('VOICE LOUNGES'), false);
+  assert.deepEqual(PRIVATE_CATEGORY_NAMES, ['CITY CREATORS', 'SUPPORT', 'STAFF', 'DEVELOPMENT']);
 });
 
 test('every requested channel exists exactly once', () => {
-  const names = CHANNEL_SPECS.map((item) => item.name);
-  assert.equal(new Set(names).size, names.length, 'no duplicate channel specs');
-  for (const required of [
-    'executive-chat',
-    'executive-announcements',
-    'leadership-meetings',
-    'executive-logs',
-    'developer-chat',
-    'development-announcements',
-    'development-roadmap',
-    'bug-reports',
-    'feature-requests',
-    'code-reviews',
-    'testing-and-qa',
-    'releases-and-deployments',
-    'admin-chat',
-    'admin-announcements',
-    'admin-reports',
-    'staff-applications',
-    'administrative-logs',
-    'moderator-chat',
-    'moderation-reports',
-    'moderation-logs',
-    'member-appeals',
-    'support-chat',
-    'support-tickets',
-    'support-logs',
-    'member-questions',
-    'community-chat',
-    'event-planning',
-    'event-announcements',
-    'content-team',
-    'partnerships',
-    'welcome',
-    'rules',
-    'announcements',
-    'updates',
-    'general-chat',
-    'introductions',
-    'suggestions',
-    // Retained working channels (message history and features depend on them).
-    'city-creators',
-    'community-events',
-    'game-discussion',
-    'choose-your-roles',
-    'account-linking',
-    'voice-rooms',
-    'create-lobby',
-  ]) {
-    assert.ok(names.includes(required), `${required} must exist`);
+  const expected = {
+    INFORMATION: ['welcome', 'announcements', 'rules', 'updates', 'game-information'],
+    COMMUNITY: ['general', 'introductions', 'media', 'suggestions', 'questions'],
+    'LOFTLIFE GAME': ['game-news', 'building-updates', 'character-updates', 'events', 'player-help'],
+    'CITY CREATORS': ['creator-announcements', 'creator-discussion', 'asset-updates', 'creator-support'],
+    SUPPORT: ['support-tickets', 'bug-reports', 'account-help', 'technical-support'],
+    STAFF: ['staff-announcements', 'staff-chat', 'moderation', 'reports', 'staff-resources', 'audit-log'],
+    DEVELOPMENT: ['development-updates', 'testing', 'release-notes', 'known-issues'],
+    'VOICE LOUNGES': ['voice-rooms', 'create-lobby'],
+  };
+  for (const [category, names] of Object.entries(expected)) {
+    const actual = CHANNEL_SPECS.filter((spec) => spec.category === category).map((spec) => spec.name);
+    assert.deepEqual(actual, names, category);
   }
-  for (const name of required(PRIVATE_CATEGORY_NAMES)) {
-    assert.ok(names.includes(name), `${name} must exist`);
+  const names = CHANNEL_SPECS.map((spec) => spec.name);
+  assert.equal(new Set(names).size, names.length, 'no duplicate channel names');
+  assert.deepEqual(new Set(Object.values(CHANNEL_NAMES)).size, Object.values(CHANNEL_NAMES).length);
+});
+
+test('legacy channel names are unique so a rename can never claim two channels', () => {
+  const seen = new Map();
+  for (const spec of CHANNEL_SPECS) {
+    for (const legacy of new Set([spec.name, ...(spec.legacy ?? [])])) {
+      const lower = legacy.toLowerCase();
+      assert.ok(!seen.has(lower), `${legacy} claimed by ${seen.get(lower)} and ${spec.name}`);
+      seen.set(lower, spec.name);
+    }
   }
 });
 
-function required(privateCategories) {
-  // Every department category already has channels above; this only guards
-  // against a category silently losing all of its channels.
-  return privateCategories.flatMap((category) =>
-    CHANNEL_SPECS.filter((item) => item.category === category).map((item) => item.name)
-  );
-}
-
-test('legacy channels are reused and renamed in place instead of duplicated', () => {
-  const legacy = Object.fromEntries(
-    CHANNEL_SPECS.filter((item) => item.legacy).map((item) => [item.name, item.legacy])
-  );
-  assert.deepEqual(legacy['executive-chat'], ['founder-headquarters']);
-  assert.deepEqual(legacy['executive-announcements'], ['directors-room']);
-  assert.deepEqual(legacy['leadership-meetings'], ['management-office']);
-  assert.deepEqual(legacy['admin-chat'], ['administrator-headquarters']);
-  assert.deepEqual(legacy['admin-announcements'], ['staff-announcements']);
-  assert.deepEqual(legacy['administrative-logs'], ['internal-operations']);
-  assert.deepEqual(legacy['moderator-chat'], ['moderator-headquarters']);
-  assert.deepEqual(legacy['moderation-reports'], ['member-reports']);
-  assert.deepEqual(legacy['moderation-logs'], ['mod-log']);
-  assert.deepEqual(legacy['support-chat'], ['support-headquarters']);
-  assert.deepEqual(legacy['member-questions'], ['member-support', 'support']);
-  assert.deepEqual(legacy['bug-reports'], ['technical-support']);
-  assert.deepEqual(legacy['updates'], ['loftlife-updates']);
-  assert.deepEqual(legacy['community-events'], ['events']);
-});
-
-test('private categories hide themselves from @everyone', () => {
+test('private categories deny @everyone at category level', () => {
   for (const name of PRIVATE_CATEGORY_NAMES) {
-    const rows = categoryOverwrites(name, ROLES, FLAGS, EVERYONE);
-    const everyone = overwrite(rows, EVERYONE);
-    assert.ok((everyone.deny & FLAGS.ViewChannel) === FLAGS.ViewChannel, name);
+    assert.equal(isPrivateCategory(name), true);
+    const rows = categoryOverwrites(name, ROLE_IDS, FLAGS, EVERYONE);
+    assert.equal(rows.length, 1);
+    assert.ok(BigInt(rows[0].deny) & BigInt(FLAGS.ViewChannel), name);
   }
-  assert.deepEqual(categoryOverwrites('PUBLIC COMMUNITY', ROLES, FLAGS, EVERYONE), []);
+  assert.deepEqual(categoryOverwrites('INFORMATION', ROLE_IDS, FLAGS, EVERYONE), []);
 });
 
-test('every hidden channel denies @everyone and stays visible to Founder', () => {
-  assert.ok(privateChannelNames().length >= 20, 'the staff surfaces are hidden');
+test('staff channels are invisible to members and visible to every staff tier', () => {
+  for (const name of ['staff-announcements', 'staff-chat', 'staff-resources']) {
+    const rows = rowsFor(name);
+    assert.ok(!can(rowFor(rows, EVERYONE), FLAGS.ViewChannel), `${name} hides @everyone`);
+    for (const staff of ROLE_GROUP.staff) {
+      assert.ok(
+        can(rowFor(rows, ROLE_IDS[staff]), FLAGS.ViewChannel),
+        `${staff} can view ${name}`
+      );
+    }
+    assert.equal(rowFor(rows, ROLE_IDS['LoftLife | Member']), undefined, `${name} has no member row`);
+  }
+  // Casework channels are narrower than the whole staff list.
+  for (const name of ['moderation', 'reports', 'audit-log']) {
+    const rows = rowsFor(name);
+    assert.ok(!can(rowFor(rows, EVERYONE), FLAGS.ViewChannel), `${name} hides @everyone`);
+    assert.ok(can(rowFor(rows, ROLE_IDS['LoftLife | Moderator']), FLAGS.ViewChannel), `${name} moderation`);
+    assert.ok(can(rowFor(rows, ROLE_IDS['LoftLife | Director']), FLAGS.ViewChannel), `${name} leadership`);
+    assert.equal(rowFor(rows, ROLE_IDS['LoftLife | Member']), undefined, `${name} has no member row`);
+  }
+  assert.ok(!can(rowFor(rowsFor('audit-log'), ROLE_IDS['LoftLife | Support']), FLAGS.ViewChannel));
+});
+
+test('support channels are staff-only except the public intake', () => {
+  const tickets = rowsFor('support-tickets');
+  assert.ok(!can(rowFor(tickets, EVERYONE), FLAGS.ViewChannel));
+  assert.ok(can(rowFor(tickets, ROLE_IDS['LoftLife | Support']), FLAGS.SendMessages));
+  assert.ok(can(rowFor(tickets, ROLE_IDS['LoftLife | Administrator']), FLAGS.ViewChannel));
+
+  for (const name of ['bug-reports', 'technical-support']) {
+    const rows = rowsFor(name);
+    assert.ok(can(rowFor(rows, EVERYONE), FLAGS.SendMessages), `${name} is public intake`);
+  }
+  const accountHelp = rowsFor('account-help');
+  assert.ok(can(rowFor(accountHelp, EVERYONE), FLAGS.ViewChannel));
+  assert.ok(!can(rowFor(accountHelp, EVERYONE), FLAGS.SendMessages), 'account help is guidance, not a public thread');
+});
+
+test('city creator channels are private to creators and leadership', () => {
+  for (const name of ['creator-announcements', 'creator-discussion', 'asset-updates', 'creator-support']) {
+    const rows = rowsFor(name);
+    assert.ok(!can(rowFor(rows, EVERYONE), FLAGS.ViewChannel), `${name} is private`);
+    assert.ok(can(rowFor(rows, ROLE_IDS['LoftLife | City Creator']), FLAGS.ViewChannel), `${name} creator view`);
+    assert.equal(rowFor(rows, ROLE_IDS['LoftLife | Member']), undefined, `${name} no member access`);
+    assert.ok(can(rowFor(rows, ROLE_IDS['LoftLife | Director']), FLAGS.ViewChannel), `${name} leadership view`);
+  }
+  assert.ok(can(rowFor(rowsFor('creator-discussion'), ROLE_IDS['LoftLife | City Creator']), FLAGS.SendMessages));
+  assert.ok(can(rowFor(rowsFor('creator-announcements'), ROLE_IDS['LoftLife | Director']), FLAGS.SendMessages));
+  assert.ok(channelsForRole('LoftLife | City Creator').length >= 4);
+});
+
+test('public channels are readable and the right ones are writable', () => {
+  for (const name of ['welcome', 'announcements', 'rules', 'updates', 'game-information', 'game-news', 'release-notes']) {
+    const rows = rowsFor(name);
+    assert.ok(can(rowFor(rows, EVERYONE), FLAGS.ViewChannel), `${name} readable`);
+    assert.ok(!can(rowFor(rows, EVERYONE), FLAGS.SendMessages), `${name} read-only`);
+  }
+  for (const name of ['general', 'introductions', 'media', 'suggestions', 'questions', 'player-help', 'testing']) {
+    const rows = rowsFor(name);
+    assert.ok(can(rowFor(rows, EVERYONE), FLAGS.SendMessages), `${name} writable`);
+  }
+});
+
+test('moderators manage community channels without granting Administrator', () => {
+  const rows = rowsFor('general');
+  const moderator = rowFor(rows, ROLE_IDS['LoftLife | Moderator']);
+  assert.ok(can(moderator, FLAGS.ManageMessages));
+  assert.ok(!can(moderator, FLAGS.Administrator));
+  assert.equal(rowFor(rows, ROLE_IDS['LoftLife | Member']), undefined, 'members rely on @everyone, not an overwrite');
+});
+
+test('Founder reaches every private surface automatically', () => {
   for (const name of privateChannelNames()) {
-    const rows = channelOverwrites(spec(name), ROLES, FLAGS, EVERYONE);
-    const everyone = overwrite(rows, EVERYONE);
-    assert.ok((everyone.deny & FLAGS.ViewChannel) === FLAGS.ViewChannel, `${name} must deny @everyone`);
-    assert.ok(overwrite(rows, ROLES.Founder), `${name} must remain visible to Founder`);
-    assert.equal(canView(overwrite(rows, ROLES.Founder)), true, `${name} Founder can view`);
-  }
-  assert.equal(isPrivateChannel(spec('general-chat')), false);
-  assert.equal(isPrivateChannel(spec('member-questions')), false);
-});
-
-test('executive headquarters narrows to executive leadership', () => {
-  const rows = channelOverwrites(spec('executive-chat'), ROLES, FLAGS, EVERYONE);
-  assert.ok(canView(overwrite(rows, ROLES['Co-Founder'])));
-  assert.ok(canWrite(overwrite(rows, ROLES['Assistant Director'])));
-  assert.equal(overwrite(rows, ROLES['Head Administrator']), undefined, 'administration cannot see executive chat');
-  assert.equal(overwrite(rows, ROLES['Head Developer']), undefined);
-  assert.equal(overwrite(rows, ROLES['Moderator']), undefined);
-
-  const announcements = channelOverwrites(spec('executive-announcements'), ROLES, FLAGS, EVERYONE);
-  assert.ok(canView(overwrite(announcements, ROLES.Director)));
-  assert.equal(canWrite(overwrite(announcements, ROLES.Director)), false, 'directors read exec announcements');
-  assert.ok(canWrite(overwrite(announcements, ROLES['Executive Director'])));
-});
-
-function canWrite(row) {
-  return Boolean(row?.allow & FLAGS.SendMessages) && !(row?.deny & FLAGS.SendMessages);
-}
-
-test('development headquarters is staff-only except the public intake channels', () => {
-  for (const name of ['developer-chat', 'code-reviews', 'testing-and-qa']) {
-    const rows = channelOverwrites(spec(name), ROLES, FLAGS, EVERYONE);
-    assert.equal(canView(overwrite(rows, EVERYONE)), false, `${name} hidden`);
-    assert.ok(canWrite(overwrite(rows, ROLES.Developer)), `${name} developer writes`);
-    assert.equal(overwrite(rows, ROLES['Head Administrator']), undefined, `${name} is not admin chat`);
-    assert.equal(overwrite(rows, ROLES.Moderator), undefined, `${name} is not moderation`);
-  }
-
-  for (const name of ['bug-reports', 'feature-requests']) {
-    const rows = channelOverwrites(spec(name), ROLES, FLAGS, EVERYONE);
-    assert.ok(canView(overwrite(rows, EVERYONE)), `${name} is public intake`);
-    assert.ok(canSend(overwrite(rows, EVERYONE)), `${name} accepts reports`);
-    assert.ok(canWrite(overwrite(rows, ROLES['QA Tester'])), `${name} dev team writes`);
-    assert.ok(overwrite(rows, ROLES.Moderator), `${name} moderators can read`);
-  }
-
-  const roadmap = channelOverwrites(spec('development-roadmap'), ROLES, FLAGS, EVERYONE);
-  assert.equal(canView(overwrite(roadmap, ROLES.Developer)), true, 'developers read the roadmap');
-  assert.equal(canWrite(overwrite(roadmap, ROLES.Developer)), false, 'leads own the roadmap');
-  assert.ok(canWrite(overwrite(roadmap, ROLES['Lead Developer'])));
-
-  const releases = channelOverwrites(spec('releases-and-deployments'), ROLES, FLAGS, EVERYONE);
-  assert.equal(canWrite(overwrite(releases, ROLES.Developer)), false, 'developers read releases');
-  assert.ok(canWrite(overwrite(releases, ROLES['Head Developer'])));
-  assert.ok(canWrite(overwrite(releases, ROLES['Lead Developer'])));
-});
-
-test('administration is closed to moderation, support and development', () => {
-  const rows = channelOverwrites(spec('admin-chat'), ROLES, FLAGS, EVERYONE);
-  assert.ok(canWrite(overwrite(rows, ROLES['Head Administrator'])));
-  assert.ok(canWrite(overwrite(rows, ROLES['Junior Administrator'])));
-  assert.equal(overwrite(rows, ROLES.Moderator), undefined);
-  assert.equal(overwrite(rows, ROLES['Head of Support']), undefined);
-  assert.equal(overwrite(rows, ROLES['Head Developer']), undefined);
-
-  const applications = channelOverwrites(spec('staff-applications'), ROLES, FLAGS, EVERYONE);
-  assert.ok(canWrite(overwrite(applications, ROLES.Administrator)));
-  assert.equal(overwrite(applications, ROLES['LoftLife Member']), undefined);
-
-  const logs = channelOverwrites(spec('administrative-logs'), ROLES, FLAGS, EVERYONE);
-  assert.equal(canWrite(overwrite(logs, ROLES.Administrator)), false, 'administrators read the log');
-  assert.ok(canWrite(overwrite(logs, ROLES['Head Administrator'])));
-});
-
-test('moderation surfaces stay out of support, development and community reach', () => {
-  const reports = channelOverwrites(spec('moderation-reports'), ROLES, FLAGS, EVERYONE);
-  assert.ok(overwrite(reports, ROLES.Moderator));
-  assert.ok(overwrite(reports, ROLES['Trial Moderator']));
-  assert.ok(overwrite(reports, ROLES['Head Administrator']));
-  assert.equal(overwrite(reports, ROLES['Head of Support']), undefined, 'support is not moderation');
-  assert.equal(overwrite(reports, ROLES['Event Team']), undefined, 'event team is not moderation');
-  assert.equal(overwrite(reports, ROLES.Developer), undefined);
-
-  const log = channelOverwrites(spec('moderation-logs'), ROLES, FLAGS, EVERYONE);
-  assert.equal(canWrite(overwrite(log, ROLES.Moderator)), false, 'moderators read the log');
-  assert.ok(canWrite(overwrite(log, ROLES['Head Moderator'])));
-  assert.ok(canWrite(overwrite(log, ROLES['Head Administrator'])));
-
-  const appeals = channelOverwrites(spec('member-appeals'), ROLES, FLAGS, EVERYONE);
-  assert.ok(overwrite(appeals, ROLES.Moderator));
-  assert.equal(overwrite(appeals, ROLES['LoftLife Member']), undefined, 'appeals are staff-only');
-});
-
-test('support surfaces serve members publicly and stay staff-only internally', () => {
-  const questions = channelOverwrites(spec('member-questions'), ROLES, FLAGS, EVERYONE);
-  const everyone = overwrite(questions, EVERYONE);
-  assert.ok(canView(everyone));
-  assert.ok(canSend(everyone), 'members can ask');
-  assert.ok((everyone.deny & FLAGS.MentionEveryone) === FLAGS.MentionEveryone, 'no @everyone pings');
-  assert.ok(canWrite(overwrite(questions, ROLES['Support Agent'])));
-  assert.ok(canWrite(overwrite(questions, ROLES.Moderator)));
-
-  for (const name of ['support-chat', 'support-tickets', 'support-logs']) {
-    const rows = channelOverwrites(spec(name), ROLES, FLAGS, EVERYONE);
-    assert.equal(canView(overwrite(rows, EVERYONE)), false, name);
-    assert.ok(overwrite(rows, ROLES['Support Agent']), name);
-  }
-  const logs = channelOverwrites(spec('support-logs'), ROLES, FLAGS, EVERYONE);
-  assert.equal(canWrite(overwrite(logs, ROLES['Support Agent'])), false);
-  assert.ok(canWrite(overwrite(logs, ROLES['Head of Support'])));
-});
-
-test('community and operations channels are private but event announcements are public', () => {
-  for (const name of ['community-chat', 'content-team', 'partnerships', 'event-planning']) {
-    const rows = channelOverwrites(spec(name), ROLES, FLAGS, EVERYONE);
-    assert.equal(canView(overwrite(rows, EVERYONE)), false, `${name} is private`);
-    assert.ok(overwrite(rows, ROLES['Community Manager']), name);
-  }
-  assert.equal(overwrite(channelOverwrites(spec('content-team'), ROLES, FLAGS, EVERYONE), ROLES.Moderator), undefined);
-
-  const events = channelOverwrites(spec('event-announcements'), ROLES, FLAGS, EVERYONE);
-  assert.ok(canView(overwrite(events, EVERYONE)));
-  assert.equal(canSend(overwrite(events, EVERYONE)), false, 'members read event announcements');
-  assert.ok(canWrite(overwrite(events, ROLES['Event Team'])));
-  assert.ok(canWrite(overwrite(events, ROLES['Events Manager'])));
-  assert.equal(overwrite(events, ROLES['Support Agent']), undefined);
-});
-
-test('public community channels stay accessible to everyone', () => {
-  for (const name of ['welcome', 'rules', 'announcements', 'updates', 'choose-your-roles', 'account-linking', 'voice-rooms']) {
-    const rows = channelOverwrites(spec(name), ROLES, FLAGS, EVERYONE);
-    assert.ok(canView(overwrite(rows, EVERYONE)), `${name} readable by all`);
-  }
-  for (const name of ['general-chat', 'introductions', 'suggestions', 'game-discussion']) {
-    const rows = channelOverwrites(spec(name), ROLES, FLAGS, EVERYONE);
-    assert.ok(canSend(overwrite(rows, EVERYONE)), `${name} writable by all`);
-  }
-  for (const name of ['welcome', 'rules', 'announcements', 'updates']) {
-    assert.equal(canSend(overwrite(channelOverwrites(spec(name), ROLES, FLAGS, EVERYONE), EVERYONE)), false, `${name} is read-only`);
-  }
-  const updates = channelOverwrites(spec('updates'), ROLES, FLAGS, EVERYONE);
-  assert.ok(canWrite(overwrite(updates, ROLES['Head Developer'])));
-});
-
-test('city creators are gated by the role, not a hidden channel', () => {
-  const rows = channelOverwrites(spec('city-creators'), ROLES, FLAGS, EVERYONE);
-  assert.equal(canView(overwrite(rows, EVERYONE)), false);
-  assert.ok(canWrite(overwrite(rows, ROLES['City Creator'])));
-  assert.equal(overwrite(rows, ROLES['LoftLife Member']), undefined);
-});
-
-test('notification roles grant no channel access of their own', () => {
-  for (const channel of CHANNEL_SPECS) {
-    const rows = channelOverwrites(channel, ROLES, FLAGS, EVERYONE);
-    assert.equal(overwrite(rows, ROLES['Event Notifications']), undefined, `${channel.name}: Event Notifications`);
-    assert.equal(overwrite(rows, ROLES['Update Notifications']), undefined, `${channel.name}: Update Notifications`);
+    const rows = rowsFor(name);
+    assert.ok(
+      can(rowFor(rows, ROLE_IDS['LoftLife | Founder']), FLAGS.ViewChannel),
+      `${name} founder view`
+    );
   }
 });
 
-test('the voice lobby is joinable by everyone', () => {
-  const rows = channelOverwrites(spec('create-lobby'), ROLES, FLAGS, EVERYONE);
+test('the voice lobby lets everyone connect and does not allow text chat', () => {
+  const rows = rowsFor('create-lobby');
   assert.equal(rows.length, 1);
-  assert.ok((rows[0].allow & FLAGS.Connect) === FLAGS.Connect);
-  assert.ok((rows[0].allow & FLAGS.Speak) === FLAGS.Speak);
+  assert.ok(can(rows[0], FLAGS.Connect));
+  assert.ok(can(rows[0], FLAGS.Speak));
+  assert.ok(!can(rows[0], FLAGS.SendMessages));
+  assert.equal(specByName('create-lobby').type, 'voice');
 });
 
-test('expected access matches the overwrites that were applied', () => {
-  for (const name of ['moderation-reports', 'executive-chat', 'member-questions']) {
-    const rows = channelOverwrites(spec(name), ROLES, FLAGS, EVERYONE);
-    const expected = expectedAccess(spec(name), ROLES, EVERYONE);
-    assert.deepEqual(expected.map((row) => row.id).sort(), rows.map((row) => row.id).sort(), name);
+test('expected access matches the overwrite plan exactly', () => {
+  for (const spec of CHANNEL_SPECS) {
+    const rows = channelOverwrites(spec, ROLE_IDS, FLAGS, EVERYONE);
+    const expected = expectedAccess(spec, ROLE_IDS, EVERYONE);
+    assert.equal(rows.length, expected.length, spec.name);
+    for (const row of expected) {
+      const overwrite = rows.find((entry) => entry.id === row.id);
+      assert.ok(overwrite, `${spec.name} ${row.id} overwrite`);
+      const view = can(overwrite, FLAGS.ViewChannel);
+      assert.equal(view, row.view, `${spec.name} ${row.id} view`);
+      if (spec.type !== 'voice') {
+        assert.equal(can(overwrite, FLAGS.SendMessages), row.send, `${spec.name} ${row.id} send`);
+      }
+    }
   }
-  const everyone = expectedAccess(spec('administrative-logs'), ROLES, EVERYONE).find((row) => row.id === EVERYONE);
-  assert.equal(everyone.view, false);
 });
 
-test('duplicate channels are detected per category and type', () => {
-  const duplicates = findDuplicateChannels([
-    { id: '1', name: 'welcome', type: 0, parentId: 'a' },
-    { id: '2', name: 'welcome', type: 0, parentId: 'a' },
-    { id: '3', name: 'welcome', type: 0, parentId: 'b' },
-    { id: '4', name: 'Welcome', type: 0, parentId: 'a' },
+test('duplicate detection finds same-name siblings only', () => {
+  const groups = findDuplicateChannels([
+    { name: 'general', parentId: 'a', type: ChannelType.GuildText },
+    { name: 'general', parentId: 'a', type: ChannelType.GuildText },
+    { name: 'general', parentId: 'b', type: ChannelType.GuildText },
+    { name: 'rules', parentId: 'a', type: ChannelType.GuildText },
   ]);
-  assert.equal(duplicates.length, 1);
-  assert.equal(duplicates[0].length, 3);
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].length, 2);
 });
 
-test('role groups cover the whole ladder', () => {
-  const grouped = new Set([...ROLE_GROUP.executive, ...ROLE_GROUP.development, ...ROLE_GROUP.administration, ...ROLE_GROUP.moderation, ...ROLE_GROUP.support, ...ROLE_GROUP.communityOps, ...ROLE_GROUP.community]);
-  for (const tier of ROLE_TIERS) assert.ok(grouped.has(tier.name), `${tier.name} is grouped`);
-  assert.deepEqual(ROLE_GROUP.community, ['Verified Member', 'LoftLife Member', 'Player', 'Guest']);
-  assert.equal(ROLE_GROUP.staff.length, 32);
+test('role groups cover the hierarchy and no retired role', () => {
+  const all = new Set(Object.values(ROLE_GROUP).flat());
+  for (const tier of ROLE_TIERS) assert.ok(all.has(tier.name), `${tier.name} in a group`);
+  const staff = ROLE_GROUP.staff;
+  assert.equal(staff.length, 6);
+  assert.ok(!staff.includes('LoftLife | Member'));
+  assert.ok(!staff.includes('LoftLife | City Creator'));
 });
 
-test('setup embeds cover every guide exactly once and target real channels', () => {
+test('every setup embed targets a real channel and carries a unique marker', () => {
+  const names = new Set(CHANNEL_SPECS.map((spec) => spec.name));
   const entries = setupEmbeds();
-  const keys = entries.map((entry) => `${entry.channel}:${entry.key}`);
-  assert.equal(new Set(keys).size, keys.length, 'markers are unique');
-
-  const names = new Set(CHANNEL_SPECS.map((item) => item.name));
+  assert.ok(entries.length >= 4);
+  const markers = new Set();
   for (const entry of entries) {
-    assert.ok(names.has(entry.channel), `${entry.channel} must be a managed channel`);
+    assert.ok(names.has(entry.channel), `#${entry.channel} exists`);
+    assert.ok(entry.embed.title, 'has a title');
+    const marker = `${EMBED_MARKER} · ${entry.channel} · ${entry.key}`;
+    assert.ok(!markers.has(marker));
+    markers.add(marker);
   }
+  const text = entries.map((entry) => entry.embed.description).join('\n');
+  assert.ok(!/41 roles/i.test(text), 'the old 41-role copy is gone');
+});
 
-  const text = JSON.stringify(entries);
-  for (const phrase of [
-    'Welcome to LoftLife',
-    'Community Guidelines',
-    'Choose your notification roles',
-    'Link your LoftLife account',
-    'LoftLife updates',
-    'Support & reporting',
-    'Community information',
-    'Temporary voice rooms',
-    'City creators',
-    '41 roles',
-  ]) {
-    assert.ok(text.includes(phrase), `missing guide: ${phrase}`);
+test('access levels are inspectable for the permission matrix', () => {
+  assert.equal(accessLevelFor(specByName('general'), 'LoftLife | Moderator'), 'manage');
+  assert.equal(accessLevelFor(specByName('general'), 'LoftLife | Member'), null);
+  assert.equal(accessLevelFor(specByName('support-tickets'), 'LoftLife | Support'), 'write');
+});
+
+test('legacy category names are all retired names, not live ones', () => {
+  for (const name of LEGACY_CATEGORY_NAMES) {
+    assert.ok(!CATEGORY_ORDER.includes(name), `${name} is not a live category`);
   }
-});
-
-test('the role picker offers only the two notification roles', () => {
-  assert.deepEqual(
-    SELF_ASSIGNABLE_ROLES.map((role) => role.name),
-    ['Event Notifications', 'Update Notifications']
-  );
-  assert.ok(SELF_ASSIGNABLE_ROLES.every((role) => role.description.length > 0));
-});
-
-test('markers embed the channel and key for idempotent edits', () => {
-  assert.equal(markerFor('rules', 'rules'), `${EMBED_MARKER}:rules:rules`);
-  assert.notEqual(markerFor('rules', 'rules'), markerFor('welcome', 'welcome'));
-});
-
-test('action embeds keep the brand colour and footer', () => {
-  const embed = actionEmbed({ title: 'Test', description: 'Body' });
-  assert.equal(embed.footer.text, 'LoftLife');
-  assert.equal(typeof embed.color, 'number');
-  assert.equal(embed.title, 'Test');
 });

@@ -1,262 +1,393 @@
 /**
- * Branded embed content for the official LoftLife server.
+ * Branded embed content.
  *
- * Specs are plain Discord API embed objects (no discord.js builders) so they
- * can be unit-tested and sent/edited directly. `SETUP_EMBEDS` is the single
- * source of truth used by `/setup` for idempotent post/update.
+ * Every setup embed carries a hidden footer marker (`LoftLife Server Setup`),
+ * so `/setup` edits its own message instead of reposting. User-facing helpers
+ * here never include secrets, account identifiers beyond a member's own handle,
+ * or links to private resources.
  */
+import { ROLE_TIERS, describeHierarchy } from './roles.mjs';
+import { TICKET_CATEGORIES, REPORT_CATEGORIES, categoryLabel } from './support.mjs';
 
 export const BRAND = Object.freeze({
-  color: 0x78c58b,
-  accent: 0x4a9d6a,
-  warning: 0xe0a34e,
-  danger: 0xc0392b,
+  color: 0xff4fa3,
+  accent: 0xa5a5ef,
+  info: 0x63b0ef,
+  warning: 0xf0b24a,
+  danger: 0xd9534f,
+  success: 0x69b06a,
   footer: 'LoftLife',
 });
 
 export const EMBED_MARKER = 'LoftLife Server Setup';
 
-export function baseEmbed({ title, description, color = BRAND.color, fields = [], footer = BRAND.footer }) {
-  const embed = { color };
-  if (title) embed.title = title;
-  if (description) embed.description = description;
-  if (fields.length > 0) embed.fields = fields;
-  embed.footer = { text: footer };
-  embed.timestamp = new Date(0).toISOString();
-  return embed;
+export function baseEmbed({ title, description, color = BRAND.color, fields = [], footer } = {}) {
+  return {
+    title,
+    description,
+    color,
+    fields,
+    footer: { text: footer ?? BRAND.footer },
+  };
 }
 
-/** Footer used to recognise our own messages on later `/setup` runs. */
 export function markerFor(channelName, key) {
-  return `${EMBED_MARKER}:${channelName}:${key}`;
+  return `${EMBED_MARKER} · ${channelName} · ${key}`;
 }
 
-const WELCOME = baseEmbed({
-  title: 'Welcome to LoftLife',
-  description: [
-    'LoftLife is a living 3D social world: a modern city, your own suite, and a community that builds together.',
-    '',
-    'This is the official community server. Playing LoftLife does **not** require Discord, and Discord is never required for support.',
-  ].join('\n'),
-  fields: [
-    {
-      name: 'Start here',
-      value: [
-        '**1.** Read **#rules**',
-        '**2.** Link your account in **#account-linking**',
-        '**3.** Opt in to event or update notifications in **#choose-your-roles**',
-        '**4.** Say hello in **#introductions**',
-      ].join('\n'),
-    },
-    {
-      name: 'Need a hand?',
-      value:
-        'Ask in **#member-questions**. **#bug-reports** is for bugs and technical problems, and **#support-tickets** tracks account and linking issues.',
-    },
-  ],
-});
+export function actionEmbed({ title, description, color = BRAND.color, fields = [], footer } = {}) {
+  return baseEmbed({ title, description, color, fields, footer: footer ?? BRAND.footer });
+}
 
-const COMMUNITY_INFO = baseEmbed({
-  title: 'Community information',
-  description: 'How this server is organised and who to talk to.',
-  fields: [
-    {
-      name: 'PUBLIC COMMUNITY',
-      value:
-        '**#welcome** · **#rules** · **#announcements** · **#updates** · **#general-chat** · **#introductions** · **#suggestions** · **#game-discussion** · **#choose-your-roles** · **#account-linking**',
-    },
-    {
-      name: 'HELP',
-      value: '**#member-questions** · **#bug-reports** · **#feature-requests** · **#support-tickets**',
-    },
-    {
-      name: 'COMMUNITY & OPERATIONS',
-      value: '**#event-announcements** · **#community-events** · **#city-creators**',
-    },
-    { name: 'VOICE LOUNGES', value: '**#voice-rooms** — how temporary rooms work' },
-    {
-      name: 'Departments',
-      value:
-        'Executive Leadership · Development Team · Administration · Moderation · Support Team · Community & Operations · Community Members. Staff areas are private; community roles never grant staff powers.',
-    },
-  ],
-});
+const channel = (key) => `#${channelLabel(key)}`;
 
-const RULES = baseEmbed({
-  title: 'LoftLife Community Guidelines',
-  description: 'These rules keep the community welcoming, respectful and safe. Staff enforce them consistently.',
-  fields: [
-    { name: '1. Respect people', value: 'No harassment, hate speech, threats, slurs or targeted abuse.' },
-    { name: '2. Keep it appropriate', value: 'Use the right channel and keep content suitable for a broad community.' },
-    { name: '3. Protect privacy', value: 'Never share credentials, addresses or anyone else’s personal information.' },
-    { name: '4. No spam or scams', value: 'No flooding, impersonation, phishing, or unsolicited advertising.' },
-    { name: '5. Follow staff direction', value: 'Moderators and support agents may ask you to stop or move a conversation. Please comply, then appeal in **#member-questions** or **#member-appeals** if needed.' },
-    { name: '6. Discord is optional', value: 'In-game reports and support remain available and are never replaced by this server.' },
-  ],
-});
+function roleList() {
+  return ROLE_TIERS.map((tier, index) => `${index + 1}. ${tier.name}`).join('\n');
+}
 
-const ROLE_SELECTION = baseEmbed({
-  title: 'Choose your notification roles',
-  description: [
-    '**Event Notifications** — upcoming events and community activities.',
-    '**Update Notifications** — LoftLife development, releases and maintenance.',
-    '',
-    'These roles are optional, grant no permissions, and are never staff roles. Select or deselect them below at any time; deselecting removes the role immediately.',
-  ].join('\n'),
-});
+const TICKET_LINES = TICKET_CATEGORIES.map(
+  (entry) => `• **${entry.label}** — ${entry.description}`
+).join('\n');
+const REPORT_LINES = REPORT_CATEGORIES.map(
+  (entry) => `• **${entry.label}** — ${entry.description}`
+).join('\n');
 
-const ACCOUNT_LINKING = baseEmbed({
-  title: 'Link your LoftLife account',
-  description: [
-    'Linking proves that this Discord account belongs to your LoftLife account. It gives you the **Verified Member** role and lets staff help you faster.',
-    '',
-    '**Steps**',
-    '1. Sign in to LoftLife.',
-    '2. Open **Settings → Account → Discord** and choose **Get link code**.',
-    '3. In this server run `/link code:<your code>`.',
-    '',
-    'Codes expire after 10 minutes and can only be used once. Linking never shares your password, email or game data.',
-  ].join('\n'),
-  fields: [
-    { name: 'Already linked?', value: 'Run `/whois` to check. Use `/unlink` to disconnect at any time.' },
-    { name: 'No account yet?', value: 'You can still join the community. Create an account when you are ready, then link it.' },
-  ],
-});
+/** Channel mentions by canonical name. */
+function channelLabel(key) {
+  switch (key) {
+    case 'welcome':
+      return 'welcome';
+    case 'rules':
+      return 'rules';
+    case 'announcements':
+      return 'announcements';
+    case 'updates':
+      return 'updates';
+    case 'game-information':
+    case 'gameInformation':
+      return 'game-information';
+    case 'general':
+      return 'general';
+    case 'introductions':
+      return 'introductions';
+    case 'media':
+      return 'media';
+    case 'suggestions':
+      return 'suggestions';
+    case 'questions':
+      return 'questions';
+    case 'game-news':
+    case 'gameNews':
+      return 'game-news';
+    case 'building-updates':
+    case 'buildingUpdates':
+      return 'building-updates';
+    case 'character-updates':
+    case 'characterUpdates':
+      return 'character-updates';
+    case 'events':
+      return 'events';
+    case 'player-help':
+    case 'playerHelp':
+      return 'player-help';
+    case 'creator-announcements':
+    case 'creatorAnnouncements':
+      return 'creator-announcements';
+    case 'creator-discussion':
+    case 'creatorDiscussion':
+      return 'creator-discussion';
+    case 'asset-updates':
+    case 'assetUpdates':
+      return 'asset-updates';
+    case 'creator-support':
+    case 'creatorSupport':
+      return 'creator-support';
+    case 'support-tickets':
+    case 'supportTickets':
+      return 'support-tickets';
+    case 'bug-reports':
+    case 'bugReports':
+      return 'bug-reports';
+    case 'account-help':
+    case 'accountHelp':
+      return 'account-help';
+    case 'technical-support':
+    case 'technicalSupport':
+      return 'technical-support';
+    case 'staff-announcements':
+    case 'staffAnnouncements':
+      return 'staff-announcements';
+    case 'staff-chat':
+    case 'staffChat':
+      return 'staff-chat';
+    case 'moderation':
+      return 'moderation';
+    case 'reports':
+      return 'reports';
+    case 'staff-resources':
+    case 'staffResources':
+      return 'staff-resources';
+    case 'audit-log':
+    case 'auditLog':
+      return 'audit-log';
+    case 'development-updates':
+    case 'developmentUpdates':
+      return 'development-updates';
+    case 'testing':
+      return 'testing';
+    case 'release-notes':
+    case 'releaseNotes':
+      return 'release-notes';
+    case 'known-issues':
+    case 'knownIssues':
+      return 'known-issues';
+    case 'voice-rooms':
+    case 'voiceRooms':
+      return 'voice-rooms';
+    default:
+      return String(key);
+  }
+}
 
-const ANNOUNCEMENTS = baseEmbed({
-  title: 'LoftLife updates',
-  description: [
-    'Platform news, release notes, maintenance and community notices are posted here.',
-    'Only executive leadership and the Development Team can post. Everything else belongs in **#general-chat**; opt in to **Update Notifications** in **#choose-your-roles** to be pinged.',
-  ].join('\n'),
-  color: BRAND.accent,
-});
-
-const SUPPORT = baseEmbed({
-  title: 'Support & reporting',
-  description: [
-    'Post in **#member-questions** and a support agent will pick it up. Please include what you were doing, what happened, and your device if it is a bug. Bugs belong in **#bug-reports**; account and linking issues go to **#support-tickets**.',
-    '',
-    '**Account or login issue** — include your LoftLife handle, never your password.',
-    '**Another player** — use the in-game report tool first; it reaches platform moderation with the evidence attached.',
-    '**Payment or store issue** — include the receipt or transaction time.',
-    '',
-    'Staff will never ask for your password or a login code.',
-  ].join('\n'),
-  fields: [
-    { name: 'Urgent safety issue', value: 'Mention **@Moderator** or **@Head Administrator** in your post. Do not post personal information publicly.' },
-  ],
-});
-
-const VOICE_ROOMS = baseEmbed({
-  title: 'Temporary voice rooms',
-  description: [
-    'Join **➕ Create a Room** and the bot creates a private voice room for you, plus a paired text chat.',
-    '',
-    '**As the room owner you can**',
-    '• Rename the room — `/room rename name:<text>`',
-    '• Cap the size — `/room limit number:<1-99>`',
-    '• Lock or unlock — `/room lock` · `/room unlock`',
-    '• Allow or remove someone — `/room invite @user` · `/room kick @user`',
-    '• Delete the room — `/room delete`',
-    '',
-    'Or use the buttons in your room’s text chat.',
-    '',
-    'Rooms are deleted automatically once everyone leaves, and are recovered after a bot restart.',
-  ].join('\n'),
-});
-
-const STAFF = baseEmbed({
-  title: 'LoftLife staff',
-  description: [
-    'Staff coordination channel. Treat member information as confidential.',
-    '',
-    '**Departments** — Executive Leadership · Development Team · Administration · Moderation · Support Team · Community & Operations · Community Members (41 roles).',
-    '**Private areas** — executive, development, administration, moderation, support and community-operations channels are hidden from @everyone; **#bug-reports** and **#feature-requests** stay open as public intake.',
-    '**Logs** — **#moderation-logs** records moderation actions; **#administrative-logs** holds admin, role-sync and platform audit events; **#executive-logs** holds appointments and escalations.',
-  ].join('\n'),
-});
-
-const CITY_CREATORS = baseEmbed({
-  title: 'City creators',
-  description: [
-    'This channel is for approved **City Creator** members: city resources, development discussion and creator tools.',
-    '',
-    'City creation is authorized by LoftLife itself, not by a Discord role. A member is eligible when the LoftLife backend confirms they own an approved city; the bot then grants the role and with it this channel.',
-    'Leaving LoftLife city ownership removes the role and this access automatically. Do not ask staff to grant it manually.',
-  ].join('\n'),
-  color: 0xa5a5ef,
-});
-
-const EVENT_ANNOUNCEMENTS = baseEmbed({
-  title: 'Community events',
-  description: [
-    'Scheduled LoftLife events are posted here by the **Event Team** and **Events Manager**.',
-    'Opt in to **Event Notifications** in **#choose-your-roles** to be pinged about them.',
-  ].join('\n'),
-  color: 0x3c83d5,
-});
-
-const RULES_LINK = (label, channelId) => (channelId ? `**${label}** — <#${channelId}>` : `**${label}**`);
-
-/**
- * Messages `/setup` owns. Each entry posts one embed (with optional
- * components) into one channel and is edited in place on later runs.
- */
-export function setupEmbeds(ids = {}) {
+/** Guides posted (and then edited in place) by `/setup`. */
+export function setupEmbeds() {
   return [
-    { channel: 'welcome', key: 'welcome', embed: WELCOME },
     {
       channel: 'welcome',
-      key: 'community',
-      embed: {
-        ...COMMUNITY_INFO,
-        fields: COMMUNITY_INFO.fields.map((field) => ({
-          ...field,
-          value: field.name === 'START HERE' ? RULES_LINK('#welcome', ids.welcome) : field.value,
-        })),
-      },
+      key: 'welcome',
+      embed: baseEmbed({
+        title: 'Welcome to LoftLife',
+        description:
+          'LoftLife is a living 3D social world. This server is the official community hub: news, ' +
+          'events, player help and the people building the city.\n\n' +
+          '**Start here**\n' +
+          `• Read ${channel('rules')} and say hello in ${channel('introductions')}\n` +
+          `• Link your game account with \`/link-account\` — see ${channel('account-help')}\n` +
+          `• Need help? Open a private ticket with \`/support\`\n` +
+          `• Browse releases in ${channel('release-notes')} and ${channel('updates')}`,
+        color: BRAND.color,
+        fields: [
+          { name: 'Game', value: 'Play at loftlife — accounts, cities and multiplayer', inline: true },
+          { name: 'Discord is optional', value: 'In-game social features never require this server', inline: true },
+        ],
+      }),
     },
-    { channel: 'rules', key: 'rules', embed: RULES },
-    { channel: 'choose-your-roles', key: 'roles', embed: ROLE_SELECTION },
-    { channel: 'account-linking', key: 'linking', embed: ACCOUNT_LINKING },
-    { channel: 'updates', key: 'announcements', embed: ANNOUNCEMENTS },
-    { channel: 'member-questions', key: 'support', embed: SUPPORT },
-    { channel: 'voice-rooms', key: 'voice', embed: VOICE_ROOMS },
-    { channel: 'city-creators', key: 'city-creators', embed: CITY_CREATORS },
-    { channel: 'event-announcements', key: 'events', embed: EVENT_ANNOUNCEMENTS },
-    { channel: 'admin-announcements', key: 'staff', embed: STAFF, staffOnly: true },
+    {
+      channel: 'rules',
+      key: 'rules',
+      embed: baseEmbed({
+        title: 'Community rules',
+        description: [
+          '**1. Be decent.** No harassment, hate speech, threats or targeted abuse.',
+          '**2. Keep it safe.** No doxxing, sexual content involving minors, or dangerous links.',
+          '**3. No spam.** No advertising, flooding, scam links or unsolicited DMs.',
+          '**4. Play fair.** Exploits, duplication and cheating ruin the world for everyone.',
+          '**5. Respect privacy.** Do not post another player’s private information or account details.',
+          '**6. Use the right place.** Account problems belong in a private ticket, not public chat.',
+          '**7. Follow staff direction.** Moderators act on these rules; appeals go to a ticket.',
+        ].join('\n'),
+        color: BRAND.warning,
+        fields: [
+          {
+            name: 'Enforcement',
+            value: 'Warnings, timeouts, kicks and bans are recorded in the staff audit log. A Discord action never changes your game account on its own.',
+          },
+        ],
+      }),
+    },
+    {
+      channel: 'game-information',
+      key: 'game-information',
+      embed: baseEmbed({
+        title: 'How LoftLife works',
+        description:
+          'Accounts, characters, suites, cities, building rights and the economy are owned by the ' +
+          'LoftLife platform — not by Discord. Discord roles show your community standing and open ' +
+          'the right channels; they never grant or remove in-game permissions.',
+        color: BRAND.info,
+        fields: [
+          { name: 'Official role hierarchy', value: roleList() },
+          {
+            name: 'Account linking',
+            value:
+              'Generate a one-time code in LoftLife → Settings → Account → Discord, then run ' +
+              '`/link-account`. `/verify` shows your status; `/unlink-account` disconnects.',
+          },
+          {
+            name: 'Support',
+            value: `\`/support\` opens a private ticket. Bug reports belong in ${channel('bug-reports')}; the community can help in ${channel('questions')} and ${channel('player-help')}.`,
+          },
+        ],
+      }),
+    },
+    {
+      channel: 'account-help',
+      key: 'account-linking',
+      embed: baseEmbed({
+        title: 'Link and verify your LoftLife account',
+        description:
+          'Linking proves that this Discord account and your LoftLife account belong to the same ' +
+          'person. It is optional, and it is the only way to receive your community role.',
+        color: BRAND.accent,
+        fields: [
+          {
+            name: 'How to link',
+            value:
+              '1. Sign in to LoftLife.\n2. Open **Settings → Account → Discord → Get link code**.\n' +
+              '3. Run `/link-account` here with that code.\nThe code is single use and expires in 10 minutes.',
+          },
+          {
+            name: 'Verify, reconnect, disconnect',
+            value:
+              '`/verify` shows your connection status and re-applies your role.\n' +
+              '`/unlink-account` disconnects; you can reconnect later with a fresh code.',
+          },
+          {
+            name: 'Privacy',
+            value:
+              'We store the Discord user ID and link timestamp only. No Discord password, no access token in this server, and never your game credentials.',
+          },
+        ],
+      }),
+    },
+    {
+      channel: 'questions',
+      key: 'support',
+      embed: baseEmbed({
+        title: 'Getting help',
+        description: `The community can help with gameplay in ${channel('questions')} and ${channel('player-help')}. Private account, purchase and character issues belong in a ticket.`,
+        color: BRAND.info,
+        fields: [
+          { name: 'Open a ticket', value: '`/support` — private to you and authorized staff' },
+          { name: 'Report a player', value: '`/report` — private to you and the moderation team' },
+          { name: 'Ticket categories', value: TICKET_LINES },
+          { name: 'Reports', value: REPORT_LINES },
+        ],
+      }),
+    },
+    {
+      channel: 'staff-resources',
+      key: 'staff-guide',
+      staffOnly: true,
+      embed: baseEmbed({
+        title: 'Staff guide',
+        description:
+          'Staff access comes from your LoftLife role. Discord permissions are a convenience, ' +
+          'never the authority: the gateway re-checks your role and the capability on every command.',
+        color: BRAND.accent,
+        fields: [
+          {
+            name: 'Hierarchy',
+            value: describeHierarchy(),
+          },
+          {
+            name: 'Where things happen',
+            value: `${channel('moderation')} · ${channel('reports')} · ${channel('support-tickets')} · ${channel('staff-chat')} · ${channel('audit-log')}`,
+          },
+          {
+            name: 'Moderation records',
+            value:
+              'Every warning, timeout, kick and ban is posted to the audit log. Discord actions never ' +
+              'become an in-game punishment automatically — validate in the platform console first.',
+          },
+          {
+            name: 'Tickets',
+            value:
+              '`/ticket assign|note|close|reopen|status` inside a ticket thread. Staff notes are ' +
+              'mirrored to the audit log, never into the player-visible thread.',
+          },
+        ],
+      }),
+    },
   ];
 }
 
-/** Welcome DM sent to a new member (best-effort; DMs may be closed). */
 export function welcomeDirectMessage(guildName) {
   return baseEmbed({
     title: `Welcome to ${guildName}`,
-    description: [
-      'Thanks for joining. Two quick things:',
-      '• Read the rules in the server.',
-      '• Link your LoftLife account from **Settings → Account → Discord**, then run `/link`.',
-      '',
-      'Discord is optional — you can always play and get support in-game.',
-    ].join('\n'),
+    description:
+      'Thanks for joining the official LoftLife community.\n\n' +
+      `• Read ${channel('rules')} and introduce yourself in ${channel('introductions')}\n` +
+      '• Link your account with `/link-account` using a code from LoftLife → Settings → Account → Discord\n' +
+      '• Open a private ticket at any time with `/support`',
+    color: BRAND.color,
+    footer: BRAND.footer,
   });
 }
 
-/** Room chat panel. */
 export function roomPanel(roomName, ownerId) {
   return baseEmbed({
-    title: 'Your temporary room',
-    description: [
-      `**Voice:** ${roomName}`,
-      `**Owner:** <@${ownerId}>`,
-      '',
-      'Use the buttons below, or the `/room` commands. The room is deleted when everyone leaves.',
-    ].join('\n'),
+    title: roomName,
+    description: `Temporary room for <@${ownerId}>. Use the buttons or \`/room\` to rename, limit, lock or delete it.`,
+    color: BRAND.accent,
+    footer: 'LoftLife temporary room',
   });
 }
 
-/** Small status embed used by moderation replies. */
-export function actionEmbed({ title, description, color = BRAND.color, fields = [], footer = BRAND.footer }) {
-  return baseEmbed({ title, description, color, fields, footer });
+/** Starter message for a support ticket thread. */
+export function ticketEmbed(record) {
+  return baseEmbed({
+    title: `${categoryLabel(record.category)} · ${record.id}`,
+    description: record.subject
+      ? `**${record.subject}**\n\n${record.details ?? ''}`.trim()
+      : record.details ?? 'No details provided.',
+    color: BRAND.info,
+    fields: [
+      { name: 'Opened by', value: `<@${record.discordUserId}>`, inline: true },
+      { name: 'Status', value: record.status, inline: true },
+      { name: 'Category', value: categoryLabel(record.category), inline: true },
+    ],
+    footer: 'LoftLife support · staff only beyond this point',
+  });
 }
+
+export function ticketAssignedEmbed(record, staffId) {
+  return baseEmbed({
+    title: 'Ticket assigned',
+    description: `<@${staffId}> is handling this ticket.`,
+    color: BRAND.accent,
+    footer: `LoftLife support · ${record.id}`,
+  });
+}
+
+export function ticketClosedEmbed(record, staffId) {
+  return baseEmbed({
+    title: 'Ticket closed',
+    description: `Closed by <@${staffId}>. Ask staff to reopen it, or open a new ticket with \`/support\`.`,
+    color: BRAND.success,
+    footer: `LoftLife support · ${record.id}`,
+  });
+}
+
+export function ticketReopenedEmbed(record, staffId) {
+  return baseEmbed({
+    title: 'Ticket reopened',
+    description: `Reopened by <@${staffId}>.`,
+    color: BRAND.warning,
+    footer: `LoftLife support · ${record.id}`,
+  });
+}
+
+/** Starter message for a private member report. */
+export function reportEmbed(record) {
+  return baseEmbed({
+    title: `Report · ${record.id}`,
+    description: record.subject ? `**${record.subject}**\n\n${record.details ?? ''}` : record.details ?? '',
+    color: BRAND.danger,
+    fields: [
+      { name: 'Reported by', value: `<@${record.discordUserId}>`, inline: true },
+      { name: 'Category', value: categoryLabel(record.category), inline: true },
+      { name: 'Status', value: record.status, inline: true },
+    ],
+        footer: 'LoftLife moderation · private',
+  });
+}
+
+/** Buttons for ticket controls. */
+export const TICKET_BUTTONS = Object.freeze({
+  assign: 'loftlife:ticket:assign',
+  close: 'loftlife:ticket:close',
+  reopen: 'loftlife:ticket:reopen',
+  note: 'loftlife:ticket:note',
+  reportClose: 'loftlife:report:close',
+});

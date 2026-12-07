@@ -41,6 +41,9 @@ function configureOption(input, option) {
     if (option.min !== undefined) input.setMinValue(option.min);
     if (option.max !== undefined) input.setMaxValue(option.max);
   }
+  if (Array.isArray(option.choices) && option.choices.length > 0) {
+    input.addChoices(...option.choices.map((choice) => ({ name: choice.name, value: choice.value })));
+  }
   return input;
 }
 

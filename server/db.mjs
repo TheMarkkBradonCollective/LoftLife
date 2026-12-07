@@ -331,6 +331,55 @@ CREATE TABLE IF NOT EXISTS discord_role_sync_audit (
 CREATE INDEX IF NOT EXISTS discord_role_sync_audit_user ON discord_role_sync_audit(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS discord_role_sync_audit_created ON discord_role_sync_audit(created_at DESC);
 
+-- Discord support tickets. The private conversation lives in a Discord thread;
+-- this row is the durable record (owner, category, status, assignee, ids,
+-- transcript summary), and notes are append-only child rows. Mirrors
+-- migrations/0016_discord_tickets_announcements.sql for Neon.
+CREATE TABLE IF NOT EXISTS discord_tickets (
+  id                  TEXT PRIMARY KEY,
+  user_id             TEXT REFERENCES users(id) ON DELETE SET NULL,
+  discord_user_id     TEXT NOT NULL,
+  category            TEXT NOT NULL,
+  subject             TEXT NOT NULL DEFAULT '',
+  status              TEXT NOT NULL DEFAULT 'open',
+  assignee_discord_id TEXT,
+  thread_id           TEXT NOT NULL DEFAULT '',
+  channel_id          TEXT NOT NULL DEFAULT '',
+  transcript          TEXT NOT NULL DEFAULT '',
+  opened_at           INTEGER NOT NULL,
+  updated_at          INTEGER NOT NULL,
+  closed_at           INTEGER
+);
+CREATE INDEX IF NOT EXISTS discord_tickets_user ON discord_tickets(discord_user_id, opened_at DESC);
+CREATE INDEX IF NOT EXISTS discord_tickets_status ON discord_tickets(status, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS discord_ticket_notes (
+  id                 TEXT PRIMARY KEY,
+  ticket_id          TEXT NOT NULL REFERENCES discord_tickets(id) ON DELETE CASCADE,
+  author_discord_id  TEXT NOT NULL,
+  body               TEXT NOT NULL,
+  created_at         INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS discord_ticket_notes_ticket ON discord_ticket_notes(ticket_id, created_at);
+
+-- Announcement outbox. Only rows approved by the platform may be claimed by the
+-- gateway; a claim flips status to 'published' in the same statement, so a
+-- restart or a second gateway can never post an item twice.
+CREATE TABLE IF NOT EXISTS discord_announcements (
+  id                 TEXT PRIMARY KEY,
+  kind               TEXT NOT NULL,
+  title              TEXT NOT NULL,
+  body               TEXT NOT NULL DEFAULT '',
+  version            TEXT NOT NULL DEFAULT '',
+  status             TEXT NOT NULL DEFAULT 'approved',
+  approved_at        INTEGER NOT NULL,
+  published_at       INTEGER,
+  discord_message_id TEXT,
+  error              TEXT NOT NULL DEFAULT '',
+  updated_at         INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS discord_announcements_status ON discord_announcements(status, approved_at);
+
 -- Creator Asset Library administration. One row per catalog asset a staff
 -- member has overridden. Absent row = the shipped catalog record is used, so
 -- this table only ever holds deliberate staff changes (retire/restore, rename,

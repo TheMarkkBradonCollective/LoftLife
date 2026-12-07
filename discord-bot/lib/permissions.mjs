@@ -2,20 +2,19 @@
  * Server-side authorization for commands, moderation and role assignment.
  *
  * Discord's `defaultMemberPermissions` hides commands but does not enforce
- * them, and the guild owner can edit it. Every check here therefore re-reads
- * the acting member's real roles and the target's position before acting.
+ * them, and a server admin can edit it. Every check here therefore re-reads the
+ * acting member's real roles and the target's position before acting.
  *
- * Least privilege: only the guild owner and a holder of the Founder role count
- * as platform administrators. A raw Discord `Administrator` bit is not enough
- * on its own — Founder is the only role the hierarchy grants it to.
+ * Least privilege: the guild owner and a holder of `LoftLife | Founder` are the
+ * only platform administrators. A raw Discord `Administrator` bit on any other
+ * role is not authority — commands check the LoftLife tier as well.
  */
 import {
-  ROLE_TIERS,
   TIER_BY_KEY,
+  assignableTargetKeys,
   canManageRole,
   canModerateAsTier,
   canModerateMember,
-  canSelfAssignRole,
   highestTierForRoleNames,
   isStaffTier,
   permissionsForTier,
@@ -48,8 +47,9 @@ export function hasTierAtLeast(member, minTier) {
 
 /**
  * Check that the actor may run a command requiring `minTier`.
- * Requirements on a community tier (Player, Member, City Creator, Guest…) are
- * open to everyone — those tiers are not staff gates.
+ *
+ * A requirement on a community tier (Member, City Creator) is open to
+ * everyone: those tiers are not staff gates.
  */
 export function authorize({ member, guild, minTier, capability }) {
   const tier = memberTier(member);
@@ -64,14 +64,13 @@ export function authorize({ member, guild, minTier, capability }) {
       reason: `This command requires ${required.name} or higher.`,
     };
   }
-  // Being senior is not the same as being allowed to moderate: development,
-  // support and community staff outrank some moderation tiers but must never
-  // inherit moderation powers from their position.
+  // Rank is not authority: support outranks nobody in moderation and must never
+  // inherit moderation powers from being staff.
   if (required.moderates && !canModerateAsTier(tier)) {
     return {
       allowed: false,
       tier,
-      reason: `Your role is staff, but it does not include moderation powers (${required.name} or higher is required).`,
+      reason: `Your role does not include moderation powers (${required.name} or higher is required).`,
     };
   }
   if (tier.rank < required.rank) {
@@ -81,9 +80,8 @@ export function authorize({ member, guild, minTier, capability }) {
       reason: `This command requires ${required.name} or higher (you are ${tier.name}).`,
     };
   }
-  // Rank alone is not authority: a tier must also carry the capability the
-  // command needs (a Junior Administrator cannot ban, a Trial Moderator cannot
-  // kick) even though it outranks the minimum tier.
+  // A senior tier still needs the capability the command actually uses: a
+  // Moderator can time members out but cannot ban.
   if (capability && !permissionsForTier(tier).includes(capability)) {
     return {
       allowed: false,
@@ -114,7 +112,7 @@ export function checkModerationTarget({ actor, target, guild, botMember, action 
 
   // Founder protection: only the guild owner may act on a Founder.
   if (targetTier?.key === 'founder' && actor.id !== guild.ownerId) {
-    return 'Founder accounts are protected and can only be actioned by the server owner.';
+    return 'LoftLife | Founder accounts are protected and can only be actioned by the server owner.';
   }
 
   if (target.bot && action !== 'warn') {
@@ -158,32 +156,18 @@ export function checkRoleAssignment({ actor, targetRole, guild, botMember }) {
   );
 }
 
-/**
- * Notification/opt-in roles are the only roles a member may grant themselves.
- * Staff, community and event-team tiers are never self-assignable.
- */
-export function checkSelfAssignment({ member, role, guild }) {
-  if (!role) return { allowed: false, reason: 'That role no longer exists.' };
-  if (guild?.roles?.everyone?.id === role.id) {
-    return { allowed: false, reason: 'You cannot change the @everyone role.' };
-  }
-  if (!canSelfAssignRole(role.name)) {
-    return { allowed: false, reason: 'That role is not available for self-assignment.' };
-  }
-  if (role.managed) {
-    return { allowed: false, reason: 'That role is managed by an integration.' };
-  }
-  if (!member) return { allowed: false, reason: 'Member not found.' };
-  return { allowed: true };
+/** Staff may look up another member's link; everyone may view their own. */
+export function canViewLinkDetails(member) {
+  return isStaffTier(memberTier(member));
 }
 
-/** Whether an actor may see another member's linked account details. */
-export function canViewLinkDetails(actor) {
-  return isStaffTier(memberTier(actor));
+/** May this member appoint at least one tier? Used to show staff panels. */
+export function canAssignAnyRole(member) {
+  const tier = memberTier(member);
+  return Boolean(tier && assignableTargetKeys(tier).length > 0);
 }
 
-export function tierName(tier) {
-  return tier?.name ?? 'No LoftLife tier';
+/** Self-assignment is no longer part of the hierarchy. */
+export function checkSelfAssignment() {
+  return { allowed: false, reason: 'LoftLife roles are never self-assigned.' };
 }
-
-export { ROLE_TIERS };
