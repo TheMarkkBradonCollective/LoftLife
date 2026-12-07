@@ -202,7 +202,7 @@ async function shutdown(signal) {
   shuttingDown = true;
   logger.info('Shutting down', { signal });
   clearInterval(sweep);
-  // Do not let a stuck keep-alive hold the container open for its full grace
+  // Do not let a stuck keep-alive hold the process open for its full grace
   // period; this process has no state worth flushing to disk.
   const forced = setTimeout(() => process.exit(0), 10_000);
   forced.unref?.();

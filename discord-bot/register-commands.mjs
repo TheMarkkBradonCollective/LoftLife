@@ -3,7 +3,7 @@
  *
  * The gateway registers and reconciles its commands on every boot, so this
  * script is only for operators who need to update them without restarting the
- * container. It uses the same catalog, so the two can never drift apart.
+ * gateway. It uses the same catalog, so the two can never drift apart.
  */
 import { registerGuildCommands } from './lib/register.mjs';
 

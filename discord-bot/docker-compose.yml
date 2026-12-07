@@ -1,0 +1,42 @@
+# Standard Docker deployment for the LoftLife Discord gateway.
+#
+# No Cloudflare Containers, no Workers Paid plan: this is the same Node.js 24
+# process used in development. Secrets come from discord-bot/.env (git-ignored).
+#
+#   cp .env.example .env    # fill in the token and secrets
+#   docker compose up -d --build
+#
+# Optional free ingress for the control API when the host has no public address:
+#   CLOUDFLARE_TUNNEL_TOKEN=... docker compose --profile tunnel up -d
+services:
+  gateway:
+    build:
+      context: .
+    image: loftlife-discord-gateway:local
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "8788"
+    ports:
+      - "8788:8788"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          node -e "fetch('http://127.0.0.1:8788/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+  # Opt-in: exposes the control API through a free Cloudflare Tunnel instead of
+  # opening a port. Requires CLOUDFLARE_TUNNEL_TOKEN in the environment.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - gateway

@@ -127,7 +127,7 @@ chat, moves the member in, and posts a control panel.
   instead of destroying the voice room.
 - Restart recovery scans the category: the owner is the member overwrite that
   grants Manage Channel, and the chat topic stores `owner:<id> | voice:<id>`.
-  Live rooms are adopted and empty or orphaned ones are removed, so a container
+  Live rooms are adopted and empty or orphaned ones are removed, so a service
   restart never leaves ghost channels.
 
 ## Account linking
@@ -210,18 +210,31 @@ comparison), are rate limited per IP and accept bodies up to 16 kB.
 
 ## Deployment
 
-`wrangler.jsonc` runs the Docker image as a Cloudflare Container behind a
-Durable Object. The repository workflow `.github/workflows/deploy-discord-gateway.yml`
-deploys it and wires both service secrets. See `docs/DISCORD-BOT.md`.
+A standard Node.js 24 Docker image. Run it on any always-on host — a spare
+machine, a free-tier VM or a small VPS — with no Cloudflare Containers and no
+Workers Paid plan:
+
+```sh
+cd discord-bot
+cp .env.example .env      # DISCORD_BOT_TOKEN, GUILD_ID, CONTROL_SECRET
+docker compose up -d --build
+```
+
+Compose restarts the bot after crashes and reboots and checks `/health`. The
+gateway registers `/update`, `/setup` and the rest of the catalog on every boot,
+so the commands appear once it connects; outbound-only Discord connectivity
+means no inbound port is needed for slash commands. The optional
+`--profile tunnel` service exposes the control API through a free Cloudflare
+Tunnel. See `docs/DISCORD-BOT.md` for the full procedure.
 
 ## Tests
 
 ```sh
 cd discord-bot
 npm install
-npm test          # 91 unit tests: hierarchy, colours, permissions, migration,
+npm test          # 96 unit tests: hierarchy, colours, permissions, migration,
                   # access rules, rooms, platform mapping, commands, registration,
-                  # role application, control-API auth
+                  # role application, deployment config, control-API auth
 ```
 
 The tests cover the parts that can be verified without a live guild. Role
