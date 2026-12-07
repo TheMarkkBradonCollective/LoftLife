@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createCharacterCreatorAvatar as createAvatarRig } from '../game/characterCreatorAvatar';
 import { createAvatarRig as createLightweightAvatarRig, type AvatarRig } from '../game/avatar';
 import { sfx } from '../game/audio';
+import { playerVitals } from '../game/vitals';
 import {
   DEFAULT_AVATAR,
   getCatalogItem,
@@ -5140,6 +5141,16 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           handles.nestedCam = null;
         }
       }
+
+      // Health/stamina HUD is fed by the same movement step that moves the
+      // avatar: sprinting costs stamina, walking and standing recover it.
+      playerVitals.tick({
+        deltaSeconds: delta,
+        sprinting,
+        moving: isMoving,
+        inVehicle: Boolean(ride),
+        suspended: Boolean(propsRef.current.modalOpen),
+      });
 
       // Share player coords for live City Map & Street HUD
       if (propsRef.current.playerPoseRef) {

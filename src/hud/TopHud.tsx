@@ -14,6 +14,7 @@ import type { VoiceSnapshot } from '../session';
 import { LoftMark } from '../brand/Mark';
 import { VoiceControl } from './VoiceControl';
 import { cx } from './primitives';
+import type { ResolvedHudElement } from './hudLayoutTypes';
 
 export interface TopHudProps {
   locationTitle: string;
@@ -38,7 +39,16 @@ export interface TopHudProps {
   onMicPress: () => void;
   onMicRelease: () => void;
   onMicModeChange: (mode: VoiceSnapshot['micMode']) => void;
+  /** Mute through the shared voice policy, not a separate HUD state. */
+  onToggleVoiceMute: (muted: boolean) => void;
   onOpenVoiceSettings: () => void;
+  /** Resolved voice HUD element from the saved layout (size, opacity, on/off). */
+  voiceElement: ResolvedHudElement;
+  /** Resolved place element; hidden when the player turns the place label off. */
+  showPlace: boolean;
+  accent: string;
+  /** Pixels to keep clear on the right while the HUD customizer is open. */
+  previewInset?: number;
   /** Installed desktop builds get a window control in the dock. */
   installedApp?: boolean;
   /** Installed builds use a full-width window bar instead of floating pills. */
@@ -84,7 +94,12 @@ export const TopHud: React.FC<TopHudProps> = ({
   onMicPress,
   onMicRelease,
   onMicModeChange,
+  onToggleVoiceMute,
   onOpenVoiceSettings,
+  voiceElement,
+  showPlace,
+  accent,
+  previewInset = 0,
   installedApp = false,
   appBar = false,
   fullscreen = false,
@@ -97,6 +112,31 @@ export const TopHud: React.FC<TopHudProps> = ({
     : connection === 'connected'
       ? 'Live'
       : CONNECTION_LABEL[connection] ?? 'Connecting…';
+
+  // The voice HUD keeps its place in the top-right row; the saved layout
+  // controls whether it exists and how large / how opaque it is.
+  const voiceSlot = voiceElement.enabled ? (
+    <div
+      style={{
+        transform: `scale(${voiceElement.scale / 100})`,
+        transformOrigin: 'top right',
+        opacity: voiceElement.opacity,
+      }}
+    >
+      <VoiceControl
+        voice={voice}
+        onCycleRange={onCycleRange}
+        onRangeChange={onRangeChange}
+        onMicPress={onMicPress}
+        onMicRelease={onMicRelease}
+        onMicModeChange={onMicModeChange}
+        onToggleMute={onToggleVoiceMute}
+        onOpenSettings={onOpenVoiceSettings}
+        showLabel={!compact}
+        accent={accent}
+      />
+    </div>
+  ) : null;
 
   if (appBar) {
     return (
@@ -113,11 +153,16 @@ export const TopHud: React.FC<TopHudProps> = ({
           <LoftMark size={18} className="shrink-0" />
           <span className="ll-hud-text text-[13px] font-extrabold tracking-tight">LoftLife</span>
           <span aria-hidden="true" className="h-4 w-px bg-white/50" />
-          <div className="flex min-w-0 items-baseline gap-2">
-            <span className="ll-hud-title text-[13px]">{locationTitle}</span>
-            <span className="ll-hud-sub hidden text-[11px] xl:inline">{locationSub}</span>
-          </div>
-          <div className="pointer-events-auto ml-auto flex shrink-0 items-center gap-1.5">
+          {showPlace && (
+            <div className="flex min-w-0 items-baseline gap-2">
+              <span className="ll-hud-title text-[13px]">{locationTitle}</span>
+              <span className="ll-hud-sub hidden text-[11px] xl:inline">{locationSub}</span>
+            </div>
+          )}
+          <div
+            className="pointer-events-auto ml-auto flex shrink-0 items-center gap-1.5"
+            style={previewInset ? { marginRight: previewInset } : undefined}
+          >
             {conflict && (
               <button
                 type="button"
@@ -159,16 +204,7 @@ export const TopHud: React.FC<TopHudProps> = ({
                 <span className="text-[11px] font-semibold">Invite</span>
               </button>
             )}
-            <VoiceControl
-              voice={voice}
-              onCycleRange={onCycleRange}
-              onRangeChange={onRangeChange}
-              onMicPress={onMicPress}
-              onMicRelease={onMicRelease}
-              onMicModeChange={onMicModeChange}
-              onOpenSettings={onOpenVoiceSettings}
-              showLabel
-            />
+            {voiceSlot}
             <button
               type="button"
               onClick={onOpenChat}
@@ -224,6 +260,7 @@ export const TopHud: React.FC<TopHudProps> = ({
       data-hud="top"
     >
       {/* Where you are: plain HUD text on the world, FiveM style. */}
+      {showPlace && (
       <div className="flex min-w-0 flex-1 flex-col pt-0.5" data-hud="place">
         {!compact && (
           <span className="ll-hud-chip text-[11px] uppercase tracking-[0.2em] text-white/85">
@@ -271,8 +308,12 @@ export const TopHud: React.FC<TopHudProps> = ({
           )}
         </span>
       </div>
+      )}
 
-      <div className="pointer-events-auto flex shrink-0 items-center gap-2">
+      <div
+        className="pointer-events-auto ml-auto flex shrink-0 items-center gap-2"
+        style={previewInset ? { marginRight: previewInset } : undefined}
+      >
         {conflict ? (
           <button
             type="button"
@@ -308,16 +349,7 @@ export const TopHud: React.FC<TopHudProps> = ({
           </button>
         )}
 
-        <VoiceControl
-          voice={voice}
-          onCycleRange={onCycleRange}
-          onRangeChange={onRangeChange}
-          onMicPress={onMicPress}
-          onMicRelease={onMicRelease}
-          onMicModeChange={onMicModeChange}
-          onOpenSettings={onOpenVoiceSettings}
-          showLabel={!compact}
-        />
+        {voiceSlot}
 
         <button
           type="button"

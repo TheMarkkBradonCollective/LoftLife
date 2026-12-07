@@ -210,6 +210,13 @@ doors, a casino/entertainment floor, six residential suite galleries (301–811)
   while it or the social sheet is open. Contextual actions, HUD states and safe-area layout are
   described in [docs/HUD-REDESIGN.md](docs/HUD-REDESIGN.md); runtime detection and device
   testing are in [docs/DEVICE-COMPATIBILITY.md](docs/DEVICE-COMPATIBILITY.md).
+- **Player status HUD**: thin health/stamina/hunger/thirst bars fed by the real sprint and
+  health state, a top-right voice chip that opens its panel downward (Open Mic, Push-to-Talk,
+  Toggle-to-Talk, mute, whisper/normal/shout), a street minimap with heading, floor and zoom, and
+  a vehicle cluster that stays hidden until a real vehicle exists. Every element is anchored,
+  scalable and account-synced through a live-preview customizer with five presets and per-element
+  accents. Hunger and thirst are pinned at 100 % until the survival module lands. See
+  [docs/PLAYER-HUD.md](docs/PLAYER-HUD.md).
 - **Avatar zoom**: `Z` (or the camera button) eases the camera toward the avatar and back to the
   exact previous distance and angle in both isometric and third-person views.
 - Wardrobe studio locks unowned clothing with its server price; the 3D viewport is lazy-loaded so
@@ -275,7 +282,8 @@ scripts/           render-catalog-previews.mjs, import-kenney-library.mjs,
                    render-kenney-previews.mjs, export-catalog-sql.mjs, lib/ (PNG codec, CPU
                    renderer, headless DOM shim)
 migrations/        Postgres/Neon schema, incl. 0009 catalog metadata + generated seed
-docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, HUD-REDESIGN.md
+docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, HUD-REDESIGN.md,
+                   PLAYER-HUD.md
 ```
 
 ## Documentation
@@ -289,6 +297,8 @@ docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, 
   hosting and costs, and the path to Unity.
 - [docs/HUD-REDESIGN.md](docs/HUD-REDESIGN.md) — HUD systems, states, the six device layouts,
   screenshots and the verification report.
+- [docs/PLAYER-HUD.md](docs/PLAYER-HUD.md) — player status, voice, minimap and vehicle HUD:
+  data sources, module interfaces, account storage, customization, mobile layout and verification.
 - [docs/DEVICE-COMPATIBILITY.md](docs/DEVICE-COMPATIBILITY.md) — runtime/input matrix, HUD rules,
   mobile renderer budget and the device test report.
 - [docs/BUILDING-MULTIFLOOR.md](docs/BUILDING-MULTIFLOOR.md) — storey model, editor controls,

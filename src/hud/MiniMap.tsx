@@ -1,22 +1,53 @@
-import React, { useEffect, useRef } from 'react';
-import { MapPinned } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Building2, Map as MapIcon, Minus, Navigation, Plus } from 'lucide-react';
 import { drawCityMap } from './cityMapDraw';
 import { presentCityLabel } from '../game/cityLayout';
 
 interface MiniMapProps {
   currentStreet: string;
   locationLabel: string;
+  /** Floor / building detail for the current interior, when the player is inside. */
+  floorLabel?: string | null;
+  indoor?: boolean;
   poseRef: React.MutableRefObject<{ x: number; z: number; yaw: number; known: boolean }>;
-  presentation: 'mobile-portrait' | 'mobile-landscape' | 'tablet-portrait' | 'tablet-landscape' | 'desktop-browser' | 'desktop-app';
+  /** `sm` phones, `md` desktop, `lg` tablets. */
+  size: 'sm' | 'md' | 'lg';
   onOpenMap: () => void;
+  onOpenBuildingMap?: () => void;
 }
 
-/** Live minimap of the generated street grid. Opens the full city map. */
-export const MiniMap: React.FC<MiniMapProps> = ({ currentStreet, locationLabel, poseRef, presentation, onOpenMap }) => {
+const SIZES = {
+  sm: { width: 132, height: 108 },
+  md: { width: 208, height: 152 },
+  lg: { width: 176, height: 136 },
+} as const;
+
+const ZOOM_LEVELS = [1, 1.6, 2.4];
+
+/**
+ * Live minimap of the generated street grid.
+ *
+ * It draws the same world the player is standing in: pose comes from the 3D
+ * scene's player position, and the street/label text from the city layout. Zoom
+ * is real map zoom (168 m → 70 m across), and the header carries the current
+ * building floor so the map doubles as floor navigation. The full city map and
+ * the building plan open from the map's own actions.
+ */
+export const MiniMap: React.FC<MiniMapProps> = ({
+  currentStreet,
+  locationLabel,
+  floorLabel,
+  indoor = false,
+  poseRef,
+  size,
+  onOpenMap,
+  onOpenBuildingMap,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const tablet = presentation.startsWith('tablet');
-  const desktop = presentation.startsWith('desktop');
-  const size = desktop ? 'w-52 h-40' : tablet ? 'w-44 h-36' : 'w-[132px] h-[132px]';
+  const [zoomIndex, setZoomIndex] = useState(0);
+  const zoomRef = useRef(ZOOM_LEVELS[0]);
+  zoomRef.current = ZOOM_LEVELS[zoomIndex];
+  const dims = SIZES[size];
 
   useEffect(() => {
     let frame = 0;
@@ -37,6 +68,7 @@ export const MiniMap: React.FC<MiniMapProps> = ({ currentStreet, locationLabel, 
           mode: 'mini',
           pose: { x: pose.x, z: pose.z, yaw: pose.yaw },
           pixelRatio,
+          zoom: zoomRef.current,
         });
       }
       frame = requestAnimationFrame(draw);
@@ -46,26 +78,76 @@ export const MiniMap: React.FC<MiniMapProps> = ({ currentStreet, locationLabel, 
   }, [poseRef]);
 
   const where = locationLabel || presentCityLabel(currentStreet).title;
+  const zoomLabel = ZOOM_LEVELS[zoomIndex] === 1 ? 'Wide' : ZOOM_LEVELS[zoomIndex] < 2 ? 'Close' : 'Street';
+
   return (
-    <button
-      type="button"
-      onClick={onOpenMap}
-      aria-label={`Open city map. Current location: ${where}.`}
-      title="Open full map"
-      className={`ll-focus ll-minimap fixed z-40 text-left ${size.split(' ')[0]}`}
-      style={{
-        top: desktop ? '112px' : 'calc(116px + var(--ll-safe-top, 0px))',
-        left: 'calc(12px + var(--ll-safe-left, 0px))',
-      }}
-    >
-      <span className={`ll-minimap__frame ${size}`}>
-        <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
-      </span>
-      <span className="ll-hud-chip absolute left-1.5 top-1 text-[10px] uppercase tracking-[0.16em]">
-        <MapPinned className="h-3 w-3" aria-hidden="true" />
-        Map
-      </span>
-      <span className="ll-hud-sub mt-1 block text-[12px] leading-tight">{where}</span>
-    </button>
+    <div className="ll-minimap" data-hud="minimap">
+      <div
+        className="ll-minimap__frame"
+        style={{ width: `${dims.width}px`, height: `${dims.height}px` }}
+      >
+        <canvas ref={canvasRef} className="ll-minimap__canvas" aria-hidden="true" />
+        <span className="ll-minimap__north" title="North is up">
+          N
+        </span>
+        <span className="ll-minimap__zoom">{zoomLabel}</span>
+
+        <div className="ll-minimap__zoom-buttons">
+          <button
+            type="button"
+            onClick={() => setZoomIndex((value) => Math.min(ZOOM_LEVELS.length - 1, value + 1))}
+            disabled={zoomIndex === ZOOM_LEVELS.length - 1}
+            aria-label="Zoom in on the minimap"
+            className="ll-focus ll-minimap__zoom-btn"
+          >
+            <Plus className="h-3 w-3" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setZoomIndex((value) => Math.max(0, value - 1))}
+            disabled={zoomIndex === 0}
+            aria-label="Zoom out on the minimap"
+            className="ll-focus ll-minimap__zoom-btn"
+          >
+            <Minus className="h-3 w-3" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="ll-minimap__meta">
+          <span className="ll-minimap__place" title={where}>
+            <Navigation className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+            {where}
+          </span>
+          {indoor && floorLabel ? (
+            <span className="ll-minimap__floor" title={`Indoors · ${floorLabel}`}>
+              {floorLabel}
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="ll-minimap__actions">
+        <button
+          type="button"
+          onClick={onOpenMap}
+          aria-label={`Open the full city map. Current location: ${where}.`}
+          className="ll-focus ll-minimap__action"
+        >
+          <MapIcon className="h-3 w-3" aria-hidden="true" />
+          Map
+        </button>
+        {onOpenBuildingMap ? (
+          <button
+            type="button"
+            onClick={onOpenBuildingMap}
+            aria-label="Open the building plan for this floor"
+            className="ll-focus ll-minimap__action"
+          >
+            <Building2 className="h-3 w-3" aria-hidden="true" />
+            Floor
+          </button>
+        ) : null}
+      </div>
+    </div>
   );
 };
