@@ -267,3 +267,99 @@ test('clothing ownership and saved outfits follow the account across devices', a
   });
   assert.equal(wear.status, 200, JSON.stringify(wear.json));
 });
+
+test('a saved outfit can be renamed without changing its pieces, and only by its owner', async () => {
+  const account = await newAccount();
+  const saved = await api('POST', '/api/outfits', {
+    token: account.token,
+    body: { name: 'Look 1', config: starterOutfit },
+  });
+  assert.equal(saved.status, 200, JSON.stringify(saved.json));
+
+  const renamed = await api('PATCH', `/api/outfits/${saved.json.id}`, {
+    token: account.token,
+    body: { name: 'Night Out' },
+  });
+  assert.equal(renamed.status, 200, JSON.stringify(renamed.json));
+  assert.equal(renamed.json.name, 'Night Out');
+  assert.deepEqual(renamed.json.config, saved.json.config, 'renaming must not alter the outfit');
+
+  const list = await api('GET', '/api/outfits', { token: account.token });
+  assert.equal(list.json[0].name, 'Night Out');
+
+  // Empty names are refused and another account cannot rename the outfit.
+  const blank = await api('PATCH', `/api/outfits/${saved.json.id}`, {
+    token: account.token,
+    body: { name: '   ' },
+  });
+  assert.equal(blank.status, 400);
+  const other = await newAccount();
+  const denied = await api('PATCH', `/api/outfits/${saved.json.id}`, {
+    token: other.token,
+    body: { name: 'Hijacked' },
+  });
+  assert.equal(denied.status, 404);
+});
+
+test('a creator look is saved, synced, and its foundational parts need the makeover', async () => {
+  const account = await newAccount();
+  const me = await api('GET', '/api/auth/me', { token: account.token });
+  const legacy = me.json.profile.avatar;
+
+  // First adoption of a creator body is creation, not a makeover: it is free.
+  const creator = {
+    v: 1,
+    base: 'fem',
+    skin: '#8a5638',
+    sliders: { height: 0.2 },
+    hair: 'hair_bob',
+    facialHair: 'none',
+    top: 'top_hoodie',
+    bottom: 'bottom_cargo',
+    shoes: 'shoes_sneaker_white',
+    extras: ['acc_beanie'],
+    colors: { top: '#f26aa8' },
+  };
+  const adopted = await api('PATCH', '/api/profile', {
+    token: account.token,
+    body: { avatar: { ...legacy, creator } },
+  });
+  assert.equal(adopted.status, 200, JSON.stringify(adopted.json));
+  assert.deepEqual(adopted.json.avatar.creator, creator, 'the whole creator look survives the save');
+
+  // Free changes inside the look: hair colour and a different top.
+  const freeEdit = await api('PATCH', '/api/profile', {
+    token: account.token,
+    body: {
+      avatar: {
+        ...adopted.json.avatar,
+        hairColor: '#f26aa8',
+        creator: { ...creator, hair: 'hair_braid', top: 'top_tee' },
+      },
+    },
+  });
+  assert.equal(freeEdit.status, 200, JSON.stringify(freeEdit.json));
+  assert.equal(freeEdit.json.avatar.creator.hair, 'hair_braid');
+
+  // Foundational creator changes (body sliders) are refused on the free path.
+  const refused = await api('PATCH', '/api/profile', {
+    token: account.token,
+    body: {
+      avatar: { ...freeEdit.json.avatar, creator: { ...creator, sliders: { height: 0.6 } } },
+    },
+  });
+  assert.equal(refused.status, 403, JSON.stringify(refused.json));
+  assert.match(refused.json.error, /Makeover/);
+
+  // ...and accepted, once, through the paid makeover.
+  const paid = await api('POST', '/api/character/makeover', {
+    token: account.token,
+    body: {
+      avatar: { ...freeEdit.json.avatar, creator: { ...creator, sliders: { height: 0.6 } } },
+      idempotencyKey: `creator_makeover_${uniq()}`,
+    },
+  });
+  assert.equal(paid.status, 200, JSON.stringify(paid.json));
+  assert.equal(paid.json.charged, 250);
+  assert.equal(paid.json.profile.avatar.creator.sliders.height, 0.6);
+});

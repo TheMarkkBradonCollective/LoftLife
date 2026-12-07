@@ -32,6 +32,7 @@ import { GameMenu } from './hud/GameMenu';
 import { AdminDashboard } from './components/AdminDashboard';
 import { FirstLoginPassword } from './components/FirstLoginPassword';
 import { SocialPanel } from './hud/SocialPanel';
+import { PlayerCard } from './components/PlayerCard';
 import type { BuildController, SocialIntent } from './hud/types';
 import { PlatformNotice } from './components/PlatformNotice';
 import { WorldMenu } from './components/WorldMenu';
@@ -491,6 +492,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   // Walk & Emote state
   const [activeEmote, setActiveEmote] = useState<EmoteType>('idle');
   const [emoteTriggerId, setEmoteTriggerId] = useState(0);
+  /** Player identified by clicking their character in the world. */
+  const [selectedPlayer, setSelectedPlayer] = useState<import('./net/realtime').RemotePlayer | null>(null);
   const [walkHint, setWalkHint] = useState<string | null>(null);
   const [npcChat, setNpcChat] = useState<{ speaker: string; message: string } | null>(null);
   const [pointerLocked, setPointerLocked] = useState(false);
@@ -779,11 +782,17 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   // Character appearance is part of the persistent account. Skip the write when
   // the local outfit already matches the account (e.g. just after sign-in).
   useEffect(() => {
+    // Guests have no account profile, but their look still has to reach the
+    // other players in the room.
+    if (session.status === 'guest') {
+      session.publishAppearance(avatarConfig);
+      return;
+    }
     if (session.status !== 'online' || !session.profile || syncPaused || !onlineReadyRef.current)
       return;
     if (JSON.stringify(session.profile.avatar) === JSON.stringify(avatarConfig)) return;
     session.saveAvatar(avatarConfig);
-  }, [avatarConfig, session.status, session.profile, syncPaused]);
+  }, [avatarConfig, session.status, session.profile, syncPaused, session.publishAppearance]);
 
   // The character lives on this device until the player chooses to go online.
   // Signing up adopts that local character. Signing in to an existing account
@@ -2789,6 +2798,29 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     );
   }, [session.status, session.remotePlayers, session.instance, activeWorld, location, presenceFloor]);
 
+  // The player card follows live presence and closes when that player leaves.
+  const selectedPlayerLive = selectedPlayer
+    ? remoteInThisScene.find((player) => player.connId === selectedPlayer.connId) ?? null
+    : null;
+  useEffect(() => {
+    if (selectedPlayer && !selectedPlayerLive) setSelectedPlayer(null);
+  }, [selectedPlayer, selectedPlayerLive]);
+
+  const waveAtPlayer = useCallback(
+    (player: { name?: string; handle?: string }) => {
+      triggerEmote('wave');
+      showHint(`You wave at ${player.name || player.handle || 'them'}`);
+    },
+    [showHint]
+  );
+
+  const requestFriend = useCallback(async (handle: string) => {
+    const result = await api.requestFriend(handle);
+    return result.status === 'accepted'
+      ? `You and @${handle} are friends`
+      : `Friend request sent to @${handle}`;
+  }, []);
+
   return (
     <div className="relative w-screen h-screen overflow-hidden select-none">
       <RoomFade
@@ -2835,6 +2867,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         followCharacter={followCharacter}
         modalOpen={anyModalOpen || session.chatOpen}
         remotePlayers={remoteInThisScene}
+        onSelectPlayer={setSelectedPlayer}
+        selectedPlayerConnId={selectedPlayer?.connId ?? null}
         playerPoseRef={playerPoseRef}
         transitLines={session.transitLines}
         transitVehicles={session.transitVehicles}
@@ -3169,6 +3203,17 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onClose={() => setRoomSettingsOpen(false)}
       />
 
+      {/* Player information card, opened by clicking a character in the world. */}
+      {selectedPlayerLive && (
+        <PlayerCard
+          player={selectedPlayerLive}
+          online={session.status === 'online'}
+          onClose={() => setSelectedPlayer(null)}
+          onWave={waveAtPlayer}
+          onAddFriend={requestFriend}
+        />
+      )}
+
       {/* Avatar Character Studio Modal */}
       <AvatarModal
         open={avatarModalOpen}
@@ -3213,6 +3258,18 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           };
           setLocalOutfits((current) => {
             const next = [saved, ...current];
+            try { localStorage.setItem('loftlife_outfits_local_v2', JSON.stringify(next)); } catch { /* device storage is optional */ }
+            return next;
+          });
+        }}
+        onRenameOutfit={async (id, name) => {
+          if (session.status === 'guest') return;
+          if (session.status === 'online') {
+            await session.renameOutfit(id, name);
+            return;
+          }
+          setLocalOutfits((current) => {
+            const next = current.map((outfit) => (outfit.id === id ? { ...outfit, name } : outfit));
             try { localStorage.setItem('loftlife_outfits_local_v2', JSON.stringify(next)); } catch { /* device storage is optional */ }
             return next;
           });

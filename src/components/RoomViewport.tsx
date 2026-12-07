@@ -257,6 +257,10 @@ function wallRotationFor(wall: PlacedItem['wall']): 0 | 1 | 2 | 3 {
 interface RemoteRigEntry {
   rig: AvatarRig;
   signature: string;
+  /** True when the rig renders the authored creator body and its wardrobe. */
+  creator: boolean;
+  /** Overhead name tag, hidden until this player is selected. */
+  nameTag: THREE.Sprite;
   target: { x: number; y: number; z: number; yaw: number };
   emote: EmoteType;
   moving: boolean;
@@ -382,6 +386,10 @@ interface RoomViewportProps {
   /** Dev capture: `quality` query, so screenshots can force a tier. */
   devGraphicsQuality?: string | null;
   remotePlayers?: RemotePlayer[];
+  /** Click/tap on another player identifies them (no permanent name labels). */
+  onSelectPlayer?: (player: RemotePlayer) => void;
+  /** Selected player's overhead label is the only one shown. */
+  selectedPlayerConnId?: string | null;
   playerPoseRef?: React.MutableRefObject<{
     x: number;
     y?: number;
@@ -585,6 +593,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   devCaptureSpawn = null,
   devGraphicsQuality = null,
   remotePlayers = [],
+  onSelectPlayer,
+  selectedPlayerConnId = null,
   playerPoseRef,
   transitLines = [],
   transitVehicles = [],
@@ -711,6 +721,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     modalOpen,
     isTouch,
     remotePlayers,
+    onSelectPlayer,
+    selectedPlayerConnId,
     playerPoseRef,
     transitLines,
     transitVehicles,
@@ -794,6 +806,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     modalOpen,
     isTouch,
     remotePlayers,
+    onSelectPlayer,
+    selectedPlayerConnId,
     playerPoseRef,
     transitLines,
     transitVehicles,
@@ -2544,6 +2558,26 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       return best ? beginInteraction(best) : false;
     }
 
+    /**
+     * Clicking or tapping another player identifies them. Overhead labels stay
+     * hidden until a player is deliberately selected, so the world is not
+     * covered in floating names.
+     */
+    function tapRemotePlayerAlongRay(): boolean {
+      const players = propsRef.current.remotePlayers ?? [];
+      if (players.length === 0) return false;
+      for (const [connId, entry] of handles.remoteRigs) {
+        if (!entry.rig.root.visible) continue;
+        if (raycaster.intersectObject(entry.rig.root, true).length === 0) continue;
+        const player = players.find((candidate) => candidate.connId === connId);
+        if (!player) continue;
+        sfx.playClick();
+        propsRef.current.onSelectPlayer?.(player);
+        return true;
+      }
+      return false;
+    }
+
     handles.standUp = standUpFromSeat;
     handles.ensureUnstuck = () => {
       const av = handles.avatarState;
@@ -3535,6 +3569,12 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       raycaster.setFromCamera(pointerNDC, camera);
       const groups = interactiveGroupsNow();
       if (raycaster.intersectObjects(groups, true).length > 0) return true;
+      // Other players are interactive: a click on one identifies them.
+      for (const entry of handles.remoteRigs.values()) {
+        if (entry.rig.root.visible && raycaster.intersectObject(entry.rig.root, true).length > 0) {
+          return true;
+        }
+      }
       // Anchors (mirrors, counters, racks) are picked by ray proximity.
       const point = new THREE.Vector3();
       for (const anchor of anchorTargetsNow()) {
@@ -3736,6 +3776,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       updateNDC(e.clientX, e.clientY);
       raycaster.setFromCamera(pointerNDC, camera);
       const av = handles.avatarState;
+
+      // Selecting a player is the only thing that reveals their name label.
+      if (tapRemotePlayerAlongRay()) return;
 
       // ---------------- 1. MAIN WORLD INTERACTIONS ----------------
       if (loc === 'world') {
@@ -5681,7 +5724,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       });
 
       // Remote players: interpolate toward their last server position.
-      for (const entry of handles.remoteRigs.values()) {
+      for (const [remoteConnId, entry] of handles.remoteRigs) {
+        entry.nameTag.visible = remoteConnId === propsRef.current.selectedPlayerConnId;
         _vec3.set(entry.target.x, entry.target.y, entry.target.z);
         const remaining = entry.rig.root.position.distanceTo(_vec3);
         // A stationary player must settle exactly on the last server position;
@@ -6445,25 +6489,42 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
     for (const [connId, entry] of [...h.remoteRigs]) {
       if (incoming.has(connId)) continue;
+      // Shared geometry (procedural body parts, cached creator GLBs) must not be
+      // disposed with one player's rig, or other avatars would render blank.
       h.scene.remove(entry.rig.root);
-      entry.rig.root.traverse((object) => {
-        const mesh = object as THREE.Mesh;
-        if (mesh.geometry) mesh.geometry.dispose();
-      });
       h.remoteRigs.delete(connId);
     }
 
     for (const [connId, player] of incoming) {
       const signature = JSON.stringify(player.avatar ?? null);
+      // An authored creator character must look the same here as it does on its
+      // owner's screen: render the real body and wardrobe. Legacy characters
+      // keep the lighter procedural rig.
+      const creator = Boolean(player.avatar?.creator);
       let entry = h.remoteRigs.get(connId);
+      if (entry && entry.creator !== creator) {
+        // Switching between a legacy and a creator character swaps rig families.
+        // Geometry and materials are shared with the cached body/wardrobe GLBs
+        // and with other avatars, so only detach the rig; never dispose here.
+        h.scene.remove(entry.rig.root);
+        h.remoteRigs.delete(connId);
+        entry = undefined;
+      }
       if (!entry) {
-        const rig = createLightweightAvatarRig(player.avatar ?? DEFAULT_AVATAR);
-        rig.root.add(createNameTag(player.name || player.handle));
+        const rig = creator
+          ? createAvatarRig(player.avatar as AvatarConfig)
+          : createLightweightAvatarRig(player.avatar ?? DEFAULT_AVATAR);
+        // Overhead names stay hidden; selecting a player reveals theirs.
+        const nameTag = createNameTag(player.name || player.handle);
+        nameTag.visible = false;
+        rig.root.add(nameTag);
         rig.root.position.set(player.x, player.y, player.z);
         h.scene.add(rig.root);
         entry = {
           rig,
           signature,
+          creator,
+          nameTag,
           target: { x: player.x, y: player.y, z: player.z, yaw: player.yaw },
           emote: 'idle',
           moving: false,

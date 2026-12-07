@@ -676,6 +676,17 @@ export class RealtimeClient {
     return true;
   }
 
+  /**
+   * Publish the player's current character look. The gateway stores it on the
+   * player record and the next presence snapshot carries it to every viewer, so
+   * an outfit change is seen in-world without rejoining.
+   */
+  updateAppearance(avatar: AvatarConfig | null) {
+    if (this.socket?.readyState !== WebSocket.OPEN || !avatar) return false;
+    this.socket.send(JSON.stringify({ t: 'appearance', avatar }));
+    return true;
+  }
+
   /** One door action. The gateway is the authority and answers with `door`. */
   sendDoorAction(doorId: string, action: string) {
     if (this.socket?.readyState !== WebSocket.OPEN) return false;

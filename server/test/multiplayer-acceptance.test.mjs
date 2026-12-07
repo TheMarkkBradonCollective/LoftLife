@@ -17,6 +17,7 @@ import path from 'node:path';
 import test, { after, before } from 'node:test';
 import WebSocket from 'ws';
 import { CITY_LANDMARKS } from '../../shared/city-landmarks.mjs';
+import { DEFAULT_AVATAR } from '../../shared/character.mjs';
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'loftlife-acceptance-'));
 process.env.LOFTLIFE_DATA_DIR = dataDir;
@@ -401,4 +402,67 @@ test('friends: joinFriend moves the player to a friend in another instance', asy
   hostWorld.close();
   friendCity.close();
   stranger.close();
+});
+
+/* ------------------------------ appearance ------------------------------ */
+
+test('appearance: an outfit change reaches the other player and survives reconnecting', async () => {
+  const a = await newAccount();
+  const b = await newAccount();
+  const { client: clientA } = await joinCity(a.token);
+  const { client: clientB } = await joinCity(b.token);
+
+  // A changes outfit while both are connected. No rejoin involved.
+  const look = {
+    ...DEFAULT_AVATAR,
+    name: a.handle,
+    topStyle: 'varsity',
+    topColor: '#a98bd8',
+    bottomStyle: 'cargo',
+    bottomColor: '#2a2a2e',
+    hairStyle: 'curls',
+    hairColor: '#f26aa8',
+    accessory: 'cap',
+  };
+  clientA.send({ t: 'appearance', avatar: look });
+
+  const worn = await clientB.waitFor(
+    (m) => m.t === 'snapshot' && m.players.some((p) => p.userId === a.user.id && p.avatar?.topStyle === 'varsity')
+  );
+  const seenWorn = worn.players.find((p) => p.userId === a.user.id);
+  assert.equal(seenWorn.avatar.hairColor, '#f26aa8', 'the whole look travels, not just one field');
+  assert.equal(seenWorn.avatar.accessory, 'cap');
+
+  // The gateway persists the look to the account, so a reconnect loads it.
+  clientA.close();
+  await clientA.closed;
+  const rejoined = await joinCity(a.token);
+  const replayed = await clientB.waitFor(
+    (m) => m.t === 'snapshot' && m.players.some((p) => p.userId === a.user.id && p.avatar?.topStyle === 'varsity')
+  );
+  assert.equal(replayed.players.find((p) => p.userId === a.user.id).avatar.hairStyle, 'curls');
+
+  rejoined.client.close();
+  clientB.close();
+});
+
+test('appearance: a malformed or stale look cannot corrupt presence', async () => {
+  const a = await newAccount();
+  const b = await newAccount();
+  const { client: clientA } = await joinCity(a.token);
+  const { client: clientB } = await joinCity(b.token);
+
+  clientA.send({ t: 'appearance', avatar: { topStyle: 'not-a-real-garment' } });
+  clientA.send({ t: 'appearance', avatar: 'nope' });
+  clientA.send({ t: 'pose', x: 1, z: 1, y: 0, yaw: 0, location: 'lobby', emote: 'idle' });
+
+  const snapshot = await clientB.waitFor(
+    (m) => m.t === 'snapshot' && m.players.some((p) => p.userId === a.user.id)
+  );
+  const seen = snapshot.players.find((p) => p.userId === a.user.id);
+  assert.ok(seen, 'the player is still present after invalid appearance messages');
+  assert.equal(clientA.ws.readyState, WebSocket.OPEN, 'an invalid look must not disconnect the client');
+
+  clientA.close();
+  clientB.close();
 });

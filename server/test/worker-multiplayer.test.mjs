@@ -26,6 +26,7 @@ import path from 'node:path';
 import test, { before } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CITY_LANDMARKS } from '../../shared/city-landmarks.mjs';
+import { DEFAULT_AVATAR } from '../../shared/character.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const WORK_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'loftlife-worker-mp-'));
@@ -43,6 +44,8 @@ const db = {
   guests: [],
   worlds: [],
   chatInserts: [],
+  /** user_id -> avatar_json, written by the realtime appearance message. */
+  profileAvatars: {},
 };
 
 function sqlResponse(fields, rows, command = 'SELECT') {
@@ -105,8 +108,21 @@ globalThis.fetch = async (input, init) => {
       [[account.id, account.handle, account.display_name, account.role]]
     );
   }
+  if (/UPDATE ll_profiles SET avatar_json=\$1 WHERE user_id=\$2/i.test(query)) {
+    db.profileAvatars[String(params[1])] = String(params[0]);
+    return text(['user_id'], []);
+  }
+  if (/UPDATE ll_profiles SET display_name=\$1,avatar_json=\$2/i.test(query)) {
+    db.profileAvatars[String(params[5])] = String(params[1]);
+    return text(['user_id'], []);
+  }
+  if (/SELECT avatar_json,bio,voice_json FROM ll_profiles WHERE user_id=\$1/i.test(query)) {
+    const avatar = db.profileAvatars[String(params[0])];
+    return text(['avatar_json', 'bio', 'voice_json'], avatar ? [[avatar, '', '{}']] : []);
+  }
   if (/SELECT avatar_json FROM ll_profiles WHERE user_id=\$1/i.test(query)) {
-    return text(['avatar_json'], []);
+    const avatar = db.profileAvatars[String(params[0])];
+    return text(['avatar_json'], avatar ? [[avatar]] : []);
   }
   if (/SELECT id FROM ll_accounts WHERE handle=\$1/i.test(query)) {
     const account = db.accounts.find((row) => row.handle === String(params[0]).toLowerCase());
@@ -532,4 +548,76 @@ test('worker: guest appearance is replicated instead of falling back to each vie
   const ready = firstMessage(connection.pair, 'ready');
   assert.deepEqual(ready.you.avatar, avatar);
   assert.equal(ready.you.isGuest, true);
+});
+
+test('worker: a live outfit change is seen by the other player and stored on the account', async () => {
+  const carla = await createAccount('carla');
+  const dave = await createAccount('dave');
+  const a = await connect('city', carla.token, { kind: 'city' });
+  const b = await connect('city', dave.token, { kind: 'city' });
+  assert.ok(firstMessage(a.pair, 'ready') && firstMessage(b.pair, 'ready'));
+
+  const look = {
+    ...DEFAULT_AVATAR,
+    name: 'Carla',
+    topStyle: 'varsity',
+    topColor: '#a98bd8',
+    hairStyle: 'curls',
+    hairColor: '#f26aa8',
+    accessory: 'cap',
+  };
+  await send(a, { t: 'appearance', avatar: look });
+  await sleep(30);
+
+  const seen = lastSnapshot(b.pair).players.find((player) => player.userId === carla.account.id);
+  assert.equal(seen?.avatar?.topStyle, 'varsity', 'the new top is broadcast to the other client');
+  assert.equal(seen?.avatar?.hairColor, '#f26aa8', 'the whole look travels');
+  assert.equal(seen?.avatar?.accessory, 'cap');
+  assert.ok(db.profileAvatars[carla.account.id], 'the look is written to ll_profiles');
+  assert.equal(JSON.parse(db.profileAvatars[carla.account.id]).topStyle, 'varsity');
+
+  // Reconnecting reloads the stored appearance rather than a default character.
+  a.pair.server.close(1000, 'done');
+  const again = await connect('city', carla.token, { kind: 'city' });
+  const reloaded = again.pair.server.deserializeAttachment();
+  assert.equal(reloaded.avatar?.topStyle, 'varsity');
+  assert.equal(reloaded.avatar?.hairStyle, 'curls');
+
+  again.pair.server.close(1000, 'done');
+  b.pair.server.close(1000, 'done');
+});
+
+test('worker: a creator character survives the edge profile save and a reconnect', async () => {
+  const erin = await createAccount('erin');
+  const creator = {
+    v: 1,
+    base: 'fem_curvy',
+    skin: '#8a5638',
+    sliders: { height: 0.3, jaw: -0.2 },
+    hair: 'hair_long_curls',
+    facialHair: 'none',
+    top: 'top_hoodie',
+    bottom: 'bottom_cargo',
+    shoes: 'shoes_sneaker_pink',
+    extras: ['acc_beanie'],
+    colors: { top: '#f26aa8' },
+  };
+
+  const saved = await worker.fetch(
+    new Request(`${ORIGIN}/api/profile`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${erin.token}` },
+      body: JSON.stringify({ avatar: { ...DEFAULT_AVATAR, creator } }),
+    }),
+    env
+  );
+  assert.equal(saved.status, 200, await saved.clone().text());
+  const body = await saved.json();
+  assert.deepEqual(body.avatar.creator, creator, 'the edge must not drop the creator look');
+
+  // The stored profile is what a reconnecting client loads.
+  const connection = await connect('city', erin.token, { kind: 'city' });
+  const ready = firstMessage(connection.pair, 'ready');
+  assert.deepEqual(ready.you.avatar.creator, creator);
+  connection.pair.server.close(1000, 'done');
 });

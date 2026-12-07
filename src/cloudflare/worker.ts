@@ -56,9 +56,10 @@ import {
   MAKEUP_STYLES,
   STARTER_CLOTHING,
   TOP_STYLES,
-  foundationalChanges,
+  makeoverChanges,
   outfitFromAvatar,
 } from '../../shared/character.mjs';
+import { sanitizeCreatorLook } from '../../shared/creator-bases.mjs';
 
 /**
  * Cloudflare Worker: static assets, Neon-backed game APIs and Durable Object realtime.
@@ -172,7 +173,16 @@ function safeAvatar(input: unknown, name: string) {
     eyebrows: pick('eyebrows', DEFAULT_AVATAR.eyebrows),
     eyeStyle: pick('eyeStyle', DEFAULT_AVATAR.eyeStyle),
     makeupStyle: pick('makeupStyle', DEFAULT_AVATAR.makeupStyle),
+    // The free character-creator look (base body, sliders, wardrobe ids,
+    // colours). Without this the edge would drop it on every save and every
+    // other player would see a generic character.
+    ...creatorField(raw.creator),
   };
+}
+
+function creatorField(raw: unknown) {
+  const creator = sanitizeCreatorLook(raw);
+  return creator ? { creator } : {};
 }
 async function provisionGameAccount(sql: Sql, account: AccountRow, avatarInput?: unknown) {
   const at = Number(account.created_at) || Date.now();
@@ -837,7 +847,7 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
     const rows = await sql.query('SELECT avatar_json,bio,voice_json FROM ll_profiles WHERE user_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>;
     const currentAvatar = parseJsonField(rows[0]?.avatar_json,safeAvatar(undefined,displayName)) as Record<string, unknown>;
     const avatar = body.avatar === undefined ? currentAvatar : safeAvatar(body.avatar,displayName);
-    const foundation = foundationalChanges(currentAvatar, avatar);
+    const foundation = makeoverChanges(currentAvatar, avatar);
     if (foundation.length > 0) {
       return fail(`Foundational features (${foundation.join(', ')}) require the paid Character Makeover.`,403,'makeover_required',{fields:foundation});
     }
@@ -862,7 +872,7 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
     const rows = await sql.query('SELECT avatar_json FROM ll_profiles WHERE user_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>;
     const current = safeAvatar(parseJsonField(rows[0]?.avatar_json, safeAvatar(undefined, account.handle)), account.handle);
     const next = safeAvatar(body.avatar, current.name || account.handle);
-    const foundation = foundationalChanges(current, next);
+    const foundation = makeoverChanges(current, next);
     if (foundation.length === 0) {
       return json({profile:profileView(account,{...rows[0],avatar_json:JSON.stringify(next)}),wallet:(await sql.query('SELECT yuanzi,tongbao,cubits,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>)[0] ?? {yuanzi:0,tongbao:0,cubits:0,cash:0},charged:0,duplicate:false,changed:[]});
     }
@@ -921,6 +931,18 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
       await sql.query('INSERT INTO ll_outfits(id,user_id,name,config_json,created_at) VALUES ($1,$2,$3,$4,$5)',[id,account.id,name,JSON.stringify(config),createdAt]);
       return json({id,name,config,createdAt});
     }
+  }
+  if (outfitMatch && request.method === 'PATCH' && sql && account) {
+    const body = await readJson(request);
+    const name = typeof body.name === 'string' ? body.name.trim().slice(0, 32) : '';
+    if (!name) return fail('name is required.', 400, 'bad_request');
+    const rows = await sql.query(
+      'UPDATE ll_outfits SET name=$1 WHERE id=$2 AND user_id=$3 RETURNING id,name,config_json,created_at',
+      [name, decodeURIComponent(outfitMatch[1]), account.id]
+    ) as Array<Record<string, unknown>>;
+    if (rows.length === 0) return fail('Outfit not found.', 404, 'not_found');
+    const row = rows[0];
+    return json({ id: row.id, name: row.name, config: parseJsonField(row.config_json, {}), createdAt: Number(row.created_at) });
   }
   if (outfitMatch && request.method === 'DELETE' && sql && account) {
     const rows = await sql.query('DELETE FROM ll_outfits WHERE id=$1 AND user_id=$2 RETURNING id',[decodeURIComponent(outfitMatch[1]),account.id]) as Array<Record<string,unknown>>;

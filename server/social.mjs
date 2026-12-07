@@ -5,7 +5,11 @@ import { db, newId, now, tx, audit } from './db.mjs';
 import { badRequest, conflict, forbidden, notFound } from './errors.mjs';
 import { DEFAULT_OWNED_CLOTHING, ownsItem, getWallet, applyLedger } from './economy.mjs';
 import { sanitizeAvatar, sanitizeOutfit, sanitizeText, pickOne } from './validate.mjs';
-import { CHARACTER_MAKEOVER, foundationalChanges } from '../shared/character.mjs';
+import {
+  CHARACTER_MAKEOVER,
+  foundationalChanges,
+  makeoverChanges,
+} from '../shared/character.mjs';
 import { normalizeVoicePreferences } from '../shared/voice-controls.mjs';
 import { friendRequestsAllowed } from './settings.mjs';
 
@@ -78,7 +82,7 @@ export function updateProfile(userId, body = {}) {
 
   // Free edits are hair, makeup and owned clothing. A foundational change has
   // to go through applyMakeover() so it is paid and idempotent.
-  const foundation = foundationalChanges(current.avatar, avatar);
+  const foundation = makeoverChanges(current.avatar, avatar);
   if (foundation.length > 0) {
     throw forbidden(
       `Foundational features (${foundation.join(', ')}) require the paid Character Makeover.`
@@ -114,7 +118,8 @@ export function applyMakeover(userId, body = {}) {
   }
   const next = sanitizeAvatar(body.avatar, current.displayName);
   assertWardrobeOwned(userId, next);
-  const changed = foundationalChanges(current.avatar, next);
+  // Creator body/face edits are foundational too; hair, makeup and clothing are not.
+  const changed = makeoverChanges(current.avatar, next);
   if (changed.length === 0) {
     return { profile: current, wallet: getWallet(userId), charged: 0, duplicate: false, changed };
   }
@@ -182,6 +187,21 @@ export function saveOutfit(userId, body = {}) {
   ).run(id, userId, name, JSON.stringify(config), createdAt);
   audit(userId, 'character.outfit.save', name);
   return { id, name, config, createdAt };
+}
+
+/** Rename a saved outfit without touching the pieces it stores. */
+export function renameOutfit(userId, id, body = {}) {
+  const name = sanitizeText(body.name, { max: 32, field: 'name' });
+  if (!name) throw badRequest('name is required');
+  const result = db
+    .prepare('UPDATE outfits SET name = ? WHERE id = ? AND user_id = ?')
+    .run(name, String(id ?? ''), userId);
+  if (result.changes === 0) throw notFound('Outfit not found');
+  const row = db
+    .prepare('SELECT id, name, config_json, created_at FROM outfits WHERE id = ? AND user_id = ?')
+    .get(String(id ?? ''), userId);
+  audit(userId, 'character.outfit.rename', name);
+  return outfitView(row);
 }
 
 export function deleteOutfit(userId, id) {

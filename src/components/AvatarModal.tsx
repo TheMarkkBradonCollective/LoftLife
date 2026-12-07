@@ -11,6 +11,7 @@ import {
   Grid2X2,
   Lock,
   Moon,
+  Pencil,
   Scissors,
   Shirt,
   Sparkles,
@@ -21,7 +22,11 @@ import {
   X,
 } from 'lucide-react';
 import { HAIR_COLORS, OUTFIT_COLORS, SKIN_TONES } from '../game/catalog';
-import { CHARACTER_MAKEOVER, DEFAULT_AVATAR } from '../../shared/character.mjs';
+import {
+  CHARACTER_MAKEOVER,
+  DEFAULT_AVATAR,
+  creatorFoundationalChanges,
+} from '../../shared/character.mjs';
 import { sfx } from '../game/audio';
 import { api, type SavedOutfit, type ShopEntry, type Wallet } from '../net/api';
 import type {
@@ -61,6 +66,7 @@ interface AvatarModalProps {
   /** Runs the paid foundational service. */
   onMakeover: (next: AvatarConfig) => Promise<void>;
   onSaveOutfit: (name: string, config: AvatarConfig) => Promise<void>;
+  onRenameOutfit: (id: string, name: string) => Promise<void>;
   onDeleteOutfit: (id: string) => Promise<void>;
   onClose: () => void;
 }
@@ -301,6 +307,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
   onApply,
   onMakeover,
   onSaveOutfit,
+  onRenameOutfit,
   onDeleteOutfit,
   onClose,
 }) => {
@@ -316,6 +323,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
   });
   const [shop, setShop] = useState<ShopEntry[]>([]);
   const [outfitName, setOutfitName] = useState('My Outfit');
+  const [renamingOutfit, setRenamingOutfit] = useState<{ id: string; name: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
@@ -356,13 +364,15 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
   const isLocked = (id: string) => !owned.has(id);
   const priceFor = (id: string) => shop.find((entry) => entry.id === id);
 
-  const foundationChanged = useMemo(
-    () =>
-      FOUNDATIONAL_FIELDS.filter(
-        (field) => (draft[field] ?? (DEFAULT_AVATAR as Partial<AvatarConfig>)[field]) !== (config[field] ?? (DEFAULT_AVATAR as Partial<AvatarConfig>)[field])
-      ),
-    [draft, config]
-  );
+  const foundationChanged = useMemo(() => {
+    const legacy = FOUNDATIONAL_FIELDS.filter(
+      (field) => (draft[field] ?? (DEFAULT_AVATAR as Partial<AvatarConfig>)[field]) !== (config[field] ?? (DEFAULT_AVATAR as Partial<AvatarConfig>)[field])
+    ) as string[];
+    // Base body, skin tone, body/face sliders and facial hair are foundational
+    // for creator characters too; hair, makeup and clothing stay free.
+    const creator = creatorFoundationalChanges(config, draft) as string[];
+    return [...legacy, ...creator];
+  }, [draft, config]);
 
   if (!open) return null;
 
@@ -426,6 +436,23 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
       setFlash('Outfit saved to your account');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not save the outfit');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const renameOutfit = async () => {
+    if (!renamingOutfit) return;
+    const name = renamingOutfit.name.trim();
+    if (!name) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await onRenameOutfit(renamingOutfit.id, name);
+      setFlash('Outfit renamed');
+      setRenamingOutfit(null);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not rename the outfit');
     } finally {
       setBusy(false);
     }
@@ -924,30 +951,84 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                           }}
                           aria-hidden="true"
                         />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-xs font-semibold">{outfit.name}</span>
-                          <span className={`block truncate text-[9px] ${muted}`}>
-                            {outfit.config.topStyle.replace(/_/g, ' ')} · {outfit.config.bottomStyle.replace(/_/g, ' ')}
+                        {renamingOutfit?.id === outfit.id ? (
+                          <input
+                            autoFocus
+                            value={renamingOutfit.name}
+                            maxLength={32}
+                            aria-label="New outfit name"
+                            onChange={(event) => setRenamingOutfit({ id: outfit.id, name: event.target.value })}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter') void renameOutfit();
+                              if (event.key === 'Escape') setRenamingOutfit(null);
+                            }}
+                            className={`min-w-0 flex-1 rounded-lg border px-2 py-1.5 text-xs outline-none ${
+                              dark
+                                ? 'border-white/12 bg-black/30 text-white focus:border-[var(--ll-lamp)]/60'
+                                : 'border-black/10 bg-white text-slate-900 focus:border-[var(--ll-lamp-deep)]'
+                            }`}
+                          />
+                        ) : (
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-xs font-semibold">{outfit.name}</span>
+                            <span className={`block truncate text-[9px] ${muted}`}>
+                              {outfit.config.topStyle.replace(/_/g, ' ')} · {outfit.config.bottomStyle.replace(/_/g, ' ')}
+                            </span>
                           </span>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => wearOutfit(outfit)}
-                          className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold ${
-                            dark ? 'bg-white/10 text-white hover:bg-white/15' : 'bg-black/5 text-slate-800 hover:bg-black/10'
-                          }`}
-                        >
-                          Wear
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          aria-label={`Delete ${outfit.name}`}
-                          onClick={() => void deleteOutfit(outfit.id)}
-                          className="rounded-lg p-1.5 text-red-400 hover:bg-red-500/10 disabled:opacity-40"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        )}
+                        {renamingOutfit?.id === outfit.id ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busy || !renamingOutfit.name.trim()}
+                              onClick={() => void renameOutfit()}
+                              className="rounded-lg bg-[var(--ll-lamp)] px-2.5 py-1.5 text-[10px] font-bold text-[var(--ll-lamp-ink)] disabled:opacity-50"
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setRenamingOutfit(null)}
+                              className={`rounded-lg px-2 py-1.5 text-[10px] font-semibold ${
+                                dark ? 'text-slate-300 hover:bg-white/10' : 'text-slate-600 hover:bg-black/5'
+                              }`}
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => wearOutfit(outfit)}
+                              className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold ${
+                                dark ? 'bg-white/10 text-white hover:bg-white/15' : 'bg-black/5 text-slate-800 hover:bg-black/10'
+                              }`}
+                            >
+                              Wear
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              aria-label={`Rename ${outfit.name}`}
+                              onClick={() => setRenamingOutfit({ id: outfit.id, name: outfit.name })}
+                              className={`rounded-lg p-1.5 disabled:opacity-40 ${
+                                dark ? 'text-slate-300 hover:bg-white/10' : 'text-slate-600 hover:bg-black/5'
+                              }`}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              aria-label={`Delete ${outfit.name}`}
+                              onClick={() => void deleteOutfit(outfit.id)}
+                              className="rounded-lg p-1.5 text-red-400 hover:bg-red-500/10 disabled:opacity-40"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     ))}
                   </div>

@@ -645,6 +645,13 @@ export const api = {
   saveOutfit: (name: string, config: OutfitConfig) =>
     request<SavedOutfit>('/outfits', { method: 'POST', body: { name, config } }),
 
+  /** Rename a saved outfit; the pieces in it are unchanged. */
+  renameOutfit: (id: string, name: string) =>
+    request<SavedOutfit>(`/outfits/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: { name },
+    }),
+
   deleteOutfit: (id: string) =>
     request<{ deleted: boolean; id: string }>(`/outfits/${encodeURIComponent(id)}`, {
       method: 'DELETE',

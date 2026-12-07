@@ -21,6 +21,7 @@ import { findClearHotelSpawn } from '../shared/safe-spawn.mjs';
 import { db, now } from './db.mjs';
 import { canEnterWorld, canEditWorld } from './worlds.mjs';
 import { handleInstanceMedia } from './mediaStore.mjs';
+import { sanitizeAvatar } from './validate.mjs';
 import { dmScopeId, isBlockedBetween, recordMessage } from './social.mjs';
 import { dmAllowed } from './settings.mjs';
 import { applyDoorActionForPlayer, doorBroadcast, listDoorStates } from './doors.mjs';
@@ -567,6 +568,38 @@ function handleDoor(player, msg) {
 function clamp(value, limit) {
   if (!Number.isFinite(value)) return 0;
   return Math.max(-limit, Math.min(limit, value));
+}
+
+/**
+ * A character look change (outfit, hair, makeup). The gateway is the authority:
+ * it re-sanitises the avatar, stores it on the live player record and on the
+ * account profile, and the regular presence snapshot then carries the new
+ * appearance to every other client in the space.
+ */
+function handleAppearance(player, msg) {
+  const at = now();
+  if (at - (player.lastAppearanceAt ?? 0) < 250) return;
+  player.lastAppearanceAt = at;
+  let avatar;
+  try {
+    avatar = sanitizeAvatar(msg.avatar, player.name);
+  } catch {
+    // A malformed look is ignored; the stored appearance stays authoritative.
+    return;
+  }
+  if (JSON.stringify(avatar) === JSON.stringify(player.avatar)) return;
+  player.avatar = avatar;
+  if (!player.isGuest && player.userId) {
+    try {
+      db.prepare('UPDATE profiles SET avatar_json = ? WHERE user_id = ?').run(
+        JSON.stringify(avatar),
+        player.userId
+      );
+    } catch (error) {
+      console.error('[loftlife] appearance save failed:', error?.message ?? error);
+    }
+  }
+  player.lastSeen = at;
 }
 
 function handlePose(player, msg) {
@@ -1244,6 +1277,8 @@ export function attachRealtime(httpServer) {
           handlePose(player, msg);
           return;
         }
+        case 'appearance':
+          return handleAppearance(player, msg);
         case 'chat':
           return handleChat(player, instances.get(player.instanceId), msg);
         case 'joinFriend':

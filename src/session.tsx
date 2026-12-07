@@ -261,6 +261,9 @@ interface SessionValue {
   withdrawBank: (amount: number, target: 'wallet' | 'cash', atmId?: string) => Promise<void>;
   makeover: (avatar: AvatarConfig) => Promise<MakeoverResult>;
   saveOutfit: (name: string, config: OutfitConfig) => Promise<SavedOutfit>;
+  /** Publish the current character look to the gateway (guests included). */
+  publishAppearance: (avatar: AvatarConfig) => void;
+  renameOutfit: (id: string, name: string) => Promise<SavedOutfit>;
   deleteOutfit: (id: string) => Promise<void>;
   claimDaily: () => Promise<{ yuanzi: number; tongbao: number } | null>;
   saveRoomState: (payload: RoomStatePayload) => void;
@@ -1154,11 +1157,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return saved;
   }, []);
 
+  const publishAppearance = useCallback((avatar: AvatarConfig) => {
+    realtimeRef.current?.updateAppearance(avatar);
+  }, []);
+
+  const renameOutfit = useCallback(async (id: string, name: string) => {
+    const saved = await api.renameOutfit(id, name);
+    setOutfits((current) => current.map((outfit) => (outfit.id === id ? saved : outfit)));
+    return saved;
+  }, []);
+
   const deleteOutfit = useCallback(async (id: string) => {
     await api.deleteOutfit(id);
     setOutfits((current) => current.filter((outfit) => outfit.id !== id));
   }, []);
-
   const claimDaily = useCallback(async () => {
     try {
       const result = await api.claimDaily();
@@ -1247,6 +1259,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           .updateProfile({ avatar })
           .then((next) => {
             setProfile(next);
+            // Publish the new look to the gateway so other players see the
+            // outfit change without either side reconnecting.
+            realtimeRef.current?.updateAppearance(avatar);
             finishSync(seq);
           })
           .catch((error) => {
@@ -1569,6 +1584,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       withdrawBank,
       makeover,
       saveOutfit,
+      renameOutfit,
+      publishAppearance,
       deleteOutfit,
       claimDaily,
       saveRoomState,
@@ -1676,6 +1693,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       withdrawBank,
       makeover,
       saveOutfit,
+      renameOutfit,
+      publishAppearance,
       deleteOutfit,
       claimDaily,
       saveRoomState,

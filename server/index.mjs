@@ -65,6 +65,7 @@ import {
   markConversationRead,
   readProfile,
   removeFriend,
+  renameOutfit,
   saveOutfit,
   searchPlayers,
   sendFriendRequest,
@@ -276,6 +277,13 @@ export function createApp() {
     requireAuth,
     writeLimiter,
     handler((req, res) => res.json(saveOutfit(req.user.id, req.body ?? {})))
+  );
+
+  app.patch(
+    '/api/outfits/:id',
+    requireAuth,
+    writeLimiter,
+    handler((req, res) => res.json(renameOutfit(req.user.id, req.params.id, req.body ?? {})))
   );
 
   app.delete(

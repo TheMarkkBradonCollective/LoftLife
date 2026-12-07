@@ -191,6 +191,39 @@ export function foundationalChanges(current, next) {
   );
 }
 
+/**
+ * Founder-only parts of a character-creator look: the base body, skin tone,
+ * body and face sliders, and facial hair. Hair, makeup, clothing, colours and
+ * extras are deliberately excluded — those stay free.
+ *
+ * Adopting a creator look for the first time is creation, not a makeover, so it
+ * returns no changes until the account already has a creator character.
+ */
+export function creatorFoundationalChanges(current, next) {
+  const before = current?.creator;
+  const after = next?.creator;
+  if (!before || !after) return [];
+  const changed = [];
+  for (const key of ['base', 'skin', 'facialHair']) {
+    if ((before[key] ?? null) !== (after[key] ?? null)) changed.push(`creator.${key}`);
+  }
+  const keys = new Set([
+    ...Object.keys(before.sliders ?? {}),
+    ...Object.keys(after.sliders ?? {}),
+  ]);
+  for (const id of keys) {
+    if (Number(before.sliders?.[id] ?? 0) !== Number(after.sliders?.[id] ?? 0)) {
+      changed.push(`creator.${id}`);
+    }
+  }
+  return changed;
+}
+
+/** Every change that needs the paid makeover, legacy fields and creator alike. */
+export function makeoverChanges(current, next) {
+  return [...foundationalChanges(current, next), ...creatorFoundationalChanges(current, next)];
+}
+
 /** The wardrobe-only slice of an avatar, used for saved outfits. */
 export function outfitFromAvatar(avatar) {
   return Object.fromEntries(OUTFIT_FIELDS.map((field) => [field, avatar[field]]));

@@ -4,6 +4,7 @@ import { scheduledPosition } from '../../shared/transit-lines.mjs';
 import { CITY_INSTANCE, resolveInstance } from '../../shared/instance.mjs';
 import { createGuestLayoutStore } from '../../shared/guest-layout.mjs';
 import { sanitizeFixtureMessage } from '../../shared/light-fixtures.mjs';
+import { sanitizeCreatorLook } from '../../shared/creator-bases.mjs';
 import { findClearHotelSpawn } from '../../shared/safe-spawn.mjs';
 import {
   canEnterMainWorld,
@@ -123,6 +124,41 @@ function guestAvatarFromMessage(value: unknown, name: string): Record<string, st
   if (!required.every((key) => typeof avatar[key] === 'string')) return null;
   avatar.name = (avatar.name || name).slice(0, 32);
   return avatar;
+}
+
+/**
+ * Merge a client-sent character look onto the stored avatar. Only known visual
+ * fields with bounded values are accepted; the creator look (body sliders,
+ * wardrobe ids, colours) is validated by the shared sanitizer, and clothing
+ * ownership is enforced by the profile API that persists the same avatar.
+ */
+function sanitizeAppearance(current: unknown, input: unknown): Record<string, unknown> | null {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const raw = input as Record<string, unknown>;
+  const base = current && typeof current === 'object' && !Array.isArray(current)
+    ? { ...(current as Record<string, unknown>) }
+    : {};
+  const next: Record<string, unknown> = { ...base };
+  for (const key of ['skinTone', 'hairColor', 'topColor', 'bottomColor', 'shoeColor']) {
+    const value = raw[key];
+    if (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)) next[key] = value.toLowerCase();
+  }
+  for (const key of [
+    'hairStyle', 'topStyle', 'bottomStyle', 'accessory', 'jewelry', 'carry', 'facialHair',
+    'eyebrows', 'eyeStyle', 'makeupStyle', 'bodyPreset', 'height', 'build', 'faceShape',
+    'eyeShape', 'facialDetail',
+  ]) {
+    const value = raw[key];
+    if (typeof value === 'string' && value.length <= 32) next[key] = value;
+  }
+  if (typeof raw.name === 'string') {
+    const name = raw.name.trim().slice(0, 24);
+    if (name.length >= 2) next.name = name;
+  }
+  const creator = sanitizeCreatorLook(raw.creator);
+  if (creator) next.creator = creator;
+  else delete next.creator;
+  return next;
 }
 
 function publicPlayer(p: Player) {
@@ -748,6 +784,9 @@ export class LoftLifeRealtime {
         this.broadcastSnapshot(next.instanceId);
         return;
       }
+      case 'appearance':
+        await this.appearance(ws, player, message);
+        return;
       case 'chat':
         await this.chat(ws, player, message);
         return;
@@ -1387,6 +1426,34 @@ export class LoftLifeRealtime {
       }
       this.broadcast(player.instanceId, { t: 'media', spaceId: result.spaceId, device: result.device });
     }
+  }
+
+  /**
+   * A character look change (outfit, hair, makeup). The Durable Object is the
+   * authority: the avatar is re-sanitised, kept on the live player record and
+   * saved to the account profile, then pushed to every viewer in the instance.
+   */
+  private async appearance(ws: HibernatableWebSocket, player: Player, message: Record<string, unknown>) {
+    const now = Date.now();
+    const tracked = player as Player & { lastAppearanceAt?: number };
+    if (now - Number(tracked.lastAppearanceAt ?? 0) < 250) return;
+    tracked.lastAppearanceAt = now;
+    const avatar = sanitizeAppearance(player.avatar, message.avatar);
+    if (!avatar) return;
+    player.avatar = avatar;
+    ws.serializeAttachment({ ...tracked, lastSeen: now });
+    if (!player.isGuest && player.userId) {
+      try {
+        const sql = this.database();
+        await sql.query('UPDATE ll_profiles SET avatar_json=$1 WHERE user_id=$2', [
+          JSON.stringify(avatar),
+          player.userId,
+        ]);
+      } catch (error) {
+        console.error('Appearance save failed:', error);
+      }
+    }
+    this.broadcastSnapshot(player.instanceId, true);
   }
 
   private broadcast(instanceId: string, value: unknown, except?: HibernatableWebSocket) {
