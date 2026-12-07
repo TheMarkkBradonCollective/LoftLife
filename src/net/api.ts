@@ -38,6 +38,40 @@ export interface AdminConsoleData {
   founderSetup: { configured: boolean; count: number };
 }
 
+/** Staff-only asset administration (see server/creatorAssets.mjs). */
+export interface AdminAssetRecord {
+  id: string;
+  name: string;
+  category: string;
+  subcategory: string | null;
+  price: number | null;
+  availability: 'available' | 'incomplete' | 'retired';
+}
+
+export interface AdminAssetOverride {
+  id: string;
+  availability: string;
+  name: string | null;
+  category: string | null;
+  thumbnail: string | null;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export interface AdminAssetConsole {
+  assets: AdminAssetRecord[];
+  overrides: AdminAssetOverride[];
+  version: number;
+}
+
+export interface AdminAssetPatch {
+  availability?: 'available' | 'retired' | 'incomplete';
+  name?: string | null;
+  category?: string | null;
+  thumbnail?: string | null;
+  reset?: boolean;
+}
+
 export interface LiveGameMonitoring {
   online: number;
   updatedAt: number;
@@ -832,6 +866,22 @@ export const api = {
     request<{ ok: boolean }>(`/admin/console/reports/${encodeURIComponent(id)}`, { method: 'POST', body: { status } }),
   setPlayerSuspension: (userId: string, hours: number) =>
     request<{ ok: boolean; suspendedUntil: number }>(`/admin/console/players/${encodeURIComponent(userId)}/suspension`, { method: 'POST', body: { hours } }),
+
+  /* --------------------------- creator assets --------------------------- */
+  adminAssets: (q = '', status = 'all') =>
+    request<AdminAssetConsole>(
+      `/admin/creator/assets?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}`
+    ),
+  updateAdminAsset: (id: string, patch: AdminAssetPatch) =>
+    request<{ asset: AdminAssetRecord; overrides: AdminAssetOverride[] }>(
+      `/admin/creator/assets/${encodeURIComponent(id)}`,
+      { method: 'PATCH', body: patch }
+    ),
+  creatorLibrary: () =>
+    request<{ version: number; coverage: { total: number; families: number; themed: number } }>(
+      '/creator/library',
+      { auth: false }
+    ),
 
   monitoring: () => request<LiveGameMonitoring>('/admin/monitoring'),
   presence: () =>

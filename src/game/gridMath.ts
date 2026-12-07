@@ -17,6 +17,7 @@ import {
 import type { WallSide } from './types';
 import { findSurfaceHost, fixtureRole, isLampOnHost } from '../../shared/light-fixtures.mjs';
 import { displayRotation, orientFloorItemAgainstWall } from '../../shared/furniture-facing.mjs';
+import { seatSpecsForAsset } from '../../shared/interaction-config.mjs';
 
 // The persistence contract stores integer cell coordinates (0..GRID_SIZE - size).
 // Snapping must therefore match those cells: half steps round-tripped locally but
@@ -189,31 +190,63 @@ function rotateLocalXZ(lx: number, lz: number, rot: 0 | 1 | 2 | 3): [number, num
   return [lx * c + lz * s, -lx * s + lz * c];
 }
 
-export function getSeatWorldInfo(placed: PlacedItem): {
+export interface SeatWorldInfo {
+  /** Stable seat point id inside the asset ('left', 'bench-middle', ...). */
+  slot: string;
   seatPos: { x: number; y: number; z: number };
   approachPos: { x: number; z: number };
   facingYaw: number;
-} | null {
+  animation: 'sit' | 'lie';
+}
+
+/**
+ * Every seat point a placed asset provides, in world space.
+ *
+ * The points come from `shared/interaction-config.mjs`, which is the single
+ * place an asset declares its seating (a sofa has several points, a bed one).
+ * Items with no explicit definition fall back to the catalog's single
+ * `seatOffset`/`seatApproach`, so existing and imported furniture behaves as
+ * before. Rotation uses the same facing maths as placement and collision, so a
+ * rotated sofa's cushions and approach points stay aligned with its mesh.
+ */
+export function getSeatWorldInfos(placed: PlacedItem): SeatWorldInfo[] {
   const cat = getCatalogItem(placed.catalogId);
-  if (!cat || !cat.sittable || !cat.seatOffset || !cat.seatApproach) return null;
+  if (!cat || !cat.sittable) return [];
+  const specs = seatSpecsForAsset(placed.catalogId, {
+    sittable: cat.sittable,
+    seatOffset: cat.seatOffset,
+    seatApproach: cat.seatApproach,
+  }) as Array<{
+    id: string;
+    offset: [number, number, number];
+    approach: [number, number];
+    facingOffset: number;
+    animation: 'sit' | 'lie' | null;
+  }>;
+  if (specs.length === 0) return [];
 
   const t = getItemWorldTransform(placed);
   const rot = roomFacingRotation(placed);
-  const [sx, sz] = rotateLocalXZ(cat.seatOffset[0], cat.seatOffset[2], rot);
-  const [ax, az] = rotateLocalXZ(cat.seatApproach[0], cat.seatApproach[1], rot);
+  const elevation = levelElevation(placed.level ?? 0);
+  return specs.map((spec) => {
+    const [sx, sz] = rotateLocalXZ(spec.offset[0], spec.offset[2], rot);
+    const [ax, az] = rotateLocalXZ(spec.approach[0], spec.approach[1], rot);
+    return {
+      slot: spec.id,
+      seatPos: { x: t.x + sx, y: spec.offset[1] + elevation, z: t.z + sz },
+      approachPos: {
+        x: Math.max(-GRID_SIZE / 2 + 0.4, Math.min(GRID_SIZE / 2 - 0.4, t.x + ax)),
+        z: Math.max(-GRID_SIZE / 2 + 0.4, Math.min(GRID_SIZE / 2 - 0.4, t.z + az)),
+      },
+      facingYaw: t.rotY + (spec.facingOffset ?? 0),
+      animation: spec.animation === 'lie' ? 'lie' : 'sit',
+    };
+  });
+}
 
-  return {
-    seatPos: {
-      x: t.x + sx,
-      y: cat.seatOffset[1] + levelElevation(placed.level ?? 0),
-      z: t.z + sz,
-    },
-    approachPos: {
-      x: Math.max(-GRID_SIZE / 2 + 0.4, Math.min(GRID_SIZE / 2 - 0.4, t.x + ax)),
-      z: Math.max(-GRID_SIZE / 2 + 0.4, Math.min(GRID_SIZE / 2 - 0.4, t.z + az)),
-    },
-    facingYaw: t.rotY,
-  };
+/** First seat point of an asset; kept for callers that need one seat only. */
+export function getSeatWorldInfo(placed: PlacedItem): SeatWorldInfo | null {
+  return getSeatWorldInfos(placed)[0] ?? null;
 }
 
 // ---------------------------------------------------------------------------

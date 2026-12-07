@@ -6,7 +6,13 @@
 import { sanitizeCreatorLook } from '../shared/creator-bases.mjs';
 import { badRequest } from './errors.mjs';
 import { isKnownFurniture } from './economy.mjs';
+import { furnitureRecord } from './creatorAssets.mjs';
 import { MAX_LEVELS } from '../shared/building.mjs';
+import {
+  MAX_ITEMS_PER_ROOM,
+  MAX_ITEMS_PER_STOREY,
+  sanitizeCreatorCustomization,
+} from '../shared/creator/library.mjs';
 import {
   ACCESSORIES,
   BODY_PRESETS,
@@ -73,9 +79,9 @@ export const WORLD_STATUSES = ['live', 'available', 'offline', 'build_mode', 'bu
 
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const GRID_SIZE = 14;
-// A property may span up to MAX_LEVELS storeys; the cap is per property so a
-// four-floor build still has room for a full catalogue in every room.
-const MAX_ITEMS = 320;
+// Object caps come from the shared creator library so the browser, the editor
+// and this authority quote the same limits (a property may span MAX_LEVELS).
+const MAX_ITEMS = MAX_ITEMS_PER_ROOM;
 
 const str = (value, max) =>
   typeof value === 'string' ? value.slice(0, max) : undefined;
@@ -184,6 +190,20 @@ const intInRange = (value, min, max, field) => {
   return value;
 };
 
+/**
+ * Placement coordinate. Tile snapping sends an integer, precision mode a float
+ * in quarter-tile steps; both are clamped inside the room and stored with two
+ * decimals so a save round-trips exactly.
+ */
+const coordInRange = (value, min, max, field) => {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric) || numeric < min || numeric > max) {
+    throw badRequest(`${field} must be a number between ${min} and ${max}`);
+  }
+  const stepped = Math.round(numeric / 0.25) * 0.25;
+  return Math.round(Math.min(max, Math.max(min, stepped)) * 100) / 100;
+};
+
 export function sanitizeItems(input) {
   if (!Array.isArray(input)) throw badRequest('items must be an array');
   if (input.length > MAX_ITEMS) {
@@ -191,7 +211,7 @@ export function sanitizeItems(input) {
   }
   const seenUids = new Set();
 
-  return input.map((raw, index) => {
+  const items = input.map((raw, index) => {
     if (!raw || typeof raw !== 'object') throw badRequest(`items[${index}] must be an object`);
     const catalogId = String(raw.catalogId ?? '');
     if (!isKnownFurniture(catalogId)) {
@@ -204,8 +224,8 @@ export function sanitizeItems(input) {
     const item = {
       uid,
       catalogId,
-      gx: intInRange(raw.gx, 0, GRID_SIZE, `items[${index}].gx`),
-      gz: intInRange(raw.gz, 0, GRID_SIZE, `items[${index}].gz`),
+      gx: coordInRange(raw.gx, 0, GRID_SIZE, `items[${index}].gx`),
+      gz: coordInRange(raw.gz, 0, GRID_SIZE, `items[${index}].gz`),
       rot: intInRange(raw.rot, 0, 3, `items[${index}].rot`),
       color: hex(raw.color, '#e6dfd3'),
       level: intInRange(raw.level ?? 0, 0, MAX_LEVELS - 1, `items[${index}].level`),
@@ -224,8 +244,44 @@ export function sanitizeItems(input) {
     if (typeof raw.mediaUrl === 'string' && raw.mediaUrl.length > 0 && raw.mediaUrl.length <= 200) {
       item.mediaUrl = raw.mediaUrl;
     }
+    // Creator customization is validated against the asset's real, supported
+    // options. A retired asset still resolves here so existing rooms keep
+    // saving; retirement only hides it from the browser's catalog.
+    const record = furnitureRecord(catalogId);
+    try {
+      Object.assign(
+        item,
+        sanitizeCreatorCustomization(record, {
+          finish: raw.finish,
+          scale: raw.scale,
+          yaw: raw.yaw,
+          groupId: raw.groupId,
+        })
+      );
+    } catch (error) {
+      if (error?.code === 'creator_error') {
+        throw badRequest(`items[${index}]: ${error.message}`, {
+          reason: error.reason,
+          field: error.reason,
+        });
+      }
+      throw error;
+    }
     return item;
   });
+
+  const perStorey = new Map();
+  for (const item of items) {
+    const level = item.level ?? 0;
+    const count = (perStorey.get(level) ?? 0) + 1;
+    if (count > MAX_ITEMS_PER_STOREY) {
+      throw badRequest(
+        `A single storey may hold at most ${MAX_ITEMS_PER_STOREY} items`
+      );
+    }
+    perStorey.set(level, count);
+  }
+  return items;
 }
 
 export function sanitizeRoomState(body) {

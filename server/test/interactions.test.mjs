@@ -5,6 +5,8 @@ import {
   APPROACH_RING,
   SEAT_OCCUPANCY_RADIUS,
   createInteractionRegistry,
+  furnitureItemUid,
+  furnitureSeatId,
   interactionAllowed,
   interactionAnimation,
   interactionRange,
@@ -14,7 +16,13 @@ import {
   planSeatInteraction,
   resolveApproach,
   seatKey,
+  targetOccluded,
 } from '../../shared/interactions.mjs';
+import {
+  assetInteractionFor,
+  registeredInteractionAssetIds,
+  seatSpecsForAsset,
+} from '../../shared/interaction-config.mjs';
 
 /**
  * Universal interaction contract.
@@ -249,4 +257,101 @@ test('repeat interactions are debounced and failures read the same everywhere', 
   assert.match(interactionReasonText('occupied', 'Atrium Sofa'), /Atrium Sofa is occupied/);
   assert.match(interactionReasonText('unreachable', 'the counter'), /Can’t reach the counter/);
   assert.equal(interactionReasonText('available'), '');
+});
+
+test('assets declare their own seat points, pose and exclusivity', () => {
+  const sofa = assetInteractionFor('plush_sofa');
+  assert.equal(sofa.kind, 'seat');
+  assert.equal(sofa.animation, 'sit');
+  assert.equal(sofa.exclusive, true);
+  assert.equal(sofa.seats.length, 2);
+  // The two cushions are distinct points, not the same centre twice.
+  assert.notDeepEqual(sofa.seats[0].offset, sofa.seats[1].offset);
+
+  const bed = assetInteractionFor('cozy_bed');
+  assert.equal(bed.kind, 'bed');
+  assert.equal(bed.animation, 'lie');
+  assert.equal(bed.seats.length, 1);
+
+  const dining = assetInteractionFor('dining_set');
+  assert.equal(dining.seats.length, 2);
+  assert.notEqual(dining.seats[0].facingOffset, dining.seats[1].facingOffset);
+
+  assert.ok(registeredInteractionAssetIds().includes('plush_sofa'));
+});
+
+test('seat ids are unique per cushion and keep single-seat ids stable', () => {
+  assert.equal(furnitureSeatId('item1', 'left', 1), 'item1');
+  const left = furnitureSeatId('item1', 'left', 2);
+  const right = furnitureSeatId('item1', 'right', 2);
+  assert.notEqual(left, right);
+  assert.equal(furnitureItemUid(left), 'item1');
+  assert.equal(furnitureItemUid('item2'), 'item2');
+  assert.equal(furnitureSeatId('', 'left', 2), '');
+});
+
+test('two players can use two cushions of the same sofa, not the same one', () => {
+  const sofa = assetInteractionFor('plush_sofa');
+  const seatAt = (slot, offsetX) => ({
+    id: furnitureSeatId('sofa1', slot, 2),
+    label: `Cloud Sofa · ${slot}`,
+    kind: 'seat',
+    seatPos: { x: offsetX, y: 0.44, z: 0 },
+    approachPos: { x: offsetX, z: 0.95 },
+    facingYaw: 0,
+  });
+  const seats = sofa.seats.map((spec) => seatAt(spec.id, spec.offset[0]));
+  const space = {
+    spaceId: 'suite:402',
+    location: 'room',
+    room: '402',
+    isWalkable: () => true,
+  };
+  const playerOnLeft = player('p1', seats[0].seatPos.x, seats[0].seatPos.z, {
+    location: 'room',
+    room: '402',
+  });
+
+  const taken = planSeatInteraction({
+    seat: seats[0],
+    player: { x: 0, z: 1.6 },
+    players: [playerOnLeft],
+    ...space,
+  });
+  assert.equal(taken.status, 'occupied');
+
+  const free = planSeatInteraction({
+    seat: seats[1],
+    player: { x: 0, z: 1.6 },
+    players: [playerOnLeft],
+    ...space,
+  });
+  assert.equal(free.status, 'available');
+});
+
+test('assets without a definition fall back to the catalog seat fields', () => {
+  const imported = assetInteractionFor('imported_couch', {
+    sittable: true,
+    seatOffset: [0, 0.42, 0],
+    seatApproach: [0, 0.9],
+  });
+  assert.equal(imported.kind, 'seat');
+  assert.equal(imported.animation, 'sit');
+  assert.equal(imported.seats.length, 1);
+
+  assert.equal(seatSpecsForAsset('coffee_table', {}).length, 0);
+  assert.equal(assetInteractionFor('coffee_table', { interactive: true }), null);
+});
+
+test('a click swallowed by closer geometry is not an interaction', () => {
+  // A wall 2 m from the camera in front of a seat 6 m away.
+  assert.equal(targetOccluded(6, 2), true);
+  // The target's own cushion sits just behind its seat point.
+  assert.equal(targetOccluded(6, 5.7), false);
+  assert.equal(targetOccluded(6, 6.2), false);
+  // No measured blocker means no occlusion, never a blocked interaction.
+  assert.equal(targetOccluded(6, Infinity), false);
+  assert.equal(targetOccluded(6, NaN), false);
+  // Tolerance is tunable per caller.
+  assert.equal(targetOccluded(6, 5.2, 0.4), true);
 });

@@ -132,8 +132,11 @@ export function doorLeafCenter(doorId, slot = null) {
     return resolved ? { x: resolved.x, z: resolved.z } : null;
   }
   if (id.startsWith('suite-bath:')) {
-    // Suite bathroom doorway: north wall of the 3.6 m x 3.57 m ensuite.
-    return { x: 5.05, z: -6.72 };
+    // Suite bathroom doorway: the ensuite spans z -6.72..-3.15 and its doorway
+    // is cut into the z = -3.15 wall (see SUITE_BATHROOM in bathroomLayout.ts,
+    // which `roomBuilder` uses to place the real leaf). This used to point at
+    // the far wall, so the gateway rejected every in-range bathroom door action.
+    return { x: 5.05, z: -3.15 };
   }
   if (id.startsWith('hallway:housekeeping:')) {
     return { x: HALLWAY_END_DOOR_X, z: 0 };

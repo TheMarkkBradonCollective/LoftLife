@@ -35,6 +35,12 @@ import {
   transactionHistory,
 } from './economy.mjs';
 import { ApiError, forbidden, handler, notFound, unauthorized } from './errors.mjs';
+import {
+  applyAssetOverride,
+  creatorLibraryPayload,
+  listCatalogAssets,
+  listOverrides,
+} from './creatorAssets.mjs';
 import { createGuestSession, guestForToken, revokeGuestSession } from './guests.mjs';
 import { createDiscordRouter } from './discord.mjs';
 import {
@@ -729,6 +735,50 @@ export function createApp() {
     handler((req, res) =>
       res.json(suspendAccount(req.user.id, req.body?.handle, Number(req.body?.hours ?? 0)))
     )
+  );
+
+  /* --------------------------- creator library -------------------------- */
+
+  /**
+   * Creator Asset Library metadata: categories, variations, finishes and the
+   * id list. Metadata only, so it is safe to serve before sign-in and cheap to
+   * cache; nothing here decides ownership, pricing or placement permission.
+   */
+  app.get('/api/creator/library', (_req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    res.json(creatorLibraryPayload());
+  });
+
+  /** Admin asset administration. Never reachable by an ordinary account. */
+  app.get(
+    '/api/admin/creator/assets',
+    requireAuth,
+    requireAdmin,
+    handler((req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        assets: listCatalogAssets({
+          query: typeof req.query.q === 'string' ? req.query.q : '',
+          status: ['available', 'retired'].includes(String(req.query.status))
+            ? String(req.query.status)
+            : 'all',
+          limit: Number(req.query.limit ?? 200),
+        }),
+        overrides: listOverrides(),
+        version: creatorLibraryPayload().version,
+      });
+    })
+  );
+
+  app.patch(
+    '/api/admin/creator/assets/:id',
+    requireAuth,
+    requireAdmin,
+    handler((req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      const asset = applyAssetOverride(req.user.id, req.params.id, req.body ?? {});
+      res.json({ asset, overrides: listOverrides() });
+    })
   );
 
   /* ------------------------------ presence ------------------------------ */

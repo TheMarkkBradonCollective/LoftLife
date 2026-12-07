@@ -430,6 +430,48 @@ export function interactionReasonText(status, label = 'that') {
 }
 
 /**
+ * Stable interaction id for one seat point of a placed asset.
+ *
+ * Single-seat furniture keeps its item uid, so existing rooms and saved poses
+ * are unchanged. A multi-seat item appends its seat slot, which also makes the
+ * occupancy key unique per cushion instead of per sofa.
+ *
+ * @param {string} itemUid
+ * @param {string} slot
+ * @param {number} total number of seat points the asset defines
+ */
+export function furnitureSeatId(itemUid, slot, total = 1) {
+  const uid = String(itemUid ?? '');
+  if (!uid) return '';
+  return total > 1 ? `${uid}::${String(slot || 'seat1')}` : uid;
+}
+
+/** The placed item an interaction id belongs to (strips a seat slot). */
+export function furnitureItemUid(interactionId) {
+  const id = String(interactionId ?? '');
+  const separator = id.indexOf('::');
+  return separator === -1 ? id : id.slice(0, separator);
+}
+
+/**
+ * Whether geometry between the player and the object should swallow a click.
+ *
+ * The renderer measures the distance to the intended target along the camera
+ * ray and the distance to the first visible hit. A wall, floor slab or other
+ * solid in front means the object is not actually visible, so the interaction
+ * must not start. The tolerance absorbs the target's own surface (a cushion
+ * sits a few centimetres behind its seat point).
+ *
+ * @param {number} intendedDistance distance along the ray to the target point
+ * @param {number} blockerDistance distance to the nearest visible geometry
+ * @param {number} [tolerance]
+ */
+export function targetOccluded(intendedDistance, blockerDistance, tolerance = 0.6) {
+  if (!Number.isFinite(intendedDistance) || !Number.isFinite(blockerDistance)) return false;
+  return blockerDistance < intendedDistance - Math.max(0, tolerance);
+}
+
+/**
  * Two taps on the same target inside this window are one interaction. Shared
  * with the door transition guard so repeat taps can never fire twice.
  */
