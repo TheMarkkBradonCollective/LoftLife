@@ -1,0 +1,99 @@
+import React, { useEffect, useRef } from 'react';
+import { drawCityMap } from './cityMapDraw';
+import { GRID_SIZE } from '../game/catalog';
+import type { PlacedItem } from '../game/types';
+
+/** Live room plan: boundary, placed furniture and the player's own marker. */
+export const SuiteMiniMap: React.FC<{
+  items: PlacedItem[];
+  playerPoseRef: React.MutableRefObject<{ x: number; z: number; yaw: number }>;
+}> = ({ items, playerPoseRef }) => {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let frame = 0;
+    const draw = () => {
+      const canvas = ref.current;
+      const ctx = canvas?.getContext('2d');
+      if (!canvas || !ctx) return;
+      const size = canvas.width;
+      const pad = 18;
+      const scale = (size - pad * 2) / GRID_SIZE;
+      const px = (gx: number) => pad + gx * scale;
+      ctx.clearRect(0, 0, size, size);
+      ctx.fillStyle = 'rgb(26,31,53)';
+      ctx.fillRect(0, 0, size, size);
+      ctx.strokeStyle = 'rgba(244, 114, 182, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(pad, pad, GRID_SIZE * scale, GRID_SIZE * scale);
+      ctx.strokeStyle = 'rgba(148,184,158,0.18)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < GRID_SIZE; i += 2) {
+        ctx.beginPath();
+        ctx.moveTo(px(i), pad);
+        ctx.lineTo(px(i), pad + GRID_SIZE * scale);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(pad, px(i));
+        ctx.lineTo(pad + GRID_SIZE * scale, px(i));
+        ctx.stroke();
+      }
+      for (const item of items) {
+        ctx.fillStyle = item.color || 'rgb(124,154,130)';
+        ctx.globalAlpha = item.wall ? 0.45 : 0.8;
+        ctx.fillRect(px(item.gx), px(item.gz), Math.max(4, scale * 1), Math.max(4, scale * 1));
+      }
+      ctx.globalAlpha = 1;
+      const pose = playerPoseRef.current;
+      const x = px(Math.max(0, Math.min(GRID_SIZE, pose.x + GRID_SIZE / 2)));
+      const z = px(Math.max(0, Math.min(GRID_SIZE, pose.z + GRID_SIZE / 2)));
+      ctx.save();
+      ctx.translate(x, z);
+      ctx.rotate(-pose.yaw);
+      ctx.fillStyle = 'rgb(244,114,182)';
+      ctx.beginPath();
+      ctx.moveTo(0, 7);
+      ctx.lineTo(-5, -5);
+      ctx.lineTo(0, -2);
+      ctx.lineTo(5, -5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [items, playerPoseRef]);
+  return <canvas ref={ref} width={320} height={320} className="w-full rounded-xl border border-[var(--ll-lamp)]/20" />;
+};
+
+/** Compact live city plan; the full interactive map is one tap away. */
+export const CityMiniMap: React.FC<{
+  playerPoseRef: React.MutableRefObject<{ x: number; z: number; yaw: number }>;
+}> = ({ playerPoseRef }) => {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let frame = 0;
+    const draw = () => {
+      const canvas = ref.current;
+      const ctx = canvas?.getContext('2d');
+      if (canvas && ctx) {
+        const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
+        const width = Math.floor(420 * pixelRatio);
+        const height = Math.floor(280 * pixelRatio);
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        drawCityMap(ctx, width, height, {
+          mode: 'full',
+          pose: playerPoseRef.current,
+          pixelRatio,
+        });
+      }
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [playerPoseRef]);
+  return <canvas ref={ref} className="aspect-[3/2] w-full rounded-xl border border-white/15" />;
+};

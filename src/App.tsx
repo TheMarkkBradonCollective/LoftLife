@@ -59,7 +59,6 @@ import {
   snapPosition,
 } from '../shared/creator/library.mjs';
 import { PlatformNotice } from './components/PlatformNotice';
-import { WorldMenu } from './components/WorldMenu';
 import { useDeviceEnvironment } from './game/platform';
 import { touchInput } from './game/touchInput';
 import { resolveHudPresentation } from '../shared/hud-presentation.mjs';
@@ -521,8 +520,6 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   // The world/controls sheet is a detail view opened from the central menu.
-  const [worldMenuOpen, setWorldMenuOpen] = useState(false);
-  const [worldMenuTab, setWorldMenuTab] = useState<'map' | 'world' | 'manage' | 'controls'>('map');
   const [socialIntent, setSocialIntent] = useState<SocialIntent>('chat');
   const [shopOpen, setShopOpen] = useState(false);
   const [bankOpen, setBankOpen] = useState(false);
@@ -2942,20 +2939,6 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     session.setChatOpen(true);
   }, [session.chatOpen, session.setChatOpen]);
 
-  const openWorldControls = useCallback(() => {
-    sfx.playClick();
-    setMenuOpen(false);
-    setWorldMenuTab('controls');
-    setWorldMenuOpen(true);
-  }, []);
-
-  const openWorldManage = useCallback(() => {
-    sfx.playClick();
-    setMenuOpen(false);
-    setWorldMenuTab('map');
-    setWorldMenuOpen(true);
-  }, []);
-
   /** The menu asks for a specific camera; the existing toggle preserves state. */
   const handleSetView = useCallback(
     (next: ViewMode) => {
@@ -3262,7 +3245,6 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     authOpen ||
     studioWorldId !== null ||
     menuOpen ||
-    worldMenuOpen ||
     conflictOpen;
 
   // Door refusals come from the authority (locked, not the owner, offline) and
@@ -3289,10 +3271,6 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       }
       if (authOpen) {
         setAuthOpen(false);
-        return true;
-      }
-      if (worldMenuOpen) {
-        setWorldMenuOpen(false);
         return true;
       }
       if (menuOpen) {
@@ -3351,7 +3329,6 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     conflictOpen,
     authOpen,
     menuOpen,
-    worldMenuOpen,
     roomSettingsOpen,
     avatarModalOpen,
     cityMapOpen,
@@ -3847,8 +3824,14 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onOpenInventory={() => setInventoryOpen(true)}
         onOpenWorlds={() => setWorldsOpen(true)}
         onOpenAuth={() => setAuthOpen(true)}
-        onOpenControls={openWorldControls}
-        onOpenWorldManage={openWorldManage}
+        mood={mood}
+        onSetMood={setMood}
+        bindings={controls.bindings}
+        userHandle={session.profile?.handle ?? session.user?.handle ?? avatarConfig.name}
+        onSetBinding={controls.setBinding}
+        onResetBinding={controls.resetOne}
+        onResetAllBindings={controls.resetAll}
+        onWorldUpdated={handleWorldUpdated}
         onOpenAdmin={() => setAdminOpen(true)}
         onOpenSocial={openSocial}
         onEmote={triggerEmote}
@@ -4158,54 +4141,6 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         }}
       />
 
-      {/* Central M menu: map, world info, management, leave and controls. */}
-      <WorldMenu
-        open={worldMenuOpen}
-        onClose={() => setWorldMenuOpen(false)}
-        initialTab={worldMenuTab}
-        location={location}
-        guestMode={session.status === 'guest'}
-        world={activeWorld}
-        mood={mood}
-        onSetMood={setMood}
-        suite={session.suite}
-        roomName={roomName}
-        items={items}
-        userHandle={session.profile?.handle ?? session.user?.handle ?? avatarConfig.name}
-        userRole={session.user?.role ?? 'player'}
-        viewMode={viewMode}
-        closeZoom={closeZoom}
-        followCharacter={followCharacter}
-        playerPoseRef={playerPoseRef}
-        instance={
-          session.instance
-            ? {
-                id: session.instance.id,
-                kind: session.instance.kind,
-                worldId: (session.instance as { worldId?: string | null }).worldId ?? null,
-                count: session.instance.count,
-                capacity: session.instance.capacity,
-              }
-            : null
-        }
-        players={remoteInThisScene.map((player) => ({
-          handle: player.handle,
-          displayName: '',
-        }))}
-        bindings={controls.bindings}
-        touch={controls.touch}
-        syncing={controls.syncing}
-        syncError={controls.syncError}
-        onSetBinding={controls.setBinding}
-        onResetBinding={controls.resetOne}
-        onResetAllBindings={controls.resetAll}
-        onSetTouch={controls.setTouch}
-        onResetTouch={controls.resetTouch}
-        onWorldUpdated={handleWorldUpdated}
-        onLeaveWorld={handleLeaveWorldConfirmed}
-        onOpenCityMap={() => setCityMapOpen(true)}
-        onEditRoom={() => handleModeSwitch('edit')}
-      />
 
       {/* Hotel Main Door Keycard & Up/Down Active Resident Ring Terminal */}
       {doorbellOutgoing && (

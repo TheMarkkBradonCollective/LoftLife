@@ -30,7 +30,6 @@ import {
   Volume2,
   Wallet,
   VolumeX,
-  X,
   Check,
   AlertTriangle,
   Cloud,
@@ -40,6 +39,7 @@ import {
   SlidersHorizontal,
   Accessibility,
   Radio,
+  Keyboard,
 } from 'lucide-react';
 import {
   api,
@@ -56,23 +56,26 @@ import { LoftMark } from '../brand/Mark';
 import { useSettings } from '../platform/settings';
 import { AvatarFigure } from '../platform/AvatarFigure';
 import { FURNITURE_CATALOG } from '../game/catalog';
-import { CityMiniMap, SuiteMiniMap } from '../components/WorldMenu';
+import { CityMiniMap, SuiteMiniMap } from './miniMaps';
+import { WorldManagePanel } from './WorldManagePanel';
+import { ControlsPanel } from './ControlsPanel';
 import { EMOTES } from './popovers';
 import {
   HudBadge,
   HudButton,
-  HudIconButton,
   MenuCard,
   MenuRow,
   SectionHeading,
   Segmented,
   Toggle,
+  Dialog,
   cx,
 } from './primitives';
 import { VOICE_RANGES, VOICE_RANGE_INFO } from '../../shared/voice-controls.mjs';
+import { BINDING_ACTIONS } from '../../shared/keybindings.mjs';
 import { HUD_PRESETS } from '../../shared/hud-layout.mjs';
 import { hudSectionAvailable } from '../../shared/hud-presentation.mjs';
-import type { EmoteType, GameMode, PlacedItem, ViewMode } from '../game/types';
+import type { EmoteType, GameMode, LightingMood, PlacedItem, ViewMode } from '../game/types';
 import type { SocialIntent } from './types';
 
 function prettyOption(id: string) {
@@ -89,6 +92,8 @@ export type GameMenuSection =
   | 'messages'
   | 'emotes'
   | 'settings'
+  | 'controls'
+  | 'manage'
   | 'leave'
   | 'admin';
 
@@ -146,8 +151,18 @@ export interface GameMenuProps {
   onOpenInventory: () => void;
   onOpenWorlds: () => void;
   onOpenAuth: () => void;
-  onOpenControls: () => void;
-  onOpenWorldManage: () => void;
+  mood: LightingMood;
+  onSetMood: (mood: LightingMood) => void;
+  bindings: Record<string, string>;
+  userHandle: string;
+  onSetBinding: (
+    action: (typeof BINDING_ACTIONS)[number],
+    code: string,
+    replace?: boolean
+  ) => { error: string | null; conflicts: (typeof BINDING_ACTIONS)[number][] };
+  onResetBinding: (actionId: string) => void;
+  onResetAllBindings: () => void;
+  onWorldUpdated: (world: WorldSummary) => void;
   onOpenAdmin: () => void;
   onOpenSocial: (intent: SocialIntent) => void;
   onEmote: (emote: EmoteType) => void;
@@ -171,7 +186,9 @@ const SECTIONS: {
   { id: 'friends', label: 'Friends', hint: 'Requests & party', icon: <UserPlus className="w-4 h-4" />, group: 'Social' },
   { id: 'messages', label: 'Messages', hint: 'Direct & city chat', icon: <MessageCircle className="w-4 h-4" />, group: 'Social' },
   { id: 'emotes', label: 'Emotes', hint: 'Expressions', icon: <Sparkles className="w-4 h-4" />, group: 'You' },
-  { id: 'settings', label: 'Settings', hint: 'Camera, audio, controls', icon: <Settings2 className="w-4 h-4" />, group: 'System' },
+  { id: 'settings', label: 'Settings', hint: 'Camera, audio, display', icon: <Settings2 className="w-4 h-4" />, group: 'System' },
+  { id: 'controls', label: 'Controls', hint: 'Keys & touch layout', icon: <Keyboard className="w-4 h-4" />, group: 'System' },
+  { id: 'manage', label: 'Manage', hint: 'World settings & staff', icon: <Shield className="w-4 h-4" />, group: 'System' },
   { id: 'leave', label: 'Leave world', hint: 'Travel & account', icon: <LogOut className="w-4 h-4" />, group: 'System' },
   { id: 'admin', label: 'Administration', hint: 'LoftLife staff console', icon: <Shield className="w-4 h-4" />, group: 'System' },
 ];
@@ -222,6 +239,9 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
     activeEmote,
     fullscreen,
     debug,
+    mood,
+    bindings,
+    userHandle,
   } = props;
 
   const session = useSession();
@@ -266,7 +286,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
     ? 'Terminal'
     : `${items.length} placed · Floor ${floor ?? suite?.floor ?? 1}`;
 
-  const canManageWorld = Boolean(world && world.canEdit);
+  const canManageWorld = Boolean(world?.canManageStatus);
   const memberCount = 1 + players.length;
 
   // Account linking status is only needed while the settings panel is open.
@@ -392,7 +412,12 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
   const socialChat = (intent: SocialIntent) => closeThen(() => props.onOpenSocial(intent));
 
   // Guests have no account, friends list or direct messages to manage.
-  const sections = SECTIONS.filter((entry) => hudSectionAvailable(entry.id, { guest }) && (entry.id !== 'admin' || adminAvailable));
+  const sections = SECTIONS.filter(
+    (entry) =>
+      hudSectionAvailable(entry.id, { guest }) &&
+      (entry.id !== 'admin' || adminAvailable) &&
+      (entry.id !== 'manage' || canManageWorld)
+  );
   const groups: { id: string; label: string; entries: typeof SECTIONS }[] = [
     { id: 'Explore', label: 'Explore', entries: sections.filter((entry) => entry.group === 'Explore') },
     { id: 'Social', label: 'Social', entries: sections.filter((entry) => entry.group === 'Social') },
@@ -401,47 +426,25 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
   ];
 
   return (
-    <div className="fixed inset-0 z-[var(--ll-z-dialog)] flex items-end justify-center sm:items-center sm:p-5">
-      <button
-        type="button"
-        aria-label="Close game menu"
-        onClick={onClose}
-        className="absolute inset-0 cursor-default bg-black/55 ll-animate-fade"
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Game menu"
-        tabIndex={-1}
-        className="ll-menu-sheet ll-animate-rise relative flex h-[92dvh] w-full flex-col overflow-hidden rounded-t-[26px] sm:h-[min(700px,92dvh)] sm:max-w-[1020px] sm:rounded-[26px]"
-      >
-        <header className="flex items-center gap-3 border-b border-black/8 px-4 py-3 sm:px-6 sm:py-4">
-          <LoftMark size={28} className="shrink-0" />
-          <div className="min-w-0">
-            <h2 className="font-display text-base font-bold leading-tight tracking-tight text-[var(--ll-ink)]">
-              Game menu
-            </h2>
-            <p className="truncate text-xs text-black/50">
-              {locationTitle} · {locationDetail}
-            </p>
-          </div>
-          <div className="ml-auto flex items-center gap-1.5">
-            <HudBadge tone={online ? 'live' : 'neutral'}>
-              {guest
-                ? `Guest visit · ${session.presenceOnline} online`
-                : online
-                ? `${session.presenceOnline} online`
-                : 'Local play'}
-            </HudBadge>
-            <HudIconButton
-              label="Close game menu"
-              icon={<X className="w-4 h-4" />}
-              theme="light"
-              onClick={onClose}
-            />
-          </div>
-        </header>
-
+    <Dialog
+      open={open}
+      onClose={onClose}
+      variant="paper"
+      size="xl"
+      title="Game menu"
+      eyebrow={`${locationTitle} · ${locationDetail}`}
+      icon={<LoftMark size={28} />}
+      headerExtra={
+        <HudBadge tone={online ? 'live' : 'neutral'}>
+          <span className="hidden sm:inline">{guest ? 'Guest visit · ' : ''}</span>
+          {online || guest ? `${memberCount} here` : 'Local play'}
+        </HudBadge>
+      }
+      closeLabel="Close game menu"
+      testId="game-menu"
+      className="h-[92dvh] sm:h-[min(700px,92dvh)] sm:!max-w-[1020px]"
+      bodyClassName="flex min-h-0 flex-1 gap-0 overflow-hidden p-0"
+    >
         <div className="flex min-h-0 flex-1">
           <nav
             aria-label="Menu sections"
@@ -460,7 +463,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                     onClick={() => setSection(entry.id)}
                     aria-label={`${entry.label}. ${entry.hint}`}
                     className={cx(
-                      'll-menu-tile ll-focus flex w-full items-center gap-2.5 px-2 py-1.5 text-left'
+                      'll-menu-tile ll-focus flex min-h-[44px] w-full items-center gap-2.5 px-2 py-1.5 text-left'
                     )}
                   >
                     <span
@@ -494,7 +497,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                   aria-current={section === entry.id}
                   onClick={() => setSection(entry.id)}
                   className={cx(
-                    'll-focus flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold',
+                    'll-focus flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold',
                     section === entry.id
                       ? 'bg-[var(--ll-ink)] text-white'
                       : 'bg-black/[0.04] text-black/60'
@@ -528,7 +531,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       </div>
                     </div>
 
-                    <div className="mx-auto w-full max-w-[340px] overflow-hidden rounded-xl border border-black/10 bg-[#0c100d] p-2">
+                    <div className="mx-auto w-full max-w-[340px] overflow-hidden rounded-xl border border-black/10 bg-[var(--ll-panel)] p-2">
                       {location === 'world' ? (
                         <CityMiniMap playerPoseRef={playerPoseRef} />
                       ) : (
@@ -558,7 +561,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                         icon={<Building2 className="w-4 h-4" />}
                         onClick={() => closeThen(props.onOpenBuildingMap)}
                       >
-                        Building directory
+                        Building map
                       </HudButton>
                       {!guest && (
                         <HudButton
@@ -643,7 +646,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       <HudButton
                         theme="light"
                         icon={<Shield className="w-4 h-4" />}
-                        onClick={() => closeThen(props.onOpenWorldManage)}
+                        onClick={() => setSection('manage')}
                       >
                         Manage world
                       </HudButton>
@@ -774,7 +777,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
               {section === 'character' && (
                 <>
                   <MenuCard className="flex flex-wrap items-center gap-4">
-                    <div className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-[#eef0ec]">
+                    <div className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-[var(--ll-cream)]">
                       <AvatarFigure config={avatar} className="h-full w-full" label={`${avatar.name} avatar`} />
                     </div>
                     <div className="min-w-0">
@@ -835,7 +838,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       <ul className="divide-y divide-black/6">
                         {players.map((player) => (
                           <li key={player.handle} className="flex items-center gap-2 py-2">
-                            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eef0ec] text-xs font-bold text-black/55">
+                            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--ll-cream)] text-xs font-bold text-black/55">
                               {player.handle.slice(0, 2).toUpperCase()}
                             </span>
                             <span className="min-w-0 flex-1">
@@ -897,8 +900,8 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                     ) : (
                       <>
                         {session.partyInvites.length > 0 ? (
-                          <div className="flex items-center gap-2 rounded-lg bg-[#eef7ea] px-2.5 py-2">
-                            <span className="text-xs text-[#25612a]">
+                          <div className="flex items-center gap-2 rounded-lg bg-[var(--ll-ok)]/10 px-2.5 py-2">
+                            <span className="text-xs text-[var(--ll-ok)]">
                               {session.partyInvites[0].members[0]?.displayName ?? 'A player'} invited you
                             </span>
                             <HudButton
@@ -975,7 +978,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                             key={`${friend.userId}-${friend.status}`}
                             className="flex items-center gap-2 py-2"
                           >
-                            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eef0ec] text-xs font-bold text-black/55">
+                            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--ll-cream)] text-xs font-bold text-black/55">
                               {friend.displayName.slice(0, 2).toUpperCase()}
                             </span>
                             <span className="min-w-0 flex-1">
@@ -1257,65 +1260,17 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
 
                   <MenuCard className="space-y-2">
                     <SectionHeading hint="Saved to your account when signed in">Controls</SectionHeading>
-                    {(
-                      <>
-                        <div className="space-y-1">
-                          <span className="text-xs font-semibold text-black/55">Touch control size</span>
-                          <Segmented
-                            label="Touch control size"
-                            value={touch.size}
-                            onChange={(id) => props.onSetTouch({ size: id as TouchLayoutPreferences['size'] })}
-                            options={[
-                              { id: 'sm', label: 'Small' },
-                              { id: 'md', label: 'Standard' },
-                              { id: 'lg', label: 'Large' },
-                            ]}
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <span className="text-xs font-semibold text-black/55">Handedness</span>
-                          <Segmented
-                            label="Control handedness"
-                            value={touch.handedness}
-                            onChange={(id) =>
-                              props.onSetTouch({ handedness: id as TouchLayoutPreferences['handedness'] })
-                            }
-                            options={[
-                              { id: 'right', label: 'Right-handed' },
-                              { id: 'left', label: 'Left-handed' },
-                            ]}
-                          />
-                        </div>
-                        <label className="block space-y-1">
-                          <span className="flex items-center justify-between text-xs font-semibold text-black/55">
-                            Control opacity
-                            <span className="font-mono-tabular text-black/45">{touch.opacity}%</span>
-                          </span>
-                          <input
-                            type="range"
-                            min={55}
-                            max={100}
-                            step={5}
-                            value={touch.opacity}
-                            onChange={(event) => props.onSetTouch({ opacity: Number(event.target.value) })}
-                            className="w-full accent-[var(--ll-ink)]"
-                            aria-label="Touch control opacity"
-                          />
-                        </label>
-                      </>
-                    )}
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      <HudButton
-                        theme="light"
-                        icon={<SlidersHorizontal className="w-4 h-4" />}
-                        onClick={() => closeThen(props.onOpenControls)}
-                      >
-                        Keybindings &amp; touch layout
-                      </HudButton>
-                      <HudButton theme="light" variant="quiet" onClick={props.onResetTouch}>
-                        Reset touch layout
-                      </HudButton>
-                    </div>
+                    <p className="text-xs leading-relaxed text-black/55">
+                      Keybindings, conflicts and the touch layout live in Controls, next to the other
+                      system settings.
+                    </p>
+                    <HudButton
+                      theme="light"
+                      icon={<Keyboard className="w-4 h-4" />}
+                      onClick={() => setSection('controls')}
+                    >
+                      Open controls
+                    </HudButton>
                   </MenuCard>
 
                   <MenuCard className="space-y-2">
@@ -1511,6 +1466,36 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                 </>
               )}
 
+              {section === 'controls' && (
+                <ControlsPanel
+                  bindings={bindings}
+                  touch={touch}
+                  syncing={syncing}
+                  syncError={syncError}
+                  viewMode={viewMode}
+                  onSetBinding={props.onSetBinding}
+                  onResetBinding={props.onResetBinding}
+                  onResetAllBindings={props.onResetAllBindings}
+                  onSetTouch={props.onSetTouch}
+                  onResetTouch={props.onResetTouch}
+                />
+              )}
+
+              {section === 'manage' && world && canManageWorld && (
+                <WorldManagePanel
+                  world={world}
+                  mood={mood}
+                  onSetMood={props.onSetMood}
+                  canManage={canManageWorld}
+                  canEdit={Boolean(world.canEdit)}
+                  isOwner={world.ownerHandle === userHandle}
+                  location={location as import('../game/types').WorldLocation}
+                  onWorldUpdated={props.onWorldUpdated}
+                  onEditRoom={props.onEditRoom}
+                  onClose={onClose}
+                />
+              )}
+
               {section === 'admin' && (
                 <MenuCard className="space-y-3">
                   <SectionHeading>LoftLife Administration</SectionHeading>
@@ -1592,7 +1577,6 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
             </div>
           </div>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 };
