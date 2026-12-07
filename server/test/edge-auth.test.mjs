@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
+import { MAX_GUEST_ROOMS, guestRoomAllocationOrder, isGuestReserveRoom } from '../../shared/hotel-layout.mjs';
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'loftlife-edge-'));
 process.env.LOFTLIFE_DATA_DIR = dataDir;
@@ -150,9 +151,9 @@ test('edge auth: local registration and its own sessions still work', async () =
 });
 
 
-test('guest sessions borrow unowned suites across every residential floor', async () => {
+test('guest sessions borrow the designated Garden Row reserve', async () => {
   const sessions = [];
-  for (let i = 0; i < 11; i += 1) {
+  for (let i = 0; i < MAX_GUEST_ROOMS; i += 1) {
     const response = await fetch(`${base}/api/guest/session`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -163,16 +164,21 @@ test('guest sessions borrow unowned suites across every residential floor', asyn
   }
 
   const rooms = sessions.map((session) => session.guest.roomNumber).sort();
-  assert.deepEqual(rooms, ['310','311','410','411','510','511','610','611','710','810','811']);
-  assert.ok(new Set(sessions.map((session) => session.guest.floor)).size >= 5);
+  const expected = guestRoomAllocationOrder()
+    .slice(0, MAX_GUEST_ROOMS)
+    .map((slot) => slot.number)
+    .sort();
+  assert.deepEqual(rooms, expected);
+  for (const number of rooms) assert.ok(isGuestReserveRoom(number), `${number} is a reserve room`);
   for (const session of sessions) {
     assert.equal(session.guest.floor, Number(session.guest.roomNumber[0]));
+    assert.ok([3, 4].includes(session.guest.floor), 'guests stay in the Garden Row reserve');
   }
 
   const full = await fetch(`${base}/api/guest/session`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ displayName: 'Guest Visitor Twelve' }),
+    body: JSON.stringify({ displayName: 'Guest Visitor Beyond Capacity' }),
   });
   assert.equal(full.status, 429);
 

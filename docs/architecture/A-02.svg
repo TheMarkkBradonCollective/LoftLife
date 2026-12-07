@@ -1,140 +1,284 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100" role="img" aria-label="Level 2 — Gaming Hall &amp; Entertainment — LoftLife architectural plan">
-<title>Level 2 — Gaming Hall &amp; Entertainment — LoftLife architectural plan</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100" role="img" aria-label="Level L2 — Casino &amp; Entertainment — LoftLife architectural plan">
+<title>Level L2 — Casino &amp; Entertainment — LoftLife architectural plan</title>
 <rect x="0" y="0" width="1600" height="1100" fill="#fff" stroke="none" stroke-width="1" opacity="1"/>
 <rect x="40" y="34" width="1520" height="66" fill="#fff" stroke="#000" stroke-width="1.2" opacity="1"/>
 <line x1="40" y1="66" x2="1560" y2="66" stroke="#000" stroke-width="0.8" opacity="1"/>
-<text x="58" y="56" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#000" text-anchor="start" letter-spacing="1.4" opacity="1">LOFTLIFE · NIAGARA LOFT RESORT &amp; CASINO</text>
+<text x="58" y="56" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#000" text-anchor="start" letter-spacing="1.4" opacity="1">LOFTLIFE · LOFTLIFE MERIDIAN</text>
 <text x="58" y="84" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="1.1" opacity="1">CONTEMPORARY CITY RESORT · ARCHITECTURAL DRAWING SET</text>
 <text x="1542" y="55" font-family="'Courier New', Courier, monospace" font-size="17" font-weight="700" fill="#000" text-anchor="end" opacity="1">A-02</text>
-<text x="1542" y="82" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#555" text-anchor="end" opacity="1">LEVEL 2 OF 9</text>
-<text x="1542" y="24" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#000" text-anchor="end" opacity="1">GAMING HALL &amp; ENTERTAINMENT</text>
-<text x="1542" y="12" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8" font-weight="400" fill="#555" text-anchor="end" opacity="1">LEVEL 2 · ENTERTAINMENT · 3080 m²</text>
-<rect x="378.77" y="256.15" width="205.57" height="158.85" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
-<rect x="556.31" y="480.41" width="130.82" height="158.85" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
-<rect x="416.15" y="480.41" width="130.82" height="140.16" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
-<rect x="696.48" y="480.41" width="130.82" height="121.48" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
-<rect x="640.41" y="246.8" width="130.82" height="112.13" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
-<rect x="416.15" y="452.38" width="467.21" height="28.03" fill="#fafafa" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
-<rect x="780.57" y="246.8" width="93.44" height="112.13" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
-<rect x="827.3" y="480.41" width="56.07" height="177.54" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
-<rect x="640.41" y="368.28" width="130.82" height="74.75" fill="#eee" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
-<rect x="275.98" y="340.25" width="93.44" height="74.75" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
-<rect x="275.98" y="181.39" width="93.44" height="74.75" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
-<rect x="780.57" y="368.28" width="93.44" height="74.75" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
-<rect x="275.98" y="265.49" width="93.44" height="46.72" fill="#eee" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
-<rect x="696.48" y="601.89" width="74.75" height="56.07" fill="#eee" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
-<rect x="518.93" y="209.43" width="93.44" height="37.38" fill="#fafafa" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
-<rect x="640.41" y="181.39" width="56.07" height="56.07" fill="#eee" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
-<rect x="462.87" y="181.39" width="46.72" height="65.41" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
-<rect x="556.31" y="424.34" width="56.07" height="28.03" fill="#fafafa" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
-<rect x="266.64" y="172.05" width="355.08" height="280.33" fill="none" stroke="#000" stroke-width="6" opacity="1"/>
-<rect x="266.64" y="172.05" width="355.08" height="280.33" fill="none" stroke="#000" stroke-width="1.5" opacity="1"/>
-<rect x="621.72" y="172.05" width="261.64" height="280.33" fill="none" stroke="#000" stroke-width="6" opacity="1"/>
-<rect x="621.72" y="172.05" width="261.64" height="280.33" fill="none" stroke="#000" stroke-width="1.5" opacity="1"/>
-<rect x="416.15" y="452.38" width="467.21" height="205.57" fill="none" stroke="#000" stroke-width="6" opacity="1"/>
-<rect x="416.15" y="452.38" width="467.21" height="205.57" fill="none" stroke="#000" stroke-width="1.5" opacity="1"/>
-<line x1="264.44" y1="237.46" x2="264.44" y2="405.66" stroke="#000" stroke-width="1" opacity="1"/>
-<line x1="268.84" y1="237.46" x2="268.84" y2="405.66" stroke="#000" stroke-width="1" opacity="1"/>
-<line x1="264.04" y1="237.46" x2="269.24" y2="237.46" stroke="#555" stroke-width="0.9" opacity="1"/>
-<line x1="264.04" y1="256.15" x2="269.24" y2="256.15" stroke="#555" stroke-width="0.9" opacity="1"/>
-<line x1="264.04" y1="274.84" x2="269.24" y2="274.84" stroke="#555" stroke-width="0.9" opacity="1"/>
-<line x1="264.04" y1="293.52" x2="269.24" y2="293.52" stroke="#555" stroke-width="0.9" opacity="1"/>
-<line x1="264.04" y1="312.21" x2="269.24" y2="312.21" stroke="#555" stroke-width="0.9" opacity="1"/>
-<line x1="264.04" y1="330.9" x2="269.24" y2="330.9" stroke="#555" stroke-width="0.9" opacity="1"/>
-<line x1="264.04" y1="349.59" x2="269.24" y2="349.59" stroke="#555" stroke-width="0.9" opacity="1"/>
-<line x1="264.04" y1="368.28" x2="269.24" y2="368.28" stroke="#555" stroke-width="0.9" opacity="1"/>
-<line x1="264.04" y1="386.97" x2="269.24" y2="386.97" stroke="#555" stroke-width="0.9" opacity="1"/>
-<line x1="264.04" y1="405.66" x2="269.24" y2="405.66" stroke="#555" stroke-width="0.9" opacity="1"/>
-<rect x="528.28" y="209.43" width="74.75" height="28.03" fill="#ddd" stroke="#000" stroke-width="1.8" opacity="1"/>
-<line x1="530.28" y1="211.43" x2="601.03" y2="235.46" stroke="#000" stroke-width="1" opacity="1"/>
-<line x1="601.03" y1="211.43" x2="530.28" y2="235.46" stroke="#000" stroke-width="1" opacity="1"/>
-<rect x="397.46" y="209.43" width="28.03" height="23.36" fill="#ddd" stroke="#000" stroke-width="1.6" opacity="1"/>
-<line x1="400.01" y1="211.43" x2="400.01" y2="230.79" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="402.56" y1="211.43" x2="402.56" y2="230.79" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="405.1" y1="211.43" x2="405.1" y2="230.79" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="407.65" y1="211.43" x2="407.65" y2="230.79" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="410.2" y1="211.43" x2="410.2" y2="230.79" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="412.75" y1="211.43" x2="412.75" y2="230.79" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="415.3" y1="211.43" x2="415.3" y2="230.79" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="417.85" y1="211.43" x2="417.85" y2="230.79" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="420.39" y1="211.43" x2="420.39" y2="230.79" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="422.94" y1="211.43" x2="422.94" y2="230.79" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="401.46" y1="221.11" x2="421.49" y2="221.11" stroke="#000" stroke-width="1.2" opacity="1"/>
-<path d="M 421.49 221.11 l -6 -3 l 0 6 z" fill="#000" stroke="#000" stroke-width="0.5"/>
-<rect x="593.69" y="265.49" width="28.03" height="28.03" fill="#ddd" stroke="#000" stroke-width="1.6" opacity="1"/>
-<line x1="596.24" y1="267.49" x2="596.24" y2="291.52" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="598.79" y1="267.49" x2="598.79" y2="291.52" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="601.33" y1="267.49" x2="601.33" y2="291.52" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="603.88" y1="267.49" x2="603.88" y2="291.52" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="606.43" y1="267.49" x2="606.43" y2="291.52" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="608.98" y1="267.49" x2="608.98" y2="291.52" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="611.53" y1="267.49" x2="611.53" y2="291.52" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="614.08" y1="267.49" x2="614.08" y2="291.52" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="616.62" y1="267.49" x2="616.62" y2="291.52" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="619.17" y1="267.49" x2="619.17" y2="291.52" stroke="#555" stroke-width="0.7" opacity="1"/>
-<line x1="597.69" y1="279.51" x2="617.72" y2="279.51" stroke="#000" stroke-width="1.2" opacity="1"/>
-<path d="M 617.72 279.51 l -6 -3 l 0 6 z" fill="#000" stroke="#000" stroke-width="0.5"/>
-<rect x="566.52" y="446.38" width="35.64" height="12" fill="#fff" stroke="none" stroke-width="1" opacity="1"/>
-<line x1="567.52" y1="448.38" x2="567.52" y2="456.38" stroke="#bbb" stroke-width="1" opacity="1"/>
-<line x1="601.16" y1="448.38" x2="601.16" y2="456.38" stroke="#bbb" stroke-width="1" opacity="1"/>
-<line x1="567.52" y1="452.38" x2="567.52" y2="418.74" stroke="#000" stroke-width="1.6" opacity="1"/>
-<path d="M 567.52 418.74 A 33.64 33.64 0 0 1 601.16 452.38" fill="none" stroke="#777" stroke-width="1" stroke-dasharray="3 3"/>
-<rect x="690.48" y="203.75" width="12" height="11.34" fill="#fff" stroke="none" stroke-width="1" opacity="1"/>
-<line x1="692.48" y1="204.75" x2="700.48" y2="204.75" stroke="#bbb" stroke-width="1" opacity="1"/>
-<line x1="692.48" y1="214.1" x2="700.48" y2="214.1" stroke="#bbb" stroke-width="1" opacity="1"/>
-<line x1="696.48" y1="204.75" x2="687.13" y2="204.75" stroke="#000" stroke-width="1.6" opacity="1"/>
-<path d="M 687.13 204.75 A 9.34 9.34 0 0 0 696.48 214.1" fill="none" stroke="#777" stroke-width="1" stroke-dasharray="3 3"/>
-<text x="481.56" y="334.57" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">GAMING HALL</text>
-<text x="621.72" y="558.84" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">MERIDIAN THEATRE</text>
-<text x="481.56" y="549.49" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.43" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">ARCADE &amp; RHYTHM BAR</text>
-<text x="761.89" y="540.15" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">BOWLING LANES</text>
-<text x="705.82" y="301.87" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">MERIDIAN SKY BAR</text>
-<text x="649.75" y="465.39" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">ENTERTAINMENT HALL PROMENADE</text>
-<text x="827.3" y="301.87" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">POKER SALON</text>
-<text x="855.33" y="569.18" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#1a1a1a" text-anchor="middle" transform="rotate(-90 855.33 569.18)" opacity="1">LIVE STAGE &amp; DJ BOOTH</text>
-<text x="705.82" y="404.66" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.62" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">SKY BAR SERVICE KITCHEN</text>
-<text x="322.7" y="370.24" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">PLAYERS CLUB</text>
-<text x="322.7" y="383" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">RECEPTION</text>
-<text x="322.7" y="213.66" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.08" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">SLOT &amp; SOCIAL GAMING</text>
-<text x="322.7" y="221.88" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.08" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">BANK</text>
-<text x="827.3" y="404.66" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.85" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">VIP OWNER SALONS</text>
-<text x="322.7" y="287.85" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">CASHIER &amp; CAGE</text>
-<text x="733.85" y="623.86" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.71" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">ENTERTAINMENT</text>
-<text x="733.85" y="633.97" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.71" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">RESTROOMS</text>
-<text x="565.66" y="227.11" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.87" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">ARRIVAL LIFT LOBBY</text>
-<text x="668.44" y="209.43" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="5.84" font-weight="600" fill="#1a1a1a" text-anchor="middle" transform="rotate(-90 668.44 209.43)" opacity="1">GAMING RESTROOMS</text>
-<text x="486.23" y="214.1" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.81" font-weight="600" fill="#1a1a1a" text-anchor="middle" transform="rotate(-90 486.23 214.1)" opacity="1">HIGH-LIMIT SALON</text>
-<text x="584.34" y="432.88" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.72" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">GAMING HALL</text>
-<text x="584.34" y="441.84" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.72" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">ENTRANCE</text>
-<line x1="266.64" y1="689.95" x2="883.36" y2="689.95" stroke="#555" stroke-width="0.9" opacity="1"/>
-<line x1="266.64" y1="685.95" x2="266.64" y2="693.95" stroke="#555" stroke-width="0.9" opacity="1"/>
-<line x1="266.64" y1="685.95" x2="266.64" y2="680.95" stroke="#bbb" stroke-width="0.6" opacity="1"/>
-<line x1="883.36" y1="685.95" x2="883.36" y2="693.95" stroke="#555" stroke-width="0.9" opacity="1"/>
-<line x1="883.36" y1="685.95" x2="883.36" y2="680.95" stroke="#bbb" stroke-width="0.6" opacity="1"/>
-<text x="575" y="684.95" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="middle" opacity="1">66 m OVERALL</text>
-<line x1="234.64" y1="172.05" x2="234.64" y2="657.95" stroke="#555" stroke-width="0.9" opacity="1"/>
-<line x1="230.64" y1="172.05" x2="238.64" y2="172.05" stroke="#555" stroke-width="0.9" opacity="1"/>
-<line x1="230.64" y1="172.05" x2="225.64" y2="172.05" stroke="#bbb" stroke-width="0.6" opacity="1"/>
-<line x1="230.64" y1="657.95" x2="238.64" y2="657.95" stroke="#555" stroke-width="0.9" opacity="1"/>
-<line x1="230.64" y1="657.95" x2="225.64" y2="657.95" stroke="#bbb" stroke-width="0.6" opacity="1"/>
-<text x="229.64" y="415" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="middle" transform="rotate(-90 229.64 415)" opacity="1">52 m OVERALL</text>
-<line x1="266.64" y1="468.38" x2="621.72" y2="468.38" stroke="#555" stroke-width="0.9" opacity="1"/>
-<line x1="266.64" y1="464.38" x2="266.64" y2="472.38" stroke="#555" stroke-width="0.9" opacity="1"/>
-<line x1="266.64" y1="464.38" x2="266.64" y2="459.38" stroke="#bbb" stroke-width="0.6" opacity="1"/>
-<line x1="621.72" y1="464.38" x2="621.72" y2="472.38" stroke="#555" stroke-width="0.9" opacity="1"/>
-<line x1="621.72" y1="464.38" x2="621.72" y2="459.38" stroke="#bbb" stroke-width="0.6" opacity="1"/>
-<text x="444.18" y="463.38" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="middle" opacity="1">38 m MAIN PLATE</text>
-<rect x="70" y="790" width="46.72" height="8" fill="#fff" stroke="#000" stroke-width="1" opacity="1"/>
-<rect x="116.72" y="790" width="46.72" height="8" fill="#000" stroke="#000" stroke-width="1" opacity="1"/>
+<text x="1542" y="82" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#555" text-anchor="end" opacity="1">SHEET 3 OF 12 · LEVEL L2</text>
+<text x="1542" y="24" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#000" text-anchor="end" opacity="1">CASINO &amp; ENTERTAINMENT</text>
+<text x="1542" y="12" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8" font-weight="400" fill="#555" text-anchor="end" opacity="1">LEVEL L2 · ENTERTAINMENT · 14080 m² · 7.2 m CLEAR</text>
+<rect x="414.9" y="516.4" width="320.21" height="106.74" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="105.36" y="345.62" width="245.49" height="96.06" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="799.15" y="334.95" width="149.43" height="138.76" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="340.18" y="452.36" width="469.64" height="42.69" fill="#fafafa" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="948.58" y="334.95" width="64.04" height="298.86" fill="#fafafa" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="799.15" y="484.38" width="149.43" height="117.41" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="414.9" y="431.01" width="320.21" height="53.37" fill="#fafafa" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="1012.62" y="334.95" width="53.37" height="298.86" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="105.36" y="495.05" width="117.41" height="117.41" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="233.45" y="495.05" width="117.41" height="117.41" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="500.28" y="356.3" width="149.43" height="74.72" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="692.41" y="174.84" width="128.08" height="69.38" fill="#eee" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="948.58" y="334.95" width="64.04" height="138.76" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="799.15" y="633.81" width="245.49" height="32.02" fill="#fafafa" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="948.58" y="484.38" width="64.04" height="117.41" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="340.18" y="174.84" width="106.74" height="69.38" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="457.59" y="174.84" width="106.74" height="69.38" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="575" y="174.84" width="106.74" height="69.38" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="393.55" y="334.95" width="96.06" height="64.04" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="649.72" y="334.95" width="96.06" height="64.04" fill="#eee" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="692.41" y="249.56" width="128.08" height="42.69" fill="#eee" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="500.28" y="591.11" width="149.43" height="32.02" fill="#fafafa" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="799.15" y="601.79" width="149.43" height="32.02" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="393.55" y="409.66" width="96.06" height="42.69" fill="#fff" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="649.72" y="409.66" width="96.06" height="42.69" fill="#eee" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="340.18" y="249.56" width="96.06" height="42.69" fill="#eee" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="350.85" y="495.05" width="32.02" height="117.41" fill="#eee" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="457.59" y="249.56" width="85.39" height="42.69" fill="#eee" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="350.85" y="345.62" width="32.02" height="96.06" fill="#eee" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="393.55" y="452.36" width="42.69" height="42.69" fill="#eee" stroke="#1a1a1a" stroke-width="1.9" opacity="1"/>
+<rect x="382.88" y="324.27" width="384.25" height="298.86" fill="none" stroke="#000" stroke-width="6" opacity="1"/>
+<rect x="382.88" y="324.27" width="384.25" height="298.86" fill="none" stroke="#000" stroke-width="1.5" opacity="1"/>
+<rect x="84.02" y="324.27" width="298.86" height="341.55" fill="none" stroke="#000" stroke-width="6" opacity="1"/>
+<rect x="84.02" y="324.27" width="298.86" height="341.55" fill="none" stroke="#000" stroke-width="1.5" opacity="1"/>
+<rect x="767.12" y="324.27" width="298.86" height="341.55" fill="none" stroke="#000" stroke-width="6" opacity="1"/>
+<rect x="767.12" y="324.27" width="298.86" height="341.55" fill="none" stroke="#000" stroke-width="1.5" opacity="1"/>
+<rect x="318.83" y="164.17" width="512.33" height="160.1" fill="none" stroke="#000" stroke-width="6" opacity="1"/>
+<rect x="318.83" y="164.17" width="512.33" height="160.1" fill="none" stroke="#000" stroke-width="1.5" opacity="1"/>
+<line x1="380.68" y1="415" x2="380.68" y2="511.06" stroke="#000" stroke-width="1" opacity="1"/>
+<line x1="385.08" y1="415" x2="385.08" y2="511.06" stroke="#000" stroke-width="1" opacity="1"/>
+<line x1="380.28" y1="415" x2="385.48" y2="415" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="380.28" y1="425.67" x2="385.48" y2="425.67" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="380.28" y1="436.35" x2="385.48" y2="436.35" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="380.28" y1="447.02" x2="385.48" y2="447.02" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="380.28" y1="457.69" x2="385.48" y2="457.69" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="380.28" y1="468.37" x2="385.48" y2="468.37" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="380.28" y1="479.04" x2="385.48" y2="479.04" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="380.28" y1="489.72" x2="385.48" y2="489.72" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="380.28" y1="500.39" x2="385.48" y2="500.39" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="380.28" y1="511.06" x2="385.48" y2="511.06" stroke="#555" stroke-width="0.9" opacity="1"/>
+<rect x="521.63" y="345.62" width="42.69" height="16.01" fill="#ddd" stroke="#000" stroke-width="1.8" opacity="1"/>
+<line x1="523.63" y1="347.62" x2="562.33" y2="359.63" stroke="#000" stroke-width="1" opacity="1"/>
+<line x1="562.33" y1="347.62" x2="523.63" y2="359.63" stroke="#000" stroke-width="1" opacity="1"/>
+<rect x="585.67" y="585.78" width="42.69" height="16.01" fill="#ddd" stroke="#000" stroke-width="1.8" opacity="1"/>
+<line x1="587.67" y1="587.78" x2="626.37" y2="599.79" stroke="#000" stroke-width="1" opacity="1"/>
+<line x1="626.37" y1="587.78" x2="587.67" y2="599.79" stroke="#000" stroke-width="1" opacity="1"/>
+<rect x="126.71" y="451.29" width="42.69" height="16.01" fill="#ddd" stroke="#000" stroke-width="1.8" opacity="1"/>
+<line x1="128.71" y1="453.29" x2="167.4" y2="465.3" stroke="#000" stroke-width="1" opacity="1"/>
+<line x1="167.4" y1="453.29" x2="128.71" y2="465.3" stroke="#000" stroke-width="1" opacity="1"/>
+<rect x="980.6" y="451.29" width="42.69" height="16.01" fill="#ddd" stroke="#000" stroke-width="1.8" opacity="1"/>
+<line x1="982.6" y1="453.29" x2="1021.29" y2="465.3" stroke="#000" stroke-width="1" opacity="1"/>
+<line x1="1021.29" y1="453.29" x2="982.6" y2="465.3" stroke="#000" stroke-width="1" opacity="1"/>
+<rect x="394.62" y="238.89" width="38.42" height="19.21" fill="#ddd" stroke="#000" stroke-width="1.8" opacity="1"/>
+<line x1="396.62" y1="240.89" x2="431.04" y2="256.1" stroke="#000" stroke-width="1" opacity="1"/>
+<line x1="431.04" y1="240.89" x2="396.62" y2="256.1" stroke="#000" stroke-width="1" opacity="1"/>
+<rect x="735.1" y="206.87" width="21.35" height="21.35" fill="#ddd" stroke="#000" stroke-width="1.8" opacity="1"/>
+<line x1="737.1" y1="208.87" x2="754.45" y2="226.21" stroke="#000" stroke-width="1" opacity="1"/>
+<line x1="754.45" y1="208.87" x2="737.1" y2="226.21" stroke="#000" stroke-width="1" opacity="1"/>
+<rect x="105.36" y="480.11" width="21.35" height="16.01" fill="#ddd" stroke="#000" stroke-width="1.6" opacity="1"/>
+<line x1="106.89" y1="482.11" x2="106.89" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="108.41" y1="482.11" x2="108.41" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="109.94" y1="482.11" x2="109.94" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="111.46" y1="482.11" x2="111.46" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="112.99" y1="482.11" x2="112.99" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="114.51" y1="482.11" x2="114.51" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="116.04" y1="482.11" x2="116.04" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="117.56" y1="482.11" x2="117.56" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="119.09" y1="482.11" x2="119.09" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="120.61" y1="482.11" x2="120.61" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="122.14" y1="482.11" x2="122.14" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="123.66" y1="482.11" x2="123.66" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="125.19" y1="482.11" x2="125.19" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="109.36" y1="488.11" x2="122.71" y2="488.11" stroke="#000" stroke-width="1.2" opacity="1"/>
+<path d="M 122.71 488.11 l -6 -3 l 0 6 z" fill="#000" stroke="#000" stroke-width="0.5"/>
+<rect x="1023.29" y="480.11" width="21.35" height="16.01" fill="#ddd" stroke="#000" stroke-width="1.6" opacity="1"/>
+<line x1="1024.81" y1="482.11" x2="1024.81" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="1026.34" y1="482.11" x2="1026.34" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="1027.86" y1="482.11" x2="1027.86" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="1029.39" y1="482.11" x2="1029.39" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="1030.91" y1="482.11" x2="1030.91" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="1032.44" y1="482.11" x2="1032.44" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="1033.96" y1="482.11" x2="1033.96" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="1035.49" y1="482.11" x2="1035.49" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="1037.01" y1="482.11" x2="1037.01" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="1038.54" y1="482.11" x2="1038.54" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="1040.06" y1="482.11" x2="1040.06" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="1041.59" y1="482.11" x2="1041.59" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="1043.11" y1="482.11" x2="1043.11" y2="494.12" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="1027.29" y1="488.11" x2="1040.64" y2="488.11" stroke="#000" stroke-width="1.2" opacity="1"/>
+<path d="M 1040.64 488.11 l -6 -3 l 0 6 z" fill="#000" stroke="#000" stroke-width="0.5"/>
+<rect x="394.62" y="260.23" width="20.28" height="21.35" fill="#ddd" stroke="#000" stroke-width="1.6" opacity="1"/>
+<line x1="396.62" y1="261.76" x2="412.9" y2="261.76" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="396.62" y1="263.28" x2="412.9" y2="263.28" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="396.62" y1="264.81" x2="412.9" y2="264.81" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="396.62" y1="266.33" x2="412.9" y2="266.33" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="396.62" y1="267.86" x2="412.9" y2="267.86" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="396.62" y1="269.38" x2="412.9" y2="269.38" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="396.62" y1="270.91" x2="412.9" y2="270.91" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="396.62" y1="272.43" x2="412.9" y2="272.43" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="396.62" y1="273.96" x2="412.9" y2="273.96" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="396.62" y1="275.48" x2="412.9" y2="275.48" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="396.62" y1="277.01" x2="412.9" y2="277.01" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="396.62" y1="278.53" x2="412.9" y2="278.53" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="396.62" y1="280.06" x2="412.9" y2="280.06" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="404.76" y1="264.23" x2="404.76" y2="277.58" stroke="#000" stroke-width="1.2" opacity="1"/>
+<path d="M 404.76 277.58 l -3 -6 l 6 0 z" fill="#000" stroke="#000" stroke-width="0.5"/>
+<rect x="703.08" y="334.95" width="21.35" height="21.35" fill="#ddd" stroke="#000" stroke-width="1.6" opacity="1"/>
+<line x1="704.61" y1="336.95" x2="704.61" y2="354.3" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="706.13" y1="336.95" x2="706.13" y2="354.3" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="707.66" y1="336.95" x2="707.66" y2="354.3" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="709.18" y1="336.95" x2="709.18" y2="354.3" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="710.71" y1="336.95" x2="710.71" y2="354.3" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="712.23" y1="336.95" x2="712.23" y2="354.3" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="713.76" y1="336.95" x2="713.76" y2="354.3" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="715.28" y1="336.95" x2="715.28" y2="354.3" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="716.81" y1="336.95" x2="716.81" y2="354.3" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="718.33" y1="336.95" x2="718.33" y2="354.3" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="719.86" y1="336.95" x2="719.86" y2="354.3" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="721.38" y1="336.95" x2="721.38" y2="354.3" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="722.91" y1="336.95" x2="722.91" y2="354.3" stroke="#555" stroke-width="0.7" opacity="1"/>
+<line x1="707.08" y1="345.62" x2="720.43" y2="345.62" stroke="#000" stroke-width="1.2" opacity="1"/>
+<path d="M 720.43 345.62 l -6 -3 l 0 6 z" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="542.98" y="371.63" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.5" font-weight="400" fill="#555" text-anchor="middle" letter-spacing="0.3" opacity="1">ATRIUM NORTH LIFT BANK</text>
+<text x="607.02" y="611.79" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.5" font-weight="400" fill="#555" text-anchor="middle" letter-spacing="0.3" opacity="1">ATRIUM SOUTH LIFT BANK</text>
+<text x="148.06" y="477.3" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.5" font-weight="400" fill="#555" text-anchor="middle" letter-spacing="0.3" opacity="1">FASHION WING LIFT BANK</text>
+<text x="1001.94" y="477.3" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.5" font-weight="400" fill="#555" text-anchor="middle" letter-spacing="0.3" opacity="1">DINING WING LIFT BANK</text>
+<text x="413.83" y="268.1" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.5" font-weight="400" fill="#555" text-anchor="middle" letter-spacing="0.3" opacity="1">GARDEN WING LIFT BANK</text>
+<text x="745.78" y="238.21" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.5" font-weight="400" fill="#555" text-anchor="middle" letter-spacing="0.3" opacity="1">SERVICE LIFT</text>
+<text x="116.04" y="506.12" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.5" font-weight="400" fill="#555" text-anchor="middle" letter-spacing="0.3" opacity="1">FASHION WING STAIR</text>
+<text x="1033.96" y="506.12" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.5" font-weight="400" fill="#555" text-anchor="middle" letter-spacing="0.3" opacity="1">DINING WING STAIR</text>
+<text x="404.76" y="291.58" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.5" font-weight="400" fill="#555" text-anchor="middle" letter-spacing="0.3" opacity="1">GARDEN WING STAIR</text>
+<text x="713.76" y="366.3" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.5" font-weight="400" fill="#555" text-anchor="middle" letter-spacing="0.3" opacity="1">GRAND ATRIUM STAIR</text>
+<rect x="430.24" y="470.04" width="12" height="7.34" fill="#fff" stroke="none" stroke-width="1" opacity="1"/>
+<line x1="432.24" y1="471.04" x2="440.24" y2="471.04" stroke="#bbb" stroke-width="1" opacity="1"/>
+<line x1="432.24" y1="476.37" x2="440.24" y2="476.37" stroke="#bbb" stroke-width="1" opacity="1"/>
+<line x1="436.24" y1="471.04" x2="430.91" y2="471.04" stroke="#000" stroke-width="1.6" opacity="1"/>
+<path d="M 430.91 471.04 A 5.34 5.34 0 0 0 436.24 476.37" fill="none" stroke="#777" stroke-width="1" stroke-dasharray="3 3"/>
+<rect x="389.35" y="238.22" width="8.4" height="12" fill="#fff" stroke="none" stroke-width="1" opacity="1"/>
+<line x1="390.35" y1="240.22" x2="390.35" y2="248.22" stroke="#bbb" stroke-width="1" opacity="1"/>
+<line x1="396.75" y1="240.22" x2="396.75" y2="248.22" stroke="#bbb" stroke-width="1" opacity="1"/>
+<line x1="390.35" y1="244.22" x2="390.35" y2="237.82" stroke="#000" stroke-width="1.6" opacity="1"/>
+<path d="M 390.35 237.82 A 6.4 6.4 0 0 1 396.75 244.22" fill="none" stroke="#777" stroke-width="1" stroke-dasharray="3 3"/>
+<rect x="506.76" y="238.22" width="8.4" height="12" fill="#fff" stroke="none" stroke-width="1" opacity="1"/>
+<line x1="507.76" y1="240.22" x2="507.76" y2="248.22" stroke="#bbb" stroke-width="1" opacity="1"/>
+<line x1="514.16" y1="240.22" x2="514.16" y2="248.22" stroke="#bbb" stroke-width="1" opacity="1"/>
+<line x1="507.76" y1="244.22" x2="507.76" y2="237.82" stroke="#000" stroke-width="1.6" opacity="1"/>
+<path d="M 507.76 237.82 A 6.4 6.4 0 0 1 514.16 244.22" fill="none" stroke="#777" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="575" y="568.77" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">GAMING HALL</text>
+<text x="575" y="585.77" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6" font-weight="400" fill="#777" text-anchor="middle" opacity="1">Open social gaming floor, no wagering</text>
+<text x="228.11" y="392.65" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">ARCADE &amp; COMPETITION HALL</text>
+<text x="873.86" y="403.33" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">LIVE MUSIC VENUE</text>
+<text x="575" y="472.7" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">GAMING CROSS GALLERY</text>
+<text x="980.6" y="479.05" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.46" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">NIGHTLIFE</text>
+<text x="980.6" y="487.71" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.46" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">CROSS GALLERY</text>
+<text x="873.86" y="542.08" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">MERIDIAN NIGHTCLUB</text>
+<text x="575" y="456.69" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">GAMING PROMENADE</text>
+<text x="1039.3" y="484.38" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#1a1a1a" text-anchor="middle" transform="rotate(-90 1039.3 484.38)" opacity="1">EVENT SPACE</text>
+<text x="164.07" y="552.76" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.46" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">COMPETITION ARENA</text>
+<text x="292.15" y="552.76" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">GAME LOUNGE</text>
+<text x="575" y="392.65" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.29" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">ATRIUM VOID OVER LOBBY</text>
+<text x="575" y="409.65" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6" font-weight="400" fill="#777" text-anchor="middle" opacity="1">Open to the Grand Lobby below; balustrade on all four sides</text>
+<text x="756.45" y="208.53" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">GAMING OPERATIONS</text>
+<text x="980.6" y="397.07" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.78" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">NIGHTLIFE</text>
+<text x="980.6" y="409.58" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.78" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">LOUNGE</text>
+<text x="921.89" y="648.82" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">NIGHTLIFE PROMENADE</text>
+<text x="980.6" y="536.97" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.82" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">DJ STAGE &amp;</text>
+<text x="980.6" y="547.2" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.82" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">DANCE FLOOR</text>
+<text x="393.55" y="208.53" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.78" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">PRIVATE SALON 1</text>
+<text x="510.96" y="208.53" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.78" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">PRIVATE SALON 2</text>
+<text x="628.37" y="208.53" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">VIP LOUNGE</text>
+<text x="441.58" y="359.59" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">PLAYERS CLUB</text>
+<text x="441.58" y="372.35" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">RECEPTION</text>
+<text x="697.75" y="365.97" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.4" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">CASHIER &amp; CAGE</text>
+<text x="756.45" y="269.91" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.24" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">ENTERTAINMENT STORAGE</text>
+<text x="575" y="606.12" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">GAMING HALL ARRIVAL</text>
+<text x="873.86" y="616.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">NIGHTLIFE BAR</text>
+<text x="441.58" y="430.01" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.1" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">HIGH-LIMIT SALON</text>
+<text x="697.75" y="430.01" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">CAGE OFFICE</text>
+<text x="388.21" y="269.91" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.93" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">ENTERTAINMENT OFFICES</text>
+<text x="366.87" y="553.76" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#1a1a1a" text-anchor="middle" transform="rotate(-90 366.87 553.76)" opacity="1">ARCADE STORAGE</text>
+<text x="500.28" y="264.13" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.95" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">ENTERTAINMENT</text>
+<text x="500.28" y="275.68" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.95" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">RESTROOMS</text>
+<text x="366.87" y="393.65" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#1a1a1a" text-anchor="middle" transform="rotate(-90 366.87 393.65)" opacity="1">ARCADE RESTROOMS</text>
+<text x="414.9" y="468.54" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.19" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">GAMING</text>
+<text x="414.9" y="476.87" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.19" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">RESTROOMS</text>
+<line x1="84.02" y1="697.83" x2="1065.98" y2="697.83" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="84.02" y1="693.83" x2="84.02" y2="701.83" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="84.02" y1="693.83" x2="84.02" y2="688.83" stroke="#bbb" stroke-width="0.6" opacity="1"/>
+<line x1="1065.98" y1="693.83" x2="1065.98" y2="701.83" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="1065.98" y1="693.83" x2="1065.98" y2="688.83" stroke="#bbb" stroke-width="0.6" opacity="1"/>
+<text x="575" y="692.83" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="middle" opacity="1">184 m OVERALL</text>
+<line x1="52.02" y1="164.17" x2="52.02" y2="665.83" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="48.02" y1="164.17" x2="56.02" y2="164.17" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="48.02" y1="164.17" x2="43.02" y2="164.17" stroke="#bbb" stroke-width="0.6" opacity="1"/>
+<line x1="48.02" y1="665.83" x2="56.02" y2="665.83" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="48.02" y1="665.83" x2="43.02" y2="665.83" stroke="#bbb" stroke-width="0.6" opacity="1"/>
+<text x="47.02" y="415" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="middle" transform="rotate(-90 47.02 415)" opacity="1">94 m OVERALL</text>
+<line x1="382.88" y1="639.13" x2="767.12" y2="639.13" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="382.88" y1="635.13" x2="382.88" y2="643.13" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="382.88" y1="635.13" x2="382.88" y2="630.13" stroke="#bbb" stroke-width="0.6" opacity="1"/>
+<line x1="767.12" y1="635.13" x2="767.12" y2="643.13" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="767.12" y1="635.13" x2="767.12" y2="630.13" stroke="#bbb" stroke-width="0.6" opacity="1"/>
+<text x="575" y="634.13" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="middle" opacity="1">72 m MAIN PLATE</text>
+<line x1="382.88" y1="633.13" x2="767.12" y2="633.13" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="382.88" y1="629.13" x2="382.88" y2="637.13" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="382.88" y1="629.13" x2="382.88" y2="624.13" stroke="#bbb" stroke-width="0.6" opacity="1"/>
+<line x1="767.12" y1="629.13" x2="767.12" y2="637.13" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="767.12" y1="629.13" x2="767.12" y2="624.13" stroke="#bbb" stroke-width="0.6" opacity="1"/>
+<text x="575" y="628.13" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="middle" opacity="1">72 m PLATE 2</text>
+<line x1="84.02" y1="675.83" x2="382.88" y2="675.83" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="84.02" y1="671.83" x2="84.02" y2="679.83" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="84.02" y1="671.83" x2="84.02" y2="666.83" stroke="#bbb" stroke-width="0.6" opacity="1"/>
+<line x1="382.88" y1="671.83" x2="382.88" y2="679.83" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="382.88" y1="671.83" x2="382.88" y2="666.83" stroke="#bbb" stroke-width="0.6" opacity="1"/>
+<text x="233.45" y="670.83" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="middle" opacity="1">56 m PLATE 3</text>
+<line x1="767.12" y1="675.83" x2="1065.98" y2="675.83" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="767.12" y1="671.83" x2="767.12" y2="679.83" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="767.12" y1="671.83" x2="767.12" y2="666.83" stroke="#bbb" stroke-width="0.6" opacity="1"/>
+<line x1="1065.98" y1="671.83" x2="1065.98" y2="679.83" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="1065.98" y1="671.83" x2="1065.98" y2="666.83" stroke="#bbb" stroke-width="0.6" opacity="1"/>
+<text x="916.55" y="670.83" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="middle" opacity="1">56 m PLATE 4</text>
+<line x1="318.83" y1="334.27" x2="831.17" y2="334.27" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="318.83" y1="330.27" x2="318.83" y2="338.27" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="318.83" y1="330.27" x2="318.83" y2="325.27" stroke="#bbb" stroke-width="0.6" opacity="1"/>
+<line x1="831.17" y1="330.27" x2="831.17" y2="338.27" stroke="#555" stroke-width="0.9" opacity="1"/>
+<line x1="831.17" y1="330.27" x2="831.17" y2="325.27" stroke="#bbb" stroke-width="0.6" opacity="1"/>
+<text x="575" y="329.27" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="middle" opacity="1">96 m PLATE 5</text>
+<text x="1120" y="470" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="700" fill="#000" text-anchor="start" letter-spacing="1" opacity="1">VERTICAL CIRCULATION</text>
+<line x1="1120" y1="477" x2="1560" y2="477" stroke="#000" stroke-width="0.8" opacity="1"/>
+<text x="1120" y="494" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Atrium North Lift Bank</text>
+<text x="1560" y="494" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">LIFT</text>
+<text x="1120" y="509" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Atrium South Lift Bank</text>
+<text x="1560" y="509" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">LIFT</text>
+<text x="1120" y="524" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Fashion Wing Lift Bank</text>
+<text x="1560" y="524" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">LIFT</text>
+<text x="1120" y="539" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Dining Wing Lift Bank</text>
+<text x="1560" y="539" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">LIFT</text>
+<text x="1120" y="554" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Garden Wing Lift Bank</text>
+<text x="1560" y="554" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">LIFT</text>
+<text x="1120" y="569" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Service Lift</text>
+<text x="1560" y="569" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">LIFT</text>
+<text x="1120" y="584" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Fashion Wing Stair</text>
+<text x="1560" y="584" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">STAIR</text>
+<text x="1120" y="599" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Dining Wing Stair</text>
+<text x="1560" y="599" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">STAIR</text>
+<text x="1120" y="614" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Garden Wing Stair</text>
+<text x="1560" y="614" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">STAIR</text>
+<text x="1120" y="629" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Grand Atrium Stair</text>
+<text x="1560" y="629" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">STAIR</text>
+<rect x="70" y="790" width="26.68" height="8" fill="#fff" stroke="#000" stroke-width="1" opacity="1"/>
+<rect x="96.68" y="790" width="26.68" height="8" fill="#000" stroke="#000" stroke-width="1" opacity="1"/>
 <text x="70" y="810" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8" font-weight="400" fill="#555" text-anchor="middle" opacity="1">0</text>
-<text x="116.72" y="810" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8" font-weight="400" fill="#555" text-anchor="middle" opacity="1">5</text>
-<text x="163.44" y="810" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8" font-weight="400" fill="#555" text-anchor="middle" opacity="1">10 m</text>
+<text x="96.68" y="810" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8" font-weight="400" fill="#555" text-anchor="middle" opacity="1">5</text>
+<text x="123.37" y="810" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8" font-weight="400" fill="#555" text-anchor="middle" opacity="1">10 m</text>
 <circle cx="316" cy="800" r="15" fill="none" stroke="#000" stroke-width="1.2"/>
 <path d="M 316 787 L 322.9 805.4 L 316 801.8 L 309.1 805.4 Z" fill="#000" stroke="#000" stroke-width="0.6"/>
 <text x="316" y="779" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#000" text-anchor="middle" opacity="1">N</text>
 <text x="346" y="792" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">SCALE 1:250 @ A3 · DIMENSIONS IN METRES</text>
-<text x="346" y="824" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#999" text-anchor="start" opacity="1">DRAWN FROM shared/hotel-architecture.mjs · LEVEL 2</text>
+<text x="346" y="824" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#999" text-anchor="start" opacity="1">DRAWN FROM shared/resort-architecture.mjs · LEVEL L2 · 4 PLATE(S)</text>
 <rect x="760" y="782" width="12" height="9" fill="#fff" stroke="#1a1a1a" stroke-width="0.9" opacity="1"/>
 <text x="777" y="790" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">PUBLIC / AMENITY</text>
 <rect x="882" y="782" width="12" height="9" fill="#fafafa" stroke="#1a1a1a" stroke-width="0.9" opacity="1"/>
@@ -153,17 +297,17 @@
 <line x1="1118" y1="966" x2="1560" y2="966" stroke="#000" stroke-width="0.9" opacity="1"/>
 <line x1="1214" y1="874" x2="1214" y2="966" stroke="#000" stroke-width="0.9" opacity="1"/>
 <text x="1132" y="823" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#000" text-anchor="start" letter-spacing="2" opacity="1">LOFTLIFE</text>
-<text x="1546" y="823" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#555" text-anchor="end" letter-spacing="0.8" opacity="1">NIAGARA LOFT RESORT</text>
+<text x="1546" y="823" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#555" text-anchor="end" letter-spacing="0.8" opacity="1">LOFTLIFE MERIDIAN</text>
 <text x="1132" y="853" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.9" opacity="1">DRAWING</text>
-<text x="1132" y="868" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#000" text-anchor="start" opacity="1">Level 2 — Gaming Hall &amp; Entertainment</text>
+<text x="1132" y="868" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#000" text-anchor="start" opacity="1">Level L2 — Casino &amp; Entertainment</text>
 <text x="1132" y="892" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.9" opacity="1">DRAWING No.</text>
 <text x="1132" y="922" font-family="'Courier New', Courier, monospace" font-size="24" font-weight="700" fill="#000" text-anchor="start" opacity="1">A-02</text>
 <text x="1228" y="892" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">SCALE</text>
 <text x="1308" y="892" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">1:250 @ A3</text>
 <text x="1228" y="916" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">GROSS AREA</text>
-<text x="1308" y="916" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">3080 m²</text>
+<text x="1308" y="916" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">14080 m²</text>
 <text x="1228" y="940" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">SHEET</text>
-<text x="1308" y="940" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">A-02 / 10</text>
+<text x="1308" y="940" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">A-02 / 12</text>
 <text x="1418" y="892" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">DATE</text>
 <text x="1418" y="904" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">2026-12-07</text>
 <text x="1418" y="924" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">STATUS</text>
@@ -171,5 +315,5 @@
 <text x="1132" y="990" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.7" opacity="1">ARCHITECTURAL · BLACK &amp; WHITE PRESENTATION</text>
 <text x="1132" y="1008" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#999" text-anchor="start" opacity="1">Do not scale from this drawing. All dimensions in metres.</text>
 <text x="1132" y="1024" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#999" text-anchor="start" opacity="1">Original LoftLife design. Suites 14.0 × 14.0 m; gallery levels as drawn.</text>
-<text x="1132" y="1038" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#999" text-anchor="start" opacity="1">Level heights: lobby 6.35 m · typical 3.6 m floor-to-floor.</text>
+<text x="1132" y="1038" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.6" font-weight="400" fill="#999" text-anchor="start" opacity="1">Level heights: B1 5 m · L1 9.6 m · L2 7.2 m · L3 3.6 m · L4 3.6 m · L5 3.6 m · L6 3.6 m · L7 3.6 m · L8 3.6 m · L9 5.4 m</text>
 </svg>

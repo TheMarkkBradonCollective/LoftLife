@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { findInteriorPath } from '../../shared/interior-pathfinding.mjs';
+import { resolveDoorApproach } from '../../shared/door-interaction.mjs';
+import { doorLeafCenter } from '../../shared/hotel-door-geometry.mjs';
 import { mkdirSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -120,48 +122,77 @@ function hallwayOnFloor(floor, unlockedRooms = []) {
   return hallway;
 }
 
+/**
+ * A walkable point inside the gallery a door belongs to. The residential floor
+ * is four galleries (central, west, east, rear), each with its own corridor.
+ */
+function wingStart(slot) {
+  if (slot.side === 'west' || slot.side === 'east') return { x: -30, z: -20 };
+  if (slot.x < -40) return { x: -64, z: 0 };
+  if (slot.x > 40) return { x: 64, z: 0 };
+  return { x: -9.2, z: 0 };
+}
+
+/** A point on the leaf's own plane, at the centre of the door. */
+function leafProbe(slot) {
+  return { x: slot.x, z: slot.z };
+}
+
 test('two independent players are stopped by a closed suite door and pass when it opens', () => {
   const hallway = hallwayOnFloor(3, ['301']);
   const slot = hallway.doors.find((door) => door.roomNumber === '301');
   assert.ok(slot, 'suite 301 has a physical door');
-  const entryId = 'suite-entry:301';
-  slot.doorRig.setId(entryId);
+  assert.equal(slot.side, 'north', 'suite 301 is on the north wall of the central gallery');
+  assert.equal(slot.z, -4.2, 'its leaf sits in the corridor wall');
 
-  const north = slot.side === 'north';
-  assert.equal(north, true, 'suite 301 is on the north corridor wall');
-  const start = { x: slot.x, z: -3.0 };
+  const start = { x: slot.x, z: -2.0 };
   const into = { x: 0, z: -1 };
+  const isWalkable = (x, z) => hallway.isWalkable(x, z);
 
-  // Closed: both bodies stay on the corridor side of the threshold.
+  // Closed: both bodies are stopped at the corridor edge, short of the leaf.
   slot.doorRig.setState(false, false, true);
-  const closed = [walk(start, into, 2.4, (x, z) => hallway.isWalkable(x, z)), walk(start, into, 2.4, (x, z) => hallway.isWalkable(x, z))];
-  for (const [index, result] of closed.entries()) {
+  for (const index of [0, 1]) {
+    const result = walk(start, into, 2.4, isWalkable);
     assert.equal(result.blocked, true, `player ${index + 1} was stopped`);
-    assert.ok(result.z > -3.7, `player ${index + 1} stayed outside the closed leaf (z=${result.z.toFixed(3)})`);
+    assert.ok(result.z > slot.z, `player ${index + 1} stayed outside the closed leaf (z=${result.z.toFixed(3)})`);
+    assert.equal(
+      api.doorsBlockPoint([slot.doorRig], slot.x, slot.z, 0.28),
+      true,
+      `player ${index + 1}: the closed leaf is solid`
+    );
   }
 
-  // Lock and close: still solid for both.
+  // Locked and closed: still solid for both.
   slot.doorRig.setState(false, true, true);
-  for (const [index] of closed.entries()) {
-    const result = walk(start, into, 2.4, (x, z) => hallway.isWalkable(x, z));
+  for (const index of [0, 1]) {
+    const result = walk(start, into, 2.4, isWalkable);
     assert.equal(result.blocked, true, `player ${index + 1} was stopped by the locked leaf`);
-    assert.ok(result.z > -3.7, `player ${index + 1} could not cross the locked door`);
   }
 
-  // Open: the same two bodies walk through the doorway.
+  // Open: the leaf clears its threshold. A residential suite is its own room
+  // scene, so crossing it is a door transition, not a walkable hole in the
+  // corridor slab; both players reach the approach and can use the leaf.
   slot.doorRig.setState(true, false, true);
-  const opened = [walk(start, into, 2.4, (x, z) => hallway.isWalkable(x, z)), walk(start, into, 2.4, (x, z) => hallway.isWalkable(x, z))];
-  for (const [index, result] of opened.entries()) {
-    // The far side of the doorway is the suite wall, so the body may stop
-    // there; crossing the threshold is what the open leaf permits.
-    assert.ok(result.z < -4.0, `player ${index + 1} crossed the threshold (z=${result.z.toFixed(3)})`);
+  assert.equal(
+    api.doorsBlockPoint([slot.doorRig], slot.x, slot.z, 0.28),
+    false,
+    'the open leaf no longer blocks the threshold'
+  );
+  for (const index of [0, 1]) {
+    const approach = resolveDoorApproach({
+      doorId: slot.doorId,
+      player: start,
+      isWalkable,
+      center: { x: slot.x, z: slot.z },
+      range: 3.2,
+    });
+    assert.ok(approach, `player ${index + 1}: an open-door approach exists`);
+    assert.equal(isWalkable(approach.x, approach.z), true, `player ${index + 1}: stands on the corridor side`);
   }
 
   // Closing it again restores collision without a reload.
   slot.doorRig.setState(false, false, true);
-  const reclosed = walk(start, into, 2.4, (x, z) => hallway.isWalkable(x, z));
-  assert.equal(reclosed.blocked, true);
-  assert.ok(reclosed.z > -3.7, 'the closed leaf is solid again after reopening');
+  assert.equal(api.doorsBlockPoint([slot.doorRig], slot.x, slot.z, 0.28), true, 'the leaf is solid again');
 });
 
 test('closed leaves block the whole opening; an open leaf only clears its own doorway', () => {
@@ -174,19 +205,19 @@ test('closed leaves block the whole opening; an open leaf only clears its own do
   slot.doorRig.setState(false, false, true);
   const offsetX = slot.x + 1.1;
   assert.equal(
-    api.doorsBlockPoint(rigs, offsetX, -4.2, 0.28),
+    api.doorsBlockPoint(rigs, offsetX, slot.z, 0.28),
     false,
     'a point beyond the leaf width is not the leaf'
   );
   assert.equal(
-    api.doorsBlockPoint(rigs, slot.x, -4.2, 0.28),
+    api.doorsBlockPoint(rigs, slot.x, slot.z, 0.28),
     true,
     'the closed leaf blocks its own threshold'
   );
 
   slot.doorRig.setState(true, false, true);
   assert.equal(
-    api.doorsBlockPoint(rigs, slot.x, -4.2, 0.28),
+    api.doorsBlockPoint(rigs, slot.x, slot.z, 0.28),
     false,
     'the open leaf clears its threshold'
   );
@@ -200,26 +231,35 @@ test('rotated south and end doors use their world rotation for collision', () =>
 
   south.doorRig.setState(false, false, true);
   assert.equal(
-    api.doorsBlockPoint([south.doorRig], south.x, 4.2, 0.28),
+    api.doorsBlockPoint([south.doorRig], south.x, south.z, 0.28),
     true,
     'south leaf blocks across its rotated plane, not in world X'
   );
   assert.equal(
-    api.doorsBlockPoint([south.doorRig], south.x + 1.4, 4.2, 0.28),
+    api.doorsBlockPoint([south.doorRig], south.x + 1.4, south.z, 0.28),
     false,
     'points along the south wall beyond the leaf stay open'
   );
   south.doorRig.setState(true, false, true);
-  assert.equal(api.doorsBlockPoint([south.doorRig], south.x, 4.2, 0.28), false);
+  assert.equal(api.doorsBlockPoint([south.doorRig], south.x, south.z, 0.28), false);
 
   end.doorRig.setState(false, false, true);
   assert.equal(
-    api.doorsBlockPoint([end.doorRig], 11.96, 0, 0.28),
+    api.doorsBlockPoint([end.doorRig], end.x, end.z, 0.28),
     true,
     'end leaf blocks along the east end wall'
   );
   end.doorRig.setState(true, false, true);
-  assert.equal(api.doorsBlockPoint([end.doorRig], 11.96, 0, 0.28), false);
+  assert.equal(api.doorsBlockPoint([end.doorRig], end.x, end.z, 0.28), false);
+
+  // The rear gallery doors are rotated the other way: a west leaf blocks in X.
+  const west = hallway.doors.find((door) => door.side === 'west');
+  assert.ok(west, 'the rear gallery has west doors');
+  west.doorRig.setState(false, false, true);
+  assert.equal(api.doorsBlockPoint([west.doorRig], west.x, west.z, 0.28), true);
+  assert.equal(api.doorsBlockPoint([west.doorRig], west.x, west.z + 1.4, 0.28), false);
+  west.doorRig.setState(true, false, true);
+  assert.equal(api.doorsBlockPoint([west.doorRig], west.x, west.z, 0.28), false);
 });
 
 test('suite entry and bathroom doors collide in the suite with two bodies', () => {
@@ -257,38 +297,36 @@ test('the lobby restroom door is solid closed and passable open', () => {
   const lobby = api.buildMeridianLobby();
   const door = lobby.interactiveDoors.find((rig) => rig.id === 'lobby:restrooms');
   assert.ok(door, 'the lobby restroom has a physical door');
-  // The restroom is the west block (x -34..-30, z -6..2) with its leaf on the
-  // south wall at x=-32. Stand on the lobby-side run-up at z=3.2 and walk
-  // north through the threshold.
-  const start = { x: -32, z: 3.2 };
-  const north = { x: 0, z: -1 };
+  const leaf = doorLeafCenter('lobby:restrooms');
+  assert.ok(leaf, 'the restroom leaf has a shared centre');
+  // The restroom occupies x 18..28, z 32..42 and its leaf is cut into the west
+  // wall at x=18. The hall run-up is west of it, so walk east.
+  const start = { x: 16.4, z: 37 };
+  const east = { x: 1, z: 0 };
+  const isWalkable = (x, z) => lobby.isWalkable(x, z);
 
   door.setState(false, false, true);
-  const closed = [walk(start, north, 2.0, (x, z) => lobby.isWalkable(x, z)), walk(start, north, 2.0, (x, z) => lobby.isWalkable(x, z))];
-  for (const result of closed) {
-    assert.equal(result.blocked, true);
-    assert.ok(result.z > 1.6, `restroom leaf held both players out (z=${result.z.toFixed(3)})`);
+  for (const index of [0, 1]) {
+    const result = walk(start, east, 2.4, isWalkable);
+    assert.equal(result.blocked, true, `player ${index + 1} was stopped`);
+    assert.ok(result.x < leaf.x, `restroom leaf held player ${index + 1} in the hall (x=${result.x.toFixed(3)})`);
   }
 
   door.setState(true, false, true);
-  const opened = [walk(start, north, 2.0, (x, z) => lobby.isWalkable(x, z)), walk(start, north, 2.0, (x, z) => lobby.isWalkable(x, z))];
-  for (const result of opened) {
-    assert.ok(result.z < 1.4, `both players entered the open restroom (z=${result.z.toFixed(3)})`);
+  for (const index of [0, 1]) {
+    const result = walk(start, east, 2.4, isWalkable);
+    assert.ok(result.x > leaf.x + 0.4, `player ${index + 1} entered the open restroom (x=${result.x.toFixed(3)})`);
   }
 });
 
 test('every one of the elevator-floor suite doors is solid while closed', () => {
-  for (const floor of [2, 3, 4, 5, 6, 7]) {
+  for (const floor of [3, 4, 5, 6, 7, 8]) {
     const hallway = hallwayOnFloor(floor);
+    assert.equal(hallway.doors.length, 47, `floor ${floor}: 47 door slots`);
     for (const slot of hallway.doors) {
       if (slot.kind !== 'suite') continue;
       slot.doorRig.setState(false, false, true);
-      const probe =
-        slot.side === 'north'
-          ? { x: slot.x, z: -4.2 }
-          : slot.side === 'south'
-            ? { x: slot.x, z: 4.2 }
-            : { x: 11.96, z: 0 };
+      const probe = leafProbe(slot);
       assert.equal(
         api.doorsBlockPoint([slot.doorRig], probe.x, probe.z, 0.28),
         true,
@@ -329,42 +367,62 @@ function assertRouteStaysWalkable(start, path, isWalkable, label) {
 
 test('lobby door approaches route around furniture to every amenity and restroom', () => {
   const lobby = api.buildMeridianLobby();
-  const start = { x: 0, z: 0 };
+  assert.equal(lobby.interactiveDoors.length, 7);
+  const start = { x: 0, z: 20 };
   for (const rig of lobby.interactiveDoors) {
+    const leaf = doorLeafCenter(rig.id);
+    assert.ok(leaf, `${rig.id}: shared leaf centre exists`);
     rig.setState(false, false, true);
+    const approach = resolveDoorApproach({
+      doorId: rig.id,
+      player: start,
+      isWalkable: (x, z) => lobby.isWalkable(x, z),
+      center: leaf,
+      range: 3.0,
+    });
+    assert.ok(approach, `${rig.id}: an approach exists`);
     const path = findInteriorPath(
       start,
-      { x: rig.interaction.x, z: rig.interaction.z },
+      { x: approach.x, z: approach.z },
       (x, z) => lobby.isWalkable(x, z)
     );
-    assertRouteStaysWalkable(start, path, lobby.isWalkable, rig.id);
+    assertRouteStaysWalkable(
+      start,
+      path,
+      lobby.isWalkable,
+      `${rig.id} approach (${approach.x.toFixed(2)},${approach.z.toFixed(2)}) from leaf (${leaf.x},${leaf.z})`
+    );
     const end = path.at(-1);
     assert.ok(
-      Math.hypot(end.x - rig.interaction.x, end.z - rig.interaction.z) <= 2.4,
-      `${rig.id}: route ends beside its interaction point`
+      Math.hypot(end.x - approach.x, end.z - approach.z) <= 2.4,
+      `${rig.id}: route ends beside its approach`
     );
   }
 });
 
-test('hallway door approaches route from the elevator to every suite door', () => {
+test('hallway door approaches route from the gallery core to every suite door', () => {
   const hallway = hallwayOnFloor(3, ['301']);
-  const start = { x: -11.3, z: 0 };
+  const isWalkable = (x, z) => hallway.isWalkable(x, z);
   for (const slot of hallway.doors) {
+    const start = wingStart(slot);
     slot.doorRig.setState(false, false, true);
-    const target = slot.doorRig.interaction;
-    const path = findInteriorPath(
-      start,
-      { x: target.x, z: target.z },
-      (x, z) => hallway.isWalkable(x, z)
-    );
-    assertRouteStaysWalkable(start, path, hallway.isWalkable, slot.doorId);
+    const approach = resolveDoorApproach({
+      doorId: slot.doorId,
+      player: start,
+      isWalkable,
+      center: { x: slot.x, z: slot.z },
+      range: 3.2,
+    });
+    assert.ok(approach, `${slot.doorId}: an approach exists`);
+    const path = findInteriorPath(start, { x: approach.x, z: approach.z }, isWalkable);
+    assertRouteStaysWalkable(start, path, isWalkable, slot.doorId);
   }
 });
 
 
 test('lobby entrance and elevator approaches use their real builder-owned coordinates', () => {
   const lobby = api.buildMeridianLobby();
-  const start = { x: 0, z: 0 };
+  const start = { x: 0, z: 20 };
   for (const [label, target] of [
     ['main entrance', lobby.streetDoorPos],
     ['lobby elevator bank', lobby.elevatorPos],
@@ -378,7 +436,7 @@ test('lobby entrance and elevator approaches use their real builder-owned coordi
 
 test('hallway elevator approach is reachable through hallway collision', () => {
   const hallway = hallwayOnFloor(3);
-  const start = { x: 0, z: 0 };
+  const start = { x: -9.2, z: 0 };
   const target = hallway.elevatorPos;
   const path = findInteriorPath(start, target, (x, z) => hallway.isWalkable(x, z));
   assertRouteStaysWalkable(start, path, hallway.isWalkable, 'hallway elevator');

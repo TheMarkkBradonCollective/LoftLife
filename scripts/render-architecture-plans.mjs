@@ -5,10 +5,10 @@
  * Emits original black-and-white presentation drawings straight from
  * shared/hotel-architecture.mjs, the same data the game map and the tests use:
  *
- *   docs/architecture/A-00-overview.svg   building section / stack
- *   docs/architecture/A-01..A-09.svg      one complete plan per level
- *   docs/architecture/rooms/A-<number>.svg one plan per suite (65)
- *   docs/architecture/A-10-directory.svg  numbering schedule
+ *   docs/architecture/A-00..A-09.svg      one complete plan per level (B1..L9)
+ *   docs/architecture/rooms/A-<number>.svg one plan per suite (281)
+ *   docs/architecture/A-10-overview.svg   building section / stack
+ *   docs/architecture/A-11-directory.svg  numbering schedule
  *
  * No dependencies, no canvas, no external plans. Everything is metre-accurate
  * string SVG generated from the shared rectangles.
@@ -16,24 +16,33 @@
  *   node scripts/render-architecture-plans.mjs
  */
 
-import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
   LEVELS,
   CORES,
+  ESCALATORS,
+  BUILDING_BOUNDS,
+  BUILDING_HEIGHT,
+  BUILDING_NAME,
   levelArea,
   levelBounds,
   levelPlates,
   levelSpaces,
-  levelWings,
   roomPlanFor,
   roomSchedule,
   buildingSummary,
   drawingIdForLevel,
   validateArchitecture,
 } from '../shared/hotel-architecture.mjs';
-import { HOTEL_FLOORS, roomRangeLabel, roomsOnFloor, roomNumberForSlot } from '../shared/hotel-layout.mjs';
+import {
+  HOTEL_FLOORS,
+  ROOM_SLOTS_PER_FLOOR,
+  roomRangeLabel,
+  roomsOnFloor,
+  roomNumberForSlot,
+} from '../shared/hotel-layout.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = join(__dirname, '..', 'docs', 'architecture');
@@ -125,6 +134,16 @@ function projector(plate, box, padM = 6) {
     Z: (z) => oy + (z - minZ) * s,
   };
 }
+
+/** Drawing tag for a level: B1 for the basement, L1..L9 above grade. */
+function levelTag(level) {
+  return level.label ?? (level.number === 0 ? 'B1' : `L${level.number}`);
+}
+
+/** Sheet number inside the set: one sheet per level plus overview and schedule. */
+const SHEET_COUNT = 12;
+const OVERVIEW_ID = 'A-10';
+const DIRECTORY_ID = 'A-11';
 
 /** Label placement that refuses to overprint an earlier label. */
 function labelEngine() {
@@ -310,7 +329,7 @@ function northArrow(out, cx, cy, r = 16) {
 function sheetHeader(out, { title, subtitle, drawingId, sheet }) {
   out.push(rect(40, 34, 1520, 66, { fill: PAPER, stroke: INK, width: 1.2 }));
   out.push(line(40, 66, 1560, 66, { stroke: INK, width: 0.8 }));
-  out.push(text(58, 56, 'LOFTLIFE · NIAGARA LOFT RESORT & CASINO', { size: 12.5, weight: 700, letter: 1.4 }));
+  out.push(text(58, 56, `LOFTLIFE · ${BUILDING_NAME.toUpperCase()}`, { size: 12.5, weight: 700, letter: 1.4 }));
   out.push(text(58, 84, 'CONTEMPORARY CITY RESORT · ARCHITECTURAL DRAWING SET', { size: 8.5, fill: MID, letter: 1.1 }));
   out.push(text(1542, 55, drawingId, { size: 17, anchor: 'end', weight: 700, family: MONO }));
   out.push(text(1542, 82, sheet, { size: 8.5, anchor: 'end', fill: MID, family: MONO }));
@@ -329,7 +348,7 @@ function titleBlock(out, { drawingId, title, subtitle, scale, area, extra = [], 
   out.push(line(x, y + 166, x + w, y + 166, { stroke: INK, width: 0.9 }));
   out.push(line(x + 96, y + 74, x + 96, y + 166, { stroke: INK, width: 0.9 }));
   out.push(text(x + 14, y + 23, 'LOFTLIFE', { size: 13, weight: 700, letter: 2 }));
-  out.push(text(x + w - 14, y + 23, 'NIAGARA LOFT RESORT', { size: 8.5, anchor: 'end', fill: MID, letter: 0.8 }));
+  out.push(text(x + w - 14, y + 23, BUILDING_NAME.toUpperCase(), { size: 8.5, anchor: 'end', fill: MID, letter: 0.8 }));
   out.push(text(x + 14, y + 53, 'DRAWING', { size: 7.5, fill: MID, letter: 0.9 }));
   out.push(text(x + 14, y + 68, title, { size: 11.5, weight: 700 }));
   out.push(text(x + 14, y + 92, 'DRAWING No.', { size: 7.5, fill: MID, letter: 0.9 }));
@@ -352,7 +371,7 @@ function titleBlock(out, { drawingId, title, subtitle, scale, area, extra = [], 
   out.push(text(x + 14, y + 190, 'ARCHITECTURAL · BLACK & WHITE PRESENTATION', { size: 8, fill: MID, letter: 0.7 }));
   out.push(text(x + 14, y + 208, 'Do not scale from this drawing. All dimensions in metres.', { size: 7.5, fill: FAINT }));
   out.push(text(x + 14, y + 224, 'Original LoftLife design. Suites 14.0 × 14.0 m; gallery levels as drawn.', { size: 7.5, fill: FAINT }));
-  out.push(text(x + 14, y + 238, 'Level heights: lobby 6.35 m · typical 3.6 m floor-to-floor.', { size: 7.5, fill: FAINT }));
+  out.push(text(x + 14, y + 238, `Level heights: ${LEVELS.map((level) => `${level.label} ${n(level.height)} m`).join(' · ')}`, { size: 6.6, fill: FAINT }));
 }
 
 function svgDoc(width, height, title, body) {
@@ -379,17 +398,16 @@ function fillForKind(kind) {
 function drawLevel(level) {
   const out = [];
   const bounds = levelBounds(level);
-  const wings = levelWings(level);
-  const p = projector(bounds, { x: 60, y: 130, w: 1030, h: 570 }, wings.length ? 4 : level.number === 9 ? 5 : 4.5);
+  const p = projector(bounds, { x: 60, y: 130, w: 1030, h: 570 }, level.number === 9 ? 5 : 4.5);
   const labels = labelEngine();
   const plate = level.plate;
   const allSpaces = levelSpaces(level);
 
   sheetHeader(out, {
     title: level.name.toUpperCase(),
-    subtitle: `LEVEL ${level.number} · ${level.use.toUpperCase()} · ${n(levelArea(level))} m²`,
+    subtitle: `LEVEL ${levelTag(level)} · ${level.use.toUpperCase()} · ${n(levelArea(level))} m² · ${n(level.height)} m CLEAR`,
     drawingId: drawingIdForLevel(level.number),
-    sheet: `LEVEL ${level.number} OF 9`,
+    sheet: `SHEET ${level.number + 1} OF ${SHEET_COUNT} · LEVEL ${levelTag(level)}`,
   });
 
   // Space fills, largest first so small rooms read on top. Wing rooms are
@@ -406,26 +424,33 @@ function drawLevel(level) {
     out.push(rect(x, y, w, h, { fill: fillForKind(space.kind), stroke: INK_SOFT, width: space.kind === 'suite' ? 1.1 : 1.9 }));
   }
 
-  // Suite markers read as doors onto the gallery, not as rooms to scale.
+  // Suite markers: a suite space is the entry sliver on the gallery wall, so it
+  // is drawn as its real door in its real wall and numbered on the gallery side.
   for (const space of allSpaces) {
     if (space.kind !== 'suite') continue;
     const r = space.rect;
     const number = space.id.replace('suite-', '');
-    const isEnd = r.x > 10.9;
     const x = p.X(r.x);
     const y = p.Z(r.z);
     const w = r.w * p.s;
     const h = r.d * p.s;
-    out.push(rect(x, y, w, h, { fill: PAPER, stroke: INK, width: 1.6 }));
-    if (isEnd) {
-      doorMark(out, p, 'east', r.z + r.d / 2, 0.96, r.x, { label: null });
-    } else {
-      const north = r.z < -3;
-      doorMark(out, p, north ? 'north' : 'south', r.x + r.w / 2, 0.96, north ? r.z + r.d : r.z, { label: null });
+    out.push(rect(x, y, w, h, { fill: PAPER, stroke: INK, width: 1.2 }));
+    const door = space.door;
+    if (door) {
+      const coord =
+        door.wall === 'north'
+          ? r.z
+          : door.wall === 'south'
+          ? r.z + r.d
+          : door.wall === 'west'
+          ? r.x
+          : r.x + r.w;
+      doorMark(out, p, door.wall, door.at, door.width, coord, { label: null });
     }
+    const labelY = door && door.wall === 'south' ? y - 3 : y + h + 8;
     out.push(
-      text(x + w / 2, y + h / 2 + 4, number, {
-        size: Math.max(8.5, Math.min(12, w / 3.4)),
+      text(x + w / 2, labelY, number, {
+        size: 7,
         anchor: 'middle',
         weight: 700,
         family: MONO,
@@ -449,44 +474,6 @@ function drawLevel(level) {
     }));
   }
 
-  // Portal links: these interiors are entered through a door in the main
-  // plate, so the connection is drawn as a labelled link, never as a
-  // fabricated internal corridor.
-  for (const wing of wings) {
-    const from = wing.access.at;
-    const to = wing.entry;
-    out.push(
-      line(p.X(from.x), p.Z(from.z), p.X(to.x), p.Z(to.z), {
-        stroke: SOFT,
-        width: 1.2,
-        dash: '5 4',
-      })
-    );
-    out.push(circle(p.X(from.x), p.Z(from.z), 4, { fill: PAPER, stroke: INK, width: 1.2 }));
-    out.push(circle(p.X(to.x), p.Z(to.z), 4, { fill: INK, stroke: INK, width: 1 }));
-    const mx = (p.X(from.x) + p.X(to.x)) / 2;
-    const my = (p.Z(from.z) + p.Z(to.z)) / 2;
-    const dx = Math.abs(p.X(to.x) - p.X(from.x));
-    const dy = Math.abs(p.Z(to.z) - p.Z(from.z));
-    if (dx > 40 || dy > 40) {
-      out.push(text(mx, my - 4, 'PORTAL LINK', { size: 7, anchor: 'middle', fill: SOFT, letter: 0.5 }));
-    }
-    // Wing entrance opening on the declared wall.
-    const width = 2.4;
-    if (wing.entry.wall === 'west') doorMark(out, p, 'west', wing.entry.z, width, wing.plate.x);
-    else if (wing.entry.wall === 'east') doorMark(out, p, 'east', wing.entry.z, width, wing.plate.x + wing.plate.w);
-    else if (wing.entry.wall === 'north') doorMark(out, p, 'north', wing.entry.x, width, wing.plate.z);
-    else doorMark(out, p, 'south', wing.entry.x, width, wing.plate.z + wing.plate.d);
-    out.push(
-      text(p.X(wing.plate.x), p.Z(wing.plate.z) - 7, `${(wing.short ?? wing.name).toUpperCase()} · ${n(wing.plate.w)} × ${n(wing.plate.d)} m`, {
-        size: 8.5,
-        weight: 700,
-        letter: 0.5,
-        fill: INK_SOFT,
-      })
-    );
-  }
-
   // Glazing on the public south façades and the suite window wall.
   if (level.number === 1) glazing(out, p, 'south', -18, -4.4, plate.z + plate.d);
   if (level.number === 1) glazing(out, p, 'south', 4.4, 18, plate.z + plate.d);
@@ -501,18 +488,62 @@ function drawLevel(level) {
     glazing(out, p, 'north', -10, 10, plate.z);
   }
 
-  // Vertical cores: draw what falls inside the plate, clipped and honest.
+  // Vertical cores: each shaft is clipped to the plate it actually passes
+  // through, so a residential floor shows the west, east and rear banks on
+  // their own plates instead of losing them outside the main gallery slab.
+  const drawnCores = [];
   for (const id of level.cores) {
     const core = CORES[id];
     if (!core) continue;
-    const x0 = Math.max(core.x, plate.x);
-    const z0 = Math.max(core.z, plate.z);
-    const x1 = Math.min(core.x + core.w, plate.x + plate.w);
-    const z1 = Math.min(core.z + core.d, plate.z + plate.d);
-    if (x1 - x0 <= 0.05 || z1 - z0 <= 0.05) continue;
-    const r = { x: x0, z: z0, w: x1 - x0, d: z1 - z0 };
-    if (core.kind === 'elevator') liftSymbol(out, p, r, '');
-    else stairSymbol(out, p, r, '');
+    for (const slab of levelPlates(level)) {
+      const x0 = Math.max(core.x, slab.x);
+      const z0 = Math.max(core.z, slab.z);
+      const x1 = Math.min(core.x + core.w, slab.x + slab.w);
+      const z1 = Math.min(core.z + core.d, slab.z + slab.d);
+      if (x1 - x0 <= 0.05 || z1 - z0 <= 0.05) continue;
+      const r = { x: x0, z: z0, w: x1 - x0, d: z1 - z0 };
+      if (core.kind === 'elevator') liftSymbol(out, p, r, '');
+      else stairSymbol(out, p, r, '');
+      drawnCores.push({ core, rect: r });
+      break;
+    }
+  }
+  // Name each core once, under its footprint, so a reader can match the plan
+  // to the circulation schedule on the overview sheet.
+  for (const { core, rect } of drawnCores) {
+    out.push(
+      text(p.X(rect.x + rect.w / 2), p.Z(rect.z + rect.d) + 10, (core.short ?? core.name).toUpperCase(), {
+        size: 6.5,
+        anchor: 'middle',
+        fill: MID,
+        letter: 0.3,
+      })
+    );
+  }
+
+  // Escalators are drawn where they exist: B1 and L1 share the two flights.
+  for (const escalator of Object.values(ESCALATORS)) {
+    if (escalator.from !== level.number && escalator.to !== level.number) continue;
+    const x0 = p.X(escalator.x);
+    const y0 = p.Z(escalator.z);
+    const w = escalator.w * p.s;
+    const h = escalator.d * p.s;
+    out.push(rect(x0, y0, w, h, { fill: FILL_CORE, stroke: INK, width: 1.6 }));
+    for (let i = 1; i < 6; i += 1) {
+      const y = y0 + (h * i) / 6;
+      out.push(line(x0 + 2, y, x0 + w - 2, y, { stroke: MID, width: 0.7 }));
+    }
+    const dir = escalator.to > escalator.from ? (level.number === escalator.from ? 'UP' : 'DOWN') : 'DOWN';
+    out.push(
+      text(x0 + w / 2, y0 + h / 2, dir, { size: 6.5, anchor: 'middle', fill: INK_SOFT, weight: 700 })
+    );
+    out.push(
+      text(x0 + w / 2, y0 + h + 9, (escalator.short ?? escalator.name).toUpperCase(), {
+        size: 6.5,
+        anchor: 'middle',
+        fill: MID,
+      })
+    );
   }
 
   // Doors that belong to the level itself (entrances, amenity leaves).
@@ -610,29 +641,68 @@ function drawLevel(level) {
     );
   }
 
-  // Dimensions: overall composite, main plate and each wing.
+  // Dimensions: the composite envelope, then every plate the level is built
+  // from, so a four-gallery residential floor is measured wing by wing.
   const dimZ = bounds.z + bounds.d;
   dimension(out, p, 'x', dimZ, bounds.x, bounds.x + bounds.w, `${n(bounds.w)} m OVERALL`, { offset: 32 });
   dimension(out, p, 'z', bounds.x, bounds.z, bounds.z + bounds.d, `${n(bounds.d)} m OVERALL`, { offset: -32 });
   dimension(out, p, 'x', plate.z + plate.d, plate.x, plate.x + plate.w, `${n(plate.w)} m MAIN PLATE`, { offset: 16 });
-  for (const wing of wings) {
+  let plateRow = 0;
+  for (const slab of levelPlates(level)) {
+    if (slab === plate) continue;
     dimension(
       out,
       p,
       'x',
-      wing.plate.z + wing.plate.d,
-      wing.plate.x,
-      wing.plate.x + wing.plate.w,
-      `${n(wing.plate.w)} m`,
-      { offset: 12 }
+      slab.z + slab.d,
+      slab.x,
+      slab.x + slab.w,
+      `${n(slab.w)} m PLATE ${plateRow + 2}`,
+      { offset: 10 }
     );
+    plateRow += 1;
+  }
+
+  // Circulation schedule: what serves this level, in words, next to the plan.
+  const circulationTop = 470;
+  out.push(text(1120, circulationTop, 'VERTICAL CIRCULATION', { size: 8.5, weight: 700, letter: 1 }));
+  out.push(line(1120, circulationTop + 7, 1560, circulationTop + 7, { stroke: INK, width: 0.8 }));
+  let circRow = 0;
+  for (const id of level.cores) {
+    const core = CORES[id];
+    if (!core) continue;
+    out.push(
+      text(1120, circulationTop + 24 + circRow * 15, core.name, { size: 7.5, fill: INK_SOFT })
+    );
+    out.push(
+      text(1560, circulationTop + 24 + circRow * 15, core.kind === 'elevator' ? 'LIFT' : 'STAIR', {
+        size: 7,
+        anchor: 'end',
+        fill: MID,
+        family: MONO,
+      })
+    );
+    circRow += 1;
+  }
+  for (const escalator of Object.values(ESCALATORS)) {
+    if (escalator.from !== level.number && escalator.to !== level.number) continue;
+    out.push(text(1120, circulationTop + 24 + circRow * 15, escalator.name, { size: 7.5, fill: INK_SOFT }));
+    out.push(
+      text(1560, circulationTop + 24 + circRow * 15, 'ESCALATOR', { size: 7, anchor: 'end', fill: MID, family: MONO })
+    );
+    circRow += 1;
   }
 
   // Scale, north, key.
   scaleBar(out, 70, 790, p);
   northArrow(out, 316, 800, 15);
   out.push(text(346, 792, 'SCALE 1:250 @ A3 · DIMENSIONS IN METRES', { size: 8.5, fill: MID }));
-  out.push(text(346, 824, `DRAWN FROM shared/hotel-architecture.mjs · LEVEL ${level.number}`, { size: 7.5, fill: FAINT }));
+  out.push(
+    text(346, 824, `DRAWN FROM shared/resort-architecture.mjs · LEVEL ${levelTag(level)} · ${levelPlates(level).length} PLATE(S)`, {
+      size: 7.5,
+      fill: FAINT,
+    })
+  );
 
   // Legend.
   const legend = [
@@ -652,21 +722,18 @@ function drawLevel(level) {
 
   titleBlock(out, {
     drawingId: drawingIdForLevel(level.number),
-    title: `Level ${level.number} — ${level.name}`,
-    subtitle:
-      wings.length > 0
-        ? `${level.use.toUpperCase()} · ${wings.length} WING(S) · ${n(levelArea(level))} m²`
-        : `${level.use.toUpperCase()} · PLATE ${n(plate.w)} × ${n(plate.d)} m`,
+    title: `Level ${levelTag(level)} — ${level.name}`,
+    subtitle: `${level.use.toUpperCase()} · ${levelPlates(level).length} PLATE(S) · ${n(levelArea(level))} m²`,
     scale: '1:250 @ A3',
     area: `${n(levelArea(level))} m²`,
-    extra: wings.map((wing) => [`${wing.name}`, `${n(wing.plate.w)} × ${n(wing.plate.d)} m · ${wing.spaces.length} rooms`]),
-    sheet: `A-${String(level.number).padStart(2, '0')} / 10`,
+    extra: [['Level tag', levelTag(level)]],
+    sheet: `${drawingIdForLevel(level.number)} / ${SHEET_COUNT}`,
   });
 
   return svgDoc(
     1600,
     1100,
-    `Level ${level.number} — ${level.name} — LoftLife architectural plan`,
+    `Level ${levelTag(level)} — ${level.name} — LoftLife architectural plan`,
     out.join('\n')
   );
 }
@@ -804,7 +871,7 @@ function drawSuite(plan) {
     ['Type', plan.type.name],
     ['Internal area', `${plan.area} m²`],
     ['Clear height', `${plan.ceiling} m`],
-    ['Gallery side', plan.side === 'end' ? 'East end (corner)' : plan.side === 'north' ? 'North' : 'South'],
+    ['Gallery side', `${String(plan.wing ?? '').charAt(0).toUpperCase()}${String(plan.wing ?? '').slice(1)} · ${plan.side}`],
     ['Entry door', '0.96 m leaf, west wall'],
     ['Bathroom', '3.60 × 3.57 m, private'],
     ['Wardrobe', 'Built-in, 2.15 m'],
@@ -824,7 +891,7 @@ function drawSuite(plan) {
   titleBlock(out, {
     drawingId: `A-${plan.number}`,
     title: `Suite ${plan.number} — ${plan.type.name}`,
-    subtitle: `LEVEL ${plan.floor} · ${plan.side.toUpperCase()} GALLERY`,
+    subtitle: `LEVEL ${plan.floor} · ${String(plan.wing ?? plan.side).toUpperCase()} GALLERY`,
     scale: '1:50 @ A3',
     area: `${plan.area} m²`,
     extra: [],
@@ -839,296 +906,466 @@ function drawSuite(plan) {
 function drawOverview() {
   const out = [];
   const summary = buildingSummary();
-  const out2 = [];
-  sheetHeader(out2, {
+  sheetHeader(out, {
     title: 'BUILDING OVERVIEW & SECTION',
-    subtitle: 'NINE LEVELS · ONE CONNECTED BUILDING',
-    drawingId: 'A-00',
+    subtitle: 'TEN LEVELS · ONE CONNECTED BUILDING',
+    drawingId: OVERVIEW_ID,
     sheet: 'COVER / SECTION',
   });
 
+  // Stack the real levels: B1 sits below the ground line, L1..L9 above it.
   const groundY = 900;
-  const pxPerM = 20;
+  const pxPerM = 13;
   const left = 300;
-  const width = 660;
-  const e = (level) => {
-    if (level.number === 1) return 0;
-    return BLD_LOBBY_HEIGHT + (level.number - 2) * BLD_FF;
-  };
-  const heights = new Map(
-    LEVELS.map((level) => [level.number, level.number === 1 ? BLD_LOBBY_HEIGHT : BLD_FF])
+  const width = 640;
+  const planted = [];
+  let base = 0;
+  for (const level of LEVELS) {
+    if (level.number === 0) {
+      planted.push({ level, base: -level.height });
+      base = 0;
+      continue;
+    }
+    planted.push({ level, base });
+    base += level.height;
+  }
+  const topElevation = base;
+
+  out.push(text(60, 140, 'SECTION A–A', { size: 11, weight: 700, letter: 1.4 }));
+  out.push(
+    text(60, 154, 'Schematic stack through the vertical core · heights to scale, width schematic', {
+      size: 8,
+      fill: MID,
+    })
   );
 
-  out2.push(text(60, 140, 'SECTION A–A', { size: 11, weight: 700, letter: 1.4 }));
-  out2.push(text(60, 154, 'North–south through the vertical core', { size: 8, fill: MID }));
-
-  // Ground line.
-  out2.push(line(left - 40, groundY, left + width + 40, groundY, { stroke: INK, width: 2.4 }));
+  // Ground line and the basement zone below it.
+  out.push(line(left - 40, groundY, left + width + 40, groundY, { stroke: INK, width: 2.4 }));
   for (let x = left - 40; x < left + width + 40; x += 18) {
-    out2.push(line(x, groundY, x - 9, groundY + 12, { stroke: HAIR, width: 0.7 }));
+    out.push(line(x, groundY, x - 9, groundY + 12, { stroke: HAIR, width: 0.7 }));
   }
+  out.push(text(left + width + 48, groundY + 4, '±0.00 GROUND', { size: 7.5, fill: MID, family: MONO }));
 
-  for (const level of [...LEVELS].reverse()) {
-    const base = e(level);
-    const h = heights.get(level.number);
-    const yTop = groundY - (base + h) * pxPerM;
+  for (const { level, base: elevation } of [...planted].reverse()) {
+    const h = level.height;
+    const yTop = groundY - (elevation + h) * pxPerM;
     const hPx = h * pxPerM;
-    const fill = level.use === 'residential' ? FILL_SUITE : level.number === 9 ? FILL_OUTDOOR : PAPER;
-    out2.push(rect(left, yTop, width, hPx, { fill, stroke: INK, width: 2 }));
-    // Slab poché.
-    out2.push(rect(left, yTop + hPx - 4, width, 4, { fill: INK, stroke: INK, width: 0 }));
-    out2.push(rect(left - 8, yTop + hPx - 4, 8, 4, { fill: INK, stroke: INK, width: 0 }));
+    const fill =
+      level.number === 0
+        ? FILL_SERVICE
+        : level.use === 'residential'
+        ? FILL_SUITE
+        : level.number === 9
+        ? FILL_OUTDOOR
+        : PAPER;
+    out.push(rect(left, yTop, width, hPx, { fill, stroke: INK, width: 2 }));
+    out.push(rect(left, yTop + hPx - 4, width, 4, { fill: INK, stroke: INK, width: 0 }));
+    out.push(rect(left - 8, yTop + hPx - 4, 8, 4, { fill: INK, stroke: INK, width: 0 }));
     // Level tag.
-    out2.push(rect(left - 96, yTop + 4, 78, Math.min(30, hPx - 8), { fill: PAPER, stroke: INK, width: 1 }));
-    out2.push(text(left - 57, yTop + 24, `LEVEL ${level.number}`, { size: 9.5, anchor: 'middle', weight: 700, family: MONO }));
-    // Name and use.
-    out2.push(text(left + 16, yTop + 20, `${level.number === 1 ? 'LOBBY' : level.number === 9 ? 'ROOF' : `L${level.number}`} · ${level.name.toUpperCase()}`, { size: 9, weight: 600 }));
-    out2.push(text(left + 16, yTop + 33, `${level.use.toUpperCase()} · ${n(level.height)} m clear · ${n(levelArea(level))} m²`, { size: 7.5, fill: MID }));
-    // Elevation marker.
-    out2.push(text(left + width - 10, yTop + 16, `+${n(base)}`, { size: 7.5, anchor: 'end', fill: MID, family: MONO }));
+    out.push(rect(left - 92, yTop + 4, 74, Math.min(30, Math.max(16, hPx - 8)), { fill: PAPER, stroke: INK, width: 1 }));
+    out.push(
+      text(left - 55, yTop + 21, levelTag(level), { size: 10.5, anchor: 'middle', weight: 700, family: MONO })
+    );
+    // Name, use and area.
+    out.push(text(left + 16, yTop + 18, level.name.toUpperCase(), { size: 9, weight: 600 }));
+    out.push(
+      text(
+        left + 16,
+        yTop + 31,
+        `${level.use.toUpperCase()} · ${n(h)} m clear · ${n(levelArea(level))} m² · ${levelPlates(level).length} PLATE(S)`,
+        { size: 7.5, fill: MID }
+      )
+    );
+    out.push(
+      text(left + width - 10, yTop + 14, `${elevation >= 0 ? '+' : ''}${n(elevation)}`, {
+        size: 7.5,
+        anchor: 'end',
+        fill: MID,
+        family: MONO,
+      })
+    );
   }
 
-  // Core shafts: aligned centres, labelled once at the top.
-  const shafts = Object.values(CORES).map((core) => ({
-    name: core.name.toUpperCase(),
-    x: core.x + core.w / 2,
-    levels: core.serves,
-  }));
-  for (const shaft of shafts.slice(0, 3)) {
-    const x = left + width / 2 + shaft.x * pxPerM * 0.8;
-    out2.push(line(x, groundY - 2, x, groundY - (BLD_LOBBY_HEIGHT + BLD_FF * 8) * pxPerM + 2, { stroke: MID, width: 1, dash: '5 3' }));
-    out2.push(text(x, groundY - (BLD_LOBBY_HEIGHT + BLD_FF * 8) * pxPerM - 8, shaft.name, { size: 7.5, anchor: 'middle', fill: MID }));
+  // Core shafts: every lift is drawn over the levels it serves.
+  const sectionLeft = left + 40;
+  const sectionWidth = width - 80;
+  for (const core of Object.values(CORES)) {
+    if (core.kind !== 'elevator') continue;
+    const relative = (core.x + core.w / 2 - BUILDING_BOUNDS.x) / BUILDING_BOUNDS.w;
+    const x = sectionLeft + relative * sectionWidth;
+    const served = core.serves.map((num) => planted.find((row) => row.level.number === num)).filter(Boolean);
+    if (served.length === 0) continue;
+    const topBase = Math.max(...served.map((row) => row.base + row.level.height));
+    const bottomBase = Math.min(...served.map((row) => row.base));
+    out.push(
+      line(x, groundY - topBase * pxPerM + 2, x, groundY - bottomBase * pxPerM - 2, {
+        stroke: MID,
+        width: 1,
+        dash: '5 3',
+      })
+    );
   }
 
-  // Overall height dimension.
-  const topY = groundY - (BLD_LOBBY_HEIGHT + BLD_FF * 8) * pxPerM;
-  out2.push(line(left + width + 40, groundY, left + width + 40, topY, { stroke: INK, width: 1 }));
-  out2.push(line(left + width + 32, groundY, left + width + 48, groundY, { stroke: INK, width: 1 }));
-  out2.push(line(left + width + 32, topY, left + width + 48, topY, { stroke: INK, width: 1 }));
-  out2.push(text(left + width + 56, (groundY + topY) / 2, `${n(BLD_LOBBY_HEIGHT + BLD_FF * 8)} m`, { size: 11, weight: 700, rotate: -90, anchor: 'middle' }));
+  // Overall height dimension, plus the basement depth below grade.
+  const topY = groundY - topElevation * pxPerM;
+  const dimX = left + width + 78;
+  out.push(line(dimX, groundY, dimX, topY, { stroke: INK, width: 1 }));
+  out.push(line(dimX - 8, groundY, dimX + 8, groundY, { stroke: INK, width: 1 }));
+  out.push(line(dimX - 8, topY, dimX + 8, topY, { stroke: INK, width: 1 }));
+  out.push(
+    text(dimX + 16, (groundY + topY) / 2, `${n(BUILDING_HEIGHT)} m`, {
+      size: 11,
+      weight: 700,
+      rotate: -90,
+      anchor: 'middle',
+    })
+  );
+  const basementY = groundY + LEVELS[0].height * pxPerM;
+  out.push(line(dimX, groundY, dimX, basementY, { stroke: INK, width: 0.9, dash: '4 3' }));
+  out.push(
+    text(dimX + 4, (groundY + basementY) / 2 + 4, `B1 ${n(LEVELS[0].height)} m`, {
+      size: 8,
+      rotate: -90,
+      anchor: 'middle',
+      fill: MID,
+    })
+  );
 
-  // Right-hand summary.
+  // Right-hand building data.
   const rx = 1120;
-  out2.push(text(rx, 140, 'BUILDING DATA', { size: 11, weight: 700, letter: 1.2 }));
-  out2.push(line(rx, 148, 1560, 148, { stroke: INK, width: 1.2 }));
+  out.push(text(rx, 140, 'BUILDING DATA', { size: 11, weight: 700, letter: 1.2 }));
+  out.push(line(rx, 148, 1560, 148, { stroke: INK, width: 1.2 }));
   const data = [
-    ['Levels', '9 (lobby + casino + 6 residential + rooftop)'],
-    ['Overall height', `${n(BLD_LOBBY_HEIGHT + BLD_FF * 8)} m`],
-    ['Floor-to-floor', `${n(BLD_FF)} m typical`],
-    ['Lobby clear height', `${n(BLD_LOBBY_HEIGHT)} m`],
+    ['Building', summary.name],
+    ['Tagline', summary.tagline],
+    ['Levels', `${summary.levels} (B1 + lobby + casino + ${summary.residentialFloors} residential + rooftop)`],
+    ['Overall height', `${n(summary.height)} m`],
+    ['Floor-to-floor', `${n(summary.floorToFloor)} m typical`],
+    ['Envelope', `${n(summary.bounds.w)} × ${n(summary.bounds.d)} m (${n(summary.bounds.w * summary.bounds.d)} m²)`],
     ['Total suites', `${summary.suites}`],
-    ['Residential plate', '28.8 × 10.8 m gallery + annex'],
-    ['Level 1 plates', '40×36 · 24×24 · 36×20 · 16×24 m'],
-    ['Level 2 plates', '38×30 · 28×30 · 50×22 m'],
-    ['Rooftop plates', '44×30 · 16×16 m'],
+    ['Guest rooms', `${summary.guestRooms} designated, allocated first`],
+    ['Lift banks', `${summary.liftBanks}`],
+    ['Stairs', `${summary.stairs}`],
+    ['Escalators', `${summary.escalators} (B1 ↔ L1)`],
     ['Structure', summary.columns],
   ];
   data.forEach(([k, v], i) => {
-    const y = 172 + i * 27;
-    out2.push(text(rx, y, k.toUpperCase(), { size: 7.5, fill: MID, letter: 0.5 }));
-    out2.push(text(1560, y, v, { size: 8.8, anchor: 'end', weight: 600 }));
-    out2.push(line(rx, y + 8, 1560, y + 8, { stroke: HAIR, width: 0.4 }));
+    const y = 172 + i * 24;
+    out.push(text(rx, y, k.toUpperCase(), { size: 7, fill: MID, letter: 0.4 }));
+    out.push(text(1560, y, v, { size: 8.4, anchor: 'end', weight: 600 }));
+    out.push(line(rx, y + 7, 1560, y + 7, { stroke: HAIR, width: 0.4 }));
   });
 
-  out2.push(text(rx, 520, 'VERTICAL CORES', { size: 10, weight: 700, letter: 1 }));
-  out2.push(line(rx, 528, 1560, 528, { stroke: INK, width: 1 }));
-  const coreRows = Object.values(CORES).map((core) => [
-    core.name,
-    `x ${n(core.x)}..${n(core.x + core.w)} · z ${n(core.z)}..${n(core.z + core.d)} · levels ${core.serves.join(',')}`,
-  ]);
-  coreRows.forEach(([k, v], i) => {
-    const y = 550 + i * 24;
-    out2.push(text(rx, y, k.toUpperCase(), { size: 7.5, fill: MID }));
-    out2.push(text(rx + 12, y + 14, v, { size: 8, fill: INK_SOFT, family: MONO }));
+  out.push(text(rx, 490, 'VERTICAL CORES', { size: 10, weight: 700, letter: 1 }));
+  out.push(line(rx, 498, 1560, 498, { stroke: INK, width: 1 }));
+  Object.values(CORES).forEach((core, i) => {
+    const y = 518 + i * 22;
+    out.push(text(rx, y, core.name.toUpperCase(), { size: 7.2, fill: MID }));
+    out.push(
+      text(rx + 12, y + 12, `serves ${core.serves.map((num) => (num === 0 ? 'B1' : `L${num}`)).join(' · ')}`, {
+        size: 7.4,
+        fill: INK_SOFT,
+        family: MONO,
+      })
+    );
   });
 
-  out2.push(text(rx, 706, 'SUITE COUNT', { size: 10, weight: 700, letter: 1 }));
-  out2.push(text(rx, 754, String(summary.suites), { size: 40, weight: 700, family: MONO }));
-  out2.push(text(rx + 96, 742, 'private suites across', { size: 8.5, fill: MID }));
-  out2.push(text(rx + 96, 756, 'six residential levels', { size: 8.5, fill: MID }));
+  out.push(text(rx + 250, 518, 'ESCALATORS', { size: 10, weight: 700, letter: 1 }));
+  out.push(line(rx + 250, 526, 1560, 526, { stroke: INK, width: 1 }));
+  Object.values(ESCALATORS).forEach((escalator, i) => {
+    const y = 546 + i * 22;
+    out.push(text(rx + 250, y, escalator.name.toUpperCase(), { size: 7.2, fill: MID }));
+    out.push(
+      text(rx + 262, y + 12, `B1 ↔ L1 · x ${n(escalator.x)} · z ${n(escalator.z)}`, {
+        size: 7.4,
+        fill: INK_SOFT,
+        family: MONO,
+      })
+    );
+  });
 
-  scaleBar(out2, 70, 962, { s: pxPerM });
-  out2.push(text(196, 972, 'SCALE 1:200 @ A3', { size: 8.5, fill: MID }));
+  out.push(text(rx, 782, 'SUITE COUNT', { size: 10, weight: 700, letter: 1 }));
+  out.push(text(rx, 826, String(summary.suites), { size: 40, weight: 700, family: MONO }));
+  out.push(text(rx + 110, 812, 'private suites across', { size: 8.5, fill: MID }));
+  out.push(
+    text(rx + 110, 826, `${summary.residentialFloors} residential levels`, { size: 8.5, fill: MID })
+  );
+  out.push(
+    text(rx + 110, 840, `${summary.guestRooms} reserved for guest stays`, { size: 8.5, fill: MID })
+  );
 
-  titleBlock(out2, {
-    drawingId: 'A-00',
+  scaleBar(out, 70, 962, { s: pxPerM });
+  out.push(text(196, 972, `VERTICAL SCALE 1:200 @ A3 · ${n(pxPerM)} px/m`, { size: 8.5, fill: MID }));
+
+  titleBlock(out, {
+    drawingId: OVERVIEW_ID,
     title: 'Building overview & section',
-    subtitle: 'NINE LEVELS · SINGLE CONNECTED BUILDING',
-    scale: '1:200 @ A3',
-    area: '48 m × 32 m podium',
-    sheet: 'A-00 / 10',
+    subtitle: 'TEN LEVELS · SINGLE CONNECTED BUILDING',
+    scale: '1:200 vertical @ A3',
+    area: `${n(summary.bounds.w)} × ${n(summary.bounds.d)} m envelope`,
+    extra: [['Escalators', '2 (B1 ↔ L1)']],
+    sheet: `${OVERVIEW_ID} / ${SHEET_COUNT}`,
   });
 
-  return svgDoc(1600, 1100, 'LoftLife building overview and section', [...out, ...out2].join('\n'));
+  return svgDoc(1600, 1100, `${BUILDING_NAME} building overview and section`, out.join('\n'));
 }
-
-/* The section uses these, resolved lazily so the module constants stay canonical. */
-const BLD_FF = 3.6;
-const BLD_LOBBY_HEIGHT = 6.35;
 
 /* ───────────────────────────── directory ───────────────────────────── */
 
 function drawDirectory() {
   const out = [];
   const summary = buildingSummary();
+  const schedule = roomSchedule();
   sheetHeader(out, {
     title: 'BUILDING DIRECTORY & ROOM SCHEDULE',
-    subtitle: 'NUMBERING, AREAS AND DRAWING REFERENCES',
-    drawingId: 'A-10',
-    sheet: 'SCHEDULE / 10',
+    subtitle: 'NUMBERING, AREAS, CIRCULATION AND DRAWING REFERENCES',
+    drawingId: DIRECTORY_ID,
+    sheet: 'SCHEDULE / SET',
   });
 
+  /* Level directory ------------------------------------------------------ */
   out.push(text(60, 140, 'LEVEL DIRECTORY', { size: 11, weight: 700, letter: 1.2 }));
-  out.push(line(60, 148, 1540, 148, { stroke: INK, width: 1.2 }));
+  out.push(line(60, 148, 1090, 148, { stroke: INK, width: 1.2 }));
 
-  const cols = [60, 130, 430, 900, 1030, 1160, 1320];
-  const headers = ['LEVEL', 'NAME', 'USE', 'SUITES', 'RANGE', 'AREA m²', 'DRAWING'];
+  const cols = [60, 120, 430, 560, 650, 730, 900, 1000];
+  const headers = ['LEVEL', 'NAME', 'USE', 'PLATES', 'SUITES', 'RANGE', 'AREA m²', 'DRAWING'];
   headers.forEach((h, i) => out.push(text(cols[i], 168, h, { size: 7.5, fill: MID, letter: 0.6 })));
-  out.push(line(60, 174, 1540, 174, { stroke: INK, width: 0.8 }));
+  out.push(line(60, 174, 1090, 174, { stroke: INK, width: 0.8 }));
 
   LEVELS.forEach((level, i) => {
-    const y = 194 + i * 26;
-    if (i % 2 === 1) out.push(rect(60, y - 16, 1480, 26, { fill: FILL_CIRC, stroke: 'none', width: 0 }));
-    out.push(text(cols[0], y, String(level.number).padStart(2, '0'), { size: 9.5, weight: 700, family: MONO }));
-    out.push(text(cols[1], y, level.name, { size: 9 }));
-    out.push(text(cols[2], y, level.use.toUpperCase(), { size: 7.5, fill: MID }));
+    const y = 194 + i * 24;
+    if (i % 2 === 1) out.push(rect(60, y - 15, 1030, 24, { fill: FILL_CIRC, stroke: 'none', width: 0 }));
+    out.push(text(cols[0], y, levelTag(level), { size: 10, weight: 700, family: MONO }));
+    out.push(text(cols[1], y, level.name, { size: 8.5 }));
+    out.push(text(cols[2], y, level.use.toUpperCase(), { size: 7.2, fill: MID }));
+    out.push(text(cols[3], y, String(levelPlates(level).length), { size: 8, family: MONO, fill: MID }));
     const count = roomsOnFloor(level.number);
-    out.push(text(cols[3], y, count ? String(count) : '—', { size: 9, family: MONO }));
-    out.push(text(cols[4], y, count ? roomRangeLabel(level.number) : '—', { size: 8.5, family: MONO }));
-    out.push(text(cols[5], y, n(levelArea(level)), { size: 8.5, family: MONO }));
-    out.push(text(cols[6], y, `${drawingIdForLevel(level.number)}.svg`, { size: 8.5, fill: INK_SOFT, family: MONO }));
+    out.push(text(cols[4], y, count ? String(count) : '—', { size: 8.5, family: MONO }));
+    out.push(text(cols[5], y, count ? roomRangeLabel(level.number) : '—', { size: 7.6, family: MONO }));
+    out.push(text(cols[6], y, n(levelArea(level)), { size: 8, family: MONO }));
+    out.push(text(cols[7], y, `${drawingIdForLevel(level.number)}.svg`, { size: 8, fill: INK_SOFT, family: MONO }));
   });
-  out.push(line(60, 194 + LEVELS.length * 26 - 16, 1540, 194 + LEVELS.length * 26 - 16, { stroke: INK, width: 0.8 }));
+  const levelTableBottom = 194 + LEVELS.length * 24 - 12;
+  out.push(line(60, levelTableBottom, 1090, levelTableBottom, { stroke: INK, width: 0.8 }));
+  out.push(
+    text(60, levelTableBottom + 16, `TOTAL PRIVATE SUITES ${summary.suites} · GUEST ROOMS ${summary.guestRooms}`, {
+      size: 9,
+      weight: 700,
+      letter: 0.6,
+    })
+  );
 
-  const schedule = roomSchedule();
-  const tableTop = 194 + LEVELS.length * 26 + 24;
+  /* Circulation schedule ------------------------------------------------- */
+  const cx = 1130;
+  out.push(text(cx, 140, 'VERTICAL CIRCULATION', { size: 10.5, weight: 700, letter: 1 }));
+  out.push(line(cx, 148, 1560, 148, { stroke: INK, width: 1.1 }));
+  out.push(text(cx, 166, 'CORE', { size: 7, fill: MID, letter: 0.5 }));
+  out.push(text(1560, 166, 'SERVES', { size: 7, anchor: 'end', fill: MID, letter: 0.5 }));
+  out.push(line(cx, 172, 1560, 172, { stroke: HAIR, width: 0.6 }));
+  let row = 0;
+  for (const core of Object.values(CORES)) {
+    const y = 190 + row * 17;
+    out.push(text(cx, y, core.name, { size: 7.2, fill: INK_SOFT }));
+    out.push(
+      text(1560, y, core.serves.map((num) => (num === 0 ? 'B1' : `L${num}`)).join(' '), {
+        size: 7,
+        anchor: 'end',
+        fill: MID,
+        family: MONO,
+      })
+    );
+    row += 1;
+  }
+  for (const escalator of Object.values(ESCALATORS)) {
+    const y = 190 + row * 17;
+    out.push(text(cx, y, escalator.name, { size: 7.2, fill: INK_SOFT }));
+    out.push(
+      text(1560, y, `B1 ↔ L1 · x ${n(escalator.x)} z ${n(escalator.z)}`, {
+        size: 7,
+        anchor: 'end',
+        fill: MID,
+        family: MONO,
+      })
+    );
+    row += 1;
+  }
+  out.push(line(cx, 190 + row * 17 - 8, 1560, 190 + row * 17 - 8, { stroke: HAIR, width: 0.6 }));
+
+  /* Numbering rules ------------------------------------------------------ */
+  const notesTop = levelTableBottom + 44;
+  out.push(text(60, notesTop, 'NUMBERING RULES', { size: 9, weight: 700, letter: 0.8 }));
+  const notes = [
+    'Level digit + two-digit door slot: 301 is Level 3, slot 01; 847 is Level 8, slot 47.',
+    'Slots 01–11 open onto the central atrium gallery, 12–23 the west (Fashion) gallery,',
+    '24–35 the east (Dining) gallery and 36–47 the rear (Garden) gallery.',
+    'Level 7 has 46 suites: slot 10 is the housekeeping and linen room, drawn on A-07.',
+    `Guest stays borrow the ${summary.guestRooms} designated guest rooms first (336–347 and 436–447).`,
+    'Every suite has its own 1:50 plan in rooms/: 281 drawings in this set.',
+  ];
+  notes.forEach((note, i) => {
+    out.push(text(60, notesTop + 16 + i * 13, note, { size: 7.6, fill: i === 5 ? MID : INK_SOFT }));
+  });
+
+  /* Suite schedule ------------------------------------------------------- */
+  const tableTop = notesTop + 110;
   out.push(text(60, tableTop, 'SUITE NUMBERING SCHEDULE', { size: 11, weight: 700, letter: 1.2 }));
-  out.push(text(1540, tableTop, `${schedule.length} private suites · 11 concurrent guest stays · every suite has its own plan`, { size: 8, anchor: 'end', fill: MID }));
-  out.push(line(60, tableTop + 8, 1540, tableTop + 8, { stroke: INK, width: 1.2 }));
+  out.push(
+    text(1082, tableTop, `${schedule.length} suites · ${summary.guestRooms} guest · every suite drawn`, {
+      size: 8,
+      anchor: 'end',
+      fill: MID,
+    })
+  );
+  out.push(line(60, tableTop + 8, 1082, tableTop + 8, { stroke: INK, width: 1.2 }));
 
-  const columns = 5;
+  const columns = 9;
+  const colWidth = 113;
+  const rowHeight = 11.5;
   const rows = Math.ceil(schedule.length / columns);
-  const colWidth = 292;
-  schedule.forEach((row, index) => {
+  schedule.forEach((suite, index) => {
     const c = Math.floor(index / rows);
     const r = index % rows;
     const x = 60 + c * colWidth;
-    const y = tableTop + 32 + r * 18.4;
-    if (r % 2 === 0) out.push(rect(x, y - 12, colWidth - 12, 18.4, { fill: FILL_CIRC, stroke: 'none', width: 0 }));
-    out.push(text(x, y, row.number, { size: 8.8, weight: 700, family: MONO }));
-    out.push(text(x + 38, y, `L${row.floor}`, { size: 7.5, fill: MID, family: MONO }));
-    out.push(text(x + 76, y, row.type, { size: 7.8 }));
-    out.push(text(x + 158, y, `${row.width}×${row.depth}`, { size: 7.5, fill: MID, family: MONO }));
-    out.push(text(x + 212, y, `${row.area} m²`, { size: 7.5, fill: MID, family: MONO }));
-    out.push(text(x + colWidth - 18, y, `A-${row.number}`, { size: 7.5, anchor: 'end', fill: INK_SOFT, family: MONO }));
+    const y = tableTop + 30 + r * rowHeight;
+    if (r % 2 === 0) out.push(rect(x, y - 9, colWidth - 10, rowHeight, { fill: FILL_CIRC, stroke: 'none', width: 0 }));
+    out.push(text(x, y, suite.number, { size: 7, weight: 700, family: MONO }));
+    out.push(text(x + 26, y, suite.wing.toUpperCase(), { size: 5.6, fill: MID }));
+    out.push(text(x + colWidth - 12, y, `A-${suite.number}`, { size: 6.4, anchor: 'end', fill: INK_SOFT, family: MONO }));
   });
 
-  // Totals.
-  const totalsY = tableTop + 32 + rows * 18.4 + 18;
-  out.push(line(60, totalsY - 12, 1540, totalsY - 12, { stroke: INK, width: 0.8 }));
+  const totalsY = tableTop + 30 + rows * rowHeight + 14;
+  out.push(line(60, totalsY - 10, 1082, totalsY - 10, { stroke: INK, width: 0.8 }));
   out.push(text(60, totalsY + 4, `TOTAL SUITES ${schedule.length}`, { size: 10, weight: 700, letter: 0.8 }));
-  out.push(text(1540, totalsY + 4, `BUILDING HEIGHT ${n(summary.height)} m · ${summary.levels} LEVELS · ${summary.residentialFloors} RESIDENTIAL`, { size: 8, anchor: 'end', fill: MID, family: MONO }));
+  out.push(
+    text(1082, totalsY + 4, `${summary.levels} LEVELS · ${n(summary.height)} m · ${n(summary.bounds.w)} × ${n(summary.bounds.d)} m`, {
+      size: 7.6,
+      anchor: 'end',
+      fill: MID,
+      family: MONO,
+    })
+  );
 
-  out.push(text(60, totalsY + 40, 'Room numbering', { size: 9, weight: 700, letter: 0.6 }));
-  out.push(text(60, totalsY + 55, 'Level digit + two-digit suite: 301 is level 3, door slot 1; 811 is level 8, slot 11. Suite 402 is the signature suite.', { size: 8, fill: MID }));
-  out.push(text(60, totalsY + 70, 'Level 7 ends at 710; its east-end door is the housekeeping and linen room, shown on A-07.', { size: 8, fill: MID }));
+  out.push(text(60, 1010, 'NOT TO SCALE · DIMENSIONS IN METRES · THIS SHEET IS THE INDEX TO THE SET', { size: 7.5, fill: MID }));
 
   titleBlock(out, {
-    drawingId: 'A-10',
+    drawingId: DIRECTORY_ID,
     title: 'Building directory & room schedule',
-    subtitle: 'NUMBERING · AREAS · DRAWING INDEX',
+    subtitle: 'NUMBERING · AREAS · CIRCULATION · DRAWING INDEX',
     scale: 'NTS',
-    area: `${n(BLD_LOBBY_HEIGHT + BLD_FF * 8)} m total`,
-    sheet: 'A-10 / 10',
+    area: `${summary.suites} suites`,
+    extra: [['Envelope', `${n(summary.bounds.w)} × ${n(summary.bounds.d)} m`]],
+    sheet: `${DIRECTORY_ID} / ${SHEET_COUNT}`,
   });
 
-  return svgDoc(1600, 1100, 'LoftLife building directory and suite schedule', out.join('\n'));
+  return svgDoc(1600, 1100, `${BUILDING_NAME} building directory and suite schedule`, out.join('\n'));
 }
 
 /* ───────────────────────────── README ───────────────────────────── */
 
 function readme() {
+  const summary = buildingSummary();
   const schedule = roomSchedule();
   const lines = [];
-  lines.push('# LoftLife — Architectural Drawing Set');
+  lines.push('# The Meridian — Architectural Drawing Set');
   lines.push('');
   lines.push('Original black-and-white architectural drawings for the **LoftLife Meridian**,');
-  lines.push('generated directly from `shared/resort-architecture.mjs` — the same data the in-game');
-  lines.push('building directory and the automated tests read. Every floor in this set is the floor');
-  lines.push('that exists in the game: the plate sizes, core positions, suite numbers and door slots');
-  lines.push('are the runtime values, not an illustration.');
+  lines.push('generated directly from `shared/resort-architecture.mjs` and `shared/hotel-layout.mjs` —');
+  lines.push('the same data the in-game building, directory, map and automated tests read. Every');
+  lines.push('floor in this set is the floor that exists in the game: plate sizes, core positions,');
+  lines.push('suite numbers and door slots are runtime values, not an illustration.');
   lines.push('');
   lines.push('> Regenerate with `npm run plans:render` (or `node scripts/render-architecture-plans.mjs`).');
-  lines.push('> The building is the **LoftLife Meridian**, a composite city resort with non-rectangular public floors.');
+  lines.push('');
+  lines.push(`**${summary.name}** · ${summary.tagline} · ${summary.levels} levels · ${summary.suites} suites · ${n(summary.height)} m · ${n(summary.bounds.w)} × ${n(summary.bounds.d)} m envelope.`);
   lines.push('');
   lines.push('## Drawing index');
   lines.push('');
   lines.push('| Drawing | Title | Content |');
   lines.push('| --- | --- | --- |');
-  lines.push('| [A-00](A-00-overview.svg) | Building overview & section | Nine stacked levels to scale, core shafts, heights |');
+  lines.push(`| [${OVERVIEW_ID}](A-10-overview.svg) | Building overview & section | Ten stacked levels to scale, core shafts, heights, building data |`);
   LEVELS.forEach((level) => {
     lines.push(
-      `| [${drawingIdForLevel(level.number)}](${drawingIdForLevel(level.number)}.svg) | Level ${level.number} — ${level.name} | Complete floor plan, ${n(levelArea(level))} m² plate |`
+      `| [${drawingIdForLevel(level.number)}](${drawingIdForLevel(level.number)}.svg) | ${levelTag(level)} — ${level.name} | Complete floor plan, ${n(levelArea(level))} m², ${levelPlates(level).length} plate(s) |`
     );
   });
-  lines.push(`| [A-10](A-10-directory.svg) | Building directory | Level directory + all ${schedule.length} suite numbers |`);
+  lines.push(`| [${DIRECTORY_ID}](A-11-directory.svg) | Building directory | Level directory, circulation schedule and all ${schedule.length} suite numbers |`);
   lines.push('');
   lines.push('## Suite room plans');
   lines.push('');
   lines.push(`Every private suite has its own 1:50 plan in [rooms/](rooms/): **${schedule.length} drawings**.`);
   lines.push('');
-  lines.push('| Level | Suites | Plans |');
-  lines.push('| --- | --- | --- |');
+  lines.push('| Level | Suites | Range | Plans |');
+  lines.push('| --- | --- | --- | --- |');
   for (const floor of HOTEL_FLOORS) {
-    const nums = [];
-    for (let slot = 0; slot < 11; slot += 1) {
-      const num = roomNumberForSlot(floor, slot);
-      if (num) nums.push(`[${num}](rooms/A-${num}.svg)`);
+    const numbers = [];
+    for (let slot = 0; slot < ROOM_SLOTS_PER_FLOOR; slot += 1) {
+      const number = roomNumberForSlot(floor, slot);
+      if (number) numbers.push(number);
     }
-    lines.push(`| ${floor} | ${nums.length} | ${nums.join(' · ')} |`);
+    lines.push(
+      `| ${floor} | ${numbers.length} | ${roomRangeLabel(floor)} | ${numbers.length} plans in rooms/ |`
+    );
   }
   lines.push('');
-  lines.push('## Building dimensions');
+  lines.push('## Dimensions');
   lines.push('');
   lines.push('| Item | Value |');
   lines.push('| --- | --- |');
-  lines.push('| Levels | 9 |');
-  lines.push('| Overall height | 35.15 m (lobby 6.35 m + eight 3.6 m storeys) |');
-  lines.push('| Floor-to-floor | 3.6 m typical |');
-  lines.push('| Lobby clear height | 6.35 m (double-height atrium) |');
-  lines.push('| Level 1 composite | 90.4 × 64.2 m (48 × 32 m lobby + resort, food-court, boutique and office wings) |');
-  lines.push('| Level 2 composite | 44.0 × 59.1 m (44 × 30 m casino + 44 × 30 m entertainment wing) |');
-  lines.push('| Levels 3–8 plate | 28.8 × 10.8 m suite gallery |');
-  lines.push('| Level 9 plate | 44.0 × 30.0 m open-air roof deck |');
-  lines.push('| Suite module | 14.0 × 14.0 m (196 m²) |');
-  lines.push('| Suite clear height | 3.42 m |');
-  lines.push('| Suites | 65 private suites, all resident-ownable; guest stays borrow any unowned suite |');
-  lines.push('| Guest stays | 11 concurrent (policy limit, not a suite shortage) |');
-  lines.push('| Residential corridor | 28.8 × 8.4 m, 11 door slots |');
-  lines.push('| Main elevator bank | x 0–15, z −14.2, serves levels 1–9 |');
-  lines.push('| Suite gallery lift | x −12, z 0, serves levels 3–9 |');
-  lines.push('| North emergency stair | x −21.2, z −14.2, serves levels 1–9 |');
-  lines.push('| South emergency stair | x 20.5, z 14.2, serves levels 1–9 |');
-  lines.push('| Gallery east stair | x 13.6, z 2.6, serves levels 3–9 |');
+  lines.push(`| Levels | ${summary.levels} (B1 + L1 + L2 + ${summary.residentialFloors} residential + rooftop) |`);
+  lines.push(`| Overall height | ${n(summary.height)} m |`);
+  lines.push(`| Typical floor-to-floor | ${n(summary.floorToFloor)} m |`);
+  lines.push(`| Building envelope | ${n(summary.bounds.w)} × ${n(summary.bounds.d)} m |`);
+  lines.push(`| Suite module | 14.0 × 14.0 m (196 m²) |`);
+  lines.push(`| Residential gallery width | 8.4 m |`);
+  lines.push(`| Suites | ${summary.suites} private suites, all resident-ownable |`);
+  lines.push(`| Guest rooms | ${summary.guestRooms} designated, allocated before resident rooms |`);
+  lines.push(`| Lift banks | ${summary.liftBanks} |`);
+  lines.push(`| Stairs | ${summary.stairs} |`);
+  lines.push(`| Escalators | ${summary.escalators} (B1 ↔ L1) |`);
+  lines.push(`| Structure | ${summary.columns} |`);
+  lines.push('');
+  lines.push('### Level areas and heights');
+  lines.push('');
+  lines.push('| Level | Name | Use | Plates | Area m² | Clear height m |');
+  lines.push('| --- | --- | --- | --- | --- | --- |');
+  LEVELS.forEach((level) => {
+    lines.push(
+      `| ${levelTag(level)} | ${level.name} | ${level.use} | ${levelPlates(level).length} | ${n(levelArea(level))} | ${n(level.height)} |`
+    );
+  });
+  lines.push('');
+  lines.push('## Vertical circulation');
+  lines.push('');
+  lines.push('| Core | Kind | Serves |');
+  lines.push('| --- | --- | --- |');
+  for (const core of Object.values(CORES)) {
+    lines.push(
+      `| ${core.name} | ${core.kind} | ${core.serves.map((num) => (num === 0 ? 'B1' : `L${num}`)).join(', ')} |`
+    );
+  }
+  for (const escalator of Object.values(ESCALATORS)) {
+    lines.push(
+      `| ${escalator.name} | escalator | B1 ↔ L1 at x ${n(escalator.x)}, z ${n(escalator.z)} |`
+    );
+  }
   lines.push('');
   lines.push('## Room numbering');
   lines.push('');
-  lines.push('Room numbers are the level digit followed by the two-digit suite slot: **301** is');
-  lines.push('level 3, slot 1; **811** is level 8, slot 11. Level 7 ends at 710 because its east-end');
-  lines.push('door is the housekeeping and linen room. Suite 402 is the signature suite and the');
-  lines.push('first suite allocated to a new account.');
+  lines.push('A room number is the level digit followed by the two-digit door slot: **301** is');
+  lines.push('Level 3, slot 01; **847** is Level 8, slot 47. Slots 01–11 open onto the central');
+  lines.push('atrium gallery, 12–23 the west (Fashion) gallery, 24–35 the east (Dining) gallery');
+  lines.push('and 36–47 the rear (Garden) gallery. Level 7 carries 46 suites because slot 10 is');
+  lines.push(`the housekeeping and linen room. The ${summary.guestRooms} guest rooms (336–347 and`);
+  lines.push('436–447) are borrowed by guest stays before any resident suite is touched.');
   lines.push('');
-  lines.push('## The suite-gallery model');
+  lines.push('## The four-gallery model');
   lines.push('');
-  lines.push('Levels 3–8 are drawn as what the game actually implements: a double-loaded suite');
-  lines.push('gallery with eleven numbered doors, a dedicated lift, an emergency stair and the');
-  lines.push('housekeeping/linen room. Each numbered door opens into an independent **14.0 × 14.0 m**');
-  lines.push('private suite with its own bathroom, built-in wardrobe, sleeping and living zones and a');
-  lines.push('full-height south window wall. Because a suite is its own 196 m² volume rather than a');
-  lines.push('slice of a narrow slab, it is documented on its own 1:50 plan (one per suite) instead of');
-  lines.push('being squeezed into the gallery drawing. The gallery plan shows the circulation, the core');
-  lines.push('and every suite entry; the suite plan shows the room you enter. Together they are the');
-  lines.push('complete, buildable description of the level.');
+  lines.push('Levels 3–8 are drawn as the game implements them: a 176 m spine gallery with the');
+  lines.push('central atrium suites, a west and an east wing of twelve suites each, and a rear');
+  lines.push('garden gallery of twelve suites reached through the annex. Each numbered door opens');
+  lines.push('into an independent 14.0 × 14.0 m private suite, documented on its own 1:50 plan.');
+  lines.push('The level plan shows circulation, cores and every suite entry; the room plan shows');
+  lines.push('the suite you enter.');
   lines.push('');
   lines.push('## Drawing conventions');
   lines.push('');
@@ -1136,19 +1373,9 @@ function readme() {
   lines.push('- Structural walls are poché: heavy black envelope, 1.8–2.0 mm partitions.');
   lines.push('- Doors are drawn open at 90° with a dashed swing arc; the gap is the clear opening.');
   lines.push('- Windows are double lines with mullions; stairs show treads and an UP arrow; lifts show the standard cross.');
+  lines.push('- Escalators are drawn as treaded flights with their travel direction.');
   lines.push('- All dimensions in metres. Do not scale from the drawing.');
   lines.push('- Sheet size A3, level plans 1:250, suite plans 1:50.');
-  lines.push('');
-  lines.push('## Level 1 and 2 amenity wings');
-  lines.push('');
-  lines.push('The wings are part of the drawing bounds and the 3D building, not annotation boxes:');
-  lines.push('Level 1 carries the 44 × 34 m resort wing (fitness, spa, salon, community room, men’s and');
-  lines.push('women’s lockers, laundry, restrooms, housekeeping, staff and management offices, maintenance,');
-  lines.push('storage, break room, AV store), the 28 × 22 m food court, the 21 × 15 m boutique and the');
-  lines.push('22 × 16 m office block. Level 2 carries the 44 × 30 m entertainment wing (arcade, 40-seat');
-  lines.push('theatre, sports bar, sky lounge, dance floor, three VIP rooms, two karaoke rooms, restrooms,');
-  lines.push('coat check and promenade). Wing rooms and doors come from the same `shared/wings.mjs` data');
-  lines.push('the 3D builders use.');
   lines.push('');
   lines.push(`_Generated ${new Date().toISOString().slice(0, 10)} from the shared building data._`);
   lines.push('');
@@ -1167,10 +1394,14 @@ function main() {
   }
 
   mkdirSync(OUT_DIR, { recursive: true });
+  // Remove last run's sheets so a removed or renamed level cannot linger.
+  for (const entry of readdirSync(OUT_DIR)) {
+    if (/^A-\d+.*\.svg$/i.test(entry)) rmSync(join(OUT_DIR, entry), { force: true });
+  }
   rmSync(ROOM_DIR, { recursive: true, force: true });
   mkdirSync(ROOM_DIR, { recursive: true });
 
-  writeFileSync(join(OUT_DIR, 'A-00-overview.svg'), drawOverview());
+  writeFileSync(join(OUT_DIR, `${OVERVIEW_ID}-overview.svg`), drawOverview());
   for (const level of LEVELS) {
     writeFileSync(join(OUT_DIR, `${drawingIdForLevel(level.number)}.svg`), drawLevel(level));
   }
@@ -1180,10 +1411,13 @@ function main() {
     if (!plan) throw new Error(`no plan for suite ${row.number}`);
     writeFileSync(join(ROOM_DIR, `A-${row.number}.svg`), drawSuite(plan));
   }
-  writeFileSync(join(OUT_DIR, 'A-10-directory.svg'), drawDirectory());
+  writeFileSync(join(OUT_DIR, `${DIRECTORY_ID}-directory.svg`), drawDirectory());
   writeFileSync(join(OUT_DIR, 'README.md'), readme());
 
-  console.log(`Wrote ${LEVELS.length} level plans, ${schedule.length} suite plans, 1 overview, 1 directory, 1 README to docs/architecture/`);
+  console.log(
+    `Wrote ${LEVELS.length} level plans (${LEVELS.map((level) => levelTag(level)).join(', ')}), ` +
+      `${schedule.length} suite plans, 1 overview, 1 directory, 1 README to docs/architecture/`
+  );
 }
 
 main();

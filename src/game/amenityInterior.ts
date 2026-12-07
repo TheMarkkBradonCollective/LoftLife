@@ -33,6 +33,8 @@ export interface AmenityAnchor {
   range?: number;
   /** A real serving point: using it restores hunger (meal) or thirst (drink). */
   serves?: 'meal' | 'drink' | 'both';
+  /** A real shop: using it opens the catalogue for that department. */
+  opens?: 'clothing' | 'furniture';
 }
 
 export interface AmenityInterior {
@@ -53,6 +55,8 @@ export interface AmenityInterior {
   exitSide?: 'south' | 'west' | 'east';
   /** Half-width of the exit threshold around `entrancePos.x`. */
   exitHalfWidth: number;
+  /** Lift banks inside the interior, where the plan places one. */
+  elevators?: { id: string; group: THREE.Group; doors: THREE.Mesh[]; pos: { x: number; z: number } }[];
   seats: AmenitySeat[];
   anchors: AmenityAnchor[];
   update: (elapsed: number, delta: number, px: number, pz: number) => void;

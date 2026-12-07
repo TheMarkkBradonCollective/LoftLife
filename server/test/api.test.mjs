@@ -162,13 +162,13 @@ test('new account gets a wallet, welcome grant, suite and default wardrobe', asy
   assert.equal(me.json.wallet.cash, 100);
   assert.equal(me.json.bank.account.balance, 0);
   assert.match(me.json.bank.account.accountNumber, /^TG-/);
-  // Every account is allocated its own suite from the 65-room hotel; the old
+  // Every account is allocated its own suite from the 281-suite hotel; the old
   // behaviour handed every account Suite 402, which made doorbells ambiguous.
-  assert.match(me.json.suite.number, /^[2-7](0[1-9]|1[01])$/);
+  assert.match(me.json.suite.number, /^[3-8](0[1-9]|[1-4][0-9])$/);
   assert.equal(me.json.suite.floor, Number(me.json.suite.number.slice(0, 1)));
   const second = await newAccount();
   const secondMe = await api('GET', '/api/auth/me', { token: second.token });
-  assert.match(secondMe.json.suite.number, /^[2-7](0[1-9]|1[01])$/);
+  assert.match(secondMe.json.suite.number, /^[3-8](0[1-9]|[1-4][0-9])$/);
   assert.notEqual(secondMe.json.suite.number, me.json.suite.number);
   assert.equal(me.json.profile.avatar.topStyle, 'tee');
 

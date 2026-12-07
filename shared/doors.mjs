@@ -23,7 +23,7 @@
  */
 
 import { doorStandPoint } from './door-interaction.mjs';
-import { LOBBY_EAST_DOOR_Z, LOBBY_RESTROOM_DOOR_Z } from './hotel-door-geometry.mjs';
+import { LOBBY_DOOR_GEOMETRY } from './hotel-door-geometry.mjs';
 import { roomNumberForSlot, ROOM_SLOTS_PER_FLOOR } from './hotel-layout.mjs';
 
 export const DOOR_ACTIONS = Object.freeze(['open', 'close', 'lock', 'unlock', 'enter', 'exit']);
@@ -42,50 +42,31 @@ export const DOOR_KINDS = Object.freeze({
  * Lobby amenity doors. Every leaf centre comes from
  * shared/hotel-door-geometry.mjs, which the lobby builder also renders from.
  */
-export const LOBBY_DOORS = Object.freeze([
-  {
-    id: 'lobby:casino',
-    label: 'Meridian Gaming Hall',
+const LOBBY_DOOR_LABELS = Object.freeze({
+  'lobby:casino': 'Meridian Gaming Hall',
+  'lobby:food-court': 'Meridian Dining Hall',
+  'lobby:boutique': 'Fashion Hall',
+  'lobby:offices': 'Back of House',
+  'lobby:resort-wing': 'Spa & Wellness',
+  'lobby:restrooms': 'Lobby Restrooms',
+  'lobby:marketplace': 'Marketplace Escalator',
+});
+
+/**
+ * Level 1 doors. Every leaf centre and wall comes from
+ * shared/hotel-door-geometry.mjs, which the lobby builder also renders from,
+ * so a door cannot be drawn in one place and validated in another.
+ */
+export const LOBBY_DOORS = Object.freeze(
+  Object.entries(LOBBY_DOOR_GEOMETRY).map(([id, door]) => ({
+    id,
+    label: LOBBY_DOOR_LABELS[id] ?? id,
     kind: 'amenity',
-    side: 'east',
-    z: LOBBY_EAST_DOOR_Z['lobby:casino'],
-  },
-  {
-    id: 'lobby:food-court',
-    label: 'Garden Terrace Cafeteria',
-    kind: 'amenity',
-    side: 'east',
-    z: LOBBY_EAST_DOOR_Z['lobby:food-court'],
-  },
-  {
-    id: 'lobby:boutique',
-    label: 'The Loft Boutique',
-    kind: 'amenity',
-    side: 'east',
-    z: LOBBY_EAST_DOOR_Z['lobby:boutique'],
-  },
-  {
-    id: 'lobby:offices',
-    label: 'Back of House Offices',
-    kind: 'amenity',
-    side: 'east',
-    z: LOBBY_EAST_DOOR_Z['lobby:offices'],
-  },
-  {
-    id: 'lobby:resort-wing',
-    label: 'Spa & Wellness',
-    kind: 'amenity',
-    side: 'east',
-    z: LOBBY_EAST_DOOR_Z['lobby:resort-wing'],
-  },
-  {
-    id: 'lobby:restrooms',
-    label: 'Lobby Restrooms',
-    kind: 'amenity',
-    side: 'east',
-    z: LOBBY_RESTROOM_DOOR_Z,
-  },
-]);
+    side: door.side,
+    x: door.x,
+    z: door.z,
+  }))
+);
 
 export const LOBBY_DOOR_IDS = Object.freeze(LOBBY_DOORS.map((door) => door.id));
 
@@ -358,7 +339,7 @@ export function doorDistance(point, origin) {
   return Math.hypot(point.x - origin.x, point.z - origin.z);
 }
 
-const ROOM_ID = /^[3-8](0[1-9]|1[01])$/;
+const ROOM_ID = /^[3-8](0[1-9]|[1-4][0-9])$/;
 
 /**
  * Door ids that physically exist in one space. The client uses this to seed a

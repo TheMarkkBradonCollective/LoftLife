@@ -1,54 +1,71 @@
 /**
- * Canonical LoftLife Grand Resort room layout.
+ * Canonical LoftLife Meridian room layout.
  *
- * Nine levels: the Grand Lobby (1), the casino/entertainment floor (2), six
- * residential levels (3-8) and the rooftop pool (9).
+ * Ten levels: the Marketplace (B1), the Grand Lobby (1), the casino and
+ * entertainment floor (2), six residential levels (3-8) and the rooftop resort
+ * (9).
  *
- * Residential floors carry eleven door slots: five north, five south and one
- * east-end room. Level 7's end slot is the housekeeping room, so the building
- * holds exactly 65 suites. Every one of them can be owned by a resident; guest
- * stays borrow suites that no resident owns, spread across levels 3-8, so no
- * floor is reserved for guests. The client, the map, the elevator panel and the
- * tests all read these rules from here so the numbers cannot drift.
+ * A residential level is no longer a single 24 m gallery. It holds four linked
+ * suite galleries, one behind each face of the plan:
  *
- * Room numbers keep the existing scheme: floor + two-digit suite number. Every
- * suite already owned by an account therefore keeps both its number and its
- * floor; the lobby moved from being "floor 1" to a named lobby, the casino
- * became level 2, and new floors opened above.
+ *   central  the original Atrium Gallery, 24 m long (numbers xx01-xx11)
+ *   west     Fashion Row residential gallery  (xx12-xx23)
+ *   east     Dining Row residential gallery   (xx24-xx35)
+ *   rear     Garden Row residential gallery   (xx36-xx47)
+ *
+ * That is 47 door slots per floor. Level 7's central end slot is the
+ * housekeeping room, so a standard floor carries 47 suites and Level 7 carries
+ * 46: **281 suites in total**. The first eleven numbers on every floor are
+ * unchanged (301-311, 401-411, ...), so every previously allocated suite keeps
+ * both its number and its floor.
+ *
+ * Guest accommodation is a *designated* reserve rather than a scramble for
+ * whatever is unowned: the rear gallery on Levels 3 and 4 (336-347 and
+ * 436-447, 24 keys) is held for short-stay guests, and resident allocation
+ * never touches it. `MAX_GUEST_ROOMS` is therefore 24 concurrent stays.
  */
 
 export const HOTEL_LOBBY_FLOOR = 1;
 export const LOBBY_FLOOR = 1;
 export const ENTERTAINMENT_FLOOR = 2;
 export const CASINO_FLOOR = 2;
+export const BASEMENT_FLOOR = 0;
 export const ROOFTOP_FLOOR = 9;
 export const HOTEL_TOP_FLOOR = 8;
-export const HOTEL_FLOOR_COUNT = 9;
+export const HOTEL_FLOOR_COUNT = 10;
 
-/** Up to eleven short-stay guests can be in the building at once. */
-export const MAX_GUEST_ROOMS = 11;
+/** Up to 24 short-stay guests can be in the building at once. */
+export const GUEST_RESERVE_ROOMS = Object.freeze([
+  '336', '337', '338', '339', '340', '341', '342', '343', '344', '345', '346', '347',
+  '436', '437', '438', '439', '440', '441', '442', '443', '444', '445', '446', '447',
+]);
+export const MAX_GUEST_ROOMS = GUEST_RESERVE_ROOMS.length;
 /** Legacy name kept for callers that count guest capacity. */
 export const GUEST_ROOM_COUNT = MAX_GUEST_ROOMS;
+const GUEST_RESERVE = new Set(GUEST_RESERVE_ROOMS);
+
 /** Residential levels, low to high. All of them hold resident suites. */
 export const HOTEL_FLOORS = [3, 4, 5, 6, 7, 8];
 
 /** Every level, low to high. */
-export const BUILDING_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+export const BUILDING_LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-/** Five north + five south + one east-end suite. */
-export const ROOMS_PER_STANDARD_FLOOR = 11;
-/** Level 7 has no east-end suite; it is the housekeeping room. */
+/** Five north + five south + one end suite in the central gallery. */
+export const ROOMS_PER_STANDARD_FLOOR = 47;
+/** Level 7 has no central end suite; it is the housekeeping room. */
 export const HOUSEKEEPING_FLOOR = 7;
 export const HOUSEKEEPING_ROOM = 'HOUSEKEEPING';
 
 export const PLAYER_SUITE_FLOOR = 4;
 export const PLAYER_SUITE_NUMBER = '402';
 
-/** Five north doors, five south doors, one east-end door, in that order. */
-export const ROOM_SLOTS_PER_FLOOR = 11;
+/** Door slots per residential floor: 11 central + 12 west + 12 east + 12 rear. */
+export const ROOM_SLOTS_PER_FLOOR = 47;
+export const CENTRAL_SLOTS = 11;
 export const NORTH_SLOTS = 5;
 export const SOUTH_SLOTS = 5;
 export const END_SLOT = 10;
+export const WING_SLOTS = 12;
 
 /**
  * Number of enterable suites on a floor.
@@ -58,20 +75,20 @@ export const END_SLOT = 10;
 export function roomsOnFloor(floor) {
   const n = Number(floor);
   if (!HOTEL_FLOORS.includes(n)) return 0;
-  return n === HOUSEKEEPING_FLOOR ? 10 : ROOMS_PER_STANDARD_FLOOR;
+  return n === HOUSEKEEPING_FLOOR ? ROOMS_PER_STANDARD_FLOOR - 1 : ROOMS_PER_STANDARD_FLOOR;
 }
 
 /**
- * Room number for a corridor slot, or null when the slot is the level-7
+ * Room number for a door slot, or null when the slot is the Level 7
  * housekeeping room.
  * @param {number} floor
- * @param {number} slot 0..10
+ * @param {number} slot 0..46
  * @returns {string|null}
  */
 export function roomNumberForSlot(floor, slot) {
   const n = Number(floor);
   const index = Number(slot);
-  if (!HOTEL_FLOORS.includes(n) || !Number.isInteger(index) || index < 0 || index > END_SLOT) {
+  if (!HOTEL_FLOORS.includes(n) || !Number.isInteger(index) || index < 0 || index > ROOM_SLOTS_PER_FLOOR - 1) {
     return null;
   }
   if (n === HOUSEKEEPING_FLOOR && index === END_SLOT) return null;
@@ -90,14 +107,14 @@ export function roomNumbersForFloor(floor) {
 }
 
 /**
- * "401 – 411" style range used by plaques and the elevator panel.
+ * "401 – 447" style range used by plaques and the elevator panel.
  * @param {number} floor
  */
 export function roomRangeLabel(floor) {
   const count = roomsOnFloor(floor);
   if (!count) return 'No suites';
   const first = `${floor}01`;
-  const last = `${floor}${String(count).padStart(2, '0')}`;
+  const last = `${floor}${String(count === ROOMS_PER_STANDARD_FLOOR ? count : count + 1).padStart(2, '0')}`;
   return `${first} – ${last}`;
 }
 
@@ -127,15 +144,24 @@ export function isLobbyFloor(floor) {
   return Number(floor) === LOBBY_FLOOR;
 }
 
+/** @param {number} floor */
+export function isBasementFloor(floor) {
+  return Number(floor) === BASEMENT_FLOOR;
+}
+
 export const HOTEL_TOTAL_ROOMS = HOTEL_FLOORS.reduce(
   (sum, floor) => sum + roomsOnFloor(floor),
   0
 );
 
+/** Suites held for guest stays are never offered to a resident. */
+export function isGuestReserveRoom(roomNumber) {
+  return GUEST_RESERVE.has(String(roomNumber));
+}
+
 /**
- * Every enterable suite in allocation order: levels 3-8, north then south,
- * then the east-end room. Level 7's end slot is housekeeping and is skipped,
- * which is what makes the total exactly 65.
+ * Every enterable suite in plan order: levels 3-8, central then west then east
+ * then rear gallery. Level 7's central end slot is housekeeping and is skipped.
  * @returns {{floor:number, slot:number, number:string}[]}
  */
 export function hotelRoomSlots() {
@@ -151,20 +177,19 @@ export function hotelRoomSlots() {
 }
 
 /**
- * Allocation order. Suite 402 is the signature suite the starter room and the
- * existing tests assume, so it is handed out first; every other suite follows
- * in hotel order. This keeps the first account on Level 4 while guaranteeing
- * that no two accounts ever receive the same room.
+ * Resident allocation order. Suite 402 is the signature suite the starter room
+ * and existing tests assume, so it is handed out first; every other resident
+ * suite follows in plan order with the guest reserve omitted.
  */
 export function hotelRoomAllocationOrder() {
-  const slots = hotelRoomSlots();
+  const slots = hotelRoomSlots().filter((slot) => !GUEST_RESERVE.has(slot.number));
   const signature = slots.find((slot) => slot.number === PLAYER_SUITE_NUMBER);
   if (!signature) return slots;
   return [signature, ...slots.filter((slot) => slot.number !== PLAYER_SUITE_NUMBER)];
 }
 
 /**
- * Suite for a 1-based allocation index (1..65), or null beyond capacity.
+ * Suite for a 1-based allocation index, or null beyond capacity.
  * @param {number} index
  */
 export function roomForAllocationIndex(index) {
@@ -175,7 +200,8 @@ export function roomForAllocationIndex(index) {
 }
 
 /**
- * First unowned suite in allocation order, or null when all are taken.
+ * First resident suite in allocation order that nobody holds, or null when
+ * every resident suite is taken.
  * @param {Iterable<string>} usedNumbers
  */
 export function firstFreeRoomNumber(usedNumbers) {
@@ -184,18 +210,18 @@ export function firstFreeRoomNumber(usedNumbers) {
 }
 
 /**
- * Guest allocation order, spread one suite per floor at a time from the east
- * end of each residential level. Guests therefore borrow ordinary unowned
- * suites on any residential floor instead of a designated guest level.
+ * The designated guest wing, in stay order: Level 4 rear gallery first (quieter
+ * and closer to the pool), then Level 3. Guests always receive one of these
+ * rooms, so a guest can never be placed in a resident's gallery.
  * @returns {{floor:number, slot:number, number:string}[]}
  */
 export function guestRoomAllocationOrder() {
   const slots = hotelRoomSlots();
-  /** @type {{floor:number, slot:number, number:string}[]} */
   const order = [];
-  for (let slot = ROOM_SLOTS_PER_FLOOR - 1; slot >= 0; slot--) {
-    for (const floor of [...HOTEL_FLOORS].reverse()) {
-      const match = slots.find((entry) => entry.floor === floor && entry.slot === slot);
+  for (const floor of [4, 3]) {
+    for (const unit of [47, 46, 45, 44, 43, 42, 41, 40, 39, 38, 37, 36]) {
+      const number = `${floor}${String(unit).padStart(2, '0')}`;
+      const match = slots.find((entry) => entry.number === number);
       if (match) order.push(match);
     }
   }
@@ -203,8 +229,7 @@ export function guestRoomAllocationOrder() {
 }
 
 /**
- * First unowned suite for a short-stay guest, or null when the building is
- * full. `usedNumbers` must include both resident suites and active guest rooms.
+ * First free designated guest room, or null when all guest stays are taken.
  * @param {Iterable<string>} usedNumbers
  */
 export function firstFreeGuestRoom(usedNumbers) {
@@ -215,24 +240,25 @@ export function firstFreeGuestRoom(usedNumbers) {
 /** What lives on a level, for the directory and the elevator. */
 export function levelPurpose(floor) {
   const n = Number(floor);
-  if (n === LOBBY_FLOOR) return 'Lobby & resort amenities';
-  if (n === ENTERTAINMENT_FLOOR) return 'Casino, dining & entertainment';
-  if (n === ROOFTOP_FLOOR) return 'Rooftop pool & recreation';
+  if (n === BASEMENT_FLOOR) return 'Marketplace · Fashion, beauty & home';
+  if (n === LOBBY_FLOOR) return 'Grand lobby, retail & dining';
+  if (n === ENTERTAINMENT_FLOOR) return 'Casino, nightlife & entertainment';
+  if (n === ROOFTOP_FLOOR) return 'Rooftop resort & sky pool';
   if (n === HOUSEKEEPING_FLOOR) return `Resident suites ${roomRangeLabel(n)} · Housekeeping`;
   if (HOTEL_FLOORS.includes(n)) return `Resident suites ${roomRangeLabel(n)}`;
   return 'No public access';
 }
 
 /**
- * Elevator stop list, highest floor first, then the entertainment level and
- * the lobby. The elevator serves levels 1-9.
+ * Elevator stop list, highest first: rooftop, residential floors, the
+ * entertainment floor, the lobby and the basement marketplace.
  */
 export function elevatorStops() {
   const stops = [];
   stops.push({
     id: ROOFTOP_FLOOR,
-    label: 'Rooftop Pool (9)',
-    description: 'Resort pool · Cabanas · Poolside bar',
+    label: 'Rooftop Resort (9)',
+    description: 'Sky pool · Cabanas · Roof garden · Rooftop dining',
   });
   for (const floor of [...HOTEL_FLOORS].reverse()) {
     stops.push({
@@ -240,31 +266,36 @@ export function elevatorStops() {
       label: `Floor ${floor}`,
       description:
         floor === HOUSEKEEPING_FLOOR
-          ? `Suites ${roomRangeLabel(floor)} · Housekeeping`
-          : `Resident suites ${roomRangeLabel(floor)}`,
+          ? `Suites ${roomRangeLabel(floor)} · Four residential wings`
+          : `Resident suites ${roomRangeLabel(floor)} · Four galleries`,
     });
   }
   stops.push({
     id: ENTERTAINMENT_FLOOR,
     label: 'Casino & Entertainment (2)',
-    description: 'Gaming floor · Poker · VIP rooms · Sky lounge',
+    description: 'Gaming floor · Arcade · Nightclub · VIP salons',
   });
   stops.push({
     id: 'L',
     label: 'Grand Lobby (1)',
-    description: 'Reception · Concierge · Main Street',
+    description: 'Arrival hall · Reception · Retail · Dining',
+  });
+  stops.push({
+    id: 'B1',
+    label: 'Marketplace (B1)',
+    description: 'Fashion Row · Beauty Row · Home & Living · Food court',
   });
   return stops;
 }
 
 /**
- * Floors a short-stay guest may reach: the lobby, the casino level and the
- * residential floor that holds the suite they were allocated.
+ * Floors a short-stay guest may reach: the lobby, the marketplace, the
+ * entertainment level and the residential floor holding their guest room.
  * @param {string|null|undefined} guestRoomNumber
  */
 export function guestElevatorStops(guestRoomNumber) {
   const guestFloor = floorForRoom(guestRoomNumber ?? '');
   return elevatorStops().filter(
-    (stop) => stop.id === 'L' || stop.id === ENTERTAINMENT_FLOOR || stop.id === guestFloor
+    (stop) => stop.id === 'L' || stop.id === 'B1' || stop.id === ENTERTAINMENT_FLOOR || stop.id === guestFloor
   );
 }

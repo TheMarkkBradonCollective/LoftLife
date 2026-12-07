@@ -106,6 +106,7 @@ const HALF_LOBBY_Z = 18;
  */
 const AMENITY_IDS = [
   'casino',
+  'marketplace',
   'food_court',
   'restrooms',
   'offices',
@@ -114,12 +115,13 @@ const AMENITY_IDS = [
 ] as const;
 type AmenityId = (typeof AMENITY_IDS)[number];
 const AMENITY_FRAME: Record<AmenityId, { half: number; hx: number; hz: number }> = {
-  casino: { half: 24, hx: 19, hz: 15 },
-  food_court: { half: 20, hx: 18, hz: 10 },
+  casino: { half: 44, hx: 36, hz: 28 },
+  marketplace: { half: 78, hx: 106, hz: 72 },
+  food_court: { half: 30, hx: 28, hz: 32 },
   restrooms: { half: 6, hx: 3, hz: 3 },
-  offices: { half: 12, hx: 9, hz: 4.5 },
-  'resort-wing': { half: 18, hx: 8, hz: 12 },
-  'entertainment-wing': { half: 26, hx: 25, hz: 11 },
+  offices: { half: 18, hx: 24, hz: 15 },
+  'resort-wing': { half: 18, hx: 15, hz: 14 },
+  'entertainment-wing': { half: 30, hx: 28, hz: 32 },
 };
 function amenityIdFor(location: WorldLocation): AmenityId | null {
   return (AMENITY_IDS as readonly string[]).includes(location)
@@ -132,11 +134,10 @@ function amenityIdFor(location: WorldLocation): AmenityId | null {
  * interior that leaf leads to, using the same transition table as tapping it.
  */
 function lobbyAmenityPortal(x: number, z: number): WorldLocation | null {
-  if (x <= HALF_LOBBY_X - 0.45) return null;
-  for (const [id, doorZ] of Object.entries(LOBBY_EAST_DOOR_Z)) {
-    if (Math.abs(z - doorZ) >= 0.9) continue;
+  for (const [id, door] of Object.entries(LOBBY_DOOR_GEOMETRY)) {
     const target = doorTransitionTarget(id, 'lobby');
-    return target ? (target.location as WorldLocation) : null;
+    if (!target) continue;
+    if (Math.hypot(x - door.x, z - door.z) < 1.15) return target.location as WorldLocation;
   }
   return null;
 }
@@ -243,7 +244,7 @@ function frameInteriorCamera(
 import { WALL_ROT_STEPS, wallAxis } from '../../shared/room-walls.mjs';
 import { findInteriorPath } from '../../shared/interior-pathfinding.mjs';
 import {
-  LOBBY_EAST_DOOR_Z,
+  LOBBY_DOOR_GEOMETRY,
   suiteDoorRoomStandPoint,
 } from '../../shared/hotel-door-geometry.mjs';
 import { bindingHeld, bindingMatchesEvent } from '../../shared/keybindings.mjs';
@@ -1315,6 +1316,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     // offices. Each returns the same AmenityInterior contract.
     const amenityBuilders: Record<AmenityId, (anisotropy: number) => AmenityInterior> = {
       casino: () => buildMeridianAmenity('casino'),
+      marketplace: () => buildMeridianAmenity('marketplace'),
       food_court: () => buildMeridianAmenity('food_court'),
       restrooms: () => buildMeridianAmenity('restrooms'),
       offices: () => buildMeridianAmenity('offices'),
@@ -2492,11 +2494,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
      * or drink to the live vitals store. The garden terrace counters, the sky
      * bar and the rooftop pool bar are the places hunger and thirst recover.
      */
-    function useAnchor(anchor: { serves?: 'meal' | 'drink' | 'both'; hint: string }) {
+    function useAnchor(anchor: { serves?: 'meal' | 'drink' | 'both'; opens?: 'clothing' | 'furniture'; hint: string }) {
       releaseCursorForModal();
       sfx.playClick();
       propsRef.current.onWalkHint?.(anchor.hint);
       if (anchor.serves) playerVitals.serve(anchor.serves);
+      if (anchor.opens === 'clothing') propsRef.current.onOpenClothingStore();
+      if (anchor.opens === 'furniture') propsRef.current.onOpenFurnitureShop?.();
     }
 
     /**
@@ -2984,8 +2988,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       // 2. Inside Hotel Hallway (Floors 2, 3, 4)
       if (loc === 'hallway') {
         if (
-          Math.hypot(av.x - hallwayHandles.elevatorPos.x, av.z - hallwayHandles.elevatorPos.z) <
-          1.95
+          hallwayHandles.elevators.some(
+            (bank) => Math.hypot(av.x - bank.pos.x, av.z - bank.pos.z) < 1.95
+          )
         ) {
           return {
             label: actionLabel('Ride Elevator'),
@@ -5320,13 +5325,6 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           av.pendingPortal = null;
           sfx.playToggle(true);
           propsRef.current.onChangeLocation(amenities[leaving].exitTo);
-        } else if (currentLoc === 'casino' && av.z < -14.55 && Math.abs(av.x) < 1.7) {
-          // North doorway from the gaming floor into the entertainment wing.
-          av.portalCooldown = 1.2;
-          av.path = [];
-          av.pendingPortal = null;
-          sfx.playToggle(true);
-          propsRef.current.onChangeLocation('entertainment-wing');
         } else if (currentLoc === 'boutique' && av.z > 6.35 && Math.abs(av.x) < 2.2) {
           av.portalCooldown = 1.2;
           av.path = [];
@@ -5335,8 +5333,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           propsRef.current.onChangeLocation('lobby');
         } else if (
           currentLoc === 'lobby' &&
-          av.z > HALF_LOBBY_Z - 0.5 &&
-          Math.abs(av.x) < 2.4 &&
+          av.z > 52.6 &&
+          Math.abs(av.x) < 4.2 &&
           propsRef.current.cityAccessAllowed !== false
         ) {
           av.portalCooldown = 1.0;
@@ -5344,11 +5342,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           av.pendingPortal = null;
           sfx.playToggle(true);
           propsRef.current.onChangeLocation('world');
-        } else if (currentLoc === 'lobby' && av.z < -15.0 && Math.abs(av.x) < 1.4) {
+        } else if (currentLoc === 'lobby' && av.z < -21.9 && av.x > -10.4 && av.x < -1.6) {
           av.portalCooldown = 1.6;
           av.path = [];
           av.pendingPortal = null;
-          av.z = -14.6;
+          av.z = -21.6;
           releaseCursorForModal();
           sfx.playElevatorDing();
           propsRef.current.onOpenElevator();
@@ -6506,15 +6504,21 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       propsRef.current.onEmoteChange('idle');
     } else if (location === 'lobby') {
       if (prev.loc === 'hallway') {
-        // Came down from the lift into the arrival hall.
-        h.avatarState.x = -4;
-        h.avatarState.z = -10.4;
+        // Came down from a residential lift into the atrium lift lobby.
+        h.avatarState.x = -6;
+        h.avatarState.z = -17.5;
         h.avatarState.yaw = 0;
         h.playCam.yaw = Math.PI;
+      } else if (prev.loc === 'marketplace') {
+        // Escalator arrival from the marketplace.
+        h.avatarState.x = -20;
+        h.avatarState.z = 23.5;
+        h.avatarState.yaw = Math.PI;
+        h.playCam.yaw = 0;
       } else {
-        // Entered through the arrival porch.
-        h.avatarState.x = -10;
-        h.avatarState.z = 15.4;
+        // Entered through the arrival porch into the grand hall.
+        h.avatarState.x = 0;
+        h.avatarState.z = 44;
         h.avatarState.yaw = Math.PI;
         h.playCam.yaw = 0;
       }
@@ -6546,8 +6550,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         h.avatarState.yaw = 0;
         h.playCam.yaw = Math.PI;
       } else {
-        // Arrived via the resident lift at the west end.
-        h.avatarState.x = -10.4;
+        // Arrived via the west residential lift bank.
+        h.avatarState.x = -76;
         h.avatarState.z = 0;
         h.avatarState.yaw = Math.PI / 2;
         h.playCam.yaw = -Math.PI / 2;

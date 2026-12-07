@@ -1,5 +1,5 @@
 /**
- * Canonical physical geometry for every hotel doorway.
+ * Canonical physical geometry for every Meridian doorway.
  *
  * This is the single source of truth for door centres and the standing points
  * used for prompts, server range checks and regression tests. The client
@@ -7,14 +7,22 @@
  * corridor that moves takes its door interaction zones with it.
  *
  * Coordinates are world metres, floor-local (the client groups each interior at
- * the origin).
+ * the origin). The residential plan has four galleries, so suite doors are
+ * grouped into wings rather than one corridor:
+ *
+ *   central  Atrium Gallery   xx01-xx11   (the original, unchanged geometry)
+ *   west     Fashion Gallery  xx12-xx23
+ *   east     Dining Gallery   xx24-xx35
+ *   rear     Garden Gallery   xx36-xx47
  */
+
+/* ───────────────────── central Atrium Gallery (unchanged) ───────────────── */
 
 export const HALLWAY_HALF_X = 12;
 export const HALLWAY_HALF_Z = 4.2;
-/** Five suite door centres on each corridor wall (north first, then south). */
+/** Five central suite door centres on each gallery wall (north first). */
 export const HALLWAY_DOOR_X = Object.freeze([-9.2, -4.6, 0, 4.6, 9.2]);
-/** The corridor wall plane; the leaf sits here on both sides. */
+/** The gallery wall plane; the leaf sits here on both sides. */
 export const HALLWAY_DOOR_WALL_Z = 4.2;
 /** East end suite / housekeeping door. */
 export const HALLWAY_END_DOOR_X = 11.96;
@@ -30,88 +38,199 @@ export const SUITE_DOOR_WIDTH = 0.96;
 /** Clear opening either side of the doorway centre, in metres. */
 export const SUITE_DOOR_HALF_OPENING = 0.5;
 
-/** Arrival Hall plate half-extents (Meridian design). */
-export const LOBBY_HALF_X = 6;
-export const LOBBY_HALF_Z = 18;
-/** East-wall amenity leaf plane. */
-export const LOBBY_AMENITY_DOOR_X = 5.86;
-/** Public restroom leaf plane (its south wall, off the west lobby corridor). */
-export const LOBBY_RESTROOM_DOOR_X = -32;
-/** Public restroom leaf centre z. */
-export const LOBBY_RESTROOM_DOOR_Z = 2;
+/* ─────────────────────── four-gallery residential plan ─────────────────── */
 
 /**
- * East-wall amenity leaves: door id -> centre z, north to south. The lobby
- * builder, the door domain and this geometry all read the same table, so a
- * doorway can never be drawn in one place and be interactable in another.
+ * The residential galleries. Each entry is deliberately plain data: the 3D
+ * builder, the plan renderer and the map all walk the same table.
+ *
+ * `slots` is the door-slot count in numbering order, which is what keeps
+ * room numbers stable while the plan grew from 11 to 47 suites per floor.
  */
-export const LOBBY_EAST_DOOR_Z = Object.freeze({
-  'lobby:casino': -8,
-  'lobby:food-court': -2,
-  'lobby:boutique': 3,
-  'lobby:offices': -13,
-  'lobby:resort-wing': 9,
+export const RESIDENTIAL_GALLERIES = Object.freeze({
+  central: {
+    id: 'central',
+    name: 'Atrium Gallery',
+    slots: 11,
+    // Nine-door spine plus the east end room.
+    setback: 0,
+  },
+  west: {
+    id: 'west',
+    name: 'Fashion Gallery',
+    slots: 12,
+    doorX: Object.freeze([-84.6, -76.6, -68.6, -60.6, -52.6, -44.6]),
+    wallZ: 4.2,
+  },
+  east: {
+    id: 'east',
+    name: 'Dining Gallery',
+    slots: 12,
+    doorX: Object.freeze([44.6, 52.6, 60.6, 68.6, 76.6, 84.6]),
+    wallZ: 4.2,
+  },
+  rear: {
+    id: 'rear',
+    name: 'Garden Gallery',
+    slots: 12,
+    wallXWest: -34,
+    wallXEast: -25.6,
+    doorZ: Object.freeze([-9, -14, -19, -24, -29, -34]),
+  },
 });
 
 /**
- * Centre z of an east-wall amenity leaf, or null for any other door.
- * @param {string} id
- * @returns {number|null}
+ * Every suite door slot on a residential floor, in room-number order.
+ * Slot index 0..46; `side` is the wall the door leaf sits in.
+ *
+ * @returns {{index:number, wing:'central'|'west'|'east'|'rear', side:'north'|'south'|'east'|'west'|'end', x:number, z:number}[]}
  */
-export function lobbyEastDoorZ(id) {
-  return LOBBY_EAST_DOOR_Z[String(id)] ?? null;
+export function residentialDoorSlots() {
+  /** @type {{index:number, wing:'central'|'west'|'east'|'rear', side:'north'|'south'|'east'|'west'|'end', x:number, z:number}[]} */
+  const slots = [];
+  // Central: five north, five south, one east end room.
+  for (let i = 0; i < 5; i += 1) {
+    slots.push({ index: i, wing: 'central', side: 'north', x: HALLWAY_DOOR_X[i], z: -HALLWAY_DOOR_WALL_Z });
+  }
+  for (let i = 0; i < 5; i += 1) {
+    slots.push({ index: i + 5, wing: 'central', side: 'south', x: HALLWAY_DOOR_X[i], z: HALLWAY_DOOR_WALL_Z });
+  }
+  slots.push({ index: 10, wing: 'central', side: 'end', x: HALLWAY_END_DOOR_X, z: 0 });
+
+  // West gallery: six north, six south.
+  RESIDENTIAL_GALLERIES.west.doorX.forEach((x, i) => {
+    slots.push({ index: 11 + i, wing: 'west', side: 'north', x, z: -RESIDENTIAL_GALLERIES.west.wallZ });
+  });
+  RESIDENTIAL_GALLERIES.west.doorX.forEach((x, i) => {
+    slots.push({ index: 17 + i, wing: 'west', side: 'south', x, z: RESIDENTIAL_GALLERIES.west.wallZ });
+  });
+
+  // East gallery: six north, six south.
+  RESIDENTIAL_GALLERIES.east.doorX.forEach((x, i) => {
+    slots.push({ index: 23 + i, wing: 'east', side: 'north', x, z: -RESIDENTIAL_GALLERIES.east.wallZ });
+  });
+  RESIDENTIAL_GALLERIES.east.doorX.forEach((x, i) => {
+    slots.push({ index: 29 + i, wing: 'east', side: 'south', x, z: RESIDENTIAL_GALLERIES.east.wallZ });
+  });
+
+  // Rear gallery: six west-wall rooms, six east-wall rooms.
+  RESIDENTIAL_GALLERIES.rear.doorZ.forEach((z, i) => {
+    slots.push({ index: 35 + i, wing: 'rear', side: 'west', x: RESIDENTIAL_GALLERIES.rear.wallXWest, z });
+  });
+  RESIDENTIAL_GALLERIES.rear.doorZ.forEach((z, i) => {
+    slots.push({ index: 41 + i, wing: 'rear', side: 'east', x: RESIDENTIAL_GALLERIES.rear.wallXEast, z });
+  });
+
+  return slots;
 }
 
-/** Room number for a corridor slot (0..10). Mirrors shared/hotel-layout.mjs. */
-function slotSide(index) {
-  if (index === 10) return 'end';
-  return index < 5 ? 'north' : 'south';
+export const RESIDENTIAL_DOOR_SLOTS = Object.freeze(residentialDoorSlots());
+
+
+/**
+ * The housekeeping store on Level 7 reuses door slot 9 (the 710 position) so
+ * the store door and the missing suite share one wall, one leaf and one
+ * approach sampled from the same corridor geometry.
+ */
+export const HOUSEKEEPING_SLOT_INDEX = 10;
+
+export function housekeepingDoorSlot() {
+  return RESIDENTIAL_DOOR_SLOTS[HOUSEKEEPING_SLOT_INDEX] ?? null;
 }
 
 /**
- * Physical slot for a room number's last two digits.
- * @param {string} roomNumber e.g. "402" or "411"
+ * Physical slot for a room number's door unit.
+ * @param {string} roomNumber e.g. "402", "336" or "447"
  */
 export function hallwaySlotForRoom(roomNumber) {
   const room = String(roomNumber ?? '').trim();
   if (!/^\d{3}$/.test(room)) return null;
+  const floor = Number(room[0]);
   const unit = Number(room.slice(1));
-  if (!Number.isInteger(unit) || unit < 1 || unit > 11) return null;
+  if (!Number.isInteger(unit) || unit < 1 || unit > RESIDENTIAL_DOOR_SLOTS.length) return null;
   const index = unit - 1;
-  const side = slotSide(index);
-  if (side === 'end') {
-    return { index, side, x: HALLWAY_END_DOOR_X, z: 0, floor: Number(room[0]) };
-  }
-  const x = HALLWAY_DOOR_X[index < 5 ? index : index - 5];
-  return {
-    index,
-    side,
-    x,
-    z: side === 'north' ? -HALLWAY_DOOR_WALL_Z : HALLWAY_DOOR_WALL_Z,
-    floor: Number(room[0]),
-  };
+  if (floor === 7 && index === 10) return null;
+  const slot = RESIDENTIAL_DOOR_SLOTS[index];
+  return { ...slot, floor };
 }
 
 /**
- * Where a player stands to use a hallway suite door: inside the corridor, clear
- * of the leaf and the wall recess. Derived from the slot, never hardcoded per
- * room number.
+ * Where a player stands to use a residential gallery door: inside the gallery,
+ * clear of the leaf and the wall recess. Derived from the slot, never
+ * hardcoded per room number.
  * @param {{ side: string, x: number, z: number } | null} slot
  */
 export function hallwayDoorStandPoint(slot) {
   if (!slot) return null;
   if (slot.side === 'end') return { x: HALLWAY_END_DOOR_X - 1.0, z: 0 };
-  return { x: slot.x, z: slot.side === 'north' ? -(HALLWAY_DOOR_WALL_Z - 1.2) : HALLWAY_DOOR_WALL_Z - 1.2 };
+  if (slot.side === 'north') return { x: slot.x, z: -(HALLWAY_DOOR_WALL_Z - 1.2) };
+  if (slot.side === 'south') return { x: slot.x, z: HALLWAY_DOOR_WALL_Z - 1.2 };
+  // Rear gallery doors sit in the gallery's side walls.
+  if (slot.side === 'west') return { x: slot.x + 1.2, z: slot.z };
+  return { x: slot.x - 1.2, z: slot.z };
 }
 
-/** Parlour/lounge side standing point for a lobby amenity door. */
-export function lobbyDoorStandPoint(z) {
-  return { x: 4.9, z: Number(z) };
+/* ───────────────────────────── lobby doors ───────────────────────────── */
+
+/**
+ * Level 1 amenity leaves. The rebuilt lobby is a single connected hall, so its
+ * internal doors sit on the hall's four faces and the escalator vestibule:
+ *
+ *   id                     x      z     side    destination
+ *   lobby:boutique        -36     -6    west    Fashion Hall (west wing)
+ *   lobby:resort-wing     -36     12    west    Spa Pavilion (west prow)
+ *   lobby:restrooms        36     12    east    Public restrooms
+ *   lobby:food-court       36     -6    east    Meridian Dining Hall (east wing)
+ *   lobby:casino           -6    -28    north   Gaming Hall stair vestibule (L2)
+ *   lobby:offices           6    -28    north   Back of house (rear wing)
+ *   lobby:marketplace     -12     28    south   Marketplace escalator (B1)
+ */
+/*
+ * Each entry is the leaf centre plus the point a player stands on to use it.
+ * `side` names the wall the leaf sits in, and `stand` is written out rather
+ * than derived, because the public side of a wall differs per door (the
+ * restrooms open west into the arrival hall, the Fashion Hall opens east into
+ * the atrium). Deriving it from `side` alone put the restroom stand point
+ * inside the room, behind a closed leaf.
+ */
+export const LOBBY_DOOR_GEOMETRY = Object.freeze({
+  'lobby:boutique': { x: -36, z: 0, side: 'west', stand: { x: -34.6, z: 0 } },
+  'lobby:resort-wing': { x: -38, z: -28, side: 'north', stand: { x: -38, z: -26.5 } },
+  'lobby:restrooms': { x: 18, z: 37, side: 'west', stand: { x: 16.6, z: 37 } },
+  'lobby:food-court': { x: 36, z: 0, side: 'east', stand: { x: 34.6, z: 0 } },
+  'lobby:casino': { x: 30, z: -28, side: 'north', stand: { x: 30, z: -26.5 } },
+  'lobby:offices': { x: -6, z: -28, side: 'north', stand: { x: -6, z: -26.5 } },
+  'lobby:marketplace': { x: -16, z: 28, side: 'south', stand: { x: -16, z: 26.5 } },
+});
+
+/** Legacy compatibility: the id -> z table the old code indexed. */
+export const LOBBY_EAST_DOOR_Z = Object.freeze(
+  Object.fromEntries(
+    Object.entries(LOBBY_DOOR_GEOMETRY)
+      .filter(([, door]) => door.side === 'east')
+      .map(([id, door]) => [id, door.z])
+  )
+);
+
+/** Public restroom leaf plane and centre (kept for existing callers). */
+export const LOBBY_RESTROOM_DOOR_X = 36;
+export const LOBBY_RESTROOM_DOOR_Z = 12;
+
+/** Centre z of an east-wall amenity leaf, or null for any other door. */
+export function lobbyEastDoorZ(id) {
+  return LOBBY_EAST_DOOR_Z[String(id)] ?? null;
+}
+
+/** Standing point in front of a lobby amenity leaf, on the hall side. */
+export function lobbyDoorStandPoint(id) {
+  const door = LOBBY_DOOR_GEOMETRY[String(id)];
+  if (!door) return null;
+  return { x: door.stand.x, z: door.stand.z };
 }
 
 /** Standing point for the public restroom leaf, on the lobby side. */
-export function restroomStandPoint(z) {
-  return { x: LOBBY_RESTROOM_DOOR_X, z: Number(z) + 1.25 };
+export function restroomStandPoint() {
+  return lobbyDoorStandPoint('lobby:restrooms');
 }
 
 /** Suite-side standing point for the west entry door, inside the room. */
@@ -134,18 +253,14 @@ export function doorLeafCenter(doorId, slot = null) {
   }
   if (id.startsWith('suite-bath:')) {
     // Suite bathroom doorway: the ensuite spans z -6.72..-3.15 and its doorway
-    // is cut into the z = -3.15 wall (see SUITE_BATHROOM in bathroomLayout.ts,
-    // which `roomBuilder` uses to place the real leaf). This used to point at
-    // the far wall, so the gateway rejected every in-range bathroom door action.
+    // is cut into the z = -3.15 wall (see SUITE_BATHROOM in bathroomLayout.ts).
     return { x: 5.05, z: -3.15 };
   }
   if (id.startsWith('hallway:housekeeping:')) {
-    return { x: HALLWAY_END_DOOR_X, z: 0 };
+    const slot = housekeepingDoorSlot();
+    return slot ? { x: slot.x, z: slot.z } : null;
   }
-  if (id === 'lobby:restrooms') {
-    return { x: LOBBY_RESTROOM_DOOR_X, z: LOBBY_RESTROOM_DOOR_Z };
-  }
-  const amenityZ = lobbyEastDoorZ(id);
-  if (amenityZ !== null) return { x: LOBBY_AMENITY_DOOR_X, z: amenityZ };
+  const lobbyDoor = LOBBY_DOOR_GEOMETRY[id];
+  if (lobbyDoor) return { x: lobbyDoor.x, z: lobbyDoor.z };
   return null;
 }

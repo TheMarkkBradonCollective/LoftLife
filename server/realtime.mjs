@@ -78,6 +78,7 @@ const ALLOWED_LOCATIONS = new Set([
   'world',
   'lobby',
   'casino',
+  'marketplace',
   'food_court',
   'restrooms',
   'offices',

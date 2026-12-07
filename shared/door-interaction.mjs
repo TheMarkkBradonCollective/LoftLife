@@ -14,10 +14,8 @@
 import {
   hallwaySlotForRoom,
   hallwayDoorStandPoint,
+  housekeepingDoorSlot,
   lobbyDoorStandPoint,
-  lobbyEastDoorZ,
-  restroomStandPoint,
-  LOBBY_RESTROOM_DOOR_Z,
   suiteDoorRoomStandPoint,
   doorLeafCenter,
 } from './hotel-door-geometry.mjs';
@@ -32,7 +30,7 @@ export const APPROACH_RING = Object.freeze({ min: 0.55, preferred: 0.95, max: 1.
  * These are derived from generated geometry (shared/hotel-door-geometry.mjs).
  *
  * @param {string} doorId
- * @param {'hallway'|'room'|'resident_room'|'lobby'} location
+ * @param {string} location
  * @param {{ roomNumber?: string }} [context]
  * @returns {{ x: number, z: number } | null}
  */
@@ -44,7 +42,10 @@ export function doorStandPoint(doorId, location, context = {}) {
       return hallwayDoorStandPoint(hallwaySlotForRoom(room));
     }
     if (id.startsWith('hallway:housekeeping:')) {
-      return hallwayDoorStandPoint({ side: 'end', x: 11.96, z: 0 });
+      const floor = Number(id.slice('hallway:housekeeping:'.length));
+      // The housekeeping store exists on Level 7 only, in door slot 9.
+      if (floor !== 7) return null;
+      return hallwayDoorStandPoint(housekeepingDoorSlot());
     }
     return null;
   }
@@ -57,9 +58,7 @@ export function doorStandPoint(doorId, location, context = {}) {
     return null;
   }
   if (location === 'lobby') {
-    if (id === 'lobby:restrooms') return restroomStandPoint(LOBBY_RESTROOM_DOOR_Z);
-    const z = lobbyEastDoorZ(id);
-    return z === null ? null : lobbyDoorStandPoint(z);
+    return lobbyDoorStandPoint(id);
   }
   return null;
 }
@@ -121,8 +120,10 @@ export function resolveDoorApproach(input) {
         bestDistance = distance;
       }
     }
-    // A nearer ring always wins over a farther one unless nothing was walkable.
-    if (best && radius >= APPROACH_RING.preferred) break;
+    // Keep sampling the whole ring band: a nearer ring may only contain the
+    // pocket on the far side of an open leaf, while the player is standing in
+    // the corridor. The point returned is the walkable sample closest to the
+    // player, which is always on their own side of the door.
   }
   return best;
 }
@@ -132,7 +133,7 @@ export function resolveDoorApproach(input) {
  * (bathroom, spa, restroom) rather than moving the player between interiors.
  *
  * @param {string} doorId
- * @param {'world'|'lobby'|'hallway'|'room'|'resident_room'|'casino'|'rooftop'|'food_court'|'restrooms'|'offices'|'resort-wing'|'entertainment-wing'|'boutique'|'airport'|'clothing_store'} location
+ * @param {string} location
  * @returns {{ location: string, roomNumber?: string } | null}
  */
 export function doorTransitionTarget(doorId, location) {
@@ -148,13 +149,12 @@ export function doorTransitionTarget(doorId, location) {
     return null;
   }
   if (location === 'lobby') {
+    // Level 1 is one connected floor, so its internal doors open rooms rather
+    // than teleporting. Only the two real vertical destinations move a player:
+    // the gaming-hall stair vestibule (Level 2) and the marketplace escalator
+    // landing (B1, also reachable from the escalator itself).
     if (id === 'lobby:casino') return { location: 'casino' };
-    if (id === 'lobby:food-court') return { location: 'food_court' };
-    if (id === 'lobby:boutique') return { location: 'boutique' };
-    if (id === 'lobby:offices') return { location: 'offices' };
-    if (id === 'lobby:restrooms') return { location: 'restrooms' };
-    if (id === 'lobby:resort-wing') return { location: 'resort-wing' };
-    if (id === 'casino:entertainment-wing') return { location: 'entertainment-wing' };
+    if (id === 'lobby:marketplace') return { location: 'marketplace' };
     return null;
   }
   return null;

@@ -24,6 +24,7 @@ const {
   bathroomDoorId,
   housekeepingDoorId,
 } = await import('../../shared/doors.mjs');
+const { HOTEL_TOTAL_ROOMS } = await import('../../shared/hotel-layout.mjs');
 
 const CREATED = Date.now();
 
@@ -74,7 +75,10 @@ function stateOf(player, doorId) {
 
 test('the catalog covers every suite, both doors, the lobby and housekeeping', () => {
   const doors = listDoorStates(owner);
-  assert.equal(doors.length, 65 * 2 + 6 + 1);
+  // Every suite has an entry and an ensuite door, the lobby has seven doors
+  // (including the marketplace escalator landing) and Level 7 has the one
+  // housekeeping store.
+  assert.equal(doors.length, HOTEL_TOTAL_ROOMS * 2 + 7 + 1);
   assert.ok(isKnownDoorId(ENTRY));
   assert.ok(isKnownDoorId(BATH));
   for (const id of [
@@ -84,6 +88,7 @@ test('the catalog covers every suite, both doors, the lobby and housekeeping', (
     'lobby:offices',
     'lobby:restrooms',
     'lobby:resort-wing',
+    'lobby:marketplace',
   ]) {
     assert.ok(isKnownDoorId(id), id);
   }
@@ -366,7 +371,9 @@ test('the authority rejects an action from outside the door range', () => {
   assert.equal(refused.ok, false);
   assert.equal(refused.error, 'out_of_range');
 
-  const near = { ...owner, x: -4.6, z: -3, location: 'hallway' };
+  // Suite 402 is the second north door of the central gallery: leaf (-4.6,-4.2),
+  // corridor-side stand point (-4.6,-3).
+  const near = { ...owner, x: -4.6, z: -2.6, location: 'hallway' };
   const allowed = applyDoorActionForPlayer(near, ENTRY, 'open');
   assert.equal(allowed.ok, true);
   assert.equal(allowed.state.open, true);

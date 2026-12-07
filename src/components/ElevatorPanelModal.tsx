@@ -19,7 +19,7 @@ interface ElevatorPanelModalProps {
   playerName: string;
   guestMode: boolean;
   targetVisitResident: ActiveResident | null;
-  onArriveFloor: (floor: 'L' | number) => void;
+  onArriveFloor: (floor: 'L' | 'B1' | number) => void;
   onClose: () => void;
 }
 
@@ -35,7 +35,7 @@ export const ElevatorPanelModal: React.FC<ElevatorPanelModalProps> = ({
   onArriveFloor,
   onClose,
 }) => {
-  const [travelingTo, setTravelingTo] = useState<'L' | number | null>(null);
+  const [travelingTo, setTravelingTo] = useState<'L' | 'B1' | number | null>(null);
   const [displayFloor, setDisplayFloor] = useState<string>('L');
   const timerRef = useRef<number | null>(null);
 
@@ -66,16 +66,19 @@ export const ElevatorPanelModal: React.FC<ElevatorPanelModalProps> = ({
   // elevator, the floor plaques and the city map cannot disagree. A guest sees
   // the lobby, the casino level and the residential floor holding their suite.
   const elevatorStops = hotelElevatorStops() as {
-    id: 'L' | number;
+    id: 'L' | 'B1' | number;
     label: string;
     description: string;
   }[];
   const availableStops = guestMode
     ? (guestElevatorStops(playerSuiteNumber) as typeof elevatorStops)
     : elevatorStops;
-  const activeStopId: 'L' | number = currentLocation === 'lobby' ? 'L' : currentFloor;
+  const activeStopId: 'L' | 'B1' | number =
+    currentLocation === 'lobby' ? 'L' : currentLocation === 'marketplace' ? 'B1' : currentFloor;
+  const floorLabel = (id: 'L' | 'B1' | number) =>
+    id === 'L' ? 'Main Lobby' : id === 'B1' ? 'Marketplace (B1)' : `Floor ${id}`;
 
-  const handleSelectFloor = (stopId: 'L' | number) => {
+  const handleSelectFloor = (stopId: 'L' | 'B1' | number) => {
     if (travelingTo) return;
     if (stopId === activeStopId) {
       onClose();
@@ -83,13 +86,13 @@ export const ElevatorPanelModal: React.FC<ElevatorPanelModalProps> = ({
     }
     sfx.playClick();
     setTravelingTo(stopId);
-    const startNum = currentLocation === 'lobby' ? 1 : currentFloor;
-    const endNum = stopId === 'L' ? 1 : stopId;
-    const midNum = startNum < endNum ? startNum + 1 : Math.max(1, startNum - 1);
+    const startNum = currentLocation === 'lobby' ? 1 : currentLocation === 'marketplace' ? 0 : currentFloor;
+    const endNum = stopId === 'L' ? 1 : stopId === 'B1' ? 0 : stopId;
+    const midNum = startNum < endNum ? startNum + 1 : Math.max(0, startNum - 1);
 
-    window.setTimeout(() => setDisplayFloor(midNum === 1 ? 'L' : String(midNum)), 300);
+    window.setTimeout(() => setDisplayFloor(midNum === 1 ? 'L' : midNum === 0 ? 'B1' : String(midNum)), 300);
     timerRef.current = window.setTimeout(() => {
-      setDisplayFloor(String(stopId));
+      setDisplayFloor(stopId === 'L' ? 'L' : stopId === 'B1' ? 'B1' : String(stopId));
       sfx.playElevatorDing();
       setTravelingTo(null);
       onArriveFloor(stopId);
@@ -112,7 +115,7 @@ export const ElevatorPanelModal: React.FC<ElevatorPanelModalProps> = ({
               </h2>
               <p className="text-xs text-slate-400">
                 {travelingTo
-                  ? `Riding to ${travelingTo === 'L' ? 'Main Lobby' : `Floor ${travelingTo}`}...`
+                  ? `Riding to ${floorLabel(travelingTo)}...`
                   : targetVisitResident
                   ? `Visit cleared: ${targetVisitResident.name} is on Floor ${targetVisitResident.floor} (Suite ${targetVisitResident.roomNumber})`
                   : `${HOTEL_TOTAL_ROOMS} suites · select a floor`}

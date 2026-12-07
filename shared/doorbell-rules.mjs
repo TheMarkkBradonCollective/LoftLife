@@ -86,5 +86,5 @@ export const DOORBELL_REASON_TEXT = {
 /** @param {string} roomNumber */
 export function isDoorbellRoomNumber(roomNumber) {
   const value = String(roomNumber ?? '');
-  return /^[2-7](0[1-9]|1[01])$/.test(value);
+  return /^[3-8](0[1-9]|[1-4][0-9])$/.test(value);
 }

@@ -6,6 +6,18 @@ import type { WallCutState } from '../wallCutaway';
 
 /** Shared handle contracts for the Meridian interiors. */
 
+/**
+ * One lift bank: a real modelled shaft with doors that open as the player
+ * approaches. The building has five banks, so the renderer loops over them
+ * instead of assuming a single elevator per interior.
+ */
+export interface ElevatorBank {
+  id: string;
+  group: THREE.Group;
+  doors: THREE.Mesh[];
+  pos: { x: number; z: number };
+}
+
 export interface HotelSeat {
   id: string;
   label: string;
@@ -36,6 +48,8 @@ export interface HotelLobbyHandles {
   streetDoorLeftPivot: THREE.Group;
   streetDoorRightPivot: THREE.Group;
   elevatorPos: { x: number; z: number };
+  /** Every public lift bank in the lobby. */
+  elevators: ElevatorBank[];
   streetDoorPos: { x: number; z: number };
   seats: HotelSeat[];
   npcs: HotelNpc[];
@@ -51,7 +65,7 @@ export interface HallwayDoorSlot {
   x: number;
   z: number;
   roomNumber: string;
-  side: 'north' | 'south' | 'end';
+  side: 'north' | 'south' | 'west' | 'east' | 'end';
   kind: 'suite' | 'housekeeping';
   resident: ActiveResident | null;
   isPlayerSuite: boolean;
@@ -72,6 +86,8 @@ export interface HotelHallwayHandles {
   elevLeftDoor: THREE.Mesh;
   elevRightDoor: THREE.Mesh;
   elevatorPos: { x: number; z: number };
+  /** West, east and rear residential lift banks. */
+  elevators: ElevatorBank[];
   doors: HallwayDoorSlot[];
   interactiveDoors: DoorRig[];
   ceilings: THREE.Object3D[];
@@ -107,6 +123,8 @@ export interface RooftopAnchor {
   range?: number;
   /** A real serving point: using it restores hunger (meal) or thirst (drink). */
   serves?: 'meal' | 'drink' | 'both';
+  /** A real shop: using it opens the catalogue for that department. */
+  opens?: 'clothing' | 'furniture';
 }
 
 export interface RooftopHandles {
@@ -114,6 +132,7 @@ export interface RooftopHandles {
   groundRaycastPlane: THREE.Mesh;
   elevatorGroup: THREE.Group;
   elevatorPos: { x: number; z: number };
+  elevators: ElevatorBank[];
   seats: RooftopSeat[];
   anchors: RooftopAnchor[];
   ceilings: THREE.Object3D[];

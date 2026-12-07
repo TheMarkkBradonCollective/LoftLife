@@ -21,7 +21,15 @@ import { roomRangeLabel } from './hotel-layout.mjs';
 /** @typedef {'up'|'down'} StairDirection */
 
 export const STAIR_POINTS = Object.freeze({
-  lobby: Object.freeze([{ x: -20.2, z: 13.4, direction: 'up' }]),
+  marketplace: Object.freeze([
+    { x: -20, z: 16.4, direction: 'up' },
+    { x: 20, z: 16.4, direction: 'up' },
+  ]),
+  lobby: Object.freeze([
+    { x: -20.2, z: 21.6, direction: 'down' },
+    { x: 20.2, z: 21.6, direction: 'down' },
+    { x: 24.6, z: -25.4, direction: 'up' },
+  ]),
   casino: Object.freeze([
     { x: -19.6, z: -13.2, direction: 'up' },
     { x: -19.5, z: -11.0, direction: 'down' },
@@ -51,6 +59,12 @@ export function stairPointsAt(location) {
  */
 export function stairDestination(location, floor, direction) {
   const current = Number(floor);
+  if (location === 'lobby' && direction === 'down') {
+    return { location: 'marketplace', floor: 0, label: 'The Marketplace (B1)' };
+  }
+  if (location === 'marketplace' && direction === 'up') {
+    return { location: 'lobby', floor: 1, label: 'Grand Lobby' };
+  }
   if (location === 'lobby' && direction === 'up') {
     return { location: 'casino', floor: 2, label: 'Casino & Entertainment' };
   }

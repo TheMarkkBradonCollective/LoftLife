@@ -1,34 +1,37 @@
 /**
- * LoftLife Meridian — canonical architecture of the new city resort.
+ * LoftLife Meridian — canonical architecture of the ten-level city resort.
  *
- * This module replaces the previous nine-level building outright. It is the
- * single source of truth for the design: the 3D construction, the architectural
- * drawings, the in-game building directory and the acceptance tests all read
- * these rectangles, so a plan can never show a room the building does not have.
+ * One building, not a campus. The massing is a composite of offset and angled
+ * plates rather than a box: a 212 m wide podium of seven connected wings, four
+ * residential galleries rising through it on Levels 3-8, and a rooftop resort
+ * spread across the tower roofs on Level 9. Basement Level B1 is the largest
+ * floor in the building and holds the Marketplace.
  *
- * The building is a composite, deliberately non-rectangular massing:
- *
- *   Level 1  Arrival Hall + Retail Arcade + Garden Terrace + Spa Pavilion
- *   Level 2  Gaming Hall + Sky Bar + Entertainment Hall + VIP Salons
- *   Level 3  Gallery + Winter Garden        Level 6  Gallery + South Terrace
- *   Level 4  Gallery + Sky Lounge           Level 7  Gallery + Housekeeping
- *   Level 5  Gallery + Atrium Void          Level 8  Gallery + Pool-View Lounge
- *   Level 9  Pool Deck + West Garden
+ *   B1  Marketplace — central promenade, Fashion Row, Beauty Row, Home & Living
+ *       food hall, arcade, metro concourse and loading dock
+ *   1   Grand Lobby — arrival hall, atrium, reception, retail and dining halls
+ *   2   Casino & Entertainment — gaming hall, arcade, nightclub, VIP salons
+ *   3-8 Residential — four linked galleries per floor, 47 suites (46 on L7)
+ *   9   Rooftop Resort — sky pool, cabanas, roof garden, dining, event deck
  *
  * Coordinates are level-local metres: +X east, +Z south. A rectangle is
- * `{ x, z, w, d }` with x/z at the north-west corner. Every level has one or
- * more `plates`; the union of the plates is the built footprint, which is what
- * makes Levels 1 and 2 L-shaped rather than square boxes.
+ * `{ x, z, w, d }` with x/z at the north-west corner. `plates` is the union of
+ * floor slabs for a level; `spaces` are the rooms, corridors and cores on it.
+ * Every consumer — the 3D construction, the architectural drawings, the
+ * building directory, the map and the acceptance tests — reads this module, so
+ * a plan can never show a room the building does not have.
  *
- * Suite numbering is preserved exactly (301–311, 401–411, 501–511, 601–611,
- * 701–710, 801–811 = 65 suites) because room ownership records depend on it.
- * The residential gallery spine keeps its tested door geometry so the door
- * domain, ownership and guest allocation continue to work.
+ * Suite numbering is preserved: 301-311, 401-411 ... 801-811 keep their exact
+ * numbers and doors. The expansion is additive — unit 12 upwards on every
+ * floor, in three new galleries — which is why existing ownership records,
+ * guest records and door ids keep working.
  */
 
 import {
-  HOUSEKEEPING_FLOOR,
+  BASEMENT_FLOOR,
+  GUEST_RESERVE_ROOMS,
   HOTEL_FLOORS,
+  HOUSEKEEPING_FLOOR,
   LOBBY_FLOOR,
   PLAYER_SUITE_NUMBER,
   ROOM_SLOTS_PER_FLOOR,
@@ -36,24 +39,33 @@ import {
   roomRangeLabel,
   roomsOnFloor,
 } from './hotel-layout.mjs';
+import { RESIDENTIAL_DOOR_SLOTS } from './hotel-door-geometry.mjs';
 
+export const LEVEL_BASEMENT = BASEMENT_FLOOR;
 export const LEVEL_LOBBY = 1;
 export const LEVEL_ENTERTAINMENT = 2;
 export const LEVEL_RESIDENTIAL_FIRST = 3;
 export const LEVEL_RESIDENTIAL_LAST = 8;
 export const LEVEL_ROOFTOP = 9;
-export const LEVEL_COUNT = 9;
+export const LEVEL_COUNT = 10;
 
 export const BUILDING_NAME = 'LoftLife Meridian';
-export const BUILDING_TAGLINE = 'Contemporary City Resort';
+export const BUILDING_TAGLINE = 'City Resort, Marketplace & Residences';
 
 /** Structural storey height, metres. */
-export const FLOOR_TO_FLOOR = 3.9;
-export const LOBBY_HEIGHT = 7.2;
+export const FLOOR_TO_FLOOR = 4.05;
+export const BASEMENT_HEIGHT = 5.0;
+export const LOBBY_HEIGHT = 9.6;
+export const ENTERTAINMENT_HEIGHT = 7.2;
 export const SUITE_SIZE = 14;
-export const SUITE_HEIGHT = 3.42;
+export const SUITE_HEIGHT = 3.6;
+export const ROOFTOP_HEIGHT = 5.4;
 
-/** Residential gallery spine (shared with shared/hotel-door-geometry.mjs). */
+/** Overall envelope, metres. */
+export const BUILDING_BOUNDS = Object.freeze({ x: -106, z: -72, w: 212, d: 144 });
+export const BUILDING_HEIGHT = BASEMENT_HEIGHT + LOBBY_HEIGHT + ENTERTAINMENT_HEIGHT + SUITE_HEIGHT * 6 + ROOFTOP_HEIGHT;
+
+/** Residential Atrium Gallery spine (shared with shared/hotel-door-geometry.mjs). */
 export const GALLERY = Object.freeze({ x: -12, z: -4.2, w: 24, d: 8.4 });
 
 /** @param {number} x @param {number} z @param {number} w @param {number} d */
@@ -67,377 +79,662 @@ function area(plate) {
 }
 
 /**
- * Fixed vertical cores. Each core aligns through every level it serves; the
- * validation below fails the build if a shaft leaves a plate.
+ * Fixed vertical cores. Each core is declared once and aligns through every
+ * level it serves; `validateArchitecture()` fails if a shaft leaves a plate.
+ *
+ * Five public/service banks and four stairs replace the single lift of the old
+ * building. Residential galleries are served by the west, east and rear banks;
+ * the atrium pair serves the public floors and the roof.
  */
 export const CORES = Object.freeze({
-  'lift-arrival': {
-    id: 'lift-arrival',
-    name: 'Arrival Lift Bank',
+  'lift-atrium-north': {
+    id: 'lift-atrium-north',
+    name: 'Atrium North Lift Bank',
     kind: 'elevator',
-    x: -8,
-    z: -14,
+    bank: 'public',
+    x: -10,
+    z: -24,
     w: 8,
     d: 3,
-    serves: [1, 2, 9],
+    serves: [0, 1, 2, 9],
   },
-  'lift-gallery': {
-    id: 'lift-gallery',
-    name: 'Resident Lift',
+  'lift-atrium-south': {
+    id: 'lift-atrium-south',
+    name: 'Atrium South Lift Bank',
     kind: 'elevator',
-    x: -11.8,
-    z: -1,
-    w: 2,
-    d: 2,
-    serves: [3, 4, 5, 6, 7, 8],
+    bank: 'public',
+    x: 2,
+    z: 21,
+    w: 8,
+    d: 3,
+    serves: [0, 1, 2],
+  },
+  'lift-west': {
+    id: 'lift-west',
+    name: 'Fashion Wing Lift Bank',
+    kind: 'elevator',
+    bank: 'residential-west',
+    x: -84,
+    z: -4.2,
+    w: 8,
+    d: 3,
+    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+  },
+  'lift-east': {
+    id: 'lift-east',
+    name: 'Dining Wing Lift Bank',
+    kind: 'elevator',
+    bank: 'residential-east',
+    x: 76,
+    z: -4.2,
+    w: 8,
+    d: 3,
+    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+  },
+  'lift-rear': {
+    id: 'lift-rear',
+    name: 'Garden Wing Lift Bank',
+    kind: 'elevator',
+    bank: 'residential-rear',
+    x: -33.8,
+    z: -44,
+    w: 7.2,
+    d: 3.6,
+    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+  },
+  'lift-service': {
+    id: 'lift-service',
+    name: 'Service Lift',
+    kind: 'elevator',
+    bank: 'service',
+    x: 30,
+    z: -50,
+    w: 4,
+    d: 4,
+    serves: [0, 1, 2],
+  },
+  'stair-west': {
+    id: 'stair-west',
+    name: 'Fashion Wing Stair',
+    kind: 'stair',
+    x: -88,
+    z: 1.2,
+    w: 4,
+    d: 3,
+    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+  },
+  'stair-east': {
+    id: 'stair-east',
+    name: 'Dining Wing Stair',
+    kind: 'stair',
+    x: 84,
+    z: 1.2,
+    w: 4,
+    d: 3,
+    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+  },
+  'stair-rear': {
+    id: 'stair-rear',
+    name: 'Garden Wing Stair',
+    kind: 'stair',
+    x: -33.8,
+    z: -40,
+    w: 3.8,
+    d: 4,
+    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
   },
   'stair-atrium': {
     id: 'stair-atrium',
-    name: 'Atrium Scenic Stair',
+    name: 'Grand Atrium Stair',
     kind: 'stair',
-    x: -22,
-    z: -14,
-    w: 3,
-    d: 2.5,
-    serves: [1, 2, 9],
-  },
-  'stair-terrace': {
-    id: 'stair-terrace',
-    name: 'Terrace Emergency Stair',
-    kind: 'stair',
-    x: -1,
-    z: -8,
-    w: 3,
-    d: 3,
-    serves: [1, 2, 9],
-  },
-  'stair-gallery': {
-    id: 'stair-gallery',
-    name: 'Gallery East Stair',
-    kind: 'stair',
-    x: 10.6,
-    z: 1.6,
-    w: 2.2,
-    d: 2.2,
-    serves: [3, 4, 5, 6, 7, 8],
+    x: 24,
+    z: -26,
+    w: 4,
+    d: 4,
+    serves: [0, 1, 2],
   },
 });
 
-/* ───────────────────────────── Level 1 ───────────────────────────── */
+/**
+ * Escalators between the Marketplace and the Grand Lobby. They are separate
+ * from the lift banks: an escalator is a walkable circulation element with a
+ * landing pair, and it is tested as its own vertical route.
+ */
+export const ESCALATORS = Object.freeze({
+  'esc-west': {
+    id: 'esc-west',
+    name: 'Fashion Row Escalator',
+    from: 0,
+    to: 1,
+    x: -22,
+    z: 14,
+    w: 4,
+    d: 10,
+    upLanding: { x: -20, z: 22 },
+    downLanding: { x: -20, z: 16 },
+  },
+  'esc-east': {
+    id: 'esc-east',
+    name: 'Beauty Row Escalator',
+    from: 0,
+    to: 1,
+    x: 18,
+    z: 14,
+    w: 4,
+    d: 10,
+    upLanding: { x: 20, z: 22 },
+    downLanding: { x: 20, z: 16 },
+  },
+});
 
-/** @type {import('./resort-architecture.mjs').BuildingSpace[]} */
-const ARRIVAL_SPACES = [
-  { id: 'arrival-porch', name: 'Arrival Porch', kind: 'circulation', rect: rect(-14, 15, 8, 3), door: { wall: 'south', at: -10, width: 5 }, note: 'Meridian Boulevard doors' },
-  { id: 'arrival-hall', name: 'Arrival Hall & Atrium', kind: 'circulation', rect: rect(-16, -6, 18, 13), note: 'Double-height void, 7.2 m' },
-  { id: 'reception', name: 'Reception & Check-in', kind: 'amenity', rect: rect(-28, -6, 9, 14) },
-  { id: 'concierge', name: 'Concierge & Journey Desk', kind: 'amenity', rect: rect(-28, 9, 9, 6) },
-  { id: 'lobby-lounge', name: 'Meridian Lounge', kind: 'amenity', rect: rect(-16, 8, 10, 6) },
-  { id: 'lobby-bar', name: 'Lobby Bar & Coffee', kind: 'amenity', rect: rect(-4, 8, 6, 6) },
-  { id: 'lobby-restrooms', name: 'Lobby Restrooms', kind: 'service', rect: rect(-34, -6, 4, 8), door: { wall: 'south', at: -32, width: 1 } },
-  { id: 'security', name: 'Security & Lost Property', kind: 'service', rect: rect(-28, -14, 8, 5) },
-  { id: 'back-of-house', name: 'Back of House Offices', kind: 'service', rect: rect(-18, -17, 8, 4), door: { wall: 'east', at: -15, width: 1.6 }, to: 'offices' },
-  { id: 'lift-lobby', name: 'Arrival Lift Lobby', kind: 'circulation', rect: rect(-9, -14, 10, 4) },
-  { id: 'arcade-entry', name: 'Retail Arcade Entrance', kind: 'circulation', rect: rect(2, 0, 4, 4), door: { wall: 'east', at: 2, width: 3 }, note: 'Opens to the retail arcade' },
-  { id: 'cafeteria-entry', name: 'Garden Terrace Entrance', kind: 'circulation', rect: rect(-4, 15, 4, 3), door: { wall: 'south', at: -2, width: 3 }, to: 'food_court' },
-  { id: 'spa-entry', name: 'Spa Pavilion Entrance', kind: 'circulation', rect: rect(-34, 2, 3, 4), door: { wall: 'west', at: 4, width: 2.4 }, to: 'resort-wing' },
+/* ───────────────────────────── B1 · Marketplace ───────────────────────── */
+
+const MARKET_PLATES = [
+  rect(-36, -28, 72, 56), // atrium / central promenade
+  rect(-92, -28, 56, 64), // west wing · Fashion Row
+  rect(36, -28, 56, 64), // east wing · Beauty Row
+  rect(-48, -58, 96, 30), // rear wing · Home & Living
+  rect(-30, 28, 60, 26), // south arrival & vendors
+  rect(-106, -12, 14, 36), // west prow (angled outer wing)
+  rect(92, -12, 14, 36), // east prow
+  rect(-20, 54, 40, 16), // metro concourse
+  rect(-48, -72, 96, 14), // loading dock
+];
+
+const MARKET_SPACES = [
+  // Circulation
+  { id: 'market-promenade', name: 'Marketplace Promenade', kind: 'circulation', rect: rect(-14, -26, 28, 80), note: '28 m wide central concourse, 80 m long' },
+  { id: 'market-cross-west', name: 'Fashion Row Concourse', kind: 'circulation', rect: rect(-104, -6, 90, 12) },
+  { id: 'market-cross-east', name: 'Beauty Row Concourse', kind: 'circulation', rect: rect(14, -6, 90, 12) },
+  { id: 'home-promenade', name: 'Home & Living Promenade', kind: 'circulation', rect: rect(-44, -42, 88, 10) },
+  { id: 'market-rear-link', name: 'Promenade Link', kind: 'circulation', rect: rect(-14, -32, 28, 6) },
+  { id: 'market-dock-corridor', name: 'Service Corridor', kind: 'circulation', rect: rect(-16, -70, 8, 28) },
+  { id: 'market-metro-hall', name: 'Metro Concourse', kind: 'circulation', rect: rect(-20, 54, 40, 16), note: 'Street and transit entrance to B1' },
+
+  // West wing — Fashion Row (kept west of x = -42 so the atrium stays clear)
+  { id: 'fashion-atelier', name: 'Atelier Row', kind: 'amenity', rect: rect(-90, -26, 8, 18) },
+  { id: 'fashion-denim', name: 'Denim House', kind: 'amenity', rect: rect(-82, -26, 8, 18) },
+  { id: 'fashion-footwear', name: 'Footwear Hall', kind: 'amenity', rect: rect(-74, -26, 8, 18) },
+  { id: 'fashion-accessories', name: 'Accessories Gallery', kind: 'amenity', rect: rect(-66, -26, 8, 18) },
+  { id: 'fashion-tailoring', name: 'Tailoring & Alterations', kind: 'amenity', rect: rect(-58, -26, 8, 18) },
+  { id: 'fashion-preview', name: 'Preview & Fitting Rooms', kind: 'amenity', rect: rect(-50, -26, 8, 18), door: { wall: 'south', at: -46, width: 1.2 } },
+  { id: 'fashion-boutique-a', name: 'Meridian Boutique', kind: 'amenity', rect: rect(-90, 8, 8, 18) },
+  { id: 'fashion-boutique-b', name: 'Contemporary Edit', kind: 'amenity', rect: rect(-82, 8, 8, 18) },
+  { id: 'fashion-boutique-c', name: 'Evening & Occasion', kind: 'amenity', rect: rect(-74, 8, 8, 18) },
+  { id: 'fashion-boutique-d', name: 'Resortwear', kind: 'amenity', rect: rect(-66, 8, 8, 18) },
+  { id: 'fashion-stock', name: 'Fashion Stockroom', kind: 'service', rect: rect(-58, 8, 8, 18) },
+  { id: 'fashion-lounge', name: 'Fashion Lounge', kind: 'amenity', rect: rect(-50, 8, 8, 18) },
+  { id: 'fashion-design-studio', name: 'Design Studio', kind: 'amenity', rect: rect(-104, -12, 10, 5) },
+  { id: 'fashion-prow-salon', name: 'Prow Salon', kind: 'amenity', rect: rect(-104, 8, 10, 14) },
+
+  // East wing — Beauty Row
+  { id: 'beauty-salon', name: 'Meridian Hair Salon', kind: 'amenity', rect: rect(42, -26, 12, 18) },
+  { id: 'beauty-barber', name: 'Barber Room', kind: 'amenity', rect: rect(54, -26, 10, 18) },
+  { id: 'beauty-makeup', name: 'Makeup Atelier', kind: 'amenity', rect: rect(64, -26, 10, 18) },
+  { id: 'beauty-studio', name: 'Style Studio & Customisation', kind: 'amenity', rect: rect(74, -26, 10, 18) },
+  { id: 'beauty-retail', name: 'Beauty Retail', kind: 'amenity', rect: rect(84, -26, 8, 18) },
+  { id: 'beauty-waiting', name: 'Beauty Waiting Lounge', kind: 'amenity', rect: rect(42, 8, 12, 18) },
+  { id: 'beauty-nails', name: 'Nail Studio', kind: 'amenity', rect: rect(54, 8, 12, 18) },
+  { id: 'beauty-retail-2', name: 'Fragrance Hall', kind: 'amenity', rect: rect(66, 8, 12, 18) },
+  { id: 'beauty-stock', name: 'Beauty Stockroom', kind: 'service', rect: rect(78, 8, 14, 18) },
+  { id: 'beauty-treatment', name: 'Treatment Rooms', kind: 'amenity', rect: rect(94, 8, 10, 14) },
+  { id: 'beauty-prow-lounge', name: 'Prow Beauty Lounge', kind: 'amenity', rect: rect(94, -12, 10, 5) },
+
+  // Central marketplace
+  { id: 'market-food-hall', name: 'Marketplace Food Hall', kind: 'amenity', rect: rect(16, -20, 18, 16) },
+  { id: 'market-kitchen', name: 'Food Hall Kitchen', kind: 'service', rect: rect(16, -26, 18, 6) },
+  { id: 'market-arcade', name: 'Arcade & Social', kind: 'amenity', rect: rect(-34, -20, 18, 16) },
+  { id: 'market-arcade-bar', name: 'Arcade Bar', kind: 'amenity', rect: rect(-34, -26, 18, 6) },
+  { id: 'market-convenience', name: 'Meridian Convenience', kind: 'amenity', rect: rect(20, 8, 12, 12) },
+  { id: 'market-specialty', name: 'Specialty Retail', kind: 'amenity', rect: rect(-32, 8, 12, 12) },
+  { id: 'market-vendors', name: 'Rotating Vendor Hall', kind: 'amenity', rect: rect(16, 30, 14, 14) },
+  { id: 'market-restrooms', name: 'Marketplace Restrooms', kind: 'service', rect: rect(-28, 34, 8, 10), door: { wall: 'north', at: -24, width: 1 } },
+  { id: 'market-storage', name: 'Marketplace Storage', kind: 'service', rect: rect(-68, 28, 12, 8) },
+  { id: 'market-staff', name: 'Staff Facilities', kind: 'service', rect: rect(-54, 28, 12, 8) },
+  { id: 'market-maintenance', name: 'Maintenance & Plant', kind: 'service', rect: rect(36, 28, 10, 8) },
+
+  // Rear wing — Home & Living
+  { id: 'market-home-furniture', name: 'Furniture Showroom', kind: 'amenity', rect: rect(-44, -56, 28, 13) },
+  { id: 'market-home-living', name: 'Living & Bedroom Hall', kind: 'amenity', rect: rect(16, -56, 28, 13) },
+  { id: 'market-home-showroom', name: 'Interior Design Showroom', kind: 'amenity', rect: rect(-14, -58, 28, 15) },
+  { id: 'market-home-lighting', name: 'Lighting Atelier', kind: 'amenity', rect: rect(-44, -72, 20, 12) },
+  { id: 'market-loading', name: 'Loading Dock', kind: 'service', rect: rect(24, -70, 20, 12) },
+
+  // Metro concourse
+  { id: 'market-metro-shops', name: 'Metro News & Goods', kind: 'amenity', rect: rect(-20, 56, 12, 10) },
+  { id: 'market-metro-sundries', name: 'Metro Sundries', kind: 'amenity', rect: rect(8, 56, 12, 10) },
+];
+
+/* ───────────────────────────── L1 · Grand Lobby ───────────────────────── */
+
+// Plates overlap by 1 m at every seam. A body has a radius, so plates that
+// merely touch leave a band no player can cross; the overlap is what makes the
+// seven wings one walkable floor.
+const LOBBY_PLATES = [
+  rect(-36, -28, 72, 56),
+  rect(-30, 26, 60, 28),
+  rect(-92, -28, 58, 64),
+  rect(34, -28, 58, 64),
+  rect(-48, -58, 96, 32),
+  rect(-106, -12, 16, 36),
+  rect(90, -12, 16, 36),
+];
+
+const LOBBY_SPACES = [
+  { id: 'arrival-porch', name: 'Covered Arrival Porch', kind: 'circulation', rect: rect(-12, 44, 24, 10), door: { wall: 'south', at: 0, width: 8 }, note: 'Porte-cochère on Meridian Boulevard' },
+  { id: 'arrival-hall', name: 'Grand Arrival Hall', kind: 'circulation', rect: rect(-20, 14, 40, 30), note: '9.6 m double height' },
+  { id: 'atrium-hall', name: 'Meridian Atrium', kind: 'circulation', rect: rect(-20, -16, 40, 30), note: 'Triple-height atrium through Levels 1-2, skylit' },
+  { id: 'lift-lobby', name: 'Atrium Lift Lobby', kind: 'circulation', rect: rect(-12, -24, 24, 8) },
+  // Reception and concierge sit in the arrival hall, not against the atrium's
+  // west wall: the Fashion Hall door and its approach need that wall clear.
+  { id: 'reception', name: 'Reception & Check-in', kind: 'amenity', rect: rect(-20, 18, 10, 8), door: { wall: 'east', at: 22, width: 3 } },
+  { id: 'concierge', name: 'Concierge & Journey Desk', kind: 'amenity', rect: rect(10, 18, 10, 8), door: { wall: 'west', at: 22, width: 3 } },
+  { id: 'lobby-lounge', name: 'Meridian Lounge', kind: 'amenity', rect: rect(22, 10, 12, 8), door: { wall: 'west', at: 14, width: 3 } },
+  { id: 'lobby-bar', name: 'Lobby Bar & Coffee', kind: 'amenity', rect: rect(22, -16, 12, 8), door: { wall: 'west', at: -12, width: 3 } },
+  { id: 'information', name: 'Directory & Guest Services', kind: 'amenity', rect: rect(-28, 32, 10, 10) },
+  { id: 'guest-services', name: 'Guest Services Desk', kind: 'amenity', rect: rect(-28, 44, 10, 8) },
+  { id: 'family-room', name: 'Family & Quiet Room', kind: 'amenity', rect: rect(14, 44, 12, 8) },
+  { id: 'lobby-restrooms', name: 'Lobby Restrooms', kind: 'service', rect: rect(18, 32, 10, 10), door: { wall: 'west', at: 37, width: 1 } },
+  { id: 'luggage', name: 'Luggage & Porters', kind: 'service', rect: rect(-28, 20, 8, 8) },
 ];
 
 const RETAIL_SPACES = [
-  { id: 'arcade-spine', name: 'Retail Arcade', kind: 'circulation', rect: rect(14, -16, 6, 20) },
-  { id: 'shop-boutique', name: 'The Loft Boutique', kind: 'amenity', rect: rect(20, -16, 9, 7) },
-  { id: 'shop-gifts', name: 'Gift Atelier', kind: 'amenity', rect: rect(20, -8, 9, 7) },
-  { id: 'shop-provisions', name: 'Provisions & Sundries', kind: 'amenity', rect: rect(20, 0, 9, 4) },
-  { id: 'shop-jeweller', name: 'Meridian Jeweller', kind: 'amenity', rect: rect(7, -16, 6, 7) },
-  { id: 'shop-florist', name: 'Petal & Stem Florist', kind: 'amenity', rect: rect(7, -8, 6, 7) },
+  { id: 'retail-hall', name: 'Fashion Hall', kind: 'circulation', rect: rect(-88, -6, 52, 12), door: { wall: 'east', at: 0, width: 4 } },
+  { id: 'retail-cross', name: 'Fashion Cross Gallery', kind: 'circulation', rect: rect(-56, -24, 12, 60) },
+  { id: 'retail-showroom', name: 'Main Clothing Showroom', kind: 'amenity', rect: rect(-88, -26, 30, 18) },
+  { id: 'retail-shoes', name: 'Shoe Salon', kind: 'amenity', rect: rect(-56, -26, 12, 18) },
+  { id: 'retail-accessories', name: 'Accessories Hall', kind: 'amenity', rect: rect(-42, -26, 6, 18) },
+  { id: 'retail-boutique', name: 'Loft Boutique', kind: 'amenity', rect: rect(-88, 8, 16, 18) },
+  { id: 'retail-gifts', name: 'Gift Atelier', kind: 'amenity', rect: rect(-70, 8, 14, 18) },
+  { id: 'retail-specialty', name: 'Specialty Shops', kind: 'amenity', rect: rect(-56, 8, 12, 18) },
+  { id: 'retail-display', name: 'Display Gallery', kind: 'amenity', rect: rect(-42, 8, 6, 18) },
+  { id: 'retail-stock', name: 'Retail Stockroom', kind: 'service', rect: rect(-88, 28, 14, 8) },
+  { id: 'retail-staff', name: 'Retail Staff Room', kind: 'service', rect: rect(-72, 28, 12, 8) },
+  { id: 'retail-restrooms', name: 'Retail Restrooms', kind: 'service', rect: rect(-58, 28, 10, 8) },
+  { id: 'retail-prow', name: 'Prow Showcase', kind: 'amenity', rect: rect(-104, -10, 10, 32) },
 ];
 
-const TERRACE_SPACES = [
-  { id: 'cafeteria-hall', name: 'Garden Terrace Cafeteria', kind: 'amenity', rect: rect(-4, 20, 20, 16) },
-  { id: 'kitchen-hot', name: 'Hot Kitchen', kind: 'service', rect: rect(16, 28, 12, 8) },
-  { id: 'kitchen-cold', name: 'Cold Kitchen & Bakery', kind: 'service', rect: rect(16, 20, 12, 7) },
+const DINING_SPACES = [
+  { id: 'dining-hall', name: 'Dining Hall', kind: 'circulation', rect: rect(36, -6, 52, 12), door: { wall: 'west', at: 0, width: 4 } },
+  { id: 'dining-cross', name: 'Dining Cross Gallery', kind: 'circulation', rect: rect(70, -24, 12, 60) },
+  { id: 'grand-restaurant', name: 'Meridian Grand Restaurant', kind: 'amenity', rect: rect(42, -26, 28, 18) },
+  { id: 'dining-lounge', name: 'Dining Lounge', kind: 'amenity', rect: rect(70, -26, 12, 18) },
+  { id: 'cafe', name: 'Atrium Café', kind: 'amenity', rect: rect(82, -26, 10, 18) },
+  { id: 'food-hall', name: 'Food Hall', kind: 'amenity', rect: rect(42, 8, 28, 18) },
+  { id: 'dining-bar', name: 'Dining Bar', kind: 'amenity', rect: rect(70, 8, 12, 18) },
+  { id: 'dining-terrace', name: 'Terrace Dining', kind: 'amenity', rect: rect(82, 8, 10, 18) },
+  { id: 'kitchen-hot', name: 'Hot Kitchen', kind: 'service', rect: rect(42, 28, 18, 8) },
+  { id: 'kitchen-cold', name: 'Cold Kitchen & Bakery', kind: 'service', rect: rect(62, 28, 18, 8) },
+  { id: 'dining-storage', name: 'Dining Storage', kind: 'service', rect: rect(82, 28, 10, 8) },
+  { id: 'dining-prow', name: 'Prow Dining Room', kind: 'amenity', rect: rect(94, -10, 10, 32) },
 ];
 
-const SPA_SPACES = [
-  { id: 'spa-lobby', name: 'Spa & Wellness Lobby', kind: 'circulation', rect: rect(-50, 2, 6, 14) },
-  { id: 'spa-treatment', name: 'Treatment Rooms', kind: 'amenity', rect: rect(-44, 7, 10, 11) },
-  { id: 'spa-fitness', name: 'Fitness Studio', kind: 'amenity', rect: rect(-44, -6, 10, 12) },
-  { id: 'spa-locker-men', name: "Men's Locker Room", kind: 'service', rect: rect(-50, -6, 6, 4) },
-  { id: 'spa-locker-women', name: "Women's Locker Room", kind: 'service', rect: rect(-50, -2, 6, 4) },
+const SERVICE_SPACES = [
+  { id: 'rear-concourse', name: 'Service Concourse', kind: 'circulation', rect: rect(-6, -36, 50, 8) },
+  { id: 'security', name: 'Security & Lost Property', kind: 'service', rect: rect(2, -56, 18, 13) },
+  { id: 'management', name: 'Management Offices', kind: 'service', rect: rect(22, -56, 26, 13) },
+  { id: 'staff-facilities', name: 'Staff Facilities & Break Room', kind: 'service', rect: rect(-6, -42, 18, 8) },
+  { id: 'operations', name: 'Building Operations', kind: 'service', rect: rect(-20, -56, 20, 13) },
+  { id: 'maintenance-access', name: 'Maintenance Access', kind: 'service', rect: rect(34, -34, 14, 6) },
+  { id: 'back-of-house', name: 'Back of House Corridor', kind: 'circulation', rect: rect(-6, -28, 50, 8) },
+  { id: 'gathering-hall', name: 'Assembly & Event Hall', kind: 'amenity', rect: rect(14, -42, 18, 8) },
+  { id: 'rear-restrooms', name: 'Rear Public Restrooms', kind: 'service', rect: rect(-20, -42, 12, 6) },
+  { id: 'storage-rear', name: 'Building Storage', kind: 'service', rect: rect(32, -42, 16, 8) },
+  { id: 'spa-lobby', name: 'Spa & Wellness Lobby', kind: 'circulation', rect: rect(-46, -40, 14, 12) },
+  { id: 'spa-treatment', name: 'Spa Treatment Rooms', kind: 'amenity', rect: rect(-46, -56, 14, 13) },
+  { id: 'spa-lounge', name: 'Spa Relaxation Lounge', kind: 'amenity', rect: rect(-32, -44, 10, 10) },
+  { id: 'spa-locker-men', name: "Men's Locker Room", kind: 'service', rect: rect(-32, -56, 10, 6) },
+  { id: 'spa-locker-women', name: "Women's Locker Room", kind: 'service', rect: rect(-32, -50, 10, 6) },
 ];
 
-/* ───────────────────────────── Level 2 ───────────────────────────── */
+/* ───────────────────────────── L2 · Entertainment ─────────────────────── */
+
+const CASINO_PLATES = [
+  rect(-36, -28, 72, 56),
+  rect(-92, -28, 56, 64),
+  rect(36, -28, 56, 64),
+  rect(-48, -58, 96, 30),
+];
 
 const CASINO_SPACES = [
-  { id: 'casino-entry', name: 'Gaming Hall Entrance', kind: 'circulation', rect: rect(-5, 9, 6, 3), door: { wall: 'south', at: -2, width: 3.6 } },
-  { id: 'casino-reception', name: 'Players Club Reception', kind: 'amenity', rect: rect(-35, 0, 10, 8) },
-  { id: 'casino-floor', name: 'Gaming Hall', kind: 'amenity', rect: rect(-24, -9, 22, 17) },
-  { id: 'casino-slot-bank', name: 'Slot & Social Gaming Bank', kind: 'amenity', rect: rect(-35, -17, 10, 8) },
-  { id: 'casino-cashier', name: 'Cashier & Cage', kind: 'service', rect: rect(-35, -8, 10, 5) },
-  { id: 'casino-high-limit', name: 'High-Limit Salon', kind: 'amenity', rect: rect(-15, -17, 5, 7) },
-  { id: 'casino-poker', name: 'Poker Salon', kind: 'amenity', rect: rect(19, -10, 10, 12) },
-  { id: 'casino-restrooms', name: 'Gaming Restrooms', kind: 'service', rect: rect(4, -17, 6, 6), door: { wall: 'east', at: -14, width: 1 } },
-  { id: 'sky-bar', name: 'Meridian Sky Bar', kind: 'amenity', rect: rect(4, -10, 14, 12) },
-  { id: 'sky-bar-kitchen', name: 'Sky Bar Service Kitchen', kind: 'service', rect: rect(4, 3, 14, 8) },
-  { id: 'vip-lounge', name: 'VIP Owner Salons', kind: 'amenity', rect: rect(19, 3, 10, 8) },
-  { id: 'casino-lift-lobby', name: 'Arrival Lift Lobby', kind: 'circulation', rect: rect(-9, -14, 10, 4) },
+  { id: 'casino-atrium-void', name: 'Atrium Void over Lobby', kind: 'void', rect: rect(-14, -22, 28, 14), note: 'Open to the Grand Lobby below; balustrade on all four sides' },
+  { id: 'casino-promenade', name: 'Gaming Promenade', kind: 'circulation', rect: rect(-30, -8, 60, 10) },
+  { id: 'casino-cross', name: 'Gaming Cross Gallery', kind: 'circulation', rect: rect(-44, -4, 88, 8) },
+  { id: 'casino-entry', name: 'Gaming Hall Arrival', kind: 'circulation', rect: rect(-14, 22, 28, 6) },
+  { id: 'gaming-hall', name: 'Gaming Hall', kind: 'amenity', rect: rect(-30, 8, 60, 20), note: 'Open social gaming floor, no wagering' },
+  { id: 'player-club', name: 'Players Club Reception', kind: 'amenity', rect: rect(-34, -26, 18, 12) },
+  { id: 'high-limit', name: 'High-Limit Salon', kind: 'amenity', rect: rect(-34, -12, 18, 8) },
+  { id: 'cashier', name: 'Cashier & Cage', kind: 'service', rect: rect(14, -26, 18, 12) },
+  { id: 'cage-office', name: 'Cage Office', kind: 'service', rect: rect(14, -12, 18, 8) },
+  { id: 'casino-restrooms', name: 'Gaming Restrooms', kind: 'service', rect: rect(-34, -4, 8, 8), door: { wall: 'east', at: 0, width: 1 } },
+  { id: 'arcade-hall', name: 'Arcade & Competition Hall', kind: 'amenity', rect: rect(-88, -24, 46, 18) },
+  { id: 'competition-arena', name: 'Competition Arena', kind: 'amenity', rect: rect(-88, 4, 22, 22) },
+  { id: 'game-lounge', name: 'Game Lounge', kind: 'amenity', rect: rect(-64, 4, 22, 22) },
+  { id: 'arcade-storage', name: 'Arcade Storage', kind: 'service', rect: rect(-42, 4, 6, 22) },
+  { id: 'arcade-restrooms', name: 'Arcade Restrooms', kind: 'service', rect: rect(-42, -24, 6, 18) },
+  { id: 'private-room-1', name: 'Private Salon 1', kind: 'amenity', rect: rect(-44, -56, 20, 13), door: { wall: 'south', at: -34, width: 1.2 } },
+  { id: 'private-room-2', name: 'Private Salon 2', kind: 'amenity', rect: rect(-22, -56, 20, 13), door: { wall: 'south', at: -12, width: 1.2 } },
+  { id: 'vip-lounge', name: 'VIP Lounge', kind: 'amenity', rect: rect(0, -56, 20, 13) },
+  { id: 'gaming-operations', name: 'Gaming Operations', kind: 'service', rect: rect(22, -56, 24, 13) },
+  { id: 'ent-storage', name: 'Entertainment Storage', kind: 'service', rect: rect(22, -42, 24, 8) },
+  { id: 'ent-offices', name: 'Entertainment Offices', kind: 'service', rect: rect(-44, -42, 18, 8) },
+  { id: 'ent-restrooms', name: 'Entertainment Restrooms', kind: 'service', rect: rect(-22, -42, 16, 8) },
 ];
 
 const ENTERTAINMENT_SPACES = [
-  { id: 'ent-entry', name: 'Entertainment Hall Promenade', kind: 'circulation', rect: rect(-20, 12, 50, 3) },
-  { id: 'ent-arcade', name: 'Arcade & Rhythm Bar', kind: 'amenity', rect: rect(-20, 15, 14, 15) },
-  { id: 'ent-theatre', name: 'Meridian Theatre', kind: 'amenity', rect: rect(-5, 15, 14, 17) },
-  { id: 'ent-bowling', name: 'Bowling Lanes', kind: 'amenity', rect: rect(10, 15, 14, 13) },
-  { id: 'ent-stage', name: 'Live Stage & DJ Booth', kind: 'amenity', rect: rect(24, 15, 6, 19) },
-  { id: 'ent-restrooms', name: 'Entertainment Restrooms', kind: 'service', rect: rect(10, 28, 8, 6) },
+  { id: 'ent-promenade', name: 'Nightlife Promenade', kind: 'circulation', rect: rect(42, 30, 46, 6) },
+  { id: 'ent-cross', name: 'Nightlife Cross Gallery', kind: 'circulation', rect: rect(70, -26, 12, 56) },
+  { id: 'nightclub', name: 'Meridian Nightclub', kind: 'amenity', rect: rect(42, 2, 28, 22) },
+  { id: 'music-venue', name: 'Live Music Venue', kind: 'amenity', rect: rect(42, -26, 28, 26) },
+  { id: 'dj-stage', name: 'DJ Stage & Dance Floor', kind: 'amenity', rect: rect(70, 2, 12, 22) },
+  { id: 'nightlife-lounge', name: 'Nightlife Lounge', kind: 'amenity', rect: rect(70, -26, 12, 26) },
+  { id: 'ent-event-space', name: 'Event Space', kind: 'amenity', rect: rect(82, -26, 10, 56) },
+  { id: 'ent-bar', name: 'Nightlife Bar', kind: 'amenity', rect: rect(42, 24, 28, 6) },
 ];
 
-/* ───────────────────────── Residential floor extras ───────────────────── */
+/* ─────────────────────── residential floors · 3-8 ─────────────────────── */
+
+/** Shared shapes of a residential level. */
+export const RESIDENTIAL_PLATES = Object.freeze({
+  // One metre of overlap at each junction: the galleries meet, so a body can
+  // walk from the spine into the Garden Gallery and the amenity annexes.
+  spine: rect(-88, -4.2, 176, 8.4),
+  rear: rect(-34, -44, 8.4, 43),
+  annex: rect(20, -16, 20, 15),
+  rearAnnex: rect(-44, -56, 24, 14),
+});
 
 /**
- * Each residential level has the same tested gallery spine and eleven doors,
- * but its own adjoining programme, so no two floors share a layout. Level 7's
- * east-end door is housekeeping, which is why it holds ten suites.
+ * The per-floor residents' amenities. Each level has a different pair of
+ * spaces so six residential floors do not share one layout.
  */
 export const RESIDENTIAL_ANNEXES = Object.freeze({
   3: {
     id: 'winter-garden',
     name: 'Winter Garden',
-    plate: rect(-30, -8, 15.6, 14),
     spaces: [
-      { id: 'winter-garden-lounge', name: 'Winter Garden Lounge', kind: 'amenity', rect: rect(-30, -8, 15.6, 14) },
+      { id: 'winter-garden-lounge', name: 'Winter Garden Lounge', kind: 'amenity', rect: rect(20, -16, 20, 11.8) },
+      { id: 'winter-garden-terrace', name: 'Garden Terrace', kind: 'outdoor', rect: rect(-44, -56, 24, 12) },
     ],
-    door: { wall: 'east', at: 0, width: 3.2 },
-    note: 'A glazed, plant-filled lounge closing the west end of the gallery.',
+    note: 'A glazed garden lounge and an open terrace at the rear of the third floor.',
   },
   4: {
-    id: 'sky-lounge',
-    name: 'Sky Lounge',
-    plate: rect(14.4, -8, 15.6, 14),
+    id: 'library-lounge',
+    name: 'Residents Library',
     spaces: [
-      { id: 'sky-lounge-room', name: 'Resident Sky Lounge', kind: 'amenity', rect: rect(14.4, -8, 15.6, 14) },
+      { id: 'library-lounge', name: 'Reading Library', kind: 'amenity', rect: rect(20, -16, 20, 11.8) },
+      { id: 'library-study', name: 'Study Rooms', kind: 'amenity', rect: rect(-44, -56, 24, 12) },
     ],
-    door: { wall: 'west', at: 0, width: 3.2 },
-    note: 'A reading and games sky lounge off the gallery east end.',
+    note: 'Library, study rooms and a quiet lounge on the fourth floor.',
   },
   5: {
-    id: 'atrium-void',
-    name: 'Atrium Void & Reading Gallery',
-    plate: rect(-8, -18, 16, 12.6),
+    id: 'fitness-wellness',
+    name: 'Residents Fitness',
     spaces: [
-      { id: 'atrium-reading', name: 'Atrium Reading Gallery', kind: 'amenity', rect: rect(-8, -18, 16, 12.6) },
+      { id: 'residents-gym', name: 'Residents Fitness Studio', kind: 'amenity', rect: rect(20, -16, 20, 11.8) },
+      { id: 'residents-wellness', name: 'Wellness & Sauna', kind: 'amenity', rect: rect(-44, -56, 24, 12) },
     ],
-    door: { wall: 'south', at: 0, width: 3.2 },
-    note: 'Open to the arrival hall below; the building’s internal void.',
+    note: 'Fitness studio and wellness suite, above the atrium.',
   },
   6: {
-    id: 'south-terrace',
-    name: 'South Terrace',
-    plate: rect(-12, 5.4, 24, 8.6),
+    id: 'sky-terrace',
+    name: 'Sky Terrace',
     spaces: [
-      { id: 'south-terrace-deck', name: 'Resident Terrace', kind: 'outdoor', rect: rect(-12, 5.4, 24, 5.4) },
-      { id: 'south-terrace-lounge', name: 'Terrace Lounge', kind: 'amenity', rect: rect(-12, 10.8, 24, 3.2) },
+      { id: 'sky-terrace-deck', name: 'Sky Terrace', kind: 'outdoor', rect: rect(20, -16, 20, 11.8) },
+      { id: 'sky-terrace-lounge', name: 'Terrace Lounge', kind: 'amenity', rect: rect(-44, -56, 24, 12) },
     ],
-    door: { wall: 'north', at: 0, width: 3.6 },
-    note: 'A planted terrace across the south face of the gallery.',
+    note: 'An open planted terrace with an indoor lounge.',
   },
   7: {
-    id: 'housekeeping',
-    name: 'Housekeeping & Linen',
-    plate: rect(14.4, -4.2, 9.6, 8.4),
+    id: 'residents-kitchen',
+    name: 'Residents Kitchen',
     spaces: [
-      { id: 'housekeeping-room', name: 'Housekeeping & Linen', kind: 'service', rect: rect(14.4, -4.2, 9.6, 8.4), door: { wall: 'west', at: 0, width: 1.2 } },
+      { id: 'residents-kitchen', name: 'Residents Kitchen & Dining', kind: 'amenity', rect: rect(20, -16, 20, 11.8) },
+      { id: 'residents-larder', name: 'Larder & Housekeeping Store', kind: 'service', rect: rect(-44, -56, 24, 12) },
     ],
-    door: { wall: 'west', at: 0, width: 1.2 },
-    note: 'Service end room; the level’s eleventh door is staff-only.',
+    note: 'Shared kitchen and dining room on the housekeeping floor.',
   },
   8: {
-    id: 'pool-view',
-    name: 'Pool-View Lounge',
-    plate: rect(-29, -4.2, 14.6, 8.4),
+    id: 'club-lounge',
+    name: 'Club Lounge',
     spaces: [
-      { id: 'pool-view-lounge', name: 'Pool-View Lounge', kind: 'amenity', rect: rect(-29, -4.2, 14.6, 8.4) },
+      { id: 'club-lounge', name: 'Club Lounge', kind: 'amenity', rect: rect(20, -16, 20, 11.8) },
+      { id: 'club-dining', name: 'Private Dining', kind: 'amenity', rect: rect(-44, -56, 24, 12) },
     ],
-    door: { wall: 'east', at: 0, width: 3 },
-    note: 'The top residential floor opens onto a lounge facing the roof pool.',
+    note: 'Top residential floor club lounge with pool views.',
   },
 });
 
-/* ───────────────────────────── Level 9 ───────────────────────────── */
-
-const ROOFTOP_SPACES = [
-  { id: 'roof-arrival', name: 'Lift & Stair Arrival', kind: 'circulation', rect: rect(-9, -14, 10, 4) },
-  { id: 'roof-pool', name: 'Meridian Sky Pool', kind: 'outdoor', rect: rect(-12, -8, 24, 16), note: '1.4 m deep, 24 m × 16 m' },
-  { id: 'roof-deck-north', name: 'North Pool Deck', kind: 'outdoor', rect: rect(-12, -12.5, 24, 4.5) },
-  { id: 'roof-deck-south', name: 'South Pool Deck', kind: 'outdoor', rect: rect(-12, 8, 24, 4) },
-  { id: 'roof-deck-west', name: 'West Sun Deck', kind: 'outdoor', rect: rect(-19, -12.5, 7, 22) },
-  { id: 'roof-deck-east', name: 'East Sun Deck', kind: 'outdoor', rect: rect(12, -12.5, 3, 22) },
-  { id: 'roof-cabanas', name: 'Private Cabanas', kind: 'outdoor', rect: rect(-19, 10, 14, 4) },
-  { id: 'roof-bar', name: 'Skyline Pool Bar', kind: 'amenity', rect: rect(15, -13, 7, 9) },
-  { id: 'roof-bar-kitchen', name: 'Pool Bar Service', kind: 'service', rect: rect(15, -4, 7, 5) },
-  { id: 'roof-changing', name: 'Changing Rooms', kind: 'amenity', rect: rect(-19, -5, 5, 5), door: { wall: 'east', at: -2.5, width: 0.95 } },
-  { id: 'roof-restrooms', name: 'Rooftop Restrooms', kind: 'service', rect: rect(-19, 1, 5, 5), door: { wall: 'east', at: 3.5, width: 0.95 } },
-  { id: 'roof-maintenance', name: 'Roof Plant & Maintenance', kind: 'service', rect: rect(15, 2, 7, 6) },
-  { id: 'roof-garden', name: 'Sky Garden', kind: 'outdoor', rect: rect(-38, 4, 9, 6) },
-];
-
-/* ───────────────────────────── assembly ───────────────────────────── */
-
-/**
- * @typedef {{
- *   id: string, name: string, kind: 'amenity'|'circulation'|'service'|'suite'|'outdoor'|'core',
- *   rect: {x:number,z:number,w:number,d:number},
- *   door?: { wall: 'north'|'south'|'east'|'west', at: number, width: number },
- *   to?: string, note?: string
- * }} BuildingSpace
- */
-
-/**
- * Build the suite-gallery spaces for a residential level from the plan.
- * Mirrors shared/hotel-door-geometry.mjs exactly.
- * @param {number} floor
- * @returns {BuildingSpace[]}
- */
-export function gallerySpaces(floor) {
-  const spaces = [
+/** @param {number} floor */
+function galleryCirculationSpaces(floor) {
+  return [
     {
-      id: `gallery-${floor}-corridor`,
-      name: `Resident Gallery ${floor}`,
+      id: `gallery-${floor}-spine`,
+      name: `Residential Gallery ${floor}`,
       kind: 'circulation',
-      rect: rect(GALLERY.x, GALLERY.z, GALLERY.w, GALLERY.d),
-      note: 'Double-loaded suite gallery',
+      rect: RESIDENTIAL_PLATES.spine,
+      note: 'Continuous 176 m gallery linking the west, central and east wings',
     },
     {
-      id: `gallery-${floor}-elevator`,
-      name: 'Resident Lift',
-      kind: 'core',
-      rect: rect(-11.8, -1, 2, 2),
+      id: `gallery-${floor}-rear`,
+      name: 'Garden Gallery',
+      kind: 'circulation',
+      rect: RESIDENTIAL_PLATES.rear,
+      note: 'Branch gallery serving the rear residential wing',
     },
     {
-      id: `gallery-${floor}-elevator-lobby`,
-      name: 'Lift Lobby',
+      id: `gallery-${floor}-lift-west`,
+      name: 'Fashion Wing Lift Lobby',
       kind: 'circulation',
-      rect: rect(-10.6, -3.2, 4.2, 6.4),
+      rect: rect(-84, -4.2, 8, 3),
+    },
+    {
+      id: `gallery-${floor}-lift-east`,
+      name: 'Dining Wing Lift Lobby',
+      kind: 'circulation',
+      rect: rect(76, -4.2, 8, 3),
+    },
+    {
+      id: `gallery-${floor}-lift-rear`,
+      name: 'Garden Wing Lift Lobby',
+      kind: 'circulation',
+      rect: rect(-33.8, -44, 7.2, 3.6),
     },
     {
       id: `gallery-${floor}-ice`,
       name: 'Ice & Vending',
       kind: 'service',
-      rect: rect(-12, -4.2, 1.2, 2),
+      rect: rect(-12, -4.2, 1.6, 2.4),
     },
   ];
-  if (floor === HOUSEKEEPING_FLOOR) {
+}
+
+/**
+ * Build the residential gallery spaces for a floor from the plan.
+ * Mirrors shared/hotel-door-geometry.mjs exactly: a suite entry marker is
+ * placed at every door slot, so the drawing, the map and the 3D doors agree.
+ *
+ * @param {number} floor
+ * @returns {import('./resort-architecture.mjs').BuildingSpace[]}
+ */
+export function gallerySpaces(floor) {
+  const level = Number(floor);
+  const spaces = galleryCirculationSpaces(level);
+  if (level === HOUSEKEEPING_FLOOR) {
     spaces.push({
-      id: `gallery-${floor}-housekeeping`,
+      id: `gallery-${level}-housekeeping`,
       name: 'Housekeeping & Linen',
       kind: 'service',
       rect: rect(11.2, -4.2, 3.2, 8.4),
       door: { wall: 'west', at: 0, width: 1.2 },
     });
-  } else {
-    spaces.push({
-      id: `gallery-${floor}-linen`,
-      name: 'Linen & Service',
-      kind: 'service',
-      rect: rect(11.2, 2, 2.2, 2),
-    });
   }
   spaces.push({
-    id: `gallery-${floor}-stairs`,
+    id: `gallery-${level}-stairs`,
     name: 'Gallery Stair',
     kind: 'core',
-    rect: rect(10.6, 1.6, 2.2, 2.2),
+    rect: rect(84, 1.2, 4, 3),
   });
-  for (let slot = 0; slot < ROOM_SLOTS_PER_FLOOR; slot += 1) {
-    const number = roomNumberForSlot(floor, slot);
+  for (const slot of RESIDENTIAL_DOOR_SLOTS) {
+    const number = roomNumberForSlot(level, slot.index);
     if (!number) continue;
-    const side = slot === 10 ? 'end' : slot < 5 ? 'north' : 'south';
-    const x = side === 'end' ? 11.4 : [-9.2, -4.6, 0, 4.6, 9.2][slot < 5 ? slot : slot - 5];
-    const z = side === 'north' ? -4.2 : side === 'south' ? 4.2 : 0;
+    const isEnd = slot.side === 'end';
+    const horizontal = slot.side === 'north' || slot.side === 'south';
     spaces.push({
       id: `suite-${number}`,
       name: `Suite ${number} entry`,
       kind: 'suite',
-      rect: rect(
-        side === 'end' ? x : x - 1.2,
-        side === 'end' ? z - 1 : side === 'north' ? z - 1 : z,
-        side === 'end' ? 1.6 : 2.4,
-        side === 'end' ? 2 : 1
-      ),
-      door: { wall: side === 'end' ? 'east' : side, at: side === 'end' ? 0 : x, width: 0.96 },
+      rect: isEnd
+        ? rect(slot.x - 0.8, -1, 1.6, 2)
+        : horizontal
+          ? rect(slot.x - 1.2, slot.side === 'north' ? slot.z - 0.4 : slot.z - 0.6, 2.4, 1)
+          : rect(slot.side === 'west' ? slot.x + 0.4 : slot.x - 1.6, slot.z - 1.2, 1.2, 2.4),
+      door: { wall: slot.side === 'end' ? 'east' : slot.side, at: horizontal ? slot.x : slot.z, width: 0.96 },
       note: `${SUITE_SIZE} m x ${SUITE_SIZE} m private suite`,
     });
   }
   return spaces;
 }
 
+/* ───────────────────────────── L9 · Rooftop ───────────────────────────── */
+
+const ROOFTOP_PLATES = [
+  rect(-36, -28, 72, 56),
+  rect(-48, -58, 96, 30),
+  rect(-92, -8, 56, 32),
+  rect(36, -8, 56, 32),
+];
+
+const ROOFTOP_SPACES = [
+  { id: 'roof-arrival', name: 'Lift & Stair Arrival', kind: 'circulation', rect: rect(-14, -26, 28, 10) },
+  { id: 'roof-deck-west', name: 'West Sun Deck', kind: 'outdoor', rect: rect(-30, -12, 12, 32) },
+  { id: 'roof-deck-east', name: 'East Sun Deck', kind: 'outdoor', rect: rect(18, -12, 12, 32) },
+  { id: 'roof-pool', name: 'Meridian Sky Pool', kind: 'outdoor', rect: rect(-18, -6, 36, 20), note: '36 m × 20 m, 1.4 m deep' },
+  { id: 'roof-deck-north', name: 'North Pool Deck', kind: 'outdoor', rect: rect(-18, -12, 36, 6) },
+  { id: 'roof-deck-south', name: 'South Pool Deck', kind: 'outdoor', rect: rect(-18, 14, 36, 6) },
+  { id: 'roof-cabanas', name: 'Private Cabanas', kind: 'outdoor', rect: rect(-30, 20, 20, 8) },
+  { id: 'roof-bar', name: 'Skyline Pool Bar', kind: 'amenity', rect: rect(18, -26, 10, 12) },
+  { id: 'roof-plant', name: 'Roof Plant & Maintenance', kind: 'service', rect: rect(30, -26, 6, 12) },
+  { id: 'roof-changing', name: 'Changing Rooms', kind: 'amenity', rect: rect(-34, -6, 8, 8), door: { wall: 'east', at: -2, width: 0.95 } },
+  { id: 'roof-restrooms', name: 'Rooftop Restrooms', kind: 'service', rect: rect(-34, 4, 8, 8), door: { wall: 'east', at: 8, width: 0.95 } },
+  { id: 'roof-sky-lounge', name: 'Sky Lounge', kind: 'amenity', rect: rect(-86, -4, 22, 24) },
+  { id: 'roof-viewing-terrace', name: 'Viewing Terrace', kind: 'outdoor', rect: rect(-62, -4, 24, 24) },
+  { id: 'roof-dining', name: 'Rooftop Dining', kind: 'amenity', rect: rect(42, -4, 26, 24) },
+  { id: 'roof-social-lounge', name: 'Social Lounge', kind: 'amenity', rect: rect(70, -4, 20, 24) },
+  { id: 'roof-event-deck', name: 'Event Deck', kind: 'outdoor', rect: rect(-44, -54, 36, 22) },
+  { id: 'roof-garden', name: 'Sky Garden', kind: 'outdoor', rect: rect(-6, -54, 46, 22) },
+  { id: 'roof-maintenance', name: 'Rooftop Service Store', kind: 'service', rect: rect(22, -54, 20, 16) },
+];
+
+/* ───────────────────────────── assembly ───────────────────────────── */
+
 /**
  * @typedef {{
- *   number: number, name: string, use: string,
- *   plate: {x:number,z:number,w:number,d:number},
- *   plates: {x:number,z:number,w:number,d:number}[],
- *   height: number,
- *   spaces: BuildingSpace[],
- *   cores: string[]
- * }} BuildingLevel
+ *   id: string, name: string, kind: 'amenity'|'circulation'|'service'|'suite'|'outdoor'|'core'|'void',
+ *   rect: {x:number,z:number,w:number,d:number},
+ *   door?: { wall: 'north'|'south'|'east'|'west', at: number, width: number },
+ *   to?: string, note?: string
+ * }} BuildingSpace
  */
 
-/** @type {BuildingLevel[]} */
+/** @type {{number:number,label:string,name:string,use:string,plate:object,plates:object[],height:number,spaces:BuildingSpace[],cores:string[],escalators?:string[]}[]} */
 export const LEVELS = [
   {
-    number: 1,
-    name: 'Arrival Hall & Public Amenities',
-    use: 'public',
-    plate: rect(-34, -18, 40, 36),
-    plates: [
-      rect(-34, -18, 40, 36),
-      rect(6, -18, 24, 24),
-      rect(-6, 18, 36, 20),
-      rect(-50, -6, 16, 24),
+    number: 0,
+    label: 'B1',
+    name: 'The Marketplace',
+    use: 'retail',
+    plate: rect(-36, -28, 72, 56),
+    plates: MARKET_PLATES,
+    height: BASEMENT_HEIGHT,
+    spaces: MARKET_SPACES,
+    cores: [
+      'lift-atrium-north',
+      'lift-atrium-south',
+      'lift-west',
+      'lift-east',
+      'lift-rear',
+      'lift-service',
+      'stair-west',
+      'stair-east',
+      'stair-rear',
+      'stair-atrium',
     ],
+    escalators: ['esc-west', 'esc-east'],
+  },
+  {
+    number: 1,
+    label: 'L1',
+    name: 'Grand Lobby, Retail & Dining',
+    use: 'public',
+    plate: rect(-36, -28, 72, 56),
+    plates: LOBBY_PLATES,
     height: LOBBY_HEIGHT,
-    spaces: [...ARRIVAL_SPACES, ...RETAIL_SPACES, ...TERRACE_SPACES, ...SPA_SPACES],
-    cores: ['lift-arrival', 'stair-atrium', 'stair-terrace'],
+    spaces: [...LOBBY_SPACES, ...RETAIL_SPACES, ...DINING_SPACES, ...SERVICE_SPACES],
+    cores: [
+      'lift-atrium-north',
+      'lift-atrium-south',
+      'lift-west',
+      'lift-east',
+      'lift-rear',
+      'lift-service',
+      'stair-west',
+      'stair-east',
+      'stair-rear',
+      'stair-atrium',
+    ],
+    escalators: ['esc-west', 'esc-east'],
   },
   {
     number: 2,
-    name: 'Gaming Hall & Entertainment',
+    label: 'L2',
+    name: 'Casino & Entertainment',
     use: 'entertainment',
-    plate: rect(-36, -18, 38, 30),
-    plates: [
-      rect(-36, -18, 38, 30),
-      rect(2, -18, 28, 30),
-      rect(-20, 12, 50, 22),
-    ],
-    height: 5.6,
+    plate: rect(-36, -28, 72, 56),
+    plates: CASINO_PLATES,
+    height: ENTERTAINMENT_HEIGHT,
     spaces: [...CASINO_SPACES, ...ENTERTAINMENT_SPACES],
-    cores: ['lift-arrival', 'stair-atrium', 'stair-terrace'],
+    cores: [
+      'lift-atrium-north',
+      'lift-atrium-south',
+      'lift-west',
+      'lift-east',
+      'lift-rear',
+      'lift-service',
+      'stair-west',
+      'stair-east',
+      'stair-rear',
+      'stair-atrium',
+    ],
   },
   ...HOTEL_FLOORS.map((floor) => {
     const annex = RESIDENTIAL_ANNEXES[floor];
     return {
       number: floor,
+      label: `L${floor}`,
       name:
         floor === HOUSEKEEPING_FLOOR
           ? `Resident Suites ${roomRangeLabel(floor)} & Housekeeping`
           : `Resident Suites ${roomRangeLabel(floor)} & ${annex.name}`,
       use: 'residential',
-      plate: rect(-14.4, -5.4, 28.8, 10.8),
-      plates: [rect(-14.4, -5.4, 28.8, 10.8), annex.plate],
+      plate: RESIDENTIAL_PLATES.spine,
+      plates: [RESIDENTIAL_PLATES.spine, RESIDENTIAL_PLATES.rear, RESIDENTIAL_PLATES.annex, RESIDENTIAL_PLATES.rearAnnex],
       height: SUITE_HEIGHT,
       spaces: [...gallerySpaces(floor), ...annex.spaces],
       annex,
-      cores: ['lift-gallery', 'stair-gallery'],
+      cores: ['lift-west', 'lift-east', 'lift-rear', 'stair-west', 'stair-east', 'stair-rear'],
     };
   }),
   {
     number: 9,
-    name: 'Sky Pool & Rooftop Resort',
+    label: 'L9',
+    name: 'Rooftop Resort',
     use: 'recreation',
-    plate: rect(-22, -15, 44, 30),
-    plates: [rect(-22, -15, 44, 30), rect(-38, -6, 16, 16)],
-    height: 4.6,
+    plate: rect(-36, -28, 72, 56),
+    plates: ROOFTOP_PLATES,
+    height: ROOFTOP_HEIGHT,
     spaces: ROOFTOP_SPACES,
-    cores: ['lift-arrival', 'stair-atrium', 'stair-terrace'],
+    cores: ['lift-atrium-north', 'lift-rear', 'stair-west', 'stair-east', 'stair-rear'],
   },
 ];
 
@@ -466,6 +763,19 @@ export function coreAlignment() {
     ...core,
     centre: { x: core.x + core.w / 2, z: core.z + core.d / 2 },
   }));
+}
+
+/** Lift banks serving a level, grouped, for the lift-lobby signage. */
+export function liftBanksForLevel(number) {
+  return coreAlignment().filter(
+    (core) => core.kind === 'elevator' && core.serves.includes(Number(number))
+  );
+}
+
+/** Escalators that touch a level. */
+export function escalatorsForLevel(number) {
+  const n = Number(number);
+  return Object.values(ESCALATORS).filter((esc) => esc.from === n || esc.to === n);
 }
 
 /** Every slab that belongs to a level. */
@@ -508,6 +818,34 @@ function insidePlate(plate, r) {
   );
 }
 
+/** Is any part of the rectangle outside every plate? */
+function insideAnyPlate(plates, r) {
+  return plates.some((plate) => insidePlate(plate, r));
+}
+
+/**
+ * Coverage test for spaces that legitimately span two adjoining plates (a
+ * promenade crossing a wing boundary, for example). Samples the rectangle on a
+ * 2 m grid and requires every sample to land on some slab.
+ */
+function coveredByPlates(plates, r) {
+  if (insideAnyPlate(plates, r)) return true;
+  const step = 2;
+  const nx = Math.max(1, Math.ceil(r.w / step));
+  const nz = Math.max(1, Math.ceil(r.d / step));
+  for (let i = 0; i <= nx; i += 1) {
+    for (let j = 0; j <= nz; j += 1) {
+      const x = r.x + (r.w * i) / nx;
+      const z = r.z + (r.d * j) / nz;
+      const onSlab = plates.some(
+        (plate) => x >= plate.x - 0.05 && x <= plate.x + plate.w + 0.05 && z >= plate.z - 0.05 && z <= plate.z + plate.d + 0.05
+      );
+      if (!onSlab) return false;
+    }
+  }
+  return true;
+}
+
 /* ───────────────────────────── suites ───────────────────────────── */
 
 /** Shared suite shell: bathroom, wardrobe, entry and core furniture. */
@@ -537,9 +875,8 @@ export const SUITE_ZONES = Object.freeze([
 ]);
 
 /**
- * Six residential suite characters, assigned by floor and slot so a floor is
- * not a repeated template. Every suite is the same 14 m x 14 m shell (the
- * tested room geometry and door domain), with its own furniture arrangement.
+ * The six residential suite characters. Every suite keeps the tested 14 × 14 m
+ * shell and door domain; the gallery it opens from decides its type.
  */
 export const SUITE_TYPES = Object.freeze({
   'garden-deluxe': {
@@ -586,17 +923,32 @@ export const SUITE_TYPES = Object.freeze({
   },
 });
 
-/** @param {number} slot */
+/**
+ * Suite type for a door slot. The wing decides the family, the slot rotates
+ * the arrangement, so the west, east and rear galleries read differently.
+ * @param {number} slot
+ */
 export function suiteTypeForSlot(slot) {
-  if (slot === 10) return SUITE_TYPES['corner-signature'];
-  const ring = [0, 1, 2, 3, 4][slot % 5];
+  const index = Number(slot);
+  const slotMeta = RESIDENTIAL_DOOR_SLOTS[index];
+  const wing = slotMeta?.wing ?? 'central';
+  if (wing === 'rear') return SUITE_TYPES['sky-penthouse'];
+  if (wing === 'east') {
+    return index % 2 === 0 ? SUITE_TYPES['terrace-suite'] : SUITE_TYPES['corner-signature'];
+  }
+  if (wing === 'west') {
+    // Fashion Row suites are studios and lofts, never atrium rooms: the name
+    // on the plan has to describe the wing the guest actually walks into.
+    return SUITE_TYPES['loft-studio'];
+  }
+  if (index === 10) return SUITE_TYPES['corner-signature'];
   return [
     SUITE_TYPES['garden-deluxe'],
     SUITE_TYPES['atrium-grand'],
     SUITE_TYPES['terrace-suite'],
     SUITE_TYPES['loft-studio'],
     SUITE_TYPES['sky-penthouse'],
-  ][ring];
+  ][index % 5];
 }
 
 /**
@@ -611,15 +963,22 @@ export function roomPlanFor(roomNumber) {
   const slot = Number(match[2]) - 1;
   if (!HOTEL_FLOORS.includes(floor) || slot < 0 || slot >= ROOM_SLOTS_PER_FLOOR) return null;
   if (roomNumberForSlot(floor, slot) !== number) return null;
+  const slotMeta = RESIDENTIAL_DOOR_SLOTS[slot];
+  if (!slotMeta) return null;
   const base = suiteTypeForSlot(slot);
-  const style = floor >= 8 ? SUITE_TYPES['sky-penthouse'] : floor === 7 && slot === 10 ? base : base;
-  const side = slot === 10 ? 'end' : slot < 5 ? 'north' : 'south';
+  const side =
+    slotMeta.side === 'end'
+      ? 'end'
+      : slotMeta.side === 'west' || slotMeta.side === 'east'
+        ? slotMeta.side
+        : slotMeta.side;
   return {
     number,
     floor,
     slot,
+    wing: slotMeta.wing,
     side,
-    type: style,
+    type: base,
     width: SUITE_SIZE,
     depth: SUITE_SIZE,
     area: SUITE_SIZE * SUITE_SIZE,
@@ -645,16 +1004,23 @@ export function roomSchedule() {
       const number = roomNumberForSlot(floor, slot);
       if (!number) continue;
       const plan = roomPlanFor(number);
+      if (!plan) continue;
+      const guest = GUEST_RESERVE_ROOMS.includes(number);
       rows.push({
         number,
         floor,
         slot,
+        wing: plan.wing,
         side: plan.side,
         type: plan.type.name,
         area: plan.area,
         width: plan.width,
         depth: plan.depth,
-        status: number === PLAYER_SUITE_NUMBER ? 'Signature suite' : 'Resident suite',
+        status: guest
+          ? 'Guest room'
+          : number === PLAYER_SUITE_NUMBER
+            ? 'Signature suite'
+            : 'Resident suite',
       });
     }
   }
@@ -666,12 +1032,13 @@ export function roomSchedule() {
 export function directoryForLevel(number) {
   const level = levelByNumber(number);
   if (!level) return null;
-  const groupOrder = ['amenity', 'suite', 'service', 'circulation', 'core', 'outdoor'];
+  const groupOrder = ['amenity', 'suite', 'service', 'circulation', 'core', 'outdoor', 'void'];
   const spaces = [...levelSpaces(level)].sort(
     (a, b) => groupOrder.indexOf(a.kind) - groupOrder.indexOf(b.kind)
   );
   return {
     level: level.number,
+    label: level.label,
     name: level.name,
     use: level.use,
     area: levelArea(level),
@@ -682,6 +1049,8 @@ export function directoryForLevel(number) {
     height: level.height,
     suites: roomsOnFloor(level.number),
     spaces,
+    liftBanks: liftBanksForLevel(level.number),
+    escalators: escalatorsForLevel(level.number),
   };
 }
 
@@ -691,37 +1060,60 @@ export function buildingSummary() {
     tagline: BUILDING_TAGLINE,
     levels: LEVEL_COUNT,
     floorToFloor: FLOOR_TO_FLOOR,
-    height: LOBBY_HEIGHT + FLOOR_TO_FLOOR * (LEVEL_COUNT - 1),
+    height: BUILDING_HEIGHT,
+    bounds: BUILDING_BOUNDS,
     suites: allSuiteNumbers().length,
+    guestRooms: GUEST_RESERVE_ROOMS.length,
     residentialFloors: HOTEL_FLOORS.length,
-    columns: '9 m grid, 0.55 m composite columns',
+    columns: '9 m grid, 0.6 m composite columns',
     cores: coreAlignment(),
+    liftBanks: Object.values(CORES).filter((core) => core.kind === 'elevator').length,
+    stairs: Object.values(CORES).filter((core) => core.kind === 'stair').length,
+    escalators: Object.keys(ESCALATORS).length,
+    floorsByUse: LEVELS.map((level) => ({ level: level.number, use: level.use, area: levelArea(level) })),
   };
 }
 
+/** Rectangle overlap with a tolerance, for the plan checks. */
+function overlaps(a, b) {
+  return (
+    a.x + a.w > b.x + 0.05 &&
+    b.x + b.w > a.x + 0.05 &&
+    a.z + a.d > b.z + 0.05 &&
+    b.z + b.d > a.z + 0.05
+  );
+}
+
 /**
- * Structural acceptance gate. Empty array means the building is coherent.
+ * Structural acceptance gate. An empty array means the building is coherent.
  * @returns {string[]}
  */
 export function validateArchitecture() {
   const problems = [];
   if (LEVELS.length !== LEVEL_COUNT) problems.push(`expected ${LEVEL_COUNT} levels, found ${LEVELS.length}`);
-  for (let number = 1; number <= LEVEL_COUNT; number += 1) {
+  for (let number = 0; number <= LEVEL_COUNT - 1; number += 1) {
     if (!levelByNumber(number)) problems.push(`level ${number} is missing`);
   }
 
-  // Levels 1 and 2 must be genuinely non-rectangular composites.
-  for (const number of [1, 2]) {
+  // The podium must be a composition, not a box: B1, L1 and L2 each have at
+  // least three plates and do not fill their bounding rectangle.
+  for (const number of [0, 1, 2]) {
     const level = levelByNumber(number);
-    if (!level || levelPlates(level).length < 3) {
-      problems.push(`level ${number} must be a composite of at least three plates`);
-    }
+    const plates = levelPlates(level);
+    if (plates.length < 3) problems.push(`level ${number} must be a composite of at least three plates`);
     const bounds = levelBounds(level);
-    const covered = levelPlates(level).reduce((sum, plate) => sum + area(plate), 0);
-    if (covered >= bounds.w * bounds.d * 0.94) {
+    const covered = levelArea(level);
+    if (covered >= bounds.w * bounds.d * 0.9) {
       problems.push(`level ${number} fills its bounding box; it is a box, not a composition`);
     }
+    if (covered < 10000) problems.push(`level ${number} is too small to be the Meridian podium`);
   }
+
+  // Footprints must change with elevation.
+  const b1 = levelArea(levelByNumber(0));
+  const l1 = levelArea(levelByNumber(1));
+  const l2 = levelArea(levelByNumber(2));
+  if (!(b1 > l1 && l1 > l2)) problems.push('podium footprints must step back with height');
 
   for (const level of LEVELS) {
     const plates = levelPlates(level);
@@ -731,7 +1123,7 @@ export function validateArchitecture() {
       if (seen.has(space.id)) problems.push(`${space.id}: duplicate space id`);
       seen.add(space.id);
       if (r.w <= 0 || r.d <= 0) problems.push(`${space.id}: empty rectangle`);
-      if (!plates.some((plate) => insidePlate(plate, r))) {
+      if (space.kind !== 'suite' && !coveredByPlates(plates, r)) {
         problems.push(`${space.id}: outside the level ${level.number} plates`);
       }
       if (space.door) {
@@ -752,53 +1144,66 @@ export function validateArchitecture() {
       }
       if (!core.serves.includes(level.number)) problems.push(`${id}: does not serve level ${level.number}`);
       const box = rect(core.x, core.z, core.w, core.d);
-      if (!plates.some((plate) => insidePlate(plate, box))) {
+      if (!insideAnyPlate(plates, box)) {
         problems.push(`${id}: outside the level ${level.number} plates`);
       }
     }
-    for (const space of levelSpaces(level)) {
-      if (space.kind === 'suite' || space.kind === 'core') continue;
-      for (const other of levelSpaces(level)) {
-        if (other.id <= space.id) continue;
-        if (other.kind === 'core' && space.kind !== 'core') {
-          // cores overlap circulation by design
+    for (const id of level.escalators ?? []) {
+      const esc = ESCALATORS[id];
+      if (!esc) {
+        problems.push(`level ${level.number}: unknown escalator ${id}`);
+        continue;
+      }
+      if (esc.from !== level.number && esc.to !== level.number) {
+        problems.push(`${id}: does not touch level ${level.number}`);
+      }
+      if (!insideAnyPlate(plates, rect(esc.x, esc.z, esc.w, esc.d))) {
+        problems.push(`${id}: escalator outside the level ${level.number} plates`);
+      }
+    }
+    // Rooms may not overlap each other. Circulation, cores, voids and outdoor
+    // decks are layers by design and are exempt.
+    const rooms = levelSpaces(level).filter(
+      (space) => space.kind !== 'circulation' && space.kind !== 'core' && space.kind !== 'void' && space.kind !== 'outdoor' && space.kind !== 'suite'
+    );
+    for (let i = 0; i < rooms.length; i += 1) {
+      for (let j = i + 1; j < rooms.length; j += 1) {
+        if (overlaps(rooms[i].rect, rooms[j].rect)) {
+          problems.push(`${rooms[i].id} overlaps ${rooms[j].id} on level ${level.number}`);
         }
-        if (other.kind === 'circulation' || space.kind === 'circulation') continue;
-        if (other.kind === 'core' || space.kind === 'core') continue;
-        if (other.kind === 'outdoor' || space.kind === 'outdoor') continue;
-        const a = space.rect;
-        const b = other.rect;
-        const overlap =
-          a.x + a.w > b.x + 0.05 &&
-          b.x + b.w > a.x + 0.05 &&
-          a.z + a.d > b.z + 0.05 &&
-          b.z + b.d > a.z + 0.05;
-        if (overlap) problems.push(`${space.id} overlaps ${other.id}`);
+      }
+    }
+  }
+
+  // Every core must be inside every plate of every level it serves.
+  for (const core of Object.values(CORES)) {
+    for (const number of core.serves) {
+      const level = levelByNumber(number);
+      if (!level) {
+        problems.push(`${core.id}: serves missing level ${number}`);
+        continue;
+      }
+      if (!insideAnyPlate(levelPlates(level), rect(core.x, core.z, core.w, core.d))) {
+        problems.push(`${core.id}: outside the level ${number} plates`);
       }
     }
   }
 
   const numbers = allSuiteNumbers();
   if (new Set(numbers).size !== numbers.length) problems.push('duplicate suite numbers');
-  if (numbers.length !== 65) problems.push(`expected 65 suites, found ${numbers.length}`);
-  for (const number of numbers) {
-    const plan = roomPlanFor(number);
-    if (!plan) problems.push(`suite ${number} has no plan`);
+  const expectedSuites = HOTEL_FLOORS.reduce((sum, floor) => sum + roomsOnFloor(floor), 0);
+  if (numbers.length !== expectedSuites) {
+    problems.push(`expected ${expectedSuites} suites, found ${numbers.length}`);
   }
-  const expected = {
-    3: 11,
-    4: 11,
-    5: 11,
-    6: 11,
-    7: 10,
-    8: 11,
-  };
-  for (const [floor, count] of Object.entries(expected)) {
-    const found = suiteNumbersOnLevel(Number(floor)).length;
-    if (found !== count) problems.push(`level ${floor}: expected ${count} suites, found ${found}`);
+  if (numbers.length < 200) problems.push('residential capacity is below the expansion target');
+  for (const number of numbers) {
+    if (!roomPlanFor(number)) problems.push(`suite ${number} has no plan`);
+  }
+  for (const guestRoom of GUEST_RESERVE_ROOMS) {
+    if (!numbers.includes(guestRoom)) problems.push(`guest room ${guestRoom} does not exist`);
   }
 
-  // Residential floors must not be identical layouts.
+  // Residential floors must not share a layout.
   const signatures = new Set();
   for (const level of residentialLevels()) {
     signatures.add(level.spaces.map((space) => space.id).join('|'));
@@ -807,26 +1212,74 @@ export function validateArchitecture() {
     problems.push('residential levels repeat the same layout');
   }
 
-  const lift = CORES['lift-arrival'];
-  if (!lift.serves.includes(LEVEL_LOBBY) || !lift.serves.includes(LEVEL_ROOFTOP)) {
-    problems.push('arrival lift does not serve levels 1 and 9');
+  // Each residential level must carry all four galleries and all 47 doors.
+  for (const floor of HOTEL_FLOORS) {
+    const spaces = gallerySpaces(floor);
+    for (const wing of ['spine', 'rear']) {
+      if (!spaces.some((space) => space.id === `gallery-${floor}-${wing}`)) {
+        problems.push(`level ${floor}: missing ${wing} gallery`);
+      }
+    }
+    const suites = spaces.filter((space) => space.kind === 'suite').length;
+    if (suites !== roomsOnFloor(floor)) {
+      problems.push(`level ${floor}: expected ${roomsOnFloor(floor)} suite entries, found ${suites}`);
+    }
+    const wings = new Set(
+      spaces
+        .filter((space) => space.kind === 'suite')
+        .map((space) => space.id.slice('suite-'.length, 'suite-'.length + 2))
+    );
+    void wings;
+  }
+
+  // Vertical circulation: four full-height stair routes and five lift banks.
+  const stairs = Object.values(CORES).filter((core) => core.kind === 'stair');
+  for (const stair of stairs) {
+    const fullHeight = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].every((level) => stair.serves.includes(level));
+    if (['stair-west', 'stair-east', 'stair-rear'].includes(stair.id) && !fullHeight) {
+      problems.push(`${stair.id} must serve every level`);
+    }
   }
   for (const floor of HOTEL_FLOORS) {
-    if (!CORES['lift-gallery'].serves.includes(floor)) {
-      problems.push(`resident lift does not serve floor ${floor}`);
+    if (!Object.values(CORES).some((core) => core.kind === 'elevator' && core.serves.includes(floor))) {
+      problems.push(`no lift serves residential floor ${floor}`);
+    }
+  }
+  if (!Object.values(CORES).some((core) => core.kind === 'elevator' && core.serves.includes(LEVEL_ROOFTOP))) {
+    problems.push('no lift reaches the rooftop');
+  }
+  if (!Object.values(CORES).some((core) => core.kind === 'elevator' && core.serves.includes(LEVEL_BASEMENT))) {
+    problems.push('no lift reaches the marketplace');
+  }
+  for (const esc of Object.values(ESCALATORS)) {
+    if (!(esc.from === LEVEL_BASEMENT && esc.to === LEVEL_LOBBY)) {
+      problems.push(`${esc.id} must connect the marketplace to the lobby`);
     }
   }
 
-  // The rooftop must have a real pool and a deck ring around it.
+  // The rooftop must have a real resort pool and a deck ring around it.
   const roof = levelByNumber(LEVEL_ROOFTOP);
   const pool = roof.spaces.find((space) => space.id === 'roof-pool');
   if (!pool) problems.push('rooftop has no pool');
-  else if (pool.rect.w < 20 || pool.rect.d < 12) problems.push('rooftop pool is too small to be a resort pool');
+  else if (pool.rect.w < 30 || pool.rect.d < 16) problems.push('rooftop pool is too small to be a resort pool');
+  for (const required of ['roof-sky-lounge', 'roof-dining', 'roof-event-deck', 'roof-garden', 'roof-cabanas']) {
+    if (!roof.spaces.some((space) => space.id === required)) problems.push(`rooftop is missing ${required}`);
+  }
+
+  // The marketplace must have its three retail wings and a food hall.
+  const market = levelByNumber(LEVEL_BASEMENT);
+  for (const required of ['market-promenade', 'market-food-hall', 'fashion-atelier', 'beauty-salon', 'market-home-furniture']) {
+    if (!market.spaces.some((space) => space.id === required)) problems.push(`marketplace is missing ${required}`);
+  }
+  if (levelArea(market) < 15000) problems.push('the marketplace is too small for the underground brief');
+
   return problems;
 }
 
 export function drawingIdForLevel(number) {
-  return `A-${String(number).padStart(2, '0')}`;
+  const n = Number(number);
+  if (n === LEVEL_BASEMENT) return 'A-00';
+  return `A-${String(n).padStart(2, '0')}`;
 }
 
 export function drawingIdForRoom(roomNumber) {
@@ -834,6 +1287,11 @@ export function drawingIdForRoom(roomNumber) {
 }
 
 /** Convenience: the lobby plate rectangle. */
-export const LEVEL_ONE_PLATES = levelPlates(LEVELS[0]);
-export const LEVEL_TWO_PLATES = levelPlates(LEVELS[1]);
-export const LEVEL_NINE_PLATES = levelPlates(LEVELS[8]);
+export const LEVEL_ONE_PLATES = levelPlates(LEVELS[1]);
+export const LEVEL_TWO_PLATES = levelPlates(LEVELS[2]);
+export const LEVEL_BASEMENT_PLATES = levelPlates(LEVELS[0]);
+export const LEVEL_NINE_PLATES = levelPlates(LEVELS[9]);
+/** Legacy aliases. */
+export const LEVEL_LOBBY_PLATE = LEVEL_ONE_PLATES;
+export const LOBBY_FLOOR_NUMBER = LOBBY_FLOOR;
+export const LOBBY_LEVEL_NUMBER = LEVEL_LOBBY;

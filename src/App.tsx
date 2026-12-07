@@ -1297,7 +1297,11 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         );
       } else if (next === 'casino') {
         showHint(
-          'Meridian Gaming Floor · Slot banks, table games, the sky bar and the High Limit room'
+          'Meridian Gaming Floor · Social gaming, arcade, poker, VIP salons and the nightclub'
+        );
+      } else if (next === 'marketplace') {
+        showHint(
+          'The Marketplace (B1) · Fashion Row, Beauty Row, Home & Living, the food hall and the metro concourse'
         );
       } else if (next === 'rooftop') {
         showHint('Rooftop Pool · Deck, cabanas, poolside bar, changing rooms and restrooms');
@@ -1582,7 +1586,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   }, [session, avatarConfig, playerSuiteNumber, showHint]);
 
   const handleArriveFloor = useCallback(
-    (floor: 'L' | number) => {
+    (floor: 'L' | 'B1' | number) => {
       if (!gameplayAllowed) {
         setElevatorModalOpen(false);
         showHint(MOBILE_GAMEPLAY_MESSAGE);
@@ -1591,27 +1595,33 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       if (
         session.status === 'guest' &&
         floor !== 'L' &&
+        floor !== 'B1' &&
         floor !== playerSuiteFloor &&
         floor !== ENTERTAINMENT_FLOOR
       ) {
         setElevatorModalOpen(false);
         showHint(
-          `Guest elevator access is limited to the Grand Lobby, the Casino (Level ${ENTERTAINMENT_FLOOR}) and your suite on Level ${playerSuiteFloor}.`
+          `Guest elevator access is limited to the Grand Lobby, the Marketplace (B1), the Casino (Level ${ENTERTAINMENT_FLOOR}) and your suite on Level ${playerSuiteFloor}.`
         );
         return;
       }
       setElevatorModalOpen(false);
       const startedAt = Date.now();
       setElevatorTransition({
-        label: floor === 'L' ? 'Grand Lobby' : `Level ${floor}`,
+        label: floor === 'L' ? 'Grand Lobby' : floor === 'B1' ? 'The Marketplace' : `Level ${floor}`,
         detail:
           floor === 'L'
             ? 'Lobby · Reception & Concierge'
-            : levelPurpose(floor),
+            : floor === 'B1'
+              ? 'B1 · Fashion Row, Beauty Row & Home and Living'
+              : levelPurpose(floor),
         startedAt,
         arriveAt: startedAt + 850,
       });
-      if (floor === 'L') {
+      if (floor === 'B1') {
+        handleChangeLocation('marketplace');
+        showHint('The Marketplace · Fashion Row, Beauty Row, Home & Living and the food hall');
+      } else if (floor === 'L') {
         handleChangeLocation('lobby');
       } else if (floor === ENTERTAINMENT_FLOOR) {
         handleChangeLocation('casino');
@@ -1643,7 +1653,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         return;
       }
       const currentBuildingFloor =
-        location === 'lobby' || location === 'resort-wing'
+        location === 'marketplace'
+          ? 0
+          : location === 'lobby' || location === 'resort-wing'
           ? 1
           : location === 'casino' || location === 'entertainment-wing'
             ? ENTERTAINMENT_FLOOR
@@ -1839,12 +1851,28 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     entryAppliedRef.current = true;
     if (entry.kind === 'city') {
       if (devCaptureInterior && devCaptureShot === 'window-in') setLocation('world');
-      else if (!devCaptureInterior) setLocation('lobby');
+      else if (!devCaptureInterior) {
+        // Locked requirement: a player always begins inside the room the
+        // authority assigned them (their suite, or their designated guest
+        // room), never in the lobby. The lobby is a destination, not a spawn.
+        const assignedRoom =
+          session.status === 'guest' ? session.guestRoomNumber : session.suite?.number ?? null;
+        if (assignedRoom) {
+          setHallwayFloor(floorForRoom(assignedRoom) || playerSuiteFloor);
+          setLocation('room');
+        } else {
+          setLocation('lobby');
+        }
+      }
       session.enterCity();
       showHint(
         session.status === 'guest'
-          ? 'Guest visit · LoftLife Meridian arrival hall. The building is live while you are online and resets when you leave.'
-          : 'Welcome to the LoftLife Meridian. The lobby lifts and the atrium stairs serve all nine levels.'
+          ? session.guestRoomNumber
+            ? `Guest stay · Suite ${session.guestRoomNumber}. Step out into the building when you are ready.`
+            : 'Guest visit · LoftLife Meridian arrival hall.'
+          : session.suite?.number
+            ? `Welcome home · Suite ${session.suite.number}. Step out into the building when you are ready.`
+            : 'Welcome to the LoftLife Meridian.'
       );
     } else if (entry.kind === 'suite') {
       setLocation('room');

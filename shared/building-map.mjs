@@ -51,6 +51,7 @@ import {
   floorForRoom,
   levelPurpose,
   roomRangeLabel,
+  roomsOnFloor,
 } from './hotel-layout.mjs';
 import { hallwaySlotForRoom } from './hotel-door-geometry.mjs';
 import { STAIR_POINTS, stairDestination } from './stairs.mjs';
@@ -88,43 +89,49 @@ const FLOOR_SHORT = Object.freeze({
  * `kind: 'floor'` draws the whole storey for the main public plates.
  */
 const LOCATION_SCENES = Object.freeze({
-  lobby: { level: 1, kind: 'floor', label: 'Grand Arrival Hall', anchorSpaceId: 'arrival-hall' },
-  casino: { level: 2, kind: 'floor', label: 'Gaming Hall & Entertainment', anchorSpaceId: 'casino-entry' },
-  rooftop: { level: 9, kind: 'floor', label: 'Sky Pool & Rooftop Resort', anchorSpaceId: 'roof-arrival' },
+  lobby: { level: 1, kind: 'floor', label: 'Grand Lobby', anchorSpaceId: 'arrival-hall' },
+  marketplace: {
+    level: 0,
+    kind: 'floor',
+    label: 'The Marketplace (B1)',
+    anchorSpaceId: 'market-promenade',
+  },
+  casino: { level: 2, kind: 'floor', label: 'Casino & Entertainment', anchorSpaceId: 'casino-entry' },
+  rooftop: { level: 9, kind: 'floor', label: 'Rooftop Resort', anchorSpaceId: 'roof-arrival' },
   'resort-wing': {
     level: 1,
     kind: 'interior',
     label: 'Spa & Wellness Pavilion',
     anchorSpaceId: 'spa-lobby',
-    rooms: ['spa-lobby', 'spa-treatment', 'spa-fitness', 'spa-locker-men', 'spa-locker-women'],
+    rooms: ['spa-lobby', 'spa-treatment', 'spa-lounge', 'spa-locker-men', 'spa-locker-women'],
   },
   'entertainment-wing': {
     level: 2,
     kind: 'interior',
-    label: 'Entertainment Hall',
-    anchorSpaceId: 'ent-entry',
-    rooms: ['ent-entry', 'ent-arcade', 'ent-theatre', 'ent-bowling', 'ent-stage', 'ent-restrooms'],
+    label: 'Nightlife Promenade',
+    anchorSpaceId: 'ent-promenade',
+    rooms: ['ent-promenade', 'nightclub', 'music-venue', 'dj-stage', 'nightlife-lounge', 'ent-event-space', 'ent-bar'],
   },
   food_court: {
     level: 1,
     kind: 'interior',
-    label: 'Garden Terrace Cafeteria',
-    anchorSpaceId: 'cafeteria-hall',
-    rooms: ['cafeteria-hall', 'kitchen-hot', 'kitchen-cold'],
+    label: 'Meridian Dining Hall',
+    anchorSpaceId: 'dining-hall',
+    rooms: ['dining-hall', 'grand-restaurant', 'food-hall', 'cafe', 'dining-lounge', 'dining-bar', 'dining-terrace'],
   },
   boutique: {
     level: 1,
     kind: 'interior',
-    label: 'The Loft Boutique & Retail Arcade',
-    anchorSpaceId: 'shop-boutique',
-    rooms: ['arcade-spine', 'shop-boutique', 'shop-gifts', 'shop-provisions', 'shop-jeweller', 'shop-florist'],
+    label: 'Fashion Hall',
+    anchorSpaceId: 'retail-hall',
+    rooms: ['retail-hall', 'retail-showroom', 'retail-boutique', 'retail-gifts', 'retail-shoes', 'retail-accessories'],
   },
   offices: {
     level: 1,
     kind: 'interior',
-    label: 'Back of House Offices',
-    anchorSpaceId: 'back-of-house',
-    rooms: ['security', 'back-of-house'],
+    label: 'Back of House',
+    anchorSpaceId: 'security',
+    rooms: ['security', 'management', 'operations', 'staff-facilities', 'back-of-house'],
   },
   restrooms: {
     level: 1,
@@ -947,7 +954,7 @@ function buildGraph(permissions = {}) {
 
   // Playable stair landings, so the graph follows the flights the game uses and
   // not only the drawn stair cores.
-  for (let level = 1; level <= MAP_FLOOR_COUNT; level += 1) {
+  for (const level of LEVELS.map((entry) => entry.number)) {
     const points = stairLandingFor(level);
     if (!points) continue;
     const key = stairKey(level);
@@ -959,7 +966,9 @@ function buildGraph(permissions = {}) {
   // The stairwell is a continuous chain from the lobby to the rooftop. Add
   // every adjacent pair so an 8 → 9 flight exists even though the hotel stair
   // data describes the landing per location rather than per storey.
-  for (let level = 1; level < MAP_FLOOR_COUNT; level += 1) {
+  const levelOrder = LEVELS.map((entry) => entry.number).sort((a, b) => a - b);
+  for (let index = 0; index < levelOrder.length - 1; index += 1) {
+    const level = levelOrder[index];
     if (!nodes.has(stairKey(level)) || !nodes.has(stairKey(level + 1))) continue;
     addEdge(stairKey(level), stairKey(level + 1), {
       kind: 'stair',
@@ -1249,7 +1258,7 @@ export function planMapRoute({ from, targetId, permissions = {} }) {
 
   const pointsByLevel = {};
   const addPoint = (level, point) => {
-    if (!level || !point) return;
+    if (level === null || level === undefined || !point) return;
     if (!pointsByLevel[level]) pointsByLevel[level] = [];
     const list = pointsByLevel[level];
     const last = list[list.length - 1];
@@ -1438,7 +1447,7 @@ export function validateBuildingMap() {
   if (FLOOR_CACHE.length !== MAP_FLOOR_COUNT) {
     problems.push(`expected ${MAP_FLOOR_COUNT} floors, found ${FLOOR_CACHE.length}`);
   }
-  for (let level = 1; level <= MAP_FLOOR_COUNT; level += 1) {
+  for (const level of LEVELS.map((entry) => entry.number)) {
     const floor = FLOOR_BY_LEVEL.get(level);
     if (!floor) {
       problems.push(`floor ${level} is missing`);
@@ -1454,7 +1463,10 @@ export function validateBuildingMap() {
     if (floor.plates.length === 0) problems.push(`floor ${level}: no plate`);
   }
 
-  if (SUITE_CACHE.length !== 65) problems.push(`expected 65 suites, found ${SUITE_CACHE.length}`);
+  const expectedSuites = HOTEL_FLOORS.reduce((sum, floor) => sum + roomsOnFloor(floor), 0);
+  if (SUITE_CACHE.length !== expectedSuites) {
+    problems.push(`expected ${expectedSuites} suites, found ${SUITE_CACHE.length}`);
+  }
   const suiteIds = new Set();
   for (const suite of SUITE_CACHE) {
     if (suiteIds.has(suite.number)) problems.push(`duplicate suite ${suite.number}`);
@@ -1464,9 +1476,11 @@ export function validateBuildingMap() {
     if (!suite.door) problems.push(`suite ${suite.number} has no corridor door`);
   }
 
-  const main = CORES['lift-arrival'];
-  if (!main.serves.includes(1) || !main.serves.includes(9)) problems.push('the arrival lift does not serve 1 and 9');
-  const gallery = CORES['lift-gallery'];
+  const main = CORES['lift-atrium-north'];
+  if (!main.serves.includes(0) || !main.serves.includes(1) || !main.serves.includes(9)) {
+    problems.push('the atrium lift does not serve the marketplace, lobby and rooftop');
+  }
+  const gallery = CORES['lift-rear'];
   for (const level of HOTEL_FLOORS) {
     if (!gallery.serves.includes(level)) problems.push(`the resident lift does not serve level ${level}`);
   }
