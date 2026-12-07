@@ -20,7 +20,7 @@ interface BankModalProps {
 }
 
 const panel = 'bg-[#15181c]/97 text-slate-100 border-white/20';
-const money = (value: number) => `₡ ${value.toLocaleString()}`;
+const money = (value: number) => `₥ ${value.toLocaleString()}`;
 
 export const BankModal: React.FC<BankModalProps> = ({ open, onClose, atmId }) => {
   const { wallet, bank, depositBank, withdrawBank, status } = useSession();
@@ -80,7 +80,7 @@ export const BankModal: React.FC<BankModalProps> = ({ open, onClose, atmId }) =>
       return;
     }
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      setError('Enter a whole CUBITS amount greater than zero.');
+      setError('Enter a whole MARKS amount greater than zero.');
       return;
     }
     if (cashNeedsAtm && !atm) {
@@ -141,8 +141,8 @@ export const BankModal: React.FC<BankModalProps> = ({ open, onClose, atmId }) =>
               {overview?.account.accountNumber ?? 'Opening account…'}
             </p>
             <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-mono-tabular">
-              <span className="rounded bg-black/30 px-2 py-1 text-cyan-200">Wallet ₡ {wallet.cubits}</span>
-              <span className="rounded bg-black/30 px-2 py-1 text-lime-200">Cash ₡ {wallet.cash}</span>
+              <span className="rounded bg-black/30 px-2 py-1 text-cyan-200">Wallet ₥ {wallet.marks}</span>
+              <span className="rounded bg-black/30 px-2 py-1 text-lime-200">Cash ₥ {wallet.cash}</span>
             </div>
           </div>
           <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-slate-700 to-slate-900 p-3">
@@ -217,7 +217,7 @@ export const BankModal: React.FC<BankModalProps> = ({ open, onClose, atmId }) =>
           <form onSubmit={submit} className="grid gap-4 p-4 sm:grid-cols-2">
             <div>
               <label className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500" htmlFor="bank-amount">
-                Amount in CUBITS
+                Amount in MARKS
               </label>
               <input
                 id="bank-amount"
@@ -228,7 +228,7 @@ export const BankModal: React.FC<BankModalProps> = ({ open, onClose, atmId }) =>
                 className="mt-1 w-full rounded-xl border border-white/15 bg-black/35 px-3 py-2 font-mono-tabular text-lg text-white outline-none focus:border-cyan-300/60"
               />
               <p className="mt-1 text-[10px] text-slate-500">
-                Whole CUBITS only. The server validates the balance and amount.
+                Whole MARKS only. The server validates the balance and amount.
               </p>
 
               <span className="mt-4 block text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
@@ -246,7 +246,7 @@ export const BankModal: React.FC<BankModalProps> = ({ open, onClose, atmId }) =>
                         selected ? 'border-cyan-300/70 bg-cyan-300/15 text-cyan-100' : 'border-white/10 bg-white/5 text-slate-300'
                       }`}
                     >
-                      {option === 'wallet' ? `Wallet · ₡ ${wallet.cubits}` : `Cash · ₡ ${wallet.cash}`}
+                      {option === 'wallet' ? `Wallet · ₥ ${wallet.marks}` : `Cash · ₥ ${wallet.cash}`}
                     </button>
                   );
                 })}

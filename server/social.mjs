@@ -59,6 +59,7 @@ function assertWardrobeOwned(userId, avatar) {
   const checked = [
     ['top', avatar.topStyle],
     ['bottom', avatar.bottomStyle ?? 'jeans'],
+    ['shoes', avatar.shoeStyle ?? 'sneakers'],
     ['accessory', avatar.accessory],
     ['jewelry', avatar.jewelry ?? 'none'],
     ['bag', avatar.carry ?? 'none'],
@@ -161,11 +162,14 @@ const outfitView = (row) => ({
   name: row.name,
   config: JSON.parse(row.config_json),
   createdAt: row.created_at,
+  updatedAt: Number(row.updated_at ?? row.created_at),
 });
 
 export function listOutfits(userId) {
   return db
-    .prepare('SELECT id, name, config_json, created_at FROM outfits WHERE user_id = ? ORDER BY created_at DESC')
+    .prepare(
+      'SELECT id, name, config_json, created_at, updated_at FROM outfits WHERE user_id = ? ORDER BY created_at DESC'
+    )
     .all(userId)
     .map(outfitView);
 }
@@ -178,10 +182,32 @@ export function saveOutfit(userId, body = {}) {
   const id = newId('outfit');
   const createdAt = now();
   db.prepare(
-    'INSERT INTO outfits (id, user_id, name, config_json, created_at) VALUES (?, ?, ?, ?, ?)'
-  ).run(id, userId, name, JSON.stringify(config), createdAt);
+    'INSERT INTO outfits (id, user_id, name, config_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+  ).run(id, userId, name, JSON.stringify(config), createdAt, createdAt);
   audit(userId, 'character.outfit.save', name);
-  return { id, name, config, createdAt };
+  return { id, name, config, createdAt, updatedAt: createdAt };
+}
+
+/** Rename a saved outfit. Ownership is verified, so one account cannot touch another's. */
+export function renameOutfit(userId, id, body = {}) {
+  const key = String(id ?? '');
+  const name = sanitizeText(body.name, { max: 32, field: 'name' });
+  if (!name) throw badRequest('A name of 1–32 characters is required');
+  const existing = db
+    .prepare('SELECT id FROM outfits WHERE id = ? AND user_id = ?')
+    .get(key, userId);
+  if (!existing) throw notFound('Outfit not found');
+  const updatedAt = now();
+  db.prepare('UPDATE outfits SET name = ?, updated_at = ? WHERE id = ? AND user_id = ?').run(
+    name,
+    updatedAt,
+    key,
+    userId
+  );
+  audit(userId, 'character.outfit.rename', `${key} → ${name}`);
+  return outfitView(
+    db.prepare('SELECT id, name, config_json, created_at, updated_at FROM outfits WHERE id = ?').get(key)
+  );
 }
 
 export function deleteOutfit(userId, id) {

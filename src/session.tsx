@@ -279,13 +279,17 @@ interface SessionValue {
   clearJustRegistered: () => void;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
-  buy: (catalogId: string, paymentMethod?: 'wallet' | 'card' | 'cash') => Promise<void>;
+  buy: (
+    catalogId: string,
+    paymentMethod?: 'wallet' | 'card' | 'cash'
+  ) => Promise<{ wallet: Wallet; inventory: InventoryEntry[]; duplicate: boolean }>;
   depositBank: (amount: number, source: 'wallet' | 'cash', atmId?: string) => Promise<void>;
   withdrawBank: (amount: number, target: 'wallet' | 'cash', atmId?: string) => Promise<void>;
   makeover: (avatar: AvatarConfig) => Promise<MakeoverResult>;
   saveOutfit: (name: string, config: OutfitConfig) => Promise<SavedOutfit>;
+  renameOutfit: (id: string, name: string) => Promise<SavedOutfit>;
   deleteOutfit: (id: string) => Promise<void>;
-  claimDaily: () => Promise<{ yuanzi: number; tongbao: number } | null>;
+  claimDaily: () => Promise<Wallet | null>;
   saveRoomState: (payload: RoomStatePayload) => void;
   saveWorldState: (worldId: string, payload: RoomStatePayload) => void;
   saveAvatar: (avatar: AvatarConfig) => void;
@@ -369,7 +373,7 @@ interface SessionValue {
   toggleChat: () => void;
 }
 
-const EMPTY_WALLET: Wallet = { yuanzi: 0, tongbao: 0, cubits: 0, cash: 0 };
+const EMPTY_WALLET: Wallet = { marks: 0, cash: 0 };
 // Voice preferences live on the device offline and mirror to the account online.
 const VOICE_PREFS_KEY = 'loftlife_voice_prefs_v1';
 const SOCIAL_AUDIO_KEY = 'loftlife_social_audio_v1';
@@ -1208,6 +1212,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const result = await api.purchase(catalogId, key, paymentMethod);
       setWallet(result.wallet);
       setInventory(result.inventory);
+      return result;
       if (paymentMethod !== 'wallet') setBank(await api.bank());
     },
     []
@@ -1244,6 +1249,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const saveOutfit = useCallback(async (name: string, config: OutfitConfig) => {
     const saved = await api.saveOutfit(name, config);
     setOutfits((current) => [saved, ...current]);
+    return saved;
+  }, []);
+
+  const renameOutfit = useCallback(async (id: string, name: string) => {
+    const saved = await api.renameOutfit(id, name);
+    setOutfits((current) => current.map((outfit) => (outfit.id === id ? saved : outfit)));
     return saved;
   }, []);
 
@@ -1724,6 +1735,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       withdrawBank,
       makeover,
       saveOutfit,
+      renameOutfit,
       deleteOutfit,
       claimDaily,
       saveRoomState,
@@ -1839,6 +1851,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       withdrawBank,
       makeover,
       saveOutfit,
+      renameOutfit,
       deleteOutfit,
       claimDaily,
       saveRoomState,

@@ -133,7 +133,7 @@ test('a character makeover charges once, is idempotent and persists', async () =
   });
   assert.equal(paid.status, 200, JSON.stringify(paid.json));
   assert.equal(paid.json.charged, 250);
-  assert.equal(paid.json.wallet.yuanzi, 250);
+  assert.equal(paid.json.wallet.marks, 50);
   assert.equal(paid.json.profile.avatar.bodyPreset, 'athletic');
   assert.equal(paid.json.profile.avatar.faceShape, 'square');
 
@@ -143,7 +143,7 @@ test('a character makeover charges once, is idempotent and persists', async () =
   });
   assert.equal(replay.status, 200);
   assert.equal(replay.json.charged, 0);
-  assert.equal(replay.json.wallet.yuanzi, 250);
+  assert.equal(replay.json.wallet.marks, 50);
 
   const reloaded = await api('GET', '/api/auth/me', { token: account.token });
   assert.equal(reloaded.json.profile.avatar.build, 'athletic');
@@ -179,7 +179,7 @@ test('a makeover idempotency key cannot be replayed by another account', async (
 
   const unchanged = await api('GET', '/api/auth/me', { token: second.token });
   assert.equal(unchanged.json.profile.avatar.bodyPreset, 'balanced');
-  assert.equal(unchanged.json.wallet.yuanzi, 500);
+  assert.equal(unchanged.json.wallet.marks, 300);
 });
 
 test('owned bottoms unlock for wearing and unowned bottoms stay locked', async () => {
@@ -199,7 +199,7 @@ test('owned bottoms unlock for wearing and unowned bottoms stay locked', async (
     body: { catalogId: 'chinos', idempotencyKey: `buy_chinos_${uniq()}` },
   });
   assert.equal(buy.status, 200, JSON.stringify(buy.json));
-  assert.equal(buy.json.wallet.yuanzi, 430);
+  assert.equal(buy.json.wallet.marks, 230);
 
   const allowed = await api('PATCH', '/api/profile', {
     token: account.token,

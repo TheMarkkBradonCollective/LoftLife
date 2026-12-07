@@ -12,6 +12,7 @@ import {
   CLOTHING_SHOP,
   DEFAULT_OWNED_CLOTHING,
   WELCOME_BALANCES,
+  applyLedger,
   ensureBankAccount,
 } from './economy.mjs';
 import { EDGE_TOKEN_PREFIX, edgeUserForToken } from './edge-auth.mjs';
@@ -188,21 +189,14 @@ export function registerUser({ handle, email, password, displayName, avatar }) {
     // CUBITS and cash are additive starter assets; existing currencies keep
     // their historical welcome amounts and no exchange rate is applied.
     for (const [currency, amount] of Object.entries(WELCOME_BALANCES)) {
-      const balance = amount;
-      db.prepare(`UPDATE wallets SET ${currency} = ? WHERE user_id = ?`).run(balance, userId);
-      db.prepare(
-        `INSERT INTO ledger (id, user_id, currency, delta, balance_after, reason, ref, idempotency_key, created_at)
-         VALUES (?, ?, ?, ?, ?, 'welcome_grant', NULL, ?, ?)`
-      ).run(
-        newId('led'),
+      applyLedger({
         userId,
         currency,
-        amount,
-        balance,
-        // The key must be unique per currency as well as per account.
-        `welcome:${userId}:${currency}`,
-        createdAt
-      );
+        delta: amount,
+        reason: 'welcome',
+        // Unique per currency as well as per account.
+        idempotencyKey: `welcome:${userId}:${currency}`,
+      });
     }
 
     // Every account gets its own suite from the canonical 65-room hotel. Live

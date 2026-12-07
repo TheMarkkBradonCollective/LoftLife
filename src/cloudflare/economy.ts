@@ -1,15 +1,26 @@
+/**
+ * MARKS economy at the Cloudflare edge.
+ *
+ * This is the production path for the wallet, the shops, the daily reward and
+ * TG-Banking. It mirrors server/economy.mjs: prices come from the shared
+ * catalogues, every mutation is one SQL statement (so Neon's HTTP driver can
+ * never leave a half-charge), idempotency keys are unique per ledger, a balance
+ * can never go negative, and a rejected purchase is recorded as a zero-delta
+ * 'failed' row so the player can see why nothing arrived.
+ */
 import { EXPANSION_PRICES } from '../../shared/catalog/expansion.mjs';
 import { KENNEY_PRICES } from '../../shared/catalog/kenney-library.mjs';
-import { CLOTHING_CATALOG } from '../../shared/character.mjs';
+import { CLOTHING_CATALOG, CLOTHING_SHOP } from '../../shared/character.mjs';
 import {
   ATM_IDS,
   ATM_LOCATIONS,
   CASH,
-  CUBITS,
   DAILY_REWARD,
   GENERAL_STORE,
   GENERAL_STORE_SHOP,
+  MARKS,
   TG_BANK,
+  describeTransaction,
   isPaymentMethod,
 } from '../../shared/finance.mjs';
 
@@ -24,14 +35,14 @@ const FURNITURE: Record<string, number> = {
   fireplace:340,bookshelf:130,arc_lamp:60,table_lamp:35,monstera_plant:40,olive_tree:75,
   woven_rug:55,wall_art:65,wall_shelf:50,floor_mirror:110,neon_sign:90,
 };
-// Construction / business / nightlife / specialty / event / outdoor / vehicle
-// catalog shares one price table with the game client and the renderer.
 for (const [id, entry] of Object.entries(EXPANSION_PRICES)) FURNITURE[id] = entry.price;
 for (const [id, entry] of Object.entries(KENNEY_PRICES)) FURNITURE[id] = entry.price;
 
 const CLOTHING = Object.fromEntries(
-  Object.entries(CLOTHING_CATALOG).map(([id, item]) => [id, { price: item.price, currency: item.currency }])
-) as Record<string, { price: number; currency: 'yuanzi' | 'tongbao' }>;
+  Object.entries(CLOTHING_CATALOG).map(([id, item]) => [id, { price: item.price, currency: MARKS }])
+) as Record<string, { price: number }>;
+
+const CLOTHING_LABELS = new Map(CLOTHING_SHOP.map((entry) => [entry.id, entry.label]));
 const COOLDOWN = 20 * 60 * 60 * 1000;
 
 function json(body: unknown, status = 200) {
@@ -43,25 +54,41 @@ function json(body: unknown, status = 200) {
 function fail(message: string, status: number, code: string, detail?: unknown) {
   return json({ error: message, code, ...(detail ? { detail } : {}) }, status);
 }
+function itemLabel(id: unknown) {
+  const key = String(id ?? '');
+  return CLOTHING_LABELS.get(key) ?? key.split('_').map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
+}
+
 async function wallet(sql: Sql, userId: string) {
   const rows = (await sql.query(
-    'SELECT yuanzi,tongbao,cubits,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',
+    'SELECT marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',
     [userId]
   )) as Row[];
-  return rows[0] ?? { yuanzi: 0, tongbao: 0, cubits: 0, cash: 0 };
+  return {
+    marks: Number(rows[0]?.marks ?? 0),
+    cash: Number(rows[0]?.cash ?? 0),
+  };
 }
+
 async function inventory(sql: Sql, userId: string) {
   const rows = (await sql.query(
-    'SELECT kind,catalog_id,qty,acquired_at FROM ll_inventory WHERE user_id=$1 ORDER BY acquired_at DESC',
+    `SELECT id,kind,catalog_id,qty,variant,price_paid,acquired_at
+     FROM ll_inventory WHERE user_id=$1 ORDER BY acquired_at DESC`,
     [userId]
   )) as Row[];
   return rows.map((r) => ({
+    id: r.id,
     kind: r.kind,
     catalogId: r.catalog_id,
     qty: Number(r.qty),
+    variant: r.variant ?? null,
+    pricePaid: r.price_paid === null || r.price_paid === undefined ? null : Number(r.price_paid),
+    currency: MARKS,
     acquiredAt: Number(r.acquired_at),
+    name: itemLabel(r.catalog_id),
   }));
 }
+
 async function ensureBank(sql: Sql, userId: string) {
   const rows = (await sql.query('SELECT * FROM ll_bank_accounts WHERE user_id=$1 LIMIT 1', [userId])) as Row[];
   if (rows[0]) return rows[0];
@@ -94,7 +121,7 @@ async function payments(sql: Sql, userId: string) {
     kind: r.kind,
     method: r.method,
     amount: Number(r.amount),
-    currency: r.currency,
+    currency: MARKS,
     merchant: r.merchant,
     ref: r.ref,
     atmId: r.atm_id,
@@ -118,6 +145,25 @@ async function bankOverview(sql: Sql, userId: string) {
   };
 }
 
+/**
+ * Record a rejected attempt without charging. Uses the idempotency key with a
+ * ':failed' suffix so a later successful retry is still allowed.
+ */
+async function recordFailure(
+  sql: Sql,
+  userId: string,
+  { catalogId, idempotencyKey, code }: { catalogId: string; idempotencyKey: string; code: string }
+) {
+  const current = await wallet(sql, userId);
+  await sql.query(
+    `INSERT INTO ll_ledger
+       (id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,failure_code,created_at)
+     VALUES ($1,$2,$3,'wallet',0,$4,'purchase_failed',$5,$6,'failed',$7,$8)
+     ON CONFLICT DO NOTHING`,
+    [crypto.randomUUID(), userId, MARKS, current.marks, catalogId || null, `${idempotencyKey}:failed`, code, Date.now()]
+  ).catch(() => undefined);
+}
+
 async function generalPurchase(
   sql: Sql,
   userId: string,
@@ -128,18 +174,20 @@ async function generalPurchase(
   if (!isPaymentMethod(method)) return fail('Use wallet, card or cash at the TG Market.', 400, 'invalid_input');
   if (method === 'card') await ensureBank(sql, userId);
   const at = Date.now();
-  const paymentId = crypto.randomUUID();
-  const ledgerId = crypto.randomUUID();
-  const walletColumn = method === 'cash' ? 'cash' : 'cubits';
+  const walletColumn = method === 'cash' ? 'cash' : 'marks';
   const account = method === 'card' ? 'bank' : method === 'cash' ? 'cash' : 'wallet';
-  const paymentMethod = method;
   const result = (await sql.query(
     `WITH lock AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtextextended($1,0))),
      prior AS MATERIALIZED (SELECT id,user_id FROM ll_bank_payments WHERE idempotency_key=$1 AND EXISTS(SELECT 1 FROM lock)),
      debit_wallet AS (
-       UPDATE ll_wallets SET ${walletColumn}=${walletColumn}-$4
-       WHERE $3<>'card' AND user_id=$2 AND NOT EXISTS(SELECT 1 FROM prior) AND ${walletColumn}>=$4
-       RETURNING ${walletColumn}
+       UPDATE ll_wallets SET marks=marks-$4
+       WHERE $3<>'card' AND $3<>'cash' AND user_id=$2 AND NOT EXISTS(SELECT 1 FROM prior) AND marks>=$4
+       RETURNING marks
+     ),
+     debit_cash AS (
+       UPDATE ll_wallets SET cash=cash-$4
+       WHERE $3='cash' AND user_id=$2 AND NOT EXISTS(SELECT 1 FROM prior) AND cash>=$4
+       RETURNING cash
      ),
      debit_bank AS (
        UPDATE ll_bank_accounts SET balance=balance-$4
@@ -147,33 +195,34 @@ async function generalPurchase(
        RETURNING balance
      ),
      ledger AS (
-       INSERT INTO ll_ledger(id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,created_at)
-       SELECT $5,$2,$6,$7,-$4,COALESCE((SELECT ${walletColumn} FROM debit_wallet),(SELECT balance FROM debit_bank)),'general_purchase',$8,$9,$10
-       WHERE EXISTS(SELECT 1 FROM debit_wallet) OR EXISTS(SELECT 1 FROM debit_bank)
+       INSERT INTO ll_ledger(id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at)
+       SELECT $5,$2,$6,$7,-$4,
+              COALESCE((SELECT marks FROM debit_wallet),(SELECT cash FROM debit_cash),(SELECT balance FROM debit_bank)),
+              'purchase:general',$8,$9,'completed',$10
+       WHERE EXISTS(SELECT 1 FROM debit_wallet) OR EXISTS(SELECT 1 FROM debit_cash) OR EXISTS(SELECT 1 FROM debit_bank)
        RETURNING id
      ),
      payment AS (
        INSERT INTO ll_bank_payments(id,user_id,kind,method,amount,currency,merchant,ref,atm_id,idempotency_key,created_at)
-       SELECT $11,$2,'payment',$3,$4,'cubits',$12,$8,NULL,$1,$10
+       SELECT $11,$2,'payment',$3,$4,'marks',$12,$8,NULL,$1,$10
        WHERE EXISTS(SELECT 1 FROM ledger) AND NOT EXISTS(SELECT 1 FROM prior)
        RETURNING id
      )
      SELECT (SELECT id FROM prior) AS prior_id,(SELECT user_id FROM prior) AS prior_user_id,
             (SELECT id FROM ledger) AS ledger_id,(SELECT id FROM payment) AS payment_id`,
-    [idempotencyKey, userId, paymentMethod, item.price, ledgerId, method === 'cash' ? CASH : CUBITS, account, item.id, `${idempotencyKey}:${method}`, at, paymentId, item.merchant]
+    [idempotencyKey, userId, method, item.price, crypto.randomUUID(), method === 'cash' ? CASH : MARKS,
+      account, item.id, `${idempotencyKey}:${method}`, at, crypto.randomUUID(), item.merchant]
   )) as Row[];
   const outcome = result[0] ?? {};
   if (outcome.prior_user_id && outcome.prior_user_id !== userId) {
     return fail('That idempotency key has already been used.', 409, 'conflict');
   }
   if (!outcome.prior_id && !outcome.ledger_id) {
-    const current = await (method === 'card'
-      ? sql.query('SELECT balance FROM ll_bank_accounts WHERE user_id=$1 LIMIT 1', [userId]).then((r) => Number((r as Row[])[0]?.balance ?? 0))
-      : wallet(sql, userId).then((w) => Number(w[walletColumn] ?? 0)));
-    return fail(`Not enough ${method === 'card' ? CUBITS : walletColumn}.`, 402, 'insufficient_funds', {
-      currency: method === 'card' ? CUBITS : walletColumn,
+    const current = await wallet(sql, userId);
+    return fail('Not enough MARKS.', 402, 'insufficient_funds', {
+      currency: method === 'cash' ? CASH : MARKS,
       required: item.price,
-      available: current,
+      available: method === 'cash' ? current.cash : current.marks,
     });
   }
   return json({
@@ -181,7 +230,7 @@ async function generalPurchase(
     duplicate: Boolean(outcome.prior_id),
     receipt: outcome.prior_id
       ? ((await sql.query('SELECT id,kind,method,amount,currency,merchant,ref,atm_id,created_at FROM ll_bank_payments WHERE id=$1', [outcome.prior_id])) as Row[])[0]
-      : { id: paymentId, kind: 'payment', method, amount: item.price, currency: CUBITS, merchant: item.merchant, ref: item.id, atmId: null, createdAt: at },
+      : { id: crypto.randomUUID(), kind: 'payment', method, amount: item.price, currency: MARKS, merchant: item.merchant, ref: item.id, atmId: null, createdAt: at },
     wallet: await wallet(sql, userId),
     bank: accountView(await ensureBank(sql, userId)),
     inventory: await inventory(sql, userId),
@@ -205,11 +254,9 @@ async function bankTransfer(sql: Sql, userId: string, body: Row, kind: 'deposit'
     return fail('A valid idempotencyKey is required.', 400, 'invalid_input');
   }
   await ensureBank(sql, userId);
-  const walletColumn = method === 'cash' ? 'cash' : 'cubits';
+  const walletColumn = method === 'cash' ? 'cash' : 'marks';
   const at = Date.now();
   const paymentId = crypto.randomUUID();
-  const walletLedgerId = crypto.randomUUID();
-  const bankLedgerId = crypto.randomUUID();
   const deposit = kind === 'deposit';
   const result = (await sql.query(
     `WITH lock AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtextextended($1,0))),
@@ -235,41 +282,41 @@ async function bankTransfer(sql: Sql, userId: string, body: Row, kind: 'deposit'
        RETURNING ${walletColumn}
      ),
      wallet_ledger AS (
-       INSERT INTO ll_ledger(id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,created_at)
+       INSERT INTO ll_ledger(id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at)
        SELECT $6,$2,$7,'${method === 'cash' ? 'cash' : 'wallet'}',$8,
          COALESCE((SELECT ${walletColumn} FROM wallet_debit),(SELECT ${walletColumn} FROM wallet_credit)),
-         $9,$10,$11,$12
+         $9,$10,$11,'completed',$12
        WHERE EXISTS(SELECT 1 FROM wallet_debit) OR EXISTS(SELECT 1 FROM wallet_credit)
        RETURNING id
      ),
      bank_ledger AS (
-       INSERT INTO ll_ledger(id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,created_at)
-       SELECT $13,$2,'cubits','bank',$14,
+       INSERT INTO ll_ledger(id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at)
+       SELECT $13,$2,$7,'bank',$14,
          COALESCE((SELECT balance FROM bank_credit),(SELECT balance FROM bank_debit)),
-         $9,$10,$15,$12
+         $9,$10,$15,'completed',$12
        WHERE EXISTS(SELECT 1 FROM bank_debit) OR EXISTS(SELECT 1 FROM bank_credit)
        RETURNING id
      ),
      payment AS (
        INSERT INTO ll_bank_payments(id,user_id,kind,method,amount,currency,merchant,ref,atm_id,idempotency_key,created_at)
-       SELECT $16,$2,$17,$3,$4,'cubits','tg_banking',$10,$18,$1,$12
+       SELECT $16,$2,$17,$3,$4,'marks','tg_banking',$10,$18,$1,$12
        WHERE (EXISTS(SELECT 1 FROM wallet_ledger) OR EXISTS(SELECT 1 FROM bank_ledger)) AND NOT EXISTS(SELECT 1 FROM prior)
        RETURNING id
      )
      SELECT (SELECT id FROM prior) AS prior_id,(SELECT user_id FROM prior) AS prior_user_id,
             (SELECT id FROM payment) AS payment_id`,
-    [idempotencyKey, userId, method, amount, deposit, walletLedgerId, method === 'cash' ? CASH : CUBITS,
+    [idempotencyKey, userId, method, amount, deposit, crypto.randomUUID(), method === 'cash' ? CASH : MARKS,
       deposit ? -amount : amount, kind, body.atmId ?? 'tg-banking', `${idempotencyKey}:wallet`, at,
-      bankLedgerId, deposit ? amount : -amount, `${idempotencyKey}:bank`, paymentId, kind, body.atmId ?? null]
+      crypto.randomUUID(), deposit ? amount : -amount, `${idempotencyKey}:bank`, paymentId, kind, body.atmId ?? null]
   )) as Row[];
   const outcome = result[0] ?? {};
   if (outcome.prior_user_id && outcome.prior_user_id !== userId) {
     return fail('That idempotency key has already been used.', 409, 'conflict');
   }
   if (!outcome.prior_id && !outcome.payment_id) {
-    const current = deposit ? (await wallet(sql, userId))[walletColumn] : (await ensureBank(sql, userId)).balance;
-    return fail(`Not enough ${deposit ? walletColumn : CUBITS}.`, 402, 'insufficient_funds', {
-      currency: deposit ? walletColumn : CUBITS,
+    const current = deposit ? (await wallet(sql, userId))[walletColumn as 'marks' | 'cash'] : (await ensureBank(sql, userId)).balance;
+    return fail('Not enough MARKS.', 402, 'insufficient_funds', {
+      currency: deposit ? (method === 'cash' ? CASH : MARKS) : MARKS,
       required: amount,
       available: Number(current ?? 0),
     });
@@ -278,8 +325,40 @@ async function bankTransfer(sql: Sql, userId: string, body: Row, kind: 'deposit'
     duplicate: Boolean(outcome.prior_id),
     receipt: outcome.prior_id
       ? ((await sql.query('SELECT id,kind,method,amount,currency,merchant,ref,atm_id,created_at FROM ll_bank_payments WHERE id=$1', [outcome.prior_id])) as Row[])[0]
-      : { id: paymentId, kind, method, amount, currency: CUBITS, merchant: 'tg_banking', ref: body.atmId ?? 'online', atmId: body.atmId ?? null, createdAt: at },
+      : { id: paymentId, kind, method, amount, currency: MARKS, merchant: 'tg_banking', ref: body.atmId ?? 'online', atmId: body.atmId ?? null, createdAt: at },
     ...(await bankOverview(sql, userId)),
+  });
+}
+
+async function transactionHistory(sql: Sql, userId: string, limit: number) {
+  const rows = (await sql.query(
+    `SELECT id,currency,account,delta,balance_after,reason,ref,status,failure_code,created_at
+     FROM ll_ledger WHERE user_id=$1 ORDER BY created_at DESC LIMIT $2`,
+    [userId, Math.max(1, Math.min(200, limit))]
+  )) as Row[];
+  const refunds = (await sql.query(
+    "SELECT ref FROM ll_ledger WHERE user_id=$1 AND reason LIKE 'refund:%' AND ref IS NOT NULL",
+    [userId]
+  )) as Row[];
+  const refunded = new Set(refunds.map((row) => row.ref));
+  return rows.map((row) => {
+    const family = String(row.reason ?? '').split(':')[0];
+    const item = row.ref ? itemLabel(row.ref) : null;
+    return {
+      id: row.id,
+      currency: MARKS,
+      account: row.account ?? 'wallet',
+      delta: Number(row.delta),
+      balanceAfter: Number(row.balance_after),
+      reason: row.reason,
+      reasonFamily: family,
+      description: describeTransaction({ reason: String(row.reason ?? ''), item }),
+      item,
+      ref: row.ref,
+      status: refunded.has(row.id) ? 'refunded' : String(row.status ?? 'completed'),
+      failureCode: row.failure_code ?? null,
+      createdAt: Number(row.created_at),
+    };
   });
 }
 
@@ -288,6 +367,7 @@ export async function handleEconomyRoute(request: Request, sql: Sql, user: User 
   const financialPaths = new Set([
     '/api/economy/purchase',
     '/api/economy/daily',
+    '/api/economy/history',
     '/api/bank',
     '/api/bank/deposit',
     '/api/bank/withdraw',
@@ -312,45 +392,47 @@ export async function handleEconomyRoute(request: Request, sql: Sql, user: User 
     }
     const furniture = Object.hasOwn(FURNITURE, catalogId);
     const clothing = CLOTHING[catalogId];
-    if (!furniture && !clothing) return fail('Unknown shop item.', 404, 'not_found');
+    if (!furniture && !clothing) {
+      await recordFailure(sql, user.id, { catalogId, idempotencyKey, code: 'not_found' });
+      return fail('Unknown shop item.', 404, 'not_found');
+    }
     if (body.paymentMethod && body.paymentMethod !== 'wallet') {
-      return fail('This merchant accepts the listed currency only.', 400, 'invalid_input');
+      return fail('This merchant accepts MARKS from your wallet only.', 400, 'invalid_input');
     }
     const kind = furniture ? 'furniture' : 'clothing';
     const price = furniture ? FURNITURE[catalogId] : clothing!.price;
-    const currency = furniture ? 'yuanzi' : clothing!.currency;
     if (kind === 'clothing') {
       const owned = await sql.query(
         'SELECT 1 FROM ll_inventory WHERE user_id=$1 AND kind=$2 AND catalog_id=$3 AND qty>0 LIMIT 1',
         [user.id, kind, catalogId]
       );
-      if (owned.length) return fail('You already own that item.', 409, 'conflict');
+      if (owned.length) {
+        await recordFailure(sql, user.id, { catalogId, idempotencyKey, code: 'conflict' });
+        return fail('You already own that item.', 409, 'conflict');
+      }
     }
-    const at = Date.now(), ledgerId = crypto.randomUUID(), inventoryId = crypto.randomUUID();
+    const at = Date.now();
     const result = (await sql.query(
       `WITH lock AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtextextended($1,0))),
        prior AS MATERIALIZED (SELECT id,user_id FROM ll_ledger WHERE idempotency_key=$1 AND EXISTS(SELECT 1 FROM lock)),
        debit AS (
-         UPDATE ll_wallets
-         SET yuanzi=CASE WHEN $3='yuanzi' THEN yuanzi-$4 ELSE yuanzi END,
-             tongbao=CASE WHEN $3='tongbao' THEN tongbao-$4 ELSE tongbao END
-         WHERE user_id=$2 AND NOT EXISTS(SELECT 1 FROM prior)
-           AND (($3='yuanzi' AND yuanzi >= $4) OR ($3='tongbao' AND tongbao >= $4))
-         RETURNING yuanzi,tongbao
+         UPDATE ll_wallets SET marks=marks-$4
+         WHERE user_id=$2 AND NOT EXISTS(SELECT 1 FROM prior) AND marks >= $4
+         RETURNING marks
        ),
        ledger AS (
-         INSERT INTO ll_ledger(id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,created_at)
-         SELECT $5,$2,$3,'wallet',-$4,CASE WHEN $3='yuanzi' THEN debit.yuanzi ELSE debit.tongbao END,'purchase:'||$6,$6,$1,$7
+         INSERT INTO ll_ledger(id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at)
+         SELECT $5,$2,'marks','wallet',-$4,debit.marks,'purchase:'||$6,$6,$1,'completed',$7
          FROM debit RETURNING id
        ),
        owned AS (
-         INSERT INTO ll_inventory(id,user_id,kind,catalog_id,qty,acquired_at)
-         SELECT $8,$2,$9,$6,1,$7 FROM ledger
+         INSERT INTO ll_inventory(id,user_id,kind,catalog_id,qty,price_paid,currency,ledger_id,acquired_at)
+         SELECT $8,$2,$9,$6,1,$4,'marks',(SELECT id FROM ledger),$7 FROM ledger
          ON CONFLICT(user_id,kind,catalog_id) DO UPDATE SET qty=ll_inventory.qty+1
          RETURNING id
        )
        SELECT (SELECT id FROM prior) AS prior_id,(SELECT user_id FROM prior) AS prior_user_id,(SELECT id FROM ledger) AS ledger_id`,
-      [idempotencyKey, user.id, currency, price, ledgerId, catalogId, at, inventoryId, kind]
+      [idempotencyKey, user.id, MARKS, price, crypto.randomUUID(), catalogId, at, crypto.randomUUID(), kind]
     )) as Row[];
     const outcome = result[0] ?? {};
     if (outcome.prior_id && outcome.prior_user_id !== user.id) {
@@ -358,14 +440,15 @@ export async function handleEconomyRoute(request: Request, sql: Sql, user: User 
     }
     if (!outcome.prior_id && !outcome.ledger_id) {
       const current = await wallet(sql, user.id);
-      return fail(`Not enough ${currency}.`, 402, 'insufficient_funds', {
-        currency,
+      await recordFailure(sql, user.id, { catalogId, idempotencyKey, code: 'insufficient_funds' });
+      return fail('Not enough MARKS.', 402, 'insufficient_funds', {
+        currency: MARKS,
         required: price,
-        available: Number(current[currency] ?? 0),
+        available: current.marks,
       });
     }
     return json({
-      item: { id: catalogId, kind, price, currency },
+      item: { id: catalogId, kind, price, currency: MARKS, label: itemLabel(catalogId) },
       duplicate: Boolean(outcome.prior_id),
       wallet: await wallet(sql, user.id),
       inventory: await inventory(sql, user.id),
@@ -375,11 +458,6 @@ export async function handleEconomyRoute(request: Request, sql: Sql, user: User 
 
   if (path === '/api/economy/daily' && request.method === 'POST') {
     const at = Date.now(), period = Math.floor(at / COOLDOWN);
-    const ids = {
-      yuanzi: crypto.randomUUID(),
-      tongbao: crypto.randomUUID(),
-      cubits: crypto.randomUUID(),
-    };
     const rows = (await sql.query(
       `WITH lock AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtextextended($1,0))),
        last_claim AS MATERIALIZED (
@@ -387,25 +465,18 @@ export async function handleEconomyRoute(request: Request, sql: Sql, user: User 
          WHERE user_id=$2 AND reason='daily_reward' AND EXISTS(SELECT 1 FROM lock)
        ),
        credited AS (
-         UPDATE ll_wallets SET yuanzi=yuanzi+$5,tongbao=tongbao+$6,cubits=cubits+$7
+         UPDATE ll_wallets SET marks=marks+$5
          WHERE user_id=$2 AND COALESCE((SELECT at FROM last_claim),0) <= $3-$4
-         RETURNING yuanzi,tongbao,cubits,cash
+         RETURNING marks,cash
        ),
        ledger AS (
-         INSERT INTO ll_ledger(id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,created_at)
-         SELECT $8,$2,'yuanzi','wallet',$5,credited.yuanzi,'daily_reward',NULL,$11,$3 FROM credited
-         UNION ALL
-         SELECT $9,$2,'tongbao','wallet',$6,credited.tongbao,'daily_reward',NULL,$12,$3 FROM credited
-         UNION ALL
-         SELECT $10,$2,'cubits','wallet',$7,credited.cubits,'daily_reward',NULL,$13,$3 FROM credited
-         RETURNING id
+         INSERT INTO ll_ledger(id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at)
+         SELECT $6,$2,'marks','wallet',$5,credited.marks,'daily_reward',NULL,$7,'completed',$3
+         FROM credited RETURNING id
        )
-       SELECT (SELECT at FROM last_claim) AS last_at,(SELECT yuanzi FROM credited) AS yuanzi,
-              (SELECT tongbao FROM credited) AS tongbao,(SELECT cubits FROM credited) AS cubits,
+       SELECT (SELECT at FROM last_claim) AS last_at,(SELECT marks FROM credited) AS marks,
               (SELECT cash FROM credited) AS cash,(SELECT COUNT(*) FROM ledger) AS entries`,
-      [`daily:${user.id}`, user.id, at, COOLDOWN, DAILY_REWARD.yuanzi, DAILY_REWARD.tongbao, DAILY_REWARD.cubits,
-        ids.yuanzi, ids.tongbao, ids.cubits, `daily:yuanzi:${user.id}:${period}`,
-        `daily:tongbao:${user.id}:${period}`, `daily:cubits:${user.id}:${period}`]
+      [`daily:${user.id}`, user.id, at, COOLDOWN, DAILY_REWARD.marks, crypto.randomUUID(), `daily:marks:${user.id}:${period}`]
     )) as Row[];
     const row = rows[0] ?? {};
     if (Number(row.entries ?? 0) === 0) {
@@ -414,9 +485,15 @@ export async function handleEconomyRoute(request: Request, sql: Sql, user: User 
       });
     }
     return json({
-      wallet: { yuanzi: Number(row.yuanzi), tongbao: Number(row.tongbao), cubits: Number(row.cubits), cash: Number(row.cash) },
+      wallet: { marks: Number(row.marks), cash: Number(row.cash) },
+      awarded: DAILY_REWARD.marks,
       nextClaimAt: at + COOLDOWN,
     });
+  }
+
+  if (path === '/api/economy/history' && request.method === 'GET') {
+    const url = new URL(request.url);
+    return json(await transactionHistory(sql, user.id, Number(url.searchParams.get('limit')) || 50));
   }
 
   if (path === '/api/bank' && request.method === 'GET') return json(await bankOverview(sql, user.id));

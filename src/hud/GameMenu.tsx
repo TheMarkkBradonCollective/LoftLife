@@ -28,6 +28,7 @@ import {
   UserPlus,
   Users,
   Volume2,
+  Wallet,
   VolumeX,
   X,
   Check,
@@ -141,6 +142,8 @@ export interface GameMenuProps {
   onOpenAvatar: () => void;
   onOpenShop: () => void;
   onOpenBank: () => void;
+  onOpenWallet: () => void;
+  onOpenInventory: () => void;
   onOpenWorlds: () => void;
   onOpenAuth: () => void;
   onOpenControls: () => void;
@@ -682,10 +685,15 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                     ) : (
                       <>
                         <div className="flex flex-wrap items-center gap-2">
-                          <HudBadge tone="dark">元 {session.wallet.yuanzi}</HudBadge>
-                          <HudBadge>宝 {session.wallet.tongbao}</HudBadge>
-                          <HudBadge tone="dark">₡ {session.wallet.cubits}</HudBadge>
-                          <HudBadge>Cash ₡ {session.wallet.cash}</HudBadge>
+                          <HudBadge tone="dark">₥ {session.wallet.marks.toLocaleString()} MARKS</HudBadge>
+                          <HudBadge>Cash ₥ {session.wallet.cash.toLocaleString()}</HudBadge>
+                          <HudButton
+                            theme="light"
+                            icon={<Wallet className="w-4 h-4" />}
+                            onClick={() => closeThen(props.onOpenWallet)}
+                          >
+                            Wallet
+                          </HudButton>
                           <HudButton
                             theme="light"
                             variant="quiet"
@@ -727,6 +735,14 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
 
                   <MenuCard className="space-y-2">
                     <SectionHeading hint={`${session.inventory.length} owned`}>Inventory</SectionHeading>
+                    <HudButton
+                      theme="light"
+                      variant="quiet"
+                      icon={<Backpack className="w-4 h-4" />}
+                      onClick={() => closeThen(props.onOpenInventory)}
+                    >
+                      Open inventory
+                    </HudButton>
                     {session.inventory.length === 0 ? (
                       <p className="py-2 text-[12px] text-black/45">
                         Nothing owned yet. Visit the shop to furnish your space.
@@ -743,9 +759,9 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                               )}
                             </span>
                             <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-[var(--ll-ink)]">
-                              {itemLabel(entry.catalogId)}
+                              {entry.name ?? itemLabel(entry.catalogId)}
                             </span>
-                            <HudBadge>{entry.kind}</HudBadge>
+                            <HudBadge>{entry.category ?? entry.kind}</HudBadge>
                             <span className="text-[11px] font-mono-tabular text-black/40">×{entry.qty}</span>
                           </li>
                         ))}

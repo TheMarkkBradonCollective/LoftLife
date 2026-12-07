@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Activity, AlertTriangle, ArrowLeft, Building2, Check, Clock3, Crown, FileText,
-  Headset, Loader2, Package, RefreshCw, Search, Shield, ShieldCheck, UserCog, Users, X,
+  Activity, AlertTriangle, ArrowLeft, Building2, Check, Clock3, Coins, Crown, FileText,
+  Gift, Headset, Loader2, Package, RefreshCw, Search, Shield, ShieldCheck, Undo2, UserCog, Users, X,
 } from 'lucide-react';
 import {
   api,
@@ -11,7 +11,9 @@ import {
   type LoftStaffRole,
 } from '../net/api';
 
-type Tab = 'overview' | 'staff' | 'players' | 'reports' | 'audit' | 'assets';
+type Tab = 'overview' | 'staff' | 'players' | 'economy' | 'reports' | 'audit' | 'assets';
+type EconomyPlayer = Awaited<ReturnType<typeof api.adminEconomyPlayers>>[number];
+type EconomySnapshot = Awaited<ReturnType<typeof api.adminEconomyPlayer>>;
 const ROLE_LABEL: Record<LoftStaffRole, string> = {
   founder: 'Founder', director: 'Director', management: 'Management',
   administrator: 'Administrator', moderator: 'Moderator', support: 'Support',
@@ -42,6 +44,13 @@ export const AdminDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
   const [assetConsole, setAssetConsole] = useState<AdminAssetConsole | null>(null);
   const [assetQuery, setAssetQuery] = useState('');
   const [assetStatus, setAssetStatus] = useState<'all' | 'available' | 'retired'>('all');
+  const [economyQuery, setEconomyQuery] = useState('');
+  const [economyPlayers, setEconomyPlayers] = useState<EconomyPlayer[]>([]);
+  const [economyPlayer, setEconomyPlayer] = useState<EconomySnapshot | null>(null);
+  const [adjustAmount, setAdjustAmount] = useState('');
+  const [adjustReason, setAdjustReason] = useState('');
+  const [grantItem, setGrantItem] = useState('');
+  const [grantQty, setGrantQty] = useState('1');
 
   const load = useCallback(async (search = '') => {
     setLoading(true); setError('');
@@ -62,6 +71,34 @@ export const AdminDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
     if (tab === 'assets' && !assetConsole) void loadAssets(assetQuery, assetStatus);
   }, [tab, assetConsole, assetQuery, assetStatus, loadAssets]);
 
+  const loadEconomyPlayers = useCallback(async (search = '') => {
+    setError('');
+    try { setEconomyPlayers(await api.adminEconomyPlayers(search)); }
+    catch (cause) { setError(cause instanceof ApiError ? cause.message : 'Could not load wallets.'); }
+  }, []);
+
+  const openEconomyPlayer = useCallback(async (id: string) => {
+    setError('');
+    try { setEconomyPlayer(await api.adminEconomyPlayer(id)); }
+    catch (cause) { setError(cause instanceof ApiError ? cause.message : 'Could not load that wallet.'); }
+  }, []);
+
+  useEffect(() => {
+    if (tab === 'economy' && !economyPlayers.length) void loadEconomyPlayers('');
+  }, [tab, economyPlayers.length, loadEconomyPlayers]);
+
+  const refreshEconomy = async (message: string, id?: string) => {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      setNotice(message);
+      await loadEconomyPlayers(economyQuery);
+      const target = id ?? economyPlayer?.user.id;
+      if (target) await openEconomyPlayer(target);
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.message : 'The adjustment could not be completed.');
+    } finally { setBusy(false); }
+  };
+
   const refresh = async () => { await load(query); };
   const run = async (action: () => Promise<unknown>, message: string) => {
     setBusy(true); setError(''); setNotice('');
@@ -75,6 +112,7 @@ export const AdminDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
     { id: 'overview', label: 'Overview', icon: <Activity size={16}/> },
     { id: 'staff', label: 'Staff & roles', icon: <UserCog size={16}/> },
     { id: 'players', label: 'Players', icon: <Users size={16}/> },
+    { id: 'economy', label: 'Economy', icon: <Coins size={16}/> },
     { id: 'reports', label: 'Moderation', icon: <Shield size={16}/> },
     { id: 'audit', label: 'Audit logs', icon: <FileText size={16}/> },
     { id: 'assets', label: 'Asset library', icon: <Package size={16}/> },
@@ -159,7 +197,49 @@ export const AdminDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
                 <div className="space-y-2">{data.players.map((player) => <div key={player.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 p-3"><div><p className="text-sm font-semibold">{player.displayName} <span className="font-normal text-slate-500">@{player.handle}</span></p><p className="mt-1 text-[11px] text-slate-500">Joined {dateLabel(player.createdAt)}{player.suspendedUntil > Date.now() ? ` · Suspended until ${dateLabel(player.suspendedUntil)}` : ''}</p></div>{player.staffRole === 'player' && <div className="flex gap-2">{player.suspendedUntil > Date.now() ? <button disabled={busy} onClick={() => void run(() => api.setPlayerSuspension(player.id,0),'Account suspension lifted.')} className="rounded-lg border border-[var(--ll-lamp)]/25 px-3 py-2 text-xs text-[#baffad]">Unsuspend</button> : <button disabled={busy || !['founder','director','management','administrator','moderator'].includes(data.actor.role)} onClick={() => { const value = window.prompt('Suspension duration in hours (1–720):'); if (value !== null) { const hours = Number(value); if (Number.isInteger(hours) && hours >= 1 && hours <= 720) void run(() => api.setPlayerSuspension(player.id,hours),'Account suspended.'); else setError('Enter a whole number from 1 to 720.'); } }} className="rounded-lg border border-amber-400/20 px-3 py-2 text-xs text-amber-200 disabled:opacity-30">Suspend</button>}</div>}</div>)}</div>
               </div>}
 
-              {tab === 'reports' && <div className="space-y-4"><div><h2 className="text-xl font-bold">Moderation queue</h2><p className="mt-1 text-sm text-slate-400">Review player-submitted reports and record outcomes.</p></div>{data.reports.map((report) => <article key={report.id} className="rounded-xl border border-white/10 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold">{report.reason}</span><span className={`rounded-full px-2.5 py-1 text-[10px] uppercase ${report.status === 'open' ? 'bg-amber-400/10 text-amber-200' : 'bg-white/5 text-slate-400'}`}>{report.status}</span></div><p className="mt-2 text-xs text-slate-400">Reported by @{report.reporter} · Target @{report.target} · {dateLabel(report.createdAt)}</p>{report.details && <p className="mt-3 whitespace-pre-wrap text-sm text-slate-300">{report.details}</p>}{report.status === 'open' && ['founder','director','management','administrator','moderator'].includes(data.actor.role) && <div className="mt-3 flex gap-2"><button disabled={busy} onClick={() => void run(() => api.updateAdminReport(report.id,'reviewed'),'Report marked reviewed.')} className="rounded-lg border border-white/10 px-3 py-2 text-xs">Mark reviewed</button><button disabled={busy} onClick={() => void run(() => api.updateAdminReport(report.id,'actioned'),'Report marked actioned.')} className="rounded-lg bg-[var(--ll-lamp)]/15 px-3 py-2 text-xs text-[#baffad]">Action taken</button></div>}</article>)}{!data.reports.length && <p className="rounded-xl border border-white/10 p-5 text-sm text-slate-500">No reports have been submitted.</p>}</div>}
+              {tab === 'economy' && <div className="space-y-4">
+                <div><h2 className="text-xl font-bold">MARKS economy</h2><p className="mt-1 text-sm text-slate-400">Inspect wallets, transaction history and ownership. Adjustments are audited and staff-only.</p></div>
+                <form onSubmit={(event) => { event.preventDefault(); void loadEconomyPlayers(economyQuery); }} className="flex gap-2"><div className="relative flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={16}/><input value={economyQuery} onChange={(event) => setEconomyQuery(event.target.value)} placeholder="Search a handle or email" className="w-full rounded-lg border border-white/10 bg-white/[.03] py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[var(--ll-lamp)]/50"/></div><button className="rounded-lg border border-white/10 px-4 text-sm">Search</button></form>
+                <div className="flex flex-wrap gap-2">{economyPlayers.map((player) => <button key={player.id} onClick={() => void openEconomyPlayer(player.id)} className={`rounded-lg border px-3 py-2 text-left text-xs ${economyPlayer?.user.id === player.id ? 'border-[var(--ll-lamp)]/50 bg-[var(--ll-lamp)]/10 text-white' : 'border-white/10 text-slate-300 hover:bg-white/5'}`}><span className="block font-semibold">@{player.handle}</span><span className="block font-mono-tabular text-[11px] text-slate-500">₥ {player.marks.toLocaleString()} · cash ₥ {player.cash.toLocaleString()}</span></button>)}{!economyPlayers.length && <p className="text-sm text-slate-500">No accounts found.</p>}</div>
+
+                {economyPlayer && <div className="space-y-3">
+                  <article className="rounded-xl border border-white/10 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div><p className="text-sm font-semibold">@{economyPlayer.user.handle}</p><p className="text-[11px] text-slate-500">{economyPlayer.user.email}</p></div>
+                      <div className="text-right"><p className="font-mono-tabular text-lg font-bold text-[var(--ll-lamp)]">₥ {economyPlayer.wallet.marks.toLocaleString()}</p><p className="font-mono-tabular text-[11px] text-slate-500">cash ₥ {economyPlayer.wallet.cash.toLocaleString()}</p></div>
+                    </div>
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                      <form onSubmit={(event) => { event.preventDefault(); const delta = Math.trunc(Number(adjustAmount)); if (!Number.isFinite(delta) || delta === 0) { setError('Enter a non-zero whole amount.'); return; } if (!adjustReason.trim()) { setError('A reason is required for adjustments.'); return; } void run(() => api.adminEconomyAdjust({ userId: economyPlayer.user.id, delta, reason: adjustReason.trim() }), 'Wallet adjusted.').then(() => refreshEconomy('Wallet adjusted.', economyPlayer.user.id)); setAdjustAmount(''); setAdjustReason(''); }} className="space-y-2 rounded-lg border border-white/10 p-3">
+                        <p className="text-xs font-semibold">Correct balance</p>
+                        <input value={adjustAmount} onChange={(event) => setAdjustAmount(event.target.value)} inputMode="numeric" placeholder="Amount (+/-)" className="w-full rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2 text-xs outline-none"/>
+                        <input value={adjustReason} onChange={(event) => setAdjustReason(event.target.value)} placeholder="Reason (required)" className="w-full rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2 text-xs outline-none"/>
+                        <button disabled={busy} className="flex items-center gap-1.5 rounded-lg bg-[var(--ll-lamp)]/15 px-3 py-2 text-xs font-semibold text-[#baffad] disabled:opacity-40"><Coins size={13}/> Apply adjustment</button>
+                      </form>
+                      <form onSubmit={(event) => { event.preventDefault(); const qty = Math.max(1, Math.trunc(Number(grantQty) || 1)); if (!grantItem.trim()) { setError('Enter a catalog id to grant.'); return; } if (!adjustReason.trim()) { setError('A reason is required for grants.'); return; } void run(() => api.adminEconomyGrant({ userId: economyPlayer.user.id, catalogId: grantItem.trim(), qty, reason: adjustReason.trim() }), 'Item granted.').then(() => refreshEconomy('Item granted.', economyPlayer.user.id)); setGrantItem(''); }} className="space-y-2 rounded-lg border border-white/10 p-3">
+                        <p className="text-xs font-semibold">Grant a promotional item</p>
+                        <input value={grantItem} onChange={(event) => setGrantItem(event.target.value)} placeholder="Catalog id (e.g. blazer)" className="w-full rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2 text-xs outline-none"/>
+                        <input value={grantQty} onChange={(event) => setGrantQty(event.target.value)} inputMode="numeric" placeholder="Quantity" className="w-full rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2 text-xs outline-none"/>
+                        <button disabled={busy} className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-200 disabled:opacity-40"><Gift size={13}/> Grant item</button>
+                      </form>
+                    </div>
+                  </article>
+
+                  <article className="rounded-xl border border-white/10 p-4">
+                    <h3 className="text-sm font-semibold">Ownership ({economyPlayer.inventory.length})</h3>
+                    <div className="mt-2 flex flex-wrap gap-1.5">{economyPlayer.inventory.map((entry) => <span key={`${entry.kind}-${entry.catalogId}`} className="rounded-lg border border-white/10 px-2 py-1 text-[11px] text-slate-300">{entry.catalogId}<span className="ml-1 text-slate-500">{entry.kind === 'clothing' ? 'wear' : 'furniture'} ×{entry.qty}</span></span>)}{!economyPlayer.inventory.length && <p className="text-xs text-slate-500">This player owns nothing yet.</p>}</div>
+                  </article>
+
+                  <article className="rounded-xl border border-white/10 p-4">
+                    <h3 className="text-sm font-semibold">Transactions & failures</h3>
+                    <div className="mt-2 space-y-1.5">{economyPlayer.history.map((entry) => <div key={entry.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-white/[.06] px-2.5 py-2 text-[11px]"><span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${entry.status === 'failed' ? 'bg-red-400/10 text-red-200' : entry.status === 'refunded' ? 'bg-amber-400/10 text-amber-200' : 'bg-emerald-400/10 text-emerald-200'}`}>{entry.status}</span><span className="min-w-0 flex-1 truncate text-slate-300">{entry.reason}{entry.failureCode ? ` · ${entry.failureCode}` : ''}</span><span className="font-mono-tabular text-slate-400">{entry.delta > 0 ? '+' : ''}{entry.delta} → ₥ {entry.balanceAfter.toLocaleString()}</span><time className="text-slate-500">{dateLabel(entry.createdAt)}</time>{entry.status !== 'failed' && entry.reason.startsWith('purchase') && <button disabled={busy} onClick={() => void run(() => api.adminEconomyRefund({ userId: economyPlayer.user.id, ledgerId: entry.id, reason: 'Staff refund' }), 'Purchase refunded.').then(() => refreshEconomy('Purchase refunded.', economyPlayer.user.id))} className="flex items-center gap-1 rounded-md border border-amber-400/20 px-2 py-1 text-amber-200 disabled:opacity-40"><Undo2 size={11}/> Refund</button>}</div>)}{!economyPlayer.history.length && <p className="text-xs text-slate-500">No transactions recorded.</p>}</div>
+                  </article>
+
+                  {economyPlayer.promos.length > 0 && <article className="rounded-xl border border-white/10 p-4"><h3 className="text-sm font-semibold">Promotional grants</h3><div className="mt-2 space-y-1">{economyPlayer.promos.map((promo) => <p key={promo.id} className="text-[11px] text-slate-400">{dateLabel(promo.createdAt)} · {promo.kind} {promo.catalogId ?? ''} ×{promo.qty} {promo.marks ? `· ₥ ${promo.marks}` : ''} · {promo.reason}</p>)}</div></article>}
+                </div>}
+              </div>}
+
+              {tab === 'reports'
+ && <div className="space-y-4"><div><h2 className="text-xl font-bold">Moderation queue</h2><p className="mt-1 text-sm text-slate-400">Review player-submitted reports and record outcomes.</p></div>{data.reports.map((report) => <article key={report.id} className="rounded-xl border border-white/10 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold">{report.reason}</span><span className={`rounded-full px-2.5 py-1 text-[10px] uppercase ${report.status === 'open' ? 'bg-amber-400/10 text-amber-200' : 'bg-white/5 text-slate-400'}`}>{report.status}</span></div><p className="mt-2 text-xs text-slate-400">Reported by @{report.reporter} · Target @{report.target} · {dateLabel(report.createdAt)}</p>{report.details && <p className="mt-3 whitespace-pre-wrap text-sm text-slate-300">{report.details}</p>}{report.status === 'open' && ['founder','director','management','administrator','moderator'].includes(data.actor.role) && <div className="mt-3 flex gap-2"><button disabled={busy} onClick={() => void run(() => api.updateAdminReport(report.id,'reviewed'),'Report marked reviewed.')} className="rounded-lg border border-white/10 px-3 py-2 text-xs">Mark reviewed</button><button disabled={busy} onClick={() => void run(() => api.updateAdminReport(report.id,'actioned'),'Report marked actioned.')} className="rounded-lg bg-[var(--ll-lamp)]/15 px-3 py-2 text-xs text-[#baffad]">Action taken</button></div>}</article>)}{!data.reports.length && <p className="rounded-xl border border-white/10 p-5 text-sm text-slate-500">No reports have been submitted.</p>}</div>}
 
               {tab === 'assets' && <div className="space-y-4">
                 <div>
@@ -200,7 +280,7 @@ export const AdminDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
                     <article key={asset.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 p-3">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold">{asset.name}</p>
-                        <p className="mt-1 truncate font-mono-tabular text-[10px] text-slate-500">{asset.id} · {asset.category}{asset.price ? ` · 元 ${asset.price}` : ''}</p>
+                        <p className="mt-1 truncate font-mono-tabular text-[10px] text-slate-500">{asset.id} · {asset.category}{asset.price ? ` · ₥ ${asset.price}` : ''}</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className={`rounded-full px-2.5 py-1 text-[10px] uppercase ${asset.availability === 'retired' ? 'bg-amber-400/10 text-amber-200' : 'bg-white/5 text-slate-400'}`}>{asset.availability}</span>

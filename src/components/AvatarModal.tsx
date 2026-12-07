@@ -41,6 +41,7 @@ import type {
   HeightId,
   JewelryId,
   MakeupStyleId,
+  ShoeStyleId,
   TopStyleId,
 } from '../game/types';
 import { CharacterPreview } from './CharacterPreview';
@@ -61,6 +62,7 @@ interface AvatarModalProps {
   /** Runs the paid foundational service. */
   onMakeover: (next: AvatarConfig) => Promise<void>;
   onSaveOutfit: (name: string, config: AvatarConfig) => Promise<void>;
+  onRenameOutfit: (id: string, name: string) => Promise<void>;
   onDeleteOutfit: (id: string) => Promise<void>;
   onClose: () => void;
 }
@@ -159,6 +161,15 @@ const BOTTOM_STYLES: { id: BottomStyleId; label: string }[] = [
   { id: 'cargo', label: 'Cargo Pants' },
   { id: 'shorts', label: 'Shorts' },
   { id: 'skirt', label: 'Skirt' },
+];
+
+const SHOE_STYLES: { id: ShoeStyleId; label: string }[] = [
+  { id: 'sneakers', label: 'Sneakers' },
+  { id: 'hightops', label: 'High-Tops' },
+  { id: 'chelsea_boots', label: 'Chelsea Boots' },
+  { id: 'loafers', label: 'Loafers' },
+  { id: 'heels', label: 'Court Heels' },
+  { id: 'sandals', label: 'Sandals' },
 ];
 
 const ACCESSORIES: { id: AccessoryId; label: string }[] = [
@@ -285,6 +296,7 @@ const outfitFrom = (avatar: AvatarConfig) => ({
   topColor: avatar.topColor,
   bottomStyle: avatar.bottomStyle ?? 'jeans',
   bottomColor: avatar.bottomColor,
+  shoeStyle: avatar.shoeStyle ?? 'sneakers',
   shoeColor: avatar.shoeColor,
   accessory: avatar.accessory,
   jewelry: avatar.jewelry ?? 'none',
@@ -301,6 +313,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
   onApply,
   onMakeover,
   onSaveOutfit,
+  onRenameOutfit,
   onDeleteOutfit,
   onClose,
 }) => {
@@ -316,6 +329,8 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
   });
   const [shop, setShop] = useState<ShopEntry[]>([]);
   const [outfitName, setOutfitName] = useState('My Outfit');
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
@@ -431,6 +446,22 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
     }
   };
 
+  const renameOutfit = async (id: string) => {
+    const name = renameValue.trim();
+    if (!name) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await onRenameOutfit(id, name);
+      setRenamingId(null);
+      setFlash('Outfit renamed');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not rename the outfit');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const deleteOutfit = async (id: string) => {
     setBusy(true);
     setError(null);
@@ -449,6 +480,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
       topColor: outfit.config.topColor,
       bottomStyle: outfit.config.bottomStyle,
       bottomColor: outfit.config.bottomColor,
+      shoeStyle: (outfit.config as { shoeStyle?: ShoeStyleId }).shoeStyle ?? 'sneakers',
       shoeColor: outfit.config.shoeColor,
       accessory: outfit.config.accessory,
       jewelry: outfit.config.jewelry,
@@ -529,7 +561,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
         </span>
         {locked && price && (
           <span className="mt-0.5 block text-[9px] font-normal text-amber-500">
-            {price.currency === 'tongbao' ? '宝' : '元'} {price.price}
+            ₥ {price.price}
           </span>
         )}
       </button>
@@ -800,8 +832,30 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                   {renderSwatches(BOTTOM_COLORS, draft.bottomColor, (hex) => update({ bottomColor: hex }))}
                 </div>
                 <div>
-                  {sectionTitle('Shoes')}
-                  {renderSwatches(SHOE_COLORS, draft.shoeColor, (hex) => update({ shoeColor: hex }))}
+                  {sectionTitle('Shoes', 'Only owned pairs can be worn')}
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {SHOE_STYLES.map((shoe) => {
+                      const locked = isLocked(shoe.id);
+                      return (
+                        <button
+                          key={shoe.id}
+                          type="button"
+                          disabled={locked}
+                          onClick={() => update({ shoeStyle: shoe.id })}
+                          className={optionClass((draft.shoeStyle ?? 'sneakers') === shoe.id, locked)}
+                        >
+                          <span className="flex items-center justify-center gap-1">
+                            {locked && <Lock className="h-3 w-3" />}
+                            {shoe.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-2">
+                    {sectionTitle('Shoe colour')}
+                    {renderSwatches(SHOE_COLORS, draft.shoeColor, (hex) => update({ shoeColor: hex }))}
+                  </div>
                 </div>
                 <div>
                   {sectionTitle('Accessory')}
@@ -925,11 +979,60 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                           aria-hidden="true"
                         />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-xs font-semibold">{outfit.name}</span>
-                          <span className={`block truncate text-[9px] ${muted}`}>
-                            {outfit.config.topStyle.replace(/_/g, ' ')} · {outfit.config.bottomStyle.replace(/_/g, ' ')}
-                          </span>
+                          {renamingId === outfit.id ? (
+                            <span className="flex items-center gap-1">
+                              <input
+                                value={renameValue}
+                                onChange={(event) => setRenameValue(event.target.value)}
+                                maxLength={32}
+                                aria-label={`Rename ${outfit.name}`}
+                                className={`min-w-0 flex-1 rounded-md border px-1.5 py-1 text-xs outline-none ${
+                                  dark
+                                    ? 'border-white/15 bg-black/30 text-white'
+                                    : 'border-black/10 bg-white text-slate-900'
+                                }`}
+                              />
+                              <button
+                                type="button"
+                                disabled={busy || !renameValue.trim()}
+                                aria-label="Save outfit name"
+                                onClick={() => void renameOutfit(outfit.id)}
+                                className="rounded-md bg-[var(--ll-lamp)] p-1 text-[var(--ll-lamp-ink)] disabled:opacity-40"
+                              >
+                                <Check className="h-3 w-3" />
+                              </button>
+                              <button
+                                type="button"
+                                aria-label="Cancel rename"
+                                onClick={() => setRenamingId(null)}
+                                className="rounded-md p-1 text-slate-400 hover:bg-white/10"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </span>
+                          ) : (
+                            <>
+                              <span className="block truncate text-xs font-semibold">{outfit.name}</span>
+                              <span className={`block truncate text-[9px] ${muted}`}>
+                                {outfit.config.topStyle.replace(/_/g, ' ')} · {outfit.config.bottomStyle.replace(/_/g, ' ')}
+                              </span>
+                            </>
+                          )}
                         </span>
+                        {renamingId !== outfit.id && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRenamingId(outfit.id);
+                              setRenameValue(outfit.name);
+                            }}
+                            className={`rounded-lg px-2 py-1.5 text-[10px] font-semibold ${
+                              dark ? 'text-slate-300 hover:bg-white/10' : 'text-slate-600 hover:bg-black/5'
+                            }`}
+                          >
+                            Rename
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => wearOutfit(outfit)}
@@ -963,7 +1066,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                   <WandSparkles className="h-3.5 w-3.5" />
                   Foundational change: {foundationChanged.map((field) => String(field)).join(', ')}
                 </span>
-                <span className="shrink-0 text-[10px] font-bold text-amber-600">元 {MAKEOVER_PRICE}</span>
+                <span className="shrink-0 text-[10px] font-bold text-amber-600">₥ {MAKEOVER_PRICE}</span>
               </div>
             )}
             <div className="flex items-center gap-2">
@@ -982,7 +1085,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                 Reset
               </button>
               <span className={`ml-auto hidden text-[10px] sm:block ${muted}`}>
-                {wallet ? `元 ${wallet.yuanzi} · 宝 ${wallet.tongbao}` : 'Offline character'}
+                {wallet ? `₥ ${wallet.marks.toLocaleString()} MARKS` : 'Offline character'}
               </span>
               <button
                 type="button"
@@ -995,7 +1098,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                 ) : foundationChanged.length > 0 ? (
                   <>
                     <CircleDollarSign className="h-3.5 w-3.5" />
-                    Makeover · 元 {MAKEOVER_PRICE}
+                    Makeover · ₥ {MAKEOVER_PRICE}
                   </>
                 ) : (
                   <>
@@ -1042,7 +1145,7 @@ function PaidNotice({ dark, muted }: { dark: boolean; muted: string }) {
       <Footprints className={`mt-0.5 h-4 w-4 shrink-0 ${dark ? 'text-amber-400' : 'text-amber-600'}`} />
       <p className={`text-[10px] leading-relaxed ${muted}`}>
         Foundational features are a paid customization. After creation, changing them applies a{' '}
-        <strong className={dark ? 'text-amber-300' : 'text-amber-700'}>元 {MAKEOVER_PRICE} Character Makeover</strong>.
+        <strong className={dark ? 'text-amber-300' : 'text-amber-700'}>₥ {MAKEOVER_PRICE} Character Makeover</strong>.
         Hair and makeup remain free.
       </p>
     </div>

@@ -27,6 +27,8 @@ import { RoomSettingsModal } from './components/RoomSettingsModal';
 import { SyncConflictModal } from './components/SyncConflictModal';
 import { ShopModal } from './components/ShopModal';
 import { BankModal } from './components/BankModal';
+import { WalletModal } from './components/WalletModal';
+import { InventoryModal } from './components/InventoryModal';
 import { WorldsModal } from './components/WorldsModal';
 import { WorldStudio } from './components/WorldStudio';
 import { GameInterface } from './hud/GameInterface';
@@ -518,6 +520,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const [socialIntent, setSocialIntent] = useState<SocialIntent>('chat');
   const [shopOpen, setShopOpen] = useState(false);
   const [bankOpen, setBankOpen] = useState(false);
+  const [walletOpen, setWalletOpen] = useState(false);
+  const [inventoryOpen, setInventoryOpen] = useState(false);
   const [bankAtm, setBankAtm] = useState<string | undefined>(undefined);
   const [worldsOpen, setWorldsOpen] = useState(false);
   const [studioWorldId, setStudioWorldId] = useState<string | null>(null);
@@ -3793,6 +3797,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onOpenAvatar={() => { setAvatarStudioMode('studio'); setAvatarModalOpen(true); }}
         onOpenShop={() => setShopOpen(true)}
         onOpenBank={() => { setBankAtm(undefined); setBankOpen(true); }}
+        onOpenWallet={() => setWalletOpen(true)}
+        onOpenInventory={() => setInventoryOpen(true)}
         onOpenWorlds={() => setWorldsOpen(true)}
         onOpenAuth={() => setAuthOpen(true)}
         onOpenControls={openWorldControls}
@@ -3859,6 +3865,20 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         open={bankOpen && session.status !== 'guest'}
         onClose={() => setBankOpen(false)}
         atmId={bankAtm}
+      />
+      <WalletModal
+        open={walletOpen && session.status !== 'guest'}
+        onClose={() => setWalletOpen(false)}
+        onOpenBank={() => { setWalletOpen(false); setBankAtm(undefined); setBankOpen(true); }}
+      />
+      <InventoryModal
+        open={inventoryOpen && session.status !== 'guest'}
+        onClose={() => setInventoryOpen(false)}
+        onOpenCloset={() => {
+          setInventoryOpen(false);
+          setAvatarStudioMode('closet');
+          setAvatarModalOpen(true);
+        }}
       />
       <WorldsModal
         open={worldsOpen && session.status !== 'guest'}
@@ -3962,7 +3982,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           setAvatarConfig(result.profile.avatar);
           showHint(
             result.charged > 0
-              ? `Character Makeover complete · 元 ${result.charged} spent`
+              ? `Character Makeover complete · ₥ ${result.charged} spent`
               : 'Character appearance is already up to date'
           );
         }}
@@ -3972,6 +3992,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
             topColor: avatar.topColor,
             bottomStyle: avatar.bottomStyle ?? 'jeans',
             bottomColor: avatar.bottomColor,
+            shoeStyle: avatar.shoeStyle ?? 'sneakers',
             shoeColor: avatar.shoeColor,
             accessory: avatar.accessory,
             jewelry: avatar.jewelry ?? 'none',
@@ -3990,6 +4011,18 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           };
           setLocalOutfits((current) => {
             const next = [saved, ...current];
+            try { localStorage.setItem('loftlife_outfits_local_v2', JSON.stringify(next)); } catch { /* device storage is optional */ }
+            return next;
+          });
+        }}
+        onRenameOutfit={async (id, name) => {
+          if (session.status === 'guest') return;
+          if (session.status === 'online') {
+            await session.renameOutfit(id, name);
+            return;
+          }
+          setLocalOutfits((current) => {
+            const next = current.map((outfit) => (outfit.id === id ? { ...outfit, name } : outfit));
             try { localStorage.setItem('loftlife_outfits_local_v2', JSON.stringify(next)); } catch { /* device storage is optional */ }
             return next;
           });
