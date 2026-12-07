@@ -50,7 +50,10 @@ export function doorStandPoint(doorId, location, context = {}) {
   }
   if (location === 'room' || location === 'resident_room') {
     if (id.startsWith('suite-entry:')) return suiteDoorRoomStandPoint();
-    if (id.startsWith('suite-bath:')) return { x: 5.05, z: -6.72 + 0.95 };
+    // The ensuite doorway sits in the z = -3.15 wall; the player stands in the
+    // suite at z = -2.2, which is exactly where `roomBuilder` puts the leaf's
+    // interaction point. Must match `doorLeafCenter` and the built geometry.
+    if (id.startsWith('suite-bath:')) return { x: 5.05, z: -2.2 };
     return null;
   }
   if (location === 'lobby') {
