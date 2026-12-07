@@ -1364,17 +1364,23 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       onChange={(id) =>
                         updateSettings((current) => ({
                           ...current,
-                          graphics: { quality: id as 'low' | 'medium' | 'high' },
+                          graphics: {
+                            ...current.graphics,
+                            quality: id as typeof current.graphics.quality,
+                          },
                         }))
                       }
                       options={[
+                        { id: 'auto', label: 'Auto' },
                         { id: 'low', label: 'Low' },
                         { id: 'medium', label: 'Medium' },
                         { id: 'high', label: 'High' },
                       ]}
                     />
                     <p className="text-[10px] text-black/40">
-                      Lower quality reduces shadows and effects on phones, tablets and integrated GPUs.
+                      Auto picks a preset from this device. Resolution, shadows, lighting, textures,
+                      draw distance, effects and frame rate live in Settings → Graphics. Changes
+                      apply the next time you enter a world.
                     </p>
                   </MenuCard>
 

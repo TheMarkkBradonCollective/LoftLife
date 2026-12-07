@@ -1,17 +1,21 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Bell,
+  Download,
   Eye,
   Gamepad2,
   KeyRound,
   LogOut,
   MonitorSmartphone,
+  PackageCheck,
+  RefreshCw,
   RotateCcw,
   Save,
   ShieldCheck,
   SlidersHorizontal,
   UserRound,
   Volume2,
+  WifiOff,
 } from 'lucide-react';
 import { ApiError, api, type MicrophoneMode } from '../net/api';
 import { useSession } from '../session';
@@ -23,9 +27,16 @@ import {
   type BindingAction,
 } from '../../shared/keybindings.mjs';
 import { MIC_MODE_INFO, VOICE_RANGE_INFO } from '../../shared/voice-controls.mjs';
+import {
+  describeGraphicsProfile,
+  resolveGraphicsProfile,
+} from '../../shared/graphics-settings.mjs';
+import { useDeviceEnvironment } from '../game/platform';
+import { applyUpdate, promptInstall, usePwaState } from '../pwa';
 import type { PlatformPage } from './types';
 import {
   useSettings,
+  type GraphicsSettings,
   type PlatformSettings,
   type SettingsSection as SectionId,
 } from './settings';
@@ -45,7 +56,54 @@ import {
 const errorOf = (error: unknown) =>
   error instanceof ApiError ? error.message : (error as Error)?.message ?? 'Something went wrong';
 
-const tabs: { id: SectionId | 'account' | 'controls' | 'mobile'; label: string; icon: React.ReactNode }[] = [
+const QUALITY_OPTIONS: { id: GraphicsSettings['quality']; label: string }[] = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'low', label: 'Low' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'high', label: 'High' },
+];
+const RESOLUTION_CHOICES: { id: GraphicsSettings['resolution']; label: string }[] = [
+  { id: 'auto', label: 'Auto' },
+  { id: '75', label: '75%' },
+  { id: '100', label: '100%' },
+  { id: '125', label: '125%' },
+];
+const SHADOW_CHOICES: { id: GraphicsSettings['shadows']; label: string }[] = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'off', label: 'Off' },
+  { id: 'on', label: 'On' },
+];
+const LIGHTING_CHOICES: { id: GraphicsSettings['lighting']; label: string }[] = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'basic', label: 'Basic' },
+  { id: 'standard', label: 'Standard' },
+  { id: 'enhanced', label: 'Enhanced' },
+];
+const TEXTURE_CHOICES: { id: GraphicsSettings['textures']; label: string }[] = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'low', label: 'Low' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'high', label: 'High' },
+];
+const DISTANCE_CHOICES: { id: GraphicsSettings['renderDistance']; label: string }[] = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'near', label: 'Near' },
+  { id: 'standard', label: 'Standard' },
+  { id: 'far', label: 'Far' },
+];
+const EFFECT_CHOICES: { id: GraphicsSettings['effects']; label: string }[] = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'off', label: 'Off' },
+  { id: 'on', label: 'On' },
+];
+const FRAME_RATE_CHOICES: { id: GraphicsSettings['frameRate']; label: string }[] = [
+  { id: 'auto', label: 'Auto' },
+  { id: '30', label: '30' },
+  { id: '60', label: '60' },
+  { id: '120', label: '120' },
+];
+
+const tabs: { id: SectionId | 'account' | 'controls' | 'mobile' | 'app'; label: string; icon: React.ReactNode }[] = [
   { id: 'account', label: 'Account', icon: <UserRound className="h-4 w-4" /> },
   { id: 'privacy', label: 'Privacy', icon: <ShieldCheck className="h-4 w-4" /> },
   { id: 'notifications', label: 'Notifications', icon: <Bell className="h-4 w-4" /> },
@@ -54,6 +112,7 @@ const tabs: { id: SectionId | 'account' | 'controls' | 'mobile'; label: string; 
   { id: 'graphics', label: 'Graphics', icon: <SlidersHorizontal className="h-4 w-4" /> },
   { id: 'mobile', label: 'Mobile', icon: <MonitorSmartphone className="h-4 w-4" /> },
   { id: 'accessibility', label: 'Accessibility', icon: <Eye className="h-4 w-4" /> },
+  { id: 'app', label: 'App', icon: <Download className="h-4 w-4" /> },
 ];
 
 type TabId = (typeof tabs)[number]['id'];
@@ -77,6 +136,27 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const voice = session.voice;
+  const device = useDeviceEnvironment();
+  const pwa = usePwaState();
+  const effectiveGraphics = useMemo(
+    () =>
+      resolveGraphicsProfile({
+        graphics: settings.graphics,
+        deviceClass: device.deviceClass,
+        devicePixelRatio: typeof window !== 'undefined' ? window.devicePixelRatio : 1,
+        deviceMemory:
+          typeof navigator !== 'undefined'
+            ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+            : undefined,
+        hardwareConcurrency:
+          typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : undefined,
+        saveData:
+          typeof navigator !== 'undefined' &&
+          (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+            ?.saveData === true,
+      }),
+    [settings.graphics, device.deviceClass]
+  );
 
   function patchSection<S extends keyof PlatformSettings>(
     section: S,
@@ -587,31 +667,76 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
             <section>
               <SectionHeader eyebrow="Graphics" title="Quality & performance" />
               <ChoiceRow
-                label="Graphics quality"
-                description="Controls render resolution in world scenes. Takes effect the next time you enter a world."
+                label="Overall quality"
+                description="Auto picks a preset from this device's GPU and memory. Changing any setting below applies the next time you enter a world."
                 value={settings.graphics.quality}
-                options={[
-                  { id: 'low', label: 'Low' },
-                  { id: 'medium', label: 'Medium' },
-                  { id: 'high', label: 'High' },
-                ]}
+                options={QUALITY_OPTIONS}
                 onChange={(value) => patchSection('graphics', { quality: value })}
               />
+              <div className="mt-3 rounded-xl border border-[var(--ll-lamp)]/20 bg-[var(--ll-lamp)]/6 px-3 py-2 text-[11px] text-slate-300">
+                <span className="font-semibold text-[var(--ll-lamp-soft)]">Effective now: </span>
+                {describeGraphicsProfile(effectiveGraphics)}
+              </div>
+              <div className="mt-3 space-y-1">
+                <ChoiceRow
+                  label="Render resolution"
+                  description="Lower percentages render fewer pixels and upscale. 125% supersamples on strong GPUs."
+                  value={settings.graphics.resolution}
+                  options={RESOLUTION_CHOICES}
+                  onChange={(value) => patchSection('graphics', { resolution: value })}
+                />
+                <ChoiceRow
+                  label="Shadows"
+                  description="Sun and interior shadow maps. Off is the biggest single GPU saving."
+                  value={settings.graphics.shadows}
+                  options={SHADOW_CHOICES}
+                  onChange={(value) => patchSection('graphics', { shadows: value })}
+                />
+                <ChoiceRow
+                  label="Lighting quality"
+                  description="Basic keeps flat ambient light; enhanced adds the full interior rig."
+                  value={settings.graphics.lighting}
+                  options={LIGHTING_CHOICES}
+                  onChange={(value) => patchSection('graphics', { lighting: value })}
+                />
+                <ChoiceRow
+                  label="Texture quality"
+                  description="Anisotropic filtering and sampler detail for floors, walls and furniture."
+                  value={settings.graphics.textures}
+                  options={TEXTURE_CHOICES}
+                  onChange={(value) => patchSection('graphics', { textures: value })}
+                />
+                <ChoiceRow
+                  label="Render distance"
+                  description="How far the city stays visible before fog closes the view."
+                  value={settings.graphics.renderDistance}
+                  options={DISTANCE_CHOICES}
+                  onChange={(value) => patchSection('graphics', { renderDistance: value })}
+                />
+                <ChoiceRow
+                  label="Effects"
+                  description="Bloom and ambient occlusion. Off keeps the stylised grade without post-processing."
+                  value={settings.graphics.effects}
+                  options={EFFECT_CHOICES}
+                  onChange={(value) => patchSection('graphics', { effects: value })}
+                />
+                <ChoiceRow
+                  label="Frame rate"
+                  description="Caps rendering. Auto follows the display refresh rate; 30 saves battery on phones."
+                  value={settings.graphics.frameRate}
+                  options={FRAME_RATE_CHOICES}
+                  onChange={(value) => patchSection('graphics', { frameRate: value })}
+                />
+              </div>
               <div className="mt-3 space-y-2 text-[11px] leading-relaxed text-slate-500">
                 <p>
-                  LoftLife renders with WebGL. High quality uses the device pixel ratio up to 2× with
-                  shadows; low caps it at 1× for integrated or software GPUs.
+                  Phones and tablets cap at Medium even if High is selected. Software WebGL is always
+                  Low. Character models, clothing, animation and collision are identical at every
+                  setting.
                 </p>
                 <p>
-                  Forced software WebGL already disables shadows and drops the pixel ratio
-                  automatically.
-                </p>
-              </div>
-              <div className="mt-3 rounded-xl border border-white/8 bg-black/20 p-3">
-                <div className="text-xs font-semibold text-slate-200">Display</div>
-                <p className="mt-1 text-[11px] text-slate-500">
-                  The 3D viewport fills the available window and supports desktop, tablet and phone
-                  orientations. Dedicated fullscreen mode is not exposed in this build.
+                  The 3D viewport fills the window, supports portrait and landscape, and uses the
+                  fullscreen control in the game bar on desktop.
                 </p>
               </div>
             </section>
@@ -713,6 +838,81 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
                 Keyboard focus is always visible, every control is reachable with Tab, and the platform
                 does not rely on colour alone to communicate state.
               </p>
+            </section>
+          )}
+
+          {tab === 'app' && (
+            <section>
+              <SectionHeader eyebrow="Application" title="Install & updates" />
+              <div className="rounded-xl border border-white/8 bg-black/20 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-slate-100">Runtime</div>
+                    <p className="mt-0.5 text-[11px] text-slate-400">
+                      {device.label} · {device.deviceClass} ·{' '}
+                      {device.controls === 'touch' ? 'touch controls' : 'keyboard & mouse'}
+                    </p>
+                  </div>
+                  <Badge tone={pwa.installed ? 'green' : 'slate'}>
+                    {pwa.installed ? 'Installed' : 'Browser tab'}
+                  </Badge>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {pwa.installed ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-[11px] text-slate-300">
+                      <PackageCheck className="h-3.5 w-3.5" /> Running as an installed app
+                    </span>
+                  ) : pwa.installable ? (
+                    <button
+                      type="button"
+                      onClick={() => void promptInstall()}
+                      className={btnPrimary}
+                    >
+                      <Download className="h-3.5 w-3.5" /> Install LoftLife
+                    </button>
+                  ) : (
+                    <span className="rounded-lg border border-white/10 px-3 py-2 text-[11px] leading-relaxed text-slate-400">
+                      Install from your browser menu (&ldquo;Install app&rdquo;) on HTTPS, or use the
+                      Windows or Android build. The game runs at the same URL on every platform.
+                    </span>
+                  )}
+                  {pwa.updateReady && (
+                    <button type="button" onClick={() => applyUpdate()} className={btnSecondary}>
+                      <RefreshCw className="h-3.5 w-3.5" /> Restart to update
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-3 rounded-xl border border-amber-400/20 bg-amber-400/6 p-4">
+                <div className="flex items-center gap-2 text-xs font-semibold text-amber-100">
+                  <WifiOff className="h-3.5 w-3.5" /> Online-only gameplay
+                </div>
+                <p className="mt-1 text-[11px] leading-relaxed text-amber-100/70">
+                  The installed app caches the interface so it can open without a connection, but
+                  accounts, worlds, other players, chat, shops and voice all require the LoftLife
+                  servers. The app never pretends multiplayer is available offline; it shows the
+                  reconnecting state until the connection returns.
+                </p>
+              </div>
+
+              <div className="mt-3 space-y-2 text-[11px] leading-relaxed text-slate-500">
+                <p>
+                  <span className="font-semibold text-slate-300">Display mode:</span>{' '}
+                  {pwa.installed ? 'standalone' : 'browser tab'} · orientation-free (portrait and
+                  landscape) · safe-area aware on notched phones.
+                </p>
+                <p>
+                  <span className="font-semibold text-slate-300">Secure context:</span> installation,
+                  the service worker and microphone/voice require HTTPS (localhost is allowed during
+                  development).
+                </p>
+                <p>
+                  <span className="font-semibold text-slate-300">Windows:</span> the desktop shell
+                  loads this same site and shares accounts, characters, worlds and multiplayer.
+                  Fullscreen is available from the game bar (or F11 in the Windows app).
+                </p>
+              </div>
             </section>
           )}
 

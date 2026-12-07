@@ -64,7 +64,8 @@ export const TouchHud: React.FC<TouchHudProps> = ({
 
   const columns: 1 | 2 = landscapePhone ? 2 : 1;
   const labels = tablet || (!portraitPhone && !landscapePhone);
-  const popoverBottom = tablet ? 330 : portraitPhone ? 110 : 84;
+  // Portrait stacks Camera, Emote and Jump, so the popover opens above them.
+  const popoverBottom = tablet ? 330 : portraitPhone ? 178 : 84;
   const popoverWide = portraitPhone || landscapePhone;
 
   return (

@@ -107,18 +107,22 @@ every runtime. The backend permission model is unchanged. Full detail:
 
 ## 4. Mobile performance budget
 
-The platform Graphics quality setting (`low` / `medium` / `high`) is the
-baseline. On a phone or tablet (`deviceClass: mobile | tablet`) it is capped at
-`medium`, so mobile gets:
+Graphics are resolved by [`shared/graphics-settings.mjs`](../shared/graphics-settings.mjs)
+from an overall preset (`auto` / `low` / `medium` / `high`) plus optional
+overrides for resolution, shadows, lighting, textures, render distance, effects
+and frame rate. Auto defaults phones/tablets to **low**; an explicit high preset
+is capped at **medium** on mobile, and software WebGL is always low. Mobile gets:
 
-- max device pixel ratio 1.5 instead of 2
+- device pixel ratio capped at 1 (low) or 1.5 (medium), never 2
 - MSAA off
-- no shadow pass (also true for the explicit `low` setting on any device)
+- no shadow pass on low; nothing higher than a 1024 map on medium
 - the same scene graph, assets, gameplay and collision code (no separate levels)
 
 An explicit `low` setting is never raised, and desktop/installed builds keep
 their full setting. The budget is chosen from the runtime, not from the current
-input, so touching a desktop screen cannot reduce desktop quality.
+input, so touching a desktop screen cannot reduce desktop quality. The full
+matrix, PWA behaviour and testing results are in
+[`PLATFORM-COMPATIBILITY.md`](PLATFORM-COMPATIBILITY.md).
 
 ## 5. Testing report
 
@@ -169,6 +173,8 @@ All browser runs used the dev server and Chromium with CDP device emulation
 - Physical Android/iOS/tablet hardware, notch/cutout insets and a real hybrid
   touch laptop. Emulation reports zero safe-area insets; the CSS uses
   `env(safe-area-inset-*)` regardless.
+- The expanded graphics controls were added later; their results are in
+  [`PLATFORM-COMPATIBILITY.md`](PLATFORM-COMPATIBILITY.md).
 - Vehicle controls with a live city/transit nearby, and a live multiplayer
   session with other players/collaborators.
 - Real fullscreen window behavior and the Windows EXE/iOS shells.

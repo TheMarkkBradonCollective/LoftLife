@@ -2,6 +2,7 @@ import React, { useEffect, useState, type ReactNode } from 'react';
 import {
   Compass,
   DoorOpen,
+  Download,
   Home,
   LogOut,
   MessageCircle,
@@ -20,6 +21,9 @@ import { usePlatformData } from './data';
 import { useSettings } from './settings';
 import { useIdentity } from './identity';
 import { OPEN_AUTH_EVENT, type GameEntry, type PlatformPage } from './types';
+import { promptInstall, usePwaState } from '../pwa';
+
+const INSTALL_DISMISSED_KEY = 'loftlife_pwa_install_dismissed';
 import { AvatarCircle, Badge, StatusDot, btnPrimary } from './ui';
 
 const primaryNav: { id: PlatformPage; label: string; icon: React.ReactNode }[] = [
@@ -62,6 +66,22 @@ export function PlatformLayout({
   const { avatar, displayName, handle } = useIdentity();
   const [menuOpen, setMenuOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const pwa = usePwaState();
+  const [installDismissed, setInstallDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(INSTALL_DISMISSED_KEY) === '1';
+    } catch {
+      return true;
+    }
+  });
+  const dismissInstall = () => {
+    setInstallDismissed(true);
+    try {
+      localStorage.setItem(INSTALL_DISMISSED_KEY, '1');
+    } catch {
+      // Private mode: the prompt simply reappears next visit.
+    }
+  };
 
   const logout = async () => {
     await session.logout();
@@ -300,6 +320,33 @@ export function PlatformLayout({
               </button>
             </div>
           </>
+        )}
+
+        {/* Install prompt, only when the browser offers one and the player has
+            not dismissed it. Installing keeps the same account and world. */}
+        {pwa.installable && !pwa.installed && !installDismissed && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-[var(--ll-lamp)]/20 bg-[var(--ll-lamp)]/8 px-4 py-2 text-[11px] text-[var(--ll-lamp-soft)] sm:px-6">
+            <Download className="h-3.5 w-3.5 shrink-0" />
+            <span className="min-w-0 flex-1">
+              Install LoftLife for a fullscreen window. Same account, characters and
+              multiplayer world.
+            </span>
+            <button
+              type="button"
+              onClick={() => void promptInstall()}
+              className="rounded-md bg-[var(--ll-lamp)] px-2 py-1 text-[10px] font-bold text-[var(--ll-lamp-ink)]"
+            >
+              Install
+            </button>
+            <button
+              type="button"
+              onClick={dismissInstall}
+              aria-label="Dismiss install prompt"
+              className="rounded-md p-1 text-[var(--ll-lamp-soft)]/70 hover:bg-white/10"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </div>
         )}
 
         {/* Scrollable content */}

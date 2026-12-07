@@ -145,7 +145,8 @@ import {
 } from '../game/worldBuilder';
 import { CITY_CAPTURE_SHOTS, parseCaptureShotId } from '../game/cityCaptureSpawns';
 import { createCityPostFX, type CityPostFX } from '../game/cityPostProcessing';
-import { resolveCityRenderTier } from '../game/cityRenderTier';
+import { resolveGraphicsProfile } from '../../shared/graphics-settings.mjs';
+import type { GraphicsSettings } from '../platform/settings';
 import { applyCityEnvironment, type CityEnvironment } from '../game/cityEnvironment';
 import { onCityAssetsIdle } from '../game/cityPbr';
 import { CITY_ENVIRONMENT } from '../game/cityArtDirection';
@@ -403,6 +404,8 @@ interface RoomViewportProps {
   isTouch?: boolean;
   /** Platform graphics preference; applied when the renderer is created. */
   graphicsQuality?: 'low' | 'medium' | 'high';
+  /** Granular graphics preferences (quality, resolution, shadows, effects…). */
+  graphicsSettings?: GraphicsSettings | null;
   /** Mobile/tablet: cap pixel ratio and shadows for the smaller GPU budget. */
   lowPowerGraphics?: boolean;
   /** Dev capture: `shot` query value for scripted camera spawn. */
@@ -619,6 +622,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   closeZoom = false,
   followCharacter = true,
   graphicsQuality = 'high',
+  graphicsSettings = null,
   modalOpen = false,
   isTouch = false,
   lowPowerGraphics = false,
@@ -919,6 +923,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     controls: OrbitControls;
     renderer: THREE.WebGLRenderer;
     maxAnisotropy: number;
+    /** Render-distance multiplier applied to each location's fog. */
+    fogScale: number;
     isSoftwareGl: boolean;
     roomContainer: THREE.Group;
     lobbyContainer: THREE.Group;
@@ -1076,22 +1082,31 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
     const captureCity =
       captureParams?.get('dev') === 'capture-city' || captureParams?.get('dev') === 'capture-interior';
-    const pinnedTier = captureParams?.get('tier') || captureParams?.get('quality') || devGraphicsQuality;
-    const renderTier = resolveCityRenderTier({
-      graphicsQuality,
-      lowPower: lowPowerGraphics,
+    // One budget, resolved from the player's graphics settings plus this
+    // runtime's measured capability. Phones default to low and are capped at
+    // medium; software WebGL is always low. Settings changes take effect on
+    // the next world entry, which is stated in the settings UI.
+    const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & {
+      deviceMemory?: number;
+      connection?: { saveData?: boolean };
+    }) : null;
+    const graphicsProfile = resolveGraphicsProfile({
+      graphics: graphicsSettings ?? { quality: graphicsQuality },
+      deviceClass: lowPowerGraphics ? 'mobile' : 'desktop',
       softwareGl: isSoftwareGl,
-      capture: captureCity,
-      tier:
-        captureCity && (pinnedTier === 'low' || pinnedTier === 'medium' || pinnedTier === 'high')
-          ? pinnedTier
-          : null,
+      devicePixelRatio: typeof window !== 'undefined' ? window.devicePixelRatio : 1,
+      deviceMemory: nav?.deviceMemory,
+      hardwareConcurrency: nav?.hardwareConcurrency,
+      saveData: nav?.connection?.saveData === true,
     });
-    const qualityCap = renderTier === 'low' ? 1 : renderTier === 'medium' ? 1.5 : 2;
-    renderer.setPixelRatio(
-      isSoftwareGl || renderTier === 'low' ? 1 : Math.min(window.devicePixelRatio, qualityCap)
-    );
-    renderer.shadowMap.enabled = renderTier !== 'low';
+    const pinnedTier = captureParams?.get('tier') || captureParams?.get('quality') || devGraphicsQuality;
+    const captureTier =
+      captureCity && (pinnedTier === 'low' || pinnedTier === 'medium' || pinnedTier === 'high')
+        ? pinnedTier
+        : null;
+    const renderTier = captureTier ?? graphicsProfile.quality;
+    renderer.setPixelRatio(graphicsProfile.pixelRatio);
+    renderer.shadowMap.enabled = graphicsProfile.shadows && !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     renderer.domElement.style.display = 'block';
@@ -1112,11 +1127,14 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
 
-    const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const maxAnisotropy = Math.min(
+      graphicsProfile.anisotropy,
+      renderer.capabilities.getMaxAnisotropy()
+    );
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#dfe8f2');
-    scene.fog = new THREE.Fog('#dfe8f2', 32, 72);
+    scene.fog = new THREE.Fog('#dfe8f2', 32, 72 * graphicsProfile.fogScale);
 
     const cityEnv = applyCityEnvironment(renderer, scene, renderTier);
 
@@ -1140,11 +1158,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     controls.maxAzimuthAngle = Infinity;
     controls.update();
 
-    const postFX = createCityPostFX(renderer, scene, camera, renderTier, {
-      // SSAO at 1400² is too slow on llvmpipe to finish a capture. Materials,
-      // shadows, bloom and the HDRI still run at the high tier.
-      ssao: !isSoftwareGl,
-    });
+    const postFX = graphicsProfile.effects
+      ? createCityPostFX(renderer, scene, camera, renderTier, {
+          // SSAO at 1400² is too slow on llvmpipe to finish a capture. Materials,
+          // shadows, bloom and the HDRI still run at the high tier.
+          ssao: graphicsProfile.ssao && !isSoftwareGl,
+        })
+      : null;
 
     const hemiLight = new THREE.HemisphereLight(0xdceeff, 0x9c826b, 0.78);
     scene.add(hemiLight);
@@ -1152,7 +1172,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     const keyLight = new THREE.DirectionalLight(0xfff4e0, 1.9);
     keyLight.position.set(-12, 16, 8);
     keyLight.castShadow = true;
-    const shadowRes = isSoftwareGl ? 1024 : renderTier === 'high' ? 2048 : 1024;
+    const shadowRes = graphicsProfile.shadowMapSize || 1024;
     keyLight.shadow.mapSize.set(shadowRes, shadowRes);
     keyLight.shadow.camera.near = 1;
     keyLight.shadow.camera.far = 70;
@@ -1411,6 +1431,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       renderer,
       postFX,
       maxAnisotropy,
+      /** Multiplier for each location's fog distance (render-distance setting). */
+      fogScale: graphicsProfile.fogScale,
       isSoftwareGl,
       roomContainer,
       lobbyContainer,
@@ -4635,6 +4657,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     const clock = new THREE.Clock();
     let frameId = 0;
     let disposed = false;
+    // 0 means follow the display refresh rate (auto frame-rate preference).
+    const frameInterval =
+      graphicsProfile.maxFps > 0 ? 1000 / graphicsProfile.maxFps - 1 : 0;
+    let lastFrameAt = 0;
 
     function afterDraw(cb: () => void) {
       const gl = renderer.getContext() as WebGL2RenderingContext;
@@ -4752,6 +4778,16 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
     function tick() {
       if (disposed) return;
+      // Frame-rate preference. Skipped frames do not advance the clock, so
+      // movement remains distance-correct at 30/60/120 fps.
+      if (frameInterval > 0) {
+        const now = performance.now();
+        if (now - lastFrameAt < frameInterval) {
+          frameId = requestAnimationFrame(tick);
+          return;
+        }
+        lastFrameAt = now;
+      }
       const delta = Math.min(clock.getDelta(), 0.08);
       const elapsed = clock.getElapsedTime();
 
@@ -6204,7 +6240,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         location: currentLoc,
         mood: captureMood,
         zone: interiorZone,
-        tier: renderTier,
+        tier: graphicsProfile.lightingTier,
         venueId: handles.cityVenueId,
         avatar: av,
         frame: interiorFrame,
@@ -6407,7 +6443,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.controls.minPolarAngle = 0.25;
       h.controls.maxDistance = 48;
       fog.near = 90;
-      fog.far = 300;
+      fog.far = 300 * h.fogScale;
       const d = 24;
       h.keyLight.shadow.camera.left = -d;
       h.keyLight.shadow.camera.right = d;
@@ -6473,7 +6509,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.avatarState.y = 0;
       frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 16, vm === 'isometric', h.camera.aspect);
       fog.near = 28;
-      fog.far = 90;
+      fog.far = 90 * h.fogScale;
       const d = 24;
       h.keyLight.shadow.camera.left = -d;
       h.keyLight.shadow.camera.right = d;
@@ -6507,7 +6543,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.avatarState.y = 0;
       frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 12, vm === 'isometric', h.camera.aspect);
       fog.near = 35;
-      fog.far = 90;
+      fog.far = 90 * h.fogScale;
       const d = 18;
       h.keyLight.shadow.camera.left = -d;
       h.keyLight.shadow.camera.right = d;
@@ -6529,7 +6565,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.playCam.yaw = 0;
       frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 16, vm === 'isometric', h.camera.aspect);
       fog.near = 16;
-      fog.far = 72;
+      fog.far = 72 * h.fogScale;
       h.airportHandles.setCeilingVisible(false);
       const d = 46;
       h.keyLight.shadow.camera.left = -d;
@@ -6549,7 +6585,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.playCam.yaw = 0;
       frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, AMENITY_FRAME[amenityIdFor(location)!].half, vm === 'isometric', h.camera.aspect);
       fog.near = 18;
-      fog.far = 72;
+      fog.far = 72 * h.fogScale;
       const amenityCeiling = amenity.group.getObjectByName('ceiling');
       if (amenityCeiling) amenityCeiling.visible = false;
       const da = 24;
@@ -6570,7 +6606,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.playCam.yaw = Math.PI;
       frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 20, vm === 'isometric', h.camera.aspect);
       fog.near = 26;
-      fog.far = 110;
+      fog.far = 110 * h.fogScale;
       const dr = 26;
       h.keyLight.shadow.camera.left = -dr;
       h.keyLight.shadow.camera.right = dr;
@@ -6588,7 +6624,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.playCam.yaw = 0;
       frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 10.5, vm === 'isometric', h.camera.aspect);
       fog.near = 14;
-      fog.far = 48;
+      fog.far = 48 * h.fogScale;
       const boutiqueCeiling = h.boutiqueHandles.storeGroup.getObjectByName('ceiling');
       if (boutiqueCeiling) boutiqueCeiling.visible = false;
       const db = 14;
@@ -6608,7 +6644,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.playCam.yaw = 0;
       frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 10.5, vm === 'isometric', h.camera.aspect);
       fog.near = 14;
-      fog.far = 48;
+      fog.far = 48 * h.fogScale;
       const storeCeiling = h.clothingStoreHandles.storeGroup.getObjectByName('ceiling');
       if (storeCeiling) storeCeiling.visible = false;
       const d = 14;
@@ -6655,7 +6691,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       // Same elevated cutaway every interior uses. The suite is the reference.
       frameInteriorCamera(h.controls, h.cameraAnim, 0, 0, 7, vm === 'isometric');
       fog.near = 32;
-      fog.far = 72;
+      fog.far = 72 * h.fogScale;
       const d = 16;
       h.keyLight.shadow.camera.left = -d;
       h.keyLight.shadow.camera.right = d;

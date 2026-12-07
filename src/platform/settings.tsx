@@ -11,6 +11,21 @@ import React, {
 import { api } from '../net/api';
 import { sfx } from '../game/audio';
 import { useSession } from '../session';
+import {
+  GRAPHICS_DEFAULTS,
+  normalizeGraphicsSettings,
+} from '../../shared/graphics-settings.mjs';
+
+export interface GraphicsSettings {
+  quality: 'auto' | 'low' | 'medium' | 'high';
+  resolution: 'auto' | '75' | '100' | '125';
+  shadows: 'auto' | 'off' | 'on';
+  lighting: 'auto' | 'basic' | 'standard' | 'enhanced';
+  textures: 'auto' | 'low' | 'medium' | 'high';
+  renderDistance: 'auto' | 'near' | 'standard' | 'far';
+  effects: 'auto' | 'off' | 'on';
+  frameRate: 'auto' | '30' | '60' | '120';
+}
 
 export interface PlatformSettings {
   version: number;
@@ -29,7 +44,7 @@ export interface PlatformSettings {
     announcements: boolean;
   };
   audio: { muted: boolean };
-  graphics: { quality: 'low' | 'medium' | 'high' };
+  graphics: GraphicsSettings;
   camera: { mobileMode: 'auto' | 'isometric' | 'third-person' };
   accessibility: { largeText: boolean; highContrast: boolean; reduceMotion: boolean };
 }
@@ -56,7 +71,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
     announcements: true,
   },
   audio: { muted: false },
-  graphics: { quality: 'high' },
+  graphics: { ...GRAPHICS_DEFAULTS } as GraphicsSettings,
   camera: { mobileMode: 'auto' },
   accessibility: { largeText: false, highContrast: false, reduceMotion: false },
 };
@@ -99,7 +114,7 @@ export function normalizeSettings(input: unknown): PlatformSettings {
       announcements: bool(notifications.announcements, true),
     },
     audio: { muted: bool(audio.muted, false) },
-    graphics: { quality: pick(graphics.quality, ['low', 'medium', 'high'], 'high') },
+    graphics: normalizeGraphicsSettings(graphics) as GraphicsSettings,
     camera: { mobileMode: pick(camera.mobileMode, ['auto', 'isometric', 'third-person'], 'auto') },
     accessibility: {
       largeText: bool(accessibility.largeText, false),

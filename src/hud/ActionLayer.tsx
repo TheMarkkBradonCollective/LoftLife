@@ -85,20 +85,40 @@ export const ActionLayer: React.FC<ActionLayerProps> = ({
 
   const actions: HudAction[] = [];
   if (viewMode === 'isometric') {
-    // Isometric play stays minimal: movement and camera orbit happen on the
-    // world, so only emotes and contextual interactions remain on-screen.
+    // Isometric keeps the world clear: walking is tap-to-walk and the camera
+    // orbits by dragging. Camera mode, emotes and jump must still be one tap
+    // away, because a phone in portrait has no keyboard fallback.
     if (!riding) {
-      actions.push({
-        id: 'emote',
-        label: 'Emote',
-        icon: <Sparkles />,
-        onPress: () => {
-          setCameraOpen(false);
-          setEmoteOpen((open) => !open);
+      actions.push(
+        {
+          id: 'camera',
+          label: 'Camera',
+          icon: <Camera />,
+          onPress: () => {
+            setEmoteOpen(false);
+            setCameraOpen((open) => !open);
+          },
+          pressed: cameraOpen,
+          hint: 'Follow, zoom and view',
         },
-        pressed: emoteOpen,
-        hint: 'Wave, dance, cheer',
-      });
+        {
+          id: 'emote',
+          label: 'Emote',
+          icon: <Sparkles />,
+          onPress: () => {
+            setCameraOpen(false);
+            setEmoteOpen((open) => !open);
+          },
+          pressed: emoteOpen,
+          hint: 'Wave, dance, cheer',
+        },
+        {
+          id: 'jump',
+          label: 'Jump',
+          icon: <ArrowUp />,
+          onPress: onJump,
+        }
+      );
     }
   } else if (!riding) {
     actions.push(

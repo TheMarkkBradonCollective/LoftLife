@@ -6,6 +6,8 @@
  * privacy, notification visibility, interface sound, graphics, camera and accessibility.
  */
 
+import { GRAPHICS_DEFAULTS, normalizeGraphicsSettings } from './graphics-settings.mjs';
+
 export const SETTINGS_VERSION = 1;
 
 export const DEFAULT_SETTINGS = {
@@ -28,7 +30,7 @@ export const DEFAULT_SETTINGS = {
     muted: false,
   },
   graphics: {
-    quality: 'high',
+    ...GRAPHICS_DEFAULTS,
   },
   camera: {
     mobileMode: 'auto',
@@ -76,9 +78,7 @@ export function sanitizeSettings(input) {
     audio: {
       muted: bool(audio.muted, false),
     },
-    graphics: {
-      quality: pick(graphics.quality, ['low', 'medium', 'high'], 'high'),
-    },
+    graphics: normalizeGraphicsSettings(graphics),
     camera: {
       mobileMode: pick(camera.mobileMode, ['auto', 'isometric', 'third-person'], 'auto'),
     },

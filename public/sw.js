@@ -1,13 +1,23 @@
 const CACHE_PREFIX = 'loftlife-pwa-';
-const CACHE_NAME = CACHE_PREFIX + 'v3';
+const CACHE_NAME = CACHE_PREFIX + 'v4';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/loftlife-192.svg', '/icons/loftlife-512.svg', '/icons/loftlife-192.png', '/icons/loftlife-512.png', '/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting())
+      // A first install has no active worker to replace, so activate at once.
+      // An update waits for the player to choose "Restart to update", which
+      // avoids swapping the build out from under a live multiplayer session.
+      .then(() => {
+        if (!self.registration.active) return self.skipWaiting();
+        return undefined;
+      })
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {

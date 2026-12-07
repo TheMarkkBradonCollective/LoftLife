@@ -995,7 +995,9 @@ test('platform settings persist and privacy rules are enforced', async () => {
   const defaults = await api('GET', '/api/settings', { token: owner.token });
   assert.equal(defaults.status, 200);
   assert.equal(defaults.json.settings.privacy.messages, 'everyone');
-  assert.equal(defaults.json.settings.graphics.quality, 'high');
+  assert.equal(defaults.json.settings.graphics.quality, 'auto');
+  assert.equal(defaults.json.settings.graphics.shadows, 'auto');
+  assert.equal(defaults.json.settings.graphics.frameRate, 'auto');
   assert.equal(defaults.json.settings.camera.mobileMode, 'auto');
 
   const saved = await api('PUT', '/api/settings', {
@@ -1003,7 +1005,13 @@ test('platform settings persist and privacy rules are enforced', async () => {
     body: {
       settings: {
         privacy: { profileVisibility: 'private', friendRequests: 'nobody' },
-        graphics: { quality: 'low' },
+        graphics: {
+          quality: 'low',
+          resolution: '75',
+          shadows: 'on',
+          effects: 'off',
+          frameRate: '30',
+        },
         camera: { mobileMode: 'third-person' },
         accessibility: { largeText: true },
         controls: { isometric: { forward: 'KeyI' } },
@@ -1015,6 +1023,11 @@ test('platform settings persist and privacy rules are enforced', async () => {
   assert.equal(saved.json.settings.privacy.profileVisibility, 'private');
   assert.equal(saved.json.settings.privacy.friendRequests, 'nobody');
   assert.equal(saved.json.settings.graphics.quality, 'low');
+  assert.equal(saved.json.settings.graphics.resolution, '75');
+  assert.equal(saved.json.settings.graphics.shadows, 'on');
+  assert.equal(saved.json.settings.graphics.effects, 'off');
+  assert.equal(saved.json.settings.graphics.frameRate, '30');
+  assert.equal(saved.json.settings.graphics.textures, 'auto', 'unset fields stay automatic');
   assert.equal(saved.json.settings.camera.mobileMode, 'third-person');
   assert.equal(saved.json.settings.accessibility.largeText, true);
   assert.equal(saved.json.settings.controls, undefined, 'controls live in their own account store');

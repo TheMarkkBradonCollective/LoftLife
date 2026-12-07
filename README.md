@@ -38,6 +38,10 @@ Other scripts:
 | `npm run plans:render` | Regenerate the black-and-white architectural drawing set (`docs/architecture/`) from the shared building data |
 | `npm run lint` | `tsc --noEmit` |
 
+Platform support, responsive standards, graphics settings, the Windows shell and
+the device/browser test matrix are documented in
+[`docs/PLATFORM-COMPATIBILITY.md`](docs/PLATFORM-COMPATIBILITY.md).
+
 Catalog assets are generated, not hand-drawn: `shared/catalog/expansion.mjs` records the authored
 items, `shared/catalog/kenney-library.mjs` records the imported Kenney library, and the renderers
 produce each item's preview from its real Three.js model or shipped GLB into

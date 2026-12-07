@@ -3480,7 +3480,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         doorStates={effectiveDoorStates}
         onDoorAction={handleDoorAction}
         onOpenDoorPanel={(id, position) => { setDoorPanelId(id); setDoorPanelPosition(position ?? null); }}
-        graphicsQuality={settings.graphics.quality}
+        graphicsQuality={
+          settings.graphics.quality === 'auto' ? 'high' : settings.graphics.quality
+        }
+        graphicsSettings={settings.graphics}
         mediaWorldId={activeWorld?.id ?? null}
         mediaDevices={session.mediaDevices}
         personalVolume={personalVolume}
@@ -3545,7 +3548,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           viewMode,
           closeZoom,
           followCharacter,
-          canChangeView: device.desktop,
+          // Touch players can override the orientation default (portrait
+          // isometric, landscape play) from the camera popover.
+          canChangeView: true,
           onSetView: handleSetView,
           onToggleZoom: toggleCloseZoom,
           onToggleFollow: toggleFollowCharacter,
@@ -3588,7 +3593,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           emotes, settings, controls and leaving the session. */}
       <GameMenu
         open={menuOpen}
-        canChangeView={device.desktop}
+        canChangeView
         onClose={() => setMenuOpen(false)}
         location={location}
         world={activeWorld}
