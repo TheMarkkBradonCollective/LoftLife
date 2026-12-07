@@ -29,7 +29,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${tones[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${tones[tone]} ${className}`}
     >
       {children}
     </span>
@@ -49,7 +49,7 @@ export function SectionHeader({
     <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
       <div>
         {eyebrow && (
-          <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--ll-lamp)]/65">
+          <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--ll-lamp)]/65">
             {eyebrow}
           </div>
         )}
@@ -129,7 +129,7 @@ export function AvatarCircle({
   const skin = config?.skinTone ?? '#e8b48f';
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full text-[10px] font-bold text-white ${
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white ${
         ring ? 'ring-1 ring-white/20' : ''
       }`}
       style={{
@@ -171,7 +171,7 @@ export function Toggle({
       <span className="min-w-0">
         <span className="block text-sm font-medium text-slate-200">{label}</span>
         {description && (
-          <span className="mt-0.5 block text-[11px] leading-relaxed text-slate-500">{description}</span>
+          <span className="mt-0.5 block text-xs leading-relaxed text-slate-500">{description}</span>
         )}
       </span>
       <button
@@ -206,11 +206,11 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+      <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
         {label}
       </span>
       {children}
-      {hint && <span className="mt-1 block text-[11px] text-slate-500">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
     </label>
   );
 }
@@ -232,7 +232,7 @@ export function ChoiceRow<T extends string>({
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/6 py-3 last:border-0">
       <div className="min-w-0">
         <div className="text-sm font-medium text-slate-200">{label}</div>
-        {description && <div className="mt-0.5 text-[11px] text-slate-500">{description}</div>}
+        {description && <div className="mt-0.5 text-xs text-slate-500">{description}</div>}
       </div>
       <div className="flex flex-wrap gap-1 rounded-xl border border-white/8 bg-black/25 p-1">
         {options.map((option) => (
@@ -240,7 +240,7 @@ export function ChoiceRow<T extends string>({
             key={option.id}
             type="button"
             onClick={() => onChange(option.id)}
-            className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
+            className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
               value === option.id
                 ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]'
                 : 'text-slate-300 hover:bg-white/8'

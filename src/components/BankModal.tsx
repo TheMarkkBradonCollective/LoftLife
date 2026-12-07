@@ -115,7 +115,7 @@ export const BankModal: React.FC<BankModalProps> = ({ open, onClose, atmId }) =>
           </div>
           <div>
             <h2 className="font-display text-sm font-bold">TG-Banking</h2>
-            <p className="text-[10px] uppercase tracking-[0.16em] text-slate-500">
+            <p className="text-xs uppercase tracking-[0.16em] text-slate-500">
               {activeAtm ? `ATM · ${activeAtm.label}` : 'Online account access'}
             </p>
           </div>
@@ -131,16 +131,16 @@ export const BankModal: React.FC<BankModalProps> = ({ open, onClose, atmId }) =>
 
         <div className="grid gap-3 border-b border-white/8 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_220px]">
           <div className="rounded-xl border border-cyan-300/25 bg-cyan-300/10 p-3">
-            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-cyan-200/70">
+            <span className="text-xs font-bold uppercase tracking-[0.16em] text-cyan-200/70">
               Account balance
             </span>
             <p className="mt-1 font-mono-tabular text-2xl font-bold text-cyan-100">
               {overview ? money(overview.account.balance) : '—'}
             </p>
-            <p className="mt-1 font-mono-tabular text-[10px] text-slate-400">
+            <p className="mt-1 font-mono-tabular text-xs text-slate-400">
               {overview?.account.accountNumber ?? 'Opening account…'}
             </p>
-            <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-mono-tabular">
+            <div className="mt-3 flex flex-wrap gap-2 text-xs font-mono-tabular">
               <span className="rounded bg-black/30 px-2 py-1 text-cyan-200">Wallet ₥ {wallet.marks}</span>
               <span className="rounded bg-black/30 px-2 py-1 text-lime-200">Cash ₥ {wallet.cash}</span>
             </div>
@@ -150,7 +150,7 @@ export const BankModal: React.FC<BankModalProps> = ({ open, onClose, atmId }) =>
             <p className="mt-5 font-mono-tabular text-sm tracking-[0.18em] text-white">
               {overview?.card.number ?? '•••• •••• •••• ••••'}
             </p>
-            <div className="mt-1 flex items-center justify-between text-[10px] text-slate-400">
+            <div className="mt-1 flex items-center justify-between text-xs text-slate-400">
               <span>{overview?.card.brand ?? 'TG-BANK'}</span>
               <span className="uppercase">{overview?.card.status ?? 'active'}</span>
             </div>
@@ -201,7 +201,7 @@ export const BankModal: React.FC<BankModalProps> = ({ open, onClose, atmId }) =>
                       <p className="truncate font-semibold capitalize text-slate-200">
                         {payment.merchant ?? payment.kind}
                       </p>
-                      <p className="text-[10px] text-slate-500">
+                      <p className="text-xs text-slate-500">
                         {payment.kind} · {payment.method}
                         {payment.atmId ? ` · ${payment.atmId}` : ''} ·{' '}
                         {new Date(payment.createdAt).toLocaleString()}
@@ -216,7 +216,7 @@ export const BankModal: React.FC<BankModalProps> = ({ open, onClose, atmId }) =>
         ) : (
           <form onSubmit={submit} className="grid gap-4 p-4 sm:grid-cols-2">
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500" htmlFor="bank-amount">
+              <label className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500" htmlFor="bank-amount">
                 Amount in MARKS
               </label>
               <input
@@ -227,11 +227,11 @@ export const BankModal: React.FC<BankModalProps> = ({ open, onClose, atmId }) =>
                 placeholder="0"
                 className="mt-1 w-full rounded-xl border border-white/15 bg-black/35 px-3 py-2 font-mono-tabular text-lg text-white outline-none focus:border-cyan-300/60"
               />
-              <p className="mt-1 text-[10px] text-slate-500">
+              <p className="mt-1 text-xs text-slate-500">
                 Whole MARKS only. The server validates the balance and amount.
               </p>
 
-              <span className="mt-4 block text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+              <span className="mt-4 block text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
                 {tab === 'deposit' ? 'From' : 'To'}
               </span>
               <div className="mt-1 grid grid-cols-2 gap-2">
@@ -254,7 +254,7 @@ export const BankModal: React.FC<BankModalProps> = ({ open, onClose, atmId }) =>
             </div>
 
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500" htmlFor="bank-atm">
+              <label className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500" htmlFor="bank-atm">
                 ATM {cashNeedsAtm ? '(required for cash)' : '(optional)'}
               </label>
               <select
@@ -270,11 +270,11 @@ export const BankModal: React.FC<BankModalProps> = ({ open, onClose, atmId }) =>
                   </option>
                 ))}
               </select>
-              <p className="mt-1 text-[10px] text-slate-500">
+              <p className="mt-1 text-xs text-slate-500">
                 Physical cash moves only at an ATM. Wallet ↔ bank transfers are available online.
               </p>
 
-              <div className="mt-5 rounded-xl border border-white/10 bg-black/25 p-3 text-[11px] text-slate-400">
+              <div className="mt-5 rounded-xl border border-white/10 bg-black/25 p-3 text-xs text-slate-400">
                 <p className="font-semibold text-slate-200">{tab === 'deposit' ? 'Deposit' : 'Withdrawal'} summary</p>
                 <p className="mt-1">
                   {money(Number.isFinite(parsed) ? parsed : 0)} · {tab === 'deposit' ? source : target}

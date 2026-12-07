@@ -11,7 +11,7 @@ interface AirportTravelModalProps {
 export const AirportTravelModal: React.FC<AirportTravelModalProps> = ({ open, guest, onClose, onTakeFlight }) => {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4">
+    <div className="fixed inset-0 z-[var(--ll-z-dialog)] flex items-center justify-center bg-black/70 p-4">
       <section role="dialog" aria-modal="true" aria-labelledby="airport-departure-title" className="ll-paper w-full max-w-md overflow-hidden text-[var(--ll-ink)] shadow-[var(--ll-shadow)]">
         <header className="flex items-center justify-between border-b border-black/8 px-5 py-4">
           <div className="flex items-center gap-3">

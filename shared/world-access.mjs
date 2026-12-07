@@ -47,7 +47,7 @@ export const MAIN_WORLD_NOTICE = Object.freeze({
   title: 'THE CITY IS UNDER DEVELOPMENT',
   message:
     "We're building something bigger. The city will return in a future LoftLife release.",
-  hotelLabel: 'Grand Hotel Lobby',
+  hotelLabel: 'Meridian Lobby',
   hotelHref: '#hotel',
 });
 

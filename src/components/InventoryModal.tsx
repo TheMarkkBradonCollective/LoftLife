@@ -73,7 +73,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ open, onClose, o
           </div>
           <div>
             <h2 className="font-display text-sm font-bold">Inventory</h2>
-            <p className="text-[10px] uppercase tracking-[0.16em] text-slate-500">
+            <p className="text-xs uppercase tracking-[0.16em] text-slate-500">
               {clothingCount} wardrobe · {furnitureCount} furniture
             </p>
           </div>
@@ -95,7 +95,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ open, onClose, o
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search your items…"
               aria-label="Search owned items"
-              className="w-full bg-transparent text-[11px] text-white outline-none placeholder:text-slate-500"
+              className="w-full bg-transparent text-xs text-white outline-none placeholder:text-slate-500"
             />
           </div>
           <div className="flex flex-1 items-center gap-1 overflow-x-auto no-scrollbar">
@@ -103,7 +103,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ open, onClose, o
               type="button"
               onClick={() => setCategory('all')}
               aria-pressed={category === 'all'}
-              className={`shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-semibold ${
+              className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold ${
                 category === 'all' ? 'bg-white text-[var(--ll-ink)]' : 'text-slate-300 hover:bg-white/10'
               }`}
             >
@@ -115,7 +115,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ open, onClose, o
                 type="button"
                 onClick={() => setCategory(entry.id)}
                 aria-pressed={category === entry.id}
-                className={`shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-semibold ${
+                className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold ${
                   category === entry.id ? 'bg-white text-[var(--ll-ink)]' : 'text-slate-300 hover:bg-white/10'
                 }`}
               >
@@ -130,7 +130,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ open, onClose, o
             <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5 text-center">
               <Lock className="mx-auto h-5 w-5 text-slate-500" />
               <p className="mt-2 text-xs font-semibold text-slate-300">Guest visits cannot own items</p>
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1 text-xs text-slate-500">
                 Sign in to keep a wardrobe, furniture and saved outfits across devices.
               </p>
             </div>
@@ -140,7 +140,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ open, onClose, o
               <p className="mt-2 text-xs font-semibold text-slate-300">
                 {inventory.length === 0 ? 'Nothing owned yet' : 'Nothing matches that filter'}
               </p>
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1 text-xs text-slate-500">
                 {inventory.length === 0
                   ? 'Buy clothing and furniture from the LoftLife shops to fill this up.'
                   : 'Try another category or clear the search.'}
@@ -165,23 +165,23 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ open, onClose, o
                       <p className="truncate text-xs font-semibold text-slate-100">
                         {entry.name ?? entry.catalogId}
                       </p>
-                      <p className="text-[10px] uppercase tracking-[0.12em] text-slate-500">
+                      <p className="text-xs uppercase tracking-[0.12em] text-slate-500">
                         {categoryLabel(entry)}
                         {entry.kind === 'clothing' && entry.variations === 'color' ? ' · colour options' : ''}
                       </p>
                     </div>
                     {entry.qty > 1 && (
-                      <span className="rounded bg-white/8 px-1.5 py-0.5 font-mono-tabular text-[10px] text-slate-300">
+                      <span className="rounded bg-white/8 px-1.5 py-0.5 font-mono-tabular text-xs text-slate-300">
                         ×{entry.qty}
                       </span>
                     )}
                   </div>
                   {entry.description && (
-                    <p className="mt-2 line-clamp-2 text-[10px] leading-snug text-slate-400">
+                    <p className="mt-2 line-clamp-2 text-xs leading-snug text-slate-400">
                       {entry.description}
                     </p>
                   )}
-                  <div className="mt-2 flex items-center justify-between text-[10px] text-slate-500">
+                  <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
                     <span>Owned {dateLabel(entry.acquiredAt)}</span>
                     <span className="font-mono-tabular">
                       {entry.pricePaid === null || entry.pricePaid === undefined
@@ -195,13 +195,13 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ open, onClose, o
           )}
         </div>
 
-        <footer className="flex flex-wrap items-center gap-2 border-t border-white/8 px-4 py-2 text-[10px] text-slate-500">
+        <footer className="flex flex-wrap items-center gap-2 border-t border-white/8 px-4 py-2 text-xs text-slate-500">
           <span>Wear owned pieces at your home closet. Owned furniture is placed in your room editor.</span>
           {onOpenCloset && (
             <button
               type="button"
               onClick={onOpenCloset}
-              className="ml-auto rounded-lg border border-white/15 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:bg-white/10"
+              className="ml-auto rounded-lg border border-white/15 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-white/10"
             >
               Open closet
             </button>

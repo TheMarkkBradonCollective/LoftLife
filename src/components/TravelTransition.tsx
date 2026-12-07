@@ -32,7 +32,7 @@ const MODE_META: Record<
   },
   elevator: {
     icon: ArrowUpDown,
-    kicker: 'Grand Hotel Elevator',
+    kicker: 'Meridian Elevator',
     accent: 'var(--ll-lamp)',
     track: 'linear-gradient(180deg,#111827,#3a2a14,var(--ll-lamp))',
   },
@@ -89,7 +89,7 @@ export const TravelTransition: React.FC<TravelTransitionProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[95] flex items-center justify-center overflow-hidden bg-[var(--ll-night)] p-6 text-slate-100"
+      className="fixed inset-0 z-[var(--ll-z-system)] flex items-center justify-center overflow-hidden bg-[var(--ll-night)] p-6 text-slate-100"
       role="status"
       aria-live="polite"
       aria-label={`${meta.kicker}: ${status}, ${label}`}
@@ -107,14 +107,14 @@ export const TravelTransition: React.FC<TravelTransitionProps> = ({
         >
           <Icon className="h-9 w-9" />
         </div>
-        <p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-white/50">
+        <p className="text-xs font-semibold uppercase tracking-[0.32em] text-white/50">
           {meta.kicker}
         </p>
         <h2 className="mt-2 text-2xl font-bold">{label}</h2>
         {detail && <p className="mt-1 text-sm text-white/60">{detail}</p>}
 
         <div className="mt-8 rounded-2xl border border-white/10 bg-[var(--ll-panel)] p-4">
-          <div className="flex items-center justify-between text-[11px] text-white/60">
+          <div className="flex items-center justify-between text-xs text-white/60">
             <span>{status}</span>
             <span>{Math.round(progress * 100)}%</span>
           </div>
@@ -150,7 +150,7 @@ export const TravelTransition: React.FC<TravelTransitionProps> = ({
             <X className="h-4 w-4" /> Cancel boarding
           </button>
         )}
-        <p className="mt-6 text-[11px] text-white/35">
+        <p className="mt-6 text-xs text-white/35">
           Loading and session transfer are handled by the travel server.
         </p>
       </div>

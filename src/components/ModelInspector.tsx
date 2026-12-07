@@ -183,7 +183,7 @@ export const ModelInspector: React.FC<ModelInspectorProps> = ({
   return (
     <div className={`relative ${className ?? ''}`}>
       <div ref={hostRef} className="h-full w-full" aria-label={label ? `${label} 3D preview` : '3D preview'} role="img" />
-      <span className="pointer-events-none absolute bottom-1 left-2 text-[9px] uppercase tracking-[0.14em] text-white/35">
+      <span className="pointer-events-none absolute bottom-1 left-2 text-xs uppercase tracking-[0.14em] text-white/35">
         Drag to rotate
       </span>
     </div>

@@ -96,7 +96,7 @@ export function PlatformLayout({
         onClick={() => go(entry.id)}
         aria-current={active ? 'page' : undefined}
         className={`group flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-          compact ? 'flex-1 flex-col gap-0.5 px-1 py-1.5 text-[10px]' : ''
+          compact ? 'flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs' : ''
         } ${
           active
             ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]'
@@ -107,7 +107,7 @@ export function PlatformLayout({
           {entry.icon}
           {badge > 0 && (
             <span
-              className={`absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold ${
+              className={`absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-xs font-bold ${
                 active ? 'bg-[var(--ll-lamp-ink)] text-[var(--ll-lamp)]' : 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]'
               }`}
             >
@@ -117,7 +117,7 @@ export function PlatformLayout({
         </span>
         <span className={compact ? '' : 'flex-1 text-left'}>{entry.label}</span>
         {!compact && badge > 0 && (
-          <span className={`text-[10px] font-bold ${active ? 'text-[var(--ll-lamp-ink)]' : 'text-[var(--ll-lamp)]'}`}>
+          <span className={`text-xs font-bold ${active ? 'text-[var(--ll-lamp-ink)]' : 'text-[var(--ll-lamp)]'}`}>
             {badge}
           </span>
         )}
@@ -149,7 +149,7 @@ export function PlatformLayout({
             <span className="block font-display text-xl font-bold leading-none tracking-tight text-[var(--ll-lamp)]">
               LoftLife
             </span>
-            <span className="text-[10px] uppercase tracking-[0.18em] text-slate-500">Social world</span>
+            <span className="text-xs uppercase tracking-[0.18em] text-slate-500">Social world</span>
           </span>
         </button>
 
@@ -159,7 +159,7 @@ export function PlatformLayout({
           className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-[var(--ll-lamp)]/30 bg-[var(--ll-lamp)]/8 px-3 py-2.5 text-left transition-colors hover:bg-[var(--ll-lamp)]/14"
         >
           <span>
-            <span className="block text-[10px] uppercase tracking-wide text-[var(--ll-lamp)]/70">Main world</span>
+            <span className="block text-xs uppercase tracking-wide text-[var(--ll-lamp)]/70">Main world</span>
             <span className="block text-sm font-bold text-[var(--ll-lamp-soft)]">ENTER THECITY</span>
           </span>
           <ChevronRight className="h-4 w-4 text-[var(--ll-lamp)]" />
@@ -177,7 +177,7 @@ export function PlatformLayout({
               <AvatarCircle config={avatar} name={displayName} size={34} />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-xs font-semibold text-slate-100">{displayName}</div>
-                <div className="truncate text-[10px] text-slate-500">@{handle}</div>
+                <div className="truncate text-xs text-slate-500">@{handle}</div>
               </div>
               <button
                 type="button"
@@ -189,7 +189,7 @@ export function PlatformLayout({
                 <LogOut className="h-3.5 w-3.5" />
               </button>
             </div>
-            <div className="mt-2 flex items-center gap-1.5 text-[10px] text-slate-500">
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
               <StatusDot tone={online ? (session.connection === 'connected' ? 'green' : 'amber') : 'slate'} />
               {online
                 ? session.connection === 'connected'
@@ -223,7 +223,7 @@ export function PlatformLayout({
 
           <div className="hidden min-w-0 lg:block">
             <h1 className="font-display text-lg font-semibold tracking-tight text-white">{title.title}</h1>
-            <p className="truncate text-[11px] text-slate-500">{title.subtitle}</p>
+            <p className="truncate text-xs text-slate-500">{title.subtitle}</p>
           </div>
 
           <div className="ml-auto flex items-center gap-2">
@@ -234,7 +234,7 @@ export function PlatformLayout({
                   onNavigate('home');
                   setAuthOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/8 px-2.5 py-1 text-[10px] font-semibold text-amber-100 hover:bg-amber-400/15"
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/8 px-2.5 py-1 text-xs font-semibold text-amber-100 hover:bg-amber-400/15"
               >
                 <WifiOff className="h-3 w-3" />
                 Offline · Sign in
@@ -275,7 +275,7 @@ export function PlatformLayout({
             <div className="absolute right-4 top-16 z-40 w-56 rounded-2xl border border-white/10 bg-[#0c1310] p-2 shadow-2xl">
               <div className="border-b border-white/8 px-2 pb-2">
                 <div className="text-sm font-semibold text-white">{displayName}</div>
-                <div className="text-[10px] text-slate-500">@{handle}</div>
+                <div className="text-xs text-slate-500">@{handle}</div>
               </div>
               {[...secondaryNav, { id: 'loft' as PlatformPage, label: 'My Loft', icon: <Building2 className="h-4 w-4" /> }].map(
                 (entry) => (
@@ -316,7 +316,7 @@ export function PlatformLayout({
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
-            className="flex flex-1 flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-medium text-slate-300 hover:bg-white/7"
+            className="flex flex-1 flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 text-xs font-medium text-slate-300 hover:bg-white/7"
           >
             <AvatarCircle config={avatar} name={displayName} size={18} ring={false} />
             Account
@@ -330,7 +330,7 @@ export function PlatformLayout({
 
 function ButtonRow({ onNavigate }: { onNavigate: (page: PlatformPage) => void }) {
   return (
-    <div className="flex items-center justify-between gap-2 px-1 pb-1 text-[10px] text-slate-600">
+    <div className="flex items-center justify-between gap-2 px-1 pb-1 text-xs text-slate-600">
       <button type="button" onClick={() => onNavigate('profile')} className="hover:text-slate-300">
         Profile
       </button>

@@ -148,7 +148,7 @@ export const MediaPanel: React.FC<{
       <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-white/20 sm:hidden" />
       <header className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold tracking-[0.16em] text-[var(--ll-lamp-soft)]">{title.toUpperCase()}</p>
+          <p className="text-xs font-semibold tracking-[0.16em] text-[var(--ll-lamp-soft)]">{title.toUpperCase()}</p>
           <h2 className="truncate text-lg font-semibold">{target.label}</h2>
           <p className="text-xs text-slate-400">
             {device?.controller?.name ? `${device.controller.name} has the controls` : 'Nobody is playing yet'}

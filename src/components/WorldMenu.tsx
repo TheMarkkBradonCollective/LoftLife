@@ -85,9 +85,9 @@ const Field: React.FC<{ label: string; children: React.ReactNode; hint?: string 
   hint,
 }) => (
   <label className="block space-y-1">
-    <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{label}</span>
+    <span className="text-xs font-bold uppercase tracking-widest text-slate-400">{label}</span>
     {children}
-    {hint && <span className="block text-[10px] leading-snug text-slate-500">{hint}</span>}
+    {hint && <span className="block text-xs leading-snug text-slate-500">{hint}</span>}
   </label>
 );
 
@@ -99,7 +99,7 @@ const SmallBadge: React.FC<{ children: React.ReactNode; tone?: 'green' | 'amber'
   tone = 'slate',
 }) => (
   <span
-    className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+    className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold ${
       tone === 'green'
         ? 'bg-[var(--ll-lamp)]/15 text-[var(--ll-lamp-soft)]'
         : tone === 'amber'
@@ -486,7 +486,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-2 sm:p-4">
+    <div className="fixed inset-0 z-[var(--ll-z-sheet)] flex items-center justify-center bg-black/70 p-2 sm:p-4">
       <div
         role="dialog"
         aria-modal="true"
@@ -501,7 +501,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
             <h2 className="font-display text-base font-bold leading-tight text-white truncate">
               Map &amp; World Menu
             </h2>
-            <p className="text-[11px] text-slate-400 truncate">
+            <p className="text-xs text-slate-400 truncate">
               {world ? `${world.name} · ${world.access}` : location === 'world' ? 'TheCity · LoftLife Plaza' : `${roomName}`}
             </p>
           </div>
@@ -532,7 +532,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               {entry.label}
             </button>
           ))}
-          <span className="ml-auto hidden sm:flex items-center gap-1.5 text-[10px] text-slate-500 pr-1">
+          <span className="ml-auto hidden sm:flex items-center gap-1.5 text-xs text-slate-500 pr-1">
             <Lock className="w-3 h-3" /> Gameplay input paused
           </span>
         </nav>
@@ -542,7 +542,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
             <>
               <section className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
+                  <span className="text-xs font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                     Current world / server
                   </span>
                   <p className="text-lg font-bold text-white">{worldName}</p>
@@ -575,7 +575,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 {location === 'world' ? (
                   <div className="space-y-2">
                     <CityMiniMap playerPoseRef={playerPoseRef} />
-                    <p className="text-[10px] text-slate-500">
+                    <p className="text-xs text-slate-500">
                       Live marker · Hotel, plaza, diagonal A–Z streets and 1st–30th streets. Open the
                       full map for the interactive grid.
                     </p>
@@ -583,7 +583,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 ) : (
                   <div className="space-y-2">
                     <SuiteMiniMap items={items} playerPoseRef={playerPoseRef} />
-                    <p className="text-[10px] text-slate-500">
+                    <p className="text-xs text-slate-500">
                       Live suite plan · furniture and your marker. Room editing stays available from
                       the HUD.
                     </p>
@@ -593,23 +593,23 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
               <section className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <div className="rounded-lg bg-white/5 px-3 py-2">
-                  <span className="text-[9px] uppercase tracking-widest text-slate-500">Camera</span>
+                  <span className="text-xs uppercase tracking-widest text-slate-500">Camera</span>
                   <p className="text-xs font-semibold">
                     {viewMode === 'play' ? 'Third-Person' : 'Isometric'}
                   </p>
                 </div>
                 <div className="rounded-lg bg-white/5 px-3 py-2">
-                  <span className="text-[9px] uppercase tracking-widest text-slate-500">Zoom</span>
+                  <span className="text-xs uppercase tracking-widest text-slate-500">Zoom</span>
                   <p className="text-xs font-semibold">{closeZoom ? 'Close' : 'Wide'}</p>
                 </div>
                 <div className="rounded-lg bg-white/5 px-3 py-2">
-                  <span className="text-[9px] uppercase tracking-widest text-slate-500">Follow</span>
+                  <span className="text-xs uppercase tracking-widest text-slate-500">Follow</span>
                   <p className="text-xs font-semibold">
                     {viewMode === 'play' ? 'Always on' : followCharacter ? 'On' : 'Free camera'}
                   </p>
                 </div>
                 <div className="rounded-lg bg-white/5 px-3 py-2">
-                  <span className="text-[9px] uppercase tracking-widest text-slate-500">Here now</span>
+                  <span className="text-xs uppercase tracking-widest text-slate-500">Here now</span>
                   <p className="text-xs font-semibold">
                     {memberCount}
                     {capacity ? ` / ${capacity}` : ''}
@@ -622,22 +622,22 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
           {tab === 'world' && (
             <>
               <section className="rounded-xl border border-white/10 bg-black/20 p-3.5 space-y-3">
-                <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
+                <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                   World information
                 </h3>
                 <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                   <div>
-                    <dt className="text-[10px] uppercase tracking-widest text-slate-500">Name</dt>
+                    <dt className="text-xs uppercase tracking-widest text-slate-500">Name</dt>
                     <dd className="font-semibold text-white">{worldName}</dd>
                   </div>
                   <div>
-                    <dt className="text-[10px] uppercase tracking-widest text-slate-500">Owner</dt>
+                    <dt className="text-xs uppercase tracking-widest text-slate-500">Owner</dt>
                     <dd className="font-semibold flex items-center gap-1">
                       <Crown className="w-3 h-3 text-amber-300" /> @{ownerHandle}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[10px] uppercase tracking-widest text-slate-500">Your access</dt>
+                    <dt className="text-xs uppercase tracking-widest text-slate-500">Your access</dt>
                     <dd className="font-semibold">
                       {world
                         ? isOwner
@@ -651,14 +651,14 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[10px] uppercase tracking-widest text-slate-500">Members</dt>
+                    <dt className="text-xs uppercase tracking-widest text-slate-500">Members</dt>
                     <dd className="font-semibold">
                       {memberCount}
                       {capacity ? ` / ${capacity}` : ''}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[10px] uppercase tracking-widest text-slate-500">Privacy</dt>
+                    <dt className="text-xs uppercase tracking-widest text-slate-500">Privacy</dt>
                     <dd className="font-semibold">
                       {world
                         ? world.access
@@ -668,7 +668,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[10px] uppercase tracking-widest text-slate-500">Status</dt>
+                    <dt className="text-xs uppercase tracking-widest text-slate-500">Status</dt>
                     <dd className="font-semibold">
                       {world ? `${world.status.replace('_',' ')} · ${instance?.count ?? 0} here` : instance ? `Live · ${instance.count} in instance` : 'Saved'}
                     </dd>
@@ -697,14 +697,14 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   </p>
                 )}
                 {world && (
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     World ID {world.id} · {world.kind} · capacity {world.maxVisitors}
                   </p>
                 )}
               </section>
 
               <section className="rounded-xl border border-white/10 bg-black/20 p-3.5 space-y-2">
-                <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
+                <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                   People here
                 </h3>
                 <div className="flex flex-wrap gap-1.5">
@@ -716,17 +716,17 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     </SmallBadge>
                   ))}
                   {players.length === 0 && (
-                    <span className="text-[11px] text-slate-500">No other players in this scene.</span>
+                    <span className="text-xs text-slate-500">No other players in this scene.</span>
                   )}
                 </div>
               </section>
 
               {world && (
                 <section className="rounded-xl border border-amber-300/25 bg-amber-400/5 p-3.5 space-y-2">
-                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-amber-300">
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-amber-300">
                     Leave World
                   </h3>
-                  <p className="text-[11px] leading-snug text-amber-100/80">
+                  <p className="text-xs leading-snug text-amber-100/80">
                     Return to your hotel suite. The world, its furniture and its settings stay saved,
                     including when you are the owner and other players remain.
                   </p>
@@ -740,7 +740,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     </button>
                   ) : (
                     <div className="flex flex-wrap items-center gap-2 border-t border-amber-300/20 pt-2">
-                      <span className="text-[11px] text-amber-100 flex items-center gap-1.5">
+                      <span className="text-xs text-amber-100 flex items-center gap-1.5">
                         <AlertTriangle className="w-3.5 h-3.5" /> Leave this world now?
                       </span>
                       <button
@@ -759,7 +759,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         {leaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LogOut className="w-3.5 h-3.5" />}
                         Confirm leave
                       </button>
-                      {leaveError && <span className="text-[11px] text-red-300">{leaveError}</span>}
+                      {leaveError && <span className="text-xs text-red-300">{leaveError}</span>}
                     </div>
                   )}
                 </section>
@@ -776,10 +776,10 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 </div>
               )}
               <section className="rounded-xl border border-white/10 bg-black/20 p-3.5 space-y-3">
-                <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
+                <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                   City Environment
                 </h3>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-xs text-slate-400">
                   Lighting is a staff control. Only the city owner and authorized co-owners can change the shared environment.
                 </p>
                 <div className="grid grid-cols-3 gap-2">
@@ -806,7 +806,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               </section>
               <div className="grid gap-3 lg:grid-cols-2">
                 <section className="rounded-xl border border-white/10 bg-black/20 p-3.5 space-y-3">
-                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                     General
                   </h3>
                   <Field label="World name">
@@ -830,7 +830,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 </section>
 
                 <section className="rounded-xl border border-white/10 bg-black/20 p-3.5 space-y-3">
-                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                     Privacy &amp; Access
                   </h3>
                   <Field label="Who can enter">
@@ -863,17 +863,17 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 </section>
 
                 <section className="rounded-xl border border-white/10 bg-black/20 p-3.5 space-y-3">
-                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                     Members &amp; Permissions
                   </h3>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-xs text-slate-400">
                     Owner @{world.ownerHandle}. Co-Owners manage city settings and staff; Moderators help maintain Live status; Builders can edit only in Build Mode. Permissions are enforced by the server.
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {(world.collaborators ?? []).map((entry) => (
                       <span
                         key={entry.userId}
-                        className="inline-flex items-center gap-1 rounded-md bg-white/8 px-2 py-1 text-[11px]"
+                        className="inline-flex items-center gap-1 rounded-md bg-white/8 px-2 py-1 text-xs"
                       >
                         <Shield className="w-3 h-3 text-[var(--ll-lamp)]" /> @{entry.handle} · {entry.role.replace('_',' ')}
                         {canManage && (
@@ -889,7 +889,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       </span>
                     ))}
                     {(world.collaborators ?? []).length === 0 && (
-                      <span className="text-[11px] text-slate-500">No editors yet.</span>
+                      <span className="text-xs text-slate-500">No editors yet.</span>
                     )}
                   </div>
                   {canManage && (
@@ -917,7 +917,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     </div>
                   )}
                   {removeTarget && (
-                    <div className="rounded-lg border border-red-400/30 bg-red-500/10 p-2 text-[11px]">
+                    <div className="rounded-lg border border-red-400/30 bg-red-500/10 p-2 text-xs">
                       Remove @{removeTarget.handle} as an editor?
                       <div className="flex gap-2 mt-1.5">
                         <button
@@ -940,7 +940,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 </section>
 
                 <section className="rounded-xl border border-white/10 bg-black/20 p-3.5 space-y-3">
-                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                     Invitations
                   </h3>
                   <div className="flex gap-2">
@@ -959,14 +959,14 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       Invite
                     </button>
                   </div>
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     Invitations matter for invite-only and collaborator worlds. The server checks the
                     target account and the sender's edit permission.
                   </p>
-                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70 pt-1">
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70 pt-1">
                     World Editing
                   </h3>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-xs text-slate-400">
                     {canEdit
                       ? 'You can edit and save this world. Editing access follows the owner/editor role above.'
                       : 'Visitors cannot build here. Ask the owner for editor access.'}
@@ -996,12 +996,12 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                   Save world settings
                 </button>
                 {!canManage && (
-                  <span className="text-[10px] text-slate-500">
+                  <span className="text-xs text-slate-500">
                     Only the owner or co-owner can change city settings and staff.
                   </span>
                 )}
                 {saveMessage && <SmallBadge tone="green"><Check className="w-3 h-3" /> {saveMessage}</SmallBadge>}
-                {manageError && <span className="text-[11px] text-red-300">{manageError}</span>}
+                {manageError && <span className="text-xs text-red-300">{manageError}</span>}
               </div>
             </>
           )}
@@ -1011,10 +1011,10 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               <section className="rounded-xl border border-white/10 bg-black/20 p-3.5 space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <div>
-                    <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
+                    <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                       Controls &amp; Keybindings
                     </h3>
-                    <p className="text-[10px] text-slate-500">
+                    <p className="text-xs text-slate-500">
                       {syncing ? 'Syncing with your account…' : 'Saved locally; synced to your account when online.'}
                     </p>
                   </div>
@@ -1024,7 +1024,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         key={mode}
                         type="button"
                         onClick={() => setControlMode(mode)}
-                        className={`px-3 py-1.5 text-[11px] font-bold ${
+                        className={`px-3 py-1.5 text-xs font-bold ${
                           controlMode === mode ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]' : 'text-slate-300'
                         }`}
                       >
@@ -1033,17 +1033,17 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     ))}
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5 text-[10px] text-slate-400">
+                <div className="flex flex-wrap gap-1.5 text-xs text-slate-400">
                   <SmallBadge tone="green">Isometric: WASD moves · F follow · Z zoom · M menu</SmallBadge>
                   <SmallBadge>Third-Person: WASD moves · mouse looks · Z zoom · M menu</SmallBadge>
                 </div>
-                {bindingError && <p className="text-[11px] text-amber-300">{bindingError}</p>}
-                {syncError && <p className="text-[11px] text-amber-300">Account sync: {syncError}</p>}
+                {bindingError && <p className="text-xs text-amber-300">{bindingError}</p>}
+                {syncError && <p className="text-xs text-amber-300">Account sync: {syncError}</p>}
               </section>
 
               {grouped.map(([category, actions]) => (
                 <section key={category} className="rounded-xl border border-white/10 bg-black/20 overflow-hidden">
-                  <h4 className="px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-slate-400 bg-white/5">
+                  <h4 className="px-3 py-2 text-xs font-bold uppercase tracking-widest text-slate-400 bg-white/5">
                     {category}
                   </h4>
                   <div className="divide-y divide-white/5">
@@ -1051,7 +1051,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                       <div key={action.id} className="px-3 py-2 flex items-center gap-3">
                         <div className="min-w-0">
                           <p className="text-xs font-semibold text-slate-100">{action.label}</p>
-                          <p className="text-[10px] text-slate-500 truncate">{action.detail}</p>
+                          <p className="text-xs text-slate-500 truncate">{action.detail}</p>
                         </div>
                         <div className="ml-auto flex items-center gap-1.5 shrink-0">
                           <button
@@ -1061,7 +1061,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                               setBindingError(null);
                               setWaitingAction(action);
                             }}
-                            className={`min-w-[64px] px-2.5 py-1.5 rounded-lg border text-[11px] font-mono ${
+                            className={`min-w-[64px] px-2.5 py-1.5 rounded-lg border text-xs font-mono ${
                               waitingAction?.id === action.id
                                 ? 'border-amber-300 bg-amber-400/15 text-amber-200 animate-pulse'
                                 : 'border-white/15 bg-black/30 text-slate-100 hover:border-[var(--ll-lamp)]/50'
@@ -1086,7 +1086,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               ))}
 
               {waitingAction && (
-                <div className="rounded-xl border border-amber-300/40 bg-amber-400/10 px-3 py-2 text-[11px] text-amber-100 flex items-center justify-between gap-2">
+                <div className="rounded-xl border border-amber-300/40 bg-amber-400/10 px-3 py-2 text-xs text-amber-100 flex items-center justify-between gap-2">
                   <span>Waiting for a new key for {waitingAction.label}. Escape cancels.</span>
                   <button
                     type="button"
@@ -1100,7 +1100,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
 
               {conflict && (
                 <div className="rounded-xl border border-amber-300/40 bg-amber-400/10 p-3 space-y-2">
-                  <p className="text-[11px] text-amber-100">
+                  <p className="text-xs text-amber-100">
                     {keyLabel(conflict.code)} is already used by{' '}
                     <strong>{conflict.conflicts.map((entry) => entry.label).join(', ')}</strong> in
                     this context.
@@ -1109,7 +1109,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     <button
                       type="button"
                       onClick={() => setConflict(null)}
-                      className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white/10"
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10"
                     >
                       Cancel
                     </button>
@@ -1120,7 +1120,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                         setConflict(null);
                         setBindingError(null);
                       }}
-                      className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-amber-400 text-[#1a1005]"
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 text-[#1a1005]"
                     >
                       Replace existing binding
                     </button>
@@ -1136,7 +1136,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                 >
                   <RotateCcw className="w-3.5 h-3.5" /> Reset all controls
                 </button>
-                <span className="text-[10px] text-slate-500">
+                <span className="text-xs text-slate-500">
                   Defaults: Isometric W/A/S/D moves your avatar, F toggles camera follow, Z zoom, M menu. Third-Person
                   W/A/S/D moves, mouse looks, Z zoom.
                 </span>
@@ -1145,20 +1145,20 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               <section className="rounded-xl border border-white/10 bg-black/20 p-3.5 space-y-3">
                 <div className="flex items-center gap-2">
                   <Smartphone className="w-4 h-4 text-[var(--ll-lamp)]" />
-                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                     Touch Controls
                   </h3>
                 </div>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>
-                    <span className="text-[10px] uppercase tracking-widest text-slate-500">Control size</span>
+                    <span className="text-xs uppercase tracking-widest text-slate-500">Control size</span>
                     <div className="flex gap-1.5 mt-1">
                       {TOUCH_SIZES.map((size) => (
                         <button
                           key={size}
                           type="button"
                           onClick={() => onSetTouch({ size })}
-                          className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border ${
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${
                             touch.size === size
                               ? 'border-[var(--ll-lamp)] bg-[var(--ll-lamp)]/15 text-[var(--ll-lamp-soft)]'
                               : 'border-white/10 text-slate-300'
@@ -1170,14 +1170,14 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     </div>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase tracking-widest text-slate-500">Stick side</span>
+                    <span className="text-xs uppercase tracking-widest text-slate-500">Stick side</span>
                     <div className="flex gap-1.5 mt-1">
                       {TOUCH_HANDEDNESS.map((side) => (
                         <button
                           key={side}
                           type="button"
                           onClick={() => onSetTouch({ handedness: side })}
-                          className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border ${
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${
                             touch.handedness === side
                               ? 'border-[var(--ll-lamp)] bg-[var(--ll-lamp)]/15 text-[var(--ll-lamp-soft)]'
                               : 'border-white/10 text-slate-300'
@@ -1189,7 +1189,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     </div>
                   </div>
                 </div>
-                <p className="text-[10px] text-slate-500">
+                <p className="text-xs text-slate-500">
                   Touch layout applies to the Android app. Repositioning individual buttons is limited
                   to the supported size and stick-side layouts so controls never cover the voice or
                   camera cluster.
@@ -1204,7 +1204,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
               </section>
 
               <section className="rounded-xl border border-white/10 bg-black/20 p-3.5">
-                <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
+                <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--ll-lamp)]/70">
                   Current game bindings
                 </h3>
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -1214,7 +1214,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
                     </SmallBadge>
                   ))}
                 </div>
-                <p className="mt-2 text-[10px] text-slate-500">
+                <p className="mt-2 text-xs text-slate-500">
                   Your custom keys above override these defaults. Modifier combinations such as
                   Ctrl/Alt/Shift + key are supported; reserved browser shortcuts cannot be assigned.
                 </p>
@@ -1223,7 +1223,7 @@ export const WorldMenu: React.FC<WorldMenuProps> = ({
           )}
         </div>
 
-        <footer className="px-4 py-2.5 border-t border-white/8 bg-[var(--ll-panel-raised)] flex items-center gap-2 text-[10px] text-slate-500 shrink-0">
+        <footer className="px-4 py-2.5 border-t border-white/8 bg-[var(--ll-panel-raised)] flex items-center gap-2 text-xs text-slate-500 shrink-0">
           <ChevronRight className="w-3 h-3 text-[var(--ll-lamp)]" />
           Map, world management, leave world and controls live here so the HUD stays clean. Gameplay
           is paused while this menu is open.

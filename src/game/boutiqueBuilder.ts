@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { buildClothingStore } from './clothingStoreBuilder';
 
 /**
- * The Loft Boutique — the Grand Hotel's gift & clothing shop.
+ * The Loft Boutique — the Meridian's gift & clothing shop.
  *
  * The room, the racks, the fitting rooms, the checkout counter and every
  * purchase path are the existing LoftLife Threads build (one catalogue, one

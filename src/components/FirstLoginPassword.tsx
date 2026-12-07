@@ -15,7 +15,7 @@ export const FirstLoginPassword: React.FC = () => {
     if (password !== confirm) return setError('Your passwords do not match.');
     try { await changePassword(password); } catch { /* session displays the API error */ }
   };
-  return <div className="ll-auth-scrim z-[250]">
+  return <div className="ll-auth-scrim z-[var(--ll-z-system)]">
     <div className="ll-paper ll-auth-card">
       <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--ll-lamp)]/20 text-[var(--ll-lamp-deep)]"><KeyRound size={24}/></div>
       <p className="ll-kicker" style={{ color: 'var(--ll-lamp-deep)' }}>Account security</p>

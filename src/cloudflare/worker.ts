@@ -112,7 +112,7 @@ interface AccountRow {
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 14;
 const STARTER_SUITE = {
-  name: 'Grand Hotel Suite',
+  name: 'Meridian Suite',
   surfaces: { floor: 'oak_parquet', wall: 'warm_chalk' },
   mood: 'morning',
   items: [

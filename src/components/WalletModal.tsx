@@ -120,7 +120,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onClose, onOpenB
           </div>
           <div className="min-w-0">
             <h2 className="font-display text-sm font-bold tracking-tight">MARKS Wallet</h2>
-            <p className="text-[10px] uppercase tracking-[0.16em] text-slate-500">
+            <p className="text-xs uppercase tracking-[0.16em] text-slate-500">
               LoftLife's currency · synced to your account
             </p>
           </div>
@@ -146,25 +146,25 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onClose, onOpenB
 
         <div className="grid gap-3 border-b border-white/8 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_220px]">
           <div className="rounded-xl border border-[var(--ll-lamp)]/30 bg-[var(--ll-lamp)]/8 p-3">
-            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--ll-lamp)]/80">
+            <span className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--ll-lamp)]/80">
               MARKS balance
             </span>
             <p className="mt-1 font-mono-tabular text-3xl font-bold text-white">
               {formatMarks(wallet.marks)}
             </p>
-            <p className="mt-1 text-[11px] text-slate-400">
+            <p className="mt-1 text-xs text-slate-400">
               One currency for every LoftLife shop, service and reward.
             </p>
           </div>
           <div className="flex flex-col gap-2">
             <div className="rounded-xl border border-white/10 bg-black/25 p-3">
-              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+              <span className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
                 Cash on hand
               </span>
               <p className="mt-1 font-mono-tabular text-lg font-semibold text-lime-200">
                 {formatMarks(wallet.cash)}
               </p>
-              <p className="mt-1 text-[10px] leading-snug text-slate-500">
+              <p className="mt-1 text-xs leading-snug text-slate-500">
                 Physical MARKS. Deposit or withdraw at a TG-Bank ATM.
               </p>
             </div>
@@ -173,7 +173,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onClose, onOpenB
                 type="button"
                 onClick={() => void claim()}
                 disabled={claiming || status !== 'online'}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[var(--ll-lamp)] px-2 py-1.5 text-[11px] font-bold text-[#10171a] hover:brightness-105 disabled:opacity-40"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[var(--ll-lamp)] px-2 py-1.5 text-xs font-bold text-[#10171a] hover:brightness-105 disabled:opacity-40"
               >
                 {claiming ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
                 Daily reward
@@ -182,7 +182,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onClose, onOpenB
                 <button
                   type="button"
                   onClick={onOpenBank}
-                  className="rounded-lg border border-white/15 px-2 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/10"
+                  className="rounded-lg border border-white/15 px-2 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
                 >
                   TG-Banking
                 </button>
@@ -211,14 +211,14 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onClose, onOpenB
               type="button"
               onClick={() => setFilter(entry.id)}
               aria-pressed={filter === entry.id}
-              className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
+              className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
                 filter === entry.id ? 'bg-white text-[var(--ll-ink)]' : 'text-slate-300 hover:bg-white/10'
               }`}
             >
               {entry.label}
             </button>
           ))}
-          <span className="ml-auto font-mono-tabular text-[10px] text-slate-500">
+          <span className="ml-auto font-mono-tabular text-xs text-slate-500">
             {rows.length} of {history.length}
           </span>
         </div>
@@ -254,12 +254,12 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onClose, onOpenB
                     <div className="flex flex-wrap items-center gap-1.5">
                       <p className="truncate text-xs font-semibold text-slate-100">{entry.description}</p>
                       <span
-                        className={`rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.1em] ${statusStyle(entry.status)}`}
+                        className={`rounded-full border px-1.5 py-0.5 text-xs font-bold uppercase tracking-[0.1em] ${statusStyle(entry.status)}`}
                       >
                         {entry.status}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-[10px] text-slate-500">
+                    <p className="mt-0.5 text-xs text-slate-500">
                       {dateLabel(entry.createdAt)}
                       {entry.account && entry.account !== 'wallet' ? ` · ${entry.account}` : ''}
                       {entry.failureCode ? ` · ${entry.failureCode.replace(/_/g, ' ')}` : ''}
@@ -279,7 +279,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onClose, onOpenB
                       {entry.delta > 0 ? '+' : ''}
                       {entry.delta.toLocaleString()}
                     </p>
-                    <p className="font-mono-tabular text-[10px] text-slate-500">
+                    <p className="font-mono-tabular text-xs text-slate-500">
                       {formatMarks(entry.balanceAfter)}
                     </p>
                   </div>
@@ -294,7 +294,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onClose, onOpenB
           )}
         </div>
 
-        <footer className="flex items-center gap-2 border-t border-white/8 px-4 py-2 text-[10px] text-slate-500">
+        <footer className="flex items-center gap-2 border-t border-white/8 px-4 py-2 text-xs text-slate-500">
           <BadgeCheck className="h-3.5 w-3.5 text-emerald-300" />
           Every balance change is validated and recorded on the server.
         </footer>

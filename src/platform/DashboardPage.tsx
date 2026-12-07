@@ -118,7 +118,7 @@ export function DashboardPage({
             eyebrow="Live operations"
             title="Game monitor"
             action={
-              <span className="inline-flex items-center gap-1.5 text-[10px] text-slate-400">
+              <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
                 <Activity className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
                 {monitoring ? `Live · refreshed ${new Date(monitorUpdatedAt).toLocaleTimeString()}` : 'Connecting…'}
               </span>
@@ -127,7 +127,7 @@ export function DashboardPage({
           <div className="mb-3 flex flex-wrap items-end gap-x-6 gap-y-2">
             <div>
               <div className="font-display text-3xl font-bold tabular-nums text-white">{monitoring?.online ?? '—'}</div>
-              <div className="text-[10px] uppercase tracking-wider text-slate-500">Players online</div>
+              <div className="text-xs uppercase tracking-wider text-slate-500">Players online</div>
             </div>
             <div className="text-xs text-slate-400">
               {monitoring?.instances.map((instance) => `${instance.id === 'city:main' ? 'TheCity' : `World ${instance.worldId ?? ''}`} · ${instance.count}`).join('  /  ') || 'No active instances'}
@@ -141,13 +141,13 @@ export function DashboardPage({
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[520px] text-left text-xs">
-                <thead className="border-b border-white/8 text-[10px] uppercase tracking-wider text-slate-500">
+                <thead className="border-b border-white/8 text-xs uppercase tracking-wider text-slate-500">
                   <tr><th className="py-2 pr-3">Player</th><th className="py-2 pr-3">Type</th><th className="py-2 pr-3">Instance</th><th className="py-2 pr-3">Location</th><th className="py-2">Connected</th></tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
                   {monitoring?.players.map((player) => (
                     <tr key={`${player.userId}:${player.instanceId}`}>
-                      <td className="py-2 pr-3"><div className="font-semibold text-slate-200">{player.name}</div><div className="text-[10px] text-slate-500">@{player.handle}</div></td>
+                      <td className="py-2 pr-3"><div className="font-semibold text-slate-200">{player.name}</div><div className="text-xs text-slate-500">@{player.handle}</div></td>
                       <td className="py-2 pr-3 text-slate-400">{player.isGuest ? 'Guest' : 'Resident'}</td>
                       <td className="py-2 pr-3 text-slate-400">{player.instanceId === 'city:main' ? 'TheCity' : `World ${player.instanceId.slice(6)}`}</td>
                       <td className="py-2 pr-3 text-slate-400">{player.location}</td>
@@ -159,7 +159,7 @@ export function DashboardPage({
               </table>
             </div>
           )}
-          <p className="mt-2 text-[10px] text-slate-600">Server-authoritative sessions · updates every 5 seconds · stale connections expire automatically</p>
+          <p className="mt-2 text-xs text-slate-600">Server-authoritative sessions · updates every 5 seconds · stale connections expire automatically</p>
         </section>
       )}
 
@@ -265,12 +265,12 @@ export function DashboardPage({
                         </span>
                         {conversation.unread > 0 && <Badge>{conversation.unread} new</Badge>}
                       </div>
-                      <div className="truncate text-[11px] text-slate-500">
+                      <div className="truncate text-xs text-slate-500">
                         {conversation.lastMessage.fromMe ? 'You: ' : ''}
                         {conversation.lastMessage.body}
                       </div>
                     </div>
-                    <span className="shrink-0 text-[10px] text-slate-500">
+                    <span className="shrink-0 text-xs text-slate-500">
                       {timeAgo(conversation.lastMessage.createdAt)}
                     </span>
                   </button>
@@ -350,12 +350,12 @@ export function DashboardPage({
                       <div className="truncate text-xs font-semibold text-slate-200">
                         {friend.displayName}
                       </div>
-                      <div className="truncate text-[10px] text-slate-500">@{friend.handle}</div>
+                      <div className="truncate text-xs text-slate-500">@{friend.handle}</div>
                     </div>
                   </li>
                 ))}
               </ul>
-              <p className="text-[10px] leading-relaxed text-slate-600">
+              <p className="text-xs leading-relaxed text-slate-600">
                 Online status is only shared inside a world; the platform does not expose whose
                 session is currently open.
               </p>
@@ -374,11 +374,11 @@ export function DashboardPage({
               <AvatarFigure config={avatar} className="h-full w-full" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--ll-lamp)]/65">
+              <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--ll-lamp)]/65">
                 Character
               </div>
               <h2 className="truncate font-display text-lg font-semibold text-white">{displayName}</h2>
-              <p className="text-[11px] text-slate-500">@{handle}</p>
+              <p className="text-xs text-slate-500">@{handle}</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 <Badge tone="sky">{avatar.topStyle}</Badge>
                 <Badge tone="slate">{avatar.hairStyle}</Badge>
@@ -394,7 +394,7 @@ export function DashboardPage({
               </div>
             </div>
           </div>
-          <p className="border-t border-white/6 px-4 py-3 text-[11px] leading-relaxed text-slate-500">
+          <p className="border-t border-white/6 px-4 py-3 text-xs leading-relaxed text-slate-500">
             This is the look saved to your account. In-world rules still apply: hair and makeup at
             the bathroom mirror or a salon, clothing bought in shops, outfits changed at the closet.
           </p>
@@ -429,7 +429,7 @@ export function DashboardPage({
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone="green">{announcement.tag}</Badge>
-                    <span className="text-[10px] uppercase tracking-wide text-slate-500">
+                    <span className="text-xs uppercase tracking-wide text-slate-500">
                       {announcement.when}
                     </span>
                   </div>
@@ -454,7 +454,7 @@ export function DashboardPage({
               <ul className="space-y-2">
                 {events.map((event) => (
                   <li key={event.id} className="rounded-lg border border-white/6 bg-black/20 p-3">
-                    <div className="text-[10px] uppercase tracking-wide text-amber-200">{event.when}</div>
+                    <div className="text-xs uppercase tracking-wide text-amber-200">{event.when}</div>
                     <div className="text-sm font-semibold text-slate-100">{event.title}</div>
                     <p className="text-xs text-slate-500">{event.description}</p>
                   </li>
@@ -483,7 +483,7 @@ export function DashboardPage({
                   />
                   <div className="min-w-0">
                     <div className="truncate text-xs font-semibold text-slate-200">{location.name}</div>
-                    <div className="truncate text-[10px] text-slate-500">{location.inside}</div>
+                    <div className="truncate text-xs text-slate-500">{location.inside}</div>
                   </div>
                   <MapPin className="ml-auto h-3.5 w-3.5 shrink-0 text-[var(--ll-lamp)]/50" />
                 </li>
@@ -506,7 +506,7 @@ export function DashboardPage({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/6 bg-black/20 px-4 py-3 text-[11px] text-slate-500">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/6 bg-black/20 px-4 py-3 text-xs text-slate-500">
         <span className="inline-flex items-center gap-2">
           <Building2 className="h-3.5 w-3.5 text-[var(--ll-lamp)]/60" />
           {suite

@@ -151,12 +151,12 @@ export const TopHud: React.FC<TopHudProps> = ({
       >
         <div className="flex h-12 items-center gap-2.5 px-3">
           <LoftMark size={18} className="shrink-0" />
-          <span className="ll-hud-text text-[13px] font-extrabold tracking-tight">LoftLife</span>
+          <span className="ll-hud-text text-sm font-extrabold tracking-tight">LoftLife</span>
           <span aria-hidden="true" className="h-4 w-px bg-white/50" />
           {showPlace && (
             <div className="flex min-w-0 items-baseline gap-2">
-              <span className="ll-hud-title text-[13px]">{locationTitle}</span>
-              <span className="ll-hud-sub hidden text-[11px] xl:inline">{locationSub}</span>
+              <span className="ll-hud-title text-sm">{locationTitle}</span>
+              <span className="ll-hud-sub hidden text-xs xl:inline">{locationSub}</span>
             </div>
           )}
           <div
@@ -172,7 +172,7 @@ export const TopHud: React.FC<TopHudProps> = ({
                 title="Your device suite differs from your account"
               >
                 <AlertTriangle className="w-4 h-4" aria-hidden="true" />
-                <span className="text-[11px] font-semibold">Sync paused</span>
+                <span className="text-xs font-semibold">Sync paused</span>
               </button>
             )}
             {syncState === 'error' && !conflict && (
@@ -187,10 +187,10 @@ export const TopHud: React.FC<TopHudProps> = ({
               </button>
             )}
             {online && (
-              <span className="ll-hud-chip px-1 text-[11px]" title={`${presence} online`}>
+              <span className="ll-hud-chip px-1 text-xs" title={`${presence} online`}>
                 <Users className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className="text-[10px] font-semibold">{presence}</span>
-                <span className="text-[10px] font-semibold">{connectionLabel}</span>
+                <span className="text-xs font-semibold">{presence}</span>
+                <span className="text-xs font-semibold">{connectionLabel}</span>
               </span>
             )}
             {partyInvite && (
@@ -201,7 +201,7 @@ export const TopHud: React.FC<TopHudProps> = ({
                 aria-label="Party invitation — open people"
               >
                 <Users className="w-4 h-4" aria-hidden="true" />
-                <span className="text-[11px] font-semibold">Invite</span>
+                <span className="text-xs font-semibold">Invite</span>
               </button>
             )}
             {voiceSlot}
@@ -263,18 +263,18 @@ export const TopHud: React.FC<TopHudProps> = ({
       {showPlace && (
       <div className="flex min-w-0 flex-1 flex-col pt-0.5" data-hud="place">
         {!compact && (
-          <span className="ll-hud-chip text-[11px] uppercase tracking-[0.2em] text-white/85">
+          <span className="ll-hud-chip text-xs uppercase tracking-[0.2em] text-white/85">
             <LoftMark size={14} />
             LoftLife
           </span>
         )}
-        <span className="ll-hud-title text-[17px] leading-[1.15]">{locationTitle}</span>
+        <span className="ll-hud-title text-base leading-[1.15]">{locationTitle}</span>
         <span className="ll-hud-accent" aria-hidden="true" />
         {!dense && locationSub && (
           <span className="ll-hud-sub text-[12.5px] leading-tight">{locationSub}</span>
         )}
         <span
-          className="ll-hud-chip mt-1 text-[12px]"
+          className="ll-hud-chip mt-1 text-xs"
           title={online ? `Connection: ${connectionLabel}` : 'Playing locally on this device'}
           aria-label={
             online ? `${presence} players, ${connectionLabel}` : 'Playing locally on this device'
@@ -344,7 +344,7 @@ export const TopHud: React.FC<TopHudProps> = ({
             aria-label="Party invitation — open people"
           >
             <Users className="w-4 h-4" aria-hidden="true" />
-            {!compact && <span className="text-[12px] font-bold">Invite</span>}
+            {!compact && <span className="text-xs font-bold">Invite</span>}
             <span className="ll-brand-dot" aria-hidden="true" />
           </button>
         )}

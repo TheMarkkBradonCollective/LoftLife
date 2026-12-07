@@ -15,6 +15,7 @@ const fast = process.argv.includes('--fast');
 const steps = [
   ['Typecheck', 'npm run lint'],
   ['Documentation truth', 'npm run check:docs'],
+  ['UI consistency', 'npm run check:ui'],
   ['City layout', 'npm run check:city'],
   ['Meridian and airport', 'npm run check:hotel'],
   ['Player worlds', 'npm run check:worlds'],

@@ -30,13 +30,13 @@ const Card: React.FC<{
       <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${accent}`}>
         {icon}
       </span>
-      <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400">{title}</span>
+      <span className="text-xs font-bold uppercase tracking-widest text-slate-400">{title}</span>
     </div>
     <p className="mt-2 text-sm font-semibold text-slate-100 truncate">{snapshot.roomName}</p>
-    <p className="text-[11px] text-slate-400">
+    <p className="text-xs text-slate-400">
       {snapshot.itemCount} {snapshot.itemCount === 1 ? 'item' : 'items'} · {snapshot.avatarName}
     </p>
-    <p className="text-[11px] text-slate-500 capitalize">{snapshot.moodLabel} lighting</p>
+    <p className="text-xs text-slate-500 capitalize">{snapshot.moodLabel} lighting</p>
   </div>
 );
 
@@ -132,7 +132,7 @@ export const SyncConflictModal: React.FC<SyncConflictModalProps> = ({
               <HardDrive className="w-4 h-4" />
               Keep this device&apos;s suite
             </button>
-            <p className="text-[11px] text-center text-slate-500">
+            <p className="text-xs text-center text-slate-500">
               Uploads the device suite and outfit to your account.
             </p>
 
@@ -147,7 +147,7 @@ export const SyncConflictModal: React.FC<SyncConflictModalProps> = ({
               <Cloud className="w-4 h-4" />
               Use my account suite
             </button>
-            <p className="text-[11px] text-center text-slate-500">
+            <p className="text-xs text-center text-slate-500">
               Loads the account suite and saves this device&apos;s copy first.
             </p>
           </div>

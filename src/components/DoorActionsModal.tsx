@@ -1,8 +1,9 @@
 import React from 'react';
-import { Bell, DoorClosed, DoorOpen, KeyRound, Lock, LogIn, LogOut, X } from 'lucide-react';
+import { Bell, DoorClosed, DoorOpen, KeyRound, Lock, LogIn, LogOut } from 'lucide-react';
 import { doorActionAvailability } from '../../shared/doors.mjs';
 import { doorbellOffer } from '../../shared/doorbell-rules.mjs';
 import { sfx } from '../game/audio';
+import { Dialog, HudButton } from '../hud/primitives';
 
 export interface DoorPanelRecord {
   id: string;
@@ -29,13 +30,16 @@ interface DoorActionsModalProps {
   onClose: () => void;
 }
 
-const ACTION_COPY: Record<string, { label: string; icon: React.ReactNode; primary?: boolean }> = {
-  open: { label: 'Open door', icon: <DoorOpen className="w-4 h-4" />, primary: true },
-  enter: { label: 'Enter', icon: <LogIn className="w-4 h-4" /> },
-  close: { label: 'Close door', icon: <DoorClosed className="w-4 h-4" /> },
-  exit: { label: 'Exit', icon: <LogOut className="w-4 h-4" /> },
-  lock: { label: 'Lock door', icon: <Lock className="w-4 h-4" /> },
-  unlock: { label: 'Unlock door', icon: <KeyRound className="w-4 h-4" /> },
+const ACTION_COPY: Record<
+  string,
+  { label: string; icon: React.ReactNode; primary?: boolean }
+> = {
+  open: { label: 'Open door', icon: <DoorOpen className="h-4 w-4" />, primary: true },
+  enter: { label: 'Enter', icon: <LogIn className="h-4 w-4" /> },
+  close: { label: 'Close door', icon: <DoorClosed className="h-4 w-4" /> },
+  exit: { label: 'Exit', icon: <LogOut className="h-4 w-4" /> },
+  lock: { label: 'Lock door', icon: <Lock className="h-4 w-4" /> },
+  unlock: { label: 'Unlock door', icon: <KeyRound className="h-4 w-4" /> },
 };
 
 /**
@@ -79,58 +83,33 @@ export const DoorActionsModal: React.FC<DoorActionsModalProps> = ({
   const roomNumber = bell.roomNumber ?? null;
 
   return (
-    <div
-      className="fixed z-50 pointer-events-none"
-      style={{
-        left: position
-          ? `min(${Math.max(12, position.x + 18)}px, calc(100vw - 312px))`
-          : 'max(12px, calc(50% + 96px))',
-        top: position
-          ? `clamp(12px, ${position.y - 24}px, calc(100dvh - 230px))`
-          : '42%',
-        transform: position ? 'none' : 'translateY(-50%)',
-        maxWidth: 'min(300px, calc(100vw - 24px))',
-      }}
-      data-world-interaction="door"
+    <Dialog
+      open
+      onClose={onClose}
+      variant="glass"
+      size="sm"
+      title={state.label}
+      eyebrow={`${state.locked ? 'Locked' : state.open ? 'Open' : 'Closed'}${
+        state.ownerName ? ` · ${state.ownerName}` : ''
+      }${state.kind === 'bathroom' ? ' · Private' : ''}`}
+      icon={state.locked ? <Lock className="h-5 w-5" /> : <DoorOpen className="h-5 w-5" />}
+      anchor={position ? { x: position.x, y: position.y, width: 300 } : null}
+      closeLabel="Close door menu"
+      testId="door-actions"
     >
-      <div className="pointer-events-auto w-full rounded-xl bg-slate-950/78 backdrop-blur-md border border-white/20 text-slate-100 shadow-xl overflow-hidden">
-        <div className="px-3.5 py-2.5 border-b border-white/10 flex items-center justify-between bg-white/5">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center text-white">
-              {state.locked ? <Lock className="w-5 h-5" /> : <DoorOpen className="w-5 h-5" />}
-            </div>
-            <div>
-              <h2 className="font-display text-sm font-bold text-white">{state.label}</h2>
-              <p className="text-xs text-slate-400">
-                {state.locked ? 'Locked' : state.open ? 'Open' : 'Closed'}
-                {state.ownerName ? ` · ${state.ownerName}` : ''}
-                {state.kind === 'bathroom' ? ' · Private' : ''}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              sfx.playClick();
-              onClose();
-            }}
-            aria-label="Close door menu"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="p-2.5 space-y-1.5">
-          {availability.map((entry) => {
-            const copy = ACTION_COPY[entry.action];
-            if (!copy) return null;
-            return (
-              <button
-                key={entry.action}
-                type="button"
+      <div className="space-y-1.5">
+        {availability.map((entry) => {
+          const copy = ACTION_COPY[entry.action];
+          if (!copy) return null;
+          return (
+            <div key={entry.action} className="space-y-1">
+              <HudButton
+                block
+                size="sm"
+                variant={entry.allowed ? (copy.primary ? 'primary' : 'secondary') : 'quiet'}
+                theme={entry.allowed && copy.primary ? 'light' : 'dark'}
+                icon={copy.icon}
                 disabled={!entry.allowed}
-                title={entry.reason}
                 onClick={() => {
                   if (!entry.allowed) return;
                   if (entry.action === 'lock') sfx.playToggle(false);
@@ -138,44 +117,38 @@ export const DoorActionsModal: React.FC<DoorActionsModalProps> = ({
                   else sfx.playToggle(entry.action === 'open' || entry.action === 'enter' || entry.action === 'exit');
                   onAction(door.id, entry.action);
                 }}
-                className={`w-full px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between transition-colors ${
-                  entry.allowed
-                    ? copy.primary
-                      ? 'bg-white/15 hover:bg-white/25 text-white border border-white/15'
-                      : 'bg-black/20 border border-white/10 hover:bg-white/10 text-slate-100'
-                    : 'bg-black/20 border border-white/5 text-slate-500 cursor-not-allowed'
-                }`}
+                className="justify-between"
               >
-                <span className="flex items-center gap-2">
-                  {copy.icon}
-                  {copy.label}
-                </span>
+                <span>{copy.label}</span>
                 {!entry.allowed && entry.reason ? (
-                  <span className="text-[10px] font-normal text-slate-600">{entry.reason}</span>
+                  <span className="text-xs font-normal text-white/55">{entry.reason}</span>
                 ) : null}
-              </button>
-            );
-          })}
+              </HudButton>
+            </div>
+          );
+        })}
 
-          {canRing && roomNumber ? (
-            <button
-              type="button"
-              onClick={() => {
-                sfx.playIntercomRing();
-                onRingDoorbell?.(roomNumber);
-                onClose();
-              }}
-              className="w-full px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 bg-amber-500/15 border border-amber-400/40 text-amber-200 hover:bg-amber-500/25 transition-colors"
-            >
-              <Bell className="w-4 h-4" /> Ring the doorbell
-            </button>
-          ) : null}
+        {canRing && roomNumber ? (
+          <HudButton
+            block
+            size="sm"
+            variant="ghost"
+            icon={<Bell className="h-4 w-4" />}
+            onClick={() => {
+              sfx.playIntercomRing();
+              onRingDoorbell?.(roomNumber);
+              onClose();
+            }}
+            className="border-[var(--ll-warn)]/45 text-[var(--ll-warn)]"
+          >
+            Ring the doorbell
+          </HudButton>
+        ) : null}
 
-          <p className="pt-1 text-[10px] leading-relaxed text-slate-400">
-            Door controls depend on your access. Tap an action or move away to dismiss.
-          </p>
-        </div>
+        <p className="pt-1 text-xs leading-relaxed text-white/65">
+          Door controls depend on your access. Choose an action or move away to dismiss.
+        </p>
       </div>
-    </div>
+    </Dialog>
   );
 };

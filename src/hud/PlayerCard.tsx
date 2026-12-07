@@ -92,7 +92,7 @@ export const PlayerCard: React.FC<{
   const avatar = profile?.avatar ?? player.avatar;
 
   return (
-    <div className="fixed inset-0 z-[65] flex items-end justify-center p-3 sm:items-center sm:justify-start sm:p-6">
+    <div className="fixed inset-0 z-[var(--ll-z-sheet)] flex items-end justify-center p-3 sm:items-center sm:justify-start sm:p-6">
       <button
         type="button"
         aria-label="Close player card"
@@ -108,10 +108,10 @@ export const PlayerCard: React.FC<{
       >
         <header className="flex items-start gap-2 border-b border-white/10 px-3.5 py-3">
           <div className="min-w-0">
-            <h2 className="truncate text-[15px] font-semibold leading-tight text-white">
+            <h2 className="truncate text-sm font-semibold leading-tight text-white">
               {player.displayName || player.name}
             </h2>
-            <p className="truncate text-[11px] text-white/50">
+            <p className="truncate text-xs text-white/50">
               @{player.handle} · {player.isGuest ? 'Guest visitor' : 'Resident'}
             </p>
           </div>
@@ -126,13 +126,13 @@ export const PlayerCard: React.FC<{
             {avatar ? (
               <CharacterPreview config={avatar} className="h-full w-full" compact />
             ) : (
-              <div className="flex h-full w-full items-center justify-center text-[10px] text-white/40">
+              <div className="flex h-full w-full items-center justify-center text-xs text-white/40">
                 No preview
               </div>
             )}
           </div>
           <div className="min-w-0 flex-1 space-y-2">
-            <p className="text-[11px] leading-relaxed text-white/65">
+            <p className="text-xs leading-relaxed text-white/65">
               {profile?.bio?.trim() || 'This resident has not written a bio yet.'}
             </p>
             <div className="flex items-center gap-2 rounded-lg bg-white/[0.05] px-2 py-1.5">
@@ -156,7 +156,7 @@ export const PlayerCard: React.FC<{
                 aria-label={`${player.name} volume`}
                 className="min-w-0 flex-1 accent-[var(--ll-lamp)]"
               />
-              <span className="w-8 text-right text-[10px] font-mono-tabular text-white/50">
+              <span className="w-8 text-right text-xs font-mono-tabular text-white/50">
                 {muted ? 'off' : `${Math.round(volume * 100)}%`}
               </span>
             </div>
@@ -164,7 +164,7 @@ export const PlayerCard: React.FC<{
         </div>
 
         {isGuest ? (
-          <p className="border-t border-white/10 px-3.5 py-2.5 text-[11px] text-white/45">
+          <p className="border-t border-white/10 px-3.5 py-2.5 text-xs text-white/45">
             Guest visitors can be heard nearby but do not have friends, messages or reports.
           </p>
         ) : (
@@ -172,7 +172,7 @@ export const PlayerCard: React.FC<{
             <div className="flex flex-wrap gap-1.5">
               <HudButton
                 variant="primary"
-                className="min-h-[34px] px-2.5 text-[11px]"
+                className="min-h-[34px] px-2.5 text-xs"
                 disabled={busy}
                 icon={<UserPlus className="w-3.5 h-3.5" />}
                 onClick={() => void run(() => api.requestFriend(player.handle), `Friend request sent to @${player.handle}`)}
@@ -181,7 +181,7 @@ export const PlayerCard: React.FC<{
               </HudButton>
               <HudButton
                 variant="quiet"
-                className="min-h-[34px] px-2.5 text-[11px]"
+                className="min-h-[34px] px-2.5 text-xs"
                 disabled={busy}
                 onClick={() => {
                   const joined = session.joinPlayer(player.handle);
@@ -199,7 +199,7 @@ export const PlayerCard: React.FC<{
                 placeholder={`Message @${player.handle}`}
                 aria-label={`Message ${player.handle}`}
                 maxLength={240}
-                className="min-w-0 flex-1 rounded-lg border border-white/12 bg-black/30 px-2.5 py-1.5 text-[12px] text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
+                className="min-w-0 flex-1 rounded-lg border border-white/12 bg-black/30 px-2.5 py-1.5 text-xs text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
               />
               <button
                 type="submit"
@@ -215,7 +215,7 @@ export const PlayerCard: React.FC<{
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
                 aria-label="Report reason"
-                className="min-w-0 flex-1 rounded-lg border border-white/12 bg-black/30 px-2 py-1.5 text-[11px] text-white/80"
+                className="min-w-0 flex-1 rounded-lg border border-white/12 bg-black/30 px-2 py-1.5 text-xs text-white/80"
               >
                 {REPORT_REASONS.map((entry) => (
                   <option key={entry.id} value={entry.id}>
@@ -225,7 +225,7 @@ export const PlayerCard: React.FC<{
               </select>
               <HudButton
                 variant="quiet"
-                className="min-h-[32px] px-2 text-[11px]"
+                className="min-h-[32px] px-2 text-xs"
                 disabled={busy}
                 icon={<Flag className="w-3 h-3" />}
                 onClick={() => void run(() => api.report({ handle: player.handle, reason }), 'Report sent to moderation')}
@@ -234,7 +234,7 @@ export const PlayerCard: React.FC<{
               </HudButton>
               <HudButton
                 variant="danger"
-                className="min-h-[32px] px-2 text-[11px]"
+                className="min-h-[32px] px-2 text-xs"
                 disabled={busy}
                 icon={<MessageCircle className="w-3 h-3" />}
                 onClick={() =>
@@ -252,7 +252,7 @@ export const PlayerCard: React.FC<{
         )}
 
         {notice && (
-          <p className="border-t border-white/10 px-3.5 py-2 text-[11px] text-white/75" role="status">
+          <p className="border-t border-white/10 px-3.5 py-2 text-xs text-white/75" role="status">
             {notice}
           </p>
         )}

@@ -445,7 +445,7 @@ const DISTRICT_DEFS: Omit<CityDistrict, 'bounds'>[] = [
     treeDensity: 0.35,
     furniture: 0.8,
     description:
-      'Transport blocks in the southeast, with the Grand Hotel and long-stay parking. The airfield itself sits south of 30th Street.',
+      'Transport blocks in the southeast, with the Meridian and long-stay parking. The airfield itself sits south of 30th Street.',
   },
   {
     id: 'parks',
@@ -532,7 +532,7 @@ const PARK_BLOCKS = new Set([
 const PLAZA_BLOCKS: Record<string, string> = {
   '13,13': 'Civic Steps',
   '12,10': 'Arts Plaza',
-  '22,26': 'Grand Hotel Forecourt',
+  '22,26': 'Meridian Forecourt',
   '19,22': 'Med Deck Green',
   '6,17': 'West Market Square',
 };
@@ -960,7 +960,7 @@ export function getCityLocationLabel(x: number, z: number): string {
   const place = onCampus
     ? 'TheCity Airport'
     : block?.kind === 'loft_hotel'
-      ? 'Grand Hotel'
+      ? 'LoftLife Meridian'
       : block?.kind === 'clothing_store'
           ? 'LoftLife Threads'
           : block?.kind === 'loft_plaza'

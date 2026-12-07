@@ -220,12 +220,12 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
           <ShoppingBag className="h-4 w-4 text-white" />
           <div className="min-w-0">
             <h2 className="font-display text-sm font-bold">LoftLife Shops</h2>
-            <p className="text-[10px] uppercase tracking-[0.16em] text-slate-500">
+            <p className="text-xs uppercase tracking-[0.16em] text-slate-500">
               Browsing and buying · outfits change at home
             </p>
           </div>
           <div className="ml-auto flex items-center gap-1.5">
-            <span className="rounded-lg bg-black/45 px-2 py-1 font-mono-tabular text-[11px] font-bold text-[var(--ll-lamp)]">
+            <span className="rounded-lg bg-black/45 px-2 py-1 font-mono-tabular text-xs font-bold text-[var(--ll-lamp)]">
               {money(wallet.marks)}
             </span>
             <button
@@ -273,7 +273,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={`Search ${tab === 'wardrobe' ? 'the wardrobe' : 'the catalog'}…`}
                 aria-label={tab === 'wardrobe' ? 'Search clothing' : 'Search furniture'}
-                className="w-full bg-transparent text-[11px] text-white outline-none placeholder:text-slate-500"
+                className="w-full bg-transparent text-xs text-white outline-none placeholder:text-slate-500"
               />
             </div>
             <div className="flex flex-1 items-center gap-1 overflow-x-auto no-scrollbar">
@@ -281,7 +281,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
                 type="button"
                 onClick={() => setCategory('all')}
                 aria-pressed={category === 'all'}
-                className={`shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-semibold ${
+                className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold ${
                   category === 'all' ? 'bg-white text-[var(--ll-ink)]' : 'text-slate-300 hover:bg-white/10'
                 }`}
               >
@@ -293,7 +293,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
                   type="button"
                   onClick={() => setCategory(entry.value)}
                   aria-pressed={category === entry.value}
-                  className={`shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-semibold ${
+                  className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold ${
                     category === entry.value
                       ? 'bg-white text-[var(--ll-ink)]'
                       : 'text-slate-300 hover:bg-white/10'
@@ -303,13 +303,13 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
                 </button>
               ))}
             </div>
-            <span className="font-mono-tabular text-[10px] text-slate-500">{items.length} items</span>
+            <span className="font-mono-tabular text-xs text-slate-500">{items.length} items</span>
           </div>
         )}
 
         {tab === 'general' && (
           <div className="flex flex-wrap items-center gap-2 border-b border-white/8 px-4 py-2">
-            <span className="mr-1 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+            <span className="mr-1 text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
               Pay with
             </span>
             {([
@@ -321,7 +321,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
                 key={method}
                 type="button"
                 onClick={() => setPayment(method)}
-                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
+                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold ${
                   payment === method
                     ? 'bg-[var(--ll-lamp)] text-[#10171a]'
                     : 'bg-white/8 text-slate-300 hover:bg-white/15'
@@ -367,23 +367,23 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
               )}
             </div>
             <div className="flex min-w-0 flex-col">
-              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+              <span className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
                 {preview.kind === 'clothing' ? `Try on · ${slotLabel(preview.slot)}` : 'Inspect in 3D'}
               </span>
               <h3 className="mt-1 text-sm font-bold text-white">{labelFor(preview)}</h3>
               {preview.description && (
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{preview.description}</p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">{preview.description}</p>
               )}
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <span className="font-mono-tabular text-sm font-bold text-[var(--ll-lamp)]">
                   {money(preview.price)}
                 </span>
                 {(owned.get(preview.id) ?? 0) > 0 && (
-                  <span className="rounded-full bg-emerald-400/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-emerald-200">
+                  <span className="rounded-full bg-emerald-400/12 px-2 py-0.5 text-xs font-bold uppercase tracking-[0.1em] text-emerald-200">
                     Owned
                   </span>
                 )}
-                {preview.variations === 'color' && <span className="text-[10px] text-slate-500">Colour options</span>}
+                {preview.variations === 'color' && <span className="text-xs text-slate-500">Colour options</span>}
               </div>
               {previewSupportsColour && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -410,7 +410,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
                       type="button"
                       onClick={() => void purchase(preview)}
                       disabled={busyId === preview.id}
-                      className="flex items-center gap-1.5 rounded-lg bg-[var(--ll-lamp)] px-3 py-1.5 text-[11px] font-bold text-[#10171a]"
+                      className="flex items-center gap-1.5 rounded-lg bg-[var(--ll-lamp)] px-3 py-1.5 text-xs font-bold text-[#10171a]"
                     >
                       {busyId === preview.id ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -422,7 +422,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
                     <button
                       type="button"
                       onClick={() => setConfirming(null)}
-                      className="rounded-lg border border-white/15 px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 hover:bg-white/10"
+                      className="rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/10"
                     >
                       Cancel
                     </button>
@@ -437,7 +437,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
                       !affordable(preview)
                     }
                     onClick={() => setConfirming(preview)}
-                    className="rounded-lg bg-white px-3 py-1.5 text-[11px] font-bold text-[var(--ll-ink)] hover:bg-white/90 disabled:opacity-40"
+                    className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-[var(--ll-ink)] hover:bg-white/90 disabled:opacity-40"
                   >
                     {readOnly
                       ? 'Sign in to purchase'
@@ -448,7 +448,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
                           : 'Not enough MARKS'}
                   </button>
                 )}
-                <span className="text-[10px] text-slate-500">Server-validated price</span>
+                <span className="text-xs text-slate-500">Server-validated price</span>
               </div>
             </div>
           </div>
@@ -498,20 +498,20 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
                       {labelFor(item)}
                     </span>
                     {clothingOwned && (
-                      <span className="shrink-0 rounded bg-emerald-400/12 px-1 py-0.5 text-[9px] font-bold uppercase text-emerald-200">
+                      <span className="shrink-0 rounded bg-emerald-400/12 px-1 py-0.5 text-xs font-bold uppercase text-emerald-200">
                         Owned
                       </span>
                     )}
                   </div>
-                  <p className="text-[10px] uppercase tracking-[0.1em] text-slate-500">
+                  <p className="text-xs uppercase tracking-[0.1em] text-slate-500">
                     {item.kind === 'clothing' ? slotLabel(item.slot) : item.kind === 'general' ? item.merchant ?? 'Store' : item.category ?? 'Furniture'}
                   </p>
                 </button>
                 <div className="mt-auto flex items-center justify-between gap-1 pt-1">
-                  <span className="font-mono-tabular text-[11px] font-semibold text-[var(--ll-lamp)]">
+                  <span className="font-mono-tabular text-xs font-semibold text-[var(--ll-lamp)]">
                     {money(item.price)}
                   </span>
-                  {count > 1 && <span className="font-mono-tabular text-[10px] text-slate-400">×{count}</span>}
+                  {count > 1 && <span className="font-mono-tabular text-xs text-slate-400">×{count}</span>}
                   <button
                     type="button"
                     disabled={readOnly || busyId === item.id || clothingOwned || !canPay}
@@ -520,7 +520,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
                       if (item.kind === 'clothing' || item.kind === 'furniture') setConfirming(item);
                       else void purchase(item);
                     }}
-                    className="rounded-md bg-white px-2 py-1 text-[10px] font-bold text-[var(--ll-ink)] hover:bg-white/90 disabled:opacity-40"
+                    className="rounded-md bg-white px-2 py-1 text-xs font-bold text-[var(--ll-ink)] hover:bg-white/90 disabled:opacity-40"
                   >
                     {busyId === item.id ? '…' : readOnly ? 'Sign in' : clothingOwned ? 'Owned' : canPay ? 'Buy' : 'Not enough'}
                   </button>
@@ -539,7 +539,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
           )}
         </div>
 
-        <p className="border-t border-white/8 px-4 py-2 text-[10px] text-slate-500">
+        <p className="border-t border-white/8 px-4 py-2 text-xs text-slate-500">
           All prices are in MARKS and validated by the server. Clothing lands in your inventory; wearing it happens
           at your home closet, and furniture is placed from the room editor.
         </p>

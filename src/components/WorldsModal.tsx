@@ -258,7 +258,7 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
                 key={entry.id}
                 type="button"
                 onClick={() => setTab(entry.id)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${
                   tab === entry.id ? 'bg-white text-[var(--ll-ink)]' : 'text-slate-300 hover:bg-white/10'
                 }`}
               >
@@ -283,7 +283,7 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
         )}
 
         {!gameplayAllowed && (
-          <div className="px-4 py-2.5 text-[11px] leading-snug border-b border-amber-300/20 bg-amber-400/10 text-amber-100 flex items-start gap-2">
+          <div className="px-4 py-2.5 text-xs leading-snug border-b border-amber-300/20 bg-amber-400/10 text-amber-100 flex items-start gap-2">
             <Lock className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
             <span>{MOBILE_GAMEPLAY_MESSAGE}</span>
           </div>
@@ -291,12 +291,12 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
 
         {tab === 'mine' && isStaff && (
           <div className="px-4 py-2 border-b border-amber-300/20 bg-amber-400/5 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] text-amber-100">Official Main City · LoftLife staff workspace</span>
+            <span className="text-xs text-amber-100">Official Main City · LoftLife staff workspace</span>
             <button
               type="button"
               onClick={() => void openOfficial()}
               disabled={openingOfficial}
-              className="ml-auto px-2.5 py-1 rounded-lg bg-amber-300 text-[#241a05] text-[11px] font-bold flex items-center gap-1 disabled:opacity-50"
+              className="ml-auto px-2.5 py-1 rounded-lg bg-amber-300 text-[#241a05] text-xs font-bold flex items-center gap-1 disabled:opacity-50"
             >
               {openingOfficial ? <Loader2 className="w-3 h-3 animate-spin" /> : <Hammer className="w-3 h-3" />}
               Open Main City studio
@@ -354,7 +354,7 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
             <button
               type="submit"
               disabled={creating || !online}
-              className="px-3 py-1.5 rounded-lg bg-white text-[var(--ll-ink)] text-[11px] font-bold flex items-center gap-1 disabled:opacity-50"
+              className="px-3 py-1.5 rounded-lg bg-white text-[var(--ll-ink)] text-xs font-bold flex items-center gap-1 disabled:opacity-50"
             >
               {creating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
               Create
@@ -382,11 +382,11 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs font-semibold text-slate-100 truncate">{world.name}</span>
-                    <span className="px-1.5 py-0.5 rounded bg-white/10 text-[10px] uppercase tracking-wide text-slate-300">
+                    <span className="px-1.5 py-0.5 rounded bg-white/10 text-xs uppercase tracking-wide text-slate-300">
                       {world.kind}
                     </span>
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] flex items-center gap-0.5 ${
+                      className={`px-1.5 py-0.5 rounded text-xs flex items-center gap-0.5 ${
                         world.status === 'live'
                           ? 'bg-[var(--ll-lamp)]/15 text-[#8eff78]'
                           : 'bg-white/10 text-slate-300'
@@ -395,9 +395,9 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
                       {world.status === 'live' ? <Globe2 className="w-2.5 h-2.5" /> : <Lock className="w-2.5 h-2.5" />}
                       {STATUS_LABEL[world.status]}
                     </span>
-                    <span className="text-[10px] text-slate-500">{ACCESS_LABEL[world.access]}</span>
+                    <span className="text-xs text-slate-500">{ACCESS_LABEL[world.access]}</span>
                   </div>
-                  <div className="text-[10px] text-slate-500 mt-0.5">
+                  <div className="text-xs text-slate-500 mt-0.5">
                     by @{world.ownerHandle}
                     {world.role ? ` · ${world.role === 'owner' ? 'Owner' : ROLE_LABEL[world.role as Exclude<WorldRole, 'owner'>]}` : ' · Visitor'}
                   </div>
@@ -408,7 +408,7 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onEnter(world.id)}
-                      className="px-2.5 py-1.5 rounded-lg bg-white text-[var(--ll-ink)] text-[11px] font-bold flex items-center gap-1 hover:bg-white/90"
+                      className="px-2.5 py-1.5 rounded-lg bg-white text-[var(--ll-ink)] text-xs font-bold flex items-center gap-1 hover:bg-white/90"
                     >
                       <DoorOpen className="w-3.5 h-3.5" /> {world.status === 'build_mode' ? 'Build' : world.canManageStatus && world.status !== 'live' ? 'Enter to Go Live' : 'Enter'}
                     </button>
@@ -417,7 +417,7 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenStudio(world.id)}
-                      className="px-2 py-1 rounded-lg bg-[var(--ll-lamp)]/15 border border-[var(--ll-lamp)]/40 text-[#b6ffab] text-[11px] font-semibold flex items-center gap-1"
+                      className="px-2 py-1 rounded-lg bg-[var(--ll-lamp)]/15 border border-[var(--ll-lamp)]/40 text-[#b6ffab] text-xs font-semibold flex items-center gap-1"
                     >
                       <Hammer className="w-3 h-3" /> City studio
                     </button>
@@ -426,20 +426,20 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
                     <>
                       {world.status !== 'available' && (
                         <button type="button" onClick={() => setStatus(world, 'available')} disabled={busyId === world.id}
-                          className="px-2 py-1 rounded-lg border border-white/12 text-[11px] text-slate-200 disabled:opacity-50">Set Available</button>
+                          className="px-2 py-1 rounded-lg border border-white/12 text-xs text-slate-200 disabled:opacity-50">Set Available</button>
                       )}
                       {!['offline','build_mode','build_pending','maintenance'].includes(world.status) && (
                         <button type="button" onClick={() => setStatus(world, 'offline')} disabled={busyId === world.id}
-                          className="px-2 py-1 rounded-lg border border-white/12 text-[11px] text-slate-200 disabled:opacity-50">Set Offline</button>
+                          className="px-2 py-1 rounded-lg border border-white/12 text-xs text-slate-200 disabled:opacity-50">Set Offline</button>
                       )}
                     </>
                   )}
                   {world.canBuild && world.status === 'offline' && (
                     <button type="button" onClick={() => requestBuildMode(world)} disabled={busyId === world.id}
-                      className="px-2 py-1 rounded-lg border border-white/12 text-[11px] text-slate-200 disabled:opacity-50">Build Mode</button>
+                      className="px-2 py-1 rounded-lg border border-white/12 text-xs text-slate-200 disabled:opacity-50">Build Mode</button>
                   )}
                   {world.status === 'build_pending' && (
-                    <span className="text-[10px] text-amber-200">Waiting for current visitors to leave</span>
+                    <span className="text-xs text-amber-200">Waiting for current visitors to leave</span>
                   )}
                   {world.canManageStatus && (
                     <>
@@ -450,7 +450,7 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
                         }
                         disabled={busyId === world.id}
                         aria-label="Access mode"
-                        className="bg-black/40 border border-white/12 rounded px-1.5 py-1 text-[11px] text-slate-200"
+                        className="bg-black/40 border border-white/12 rounded px-1.5 py-1 text-xs text-slate-200"
                       >
                         {(Object.keys(ACCESS_LABEL) as WorldAccess[]).map((option) => (
                           <option key={option} value={option}>
@@ -486,7 +486,7 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
                     type="button"
                     onClick={() => share(world, false)}
                     disabled={busyId === world.id}
-                    className="px-2 py-1 rounded-lg border border-white/12 text-[11px] text-slate-200 hover:bg-white/10 flex items-center gap-1"
+                    className="px-2 py-1 rounded-lg border border-white/12 text-xs text-slate-200 hover:bg-white/10 flex items-center gap-1"
                   >
                     <UserPlus className="w-3 h-3" /> Invite
                   </button>
@@ -495,7 +495,7 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
                     onChange={(event) => setShareRole(prev => ({...prev,[world.id]:event.target.value as Exclude<WorldRole,'owner'>}))}
                     disabled={busyId === world.id}
                     aria-label="City role"
-                    className="bg-black/40 border border-white/12 rounded px-1.5 py-1 text-[11px] text-slate-200"
+                    className="bg-black/40 border border-white/12 rounded px-1.5 py-1 text-xs text-slate-200"
                   >
                     {(Object.keys(ROLE_LABEL) as Exclude<WorldRole,'owner'>[]).map(role => <option key={role} value={role}>{ROLE_LABEL[role]}</option>)}
                   </select>
@@ -503,12 +503,12 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
                     type="button"
                     onClick={() => share(world, true)}
                     disabled={busyId === world.id}
-                    className="px-2 py-1 rounded-lg border border-white/12 text-[11px] text-slate-200 hover:bg-white/10"
+                    className="px-2 py-1 rounded-lg border border-white/12 text-xs text-slate-200 hover:bg-white/10"
                   >
                     Assign role
                   </button>
                   {world.collaborators && world.collaborators.length > 0 && (
-                    <span className="text-[10px] text-slate-500">
+                    <span className="text-xs text-slate-500">
                       {world.collaborators.map((entry) => `@${entry.handle} (${ROLE_LABEL[entry.role]})`).join(', ')}
                     </span>
                   )}

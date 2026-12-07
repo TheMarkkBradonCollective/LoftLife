@@ -73,7 +73,7 @@ export function CityEntryCard({
     >
       <img
         src={cityImage}
-        alt="TheCity street grid with the LoftLife Grand Hotel"
+        alt="TheCity street grid with the LoftLife Meridian"
         className="absolute inset-0 h-full w-full object-cover opacity-45"
       />
       <div className="absolute inset-0 bg-gradient-to-r from-[#050a06] via-[var(--ll-lamp-ink)]/92 to-[var(--ll-lamp-ink)]/30" />
@@ -82,11 +82,11 @@ export function CityEntryCard({
       <div className={`relative ${compact ? 'p-5 sm:p-6' : 'p-5 sm:p-8 lg:p-10'}`}>
         <div className="flex flex-wrap items-center gap-2">
           <Badge>Hotel experience · Open now</Badge>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/35 px-2.5 py-1 text-[10px] font-semibold text-slate-200">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/35 px-2.5 py-1 text-xs font-semibold text-slate-200">
             <StatusDot tone={status.tone} />
             {status.label}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/35 px-2.5 py-1 text-[10px] font-semibold text-slate-300">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/35 px-2.5 py-1 text-xs font-semibold text-slate-300">
             TheCity under development
           </span>
         </div>
@@ -104,7 +104,7 @@ export function CityEntryCard({
           pool, with everyone who happens to be around. TheCity returns in a future release.
         </p>
 
-        <div className="mt-4 flex flex-wrap gap-2 text-[11px]">
+        <div className="mt-4 flex flex-wrap gap-2 text-xs">
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/35 px-2.5 py-1.5 text-slate-200">
             <Users className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
             {data.presence ? `${data.presenceCount} player${data.presenceCount === 1 ? '' : 's'} online` : 'Players —'}
@@ -131,9 +131,9 @@ export function CityEntryCard({
             className={`${btnPrimary} px-5 py-3 text-sm tracking-wide`}
           >
             <DoorOpen className="h-4 w-4" />
-            {online ? 'ENTER THE GRAND HOTEL' : 'Sign in to check in'}
+            {online ? 'ENTER THE MERIDIAN' : 'Sign in to check in'}
           </button>
-          <span className="text-[11px] text-slate-400">
+          <span className="text-xs text-slate-400">
             {online
               ? 'Your platform stays here — leave the hotel any time and come back to your dashboard.'
               : 'The platform dashboard is available in offline mode; online play needs an account.'}
@@ -182,12 +182,12 @@ export function WorldCard({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h3 className="truncate font-display text-base font-semibold text-white">{world.name}</h3>
-            <p className="mt-0.5 text-[11px] text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500">
               by <span className="text-slate-300">@{world.ownerHandle}</span> ·{' '}
               {world.kind.replace(/^\w/, (letter) => letter.toUpperCase())}
             </p>
           </div>
-          <span className="shrink-0 rounded-md border border-white/10 bg-black/30 px-2 py-1 text-[10px] font-mono-tabular text-slate-400">
+          <span className="shrink-0 rounded-md border border-white/10 bg-black/30 px-2 py-1 text-xs font-mono-tabular text-slate-400">
             {world.maxVisitors} max
           </span>
         </div>
@@ -197,7 +197,7 @@ export function WorldCard({
         </p>
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-          <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
+          <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
             {enterable ? <Users className="h-3.5 w-3.5 text-[var(--ll-lamp)]" /> : <Lock className="h-3.5 w-3.5" />}
             {enterable ? ACCESS_REQUIREMENT[world.access] : ACCESS_REQUIREMENT[world.access]}
           </span>
@@ -233,7 +233,7 @@ export function LoftSummaryCard({
         <div className="absolute inset-0 bg-gradient-to-t from-[var(--ll-panel)] to-transparent" />
         <div className="absolute bottom-2 left-3 right-3 flex items-end justify-between gap-2">
           <div>
-            <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--ll-lamp)]/70">
+            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--ll-lamp)]/70">
               My Loft
             </div>
             <div className="font-display text-lg font-semibold text-white">
@@ -246,7 +246,7 @@ export function LoftSummaryCard({
         </div>
       </div>
       <div className="space-y-3 p-4">
-        <div className="flex flex-wrap gap-2 text-[11px] text-slate-400">
+        <div className="flex flex-wrap gap-2 text-xs text-slate-400">
           <span className="inline-flex items-center gap-1 rounded-md bg-black/30 px-2 py-1">
             <Building2 className="h-3 w-3 text-[var(--ll-lamp)]" />
             {suite ? `Suite ${suite.number} · Floor ${suite.floor}` : 'Suite data unavailable'}
@@ -265,7 +265,7 @@ export function LoftSummaryCard({
             Manage
           </button>
         </div>
-        <p className="text-[11px] leading-relaxed text-slate-500">
+        <p className="text-xs leading-relaxed text-slate-500">
           Your suite is always available, whether or not you are in TheCity. Room editing opens
           inside the suite.
         </p>

@@ -401,7 +401,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
   ];
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-5">
+    <div className="fixed inset-0 z-[var(--ll-z-dialog)] flex items-end justify-center sm:items-center sm:p-5">
       <button
         type="button"
         aria-label="Close game menu"
@@ -418,10 +418,10 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
         <header className="flex items-center gap-3 border-b border-black/8 px-4 py-3 sm:px-6 sm:py-4">
           <LoftMark size={28} className="shrink-0" />
           <div className="min-w-0">
-            <h2 className="font-display text-[17px] font-bold leading-tight tracking-tight text-[var(--ll-ink)]">
+            <h2 className="font-display text-base font-bold leading-tight tracking-tight text-[var(--ll-ink)]">
               Game menu
             </h2>
-            <p className="truncate text-[11px] text-black/50">
+            <p className="truncate text-xs text-black/50">
               {locationTitle} · {locationDetail}
             </p>
           </div>
@@ -449,7 +449,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
           >
             {groups.map((group) => (
               <div key={group.id} className="space-y-1">
-                <span className="px-2 text-[10px] font-bold uppercase tracking-[0.16em] text-black/35">
+                <span className="px-2 text-xs font-bold uppercase tracking-[0.16em] text-black/35">
                   {group.label}
                 </span>
                 {group.entries.map((entry) => (
@@ -473,7 +473,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                     >
                       {entry.icon}
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-[var(--ll-ink)]">
+                    <span className="min-w-0 flex-1 truncate text-xs font-semibold text-[var(--ll-ink)]">
                       {entry.label}
                     </span>
                     {section === entry.id && (
@@ -494,7 +494,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                   aria-current={section === entry.id}
                   onClick={() => setSection(entry.id)}
                   className={cx(
-                    'll-focus flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-semibold',
+                    'll-focus flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold',
                     section === entry.id
                       ? 'bg-[var(--ll-ink)] text-white'
                       : 'bg-black/[0.04] text-black/60'
@@ -513,10 +513,10 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <SectionHeading>You are here</SectionHeading>
-                        <p className="mt-1 text-[19px] font-bold leading-tight text-[var(--ll-ink)]">
+                        <p className="mt-1 text-xl font-bold leading-tight text-[var(--ll-ink)]">
                           {locationTitle}
                         </p>
-                        <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-black/50">
+                        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-black/50">
                           <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
                           {locationDetail}
                         </p>
@@ -535,7 +535,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                         <SuiteMiniMap items={items} playerPoseRef={playerPoseRef} />
                       )}
                     </div>
-                    <p className="text-[11px] text-black/45">
+                    <p className="text-xs text-black/45">
                       Live marker for your avatar. {location === 'world'
                         ? 'The interactive city map opens the full street grid.'
                         : 'Furniture and your position update while you move.'}
@@ -607,7 +607,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       />
                     </div>
                     {world?.description && (
-                      <p className="border-t border-black/8 pt-2 text-[12px] leading-relaxed text-black/55">
+                      <p className="border-t border-black/8 pt-2 text-xs leading-relaxed text-black/55">
                         {world.description}
                       </p>
                     )}
@@ -623,7 +623,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                         <HudBadge key={player.handle}>@{player.handle}</HudBadge>
                       ))}
                       {players.length === 0 && (
-                        <span className="text-[11px] text-black/40">No other players in this scene.</span>
+                        <span className="text-xs text-black/40">No other players in this scene.</span>
                       )}
                     </div>
                   </MenuCard>
@@ -678,7 +678,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       Wallet
                     </SectionHeading>
                     {guest ? (
-                      <p className="text-[11px] leading-relaxed text-black/45">
+                      <p className="text-xs leading-relaxed text-black/45">
                         Guest visits cannot buy items or claim rewards. Your guest room, outfits and
                         progress stay saved on this device until you sign in.
                       </p>
@@ -725,7 +725,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                           </HudButton>
                         </div>
                         {!online && (
-                          <p className="text-[11px] text-black/45">
+                          <p className="text-xs text-black/45">
                             Sign in to buy furniture, claim rewards and sync your inventory.
                           </p>
                         )}
@@ -744,7 +744,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       Open inventory
                     </HudButton>
                     {session.inventory.length === 0 ? (
-                      <p className="py-2 text-[12px] text-black/45">
+                      <p className="py-2 text-xs text-black/45">
                         Nothing owned yet. Visit the shop to furnish your space.
                       </p>
                     ) : (
@@ -758,11 +758,11 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                                 <Layers className="w-4 h-4" />
                               )}
                             </span>
-                            <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-[var(--ll-ink)]">
+                            <span className="min-w-0 flex-1 truncate text-xs font-semibold text-[var(--ll-ink)]">
                               {entry.name ?? itemLabel(entry.catalogId)}
                             </span>
                             <HudBadge>{entry.category ?? entry.kind}</HudBadge>
-                            <span className="text-[11px] font-mono-tabular text-black/40">×{entry.qty}</span>
+                            <span className="text-xs font-mono-tabular text-black/40">×{entry.qty}</span>
                           </li>
                         ))}
                       </ul>
@@ -779,8 +779,8 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                     </div>
                     <div className="min-w-0">
                       <SectionHeading>Character</SectionHeading>
-                      <p className="mt-1 text-[19px] font-bold text-[var(--ll-ink)]">{avatar.name}</p>
-                      <p className="text-[12px] text-black/50">
+                      <p className="mt-1 text-xl font-bold text-[var(--ll-ink)]">{avatar.name}</p>
+                      <p className="text-xs text-black/50">
                         @{session.profile?.handle ?? 'offline'} ·{' '}
                         {session.profile?.displayName ?? 'Local character'}
                       </p>
@@ -828,27 +828,27 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                   <MenuCard className="space-y-2">
                     <SectionHeading hint={`${session.presenceOnline} online`}>People nearby</SectionHeading>
                     {players.length === 0 ? (
-                      <p className="py-1 text-[12px] text-black/45">
+                      <p className="py-1 text-xs text-black/45">
                         No other players in this scene yet. Travel to TheCity or a public world to meet people.
                       </p>
                     ) : (
                       <ul className="divide-y divide-black/6">
                         {players.map((player) => (
                           <li key={player.handle} className="flex items-center gap-2 py-2">
-                            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eef0ec] text-[11px] font-bold text-black/55">
+                            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eef0ec] text-xs font-bold text-black/55">
                               {player.handle.slice(0, 2).toUpperCase()}
                             </span>
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-[12px] font-semibold text-[var(--ll-ink)]">
+                              <span className="block truncate text-xs font-semibold text-[var(--ll-ink)]">
                                 {player.displayName || `@${player.handle}`}
                               </span>
-                              <span className="block text-[10px] text-black/40">@{player.handle}</span>
+                              <span className="block text-xs text-black/40">@{player.handle}</span>
                             </span>
                             {!guest && (
                               <button
                                 type="button"
                                 onClick={() => closeThen(() => props.onOpenSocial('people'))}
-                                className="ll-focus inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-black/[0.05] px-2 text-[11px] font-semibold text-black/70 hover:bg-black/[0.08]"
+                                className="ll-focus inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-black/[0.05] px-2 text-xs font-semibold text-black/70 hover:bg-black/[0.08]"
                               >
                                 <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                                 Add
@@ -869,7 +869,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       <>
                         <ul className="space-y-1">
                           {session.party.members.map((member) => (
-                            <li key={member.userId} className="flex items-center gap-2 text-[12px] text-[var(--ll-ink)]">
+                            <li key={member.userId} className="flex items-center gap-2 text-xs text-[var(--ll-ink)]">
                               <span className="truncate">{member.displayName}</span>
                               {member.userId === session.party?.leaderId && (
                                 <HudBadge tone="live">leader</HudBadge>
@@ -898,7 +898,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       <>
                         {session.partyInvites.length > 0 ? (
                           <div className="flex items-center gap-2 rounded-lg bg-[#eef7ea] px-2.5 py-2">
-                            <span className="text-[11px] text-[#25612a]">
+                            <span className="text-xs text-[#25612a]">
                               {session.partyInvites[0].members[0]?.displayName ?? 'A player'} invited you
                             </span>
                             <HudButton
@@ -911,7 +911,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                             </HudButton>
                           </div>
                         ) : (
-                          <p className="text-[12px] text-black/45">
+                          <p className="text-xs text-black/45">
                             Start a group to chat and travel together across instances.
                           </p>
                         )}
@@ -945,7 +945,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                     )}
                   </div>
                   {guest && (
-                    <p className="text-[11px] leading-relaxed text-black/45">
+                    <p className="text-xs leading-relaxed text-black/45">
                       Guest visits include city and nearby chat. Direct messages, parties and friend
                       requests need a LoftLife account.
                     </p>
@@ -960,12 +960,12 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       Friends
                     </SectionHeading>
                     {friendsError && (
-                      <p className="flex items-center gap-1.5 text-[11px] text-amber-700">
+                      <p className="flex items-center gap-1.5 text-xs text-amber-700">
                         <AlertTriangle className="w-3.5 h-3.5" /> {friendsError}
                       </p>
                     )}
                     {friends === null && online ? (
-                      <p className="flex items-center gap-2 py-2 text-[12px] text-black/45">
+                      <p className="flex items-center gap-2 py-2 text-xs text-black/45">
                         <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading friends…
                       </p>
                     ) : friends && friends.length > 0 ? (
@@ -975,14 +975,14 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                             key={`${friend.userId}-${friend.status}`}
                             className="flex items-center gap-2 py-2"
                           >
-                            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eef0ec] text-[11px] font-bold text-black/55">
+                            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eef0ec] text-xs font-bold text-black/55">
                               {friend.displayName.slice(0, 2).toUpperCase()}
                             </span>
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-[12px] font-semibold text-[var(--ll-ink)]">
+                              <span className="block truncate text-xs font-semibold text-[var(--ll-ink)]">
                                 {friend.displayName}
                               </span>
-                              <span className="block text-[10px] text-black/40">@{friend.handle}</span>
+                              <span className="block text-xs text-black/40">@{friend.handle}</span>
                             </span>
                             {friend.status === 'accepted' ? (
                               <HudBadge tone="live">
@@ -1003,7 +1003,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                         ))}
                       </ul>
                     ) : (
-                      <p className="py-1 text-[12px] text-black/45">
+                      <p className="py-1 text-xs text-black/45">
                         {online
                           ? 'No friends yet. Open the social panel to add someone by handle.'
                           : 'Sign in to keep a friends list across your devices.'}
@@ -1032,7 +1032,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                   <MenuCard className="space-y-2">
                     <SectionHeading hint={online ? 'Live' : 'Sign in to chat'}>Direct messages</SectionHeading>
                     {session.messages.filter((message) => message.scope === 'dm').length === 0 ? (
-                      <p className="py-1 text-[12px] text-black/45">
+                      <p className="py-1 text-xs text-black/45">
                         No direct messages yet. Open the social panel to start a conversation.
                       </p>
                     ) : (
@@ -1044,7 +1044,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                           .map((message, index) => (
                             <li
                               key={message.id ?? `${message.at}-${index}`}
-                              className="rounded-lg bg-black/[0.04] px-2.5 py-1.5 text-[12px]"
+                              className="rounded-lg bg-black/[0.04] px-2.5 py-1.5 text-xs"
                             >
                               <span className="font-semibold text-[var(--ll-ink)]">
                                 {message.from.displayName}
@@ -1076,7 +1076,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                   <SectionHeading hint={activeEmote === 'idle' ? 'Idle' : activeEmote}>
                     Expressions
                   </SectionHeading>
-                  <p className="text-[12px] text-black/50">
+                  <p className="text-xs text-black/50">
                     Emotes animate your avatar in the world. They appear for nearby players too.
                   </p>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -1094,7 +1094,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                         )}
                       >
                         {entry.icon}
-                        <span className="text-[12px] font-semibold">{entry.label}</span>
+                        <span className="text-xs font-semibold">{entry.label}</span>
                       </button>
                     ))}
                   </div>
@@ -1140,7 +1140,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       )}
                     </MenuRow>
                     {conflict && (
-                      <p className="flex items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-2 text-[11px] text-amber-800">
+                      <p className="flex items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-2 text-xs text-amber-800">
                         <AlertTriangle className="mt-0.5 w-3.5 h-3.5 shrink-0" />
                         This device has a different suite than your account. Choose which copy to keep from the
                         top HUD warning.
@@ -1175,7 +1175,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       icon={<MessageCircle className="w-4 h-4" />}
                     >
                       {!online || guest ? (
-                        <span className="text-[11px] font-semibold text-black/45">Sign in to link</span>
+                        <span className="text-xs font-semibold text-black/45">Sign in to link</span>
                       ) : discordBusy ? (
                         <HudBadge tone="live">Working…</HudBadge>
                       ) : discordStatus?.linked ? (
@@ -1193,8 +1193,8 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       )}
                     </MenuRow>
                     {discordCode && (
-                      <div className="space-y-1 rounded-lg bg-slate-100 px-3 py-2 text-[11px] text-slate-700">
-                        <p className="font-mono-tabular text-[13px] font-semibold text-[var(--ll-ink)]">
+                      <div className="space-y-1 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-700">
+                        <p className="font-mono-tabular text-sm font-semibold text-[var(--ll-ink)]">
                           {discordCode.code}
                         </p>
                         <p>
@@ -1216,7 +1216,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       </div>
                     )}
                     {discordError && (
-                      <p className="flex items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-2 text-[11px] text-amber-800">
+                      <p className="flex items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-2 text-xs text-amber-800">
                         <AlertTriangle className="mt-0.5 w-3.5 h-3.5 shrink-0" />
                         {discordError}
                       </p>
@@ -1236,7 +1236,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                         ]}
                       />
                     ) : (
-                      <p className="rounded-lg bg-slate-100 px-3 py-2 text-[11px] text-slate-600">
+                      <p className="rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-600">
                         Camera follows phone orientation: portrait is Isometric, landscape is Third-Person.
                         Lock a mode in Settings → Mobile.
                       </p>
@@ -1260,7 +1260,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                     {(
                       <>
                         <div className="space-y-1">
-                          <span className="text-[11px] font-semibold text-black/55">Touch control size</span>
+                          <span className="text-xs font-semibold text-black/55">Touch control size</span>
                           <Segmented
                             label="Touch control size"
                             value={touch.size}
@@ -1273,7 +1273,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                           />
                         </div>
                         <div className="space-y-1">
-                          <span className="text-[11px] font-semibold text-black/55">Handedness</span>
+                          <span className="text-xs font-semibold text-black/55">Handedness</span>
                           <Segmented
                             label="Control handedness"
                             value={touch.handedness}
@@ -1287,7 +1287,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                           />
                         </div>
                         <label className="block space-y-1">
-                          <span className="flex items-center justify-between text-[11px] font-semibold text-black/55">
+                          <span className="flex items-center justify-between text-xs font-semibold text-black/55">
                             Control opacity
                             <span className="font-mono-tabular text-black/45">{touch.opacity}%</span>
                           </span>
@@ -1326,7 +1326,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       onChange={(id) => props.onHudPreset(id)}
                       options={HUD_PRESETS.map((preset) => ({ id: preset.id, label: preset.label }))}
                     />
-                    <p className="text-[10px] text-black/40">
+                    <p className="text-xs text-black/40">
                       Presets set element visibility, size and opacity. Positions and drag spots are kept.
                     </p>
                     <div className="flex flex-wrap gap-2 pt-1">
@@ -1352,7 +1352,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       onChange={(next) => updateSettings((current) => ({ ...current, audio: { muted: !next } }))}
                     />
                     <div className="space-y-1.5">
-                      <span className="flex items-center gap-1.5 text-[11px] font-semibold text-black/55">
+                      <span className="flex items-center gap-1.5 text-xs font-semibold text-black/55">
                         <Radio className="w-3.5 h-3.5" /> Voice range
                       </span>
                       <div className="grid grid-cols-4 gap-1">
@@ -1363,7 +1363,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                             aria-pressed={session.voice.range === range}
                             onClick={() => session.setVoiceRange(range)}
                             className={cx(
-                              'll-focus min-h-[34px] rounded-lg border text-[11px] font-semibold',
+                              'll-focus min-h-[34px] rounded-lg border text-xs font-semibold',
                               session.voice.range === range
                                 ? 'border-[var(--ll-ink)] bg-[var(--ll-ink)] text-white'
                                 : 'border-black/10 text-black/60 hover:bg-black/[0.04]'
@@ -1373,7 +1373,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                           </button>
                         ))}
                       </div>
-                      <p className="text-[10px] text-black/40">
+                      <p className="text-xs text-black/40">
                         Whisper 4 m · Talk 14 m · Shout 35 m. Voice mode, sensitivity and the mic test live in
                         Audio &amp; voice settings.
                       </p>
@@ -1421,7 +1421,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                         { id: 'high', label: 'High' },
                       ]}
                     />
-                    <p className="text-[10px] text-black/40">
+                    <p className="text-xs text-black/40">
                       Auto uses the best stable tier for this device. Phones and tablets stay on the
                       low direct-render path so bloom cannot wash out the city.
                     </p>
@@ -1461,7 +1461,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                         }))
                       }
                     />
-                    <p className="flex items-center gap-1.5 pt-1 text-[10px] text-black/40">
+                    <p className="flex items-center gap-1.5 pt-1 text-xs text-black/40">
                       <Accessibility className="w-3 h-3" /> System reduced-motion and reduced-transparency settings
                       are also respected.
                     </p>
@@ -1503,7 +1503,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       </MenuRow>
                     )}
                     {debug && (
-                      <p className="rounded-lg bg-black/[0.04] px-2.5 py-2 font-mono-tabular text-[10px] text-black/45">
+                      <p className="rounded-lg bg-black/[0.04] px-2.5 py-2 font-mono-tabular text-xs text-black/45">
                         debug · {debug.platform} · {debug.presentation} · input {debug.input}
                       </p>
                     )}
@@ -1525,7 +1525,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                 <>
                   <MenuCard className="space-y-3">
                     <SectionHeading>Leave this session</SectionHeading>
-                    <p className="text-[12px] leading-relaxed text-black/55">
+                    <p className="text-xs leading-relaxed text-black/55">
                       {guest
                         ? 'Guest visits leave TheCity at the airport departure desk. Your guest room and character stay saved on this device.'
                         : world
@@ -1533,7 +1533,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                         : 'Travel is physical: suite and hallway doors lead through the hotel, and leaving TheCity happens at the airport departure desk. Your position and camera state are restored when you come back.'}
                     </p>
                     {leaveError && (
-                      <p className="flex items-start gap-1.5 rounded-lg bg-red-50 px-2.5 py-2 text-[11px] text-red-700">
+                      <p className="flex items-start gap-1.5 rounded-lg bg-red-50 px-2.5 py-2 text-xs text-red-700">
                         <AlertTriangle className="mt-0.5 w-3.5 h-3.5 shrink-0" /> {leaveError}
                       </p>
                     )}
@@ -1558,7 +1558,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       )}
                     </div>
                     {confirmLeave && (
-                      <p className="text-[11px] text-amber-700">
+                      <p className="text-xs text-amber-700">
                         Press confirm to leave. Build changes sync before you go.
                       </p>
                     )}
@@ -1566,7 +1566,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
 
                   <MenuCard className="space-y-1">
                     <SectionHeading>What is preserved</SectionHeading>
-                    <ul className="list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-black/50">
+                    <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-black/50">
                       <li>Account and character, including offline progress.</li>
                       <li>Camera mode, 360° orbit angle and zoom distance.</li>
                       <li>Furniture, finishes and world permissions.</li>
@@ -1580,7 +1580,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                 </>
               )}
 
-              <div className="flex items-center justify-between gap-2 pt-1 text-[10px] text-black/35">
+              <div className="flex items-center justify-between gap-2 pt-1 text-xs text-black/35">
                 <span className="flex items-center gap-1.5">
                   <Smartphone className="w-3 h-3" /> {deviceLabel}
                 </span>

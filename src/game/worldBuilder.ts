@@ -1985,7 +1985,7 @@ export function buildMainWorld(
     });
   });
 
-  // 10. Upgraded Realistic LoftLife Grand Hotel Exterior Tower & Walk-Through Vestibule
+  // 10. Upgraded Realistic LoftLife Meridian Exterior Tower & Walk-Through Vestibule
   const loftPortalGroup = new THREE.Group();
   loftPortalGroup.position.set(loftDoorPos.x, 0.16, loftDoorPos.z);
   // The arrival portal faces north, onto the plaza across 28th Street; the

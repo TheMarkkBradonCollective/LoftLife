@@ -83,7 +83,7 @@ export function ProfilePage({ onNavigate }: { onNavigate: (page: PlatformPage) =
             <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2">
               <div className="min-w-0">
                 <h1 className="truncate font-display text-xl font-semibold text-white">{displayName}</h1>
-                <div className="flex items-center gap-1 text-[11px] text-slate-400">
+                <div className="flex items-center gap-1 text-xs text-slate-400">
                   <AtSign className="h-3 w-3" />
                   {handle}
                 </div>
@@ -123,14 +123,14 @@ export function ProfilePage({ onNavigate }: { onNavigate: (page: PlatformPage) =
             </div>
             <div className="grid grid-cols-2 gap-2 pt-1">
               <div className="rounded-lg border border-white/6 bg-black/20 p-2">
-                <div className="text-[10px] uppercase tracking-wide text-slate-500">Furniture</div>
+                <div className="text-xs uppercase tracking-wide text-slate-500">Furniture</div>
                 <div className="inline-flex items-center gap-1 text-sm font-semibold text-slate-200">
                   <Sofa className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
                   {furnitureCount}
                 </div>
               </div>
               <div className="rounded-lg border border-white/6 bg-black/20 p-2">
-                <div className="text-[10px] uppercase tracking-wide text-slate-500">Clothing</div>
+                <div className="text-xs uppercase tracking-wide text-slate-500">Clothing</div>
                 <div className="inline-flex items-center gap-1 text-sm font-semibold text-slate-200">
                   <Shirt className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
                   {clothingCount}
@@ -196,13 +196,13 @@ export function ProfilePage({ onNavigate }: { onNavigate: (page: PlatformPage) =
               <AvatarCircle config={avatar} name={displayName} size={52} />
               <div className="min-w-0">
                 <div className="truncate text-sm font-semibold text-slate-100">{displayName}</div>
-                <div className="text-[11px] text-slate-500">@{handle}</div>
-                <p className="mt-1 line-clamp-2 text-[11px] text-slate-400">
+                <div className="text-xs text-slate-500">@{handle}</div>
+                <p className="mt-1 line-clamp-2 text-xs text-slate-400">
                   {session.profile?.bio || 'No bio yet.'}
                 </p>
               </div>
             </div>
-            <p className="mt-2 text-[10px] leading-relaxed text-slate-600">
+            <p className="mt-2 text-xs leading-relaxed text-slate-600">
               Email, password, session tokens and private account data are never included in profile
               responses. Profile visibility is checked by the server before a profile is returned.
             </p>

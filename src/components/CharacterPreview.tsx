@@ -179,7 +179,7 @@ export const CharacterPreview: React.FC<{
 
       <div className="pointer-events-none absolute left-3 top-3 z-10">
         <span
-          className={`rounded-full px-2 py-1 text-[9px] font-bold uppercase tracking-[0.18em] ${
+          className={`rounded-full px-2 py-1 text-xs font-bold uppercase tracking-[0.18em] ${
             theme === 'dark'
               ? 'bg-[var(--ll-night)] text-[var(--ll-lamp-soft)]'
               : 'bg-[var(--ll-cream)] text-[var(--ll-lamp-deep)]'
@@ -200,7 +200,7 @@ export const CharacterPreview: React.FC<{
                 setAutoRotate(false);
                 setAngle(view.value);
               }}
-              className={`rounded-full px-2 py-1 text-[9px] font-bold transition ${
+              className={`rounded-full px-2 py-1 text-xs font-bold transition ${
                 active ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]' : 'text-white/70 hover:bg-white/10'
               }`}
             >
@@ -239,7 +239,7 @@ export const CharacterPreview: React.FC<{
       </div>
 
       <p
-        className={`pointer-events-none absolute bottom-11 right-3 z-10 hidden text-[9px] sm:block ${
+        className={`pointer-events-none absolute bottom-11 right-3 z-10 hidden text-xs sm:block ${
           theme === 'dark' ? 'text-white/35' : 'text-black/35'
         }`}
       >

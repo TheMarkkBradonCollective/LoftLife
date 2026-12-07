@@ -84,7 +84,7 @@ export const LandingPage: React.FC<{
           <LoftMark size={38} />
           <LoftWordmark className="!text-[1.6rem]" />
         </div>
-        <button type="button" onClick={onSignIn} className="ll-btn ll-btn--soft min-h-[40px] px-4 py-2 text-[14px]">
+        <button type="button" onClick={onSignIn} className="ll-btn ll-btn--soft min-h-[44px] px-4 py-2 text-sm">
           Sign in
         </button>
       </header>

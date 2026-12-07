@@ -11,6 +11,7 @@
     "dev:full": "node scripts/dev.mjs",
     "test": "node --test server/test/*.test.mjs",
     "check:docs": "node scripts/check-docs.mjs",
+    "check:ui": "node scripts/check-ui.mjs",
     "verify": "node scripts/verify.mjs",
     "build": "vite build",
     "preview": "vite preview",

@@ -16,6 +16,7 @@ import './pwa.ts';
 import { SessionProvider, useSession} from './session';
 import { SettingsProvider } from './platform/settings';
 import { PlatformApp } from './platform/PlatformApp';
+import { UiLab } from './ui-lab/UiLab';
 
 function prefersReducedMotion() {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -54,7 +55,7 @@ function Root() {
   }
   if (status === 'loading' || hold) {
     const label = status === 'loading' ? 'Opening the loft' : 'Welcome in';
-    return <BootScreen progress={progress} label={label} detail="The Grand Hotel is just ahead" />;
+    return <BootScreen progress={progress} label={label} detail="The Meridian is just ahead" />;
   }
   return (
     <div className="ll-screen h-full w-full">
@@ -63,12 +64,18 @@ function Root() {
   );
 }
 
+const uiLab = new URLSearchParams(window.location.search).get('dev') === 'ui-lab';
+
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
-    <SessionProvider>
-      <SettingsProvider>
-        <Root />
-      </SettingsProvider>
-    </SessionProvider>
+    {uiLab ? (
+      <UiLab />
+    ) : (
+      <SessionProvider>
+        <SettingsProvider>
+          <Root />
+        </SettingsProvider>
+      </SessionProvider>
+    )}
   </ErrorBoundary>
 );

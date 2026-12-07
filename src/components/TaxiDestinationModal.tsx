@@ -24,7 +24,7 @@ export const TaxiDestinationModal: React.FC<TaxiDestinationModalProps> = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4">
+    <div className="fixed inset-0 z-[var(--ll-z-dialog)] flex items-center justify-center bg-black/70 p-4">
       <section
         role="dialog"
         aria-modal="true"
@@ -76,7 +76,7 @@ export const TaxiDestinationModal: React.FC<TaxiDestinationModalProps> = ({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">{destination.label}</span>
-                <span className="block text-[11px] text-slate-400">
+                <span className="block text-xs text-slate-400">
                   {Math.max(1, Math.round(Math.hypot(destination.x, destination.z) / 90))} min · metered city ride
                 </span>
               </span>

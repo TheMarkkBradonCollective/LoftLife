@@ -12,7 +12,7 @@ function taxi(id, label, key) {
  */
 export const TAXI_DESTINATIONS = [
   taxi('plaza', 'LoftLife Plaza', 'plaza'),
-  taxi('hotel', 'Grand Hotel', 'hotel'),
+  taxi('hotel', 'LoftLife Meridian', 'hotel'),
   taxi('airport', 'TheCity Airport', 'airport'),
   taxi('clothing-store', 'LoftLife Threads', 'clothingStore'),
   taxi('community-center', 'LoftLife Community Center', 'communityCenter'),

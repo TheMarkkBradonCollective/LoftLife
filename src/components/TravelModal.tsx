@@ -57,7 +57,7 @@ function DestinationRow({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold">{destination.label}</span>
-        <span className={`block truncate text-[11px] ${selected ? 'text-[var(--ll-cream)]/70' : 'text-[var(--ll-ink)]/55'}`}>
+        <span className={`block truncate text-xs ${selected ? 'text-[var(--ll-cream)]/70' : 'text-[var(--ll-ink)]/55'}`}>
           {destination.kind === 'world'
             ? `Player world · @${destination.ownerHandle ?? 'resident'}`
             : destination.blurb ?? 'Main City destination'}
@@ -102,7 +102,7 @@ export const TravelModal: React.FC<TravelModalProps> = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4">
+    <div className="fixed inset-0 z-[var(--ll-z-dialog)] flex items-center justify-center bg-black/70 p-4">
       <section
         role="dialog"
         aria-modal="true"
@@ -190,7 +190,7 @@ export const TravelModal: React.FC<TravelModalProps> = ({
           )}
 
           {guest && tab === 'city' && (
-            <p className="text-[11px] leading-5 text-[var(--ll-ink)]/55">
+            <p className="text-xs leading-5 text-[var(--ll-ink)]/55">
               Guest visits can travel inside the Main City. Player worlds require a signed-in account.
             </p>
           )}

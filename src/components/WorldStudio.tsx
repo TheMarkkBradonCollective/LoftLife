@@ -461,7 +461,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
 
   if (loading) {
     return (
-      <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[var(--ll-night)] text-slate-200">
+      <div className="fixed inset-0 z-[var(--ll-z-dialog)] flex items-center justify-center bg-[var(--ll-night)] text-slate-200">
         <Loader2 className="w-5 h-5 animate-spin mr-2" /> Loading city studio…
       </div>
     );
@@ -469,7 +469,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
 
   if (!state) {
     return (
-      <div className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-3 bg-[var(--ll-night)] text-slate-200">
+      <div className="fixed inset-0 z-[var(--ll-z-dialog)] flex flex-col items-center justify-center gap-3 bg-[var(--ll-night)] text-slate-200">
         <AlertTriangle className="w-6 h-6 text-amber-300" />
         <p className="text-sm">{error ?? 'This world studio is not available.'}</p>
         <button type="button" onClick={onClose} className="px-3 py-2 rounded-lg bg-white text-black text-xs font-bold">
@@ -483,7 +483,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
   const canCreatePlot = state.permissions.canApprovePlots && state.world.status === 'build_mode';
 
   return (
-    <div className="fixed inset-0 z-[80] flex flex-col bg-[var(--ll-night)] text-slate-100">
+    <div className="fixed inset-0 z-[var(--ll-z-dialog)] flex flex-col bg-[var(--ll-night)] text-slate-100">
       <header className="px-4 py-2.5 border-b border-white/10 bg-[#0c1410] flex flex-wrap items-center gap-3">
         <button type="button" onClick={onClose} className="p-2 rounded-lg hover:bg-white/10" aria-label="Close studio">
           <ArrowLeft className="w-4 h-4" />
@@ -493,23 +493,23 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
             <Hammer className="w-4 h-4 text-[var(--ll-lamp)]" />
             {state.world.name} · City Studio
             {state.world.isOfficial && (
-              <span className="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 text-[10px] uppercase tracking-wide">
+              <span className="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 text-xs uppercase tracking-wide">
                 Official · Staff
               </span>
             )}
           </h1>
-          <p className="text-[10px] text-slate-400">
+          <p className="text-xs text-slate-400">
             {foundation.label} · {foundation.description} · rev {state.world.layoutVersion} ·{' '}
             {state.world.status.replace('_', ' ')} · you are {state.role.replace('_', '-')}
           </p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          {syncedAt && <span className="text-[10px] text-slate-500">Synced {new Date(syncedAt).toLocaleTimeString()}</span>}
+          {syncedAt && <span className="text-xs text-slate-500">Synced {new Date(syncedAt).toLocaleTimeString()}</span>}
           <button
             type="button"
             onClick={() => void historyAction('undo')}
             disabled={!state.canUndo || busy}
-            className="px-2 py-1.5 rounded-lg border border-white/12 text-[11px] flex items-center gap-1 disabled:opacity-40"
+            className="px-2 py-1.5 rounded-lg border border-white/12 text-xs flex items-center gap-1 disabled:opacity-40"
           >
             <Undo2 className="w-3.5 h-3.5" /> Undo
           </button>
@@ -517,27 +517,27 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
             type="button"
             onClick={() => void historyAction('redo')}
             disabled={!state.canRedo || busy}
-            className="px-2 py-1.5 rounded-lg border border-white/12 text-[11px] flex items-center gap-1 disabled:opacity-40"
+            className="px-2 py-1.5 rounded-lg border border-white/12 text-xs flex items-center gap-1 disabled:opacity-40"
           >
             <Redo2 className="w-3.5 h-3.5" /> Redo
           </button>
           <button
             type="button"
             onClick={() => setShowHistory((value) => !value)}
-            className={`px-2 py-1.5 rounded-lg border text-[11px] flex items-center gap-1 ${
+            className={`px-2 py-1.5 rounded-lg border text-xs flex items-center gap-1 ${
               showHistory ? 'border-[var(--ll-lamp)]/50 text-[#b6ffab]' : 'border-white/12'
             }`}
           >
             <History className="w-3.5 h-3.5" /> History
           </button>
           {state.world.status === 'offline' && state.permissions.canOpenBuildMode && (
-            <button type="button" onClick={() => void requestBuildMode()} disabled={busy} className="px-2.5 py-1.5 rounded-lg bg-white/10 text-[11px] font-semibold disabled:opacity-40">
+            <button type="button" onClick={() => void requestBuildMode()} disabled={busy} className="px-2.5 py-1.5 rounded-lg bg-white/10 text-xs font-semibold disabled:opacity-40">
               Open Build Mode
             </button>
           )}
           {state.world.status === 'live' || state.world.status === 'available' ? (
             state.permissions.canManage && (
-              <button type="button" onClick={() => void setStatus('offline')} disabled={busy} className="px-2.5 py-1.5 rounded-lg bg-white/10 text-[11px] font-semibold disabled:opacity-40">
+              <button type="button" onClick={() => void setStatus('offline')} disabled={busy} className="px-2.5 py-1.5 rounded-lg bg-white/10 text-xs font-semibold disabled:opacity-40">
                 Set Offline
               </button>
             )
@@ -547,7 +547,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
               type="button"
               onClick={() => void publish()}
               disabled={busy}
-              className="px-2.5 py-1.5 rounded-lg bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] text-[11px] font-bold flex items-center gap-1 disabled:opacity-40"
+              className="px-2.5 py-1.5 rounded-lg bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] text-xs font-bold flex items-center gap-1 disabled:opacity-40"
             >
               <UploadCloud className="w-3.5 h-3.5" /> Publish city
             </button>
@@ -559,13 +559,13 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
       </header>
 
       {(error || notice) && (
-        <div className={`px-4 py-1.5 text-[11px] border-b ${error ? 'bg-red-500/10 border-red-500/20 text-red-200' : 'bg-[var(--ll-lamp)]/10 border-[var(--ll-lamp)]/20 text-[#b6ffab]'}`}>
+        <div className={`px-4 py-1.5 text-xs border-b ${error ? 'bg-red-500/10 border-red-500/20 text-red-200' : 'bg-[var(--ll-lamp)]/10 border-[var(--ll-lamp)]/20 text-[#b6ffab]'}`}>
           {error ?? notice}
         </div>
       )}
 
       {state.world.status !== 'build_mode' && (
-        <div className="px-4 py-2 text-[11px] border-b border-amber-300/20 bg-amber-400/10 text-amber-100 flex items-center gap-2">
+        <div className="px-4 py-2 text-xs border-b border-amber-300/20 bg-amber-400/10 text-amber-100 flex items-center gap-2">
           <Lock className="w-3.5 h-3.5" />
           Live/closed view of the published layout. Structural building is disabled unless Build Mode is active
           with zero visitors.
@@ -575,14 +575,14 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
       <div className="flex-1 min-h-0 flex">
         <aside className="w-[210px] shrink-0 border-r border-white/10 overflow-y-auto p-2.5 space-y-3">
           <div>
-            <p className="text-[10px] uppercase tracking-widest text-slate-500 mb-1.5">Tools</p>
+            <p className="text-xs uppercase tracking-widest text-slate-500 mb-1.5">Tools</p>
             <div className="grid grid-cols-2 gap-1">
               {TOOL_CATEGORIES.map((entry) => (
                 <button
                   key={entry.id}
                   type="button"
                   onClick={() => setCategory(entry.id)}
-                  className={`px-1.5 py-1 rounded text-[10px] font-semibold ${
+                  className={`px-1.5 py-1 rounded text-xs font-semibold ${
                     category === entry.id ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]' : 'bg-white/8 text-slate-300'
                   }`}
                 >
@@ -602,12 +602,12 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
                   setColor(entry.defaultColor);
                   setMaterial(entry.defaultMaterial);
                 }}
-                className={`w-full flex items-center justify-between px-2 py-1.5 rounded-lg border text-[11px] text-left disabled:opacity-40 ${
+                className={`w-full flex items-center justify-between px-2 py-1.5 rounded-lg border text-xs text-left disabled:opacity-40 ${
                   toolId === entry.id ? 'border-[var(--ll-lamp)]/60 bg-[var(--ll-lamp)]/10 text-[#d8ffd0]' : 'border-white/10 bg-white/[0.04]'
                 }`}
               >
                 <span>{entry.label}</span>
-                <span className="text-[9px] text-slate-500">{entry.size[0]}×{entry.size[1]}</span>
+                <span className="text-xs text-slate-500">{entry.size[0]}×{entry.size[1]}</span>
               </button>
             ))}
           </div>
@@ -618,14 +618,14 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
               setMoveId(null);
               setPlotStart(null);
             }}
-            className={`w-full px-2 py-1.5 rounded-lg text-[11px] font-semibold border ${
+            className={`w-full px-2 py-1.5 rounded-lg text-xs font-semibold border ${
               selectMode ? 'border-[var(--ll-lamp)]/60 bg-[var(--ll-lamp)]/10' : 'border-white/12'
             }`}
           >
             Select / move objects
           </button>
           <div className="space-y-1.5">
-            <p className="text-[10px] uppercase tracking-widest text-slate-500">Approved colour</p>
+            <p className="text-xs uppercase tracking-widest text-slate-500">Approved colour</p>
             <div className="flex flex-wrap gap-1">
               {tool.colors.map((swatch: string) => (
                 <button
@@ -641,7 +641,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
             <select
               value={material}
               onChange={(event) => setMaterial(event.target.value)}
-              className="w-full bg-black/40 border border-white/12 rounded px-2 py-1 text-[11px]"
+              className="w-full bg-black/40 border border-white/12 rounded px-2 py-1 text-xs"
               aria-label="Approved material"
             >
               {tool.materials.map((entry: string) => (
@@ -651,51 +651,51 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
             <button
               type="button"
               onClick={() => setRot((value) => (value + 1) % 4)}
-              className="w-full px-2 py-1 rounded border border-white/12 text-[11px] flex items-center justify-center gap-1"
+              className="w-full px-2 py-1 rounded border border-white/12 text-xs flex items-center justify-center gap-1"
             >
               <RotateCw className="w-3 h-3" /> Rotate placement ({rot * 90}°)
             </button>
             <div className="flex items-center gap-1">
-              <button type="button" onClick={() => setZoom((value) => Math.max(0.2, value - 0.05))} className="px-2 py-1 rounded border border-white/12 text-[11px]">−</button>
-              <span className="text-[10px] text-slate-500 flex-1 text-center">{Math.round(zoom * 100)}%</span>
-              <button type="button" onClick={() => setZoom((value) => Math.min(0.8, value + 0.05))} className="px-2 py-1 rounded border border-white/12 text-[11px]">+</button>
+              <button type="button" onClick={() => setZoom((value) => Math.max(0.2, value - 0.05))} className="px-2 py-1 rounded border border-white/12 text-xs">−</button>
+              <span className="text-xs text-slate-500 flex-1 text-center">{Math.round(zoom * 100)}%</span>
+              <button type="button" onClick={() => setZoom((value) => Math.min(0.8, value + 0.05))} className="px-2 py-1 rounded border border-white/12 text-xs">+</button>
             </div>
           </div>
           {state.permissions.canManage && state.world.status === 'build_mode' && (
             <div className="pt-2 border-t border-white/10 space-y-1.5">
-              <p className="text-[10px] uppercase tracking-widest text-slate-500">World settings</p>
-              <label className="block text-[10px] text-slate-400">
+              <p className="text-xs uppercase tracking-widest text-slate-500">World settings</p>
+              <label className="block text-xs text-slate-400">
                 Terrain
                 <select
                   value={state.layout.settings.terrain}
                   onChange={(event) => void run({ action: 'settings', settings: { terrain: event.target.value as 'lawn' } })}
-                  className="mt-1 w-full bg-black/40 border border-white/12 rounded px-2 py-1 text-[11px]"
+                  className="mt-1 w-full bg-black/40 border border-white/12 rounded px-2 py-1 text-xs"
                 >
                   {WORLD_SETTINGS_OPTIONS.terrain.map((entry: string) => <option key={entry} value={entry}>{entry}</option>)}
                 </select>
               </label>
-              <label className="block text-[10px] text-slate-400">
+              <label className="block text-xs text-slate-400">
                 Climate
                 <select
                   value={state.layout.settings.climate}
                   onChange={(event) => void run({ action: 'settings', settings: { climate: event.target.value as 'temperate' } })}
-                  className="mt-1 w-full bg-black/40 border border-white/12 rounded px-2 py-1 text-[11px]"
+                  className="mt-1 w-full bg-black/40 border border-white/12 rounded px-2 py-1 text-xs"
                 >
                   {WORLD_SETTINGS_OPTIONS.climate.map((entry: string) => <option key={entry} value={entry}>{entry}</option>)}
                 </select>
               </label>
-              <label className="block text-[10px] text-slate-400">
+              <label className="block text-xs text-slate-400">
                 Time of day
                 <select
                   value={state.layout.settings.timeOfDay}
                   onChange={(event) => void run({ action: 'settings', settings: { timeOfDay: event.target.value as 'day' } })}
-                  className="mt-1 w-full bg-black/40 border border-white/12 rounded px-2 py-1 text-[11px]"
+                  className="mt-1 w-full bg-black/40 border border-white/12 rounded px-2 py-1 text-xs"
                 >
                   {WORLD_SETTINGS_OPTIONS.timeOfDay.map((entry: string) => <option key={entry} value={entry}>{entry}</option>)}
                 </select>
               </label>
               <div>
-                <p className="text-[10px] text-slate-400 mb-1">Terrain colour</p>
+                <p className="text-xs text-slate-400 mb-1">Terrain colour</p>
                 <div className="flex flex-wrap gap-1">
                   {APPROVED_TERRAIN_COLORS.map((swatch: string) => (
                     <button
@@ -732,12 +732,12 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
               }}
             />
             {busy && (
-              <div className="absolute top-2 right-2 px-2 py-1 rounded bg-black/70 text-[10px] flex items-center gap-1">
+              <div className="absolute top-2 right-2 px-2 py-1 rounded bg-black/70 text-xs flex items-center gap-1">
                 <Loader2 className="w-3 h-3 animate-spin" /> Saving…
               </div>
             )}
             {plotStart && (
-              <div className="absolute bottom-2 left-2 px-2 py-1 rounded bg-black/80 text-[10px] text-[#b6ffab]">
+              <div className="absolute bottom-2 left-2 px-2 py-1 rounded bg-black/80 text-xs text-[#b6ffab]">
                 {plotStart.x < 0 ? 'Click the first corner of the build area' : 'Click the opposite corner to size the build area'}
               </div>
             )}
@@ -748,15 +748,15 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
           {selected ? (
             <section className="rounded-xl border border-[var(--ll-lamp)]/30 bg-[var(--ll-lamp)]/5 p-2.5 space-y-2">
               <div className="flex items-center justify-between">
-                <h3 className="text-[11px] font-bold uppercase tracking-widest text-[#b6ffab]">Selected</h3>
+                <h3 className="text-xs font-bold uppercase tracking-widest text-[#b6ffab]">Selected</h3>
                 <button type="button" onClick={() => setSelectedId(null)} className="text-slate-400"><X className="w-3.5 h-3.5" /></button>
               </div>
               <p className="text-xs font-semibold">{WORLD_TOOL_MAP[selected.tool]?.label ?? selected.tool}</p>
-              <p className="text-[10px] text-slate-400">at {selected.x}, {selected.z} · {selected.rot * 90}° · {selected.material}</p>
+              <p className="text-xs text-slate-400">at {selected.x}, {selected.z} · {selected.rot * 90}° · {selected.material}</p>
               <div className="flex flex-wrap gap-1.5">
-                <button type="button" disabled={!editable || busy} onClick={() => void run({ action: 'rotate', id: selected.id })} className="px-2 py-1 rounded border border-white/12 text-[11px] disabled:opacity-40">Rotate</button>
-                <button type="button" disabled={!editable || busy} onClick={() => { setMoveId(selected.id); setSelectedId(null); }} className="px-2 py-1 rounded border border-white/12 text-[11px] disabled:opacity-40">Move</button>
-                <button type="button" disabled={!editable || busy} onClick={() => { void run({ action: 'remove', id: selected.id }); setSelectedId(null); }} className="px-2 py-1 rounded border border-red-400/30 text-red-200 text-[11px] disabled:opacity-40">Remove</button>
+                <button type="button" disabled={!editable || busy} onClick={() => void run({ action: 'rotate', id: selected.id })} className="px-2 py-1 rounded border border-white/12 text-xs disabled:opacity-40">Rotate</button>
+                <button type="button" disabled={!editable || busy} onClick={() => { setMoveId(selected.id); setSelectedId(null); }} className="px-2 py-1 rounded border border-white/12 text-xs disabled:opacity-40">Move</button>
+                <button type="button" disabled={!editable || busy} onClick={() => { void run({ action: 'remove', id: selected.id }); setSelectedId(null); }} className="px-2 py-1 rounded border border-red-400/30 text-red-200 text-xs disabled:opacity-40">Remove</button>
               </div>
               <div className="flex flex-wrap gap-1">
                 {(WORLD_TOOL_MAP[selected.tool]?.colors ?? []).map((swatch: string) => (
@@ -773,23 +773,23 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
               </div>
             </section>
           ) : (
-            <p className="text-[11px] text-slate-500">Click “Select / move objects”, then click a building to rotate, recolour, move or remove it.</p>
+            <p className="text-xs text-slate-500">Click “Select / move objects”, then click a building to rotate, recolour, move or remove it.</p>
           )}
 
           <section className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5 space-y-2">
             <div className="flex items-center justify-between">
-              <h3 className="text-[11px] font-bold uppercase tracking-widest text-slate-300">Build areas</h3>
-              <span className="text-[10px] text-slate-500">{state.plots.length}</span>
+              <h3 className="text-xs font-bold uppercase tracking-widest text-slate-300">Build areas</h3>
+              <span className="text-xs text-slate-500">{state.plots.length}</span>
             </div>
-            {state.plots.length === 0 && <p className="text-[10px] text-slate-500">No plots yet. Owners draw build areas; builders request one.</p>}
+            {state.plots.length === 0 && <p className="text-xs text-slate-500">No plots yet. Owners draw build areas; builders request one.</p>}
             {state.plots.map((plot) => {
               const mine = plot.assignedTo === state.world.ownerId ? false : Boolean(plot.assignedTo);
               return (
                 <div key={plot.id} className="rounded-lg border border-white/10 px-2 py-1.5 space-y-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] font-semibold truncate">{plot.name}</span>
+                    <span className="text-xs font-semibold truncate">{plot.name}</span>
                     <span
-                      className={`px-1 rounded text-[9px] uppercase ${
+                      className={`px-1 rounded text-xs uppercase ${
                         plot.status === 'approved' ? 'bg-[var(--ll-lamp)]/15 text-[#b6ffab]'
                           : plot.status === 'requested' ? 'bg-amber-400/15 text-amber-200'
                           : plot.status === 'denied' ? 'bg-red-500/15 text-red-200'
@@ -799,22 +799,22 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
                       {plot.status}
                     </span>
                   </div>
-                  <p className="text-[9px] text-slate-500">{plot.w}×{plot.d} at {plot.x},{plot.z}{mine ? ' · assigned' : ''}</p>
+                  <p className="text-xs text-slate-500">{plot.w}×{plot.d} at {plot.x},{plot.z}{mine ? ' · assigned' : ''}</p>
                   <div className="flex flex-wrap gap-1">
                     {state.permissions.canApprovePlots && plot.status === 'requested' && (
                       <>
-                        <button type="button" disabled={plotBusy} onClick={() => plotAction('plot_approve', plot)} className="px-1.5 py-0.5 rounded bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] text-[10px] font-bold disabled:opacity-40">Approve</button>
-                        <button type="button" disabled={plotBusy} onClick={() => plotAction('plot_deny', plot)} className="px-1.5 py-0.5 rounded border border-white/15 text-[10px] disabled:opacity-40">Deny</button>
+                        <button type="button" disabled={plotBusy} onClick={() => plotAction('plot_approve', plot)} className="px-1.5 py-0.5 rounded bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] text-xs font-bold disabled:opacity-40">Approve</button>
+                        <button type="button" disabled={plotBusy} onClick={() => plotAction('plot_deny', plot)} className="px-1.5 py-0.5 rounded border border-white/15 text-xs disabled:opacity-40">Deny</button>
                       </>
                     )}
                     {state.permissions.canApprovePlots && plot.status === 'approved' && (
-                      <button type="button" disabled={plotBusy} onClick={() => plotAction('plot_release', plot)} className="px-1.5 py-0.5 rounded border border-white/15 text-[10px] disabled:opacity-40">Release</button>
+                      <button type="button" disabled={plotBusy} onClick={() => plotAction('plot_release', plot)} className="px-1.5 py-0.5 rounded border border-white/15 text-xs disabled:opacity-40">Release</button>
                     )}
                     {state.role === 'builder' && (plot.status === 'available' || plot.status === 'denied') && (
-                      <button type="button" disabled={plotBusy} onClick={() => plotAction('plot_request', plot)} className="px-1.5 py-0.5 rounded bg-white text-black text-[10px] font-bold disabled:opacity-40">Request</button>
+                      <button type="button" disabled={plotBusy} onClick={() => plotAction('plot_request', plot)} className="px-1.5 py-0.5 rounded bg-white text-black text-xs font-bold disabled:opacity-40">Request</button>
                     )}
                     {state.permissions.canManage && (
-                      <button type="button" disabled={plotBusy} onClick={() => plotAction('plot_remove', plot)} className="px-1.5 py-0.5 rounded text-red-300 text-[10px] disabled:opacity-40">Remove</button>
+                      <button type="button" disabled={plotBusy} onClick={() => plotAction('plot_remove', plot)} className="px-1.5 py-0.5 rounded text-red-300 text-xs disabled:opacity-40">Remove</button>
                     )}
                   </div>
                 </div>
@@ -822,35 +822,35 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
             })}
             {canCreatePlot && (
               <div className="space-y-1.5 border-t border-white/10 pt-2">
-                <p className="text-[10px] uppercase tracking-widest text-slate-500">New build area</p>
-                <input value={plotForm.name} onChange={(event) => setPlotForm((value) => ({ ...value, name: event.target.value }))} className="w-full bg-black/40 border border-white/12 rounded px-2 py-1 text-[11px]" placeholder="Plot name" />
+                <p className="text-xs uppercase tracking-widest text-slate-500">New build area</p>
+                <input value={plotForm.name} onChange={(event) => setPlotForm((value) => ({ ...value, name: event.target.value }))} className="w-full bg-black/40 border border-white/12 rounded px-2 py-1 text-xs" placeholder="Plot name" />
                 <div className="grid grid-cols-4 gap-1">
                   {(['x', 'z', 'w', 'd'] as const).map((key) => (
-                    <label key={key} className="text-[9px] text-slate-500">
+                    <label key={key} className="text-xs text-slate-500">
                       {key}
                       <input
                         type="number"
                         value={plotForm[key]}
                         onChange={(event) => setPlotForm((value) => ({ ...value, [key]: Number(event.target.value) }))}
-                        className="w-full bg-black/40 border border-white/12 rounded px-1 py-0.5 text-[11px] text-slate-100"
+                        className="w-full bg-black/40 border border-white/12 rounded px-1 py-0.5 text-xs text-slate-100"
                       />
                     </label>
                   ))}
                 </div>
                 <div className="flex gap-1">
-                  <button type="button" disabled={busy || state.plots.length >= 24} onClick={() => void run({ action: 'plot_create', ...plotForm })} className="flex-1 px-2 py-1 rounded bg-white/10 text-[10px] font-semibold disabled:opacity-40">Add plot</button>
-                  <button type="button" onClick={() => setPlotStart({ x: -1, z: -1 })} className="px-2 py-1 rounded border border-white/12 text-[10px]">Draw</button>
+                  <button type="button" disabled={busy || state.plots.length >= 24} onClick={() => void run({ action: 'plot_create', ...plotForm })} className="flex-1 px-2 py-1 rounded bg-white/10 text-xs font-semibold disabled:opacity-40">Add plot</button>
+                  <button type="button" onClick={() => setPlotStart({ x: -1, z: -1 })} className="px-2 py-1 rounded border border-white/12 text-xs">Draw</button>
                 </div>
               </div>
             )}
             {plotForm.w > 0 && state.permissions.canApprovePlots && (
-              <p className="text-[9px] text-slate-500">Suggested area {plotForm.w}×{plotForm.d} at {plotForm.x},{plotForm.z}.</p>
+              <p className="text-xs text-slate-500">Suggested area {plotForm.w}×{plotForm.d} at {plotForm.x},{plotForm.z}.</p>
             )}
           </section>
 
           <section className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
-            <h3 className="text-[11px] font-bold uppercase tracking-widest text-slate-300 mb-1">World settings</h3>
-            <dl className="text-[10px] space-y-1 text-slate-400">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-300 mb-1">World settings</h3>
+            <dl className="text-xs space-y-1 text-slate-400">
               <div className="flex justify-between"><dt>Foundation</dt><dd className="text-slate-200">{state.world.foundation}</dd></div>
               <div className="flex justify-between"><dt>Terrain</dt><dd className="text-slate-200">{state.layout.settings.terrain}</dd></div>
               <div className="flex justify-between"><dt>Climate</dt><dd className="text-slate-200">{state.layout.settings.climate}</dd></div>
@@ -862,18 +862,18 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
 
           {showHistory && (
             <section className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5 space-y-1.5">
-              <h3 className="text-[11px] font-bold uppercase tracking-widest text-slate-300">Change history</h3>
-              {state.history.length === 0 && <p className="text-[10px] text-slate-500">No revisions yet.</p>}
+              <h3 className="text-xs font-bold uppercase tracking-widest text-slate-300">Change history</h3>
+              {state.history.length === 0 && <p className="text-xs text-slate-500">No revisions yet.</p>}
               <div className="max-h-64 overflow-y-auto space-y-1">
                 {state.history.map((entry) => (
                   <div key={entry.id} className="rounded border border-white/8 px-2 py-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] text-slate-200">#{entry.revision} {entry.detail}</span>
+                      <span className="text-xs text-slate-200">#{entry.revision} {entry.detail}</span>
                       {state.permissions.canManage && state.world.status === 'build_mode' && (
-                        <button type="button" disabled={busy} onClick={() => void restore(entry.revision)} className="ml-auto text-[9px] px-1 rounded border border-white/12 disabled:opacity-40">Restore</button>
+                        <button type="button" disabled={busy} onClick={() => void restore(entry.revision)} className="ml-auto text-xs px-1 rounded border border-white/12 disabled:opacity-40">Restore</button>
                       )}
                     </div>
-                    <p className="text-[9px] text-slate-500">@{entry.actorHandle} · {new Date(entry.createdAt).toLocaleString()}</p>
+                    <p className="text-xs text-slate-500">@{entry.actorHandle} · {new Date(entry.createdAt).toLocaleString()}</p>
                   </div>
                 ))}
               </div>

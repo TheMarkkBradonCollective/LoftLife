@@ -23,12 +23,12 @@ export const Notifications: React.FC<NotificationsProps> = ({
   if (!hint && !npcChat) return null;
   return (
     <div
-      className="ll-toasts pointer-events-none fixed z-[55] flex flex-col items-stretch gap-2"
+      className="ll-toasts pointer-events-none fixed z-[var(--ll-z-toast)] flex flex-col items-stretch gap-2"
       style={{ top: offset === 'hud' ? 'calc(var(--ll-safe-top, 0px) + 118px)' : 16 }}
       aria-live="polite"
     >
       {hint && (
-        <div className="ll-hud-text ll-animate-pop px-1 text-center text-[14px] font-extrabold leading-snug">
+        <div className="ll-hud-text ll-animate-pop px-1 text-center text-sm font-extrabold leading-snug">
           {hint}
         </div>
       )}
@@ -37,7 +37,7 @@ export const Notifications: React.FC<NotificationsProps> = ({
           <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--ll-lamp)]">
             <MessageCircle className="w-3.5 h-3.5 text-white" aria-hidden="true" />
           </span>
-          <div className="min-w-0 text-[12px] leading-relaxed">
+          <div className="min-w-0 text-xs leading-relaxed">
             <span className="mr-1 font-semibold text-white">{npcChat.speaker}</span>
             <span className="text-white/80">{npcChat.message}</span>
           </div>

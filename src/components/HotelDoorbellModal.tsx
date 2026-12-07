@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bell, Check, Clock, DoorOpen, X } from 'lucide-react';
 import { sfx } from '../game/audio';
+import { BUILDING_NAME } from '../../shared/resort-architecture.mjs';
+import { Dialog, HudButton } from '../hud/primitives';
 
 export interface DoorbellRequest {
   requestId: string;
@@ -62,75 +64,77 @@ export const HotelDoorbellModal: React.FC<HotelDoorbellModalProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [request, onAnswer]);
 
-  if (!request) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 pointer-events-auto">
-      <div className="w-[min(440px,94vw)] rounded-2xl bg-[var(--ll-panel)] border border-[var(--ll-lamp)]/45 text-slate-100 neon-panel-glow overflow-hidden">
-        <div className="px-5 py-4 border-b border-[var(--ll-lamp)]/15 flex items-center justify-between bg-[var(--ll-panel-raised)]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[var(--ll-lamp)]/12 border border-[var(--ll-lamp)]/50 flex items-center justify-center text-[var(--ll-lamp)]">
-              <Bell className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="font-display text-base font-bold text-white">Someone is at your door</h2>
-              <p className="text-xs text-slate-400">
-                Suite {request.roomNumber} · LoftLife Grand Hotel
-              </p>
-            </div>
-          </div>
-          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--ll-lamp)] font-mono-tabular">
-            <Clock className="w-3.5 h-3.5" /> {remaining}s
-          </span>
-        </div>
-
-        <div className="p-5 space-y-4">
-          <div className="p-3.5 rounded-xl bg-[#111914] border border-[var(--ll-lamp)]/30 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-[var(--ll-lamp)]/12 border border-[var(--ll-lamp)]/40 flex items-center justify-center font-bold text-[var(--ll-lamp)]">
+    <Dialog
+      open={Boolean(request)}
+      onClose={() => onAnswer(false)}
+      variant="glass"
+      size="sm"
+      title="Someone is at your door"
+      eyebrow={request ? `Suite ${request.roomNumber} · ${BUILDING_NAME}` : undefined}
+      icon={<Bell className="h-5 w-5" />}
+      headerExtra={
+        <span className="ll-t-mono inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-xs text-[var(--pink)]">
+          <Clock className="h-3.5 w-3.5" aria-hidden="true" /> {remaining}s
+        </span>
+      }
+      closeLabel="Decline visit"
+      testId="hotel-doorbell"
+    >
+      {request && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/20 p-3.5">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/10 text-base font-bold text-[var(--pink)]">
               {request.from.name.slice(0, 1).toUpperCase()}
-            </div>
-            <div className="min-w-0">
-              <div className="text-sm font-semibold text-white truncate">{request.from.name}</div>
-              <div className="text-xs text-slate-400 truncate">
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold text-white">
+                {request.from.name}
+              </span>
+              <span className="block truncate text-xs text-white/65">
                 @{request.from.handle} wants to visit your suite
-              </div>
-            </div>
+              </span>
+            </span>
           </div>
 
-          <p className="text-xs text-slate-400 leading-relaxed">
+          <p className="text-xs leading-relaxed text-white/70">
             They can look around and sit down, but they cannot move, remove or recolour your
             furniture. Only you can edit this room.
           </p>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <HudButton
+              block
+              size="sm"
+              variant="primary"
+              theme="light"
+              icon={<DoorOpen className="h-4 w-4" />}
               onClick={() => {
                 sfx.playKeycardBeep();
                 onAnswer(true);
               }}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-[var(--ll-lamp)] hover:bg-[var(--ll-lamp-hot)] text-[var(--ll-lamp-ink)] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors neon-btn-glow"
             >
-              <DoorOpen className="w-4 h-4" /> Accept visit (Enter)
-            </button>
-            <button
-              type="button"
+              Accept visit
+            </HudButton>
+            <HudButton
+              size="sm"
+              variant="secondary"
+              icon={<X className="h-4 w-4" />}
               onClick={() => {
                 sfx.playClick();
                 onAnswer(false);
               }}
-              className="px-4 py-2.5 rounded-xl bg-[#131c16] border border-white/10 hover:bg-[#1a261e] text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors"
             >
-              <X className="w-4 h-4" /> Decline
-            </button>
+              Decline
+            </HudButton>
           </div>
 
-          <div className="flex items-center gap-2 text-[11px] text-slate-500">
-            <Check className="w-3.5 h-3.5 text-[var(--ll-lamp)]" />
-            Accepting approves only this visitor, for this visit.
-          </div>
+          <p className="flex items-center gap-2 text-xs text-white/60">
+            <Check className="h-3.5 w-3.5 text-[var(--pink)]" aria-hidden="true" />
+            Accepting approves only this visitor, for this visit. Enter accepts · Esc declines.
+          </p>
         </div>
-      </div>
-    </div>
+      )}
+    </Dialog>
   );
 };

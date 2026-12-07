@@ -19,7 +19,7 @@ import type { CameraHudState, EmoteHudState } from './types';
 import { HudIconButton, cx } from './primitives';
 
 const cardClass =
-  'll-popover ll-animate-pop fixed z-[60] p-3 flex flex-col gap-2 max-h-[calc(100dvh-140px)] overflow-y-auto';
+  'll-popover ll-animate-pop fixed z-[var(--ll-z-sheet)] p-3 flex flex-col gap-2 max-h-[calc(100dvh-140px)] overflow-y-auto';
 
 const position = (
   side: 'left' | 'right',
@@ -78,7 +78,7 @@ export const CameraPopover: React.FC<CameraPopoverProps> = ({
       aria-label="Camera controls"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[12px] font-semibold text-white">Camera</span>
+        <span className="text-xs font-semibold text-white">Camera</span>
         <HudIconButton
           label="Close camera controls"
           icon={<X className="w-4 h-4" />}
@@ -101,7 +101,7 @@ export const CameraPopover: React.FC<CameraPopoverProps> = ({
               aria-pressed={camera.viewMode === option.id}
               onClick={() => camera.onSetView(option.id)}
               className={cx(
-                'll-focus flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border px-2 text-[11px] font-semibold transition-colors',
+                'll-focus flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-semibold transition-colors',
                 camera.viewMode === option.id
                   ? 'bg-white text-[var(--ll-ink)] border-white'
                   : 'bg-white/8 text-white/75 border-white/15 hover:text-white'
@@ -121,7 +121,7 @@ export const CameraPopover: React.FC<CameraPopoverProps> = ({
             aria-pressed={camera.followCharacter}
             onClick={camera.onToggleFollow}
             className={cx(
-              'll-focus flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border px-2 text-[11px] font-semibold transition-colors',
+              'll-focus flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-semibold transition-colors',
               camera.followCharacter
                 ? 'bg-white text-[var(--ll-ink)] border-white'
                 : 'bg-white/8 text-white/75 border-white/15'
@@ -140,7 +140,7 @@ export const CameraPopover: React.FC<CameraPopoverProps> = ({
           aria-pressed={camera.closeZoom}
           onClick={camera.onToggleZoom}
           className={cx(
-            'll-focus flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border px-2 text-[11px] font-semibold transition-colors',
+            'll-focus flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-semibold transition-colors',
             camera.closeZoom
               ? 'bg-white text-[var(--ll-ink)] border-white'
               : 'bg-white/8 text-white/75 border-white/15'
@@ -155,7 +155,7 @@ export const CameraPopover: React.FC<CameraPopoverProps> = ({
         </button>
       </div>
 
-      <p className="text-[10px] leading-snug text-white/50">
+      <p className="text-xs leading-snug text-white/50">
         {camera.viewMode === 'play'
           ? 'Drag anywhere on the world to rotate the camera.'
           : 'Drag to orbit · pinch or scroll to zoom · the 360° camera keeps working.'}
@@ -191,7 +191,7 @@ export const EmotePopover: React.FC<EmotePopoverProps> = ({
       aria-label="Emotes"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[12px] font-semibold text-white">Emotes</span>
+        <span className="text-xs font-semibold text-white">Emotes</span>
         <HudIconButton label="Close emotes" icon={<X className="w-4 h-4" />} size="sm" onClick={onClose} />
       </div>
       <div className={wide ? 'grid grid-cols-4 gap-1.5' : 'grid grid-cols-2 gap-1.5'}>
@@ -205,7 +205,7 @@ export const EmotePopover: React.FC<EmotePopoverProps> = ({
               onClose();
             }}
             className={cx(
-              'll-focus flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition-colors',
+              'll-focus flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl border text-xs font-semibold transition-colors',
               emote.active === entry.id
                 ? 'bg-white text-[var(--ll-ink)] border-white'
                 : 'bg-white/8 text-white/80 border-white/15 hover:bg-white/14 hover:text-white'
@@ -223,12 +223,12 @@ export const EmotePopover: React.FC<EmotePopoverProps> = ({
             emote.onEmote('idle');
             onClose();
           }}
-          className="ll-focus mt-0.5 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-white/60 hover:bg-white/10 hover:text-white"
+          className="ll-focus mt-0.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-white/60 hover:bg-white/10 hover:text-white"
         >
           Stand still
         </button>
       )}
-      <p className="flex items-center gap-1 text-[10px] text-white/40">
+      <p className="flex items-center gap-1 text-xs text-white/40">
         <Camera className="w-3 h-3" aria-hidden="true" /> Emotes animate your avatar in the world.
       </p>
     </div>
