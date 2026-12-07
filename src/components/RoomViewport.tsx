@@ -4,6 +4,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createCharacterCreatorAvatar as createAvatarRig } from '../game/characterCreatorAvatar';
 import { createAvatarRig as createLightweightAvatarRig, type AvatarRig } from '../game/avatar';
 import { sfx } from '../game/audio';
+import {
+  applyGraphicsRuntimeLimits,
+  resolveGraphicsProfile,
+  type GraphicsProfile,
+} from '../../shared/graphics-profile.mjs';
 import { playerVitals } from '../game/vitals';
 import {
   DEFAULT_AVATAR,
@@ -146,7 +151,6 @@ import {
 } from '../game/worldBuilder';
 import { CITY_CAPTURE_SHOTS, parseCaptureShotId } from '../game/cityCaptureSpawns';
 import { createCityPostFX, type CityPostFX } from '../game/cityPostProcessing';
-import { resolveCityRenderTier } from '../game/cityRenderTier';
 import { applyCityEnvironment, type CityEnvironment } from '../game/cityEnvironment';
 import { onCityAssetsIdle } from '../game/cityPbr';
 import { CITY_ENVIRONMENT } from '../game/cityArtDirection';
@@ -404,6 +408,12 @@ interface RoomViewportProps {
   isTouch?: boolean;
   /** Platform graphics preference; applied when the renderer is created. */
   graphicsQuality?: 'low' | 'medium' | 'high';
+  /**
+   * Fully resolved graphics profile (tier, pixel ratio, shadows, effects,
+   * distance, frame cap). Built by App from the account settings and the
+   * device capability; software GL is still degraded here at creation.
+   */
+  graphicsProfile?: GraphicsProfile;
   /** Mobile/tablet: cap pixel ratio and shadows for the smaller GPU budget. */
   lowPowerGraphics?: boolean;
   /** Dev capture: `shot` query value for scripted camera spawn. */
@@ -620,6 +630,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   closeZoom = false,
   followCharacter = true,
   graphicsQuality = 'high',
+  graphicsProfile,
   modalOpen = false,
   isTouch = false,
   lowPowerGraphics = false,
@@ -1056,10 +1067,26 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       }
     })();
 
+    // Resolve the concrete renderer budget before the context is created:
+    // antialias and the pixel ratio are fixed for the life of the context.
+    const profile: GraphicsProfile = applyGraphicsRuntimeLimits(
+      graphicsProfile ??
+        resolveGraphicsProfile(
+          { quality: graphicsQuality },
+          {
+            lowPower: lowPowerGraphics,
+            deviceClass: lowPowerGraphics ? 'mobile' : 'desktop',
+            softwareGl: isSoftwareGl,
+            devicePixelRatio: typeof window !== 'undefined' ? window.devicePixelRatio : 1,
+          }
+        ),
+      { softwareGl: isSoftwareGl }
+    );
+
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !isSoftwareGl && !lowPowerGraphics,
+        antialias: profile.antialias,
         powerPreference: 'high-performance',
       });
     } catch {
@@ -1078,21 +1105,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     const captureCity =
       captureParams?.get('dev') === 'capture-city' || captureParams?.get('dev') === 'capture-interior';
     const pinnedTier = captureParams?.get('tier') || captureParams?.get('quality') || devGraphicsQuality;
-    const renderTier = resolveCityRenderTier({
-      graphicsQuality,
-      lowPower: lowPowerGraphics,
-      softwareGl: isSoftwareGl,
-      capture: captureCity,
-      tier:
-        captureCity && (pinnedTier === 'low' || pinnedTier === 'medium' || pinnedTier === 'high')
-          ? pinnedTier
-          : null,
-    });
-    const qualityCap = renderTier === 'low' ? 1 : renderTier === 'medium' ? 1.5 : 2;
-    renderer.setPixelRatio(
-      isSoftwareGl || renderTier === 'low' ? 1 : Math.min(window.devicePixelRatio, qualityCap)
-    );
-    renderer.shadowMap.enabled = renderTier !== 'low';
+    // Capture stills keep their diagnostic behaviour; live play uses the
+    // resolved profile (which already includes the device ceiling).
+    const renderTier: GraphicsProfile['tier'] = captureCity
+      ? pinnedTier === 'low' || pinnedTier === 'medium' || pinnedTier === 'high'
+        ? pinnedTier
+        : 'high'
+      : profile.tier;
+    renderer.setPixelRatio(profile.pixelRatio);
+    renderer.shadowMap.enabled = profile.shadows;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     renderer.domElement.style.display = 'block';
@@ -1113,11 +1134,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
 
-    const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const maxAnisotropy = Math.min(profile.anisotropy, renderer.capabilities.getMaxAnisotropy());
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#dfe8f2');
-    scene.fog = new THREE.Fog('#dfe8f2', 32, 72);
+    scene.fog = new THREE.Fog('#dfe8f2', profile.fogNear, profile.fogFar);
 
     const cityEnv = applyCityEnvironment(renderer, scene, renderTier);
 
@@ -1125,7 +1146,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       36,
       mount.clientWidth / mount.clientHeight,
       0.1,
-      900
+      profile.cameraFar
     );
     camera.position.set(14.5, 12.0, 14.5);
 
@@ -1141,11 +1162,14 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     controls.maxAzimuthAngle = Infinity;
     controls.update();
 
-    const postFX = createCityPostFX(renderer, scene, camera, renderTier, {
-      // SSAO at 1400² is too slow on llvmpipe to finish a capture. Materials,
-      // shadows, bloom and the HDRI still run at the high tier.
-      ssao: !isSoftwareGl,
-    });
+    // Effects off is a real direct-render path; captures keep the full chain.
+    const usePostFX = captureCity ? renderTier !== 'low' : profile.effects !== 'off';
+    const postFX = usePostFX
+      ? createCityPostFX(renderer, scene, camera, renderTier, {
+          // SSAO at 1400² is too slow on llvmpipe to finish a capture.
+          ssao: !isSoftwareGl && (captureCity || profile.effects === 'full'),
+        })
+      : null;
 
     const hemiLight = new THREE.HemisphereLight(0xdceeff, 0x9c826b, 0.78);
     scene.add(hemiLight);
@@ -1153,7 +1177,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     const keyLight = new THREE.DirectionalLight(0xfff4e0, 1.9);
     keyLight.position.set(-12, 16, 8);
     keyLight.castShadow = true;
-    const shadowRes = isSoftwareGl ? 1024 : renderTier === 'high' ? 2048 : 1024;
+    const shadowRes = Math.max(512, profile.shadowMapSize || 0);
     keyLight.shadow.mapSize.set(shadowRes, shadowRes);
     keyLight.shadow.camera.near = 1;
     keyLight.shadow.camera.far = 70;
@@ -1169,7 +1193,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
     const fillLight = new THREE.DirectionalLight(0xbcd6ff, 0.52);
     fillLight.position.set(10, 8, -9);
-    scene.add(fillLight);
+    // Simple lighting keeps the key + hemisphere only, which is the cheapest
+    // way to hold a stable frame rate without flattening the scene.
+    if (profile.lighting === 'full' || captureCity) scene.add(fillLight);
 
     // 1. Hotel Suite Container (14x14m room + furniture + resident NPC)
     const roomContainer = new THREE.Group();
@@ -4636,6 +4662,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     const clock = new THREE.Clock();
     let frameId = 0;
     let disposed = false;
+    // Frame-rate preference: skip rAF ticks without consuming clock delta, so
+    // movement speed and animations stay correct at any cap.
+    const minFrameMs = profile.frameCap > 0 ? 1000 / profile.frameCap - 0.5 : 0;
+    let lastFrameAt = 0;
 
     function afterDraw(cb: () => void) {
       const gl = renderer.getContext() as WebGL2RenderingContext;
@@ -4751,8 +4781,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       transitGroup.visible = inCity;
     }
 
-    function tick() {
+    function tick(now?: number) {
       if (disposed) return;
+      if (minFrameMs > 0 && typeof now === 'number') {
+        if (now - lastFrameAt < minFrameMs) {
+          frameId = requestAnimationFrame(tick);
+          return;
+        }
+        lastFrameAt = now;
+      }
       const delta = Math.min(clock.getDelta(), 0.08);
       const elapsed = clock.getElapsedTime();
 

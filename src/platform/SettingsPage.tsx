@@ -16,6 +16,13 @@ import {
 import { ApiError, api, type MicrophoneMode } from '../net/api';
 import { useSession } from '../session';
 import { useKeybindings } from '../game/keybindings';
+import { useDeviceEnvironment } from '../game/platform';
+import { applyUpdate, promptInstall, usePwaState } from '../pwa';
+import {
+  describeGraphicsProfile,
+  graphicsSupportFor,
+  resolveGraphicsProfile,
+} from '../../shared/graphics-profile.mjs';
 import {
   BINDING_ACTIONS,
   eventToBinding,
@@ -60,7 +67,7 @@ type TabId = (typeof tabs)[number]['id'];
 
 export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) => void }) {
   const session = useSession();
-  const { settings, sync, update } = useSettings();
+  const { settings, sync, update, resetSection } = useSettings();
   const controls = useKeybindings({
     online: session.status === 'online',
     userId: session.user?.id ?? null,
@@ -77,6 +84,58 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const voice = session.voice;
+  const device = useDeviceEnvironment();
+  const pwa = usePwaState();
+  // What this device can actually hold, and the exact numbers its current
+  // preferences resolve to. The UI never offers a tier above the ceiling.
+  const graphicsSupport = useMemo(
+    () =>
+      graphicsSupportFor({
+        deviceClass: device.deviceClass,
+        lowPower: device.lowPowerGraphics,
+        cores: typeof navigator !== 'undefined' ? navigator.hardwareConcurrency ?? null : null,
+        memory:
+          typeof navigator !== 'undefined'
+            ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? null
+            : null,
+      }),
+    [device.deviceClass, device.lowPowerGraphics]
+  );
+  const graphicsProfile = useMemo(
+    () =>
+      resolveGraphicsProfile(settings.graphics, {
+        deviceClass: device.deviceClass,
+        lowPower: device.lowPowerGraphics,
+        cores: typeof navigator !== 'undefined' ? navigator.hardwareConcurrency ?? null : null,
+        memory:
+          typeof navigator !== 'undefined'
+            ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? null
+            : null,
+        devicePixelRatio: typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1,
+      }),
+    [settings.graphics, device.deviceClass, device.lowPowerGraphics]
+  );
+  const qualityOptions = useMemo(
+    () =>
+      [
+        { id: 'auto' as const, label: 'Auto' },
+        ...(['low', 'medium', 'high'] as const)
+          .filter((tier) => graphicsSupport.quality.includes(tier))
+          .map((tier) => ({
+            id: tier,
+            label: `${tier[0].toUpperCase()}${tier.slice(1)}`,
+          })),
+      ],
+    [graphicsSupport.quality]
+  );
+  const resolutionOptions = useMemo(
+    () =>
+      graphicsSupport.resolutionScales.map((scale) => ({
+        id: scale,
+        label: scale === 'auto' ? 'Auto' : `${scale}×`,
+      })),
+    [graphicsSupport.resolutionScales]
+  );
 
   function patchSection<S extends keyof PlatformSettings>(
     section: S,
@@ -585,34 +644,159 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
 
           {tab === 'graphics' && (
             <section>
-              <SectionHeader eyebrow="Graphics" title="Quality & performance" />
+              <SectionHeader
+                eyebrow="Graphics"
+                title="Quality & performance"
+                action={
+                  <Badge tone={graphicsProfile.reduced ? 'amber' : 'green'}>
+                    {graphicsProfile.reduced ? 'Reduced mode' : 'Full quality'}
+                  </Badge>
+                }
+              />
               <ChoiceRow
-                label="Graphics quality"
-                description="Controls render resolution in world scenes. Takes effect the next time you enter a world."
+                label="Overall quality"
+                description="Auto picks the best stable tier for this device. Applied the next time you enter a world."
                 value={settings.graphics.quality}
-                options={[
-                  { id: 'low', label: 'Low' },
-                  { id: 'medium', label: 'Medium' },
-                  { id: 'high', label: 'High' },
-                ]}
+                options={qualityOptions}
                 onChange={(value) => patchSection('graphics', { quality: value })}
               />
-              <div className="mt-3 space-y-2 text-[11px] leading-relaxed text-slate-500">
-                <p>
-                  LoftLife renders with WebGL. High quality uses the device pixel ratio up to 2× with
-                  shadows; low caps it at 1× for integrated or software GPUs.
+              <ChoiceRow
+                label="Resolution"
+                description="Render scale on top of the device pixel ratio. Lower is faster on a dense screen."
+                value={settings.graphics.resolution}
+                options={resolutionOptions}
+                onChange={(value) => patchSection('graphics', { resolution: value })}
+              />
+              <ChoiceRow
+                label="Shadows"
+                description="Auto keeps shadows on every tier except low."
+                value={settings.graphics.shadows}
+                options={[
+                  { id: 'auto', label: 'Auto' },
+                  { id: 'off', label: 'Off' },
+                  { id: 'on', label: 'On' },
+                ]}
+                onChange={(value) => patchSection('graphics', { shadows: value })}
+              />
+              <ChoiceRow
+                label="Lighting quality"
+                description="Simple keeps the key and hemisphere lights only; full adds the fill light and ambient occlusion."
+                value={settings.graphics.lighting}
+                options={[
+                  { id: 'auto', label: 'Auto' },
+                  { id: 'simple', label: 'Simple' },
+                  { id: 'full', label: 'Full' },
+                ]}
+                onChange={(value) => patchSection('graphics', { lighting: value })}
+              />
+              <ChoiceRow
+                label="Texture filtering"
+                description="High uses anisotropic filtering up to 8× on the shared catalog textures."
+                value={settings.graphics.textures}
+                options={[
+                  { id: 'auto', label: 'Auto' },
+                  { id: 'low', label: 'Low' },
+                  { id: 'high', label: 'High' },
+                ]}
+                onChange={(value) => patchSection('graphics', { textures: value })}
+              />
+              <ChoiceRow
+                label="Render distance"
+                description="Controls fog distance and the far plane while exploring the city."
+                value={settings.graphics.renderDistance}
+                options={[
+                  { id: 'auto', label: 'Auto' },
+                  { id: 'near', label: 'Near' },
+                  { id: 'standard', label: 'Standard' },
+                  { id: 'far', label: 'Far' },
+                ]}
+                onChange={(value) => patchSection('graphics', { renderDistance: value })}
+              />
+              <ChoiceRow
+                label="Effects"
+                description={
+                  graphicsSupport.effects
+                    ? 'Bloom and ambient occlusion. Off is the fastest direct-render path.'
+                    : 'Post effects need the medium tier; this device stays on the direct-render path.'
+                }
+                value={settings.graphics.effects}
+                options={
+                  graphicsSupport.effects
+                    ? [
+                        { id: 'auto', label: 'Auto' },
+                        { id: 'off', label: 'Off' },
+                        { id: 'on', label: 'On' },
+                      ]
+                    : [{ id: 'off', label: 'Off (this device)' }]
+                }
+                onChange={(value) => patchSection('graphics', { effects: value })}
+              />
+              <ChoiceRow
+                label="Frame rate"
+                description="Auto follows the display. A cap can hold a cooler, steadier frame rate on mobile."
+                value={settings.graphics.frameRate}
+                options={[
+                  { id: 'auto', label: 'Auto' },
+                  { id: '30', label: '30 fps' },
+                  { id: '60', label: '60 fps' },
+                  { id: '120', label: '120 fps' },
+                ]}
+                onChange={(value) => patchSection('graphics', { frameRate: value })}
+              />
+              <div className="mt-3 space-y-2 rounded-xl border border-white/8 bg-black/20 p-3 text-[11px] leading-relaxed text-slate-400">
+                <div className="text-xs font-semibold text-slate-200">This device</div>
+                <p>{describeGraphicsProfile(graphicsProfile)}</p>
+                <p className="text-slate-500">
+                  Device ceiling: {graphicsSupport.ceiling}. Settings above it are never silently
+                  promised; software WebGL always drops to the safe direct-render path.
                 </p>
-                <p>
-                  Forced software WebGL already disables shadows and drops the pixel ratio
-                  automatically.
+                <p className="text-slate-500">
+                  Character models, clothing, animations and essential gameplay stay identical at
+                  every tier.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => resetSection('graphics')}
+                  className={btnGhost}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Restore graphics defaults
+                </button>
               </div>
               <div className="mt-3 rounded-xl border border-white/8 bg-black/20 p-3">
-                <div className="text-xs font-semibold text-slate-200">Display</div>
+                <div className="text-xs font-semibold text-slate-200">Display & app</div>
                 <p className="mt-1 text-[11px] text-slate-500">
-                  The 3D viewport fills the available window and supports desktop, tablet and phone
-                  orientations. Dedicated fullscreen mode is not exposed in this build.
+                  The viewport fills the window and adapts to desktop, tablet and phone
+                  orientations, including installed and standalone windows.
                 </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {pwa.install === 'available' && (
+                    <button
+                      type="button"
+                      className={btnPrimary}
+                      onClick={() => void promptInstall()}
+                    >
+                      Install LoftLife
+                    </button>
+                  )}
+                  {pwa.standalone && <Badge tone="green">Installed app</Badge>}
+                  {pwa.install === 'unsupported' && !pwa.standalone && (
+                    <span className="text-[11px] text-slate-500">
+                      Use your browser menu → Install app to add LoftLife to this device.
+                    </span>
+                  )}
+                  {pwa.update === 'ready' && (
+                    <button type="button" className={btnSecondary} onClick={applyUpdate}>
+                      Reload to update
+                    </button>
+                  )}
+                  {pwa.update === 'applying' && (
+                    <span className="text-[11px] text-slate-400">Updating…</span>
+                  )}
+                  {pwa.offline && (
+                    <Badge tone="amber">Offline — multiplayer needs a connection</Badge>
+                  )}
+                </div>
               </div>
             </section>
           )}

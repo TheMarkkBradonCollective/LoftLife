@@ -245,7 +245,7 @@ function GameHost({ entry }: { entry: GameEntry }) {
 
   if (state === 'checking') {
     return (
-      <div className="relative h-screen w-screen">
+      <div className="relative h-full w-full">
         <BootScreen
           progress={42}
           label="Preparing your visit"
@@ -267,7 +267,7 @@ function GameHost({ entry }: { entry: GameEntry }) {
 
   if (state === 'error') {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-[var(--ll-night)] p-4">
+      <div className="flex h-full w-full items-center justify-center bg-[var(--ll-night)] p-4">
         <div className="w-full max-w-md rounded-2xl border border-red-400/25 bg-[var(--ll-panel)] p-5">
           <div className="flex items-center gap-2 text-sm font-semibold text-red-200">
             <AlertTriangle className="h-4 w-4" />
