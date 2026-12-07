@@ -426,8 +426,18 @@ async function database(env: CloudflareEnv): Promise<Sql | null> {
   const sql = neon(env.DATABASE_URL);
   if (!schemaReady) {
     schemaReady = (async () => {
-      for (const statement of SCHEMA_STATEMENTS) {
-        await sql.query(statement);
+      for (let index = 0; index < SCHEMA_STATEMENTS.length; index += 1) {
+        try {
+          await sql.query(SCHEMA_STATEMENTS[index]);
+        } catch (error) {
+          // Name the failing statement so a bootstrap outage is diagnosable
+          // from /api/health instead of a bare "Unexpected edge error."
+          const failure = error as Error & { code?: string };
+          throw Object.assign(
+            new Error(`Schema bootstrap failed at statement ${index}: ${failure?.message ?? error}`),
+            { schemaStatement: index, schemaCode: failure?.code ?? null }
+          );
+        }
       }
     })().catch((error: unknown) => {
       schemaReady = null;
@@ -1107,10 +1117,29 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
 async function handleHealth(env: CloudflareEnv): Promise<Response> {
   let storageEngine = 'unconfigured';
   if (env.DATABASE_URL) {
-    const sql = await database(env);
-    if (sql) {
-      await sql.query('SELECT 1');
-      storageEngine = 'neon';
+    try {
+      const sql = await database(env);
+      if (sql) {
+        await sql.query('SELECT 1');
+        storageEngine = 'neon';
+      }
+    } catch (error) {
+      const failure = error as Error & { schemaStatement?: number; schemaCode?: string | null };
+      return json(
+        {
+          ok: false,
+          runtime: 'cloudflare-worker',
+          storageEngine: 'error',
+          edgeAuth: Boolean(secretFor(env)),
+          realtime: Boolean(env.REALTIME),
+          schema: {
+            statement: failure?.schemaStatement ?? null,
+            code: failure?.schemaCode ?? null,
+            message: String(failure?.message ?? 'schema bootstrap failed').slice(0, 300),
+          },
+        },
+        503
+      );
     }
   }
   return json({
