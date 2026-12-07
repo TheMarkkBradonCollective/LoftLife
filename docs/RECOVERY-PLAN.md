@@ -1,8 +1,8 @@
 # LoftLife recovery plan
 
-**Status:** approved 7 December 2026. Phase 1 is complete. Phase 2 is in progress: 2A (foundation)
-and 2B (lift/door overlays) are complete, while 2C (remaining overlays) and 2D (one menu and the
-final gate) are not started. Phase 2 has not passed; Phase 3 has not started.
+**Status:** approved 7 December 2026. Phase 1 is complete. Phase 2A/2B/2C/2D are implemented and
+reviewed; the Phase 2 exit is still open on the remaining art-palette extraction, measured contrast,
+and physical-device/two-client evidence. Phase 2 has not passed; Phase 3 has not started.
 
 **Document authority.** This file owns requirements, decisions, architecture rules, phase order and
 phase exit criteria. [ACCEPTANCE.md](ACCEPTANCE.md) owns per-requirement status and evidence.
@@ -231,11 +231,11 @@ full-screen page, keeps the world visible on a phone while still fitting 320 × 
 - Delete the old implementation in the same change that migrates its last caller.
 - `check:ui` is a checked-in ratchet. It fails when a file grows its tiny-type, off-scale-type,
   raw-hex or arbitrary-z count, and fails unconditionally if the retired building name returns.
-  The baseline after 2A/2B is: tiny type 0, off-scale type 0, arbitrary z 0, retired name 0, and
-  305 legacy raw hex values in `src/components`, `src/hud`, `src/brand` and `src/platform`
-  (avatar, map and scene drawing). Those 305 are 2C/2D debt: the baseline may fall, never rise.
-  The target remains no raw hex in UI chrome; the ratchet is how it is reached without weakening
-  the gate.
+  The baseline after 2C/2D is: tiny type 0, off-scale type 0, arbitrary z 0, retired name 0, and
+  223 legacy raw hex values in `src/components`, `src/hud`, `src/brand` and `src/platform`
+  (avatar, map, material and scene drawing). Those 223 are recorded by domain in
+  [COLOR-MIGRATION.md](COLOR-MIGRATION.md); the baseline may fall, never rise. The target remains
+  no raw hex in UI chrome; the ratchet is how it is reached without weakening the gate.
 
 ---
 
@@ -360,18 +360,22 @@ floors", "Yuanzi" or "Tongbao" outside archived docs; every gate is reachable fr
 ### Phase 2 — Design foundation (M)
 
 **Depends on:** Phase 1.
-**Status: in progress.** 2A and 2B are complete; 2C and 2D are not started, so the phase exit is
-not met and Phase 3 remains blocked.
+**Status: implemented, exit evidence open.** 2A, 2B, 2C and 2D are complete. The phase exit is
+still open on the remaining art palettes, measured contrast, and physical-device/two-client
+evidence, so Phase 3 remains blocked.
 
 - **2A — foundation (complete):** tokens, 12 px type floor, 100–600 z layers, one scrim, one
   `Dialog`, the control set, `check:ui` in `verify`, the brand rename, the original-mark candidates,
   the real-component UI lab and the six-viewport browser evidence.
 - **2B — lift and door (complete):** lift, door actions, keycard terminal and doorbell migrated to
   the shared dialog and tokens with their logic preserved.
-- **2C — remaining overlays (not started):** travel, taxi, maps, directory, shop, wallet,
-  inventory, character, admin and build tools still own their shells.
-- **2D — one menu and final gate (not started):** collapse `WorldMenu` into `GameMenu`, reduce the
-  305 hex baseline, complete the contrast and device matrix, then re-run the gate.
+- **2C — remaining overlays (complete):** travel, taxi, airport, maps, directory, shop, wallet,
+  inventory, bank, character, room settings, sync conflict, worlds, player card, admin and world
+  studio use `Dialog`. `TravelTransition` remains a full-screen system state, not a dialog. The
+  persistent HUD sheets are listed separately in `COLOR-MIGRATION.md`.
+- **2D — one menu and final gate (complete):** `WorldMenu` is deleted; `GameMenu` owns map, world,
+  manage, controls and leave. The hex baseline fell from 305 to 223 with a written migration plan,
+  and the six-viewport interaction suite and full gate were re-run.
 
 **Scope:** tokens and type scale; `Dialog`, `Button`, `IconButton`, `Field`, `Segmented`, `Toast`;
 z layers; safe areas; contrast; collapse `WorldMenu` into `GameMenu` (keeping its minimaps); one map
@@ -383,7 +387,9 @@ the borrowed symbol after owner review; rewrite `DESIGN-SYSTEM.md` as the single
 **Exit criteria:** one menu and one dialog implementation mounted; `check:ui` green; no raw hex,
 9–11 px body text, arbitrary z-index or sub-44 px target in shipped components; six viewport
 screenshots (desktop, laptop, tablet portrait/landscape, phone portrait/landscape) with no overflow
-or clipped close control; contrast AA on every sheet.
+or clipped close control; contrast AA on every sheet. At 7 December 2026 the menu, 44 px targets,
+six-viewport containment and `check:ui` pass; 223 art-palette values remain and contrast is not yet
+measured with a meter, so this criterion is not claimed as passed.
 **Preserve:** the glass HUD, `.ll-paper` auth flow, palette, reduced-motion support.
 
 ### Phase 3 — Meridian structure (L)
@@ -559,17 +565,17 @@ stated reason, and the owner has signed the delivery report.
 
 ## 11. Immediate next actions
 
-Phase 1 is complete and `npm run verify` is green. Phase 2A/2B are complete; the next actions are:
+Phase 1 is complete and `npm run verify` is green. Phase 2A/2B/2C/2D are complete; the remaining
+Phase 2 exit work is:
 
-1. Migrate the remaining overlays to `Dialog` area by area (travel, taxi, maps, directory, shop,
-   wallet, inventory, character, admin, build tools), deleting each old shell in the same change.
-2. Collapse `WorldMenu` into `GameMenu`, keeping the minimap components and one map entry.
-3. Reduce the 305 legacy hex values and audit contrast AA on every sheet.
-4. Complete the device matrix: Android and Windows shell, Safari/Firefox, 360 × 640, 820 × 1180,
+1. Extract the 223 art-palette values by domain as planned in `COLOR-MIGRATION.md` (character 89,
+   maps 88, materials 21, scene/vitals 11, brand/platform 12, commerce fallback 2).
+2. Measure contrast AA on every sheet rather than relying on visual inspection.
+3. Complete the device matrix: Android and Windows shell, Safari/Firefox, 360 × 640, 820 × 1180,
    and a two-client door/lift run.
-5. The owner reviews the mark candidates; only then wire the chosen mark into the icons, favicon,
+4. The owner reviews the mark candidates; only then wire the chosen mark into the icons, favicon,
    PWA manifest and social image.
-6. Re-run `npm run verify` and the full browser suite, update `ACCEPTANCE.md`, and only then close
+5. Re-run `npm run verify` and the full browser suite, update `ACCEPTANCE.md`, and only then close
    Phase 2.
 
 No geometry work starts until Phase 2 closes. The G1 parcel study is Phase 3 work, after the design

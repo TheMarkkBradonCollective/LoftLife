@@ -62,8 +62,8 @@ Each phase appends one block when it is finished. A block is not written until t
 
 ### Phase 2 — Design foundation
 
-**Status: in progress. 2A (foundation) and 2B (lift/door overlays) are complete; 2C (remaining
-overlays) and 2D (one menu and the final gate) are not. Phase 2 has not passed and Phase 3 has not
+**Status: 2A/2B/2C/2D implemented. Phase 2 is not passed: the remaining art-palette values,
+measured contrast, and physical-device/two-client evidence are still open. Phase 3 has not
 started.**
 
 | Check | Result | Evidence |
@@ -72,17 +72,20 @@ started.**
 | One `Dialog` plus `Button`, `IconButton`, `Field`, `Toggle`, `Segmented` | pass | `src/hud/primitives.tsx`; 44 px controls, focus trap, Escape, scroll lock, safe areas |
 | Lift, door actions, keycard and doorbell migrated without losing behaviour | pass | the four components; interaction suite below |
 | One live building name | pass | old name is zero in `src`, `shared`, `server`; `check:docs` green |
-| `check:ui` in the release gate | pass | tiny 0, off-scale 0, arbitrary z 0, old name 0; 305 legacy hex in UI source ratcheted |
+| `check:ui` in the release gate | pass | tiny 0, off-scale 0, arbitrary z 0, old name 0; 223 legacy hex ratcheted, down from 305; plan in [COLOR-MIGRATION.md](COLOR-MIGRATION.md) |
 | Real-screen browser suite at six viewports | pass | 1440×900, 1366×768, 1024×768, 390×844, 844×390, 320×568; lift travel, door unlock, keycard and doorbell at all six; landing and auth at desktop + phone; no console errors; [screenshots](review/phase2) |
 | Original mark | **review pending** | [candidates and sheet](brand/logo-review.html); current mark unchanged, nothing wired |
-| Remaining overlays on the one dialog | not started | about 23 overlays |
-| One menu instead of `GameMenu` + `WorldMenu` | not started | both are still mounted in `App.tsx` |
-| Contrast AA audit of every sheet | not done | only spot inspection so far |
-| Physical Android/Windows, Safari/Firefox, two-client | not done | headless Chromium on a software renderer only |
+| Remaining modal overlays on the one dialog | pass | travel, taxi, airport, city/building maps, directory, shop, wallet, inventory, bank, character, room settings, sync conflict, worlds, player card, admin and world studio; `TravelTransition` is a system state |
+| One menu instead of `GameMenu` + `WorldMenu` | pass | `WorldMenu.tsx` deleted; Manage and Controls extracted into `GameMenu`; `M`/back toggle one menu |
+| Actual-game design pass | pass | menu, controls, character studio, inventory, shop, wallet, building map/directory, worlds and City Studio exercised in the running suite/city at desktop, phone and landscape |
+| Contrast AA audit of every sheet | **not done** | visual inspection only; no colour-meter measurement |
+| Physical Android/Windows, Safari/Firefox, two-client | **not done** | headless Chromium on a software renderer only |
 
-**Why the phase is not passed:** its own exit criterion requires one menu and one dialog mounted
-everywhere, no raw hex, and the full device/contrast evidence. The foundation and the lift/door
-area are ready for review; the rest is staged 2C/2D work.
+**Why the phase is not passed:** its own exit criterion still requires no raw hex, measured AA
+contrast and the full device matrix. The one-menu collapse, modal migration, 44 px targets and
+six-viewport containment now pass; the remaining 223 values are documented art palettes, not
+unreviewed UI chrome, but the exit is not claimed until they are extracted and the other evidence
+exists.
 
 ### Phase 3 — Meridian structure
 

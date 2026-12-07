@@ -1,8 +1,9 @@
 # LoftLife design system v2
 
-**Status:** Phase 2A/2B foundation implemented and reviewed on 7 December 2026. Phase 2 is **not**
-finished: the remaining overlays and the two-menu collapse are still outstanding. Phase 3 is
-blocked until the Phase 2 exit criteria in [RECOVERY-PLAN.md](RECOVERY-PLAN.md) pass.
+**Status:** Phase 2A/2B/2C/2D implemented and reviewed on 7 December 2026. One menu and the shared
+modal dialog are in place. Phase 2 is **not** finished: 223 art-palette values, measured contrast
+and physical-device evidence remain. Phase 3 is blocked until the Phase 2 exit criteria in
+[RECOVERY-PLAN.md](RECOVERY-PLAN.md) pass.
 
 This is the single visual specification. [RECOVERY-PLAN.md](RECOVERY-PLAN.md) owns phase order,
 [ACCEPTANCE.md](ACCEPTANCE.md) owns what is verified. The old
@@ -66,9 +67,11 @@ lift, door, keycard and doorbell panels at phone and desktop sizes.
 ### Colour discipline
 
 `npm run check:ui` ratchets raw hex in `src/components`, `src/hud`, `src/brand` and
-`src/platform`. New UI must use tokens or semantic classes. **305 legacy hex values remain**,
-mostly in avatar, map and scene drawing code; they are recorded in `scripts/ui-baseline.json` and
-must be reduced, never grown, by the remaining Phase 2 passes.
+`src/platform`. New UI must use tokens or semantic classes. **223 legacy hex values remain**,
+mostly avatar, map, material and scene drawing; they are recorded in `scripts/ui-baseline.json`
+and classified by domain in [COLOR-MIGRATION.md](COLOR-MIGRATION.md). They must be reduced, never
+grown, by the remaining Phase 2 passes. UI chrome uses `--ll-ok-on-night` on dark staff surfaces so
+the success tone stays legible.
 
 ---
 
@@ -195,10 +198,13 @@ No dialog may rely on a fixed pixel height, a hover state, or a close control ou
 
 ## 8. Review surface and evidence
 
-`?dev=ui-lab` mounts the **real** primitives and the four migrated overlays with mock data. It is a
-development route, never linked from product navigation.
+`?dev=ui-lab` mounts the **real** primitives and four migrated overlays with mock data. It is a
+development route, never linked from product navigation. Phase 2C/2D also ran against the real
+game: the merged menu, Controls, Character Studio, Inventory, Shop, Wallet, Building map,
+Building directory, Worlds and City Studio were opened in the running suite/city, and the menu and
+studio were measured at all six viewports.
 
-The Phase 2A/2B browser run exercised, at **1440×900, 1366×768, 1024×768, 390×844, 844×390 and
+The Phase 2A/2B interaction run exercised, at **1440×900, 1366×768, 1024×768, 390×844, 844×390 and
 320×568**:
 
 1. Lift panel opens, a floor is chosen, the travel completes and the panel closes.
@@ -208,12 +214,16 @@ The Phase 2A/2B browser run exercised, at **1440×900, 1366×768, 1024×768, 390
 5. The real landing page and the sign-in sheet render at desktop and phone sizes.
 6. Console and page errors: none.
 
+The Phase 2C/2D menu/studio pass added: menu and studio contained within every viewport, no
+horizontal overflow, every visible button at least 44 px, focus inside the dialog, body scroll
+lock restored to its pre-menu state, Escape closes the menu, and the studio close control works.
+
 Screenshots: [docs/review/phase2](review/phase2). The capture environment is headless Chromium on a
 software renderer with a minimal fontconfig setup; the app’s own self-hosted fonts were used.
 
 **Not verified here:** physical Android/iOS devices, the Windows shell, Safari or Firefox, a
-two-client session, contrast measurement with a colour meter, and the in-game 3D overlays (the lab
-uses the real components with mock data, not a live scene). Those remain open Phase 2/4 evidence.
+two-client session, contrast measurement with a colour meter, and the travel modals in a live
+taxi/airport flow. Those remain open Phase 2/4 evidence.
 
 ---
 
@@ -226,11 +236,12 @@ uses the real components with mock data, not a live scene). Those remain open Ph
 | Lift, door actions, keycard, doorbell | migrated |
 | Brand name in live UI/data | done; old name is zero in `src`, `shared`, `server` |
 | Original mark | candidates ready; owner review pending; nothing wired |
-| `check:ui` | in `npm run verify`; tiny/off-scale type 0, arbitrary z 0, old name 0, 305 hex ratcheted |
-| Remaining overlays | not started (about 23) |
-| Collapse the legacy second menu into `GameMenu` | not started; both are still mounted |
-| Contrast audit of every sheet | not done |
+| `check:ui` | in `npm run verify`; tiny/off-scale type 0, arbitrary z 0, old name 0, 223 hex ratcheted |
+| Remaining modal overlays | migrated to `Dialog`; `TravelTransition` remains a system state |
+| Collapse the legacy second menu into `GameMenu` | complete; `WorldMenu.tsx` deleted |
+| Actual-game surface pass | menu, controls, character, commerce, maps, worlds, studio |
+| Contrast audit of every sheet | not done; visual inspection only |
 | Android/Windows/Safari device pass | not done |
 
-Phase 2 cannot pass until the remaining overlays use the one dialog, the two menus collapse to one,
-the hex baseline is materially reduced, and the device/contrast evidence exists.
+Phase 2 cannot pass until the 223 art-palette values are extracted, contrast is measured, and the
+device/two-client evidence exists. The one-menu, one-dialog and 44 px interaction criteria pass.
