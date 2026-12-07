@@ -38,6 +38,40 @@ export interface AdminConsoleData {
   founderSetup: { configured: boolean; count: number };
 }
 
+/** Staff-only asset administration (see server/creatorAssets.mjs). */
+export interface AdminAssetRecord {
+  id: string;
+  name: string;
+  category: string;
+  subcategory: string | null;
+  price: number | null;
+  availability: 'available' | 'incomplete' | 'retired';
+}
+
+export interface AdminAssetOverride {
+  id: string;
+  availability: string;
+  name: string | null;
+  category: string | null;
+  thumbnail: string | null;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export interface AdminAssetConsole {
+  assets: AdminAssetRecord[];
+  overrides: AdminAssetOverride[];
+  version: number;
+}
+
+export interface AdminAssetPatch {
+  availability?: 'available' | 'retired' | 'incomplete';
+  name?: string | null;
+  category?: string | null;
+  thumbnail?: string | null;
+  reset?: boolean;
+}
+
 export interface LiveGameMonitoring {
   online: number;
   updatedAt: number;
@@ -134,6 +168,28 @@ export interface TouchLayoutPreferences {
 export interface ControlsPreferences {
   bindings: Record<string, string>;
   touch: TouchLayoutPreferences;
+  updatedAt: number;
+}
+
+/** One customizable HUD element, normalized by shared/hud-layout.mjs. */
+export interface HudElementPreferences {
+  enabled: boolean;
+  /** `auto` follows the presentation default for the current device. */
+  anchor: 'auto' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'bottom-center';
+  scale: number;
+  opacity: number;
+  /** Drag delta in CSS px relative to the element's default placement. */
+  offset: { x: number; y: number };
+}
+
+/** Account-synced HUD layout: elements, placement, density and accent. */
+export interface HudLayoutPreferences {
+  version: number;
+  preset: string;
+  accent: string;
+  scale: number;
+  opacity: number;
+  elements: Record<'vitals' | 'voice' | 'minimap' | 'vehicle' | 'location', HudElementPreferences>;
   updatedAt: number;
 }
 
@@ -621,6 +677,17 @@ export const api = {
     updatedAt?: number;
   }) => request<ControlsPreferences>('/preferences/controls', { method: 'PUT', body }),
 
+  getHudLayout: () => request<HudLayoutPreferences>('/preferences/hud'),
+
+  saveHudLayout: (body: {
+    preset: string;
+    accent: string;
+    scale: number;
+    opacity: number;
+    elements: HudLayoutPreferences['elements'];
+    updatedAt?: number;
+  }) => request<HudLayoutPreferences>('/preferences/hud', { method: 'PUT', body }),
+
   updateProfile: (body: {
     displayName?: string;
     bio?: string;
@@ -832,6 +899,22 @@ export const api = {
     request<{ ok: boolean }>(`/admin/console/reports/${encodeURIComponent(id)}`, { method: 'POST', body: { status } }),
   setPlayerSuspension: (userId: string, hours: number) =>
     request<{ ok: boolean; suspendedUntil: number }>(`/admin/console/players/${encodeURIComponent(userId)}/suspension`, { method: 'POST', body: { hours } }),
+
+  /* --------------------------- creator assets --------------------------- */
+  adminAssets: (q = '', status = 'all') =>
+    request<AdminAssetConsole>(
+      `/admin/creator/assets?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}`
+    ),
+  updateAdminAsset: (id: string, patch: AdminAssetPatch) =>
+    request<{ asset: AdminAssetRecord; overrides: AdminAssetOverride[] }>(
+      `/admin/creator/assets/${encodeURIComponent(id)}`,
+      { method: 'PATCH', body: patch }
+    ),
+  creatorLibrary: () =>
+    request<{ version: number; coverage: { total: number; families: number; themed: number } }>(
+      '/creator/library',
+      { auth: false }
+    ),
 
   monitoring: () => request<LiveGameMonitoring>('/admin/monitoring'),
   presence: () =>

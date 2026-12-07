@@ -17,6 +17,7 @@ import { guestForToken } from './guests.mjs';
 import { CITY_INSTANCE, resolveInstance } from '../shared/instance.mjs';
 import { createGuestLayoutStore } from '../shared/guest-layout.mjs';
 import { sanitizeFixtureMessage } from '../shared/light-fixtures.mjs';
+import { sanitizeRoomState } from './validate.mjs';
 import { findClearHotelSpawn } from '../shared/safe-spawn.mjs';
 import { db, now } from './db.mjs';
 import { canEnterWorld, canEditWorld } from './worlds.mjs';
@@ -50,6 +51,7 @@ import { advanceJourney, releaseJourney, startJourney } from './travel.mjs';
 import { worldAccessDeniedMessage, worldAccessPayload } from '../shared/world-access.mjs';
 import { accessForPlayer, recordWorldAccess } from './worldAccess.mjs';
 import { normalizeAnimation } from '../shared/animation.mjs';
+import { LOCAL_CHAT_RANGES, isSameScene } from '../shared/presence.mjs';
 import {
   DOORBELL_REASON_TEXT,
   DOORBELL_TIMEOUT_MS,
@@ -90,7 +92,7 @@ const ALLOWED_LOCATIONS = new Set([
   'entertainment-wing',
   'transit',
 ]);
-const LOCAL_RANGES = { whisper: 4, say: 14, shout: 35 };
+const LOCAL_RANGES = LOCAL_CHAT_RANGES;
 
 /** @type {Map<string, Instance>} */
 const instances = new Map();
@@ -206,6 +208,27 @@ function playerView(player) {
     voiceMode: player.voiceMode ?? 'say',
     riding: player.riding ?? null,
   };
+}
+
+/**
+ * Re-read the authoritative appearance and tell the instance when it changed.
+ * Account outfits are read from the profile, never taken from the message, so
+ * a client cannot dress as clothing it does not own. Guest avatars are local
+ * to the session and validated with the same field allow-list as hello.
+ */
+const APPEARANCE_MIN_GAP_MS = 750;
+function handleAppearance(player, msg) {
+  if (now() - (player.lastAppearanceAt ?? 0) < APPEARANCE_MIN_GAP_MS) return;
+  player.lastAppearanceAt = now();
+  const next = player.isGuest ? guestAvatarFromMessage(msg.avatar) : profileFor(player.userId).avatar;
+  if (!next) return;
+  const signature = JSON.stringify(next);
+  if (signature === player.avatarSignature) return;
+  player.avatar = next;
+  player.avatarSignature = signature;
+  const instance = instances.get(player.instanceId);
+  if (!instance) return;
+  broadcast(instance, { t: 'appearance', connId: player.connId, avatar: next }, player.connId);
 }
 
 /** Deliver a payload to every live connection for one account. */
@@ -406,6 +429,9 @@ function handleChat(player, instance, msg) {
     };
     for (const other of instance.members.values()) {
       if (isBlockedBetween(player.userId, other.userId) && other.userId !== player.userId) continue;
+      // Text respects the same scene rule as visibility and voice: a floor or
+      // suite wall is a real boundary, even when local coordinates repeat.
+      if (!isSameScene(player, other)) continue;
       const distance = Math.hypot(other.x - player.x, other.z - player.z);
       if (distance <= range) send(other.ws, payload);
     }
@@ -511,6 +537,75 @@ function handleGuestLayout(player, msg) {
   const instance = instances.get(player.instanceId);
   if (!instance) return;
   broadcast(instance, { t: 'guest_layout', ...stored }, stored.reset ? null : player.connId);
+}
+
+const roomLayoutRevisions = new Map();
+const MAX_ROOM_LAYOUT_WRITES_PER_5S = 20;
+
+/**
+ * Live room decoration for registered suites.
+ *
+ * Only the suite owner, standing in their own suite, may publish. The gateway
+ * validates and persists the layout with the same `sanitizeRoomState` used by
+ * the HTTP save, then broadcasts the accepted state to everyone else standing
+ * in that suite. Visitors therefore see edits as they happen, and a modified
+ * client cannot write another player's room or inject an invalid layout.
+ */
+function handleRoomLayout(player, msg) {
+  if (player.isGuest) {
+    return fail(player.ws, 'forbidden', 'Guest rooms sync through the guest layout channel');
+  }
+  const roomNumber = String(msg.roomNumber ?? player.room ?? '');
+  if (!isDoorbellRoomNumber(roomNumber)) {
+    return fail(player.ws, 'bad_request', 'That suite number is not valid');
+  }
+  if (player.room !== roomNumber) {
+    return fail(player.ws, 'forbidden', 'Stand in your own suite before editing it');
+  }
+  const suite = db.prepare('SELECT owner_id FROM suites WHERE number = ?').get(roomNumber);
+  if (!suite || suite.owner_id !== player.userId) {
+    return fail(player.ws, 'forbidden', 'Only the suite owner may edit this room');
+  }
+  const at = now();
+  player.roomWriteBudget = (player.roomWriteBudget ?? []).filter((time) => at - time < 5_000);
+  if (player.roomWriteBudget.length >= MAX_ROOM_LAYOUT_WRITES_PER_5S) {
+    return fail(player.ws, 'rate_limited', 'Slow down — too many room edits');
+  }
+  player.roomWriteBudget.push(at);
+
+  let state;
+  try {
+    state = sanitizeRoomState({ items: msg.items, surfaces: msg.surfaces, mood: msg.mood });
+  } catch (error) {
+    return fail(player.ws, error.code ?? 'bad_request', error.message ?? 'That room update was not valid');
+  }
+
+  db.prepare(
+    `UPDATE suites SET items_json = ?, surfaces_json = ?, mood = ?, updated_at = ? WHERE number = ?`
+  ).run(JSON.stringify(state.items), JSON.stringify(state.surfaces), state.mood, now(), roomNumber);
+
+  const revision = (roomLayoutRevisions.get(roomNumber) ?? 0) + 1;
+  roomLayoutRevisions.set(roomNumber, revision);
+
+  const instance = instances.get(player.instanceId);
+  if (!instance) return;
+  const payload = {
+    t: 'room',
+    action: 'state',
+    roomNumber,
+    items: state.items,
+    surfaces: state.surfaces,
+    mood: state.mood,
+    revision,
+    by: player.userId,
+    at: now(),
+  };
+  for (const [connId, member] of instance.members) {
+    if (connId === player.connId) continue;
+    if (member.room !== roomNumber) continue;
+    if (member.location !== 'room' && member.location !== 'resident_room') continue;
+    send(member.ws, payload);
+  }
 }
 
 function handleFixture(player, msg) {
@@ -780,6 +875,9 @@ function handleVoice(player, instance, msg) {
   const target = instance.members.get(String(msg.to ?? ''));
   if (!target || target.userId === player.userId) return;
   if (isBlockedBetween(player.userId, target.userId)) return;
+  // Never signal a peer in another suite, floor or location; the client's
+  // audio graph also refuses it, but the relay should not leak the offer.
+  if (!isSameScene(player, target)) return;
   send(target.ws, {
     t: 'voice',
     from: { connId: player.connId, userId: player.userId, handle: player.handle, name: player.name },
@@ -1123,6 +1221,8 @@ export function attachRealtime(httpServer) {
       voice: false,
       voiceMode: 'say',
       voiceBudget: [],
+      avatarSignature: '',
+      lastAppearanceAt: 0,
       riding: null,
       transitLineId: null,
       transitSeat: null,
@@ -1204,6 +1304,7 @@ export function attachRealtime(httpServer) {
           player.name = profile.name;
           player.avatar = profile.avatar;
         }
+        player.avatarSignature = JSON.stringify(player.avatar ?? null);
         clearTimeout(helloTimer);
 
         if (requested && requested !== CITY_INSTANCE) {
@@ -1252,6 +1353,8 @@ export function attachRealtime(httpServer) {
           handlePose(player, msg);
           return;
         }
+        case 'appearance':
+          return handleAppearance(player, msg);
         case 'chat':
           return handleChat(player, instances.get(player.instanceId), msg);
         case 'joinFriend':
@@ -1262,6 +1365,8 @@ export function attachRealtime(httpServer) {
           return handleHotel(player, msg);
         case 'guest_layout':
           return handleGuestLayout(player, msg);
+        case 'room':
+          return handleRoomLayout(player, msg);
         case 'fixture':
           return handleFixture(player, msg);
         case 'door':

@@ -9,6 +9,12 @@ import type { PlacedItem } from './types';
 import { getCatalogItem } from './catalog';
 import { getKenneyAssetModel } from './assets/kenneyRuntime';
 import { fixtureOutput, fixtureRole, isLightFixture } from '../../shared/light-fixtures.mjs';
+import {
+  FINISH_BY_ID,
+  SCALE_MAX,
+  SCALE_MIN,
+  finishIsAllowed,
+} from '../../shared/creator/library.mjs';
 
 // Shared helper to create rounded/beveled box via ExtrudeGeometry
 function createBeveledBox(w: number, h: number, d: number, bevel = 0.025): THREE.ExtrudeGeometry {
@@ -89,10 +95,59 @@ function kenneyFixtureGroup(placed: PlacedItem, opts: FurnitureBuildOptions): TH
   return group;
 }
 
+/**
+ * Apply the player's creator choices to a finished model: the material finish
+ * (real roughness/metalness treatment on non-emissive surfaces, not just a
+ * tint) and the uniform visual scale. Placement, collision and previews keep
+ * using the catalog footprint, so customization can never break a room.
+ */
+function applyCreatorTreatment(
+  group: THREE.Group,
+  placed: PlacedItem,
+  opts: FurnitureBuildOptions
+) {
+  const item = getCatalogItem(placed.catalogId);
+  const finish = placed.finish ? FINISH_BY_ID.get(placed.finish) : null;
+  if (item && finish && finishIsAllowed(item, finish.id) && finish.role !== 'light' && !opts.isGhost) {
+    const treat = (material: THREE.Material) => {
+      const std = material as THREE.MeshStandardMaterial;
+      if (!std || !(std as { isMeshStandardMaterial?: boolean }).isMeshStandardMaterial) return;
+      // Emissive surfaces belong to screens, neon and lamps: keep their glow.
+      if (std.emissive && std.emissive.getHex() !== 0) return;
+      if (typeof finish.roughness === 'number') std.roughness = finish.roughness;
+      std.metalness =
+        finish.sheen === 'metal'
+          ? finish.metalness ?? 0.85
+          : finish.role === 'glass'
+            ? 0.05
+            : 0.04;
+      std.needsUpdate = true;
+    };
+    group.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      if (Array.isArray(mesh.material)) mesh.material.forEach(treat);
+      else if (mesh.material) treat(mesh.material);
+    });
+  }
+  const scale = Number.isFinite(placed.scale) ? placed.scale! : 1;
+  if (scale !== 1) {
+    const clamped = Math.min(SCALE_MAX, Math.max(SCALE_MIN, scale));
+    group.scale.setScalar(clamped);
+    group.userData.creatorScale = clamped;
+  }
+}
+
 export function buildFurnitureGroup(
   placed: PlacedItem,
   opts: FurnitureBuildOptions
 ): THREE.Group {
+  const group = buildFurnitureGroupBase(placed, opts);
+  applyCreatorTreatment(group, placed, opts);
+  return group;
+}
+
+function buildFurnitureGroupBase(placed: PlacedItem, opts: FurnitureBuildOptions): THREE.Group {
   // Imported GLBs override only the curated catalog ids. Until the remote
   // CC0 model has loaded (or if it is unavailable), the original builder below
   // remains the exact fallback.

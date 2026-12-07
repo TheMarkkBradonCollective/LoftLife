@@ -66,6 +66,9 @@ CREATE TABLE IF NOT EXISTS profiles (
   -- Keybindings and touch layout, synced per account.
   controls_json TEXT NOT NULL DEFAULT '{}',
   controls_updated_at INTEGER NOT NULL DEFAULT 0,
+  -- HUD layout (elements, anchors, scale, opacity, accent), synced per account.
+  hud_json     TEXT NOT NULL DEFAULT '{}',
+  hud_updated_at INTEGER NOT NULL DEFAULT 0,
   updated_at   INTEGER NOT NULL
 );
 
@@ -327,6 +330,23 @@ CREATE TABLE IF NOT EXISTS discord_role_sync_audit (
 );
 CREATE INDEX IF NOT EXISTS discord_role_sync_audit_user ON discord_role_sync_audit(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS discord_role_sync_audit_created ON discord_role_sync_audit(created_at DESC);
+
+-- Creator Asset Library administration. One row per catalog asset a staff
+-- member has overridden. Absent row = the shipped catalog record is used, so
+-- this table only ever holds deliberate staff changes (retire/restore, rename,
+-- re-categorise, replacement thumbnail). Retired assets stay resolvable so
+-- existing player rooms never break; they are only hidden from the browser.
+CREATE TABLE IF NOT EXISTS asset_overrides (
+  id           TEXT PRIMARY KEY,
+  availability TEXT NOT NULL DEFAULT 'available'
+                 CHECK (availability IN ('available','retired')),
+  name         TEXT,
+  category     TEXT,
+  thumbnail    TEXT,
+  updated_by   TEXT,
+  updated_at   INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS asset_overrides_updated ON asset_overrides(updated_at DESC);
 `);
 
 // Databases created before voice preferences existed keep their rows; the
@@ -343,6 +363,12 @@ if (!profileColumns.includes('controls_json')) {
 }
 if (!profileColumns.includes('controls_updated_at')) {
   db.exec('ALTER TABLE profiles ADD COLUMN controls_updated_at INTEGER NOT NULL DEFAULT 0');
+}
+if (!profileColumns.includes('hud_json')) {
+  db.exec("ALTER TABLE profiles ADD COLUMN hud_json TEXT NOT NULL DEFAULT '{}'");
+}
+if (!profileColumns.includes('hud_updated_at')) {
+  db.exec('ALTER TABLE profiles ADD COLUMN hud_updated_at INTEGER NOT NULL DEFAULT 0');
 }
 
 // Existing databases predate the city-building columns and the role set.

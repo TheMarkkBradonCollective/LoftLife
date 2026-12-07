@@ -302,6 +302,109 @@ test('city: impossible movement is rejected and repeated attempts disconnect', a
   clientB.close();
 });
 
+test('appearance: an outfit change is broadcast without a reconnect', async () => {
+  const model = await newAccount();
+  const watcher = await newAccount();
+  const { client: clientA } = await joinCity(model.token);
+  const { client: clientB } = await joinCity(watcher.token);
+
+  // Give the watcher a first snapshot that includes the other player.
+  clientA.send({ t: 'pose', x: 4, z: 4, y: 0, yaw: 0, location: 'lobby', floor: 1 });
+  const before = await clientB.waitFor(
+    (m) => m.t === 'snapshot' && m.players.some((player) => player.userId === model.user.id)
+  );
+  const connId = before.players.find((player) => player.userId === model.user.id).connId;
+
+  const current = await api('GET', '/api/profile', { token: model.token });
+  const saved = await api('PATCH', '/api/profile', {
+    token: model.token,
+    body: { avatar: { ...current.json.avatar, hairStyle: 'bob', topColor: '#25476a' } },
+  });
+  assert.equal(saved.status, 200, JSON.stringify(saved.json));
+
+  clientA.send({ t: 'appearance' });
+  const update = await clientB.waitFor((m) => m.t === 'appearance');
+  assert.equal(update.connId, connId);
+  assert.equal(update.avatar.topStyle, 'tee');
+  assert.equal(update.avatar.topColor, '#25476a');
+  assert.equal(update.avatar.hairStyle, 'bob');
+
+  // No reconnect was needed; both sockets are still the original ones.
+  assert.equal(clientA.ws.readyState, WebSocket.OPEN);
+  assert.equal(clientB.ws.readyState, WebSocket.OPEN);
+  clientA.close();
+  clientB.close();
+});
+
+test('presence: suites on the same floor do not merge and cross-room voice is refused', async () => {
+  const a = await newAccount();
+  const b = await newAccount();
+  const { client: clientA, ready: readyA } = await joinCity(a.token);
+  const { client: clientB, ready: readyB } = await joinCity(b.token);
+
+  const pose = (extra) => ({ x: 1, z: 2, y: 0, yaw: 0, location: 'room', floor: 5, ...extra });
+  clientA.send({ t: 'pose', ...pose({ room: '501', voice: true, voiceMode: 'say' }) });
+  clientB.send({ t: 'pose', ...pose({ room: '502', voice: true, voiceMode: 'say' }) });
+  await clientB.waitFor(
+    (m) =>
+      m.t === 'snapshot' &&
+      m.players.some((p) => p.userId === a.user.id && p.room === '501' && p.floor === 5) &&
+      m.players.some((p) => p.userId === b.user.id && p.room === '502' && p.floor === 5)
+  );
+
+  // Different suite numbers are different scenes: signalling must not leak.
+  clientA.send({
+    t: 'voice',
+    to: readyB.you.connId,
+    kind: 'offer',
+    data: { type: 'offer', sdp: 'v=0' },
+  });
+  await assert.rejects(
+    clientB.waitFor((m) => m.t === 'voice', 700),
+    /Timed out/,
+    'voice from another suite must be refused'
+  );
+
+  // Move together into suite 502 and the relay works.
+  clientA.send({ t: 'pose', ...pose({ room: '502', voice: true, voiceMode: 'say' }) });
+  await clientB.waitFor(
+    (m) => m.t === 'snapshot' && m.players.some((p) => p.userId === a.user.id && p.room === '502')
+  );
+  clientA.send({
+    t: 'voice',
+    to: readyB.you.connId,
+    kind: 'offer',
+    data: { type: 'offer', sdp: 'v=0' },
+  });
+  const signal = await clientB.waitFor((m) => m.t === 'voice');
+  assert.equal(signal.from.userId, a.user.id);
+  assert.equal(readyA.you.connId.length > 0, true);
+
+  clientA.close();
+  clientB.close();
+});
+
+test('presence: a second session replaces the first instead of duplicating the player', async () => {
+  const account = await newAccount();
+  const first = await joinCity(account.token);
+  const second = await joinCity(account.token);
+
+  const replaced = await first.client.waitFor((m) => m.t === 'replaced');
+  assert.equal(replaced.reason, 'This account connected from another session');
+  const closed = await first.client.closed;
+  assert.equal(closed.code, 4003, 'the replaced socket closes with the replacement code');
+
+  const presence = await api('GET', '/api/presence');
+  const count = presence.json.instances.find((entry) => entry.id === 'city:main')?.count ?? 0;
+  const snapshots = second.client ? await second.client.waitFor((m) => m.t === 'snapshot') : null;
+  assert.ok(snapshots, 'the surviving session keeps receiving snapshots');
+  assert.ok(
+    snapshots.players.filter((player) => player.userId === account.user.id).length <= 1,
+    `presence never counts the same account twice (city count ${count})`
+  );
+  second.client.close();
+});
+
 /* ------------------------------- presence ------------------------------- */
 
 test('presence: joins, leaves and reconnects are visible and guests count', async () => {

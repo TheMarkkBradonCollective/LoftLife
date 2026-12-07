@@ -17,6 +17,11 @@ interface DrawOptions {
   pose: MapPose;
   /** Canvas pixels per CSS pixel, so labels stay readable on a phone. */
   pixelRatio?: number;
+  /**
+   * Minmap zoom: 1 shows 168 m across the player, 2 shows 84 m. Only the mini
+   * view zooms; the full city map always fits the whole street grid.
+   */
+  zoom?: number;
 }
 
 const LANDMARKS = [
@@ -62,7 +67,8 @@ export function drawCityMap(
   let viewMinZ = minZ;
   let viewMaxZ = maxZ;
   if (mode === 'mini') {
-    const metersAcross = 168;
+    const zoom = Math.max(0.6, Math.min(4, Number(options.zoom) || 1));
+    const metersAcross = 168 / zoom;
     const halfX = metersAcross / 2;
     const halfZ = (metersAcross * height) / (2 * Math.max(1, width));
     viewMinX = pose.x - halfX;

@@ -30,12 +30,31 @@ import { BankModal } from './components/BankModal';
 import { WorldsModal } from './components/WorldsModal';
 import { WorldStudio } from './components/WorldStudio';
 import { GameInterface } from './hud/GameInterface';
+import { HudCustomizer } from './hud/HudCustomizer';
+import { useHudLayout } from './hud/useHudLayout';
+import { playerVitals, usePlayerVitals } from './game/vitals';
+import type { HudElementId } from './hud/hudLayoutTypes';
 import { MediaPanel, type MediaPanelTarget } from './hud/MediaPanel';
 import { GameMenu } from './hud/GameMenu';
 import { AdminDashboard } from './components/AdminDashboard';
 import { FirstLoginPassword } from './components/FirstLoginPassword';
 import { SocialPanel } from './hud/SocialPanel';
-import type { BuildController, SocialIntent } from './hud/types';
+import { PlayerCard } from './hud/PlayerCard';
+import { isSameScene } from '../shared/presence.mjs';
+import type { BuildAssetDetails, BuildController, SocialIntent } from './hud/types';
+import {
+  CREATOR_THEME_PRESETS,
+  creatorMetadataFor,
+  familyForCatalogId,
+  finishRecord,
+  SCALE_MAX,
+  SCALE_MIN,
+} from './game/creatorLibrary';
+import {
+  PRECISION_STEP,
+  finishIsAllowed,
+  snapPosition,
+} from '../shared/creator/library.mjs';
 import { PlatformNotice } from './components/PlatformNotice';
 import { WorldMenu } from './components/WorldMenu';
 import { useDeviceEnvironment } from './game/platform';
@@ -490,6 +509,17 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     online: session.status === 'online',
     userId: session.user?.id ?? null,
   });
+  // HUD layout lives on the account (local cache while signed out).
+  const hud = useHudLayout({
+    online: session.status === 'online',
+    userId: session.user?.id ?? null,
+  });
+  const vitals = usePlayerVitals();
+
+  // Every player starts at full vitals when the session/account changes.
+  useEffect(() => {
+    playerVitals.reset();
+  }, [session.user?.id, session.status]);
 
   // Walk & Emote state
   const [activeEmote, setActiveEmote] = useState<EmoteType>('idle');
@@ -505,9 +535,22 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const [editTab, setEditTab] = useState<'catalog' | 'surfaces' | 'presets'>('catalog');
   const [categoryFilter, setCategoryFilter] = useState<'all' | FurnitureCategory>('all');
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
+  // Multi-select: the primary is `selectedUid` and the full set lives here.
+  const [selectedUids, setSelectedUids] = useState<string[]>([]);
+  const [redoStack, setRedoStack] = useState<PlacedItem[][]>([]);
   const [placingCatalogId, setPlacingCatalogId] = useState<string | null>(null);
   const [placingRotation, setPlacingRotation] = useState<0 | 1 | 2 | 3>(0);
   const [placingColor, setPlacingColor] = useState<string>('#e6dfd3');
+  // Creator customization for the piece about to be placed.
+  const [placingFinish, setPlacingFinish] = useState<string | null>(null);
+  const [placingScale, setPlacingScale] = useState(1);
+  const [placingYaw, setPlacingYaw] = useState(0);
+  // Placement assistance. Grid/rotation snapping can be switched off for
+  // precise work; surface alignment keeps small pieces on their host.
+  const [snap, setSnap] = useState({ grid: true, rotation: true, surfaces: true });
+  // RoomViewport owns the live ghost; it publishes a confirm action so the HUD
+  // can commit a placement without a second click on the floor plane.
+  const placementApiRef = useRef<{ confirm?: () => void } | null>(null);
   const [movingUid, setMovingUid] = useState<string | null>(null);
   // Which storey is being edited / walked. Level 0 is the ground floor.
   const [activeLevel, setActiveLevel] = useState(0);
@@ -538,6 +581,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const [buildingDirectoryOpen, setBuildingDirectoryOpen] = useState(false);
   const [mapTarget, setMapTarget] = useState<MapTarget | null>(null);
   const [shareDestination, setShareDestination] = useState(false);
+  // HUD customization floats beside the live HUD, so it never hides the preview.
+  const [hudCustomizerOpen, setHudCustomizerOpen] = useState(false);
+  const [hudArrange, setHudArrange] = useState(false);
   const [cityStreet, setCityStreet] = useState('M St & 15th St');
   // Z toggles the camera distance only: close avatar view vs wide room view.
   const [closeZoom, setCloseZoom] = useState(false);
@@ -750,6 +796,61 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       roomNumber: playerSuiteNumber,
     });
   }, [items, surfaces, mood, session.status, session.guestLayoutReady, session.publishGuestLayout, playerSuiteNumber]);
+
+  // Live multiplayer: while the owner stands in their own suite, publish the
+  // layout over the realtime channel. The gateway validates and persists it,
+  // then pushes it to everyone else standing in that suite. Debounced so a drag
+  // sends one update, not one per frame.
+  const roomPublishRef = useRef('');
+  useEffect(() => {
+    if (session.status !== 'online' || location !== 'room' || activeWorld) return;
+    if (!session.suite || session.suite.number !== playerSuiteNumber) return;
+    const payload = {
+      roomNumber: playerSuiteNumber,
+      items: faceItemsIntoRoom(items),
+      surfaces: { floor: surfaces.floor, wall: surfaces.wall },
+      mood,
+    };
+    const signature = JSON.stringify(payload);
+    if (signature === roomPublishRef.current) return;
+    const timer = window.setTimeout(() => {
+      roomPublishRef.current = signature;
+      session.publishRoomLayout(payload);
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [
+    items,
+    surfaces.floor,
+    surfaces.wall,
+    mood,
+    location,
+    activeWorld,
+    session.status,
+    session.suite,
+    session.publishRoomLayout,
+    playerSuiteNumber,
+  ]);
+
+  // A visitor in another player's suite applies the owner's accepted live
+  // layout. Editing stays blocked: `canEditRoom` is false outside your own room.
+  useEffect(() => {
+    const event = session.roomLayoutEvent;
+    if (!event) return;
+    if (location !== 'resident_room' || !activeResident) return;
+    if (activeResident.roomNumber !== event.roomNumber) return;
+    setActiveResident((prev) => {
+      if (!prev || prev.roomNumber !== event.roomNumber) return prev;
+      return {
+        ...prev,
+        items: event.items,
+        mood: event.mood as LightingMood,
+        surfaces: {
+          floor: event.surfaces.floor as RoomSurfaceConfig['floor'],
+          wall: event.surfaces.wall as RoomSurfaceConfig['wall'],
+        },
+      };
+    });
+  }, [session.roomLayoutEvent, location, activeResident?.roomNumber]);
 
   // Persist registered/offline rooms locally; mirror registered accounts to the server.
   useEffect(() => {
@@ -978,7 +1079,19 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           : null,
         emote: locomotion,
       });
-      session.setVoiceAnchor({ x: pose.x, z: pose.z, location, zone: pose.zone });
+      session.setVoiceAnchor({
+        x: pose.x,
+        z: pose.z,
+        location,
+        zone: pose.zone,
+        floor: presenceFloor,
+        room:
+          location === 'resident_room'
+            ? activeResident?.roomNumber ?? null
+            : location === 'room'
+              ? playerSuiteNumber ?? null
+              : null,
+      });
     }, 100);
     return () => window.clearInterval(timer);
   }, [
@@ -1767,19 +1880,41 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
   const pushHistory = useCallback((prevItems: PlacedItem[]) => {
     setHistory((h) => [...h.slice(-19), prevItems]);
+    // A new edit invalidates the redo branch.
+    setRedoStack([]);
+  }, []);
+
+  const clearBuildSelection = useCallback(() => {
+    setSelectedUid(null);
+    setSelectedUids([]);
+    setMovingUid(null);
+  }, []);
+
+  const applySelection = useCallback((uids: string[]) => {
+    const unique = [...new Set(uids)].slice(0, 40);
+    setSelectedUids(unique);
+    setSelectedUid(unique[0] ?? null);
   }, []);
 
   const handleUndo = useCallback(() => {
-    setHistory((h) => {
-      if (h.length === 0) return h;
-      const last = h[h.length - 1];
-      setItems(last);
-      setSelectedUid(null);
-      setMovingUid(null);
-      sfx.playClick();
-      return h.slice(0, -1);
-    });
-  }, []);
+    if (history.length === 0) return;
+    const previous = history[history.length - 1];
+    setRedoStack((stack) => [...stack.slice(-19), items]);
+    setHistory(history.slice(0, -1));
+    setItems(previous);
+    clearBuildSelection();
+    sfx.playClick();
+  }, [history, items, clearBuildSelection]);
+
+  const handleRedo = useCallback(() => {
+    if (redoStack.length === 0) return;
+    const next = redoStack[redoStack.length - 1];
+    setHistory((stack) => [...stack.slice(-19), items]);
+    setRedoStack(redoStack.slice(0, -1));
+    setItems(next);
+    clearBuildSelection();
+    sfx.playClick();
+  }, [redoStack, items, clearBuildSelection]);
 
   const handleModeSwitch = (next: GameMode) => {
     if (next === 'walk' && !gameplayAllowed) {
@@ -1855,24 +1990,67 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         rot: snapped.rot,
         uid,
         level,
+        finish: candidate.finish ?? placingFinish ?? undefined,
+        scale: candidate.scale ?? (placingScale !== 1 ? placingScale : undefined),
+        yaw:
+          candidate.yaw ??
+          (snap.rotation ? undefined : Math.round(placingYaw) % 360 || undefined),
       };
       setItems((prev) => [...prev, created]);
       setSelectedUid(uid);
+      setSelectedUids([uid]);
       setPlacingCatalogId(null);
     },
-    [items, pushHistory, activeLevel]
+    [items, pushHistory, activeLevel, placingFinish, placingScale, placingYaw, snap.rotation]
   );
 
   const handleFinishMove = useCallback(
-    (uid: string, gx: number, gz: number, rot: 0 | 1 | 2 | 3, wall?: PlacedItem['wall']) => {
+    (
+      uid: string,
+      gx: number,
+      gz: number,
+      rot: 0 | 1 | 2 | 3,
+      wall?: PlacedItem['wall'],
+      yaw?: number
+    ) => {
+      const dragged = items.find((it) => it.uid === uid);
+      if (!dragged) return;
       pushHistory(items);
+      // Dragging one grouped piece (or one member of a multi-selection) carries
+      // the whole set by the same delta instead of tearing the group apart.
+      const moving = new Set<string>([uid]);
+      if (dragged.groupId) {
+        items.filter((it) => it.groupId === dragged.groupId).forEach((it) => moving.add(it.uid));
+      } else if (selectedUids.includes(uid) && selectedUids.length > 1) {
+        selectedUids.forEach((id) => moving.add(id));
+      }
+      const dx = gx - dragged.gx;
+      const dz = gz - dragged.gz;
       setItems((prev) =>
-        prev.map((it) => (it.uid === uid ? { ...it, gx, gz, rot, wall } : it))
+        prev.map((it) => {
+          if (!moving.has(it.uid)) return it;
+          if (it.uid === uid) {
+            return {
+              ...it,
+              gx,
+              gz,
+              rot,
+              wall,
+              yaw: yaw !== undefined ? yaw : it.yaw,
+            };
+          }
+          const [ew, ed] = getEffectiveSize(it.catalogId, it.rot);
+          return {
+            ...it,
+            gx: Math.max(0, Math.min(GRID_SIZE - ew, it.gx + dx)),
+            gz: Math.max(0, Math.min(GRID_SIZE - ed, it.gz + dz)),
+          };
+        })
       );
       setMovingUid(null);
-      setSelectedUid(uid);
+      applySelection([...moving].slice(0, 40));
     },
-    [items, pushHistory]
+    [items, pushHistory, selectedUids, applySelection]
   );
 
   const handleToggleInteractive = useCallback((uid: string) => {
@@ -1967,6 +2145,51 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     [selectedItem]
   );
 
+  // The full selection, primary first. Grouped pieces expand to their members
+  // when selected, so a group always behaves as one object.
+  const selectionItems = useMemo(() => {
+    const ids = selectedUids.length > 0 ? selectedUids : selectedUid ? [selectedUid] : [];
+    const found: PlacedItem[] = [];
+    for (const uid of ids) {
+      const item = items.find((it) => it.uid === uid);
+      if (item && !found.some((entry) => entry.uid === item.uid)) found.push(item);
+    }
+    return found.slice(0, 40);
+  }, [items, selectedUid, selectedUids]);
+  const selectionUidList = useMemo(() => selectionItems.map((it) => it.uid), [selectionItems]);
+
+  // Keep the primary selection and the set in sync without rewriting every
+  // existing `setSelectedUid` call site.
+  useEffect(() => {
+    setSelectedUids((previous) => {
+      if (!selectedUid) return previous.length === 0 ? previous : [];
+      if (previous[0] === selectedUid) return previous;
+      return [selectedUid, ...previous.filter((uid) => uid !== selectedUid)];
+    });
+  }, [selectedUid]);
+
+  // Drop ids whose object has been removed.
+  useEffect(() => {
+    setSelectedUids((previous) => {
+      if (previous.length === 0) return previous;
+      const next = previous.filter((uid) => items.some((item) => item.uid === uid));
+      return next.length === previous.length ? previous : next;
+    });
+  }, [items]);
+
+  /** Selecting any member of a group selects the whole group. */
+  const expandGroupSelection = useCallback(
+    (uid: string | null, base: string[] = []): string[] => {
+      if (!uid) return base;
+      const item = items.find((it) => it.uid === uid);
+      const members = item?.groupId
+        ? items.filter((it) => it.groupId === item.groupId).map((it) => it.uid)
+        : [uid];
+      return [...new Set([uid, ...members, ...base])].slice(0, 40);
+    },
+    [items]
+  );
+
   const levelFloors = useMemo(() => styleFloors(surfaces, items), [surfaces, items]);
   const levelTotal = levelFloors.length;
   const levelItems = useMemo(
@@ -2025,70 +2248,337 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const rotateSelectedOrPlacing = useCallback(() => {
     if (placingCatalogId || movingUid) {
       sfx.playClick();
+      // Rotation snapping off: free 15° steps on top of the footprint rotation.
+      if (!snap.rotation) {
+        setPlacingYaw((yaw) => Math.round((yaw + 15) % 360));
+        return;
+      }
+      setPlacingYaw(0);
       setPlacingRotation((r) => ((r + 1) % 4) as 0 | 1 | 2 | 3);
       return;
     }
     if (selectedItem && selectedCatalog && selectedCatalog.layer !== 'wall') {
+      sfx.playClick();
+      pushHistory(items);
+      if (!snap.rotation) {
+        const yaw = Math.round(((selectedItem.yaw ?? selectedItem.rot * 90) + 15) % 360);
+        setItems((prev) => prev.map((it) => (it.uid === selectedItem.uid ? { ...it, yaw } : it)));
+        return;
+      }
       const nextRot = ((selectedItem.rot + 1) % 4) as 0 | 1 | 2 | 3;
       const [ew, ed] = getEffectiveSize(selectedItem.catalogId, nextRot);
-      // Adjust position slightly if near wall boundary when rotating rectangular item
       const clampedGx = snapGrid(Math.max(0, Math.min(selectedItem.gx, GRID_SIZE - ew)));
       const clampedGz = snapGrid(Math.max(0, Math.min(selectedItem.gz, GRID_SIZE - ed)));
-      const candidate = { ...selectedItem, gx: clampedGx, gz: clampedGz, rot: nextRot };
+      const candidate = { ...selectedItem, gx: clampedGx, gz: clampedGz, rot: nextRot } as PlacedItem;
+      delete candidate.yaw;
       if (
         isValidPlacement(
           candidate,
           items.filter((it) => (it.level ?? 0) === (selectedItem.level ?? 0))
         )
       ) {
-        sfx.playClick();
-        pushHistory(items);
         setItems((prev) => prev.map((it) => (it.uid === selectedItem.uid ? candidate : it)));
       } else {
+        setHistory((stack) => stack.slice(0, -1));
         sfx.playRemove();
         showHint('Not enough space to rotate here');
       }
     }
-  }, [placingCatalogId, movingUid, selectedItem, selectedCatalog, items, pushHistory, showHint]);
+  }, [placingCatalogId, movingUid, snap.rotation, selectedItem, selectedCatalog, items, pushHistory, showHint]);
 
   const handleDeleteSelected = useCallback(() => {
-    if (!selectedItem) return;
+    if (selectionUidList.length === 0) return;
+    const doomed = new Set(selectionUidList);
     sfx.playRemove();
     pushHistory(items);
-    setItems((prev) => prev.filter((it) => it.uid !== selectedItem.uid));
-    setSelectedUid(null);
-  }, [selectedItem, items, pushHistory]);
+    setItems((prev) => prev.filter((it) => !doomed.has(it.uid)));
+    clearBuildSelection();
+  }, [selectionUidList, items, pushHistory, clearBuildSelection]);
 
   const handleDuplicateSelected = useCallback(() => {
-    if (!selectedItem) return;
+    if (selectionItems.length === 0) return;
     sfx.playClick();
-    setPlacingCatalogId(selectedItem.catalogId);
-    setPlacingColor(selectedItem.color);
-    setPlacingRotation(selectedItem.rot);
-    setActiveLevel(selectedItem.level ?? 0);
-    setSelectedUid(null);
-    setMovingUid(null);
-  }, [selectedItem]);
+    // One piece duplicates as a ghost the player can drop; several duplicate
+    // in place on the next free tile so the arrangement keeps its shape.
+    if (selectionItems.length === 1) {
+      const single = selectionItems[0];
+      setPlacingCatalogId(single.catalogId);
+      setPlacingColor(single.color);
+      setPlacingFinish(single.finish ?? null);
+      setPlacingScale(single.scale ?? 1);
+      setPlacingRotation(single.rot);
+      setPlacingYaw(single.yaw ?? 0);
+      setActiveLevel(single.level ?? 0);
+      clearBuildSelection();
+      return;
+    }
+    pushHistory(items);
+    const stamp = Date.now().toString(36);
+    const groupMap = new Map<string, string>();
+    const copies = selectionItems.map((item, index) => {
+      const [ew, ed] = getEffectiveSize(item.catalogId, item.rot);
+      let groupId = item.groupId;
+      if (groupId) {
+        if (!groupMap.has(groupId)) groupMap.set(groupId, `grp_${stamp}_${groupMap.size}`);
+        groupId = groupMap.get(groupId);
+      }
+      return {
+        ...item,
+        uid: `it_${stamp}_${index}`,
+        gx: Math.max(0, Math.min(GRID_SIZE - ew, item.gx + 1)),
+        gz: Math.max(0, Math.min(GRID_SIZE - ed, item.gz + 1)),
+        groupId,
+      };
+    });
+    setItems((prev) => [...prev, ...copies]);
+    applySelection(copies.map((item) => item.uid));
+  }, [selectionItems, items, pushHistory, clearBuildSelection, applySelection]);
 
   const handleStartMoveSelected = useCallback(() => {
     if (!selectedItem) return;
     sfx.playClick();
     setMovingUid(selectedItem.uid);
     setPlacingRotation(selectedItem.rot);
+    setPlacingYaw(selectedItem.yaw ?? 0);
     setPlacingCatalogId(null);
   }, [selectedItem]);
 
   const handleRecolorSelected = useCallback(
     (hex: string) => {
-      if (!selectedItem) return;
+      if (selectionUidList.length === 0) return;
+      const targets = new Set(selectionUidList);
+      sfx.playClick();
+      pushHistory(items);
+      // A raw swatch overrides the material finish: it would otherwise keep
+      // rendering the finish's tint and ignore the chosen colour.
+      setItems((prev) =>
+        prev.map((it) => {
+          if (!targets.has(it.uid)) return it;
+          const next = { ...it, color: hex };
+          delete next.finish;
+          return next;
+        })
+      );
+    },
+    [selectionUidList, items, pushHistory]
+  );
+
+  /* ── Creator tools ─────────────────────────────────────────────────────── */
+
+  const handleSelectUid = useCallback(
+    (uid: string | null, additive: boolean) => {
+      if (!uid) {
+        applySelection(additive ? selectedUids : []);
+        return;
+      }
+      const grouped = expandGroupSelection(uid);
+      if (!additive) {
+        applySelection(grouped);
+        return;
+      }
+      const already = selectedUids.includes(uid);
+      if (already) {
+        const next = selectedUids.filter((id) => !grouped.includes(id));
+        applySelection(next);
+      } else {
+        applySelection([...selectedUids, ...grouped]);
+      }
+    },
+    [applySelection, expandGroupSelection, selectedUids]
+  );
+
+  const handleSelectAll = useCallback(() => {
+    const onFloor = items
+      .filter((item) => (item.level ?? 0) === activeLevel)
+      .slice(0, 40)
+      .map((item) => item.uid);
+    applySelection(onFloor);
+  }, [items, activeLevel, applySelection]);
+
+  const handleClearSelection = useCallback(() => {
+    clearBuildSelection();
+  }, [clearBuildSelection]);
+
+  const handleGroupSelection = useCallback(() => {
+    if (selectionUidList.length < 2) {
+      showHint('Select at least two pieces to group them');
+      return;
+    }
+    if (selectionUidList.length > 8) {
+      showHint('A group holds at most 8 pieces');
+      return;
+    }
+    const groupId = `grp_${Date.now().toString(36)}`;
+    const targets = new Set(selectionUidList);
+    sfx.playClick();
+    pushHistory(items);
+    setItems((prev) => prev.map((it) => (targets.has(it.uid) ? { ...it, groupId } : it)));
+    showHint(`Grouped ${selectionUidList.length} pieces`);
+  }, [selectionUidList, items, pushHistory, showHint]);
+
+  const handleUngroupSelection = useCallback(() => {
+    const targets = new Set(selectionUidList);
+    if (!items.some((it) => targets.has(it.uid) && it.groupId)) {
+      showHint('This selection is not grouped');
+      return;
+    }
+    sfx.playClick();
+    pushHistory(items);
+    setItems((prev) =>
+      prev.map((it) => {
+        if (!targets.has(it.uid)) return it;
+        const next = { ...it };
+        delete next.groupId;
+        return next;
+      })
+    );
+    showHint('Ungrouped the selection');
+  }, [selectionUidList, items, pushHistory, showHint]);
+
+  const handleAlignSelection = useCallback(
+    (axis: 'x' | 'z' | 'center-x' | 'center-z') => {
+      const primary = selectionItems[0];
+      if (!primary || selectionItems.length < 2) {
+        showHint('Select two or more pieces to align them');
+        return;
+      }
+      const primaryCat = getCatalogItem(primary.catalogId);
+      if (!primaryCat) return;
+      const [pw, pd] = getEffectiveSize(primary.catalogId, primary.rot);
+      const targets = new Set(selectionUidList);
       sfx.playClick();
       pushHistory(items);
       setItems((prev) =>
-        prev.map((it) => (it.uid === selectedItem.uid ? { ...it, color: hex } : it))
+        prev.map((it) => {
+          if (!targets.has(it.uid) || it.uid === primary.uid) return it;
+          const [ew, ed] = getEffectiveSize(it.catalogId, it.rot);
+          if (axis === 'x') return { ...it, gx: Math.max(0, Math.min(GRID_SIZE - ew, primary.gx)) };
+          if (axis === 'z') return { ...it, gz: Math.max(0, Math.min(GRID_SIZE - ed, primary.gz)) };
+          if (axis === 'center-x') {
+            const centre = primary.gx + pw / 2 - ew / 2;
+            return { ...it, gx: Math.max(0, Math.min(GRID_SIZE - ew, centre)) };
+          }
+          const centre = primary.gz + pd / 2 - ed / 2;
+          return { ...it, gz: Math.max(0, Math.min(GRID_SIZE - ed, centre)) };
+        })
       );
+    },
+    [selectionItems, selectionUidList, items, pushHistory, showHint]
+  );
+
+  const handleScaleSelected = useCallback(
+    (delta: number) => {
+      if (!selectedItem) return;
+      const current = selectedItem.scale ?? 1;
+      const next = Math.min(SCALE_MAX, Math.max(SCALE_MIN, Math.round((current + delta) * 100) / 100));
+      if (next === current) return;
+      sfx.playClick();
+      pushHistory(items);
+      setItems((prev) => prev.map((it) => (it.uid === selectedItem.uid ? { ...it, scale: next } : it)));
     },
     [selectedItem, items, pushHistory]
   );
+
+  const handleSetFinish = useCallback(
+    (finishId: string) => {
+      const finish = finishRecord(finishId);
+      if (!finish) return;
+      sfx.playClick();
+      if (placingCatalogId || movingUid) {
+        const placingCat = placingCatalogId ? getCatalogItem(placingCatalogId) : null;
+        if (placingCat && !finishIsAllowed(placingCat, finishId)) {
+          showHint('That finish is not available for this piece');
+          return;
+        }
+        setPlacingFinish(finishId);
+        setPlacingColor(finish.hex);
+        return;
+      }
+      if (selectionUidList.length === 0) return;
+      const targets = new Set(selectionUidList);
+      pushHistory(items);
+      setItems((prev) =>
+        prev.map((it) => {
+          if (!targets.has(it.uid)) return it;
+          const cat = getCatalogItem(it.catalogId);
+          if (!cat || !finishIsAllowed(cat, finishId)) return it;
+          return { ...it, finish: finishId, color: finish.hex };
+        })
+      );
+    },
+    [placingCatalogId, movingUid, selectionUidList, items, pushHistory, showHint]
+  );
+
+  const handleSetVariation = useCallback(
+    (catalogId: string) => {
+      const target = getCatalogItem(catalogId);
+      if (!target) return;
+      sfx.playClick();
+      if (placingCatalogId) {
+        const currentFamily = familyForCatalogId(placingCatalogId);
+        const nextFamily = familyForCatalogId(catalogId);
+        if (currentFamily && nextFamily && currentFamily.id === nextFamily.id) {
+          setPlacingCatalogId(catalogId);
+          setPlacingColor(target.defaultColor);
+          setPlacingFinish(null);
+          setPlacingScale(1);
+        }
+        return;
+      }
+      if (!selectedItem) return;
+      const currentFamily = familyForCatalogId(selectedItem.catalogId);
+      const nextFamily = familyForCatalogId(catalogId);
+      if (!currentFamily || !nextFamily || currentFamily.id !== nextFamily.id) {
+        showHint('That variation is not compatible with this piece');
+        return;
+      }
+      pushHistory(items);
+      // Swap in place: position, rotation, wall, storey and interaction state
+      // stay exactly where the player put them.
+      setItems((prev) =>
+        prev.map((it) => {
+          if (it.uid !== selectedItem.uid) return it;
+          const finish = it.finish && finishIsAllowed(target, it.finish) ? it.finish : undefined;
+          return {
+            ...it,
+            catalogId,
+            finish,
+            color: finish ? finishRecord(finish)?.hex ?? target.defaultColor : target.defaultColor,
+          };
+        })
+      );
+    },
+    [placingCatalogId, selectedItem, items, pushHistory, showHint]
+  );
+
+  const handleToggleSnap = useCallback((key: 'grid' | 'rotation' | 'surfaces') => {
+    setSnap((current) => {
+      const next = { ...current, [key]: !current[key] };
+      showHint(
+        key === 'grid'
+          ? next.grid
+            ? 'Grid snapping on'
+            : 'Precision mode · quarter-tile placement'
+          : key === 'rotation'
+            ? next.rotation
+              ? 'Rotation snapping on · 90° steps'
+              : 'Free rotation · 15° steps'
+            : next.surfaces
+              ? 'Surface alignment on'
+              : 'Surface alignment off'
+      );
+      return next;
+    });
+  }, [showHint]);
+
+  const handleConfirmPlacement = useCallback(() => {
+    const api = placementApiRef.current;
+    if (api?.confirm) {
+      api.confirm();
+      return;
+    }
+    showHint('Move the piece into the room first');
+  }, [showHint]);
 
   // Keyboard shortcuts (R to rotate, Esc to cancel, Delete to remove, H to toggle dock, V Third-Person, M City Map)
   useEffect(() => {
@@ -2115,8 +2605,13 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           setPlacingCatalogId(null);
           setMovingUid(null);
           setSelectedUid(null);
-        } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedUid) {
+          setSelectedUids([]);
+        } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectionUidList.length > 0) {
           handleDeleteSelected();
+        } else if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
+          e.preventDefault();
+          if (e.shiftKey) handleRedo();
+          else handleUndo();
         } else if (
           !placingCatalogId &&
           !movingUid &&
@@ -2125,30 +2620,33 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)
         ) {
           e.preventDefault();
+          // Precision mode nudges by a quarter tile instead of a full one.
+          const nudge = snap.grid ? SNAP_STEP : PRECISION_STEP;
+          const nudgeSnap = (value: number, max: number) =>
+            Math.max(
+              0,
+              Math.min(max, snapPosition(value, GRID_SIZE, { snapping: snap.grid, step: PRECISION_STEP }))
+            );
           let dx = 0;
           let dz = 0;
-          if (e.key === 'ArrowLeft') dx = -SNAP_STEP;
-          if (e.key === 'ArrowRight') dx = SNAP_STEP;
-          if (e.key === 'ArrowUp') dz = -SNAP_STEP;
-          if (e.key === 'ArrowDown') dz = SNAP_STEP;
+          if (e.key === 'ArrowLeft') dx = -nudge;
+          if (e.key === 'ArrowRight') dx = nudge;
+          if (e.key === 'ArrowUp') dz = -nudge;
+          if (e.key === 'ArrowDown') dz = nudge;
 
           let nextGx = selectedItem.gx;
           let nextGz = selectedItem.gz;
           if (selectedCatalog.layer === 'wall') {
             // Wall items slide along their own wall: X on north/south, Z on east/west.
             if (wallAxis(selectedItem.wall ?? 'north') === 'z') {
-              nextGz = snapGrid(
-                Math.max(0, Math.min(GRID_SIZE - selectedCatalog.size[0], selectedItem.gz + dz))
-              );
+              nextGz = nudgeSnap(selectedItem.gz + dz, GRID_SIZE - selectedCatalog.size[0]);
             } else {
-              nextGx = snapGrid(
-                Math.max(0, Math.min(GRID_SIZE - selectedCatalog.size[0], selectedItem.gx + dx))
-              );
+              nextGx = nudgeSnap(selectedItem.gx + dx, GRID_SIZE - selectedCatalog.size[0]);
             }
           } else {
             const [ew, ed] = getEffectiveSize(selectedItem.catalogId, selectedItem.rot);
-            nextGx = snapGrid(Math.max(0, Math.min(GRID_SIZE - ew, selectedItem.gx + dx)));
-            nextGz = snapGrid(Math.max(0, Math.min(GRID_SIZE - ed, selectedItem.gz + dz)));
+            nextGx = nudgeSnap(selectedItem.gx + dx, GRID_SIZE - ew);
+            nextGz = nudgeSnap(selectedItem.gz + dz, GRID_SIZE - ed);
           }
 
           if (nextGx !== selectedItem.gx || nextGz !== selectedItem.gz) {
@@ -2182,8 +2680,12 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     pushHistory,
     rotateSelectedOrPlacing,
     selectedUid,
+    selectionUidList,
     handleDeleteSelected,
+    handleUndo,
+    handleRedo,
     handleTogglePlayView,
+    snap.grid,
   ]);
 
   const triggerEmote = (emote: EmoteType) => {
@@ -2228,6 +2730,29 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const ridingLabel = ridingState
     ? session.transitVehicles.find((vehicle) => vehicle.id === ridingState.vehicleId)?.label
     : undefined;
+
+  // The vehicle HUD reads the live server vehicle, not a local guess. It only
+  // reaches the HUD while the player is actually riding (see VehicleHud).
+  const vehicleHudState = useMemo(() => {
+    if (!ridingState) return { riding: false, vehicle: null };
+    const vehicle = session.transitVehicles.find((entry) => entry.id === ridingState.vehicleId);
+    if (!vehicle) return { riding: true, vehicle: null };
+    const line = session.transitLines.find((entry) => entry.id === vehicle.lineId);
+    return {
+      riding: true,
+      vehicle: {
+        id: vehicle.id,
+        kind: ridingState.kind ?? vehicle.kind,
+        label: vehicle.label,
+        lineLabel: line?.label ?? null,
+        destinationLabel: vehicle.destinationLabel ?? null,
+        seats: vehicle.seats,
+        riders: vehicle.riders,
+        x: vehicle.x,
+        z: vehicle.z,
+      },
+    };
+  }, [ridingState, session.transitVehicles, session.transitLines]);
   const activeJourney = session.travel?.journey ?? null;
 
   const handleBoardTransit = useCallback(
@@ -2430,9 +2955,13 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       }
       setMovingUid(null);
       setSelectedUid(null);
+      setSelectedUids([]);
       setPlacingCatalogId(catalogId);
       setPlacingColor(catalog.defaultColor);
       setPlacingRotation(0);
+      setPlacingFinish(null);
+      setPlacingScale(1);
+      setPlacingYaw(0);
     },
     [placingCatalogId]
   );
@@ -2442,6 +2971,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       if (placingCatalogId || movingUid) {
         sfx.playClick();
         setPlacingColor(hex);
+        setPlacingFinish(null);
         return;
       }
       handleRecolorSelected(hex);
@@ -2465,24 +2995,66 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
   const handleApplyPreset = useCallback(
     (presetId: string) => {
-      const preset = ROOM_PRESETS.find((entry) => entry.id === presetId);
-      if (!preset) return;
+      const theme = CREATOR_THEME_PRESETS.find((entry) => entry.id === presetId);
+      const preset = theme ? null : ROOM_PRESETS.find((entry) => entry.id === presetId);
+      if (!theme && !preset) return;
       sfx.playPlace();
       pushHistory(items);
-      setItems(preset.items.map((item) => ({ ...item, level: 0 })));
-      setSurfaces({ ...preset.surfaces, floors: [{ ...preset.surfaces }] });
+      if (theme) {
+        // A theme is a starting point, never a lock: it lands as ordinary
+        // editable items with their finishes already chosen.
+        const stamp = Date.now().toString(36);
+        setItems(
+          theme.items.map((entry, index) => {
+            const catalog = getCatalogItem(entry.catalogId);
+            const finish = entry.finish ? finishRecord(entry.finish) : null;
+            return {
+              uid: `th_${stamp}_${index}`,
+              catalogId: entry.catalogId,
+              gx: entry.gx,
+              gz: entry.gz,
+              rot: entry.rot,
+              wall: entry.wall,
+              finish: entry.finish,
+              active: entry.active,
+              color: finish?.hex ?? catalog?.defaultColor ?? '#e6dfd3',
+              level: 0,
+            } as PlacedItem;
+          })
+        );
+        setSurfaces({
+          floor: theme.surfaces.floor,
+          wall: theme.surfaces.wall,
+          floors: [{ ...theme.surfaces }],
+        } as RoomSurfaceConfig);
+        setMood(theme.mood as LightingMood);
+        setRoomName(theme.name);
+      } else if (preset) {
+        setItems(preset.items.map((item) => ({ ...item, level: 0 })));
+        setSurfaces({ ...preset.surfaces, floors: [{ ...preset.surfaces }] });
+        setMood(preset.mood);
+        setRoomName(preset.name);
+      }
       setActiveLevel(0);
-      setMood(preset.mood);
-      setRoomName(preset.name);
-      setSelectedUid(null);
+      clearBuildSelection();
       setPlacingCatalogId(null);
-      setMovingUid(null);
     },
-    [items, pushHistory]
+    [items, pushHistory, clearBuildSelection]
   );
 
 
   const canEditRoom = location === 'room' && (!activeWorld || activeWorld.canEdit);
+
+  // Creator metadata for the details pane. The shared resolver owns every
+  // field (category, variations, finishes, interaction, placement rules).
+  const selectedDetailsMeta = useMemo(
+    () => (selectedCatalog ? (creatorMetadataFor(selectedCatalog) as unknown as BuildAssetDetails) : null),
+    [selectedCatalog]
+  );
+  const placingDetailsMeta = useMemo(
+    () => (placingCatalogItem ? (creatorMetadataFor(placingCatalogItem) as unknown as BuildAssetDetails) : null),
+    [placingCatalogItem]
+  );
 
   // Presentation-only controller for the build overlay. Every entry maps to the
   // existing builder state/handler; no furniture rule is re-implemented here.
@@ -2503,6 +3075,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     onRemoveLevel: removeLevel,
     itemCount: levelItems.length,
     historyLength: history.length,
+    canUndo: history.length > 0,
+    canRedo: redoStack.length > 0,
     canEdit: canEditRoom,
     collapsed: dockCollapsed,
     onToggleCollapsed: () => setDockCollapsed((value) => !value),
@@ -2513,6 +3087,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           colors: placingCatalogItem.colors,
           color: placingColor,
           isWall: placingCatalogItem.layer === 'wall',
+          finish: placingFinish,
+          finishes: placingDetailsMeta?.finishes ?? [],
+          scale: placingScale,
         }
       : null,
     movingName: movingUid
@@ -2540,6 +3117,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       setPlacingCatalogId(null);
       setMovingUid(null);
     },
+    onConfirmPlacement: handleConfirmPlacement,
     onRotate: rotateSelectedOrPlacing,
     onRecolor: handleBuildRecolor,
     onStartMove: handleStartMoveSelected,
@@ -2555,18 +3133,45 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       if (selectedItem) handleFixtureChange(selectedItem.uid, { colorTemp });
     },
     onUndo: handleUndo,
+    onRedo: handleRedo,
     onClear: handleClearSuite,
     onDone: () => handleModeSwitch('walk'),
     surfaces,
     onFloorChange: (floor) => setLevelSurface({ floor }),
     onWallChange: (wall) => setLevelSurface({ wall }),
-    presets: ROOM_PRESETS.map((preset) => ({
-      id: preset.id,
-      name: preset.name,
-      count: preset.items.length,
-      active: roomName === preset.name,
-    })),
+    presets: [
+      ...CREATOR_THEME_PRESETS.map((theme) => ({
+        id: theme.id,
+        name: theme.name,
+        description: theme.blurb,
+        count: theme.items.length,
+        active: roomName === theme.name,
+      })),
+      ...ROOM_PRESETS.map((preset) => ({
+        id: preset.id,
+        name: preset.name,
+        count: preset.items.length,
+        active: roomName === preset.name,
+      })),
+    ],
     onPreset: handleApplyPreset,
+
+    snap,
+    onToggleSnap: handleToggleSnap,
+    selectedUids: selectionUidList,
+    onSelectUid: handleSelectUid,
+    onSelectAll: handleSelectAll,
+    onClearSelection: handleClearSelection,
+    onGroup: handleGroupSelection,
+    onUngroup: handleUngroupSelection,
+    onAlign: handleAlignSelection,
+    onScale: handleScaleSelected,
+    onSetFinish: handleSetFinish,
+    onSetVariation: handleSetVariation,
+    selectedDetails: selectedDetailsMeta,
+    placingDetails: placingDetailsMeta,
+    canGroup: selectionUidList.length >= 2 && selectionUidList.length <= 8,
+    canUngroup: selectionItems.some((item) => Boolean(item.groupId)),
   };
 
   const anyModalOpen =
@@ -2574,6 +3179,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     cityMapOpen ||
     buildingMapOpen ||
     buildingDirectoryOpen ||
+    hudCustomizerOpen ||
     doorTerminalOpen ||
     doorbellRequest !== null ||
     elevatorModalOpen ||
@@ -2840,6 +3446,16 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
   // Only show players who are actually in this scene (and, for player worlds,
   // in the same world instance).
+  const sceneRoom = useMemo(
+    () =>
+      location === 'resident_room'
+        ? activeResident?.roomNumber ?? null
+        : location === 'room'
+          ? playerSuiteNumber ?? null
+          : null,
+    [activeResident?.roomNumber, location, playerSuiteNumber]
+  );
+
   const remoteInThisScene = useMemo(() => {
     if (session.status !== 'online' && session.status !== 'guest') return [];
     if (activeWorld) {
@@ -2847,13 +3463,32 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     } else if (session.instance?.kind === 'world') {
       return [];
     }
+    const self = { location, floor: presenceFloor, room: sceneRoom };
     return session.remotePlayers.filter(
       (player) =>
-        (player.location === location && (player.floor ?? 1) === presenceFloor) ||
+        isSameScene(self, player) ||
         // Riders on the bus are still in the city scene.
         (location === 'world' && player.location === 'transit')
     );
-  }, [session.status, session.remotePlayers, session.instance, activeWorld, location, presenceFloor]);
+  }, [
+    session.status,
+    session.remotePlayers,
+    session.instance,
+    activeWorld,
+    location,
+    presenceFloor,
+    sceneRoom,
+  ]);
+
+  // Deliberate character selection replaces permanent overhead nameplates.
+  const [selectedRemoteConn, setSelectedRemoteConn] = useState<string | null>(null);
+  const selectedRemotePlayer = useMemo(
+    () => remoteInThisScene.find((player) => player.connId === selectedRemoteConn) ?? null,
+    [remoteInThisScene, selectedRemoteConn]
+  );
+  useEffect(() => {
+    if (selectedRemoteConn && !selectedRemotePlayer) setSelectedRemoteConn(null);
+  }, [selectedRemoteConn, selectedRemotePlayer]);
 
   return (
     <div className="relative w-screen h-screen overflow-hidden select-none">
@@ -2893,14 +3528,22 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         activeEmote={activeEmote}
         emoteTriggerId={emoteTriggerId}
         selectedUid={selectedUid}
+        selectedUids={selectionUidList}
         placingCatalogId={placingCatalogId}
         placingRotation={placingRotation}
         placingColor={placingColor}
+        placingFinish={placingFinish}
+        placingScale={placingScale}
+        placingYaw={placingYaw}
+        snap={snap}
+        placementApiRef={placementApiRef}
         movingUid={movingUid}
         closeZoom={closeZoom}
         followCharacter={followCharacter}
         modalOpen={anyModalOpen || session.chatOpen}
         remotePlayers={remoteInThisScene}
+        selectedRemoteConnId={selectedRemoteConn}
+        onSelectRemotePlayer={setSelectedRemoteConn}
         playerPoseRef={playerPoseRef}
         transitLines={session.transitLines}
         transitVehicles={session.transitVehicles}
@@ -2913,6 +3556,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         cityAccessAllowed={session.worldAccess.allowed}
         cityUnderDevelopmentMessage={session.worldAccess.message}
         onSelectItem={setSelectedUid}
+        onSelectUid={handleSelectUid}
         onPlaceItem={handlePlaceItem}
         onFinishMove={handleFinishMove}
         onToggleInteractive={handleToggleInteractive}
@@ -3004,6 +3648,15 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         conflict={Boolean(conflict)}
         partyInvite={session.partyInvites.length > 0}
         voice={session.voice}
+        vitals={vitals}
+        vehicle={vehicleHudState}
+        hud={hud.layout}
+        hudEditing={hudCustomizerOpen && hudArrange}
+        onHudElementOffset={(id: HudElementId, offset) => hud.setElement(id, { offset })}
+        previewInset={hudCustomizerOpen && device.desktop ? 364 : 0}
+        floorLabel={locationSub}
+        indoor={location !== 'world' && location !== 'airport'}
+        onOpenBuildingMap={() => setBuildingMapOpen(true)}
         layout={controls.touch}
         camera={{
           viewMode,
@@ -3030,6 +3683,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         }}
         onMicRelease={session.releaseMicrophone}
         onMicModeChange={session.setMicMode}
+        onToggleVoiceMute={session.setVoiceMuted}
         onOpenVoiceSettings={() => {
           sfx.playClick();
           setRoomSettingsOpen(true);
@@ -3103,6 +3757,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         debug={hudDebug}
         onSetTouch={controls.setTouch}
         onResetTouch={controls.resetTouch}
+        hudPreset={hud.layout.preset}
+        onHudPreset={hud.setPreset}
+        onOpenHudCustomizer={() => setHudCustomizerOpen(true)}
+        onResetHudLayout={hud.reset}
         onSetView={handleSetView}
         onToggleZoom={toggleCloseZoom}
         onToggleFollow={toggleFollowCharacter}
@@ -3138,7 +3796,31 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onRequestFullscreen={toggleFullscreen}
         onRetrySync={retryOnlineSave}
       />
+      <HudCustomizer
+        open={hudCustomizerOpen}
+        layout={hud.layout}
+        syncing={hud.syncing}
+        syncError={hud.syncError}
+        online={session.status === 'online'}
+        arrange={hudArrange}
+        onArrange={setHudArrange}
+        onClose={() => {
+          setHudArrange(false);
+          setHudCustomizerOpen(false);
+          hud.saveNow();
+        }}
+        onPreset={hud.setPreset}
+        onElement={hud.setElement}
+        onGlobals={hud.setGlobals}
+        onReset={hud.reset}
+        onSave={hud.saveNow}
+      />
       {adminOpen && <AdminDashboard onClose={() => setAdminOpen(false)} />}
+
+      {/* Clicking a character opens this card instead of a permanent nameplate. */}
+      {selectedRemotePlayer && (
+        <PlayerCard player={selectedRemotePlayer} onClose={() => setSelectedRemoteConn(null)} />
+      )}
 
 
       {/* Social sheet: chat, people, friends, party, shop and worlds. */}

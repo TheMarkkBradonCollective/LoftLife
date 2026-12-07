@@ -539,6 +539,85 @@ test('worker: a live socket is closed when its session expires', async () => {
 });
 
 
+test('worker: pose floor and suite room are broadcast so floors never merge', async () => {
+  const alice = await createAccount('flooralice');
+  const bob = await createAccount('floorbob');
+  const a = await connect('city', alice.token, { kind: 'city' });
+  const b = await connect('city', bob.token, { kind: 'city' });
+
+  // Snapshots are throttled to 10 Hz; let the join snapshot age first.
+  await sleep(120);
+  await send(a, { t: 'pose', x: 1, z: 2, y: 0, yaw: 0, location: 'resident_room', floor: 5, room: '501' });
+  const seen = lastSnapshot(b.pair).players.find((player) => player.userId === alice.account.id);
+  assert.equal(seen.floor, 5, 'the production snapshot carries the floor');
+  assert.equal(seen.room, '501', 'the suite number is broadcast');
+
+  await sleep(100);
+  await send(a, { t: 'pose', x: 1, z: 2, y: 0, yaw: 0, location: 'hallway', floor: 6, room: null });
+  const moved = lastSnapshot(b.pair).players.find((player) => player.userId === alice.account.id);
+  assert.equal(moved.floor, 6, 'a floor change is broadcast');
+  assert.equal(moved.room, null, 'leaving the suite clears the room');
+
+  a.pair.server.close(1000, 'done');
+  b.pair.server.close(1000, 'done');
+});
+
+test('worker: a live outfit change is broadcast over the Durable Object', async () => {
+  const session = await guestSession('Live Style', '10.9.0.9');
+  const first = await connect('city', session.token, { kind: 'city' }, {
+    name: 'Live Style', skinTone: '#ae7248', hairStyle: 'locs', hairColor: '#6b3e26',
+    topStyle: 'tee', topColor: '#b55436', bottomStyle: 'jeans', bottomColor: '#364152',
+    shoeColor: '#f0ece3', accessory: 'none',
+  });
+  const other = await guestSession('Style Watcher', '10.9.0.10');
+  const watcher = await connect('city', other.token, { kind: 'city' });
+
+  await send(first, {
+    t: 'appearance',
+    avatar: {
+      name: 'Live Style', skinTone: '#ae7248', hairStyle: 'bob', hairColor: '#2b1b12',
+      topStyle: 'tee', topColor: '#25476a', bottomStyle: 'jeans', bottomColor: '#364152',
+      shoeColor: '#f0ece3', accessory: 'none',
+    },
+  });
+  const update = watcher.pair.client.messages.find((message) => message.t === 'appearance');
+  assert.ok(update, 'the watcher receives the appearance update');
+  assert.equal(update.avatar.hairStyle, 'bob');
+  assert.equal(update.avatar.topColor, '#25476a');
+
+  first.pair.server.close(1000, 'done');
+  watcher.pair.server.close(1000, 'done');
+});
+
+test('worker: voice signalling is refused across floors and suites', async () => {
+  const alice = await createAccount('voicealice');
+  const bob = await createAccount('voicebob');
+  const a = await connect('city', alice.token, { kind: 'city' });
+  const b = await connect('city', bob.token, { kind: 'city' });
+  const bobConn = firstMessage(b.pair, 'ready').you.connId;
+
+  await send(a, { t: 'pose', x: 0, z: 1, y: 0, yaw: 0, location: 'hallway', floor: 5, voice: true, voiceMode: 'say' });
+  await send(b, { t: 'pose', x: 0, z: 2, y: 0, yaw: 0, location: 'hallway', floor: 6, voice: true, voiceMode: 'say' });
+  const before = b.pair.client.messages.filter((message) => message.t === 'voice').length;
+  await send(a, { t: 'voice', to: bobConn, kind: 'offer', data: { type: 'offer', sdp: 'v=0' } });
+  assert.equal(
+    b.pair.client.messages.filter((message) => message.t === 'voice').length,
+    before,
+    'a player on another floor is never signalled'
+  );
+
+  // Move together on floor 6 and the relay works.
+  await sleep(100);
+  await send(a, { t: 'pose', x: 0, z: 3, y: 0, yaw: 0, location: 'hallway', floor: 6, voice: true, voiceMode: 'say' });
+  await send(a, { t: 'voice', to: bobConn, kind: 'offer', data: { type: 'offer', sdp: 'v=0' } });
+  const delivered = b.pair.client.messages.filter((message) => message.t === 'voice');
+  assert.equal(delivered.length, before + 1);
+  assert.equal(delivered.at(-1).from.userId, alice.account.id);
+
+  a.pair.server.close(1000, 'done');
+  b.pair.server.close(1000, 'done');
+});
+
 test('worker: guest appearance is replicated instead of falling back to each viewer avatar', async () => {
   const session = await guestSession('Style Check', '10.9.0.1');
   const avatar = {

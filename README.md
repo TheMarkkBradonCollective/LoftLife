@@ -154,8 +154,13 @@ known gaps, priorities and long-term roadmap. The more implementation-specific s
   art-style and themed-collection filters. **Up to four stacked storeys** with per-storey finishes, real slabs,
   walls and rooftop railings, stairs that move the avatar between floors, and storey-local
   collision (see [docs/BUILDING-MULTIFLOOR.md](docs/BUILDING-MULTIFLOOR.md)).
-  Recolour/rotate/move/duplicate/delete, undo, 5 floor finishes, 6 wall paints, 3 lighting moods,
-  3 starter layouts.
+  Recolour/rotate/move/duplicate/delete, undo/redo, 5 floor finishes, 6 wall paints, 3 lighting moods,
+  3 starter layouts. **Creator Asset Library**: 13 curated shelves, 33 asset families that swap
+  variations in place, 38 named material finishes, an asset browser with search, interaction/style
+  filters, lazy previews and a details pane, multi-select, grouping, align, scale, precision
+  quarter-tile placement, free 15° rotation, six editable room themes, live multiplayer room sync
+  and staff-only asset retirement/administration. See
+  [docs/CREATOR-ASSET-LIBRARY.md](docs/CREATOR-ASSET-LIBRARY.md).
 - Character studio: skin tones, 6 hairstyles, 4 tops, accessories, hair/outfit colours.
 - Nine-level Niagara Loft Resort: grand lobby with a double-height atrium and four amenity
 doors, a casino/entertainment floor, six residential suite galleries (301–811), and a rooftop
@@ -190,8 +195,13 @@ doors, a casino/entertainment floor, six residential suite galleries (301–811)
   (public / private / invite-only / friends-only / collaborative), collaborator build rights.
 - Friends, friend requests, blocking, player search, city chat, direct messages, proximity chat
   with whisper (4 m) / say (14 m) / shout (35 m) ranges.
-- Live multiplayer: server-authoritative presence, 10 Hz movement broadcast, city instances that
-  open automatically when full, and "join friend" travel between instances.
+- Live multiplayer: server-authoritative presence, 10 Hz movement broadcast, one canonical
+  `city:main` instance, and "join friend" travel between instances. Presence is scene-aware: floor
+  and suite number are broadcast, so different floors and different suites never merge.
+- Live appearance sync: saving an outfit/hair change re-broadcasts the authoritative profile to
+  everyone in the instance without a reconnect. Overhead names are hidden by default; clicking or
+  tapping a character opens a player card with profile, avatar preview, friend, message, join,
+  mute/volume, report and block actions.
 - **Parties**: create, invite, accept, kick, leave, cross-instance party chat, and "join leader".
 - **Proximity voice**: opt-in WebRTC mesh, server-relayed SDP/ICE, audible only inside the
   whisper/talk/shout distance bands, with volume following distance. Voice Range (`R` cycles
@@ -211,6 +221,13 @@ doors, a casino/entertainment floor, six residential suite galleries (301–811)
   while it or the social sheet is open. Contextual actions, HUD states and safe-area layout are
   described in [docs/HUD-REDESIGN.md](docs/HUD-REDESIGN.md); runtime detection and device
   testing are in [docs/DEVICE-COMPATIBILITY.md](docs/DEVICE-COMPATIBILITY.md).
+- **Player status HUD**: thin health/stamina/hunger/thirst bars fed by the real sprint and
+  health state, a top-right voice chip that opens its panel downward (Open Mic, Push-to-Talk,
+  Toggle-to-Talk, mute, whisper/normal/shout), a street minimap with heading, floor and zoom, and
+  a vehicle cluster that stays hidden until a real vehicle exists. Every element is anchored,
+  scalable and account-synced through a live-preview customizer with five presets and per-element
+  accents. Hunger and thirst are pinned at 100 % until the survival module lands. See
+  [docs/PLAYER-HUD.md](docs/PLAYER-HUD.md).
 - **Avatar zoom**: `Z` (or the camera button) eases the camera toward the avatar and back to the
   exact previous distance and angle in both isometric and third-person views.
 - Wardrobe studio locks unowned clothing with its server price; the 3D viewport is lazy-loaded so
@@ -276,11 +293,15 @@ scripts/           render-catalog-previews.mjs, import-kenney-library.mjs,
                    render-kenney-previews.mjs, export-catalog-sql.mjs, lib/ (PNG codec, CPU
                    renderer, headless DOM shim)
 migrations/        Postgres/Neon schema, incl. 0009 catalog metadata + generated seed
-docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, HUD-REDESIGN.md
+docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, HUD-REDESIGN.md,
+                   PLAYER-HUD.md
 ```
 
 ## Documentation
 
+- [docs/CREATOR-ASSET-LIBRARY.md](docs/CREATOR-ASSET-LIBRARY.md) — the creator system: shelves,
+  variation families, material finishes, placement tools, room themes, server-validated
+  customization, live room sync, admin asset management, verification and limitations.
 - [docs/INTERACTIONS.md](docs/INTERACTIONS.md) — the universal click-to-interact standard:
   controls, interaction registry, approach/occupancy rules, seating, doors and how to add an object.
 - [docs/CITY-MASTERPLAN.md](docs/CITY-MASTERPLAN.md) — the city's districts, street hierarchy,
@@ -290,6 +311,8 @@ docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, 
   hosting and costs, and the path to Unity.
 - [docs/HUD-REDESIGN.md](docs/HUD-REDESIGN.md) — HUD systems, states, the six device layouts,
   screenshots and the verification report.
+- [docs/PLAYER-HUD.md](docs/PLAYER-HUD.md) — player status, voice, minimap and vehicle HUD:
+  data sources, module interfaces, account storage, customization, mobile layout and verification.
 - [docs/DEVICE-COMPATIBILITY.md](docs/DEVICE-COMPATIBILITY.md) — runtime/input matrix, HUD rules,
   mobile renderer budget and the device test report.
 - [docs/BUILDING-MULTIFLOOR.md](docs/BUILDING-MULTIFLOOR.md) — storey model, editor controls,
@@ -306,3 +329,6 @@ docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, 
 - [docs/ROADMAP.md](docs/ROADMAP.md) — phased plan with current status.
 - [docs/MULTIPLAYER-VALIDATION.md](docs/MULTIPLAYER-VALIDATION.md) — multiplayer and
   production validation: what the automated checks prove, what still needs a deployed run.
+- [docs/MULTIPLAYER-SOCIAL-OVERHAUL.md](docs/MULTIPLAYER-SOCIAL-OVERHAUL.md) — the presence,
+  scene, appearance-sync, voice-boundary, player-card and social-system design, with the test record
+  and remaining limitations.

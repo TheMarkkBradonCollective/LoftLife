@@ -85,7 +85,8 @@ Client → server:
 | Type | Payload | Notes |
 | --- | --- | --- |
 | `hello` | `{token, place: {kind:'city'}\|{kind:'world', worldId}}` | authenticates, assigns an instance |
-| `pose` | `{x,y,z,yaw,emote,location,voice,voiceMode}` | ≤ 30/s; bounded coordinates + max displacement. Ignored while riding transit |
+| `pose` | `{x,y,z,yaw,emote,location,floor,zone,room,voice,voiceMode}` | ≤ 30/s; bounded coordinates + max displacement. Ignored while riding transit |
+| `appearance` | `{avatar?}` | Account: re-reads the saved profile. Guest: validated avatar. Broadcasts a changed appearance |
 | `chat` | `{scope:'local'\|'city'\|'world'\|'dm'\|'party', body, mode?, to?}` | `mode`: whisper/say/shout |
 | `joinFriend` | `{handle}` | moves the player to their friend's instance |
 | `party` | `{action, handle?, userId?}` | create / invite / accept / leave / kick / join leader |
@@ -100,11 +101,17 @@ Server → client:
 | `ready` | instance info, your identity, full player list |
 | `snapshot` | all players in the instance, 10 Hz |
 | `join` / `leave` | incremental membership |
+| `appearance` | `{connId, avatar}` — one player's new outfit/hair |
 | `chat` | attributed message with `from`, `at`, optional `scopeId` |
 | `party` | `{party, invites}` — the caller's party, or null, plus pending invitations |
 | `voice` | `{from, kind, data}` — relayed signalling only, never audio |
 | `transit` | `{riding, vehicles, exited?}` — seat changes and vehicle state |
 | `error` | `{code, message}` — explicit, never silent |
+
+**Presence scenes.** Every pose carries `floor` (1–9) and a suite `room` number. A player is
+visible, text-audible and voice-audible only when location, floor and (inside a suite) room match;
+`shared/presence.mjs` is the one rule used by the client, the Node gateway and the Durable Object.
+Hallway and suite coordinates repeat per floor, so omitting either field merged different rooms.
 
 **Instances.** TheCity is one shared logical instance. Clients request `city`; the shared
 resolver canonicalizes that request to `city:main`. Clients cannot select arbitrary numbered
@@ -124,10 +131,13 @@ like a voice call, so it is not in SQLite. Party chat uses the party id as its s
 relocates a member to the leader's instance through the same capacity-checked path as `joinFriend`.
 
 **Voice.** Voice is opt-in and never routed through the server: the gateway only relays
-`offer`/`answer`/`ice` between two connections in the same instance, after block checks and a
-signalling rate limit. Clients build a WebRTC mesh with the nearby players whose `voice` flag is set,
-mute their own track unless push-to-talk is held, and scale each remote stream's volume by distance
-against the same whisper/say/shout bands. Blocked players are never signalled.
+`offer`/`answer`/`ice` between two connections in the same instance *and the same scene*, after block
+checks and a signalling rate limit. Clients build a WebRTC mesh with the nearby players whose `voice`
+flag is set, mute their own track unless push-to-talk is held, and scale each remote stream's volume
+by distance against the same whisper/say/shout bands. Blocked players are never signalled. Each
+listener also has a device-local mute and per-player volume; muted players are dropped from the mesh
+entirely. There is no TURN dependency today (public STUN only), so a strict-NAT pair may not connect
+audio.
 
 **Transit.** Routes and stops are server-owned (`server/transit.mjs`, also exposed at
 `GET /api/transit`). A vehicle exists per instance and line while it has riders. Boarding validates

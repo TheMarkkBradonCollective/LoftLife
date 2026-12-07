@@ -45,6 +45,7 @@ import {
   isDoorbellRoomNumber,
 } from '../../shared/doorbell-rules.mjs';
 import { handleEdgeMedia, type EdgeMediaPlayer } from './media';
+import { LOCAL_CHAT_RANGES, isSameScene } from '../../shared/presence.mjs';
 
 interface Env {
   DATABASE_URL?: string;
@@ -56,6 +57,7 @@ type Player = {
   connId: string; userId: string; handle: string; name: string; avatar: unknown; isGuest?: boolean;
   instanceId: string; x: number; y: number; z: number; yaw: number;
   emote: string; location: string; floor?: number; zone?: string; room?: string | null; destination?: string | null; lastSeen: number; lastChatAt: number; lastPoseAt?: number;
+  avatarSignature?: string; lastAppearanceAt?: number;
   positioned?: boolean; teleportStrikes?: number; sessionExpiresAt?: number; joinedAt?: number;
   voice?: boolean; voiceMode?: 'whisper' | 'say' | 'shout'; voiceBudget?: number[];
   worldAccessNotified?: boolean;
@@ -662,6 +664,9 @@ export class LoftLifeRealtime {
     player.lastSeen = Date.now();
     ws.serializeAttachment(player);
     switch (message.t) {
+      case 'appearance':
+        await this.appearance(ws, player, message);
+        return;
       case 'pose': {
         const now = Date.now();
         if (now - (player.lastPoseAt ?? 0) < 70) return;
@@ -714,6 +719,8 @@ export class LoftLifeRealtime {
           yaw: raw.yaw,
           emote: String(message.emote ?? 'idle').slice(0, 24),
           location: String(message.location ?? 'world').slice(0, 24),
+          // Floors repeat their local coordinates (hallways, suites), so the
+          // floor travels with every pose and every broadcast.
           floor: Number.isFinite(Number(message.floor))
             ? Math.min(9, Math.max(1, Math.floor(Number(message.floor))))
             : (player.floor ?? 1),
@@ -811,7 +818,8 @@ export class LoftLifeRealtime {
         const peer = this.ctx.getWebSockets().find((candidate) => {
           const state = candidate.deserializeAttachment() as Player | undefined;
           return state?.connId === target && state.instanceId === player.instanceId &&
-            state.userId !== player.userId && state.voice === true && !state.isGuest;
+            state.userId !== player.userId && state.voice === true && !state.isGuest &&
+            isSameScene(player, state);
         });
         if (!peer) return;
         ws.serializeAttachment({ ...player, voiceBudget: budget });
@@ -861,7 +869,7 @@ export class LoftLifeRealtime {
         x: 0, y: 0, z: 0, yaw: 0, emote: 'idle', location: 'world', voice: false, voiceMode: 'say',
         connectedAt: Date.now(), lastSeen: Date.now(), lastChatAt: 0, lastPoseAt: 0,
         positioned: false, teleportStrikes: 0, sessionExpiresAt: Number(payload.exp) * 1000,
-        joinedAt: Date.now(),
+        joinedAt: Date.now(), floor: 1, avatarSignature: JSON.stringify(guestAvatarFromMessage(guestAvatar, guest.display_name)),
       };
       const active = this.players(instanceId);
       if (active.length >= MAX_PLAYERS && !active.some((entry) => entry.userId === player.userId)) {
@@ -963,7 +971,7 @@ export class LoftLifeRealtime {
       x: 0, y: 0, z: 0, yaw: 0, emote: 'idle', location: 'world', voice: false, voiceMode: 'say',
       lastSeen: Date.now(), lastChatAt: 0, lastPoseAt: 0,
       positioned: false, teleportStrikes: 0, sessionExpiresAt: Number(payload.exp) * 1000,
-      joinedAt: Date.now(),
+      joinedAt: Date.now(), floor: 1, avatarSignature: JSON.stringify(avatar),
     };
     ws.serializeAttachment(player);
     await this.replaceDuplicateConnections(ws, player);
@@ -1758,6 +1766,33 @@ export class LoftLifeRealtime {
     }
   }
 
+  /**
+   * Live appearance sync. Accounts always re-read the saved profile, so a
+   * client cannot dress as clothing it does not own; guests send their
+   * validated session avatar. Only a real change is broadcast.
+   */
+  private async appearance(ws: HibernatableWebSocket, player: Player, message: Record<string, unknown>) {
+    const now = Date.now();
+    if (now - Number(player.lastAppearanceAt ?? 0) < 750) return;
+    let next: unknown = null;
+    if (player.isGuest) next = guestAvatarFromMessage(message.avatar, player.name);
+    else {
+      const rows = await this.database().query(
+        'SELECT avatar_json FROM ll_profiles WHERE user_id=$1 LIMIT 1',
+        [player.userId]
+      ) as Array<{ avatar_json: string }>;
+      try { next = rows[0]?.avatar_json ? JSON.parse(rows[0].avatar_json) : null; } catch { next = null; }
+    }
+    if (!next) return;
+    const signature = JSON.stringify(next);
+    if (signature === player.avatarSignature) {
+      ws.serializeAttachment({ ...player, lastAppearanceAt: now });
+      return;
+    }
+    ws.serializeAttachment({ ...player, avatar: next, avatarSignature: signature, lastAppearanceAt: now });
+    this.broadcast(player.instanceId, { t: 'appearance', connId: player.connId, avatar: next });
+  }
+
   private async chat(ws: HibernatableWebSocket, player: Player, message: Record<string, unknown>) {
     const body = typeof message.body === 'string' ? message.body.trim().slice(0, MAX_CHAT_LENGTH) : '';
     if (!body) return;
@@ -1814,10 +1849,14 @@ export class LoftLifeRealtime {
     const mode=String(message.mode??'say');
     const event={t:'chat',scope,mode,body,from:{userId:player.userId,handle:player.handle,displayName:player.isGuest ? `Guest User - ${player.name}` : player.name,isGuest:Boolean(player.isGuest)},to,at:now,id,scopeId};
     if(scope==='local'){
-      const range=mode==='whisper'?6:mode==='shout'?60:24;
+      const range=mode==='whisper'?LOCAL_CHAT_RANGES.whisper:mode==='shout'?LOCAL_CHAT_RANGES.shout:LOCAL_CHAT_RANGES.say;
       for(const peer of this.ctx.getWebSockets()){
         const other=peer.deserializeAttachment() as Player|undefined;
-        if(other?.instanceId===player.instanceId&&Math.hypot(other.x-player.x,other.z-player.z)<=range)send(peer,{...event,range});
+        if(other?.instanceId!==player.instanceId||!other.userId||other.departed)continue;
+        // A floor or suite wall is a real boundary even when local
+        // coordinates repeat; the Node runtime applies the same rule.
+        if(!isSameScene(player,other))continue;
+        if(Math.hypot(other.x-player.x,other.z-player.z)<=range)send(peer,{...event,range});
       }
     } else if(scope==='dm'||scope==='party'){
       const namespace=this.env.REALTIME;

@@ -207,6 +207,16 @@ export interface DoorUpdate {
   updatedAt: number;
 }
 
+/** Live decoration for a registered suite, accepted and persisted by the gateway. */
+export interface RoomLayoutUpdate {
+  roomNumber: string;
+  items: PlacedItem[];
+  surfaces: { floor: string; wall: string };
+  mood: string;
+  revision: number;
+  by: string;
+}
+
 /** Live guest-room furniture. Memory on the gateway only; never a saved suite. */
 export interface GuestRoomLayout {
   userId: string;
@@ -243,6 +253,7 @@ export interface RealtimeOptions {
   onDoor?: (door: DoorUpdate) => void;
   onDoorError?: (code: string, message: string, doorId: string) => void;
   onGuestLayout?: (layout: GuestRoomLayout) => void;
+  onRoomLayout?: (layout: RoomLayoutUpdate) => void;
   onFixture?: (fixture: {
     zoneId: string;
     uid: string;
@@ -253,6 +264,8 @@ export interface RealtimeOptions {
   onSnapshot?: (players: RemotePlayer[], instanceId: string, vehicles: TransitVehicle[]) => void;
   onJoin?: (player: RemotePlayer) => void;
   onLeave?: (connId: string) => void;
+  /** A player changed outfit/hair; replace only their appearance. */
+  onAppearance?: (connId: string, avatar: AvatarConfig | null) => void;
   /** The server wants this client to reconnect to another instance. */
   onRelocate?: (instance: InstanceInfo) => void;
   onChat?: (chat: ChatEvent) => void;
@@ -428,6 +441,18 @@ export class RealtimeClient {
         case 'guest_layout':
           this.options.onGuestLayout?.(msg as unknown as GuestRoomLayout);
           break;
+        case 'room':
+          if (msg.action === 'state') {
+            this.options.onRoomLayout?.({
+              roomNumber: String(msg.roomNumber ?? ''),
+              items: (msg.items as PlacedItem[]) ?? [],
+              surfaces: (msg.surfaces as { floor: string; wall: string }) ?? { floor: 'oak_parquet', wall: 'warm_chalk' },
+              mood: String(msg.mood ?? 'morning'),
+              revision: Number(msg.revision ?? 0),
+              by: String(msg.by ?? ''),
+            });
+          }
+          break;
         case 'fixture':
           this.options.onFixture?.({
             zoneId: String(msg.zoneId ?? ''),
@@ -447,6 +472,12 @@ export class RealtimeClient {
           break;
         case 'join':
           this.options.onJoin?.(msg.player as RemotePlayer);
+          break;
+        case 'appearance':
+          this.options.onAppearance?.(
+            String(msg.connId ?? ''),
+            (msg.avatar as AvatarConfig | null) ?? null
+          );
           break;
         case 'leave':
           this.options.onLeave?.(String(msg.connId ?? ''));
@@ -584,6 +615,17 @@ export class RealtimeClient {
     this.hasPose = true;
   }
 
+  /**
+   * Ask the gateway to re-broadcast this player's appearance. Accounts send no
+   * payload (the server reads the saved profile); guests send their validated
+   * local avatar so other players see the same outfit.
+   */
+  sendAppearance(avatar?: AvatarConfig | null) {
+    if (this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.socket.send(JSON.stringify({ t: 'appearance', avatar: avatar ?? undefined }));
+    return true;
+  }
+
   sendChat(chat: ChatScope) {
     if (this.socket?.readyState !== WebSocket.OPEN) return false;
     this.socket.send(JSON.stringify({ t: 'chat', ...chat }));
@@ -677,6 +719,21 @@ export class RealtimeClient {
   }) {
     if (this.socket?.readyState !== WebSocket.OPEN) return false;
     this.socket.send(JSON.stringify({ t: 'guest_layout', ...payload }));
+    return true;
+  }
+
+  /**
+   * Publish the owner's room decoration. The gateway validates and persists it
+   * before broadcasting to everyone standing in the same suite.
+   */
+  sendRoomLayout(payload: {
+    roomNumber: string;
+    items: PlacedItem[];
+    surfaces: { floor: string; wall: string };
+    mood: string;
+  }) {
+    if (this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.socket.send(JSON.stringify({ t: 'room', action: 'state', ...payload }));
     return true;
   }
 

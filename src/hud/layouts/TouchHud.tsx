@@ -98,8 +98,10 @@ export const TouchHud: React.FC<TouchHudProps> = ({
         onJump={onJump}
       />
 
-      {/* Tablets have room for a compact social rail without covering the world. */}
-      {tablet && (state === 'exploration' || state === 'nearby') && (
+      {/* Tablets in portrait have room for a compact social rail. Landscape
+          puts the vitals panel in that corner, so the rail would collide; chat
+          and people stay one tap away in the top bar and menu. */}
+      {presentation === 'tablet-portrait' && (state === 'exploration' || state === 'nearby') && (
         <nav
           aria-label="Social shortcuts"
           className="fixed z-40 flex flex-col gap-2"
