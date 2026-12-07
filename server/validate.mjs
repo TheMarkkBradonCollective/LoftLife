@@ -29,6 +29,7 @@ import {
   HEIGHTS,
   JEWELRY,
   MAKEUP_STYLES,
+  SHOE_STYLES,
   TOP_STYLES,
   BOTTOM_STYLES,
 } from '../shared/character.mjs';
@@ -123,6 +124,7 @@ export function sanitizeAvatar(input, fallbackName = 'Newcomer') {
     topColor: hex(input.topColor, DEFAULT_AVATAR.topColor),
     bottomStyle: oneOf(input.bottomStyle ?? DEFAULT_AVATAR.bottomStyle, BOTTOM_STYLES, 'avatar.bottomStyle'),
     bottomColor: hex(input.bottomColor, DEFAULT_AVATAR.bottomColor),
+    shoeStyle: oneOf(input.shoeStyle ?? DEFAULT_AVATAR.shoeStyle, SHOE_STYLES, 'avatar.shoeStyle'),
     shoeColor: hex(input.shoeColor, DEFAULT_AVATAR.shoeColor),
     accessory: oneOf(input.accessory, ACCESSORIES, 'avatar.accessory'),
     jewelry: oneOf(input.jewelry ?? 'none', JEWELRY, 'avatar.jewelry'),
@@ -151,6 +153,7 @@ export function sanitizeOutfit(input) {
     topColor: hex(input.topColor, DEFAULT_AVATAR.topColor),
     bottomStyle: oneOf(input.bottomStyle ?? DEFAULT_AVATAR.bottomStyle, BOTTOM_STYLES, 'outfit.bottomStyle'),
     bottomColor: hex(input.bottomColor, DEFAULT_AVATAR.bottomColor),
+    shoeStyle: oneOf(input.shoeStyle ?? DEFAULT_AVATAR.shoeStyle, SHOE_STYLES, 'outfit.shoeStyle'),
     shoeColor: hex(input.shoeColor, DEFAULT_AVATAR.shoeColor),
     accessory: oneOf(input.accessory, ACCESSORIES, 'outfit.accessory'),
     jewelry: oneOf(input.jewelry ?? 'none', JEWELRY, 'outfit.jewelry'),

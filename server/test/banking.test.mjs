@@ -65,10 +65,10 @@ async function newAccount() {
 const account = async (token) => (await api('GET', '/api/auth/me', { token })).json;
 const overview = async (token) => (await api('GET', '/api/bank', { token })).json;
 
-test('new accounts receive CUBITS, cash and a TG-Banking account', async () => {
+test('new accounts receive MARKS, cash and a TG-Banking account', async () => {
   const user = await newAccount();
   const me = await account(user.token);
-  assert.equal(me.wallet.cubits, 250);
+  assert.equal(me.wallet.marks, 300);
   assert.equal(me.wallet.cash, 100);
   assert.equal(me.bank.account.balance, 0);
   assert.match(me.bank.account.accountNumber, /^TG-/);
@@ -78,7 +78,7 @@ test('new accounts receive CUBITS, cash and a TG-Banking account', async () => {
   const history = await api('GET', '/api/economy/history', { token: user.token });
   assert.deepEqual(
     new Set(history.json.map((entry) => entry.currency)),
-    new Set(['yuanzi', 'tongbao', 'cubits', 'cash'])
+    new Set(['marks', 'cash'])
   );
 });
 
@@ -91,7 +91,7 @@ test('deposits are idempotent and wallet/bank/cash stay distinguishable', async 
   });
   assert.equal(first.status, 200, JSON.stringify(first.json));
   assert.equal(first.json.account.balance, 100);
-  assert.equal(first.json.wallet.cubits, 150);
+  assert.equal(first.json.wallet.marks, 200);
   assert.equal(first.json.wallet.cash, 100);
 
   const replay = await api('POST', '/api/bank/deposit', {
@@ -101,7 +101,7 @@ test('deposits are idempotent and wallet/bank/cash stay distinguishable', async 
   assert.equal(replay.status, 200);
   assert.equal(replay.json.duplicate, true);
   assert.equal(replay.json.account.balance, 100);
-  assert.equal(replay.json.wallet.cubits, 150);
+  assert.equal(replay.json.wallet.marks, 200);
 
   const noAtm = await api('POST', '/api/bank/withdraw', {
     token: user.token,
@@ -158,7 +158,7 @@ test('general-store purchases accept wallet, card and cash without inventing a c
   assert.equal(cash.status, 200, JSON.stringify(cash.json));
   assert.equal(cash.json.wallet.cash, 88);
   assert.equal(cash.json.receipt.method, 'cash');
-  assert.equal(cash.json.receipt.currency, 'cubits');
+  assert.equal(cash.json.receipt.currency, 'marks');
 
   const card = await api('POST', '/api/economy/purchase', {
     token: user.token,
@@ -181,7 +181,7 @@ test('general-store purchases accept wallet, card and cash without inventing a c
     },
   });
   assert.equal(wallet.status, 200, JSON.stringify(wallet.json));
-  assert.equal(wallet.json.wallet.cubits, 152);
+  assert.equal(wallet.json.wallet.marks, 202);
 
   const payments = await overview(user.token);
   assert.equal(payments.payments.filter((payment) => payment.kind === 'payment').length, 3);
@@ -204,14 +204,14 @@ test('purchase retries never double-charge, cross-account keys are rejected, and
   });
   assert.equal(replay.status, 200);
   assert.equal(replay.json.duplicate, true);
-  assert.equal(replay.json.wallet.cubits, 220);
+  assert.equal(replay.json.wallet.marks, 270);
 
   const stolen = await api('POST', '/api/economy/purchase', {
     token: second.token,
     body: { catalogId: 'market_flowers', paymentMethod: 'wallet', idempotencyKey: key },
   });
   assert.equal(stolen.status, 409);
-  assert.equal((await account(second.token)).wallet.cubits, 250);
+  assert.equal((await account(second.token)).wallet.marks, 300);
 
   const tooMuch = await api('POST', '/api/bank/withdraw', {
     token: first.token,
@@ -237,7 +237,7 @@ test('purchase retries never double-charge, cross-account keys are rejected, and
   assert.equal((await account(first.token)).wallet.cash, 100);
 });
 
-test('legacy YUANZI purchases still work and leave CUBITS/cash untouched', async () => {
+test('furniture purchases charge MARKS and leave cash untouched', async () => {
   const user = await newAccount();
   const before = await account(user.token);
   const buy = await api('POST', '/api/economy/purchase', {
@@ -245,8 +245,7 @@ test('legacy YUANZI purchases still work and leave CUBITS/cash untouched', async
     body: { catalogId: 'plush_sofa', idempotencyKey: `legacy_${uniq()}` },
   });
   assert.equal(buy.status, 200, JSON.stringify(buy.json));
-  assert.equal(buy.json.wallet.yuanzi, before.wallet.yuanzi - 120);
-  assert.equal(buy.json.wallet.cubits, before.wallet.cubits);
+  assert.equal(buy.json.wallet.marks, before.wallet.marks - 120);
   assert.equal(buy.json.wallet.cash, before.wallet.cash);
 });
 

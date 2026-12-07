@@ -198,7 +198,7 @@ export function PlatformLayout({
                   ? 'Reconnecting…'
                   : 'Connecting…'
                 : 'Offline mode'}
-              {online && <span className="ml-auto font-mono-tabular">元 {session.wallet.yuanzi}</span>}
+              {online && <span className="ml-auto font-mono-tabular">₥ {session.wallet.marks.toLocaleString()}</span>}
             </div>
           </div>
           <ButtonRow onNavigate={go} />

@@ -69,39 +69,73 @@ CREATE TABLE IF NOT EXISTS profiles (
   updated_at   INTEGER NOT NULL
 );
 
+/* MARKS is the only wallet currency. Cash is physical MARKS held outside the
+   wallet, and the yuanzi/tongbao/cubits columns are retired: they exist so
+   pre-MARKS databases can be converted in place (migration 0015) and are never
+   written or read again once the marks_migration key is recorded. */
 CREATE TABLE IF NOT EXISTS wallets (
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  marks   INTEGER NOT NULL DEFAULT 0 CHECK (marks >= 0),
+  cash    INTEGER NOT NULL DEFAULT 0 CHECK (cash >= 0),
   yuanzi  INTEGER NOT NULL DEFAULT 0 CHECK (yuanzi >= 0),
   tongbao INTEGER NOT NULL DEFAULT 0 CHECK (tongbao >= 0),
-  cubits  INTEGER NOT NULL DEFAULT 0 CHECK (cubits >= 0),
-  cash    INTEGER NOT NULL DEFAULT 0 CHECK (cash >= 0)
+  cubits  INTEGER NOT NULL DEFAULT 0 CHECK (cubits >= 0)
 );
 
+/* One append-only money history. The status column distinguishes a completed
+   charge from a failed attempt (recorded with delta 0 so the player can see why
+   nothing arrived). */
 CREATE TABLE IF NOT EXISTS ledger (
   id              TEXT PRIMARY KEY,
   user_id         TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  currency        TEXT NOT NULL CHECK (currency IN ('yuanzi','tongbao','cubits','cash')),
+  currency        TEXT NOT NULL
+                    CHECK (currency IN ('marks','cash','yuanzi','tongbao','cubits')),
   account         TEXT NOT NULL DEFAULT 'wallet' CHECK (account IN ('wallet','bank','cash')),
   delta           INTEGER NOT NULL,
   balance_after   INTEGER NOT NULL,
   reason          TEXT NOT NULL,
   ref             TEXT,
   idempotency_key TEXT,
+  status          TEXT NOT NULL DEFAULT 'completed'
+                    CHECK (status IN ('completed','failed','refunded')),
+  failure_code    TEXT,
   created_at      INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ledger_user ON ledger(user_id, created_at DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS ledger_idem
   ON ledger(idempotency_key) WHERE idempotency_key IS NOT NULL;
 
+/* One ownership record per account, item and kind. Purchase metadata travels
+   with the row so the inventory can show what was paid and when. */
 CREATE TABLE IF NOT EXISTS inventory (
   id          TEXT PRIMARY KEY,
   user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   kind        TEXT NOT NULL CHECK (kind IN ('furniture','clothing')),
   catalog_id  TEXT NOT NULL,
   qty         INTEGER NOT NULL DEFAULT 1 CHECK (qty >= 0),
+  variant     TEXT,
+  price_paid  INTEGER,
+  currency    TEXT,
+  ledger_id   TEXT,
   acquired_at INTEGER NOT NULL,
   UNIQUE (user_id, kind, catalog_id)
 );
+
+/* Promotional item and MARKS grants, one row per staff/automated grant. The
+   matching wallet and ownership changes are written separately. */
+CREATE TABLE IF NOT EXISTS promo_grants (
+  id          TEXT PRIMARY KEY,
+  user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  actor_id    TEXT REFERENCES users(id) ON DELETE SET NULL,
+  kind        TEXT NOT NULL CHECK (kind IN ('marks','item')),
+  catalog_id  TEXT,
+  item_kind   TEXT,
+  qty         INTEGER NOT NULL DEFAULT 1,
+  marks       INTEGER NOT NULL DEFAULT 0,
+  reason      TEXT NOT NULL,
+  created_at  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS promo_grants_user ON promo_grants(user_id, created_at DESC);
 
 -- Unlimited named outfits, account-scoped so they follow the player across
 -- devices. Only the wardrobe slice of an avatar is stored here.
@@ -110,12 +144,13 @@ CREATE TABLE IF NOT EXISTS outfits (
   user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   name        TEXT NOT NULL,
   config_json TEXT NOT NULL,
-  created_at  INTEGER NOT NULL
+  created_at  INTEGER NOT NULL,
+  updated_at  INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS outfits_user ON outfits(user_id, created_at DESC);
 
 -- TG-Banking account and immutable payment/transfer receipts. The spendable
--- digital wallet (CUBITS) lives in wallets; the bank account holds deposits.
+-- MARKS wallet lives in wallets; the bank account holds deposited MARKS.
 CREATE TABLE IF NOT EXISTS bank_accounts (
   user_id       TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   account_number TEXT NOT NULL UNIQUE,
@@ -132,7 +167,7 @@ CREATE TABLE IF NOT EXISTS bank_payments (
   kind            TEXT NOT NULL CHECK (kind IN ('deposit','withdrawal','payment')),
   method          TEXT NOT NULL CHECK (method IN ('wallet','card','cash')),
   amount          INTEGER NOT NULL CHECK (amount > 0),
-  currency        TEXT NOT NULL DEFAULT 'cubits' CHECK (currency = 'cubits'),
+  currency        TEXT NOT NULL DEFAULT 'marks' CHECK (currency IN ('marks','cubits')),
   merchant        TEXT,
   ref             TEXT,
   atm_id          TEXT,
@@ -393,24 +428,40 @@ for (const [column, definition] of Object.entries(WORLD_COLUMN_DEFAULTS)) {
   }
 }
 
-// CUBITS and physical cash are additive columns. Existing YUANZI/TONGBAO
-// balances and ledger rows are left untouched for the future conversion policy.
+/* ------------------------------ MARKS migration ----------------------------
+ * LoftLife used to carry several currencies (yuanzi, tongbao, cubits). MARKS
+ * replaced all of them. This block upgrades an existing SQLite file in place:
+ * it adds the MARKS balance, rebuilds the ledger so its currency CHECK accepts
+ * MARKS (and its new status columns), and then moves every legacy balance into
+ * MARKS once - each conversion is written to the append-only ledger under
+ * reason 'currency.migrate', so no value appears from nowhere and nothing is
+ * silently dropped. `schema_meta` guarantees the conversion runs exactly once.
+ */
+db.exec(`CREATE TABLE IF NOT EXISTS schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
+
 const walletColumns = db
   .prepare('PRAGMA table_info(wallets)')
   .all()
   .map((row) => row.name);
-if (!walletColumns.includes('cubits')) {
-  db.exec('ALTER TABLE wallets ADD COLUMN cubits INTEGER NOT NULL DEFAULT 0 CHECK (cubits >= 0)');
+if (!walletColumns.includes('marks')) {
+  db.exec('ALTER TABLE wallets ADD COLUMN marks INTEGER NOT NULL DEFAULT 0 CHECK (marks >= 0)');
 }
 if (!walletColumns.includes('cash')) {
   db.exec('ALTER TABLE wallets ADD COLUMN cash INTEGER NOT NULL DEFAULT 0 CHECK (cash >= 0)');
 }
+if (!walletColumns.includes('yuanzi')) {
+  db.exec('ALTER TABLE wallets ADD COLUMN yuanzi INTEGER NOT NULL DEFAULT 0 CHECK (yuanzi >= 0)');
+}
+if (!walletColumns.includes('tongbao')) {
+  db.exec('ALTER TABLE wallets ADD COLUMN tongbao INTEGER NOT NULL DEFAULT 0 CHECK (tongbao >= 0)');
+}
+if (!walletColumns.includes('cubits')) {
+  db.exec('ALTER TABLE wallets ADD COLUMN cubits INTEGER NOT NULL DEFAULT 0 CHECK (cubits >= 0)');
+}
 
-// The original ledger constraint only allowed yuanzi/tongbao. SQLite cannot
-// widen a CHECK in place, so rebuild it while copying every historical row.
 const ledgerSql =
   db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='ledger'").get()?.sql ?? '';
-if (!ledgerSql.includes("'cubits'")) {
+if (!ledgerSql.includes("'marks'")) {
   db.exec(`
     PRAGMA foreign_keys = OFF;
     DROP TRIGGER IF EXISTS ledger_no_update;
@@ -420,17 +471,21 @@ if (!ledgerSql.includes("'cubits'")) {
     CREATE TABLE ledger (
       id              TEXT PRIMARY KEY,
       user_id         TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      currency        TEXT NOT NULL CHECK (currency IN ('yuanzi','tongbao','cubits','cash')),
+      currency        TEXT NOT NULL
+                        CHECK (currency IN ('marks','cash','yuanzi','tongbao','cubits')),
       account         TEXT NOT NULL DEFAULT 'wallet' CHECK (account IN ('wallet','bank','cash')),
       delta           INTEGER NOT NULL,
       balance_after   INTEGER NOT NULL,
       reason          TEXT NOT NULL,
       ref             TEXT,
       idempotency_key TEXT,
+      status          TEXT NOT NULL DEFAULT 'completed'
+                        CHECK (status IN ('completed','failed','refunded')),
+      failure_code    TEXT,
       created_at      INTEGER NOT NULL
     );
-    INSERT INTO ledger (id, user_id, currency, account, delta, balance_after, reason, ref, idempotency_key, created_at)
-      SELECT id, user_id, currency, 'wallet', delta, balance_after, reason, ref, idempotency_key, created_at
+    INSERT INTO ledger (id, user_id, currency, account, delta, balance_after, reason, ref, idempotency_key, status, created_at)
+      SELECT id, user_id, currency, 'wallet', delta, balance_after, reason, ref, idempotency_key, 'completed', created_at
       FROM ledger_legacy;
     DROP TABLE ledger_legacy;
     DROP INDEX IF EXISTS ledger_user;
@@ -441,6 +496,85 @@ if (!ledgerSql.includes("'cubits'")) {
     COMMIT;
     PRAGMA foreign_keys = ON;
   `);
+}
+
+// Ownership metadata and outfit rename timestamps are additive columns.
+const inventoryColumns = db
+  .prepare('PRAGMA table_info(inventory)')
+  .all()
+  .map((row) => row.name);
+for (const [column, definition] of Object.entries({
+  variant: 'TEXT',
+  price_paid: 'INTEGER',
+  currency: 'TEXT',
+  ledger_id: 'TEXT',
+})) {
+  if (!inventoryColumns.includes(column)) {
+    db.exec(`ALTER TABLE inventory ADD COLUMN ${column} ${definition}`);
+  }
+}
+const outfitColumns = db
+  .prepare('PRAGMA table_info(outfits)')
+  .all()
+  .map((row) => row.name);
+if (!outfitColumns.includes('updated_at')) {
+  db.exec('ALTER TABLE outfits ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0');
+}
+
+// Convert pre-MARKS balances exactly once, keeping an audit row per legacy
+// currency. The converted account's spending power is preserved 1:1.
+const marksMigrated = db
+  .prepare("SELECT value FROM schema_meta WHERE key = 'marks_migration'")
+  .get();
+if (!marksMigrated) {
+  const legacy = db
+    .prepare('SELECT user_id, yuanzi, tongbao, cubits FROM wallets')
+    .all();
+  if (legacy.length > 0) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const insert = db.prepare(
+        `INSERT INTO ledger (id, user_id, currency, account, delta, balance_after, reason, ref, idempotency_key, status, created_at)
+         VALUES (?, ?, 'marks', 'wallet', ?, ?, 'currency_migrate', ?, ?, 'completed', ?)`
+      );
+      const update = db.prepare('UPDATE wallets SET marks = marks + ?, yuanzi = 0, tongbao = 0, cubits = 0 WHERE user_id = ?');
+      const at = Date.now();
+      let seq = 0;
+      for (const row of legacy) {
+        const parts = [
+          ['yuanzi', Number(row.yuanzi ?? 0)],
+          ['tongbao', Number(row.tongbao ?? 0)],
+          ['cubits', Number(row.cubits ?? 0)],
+        ].filter(([, amount]) => amount > 0);
+        if (parts.length === 0) continue;
+        let running = 0;
+        for (const [currency, amount] of parts) {
+          running += amount;
+          seq += 1;
+          insert.run(
+            `led_migrate_${at.toString(36)}_${seq}`,
+            row.user_id,
+            amount,
+            running,
+            currency,
+            `migrate:${row.user_id}:${currency}`,
+            at
+          );
+        }
+        update.run(running, row.user_id);
+      }
+      db.exec('COMMIT');
+    } catch (error) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // Reported by the original error.
+      }
+      throw error;
+    }
+  }
+  db.prepare("INSERT INTO schema_meta (key, value) VALUES ('marks_migration', ?)")
+    .run(String(Date.now()));
 }
 
 // Financial history is append-only. Corrections must be new compensating

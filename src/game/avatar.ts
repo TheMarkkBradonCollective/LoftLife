@@ -572,42 +572,89 @@ export function createAvatarRig(initialConfig: AvatarConfig): AvatarRig {
       const legMesh = new THREE.Mesh(SHARED_LEG_GEO, bottomMat);
       pivot.add(legMesh);
 
-      // Ankle sock peek
-      const ankle = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.041, 0.04, 0.05, 14),
-        soleMat
-      );
-      ankle.position.set(0, -0.765, 0);
-      pivot.add(ankle);
+      // Shoes: one rig, six silhouettes. The worn shoeStyle comes from the
+      // wardrobe catalogue (shared/character.mjs) and is owned/validated the
+      // same way every other garment is.
+      const shoeStyle = cfg.shoeStyle ?? 'sneakers';
+      if (shoeStyle !== 'sandals') {
+        const ankle = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.041, 0.04, 0.05, 14),
+          soleMat
+        );
+        ankle.position.set(0, -0.765, 0);
+        pivot.add(ankle);
+      }
 
-      // Sculpted Sneaker Group at foot
       const shoeGroup = new THREE.Group();
       shoeGroup.position.set(0, -0.805, 0.038);
 
-      // Outsole
-      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.096, 0.024, 0.215), soleMat);
-      sole.position.set(0, -0.022, 0);
-      shoeGroup.add(sole);
+      if (shoeStyle === 'heels') {
+        // Court heels: slim sole, lifted heel block, pointed toe.
+        const sole = new THREE.Mesh(new THREE.BoxGeometry(0.084, 0.016, 0.205), soleMat);
+        sole.position.set(0, -0.016, 0);
+        shoeGroup.add(sole);
+        const heel = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.062, 0.03), soleMat);
+        heel.position.set(0, -0.046, -0.076);
+        shoeGroup.add(heel);
+        const upper = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.042, 0.16), shoeMat);
+        upper.position.set(0, 0.012, -0.012);
+        shoeGroup.add(upper);
+        const toe = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.105, 12), shoeMat);
+        toe.rotation.x = Math.PI / 2;
+        toe.scale.set(1, 1, 0.7);
+        toe.position.set(0, -0.002, 0.096);
+        shoeGroup.add(toe);
+      } else if (shoeStyle === 'sandals') {
+        // Leather sandals: moulded footbed and two straps.
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.02, 0.215), soleMat);
+        bed.position.set(0, -0.024, 0);
+        shoeGroup.add(bed);
+        const strapA = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.014, 0.036), shoeMat);
+        strapA.position.set(0, -0.002, 0.028);
+        shoeGroup.add(strapA);
+        const strapB = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.012, 0.026), shoeMat);
+        strapB.position.set(0, 0.006, -0.036);
+        shoeGroup.add(strapB);
+      } else {
+        // Closed shoes share the sole, toe cap and silhouette; shaft height and
+        // lacing change per style.
+        const shaft = shoeStyle === 'chelsea_boots' ? 0.11 : shoeStyle === 'hightops' ? 0.085 : 0.052;
+        const upperHeight = shoeStyle === 'loafers' ? 0.038 : shaft;
+        const upper = new THREE.Mesh(new THREE.BoxGeometry(0.09, upperHeight, 0.195), shoeMat);
+        upper.position.set(0, 0.014 + (upperHeight - 0.052) / 2, -0.004);
+        shoeGroup.add(upper);
 
-      // Mid-upper
-      const upper = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.052, 0.195), shoeMat);
-      upper.position.set(0, 0.014, -0.004);
-      shoeGroup.add(upper);
+        const sole = new THREE.Mesh(new THREE.BoxGeometry(0.096, 0.024, 0.215), soleMat);
+        sole.position.set(0, -0.022, 0);
+        shoeGroup.add(sole);
 
-      // Rounded Toe Cap
-      const toeCap = new THREE.Mesh(
-        new THREE.SphereGeometry(0.046, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
-        shoeMat
-      );
-      toeCap.scale.set(0.98, 0.62, 1.32);
-      toeCap.position.set(0, -0.006, 0.068);
-      shoeGroup.add(toeCap);
+        const toeCap = new THREE.Mesh(
+          new THREE.SphereGeometry(0.046, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
+          shoeMat
+        );
+        toeCap.scale.set(0.98, 0.62, 1.32);
+        toeCap.position.set(0, -0.006, 0.068);
+        shoeGroup.add(toeCap);
 
-      // Lace tongue
-      const tongue = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.024, 0.085), soleMat);
-      tongue.position.set(0, 0.042, 0.022);
-      tongue.rotation.x = 0.35;
-      shoeGroup.add(tongue);
+        if (shoeStyle === 'sneakers' || shoeStyle === 'hightops') {
+          const tongue = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.024, 0.085), soleMat);
+          tongue.position.set(0, 0.042, 0.022);
+          tongue.rotation.x = 0.35;
+          shoeGroup.add(tongue);
+        }
+        if (shoeStyle === 'chelsea_boots') {
+          // Elastic side panel.
+          const panel = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.06, 0.05), soleMat);
+          panel.position.set(0.046, 0.03, -0.01);
+          shoeGroup.add(panel);
+        }
+        if (shoeStyle === 'loafers') {
+          // Penny strap across the vamp.
+          const strap = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.01, 0.022), soleMat);
+          strap.position.set(0, 0.036, 0.018);
+          shoeGroup.add(strap);
+        }
+      }
 
       pivot.add(shoeGroup);
     };

@@ -9,7 +9,7 @@
  */
 import crypto from 'node:crypto';
 import { audit, db, newId, now, tx } from './db.mjs';
-import { DEFAULT_OWNED_CLOTHING, ensureBankAccount } from './economy.mjs';
+import { DEFAULT_OWNED_CLOTHING, applyLedger, ensureBankAccount } from './economy.mjs';
 import { STARTER_SUITE } from './starter.mjs';
 import { DEFAULT_AVATAR, sanitizeAvatar } from './validate.mjs';
 import { firstFreeRoomNumber } from '../shared/hotel-layout.mjs';
@@ -108,31 +108,18 @@ export function ensureEdgeUser(payload) {
        VALUES (?, ?, ?, '', ?)`
     ).run(payload.sub, displayName, avatarJson, createdAt);
 
-    db.prepare(
-      'INSERT INTO wallets (user_id, yuanzi, tongbao, cubits, cash) VALUES (?, ?, ?, ?, ?)'
-    ).run(
-      payload.sub,
-      WELCOME_BALANCES.yuanzi,
-      WELCOME_BALANCES.tongbao,
-      WELCOME_BALANCES.cubits,
-      WELCOME_BALANCES.cash
-    );
+    db.prepare('INSERT INTO wallets (user_id) VALUES (?)').run(payload.sub);
     ensureBankAccount(payload.sub);
 
+    // MARKS is the only currency; cash is physical MARKS held outside the wallet.
     for (const [currency, amount] of Object.entries(WELCOME_BALANCES)) {
-      db.prepare(
-        `INSERT INTO ledger (id, user_id, currency, account, delta, balance_after, reason, ref, idempotency_key, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, 'welcome_grant', NULL, ?, ?)`
-      ).run(
-        newId('led'),
-        payload.sub,
+      applyLedger({
+        userId: payload.sub,
         currency,
-        currency === 'cash' ? 'cash' : 'wallet',
-        amount,
-        amount,
-        `welcome:${payload.sub}:${currency}`,
-        createdAt
-      );
+        delta: amount,
+        reason: 'welcome',
+        idempotencyKey: `welcome:${payload.sub}:${currency}`,
+      });
     }
 
     const usedRooms = [

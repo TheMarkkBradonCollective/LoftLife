@@ -118,7 +118,7 @@ export function ProfilePage({ onNavigate }: { onNavigate: (page: PlatformPage) =
                 Wallet
               </span>
               <span className="font-mono-tabular text-slate-200">
-                元 {session.wallet.yuanzi} · 宝 {session.wallet.tongbao}
+                ₥ {session.wallet.marks.toLocaleString()} MARKS
               </span>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-1">

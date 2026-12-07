@@ -34,7 +34,14 @@ import {
   worldAccessPayload,
 } from '../../shared/world-access.mjs';
 import { normalizeControlsPayload } from '../../shared/keybindings.mjs';
-import { GENERAL_STORE_SHOP, TG_BANK, WELCOME_BALANCES } from '../../shared/finance.mjs';
+import {
+  DAILY_REWARD,
+  GENERAL_STORE_SHOP,
+  MARKS,
+  MARKS_BRAND,
+  TG_BANK,
+  WELCOME_BALANCES,
+} from '../../shared/finance.mjs';
 import {
   ACCESSORIES,
   BODY_PRESETS,
@@ -42,6 +49,7 @@ import {
   BUILDS,
   CARRY,
   CHARACTER_MAKEOVER,
+  CLOTHING_CATEGORIES,
   CLOTHING_SHOP,
   DEFAULT_AVATAR,
   EYE_SHAPES,
@@ -54,6 +62,7 @@ import {
   HEIGHTS,
   JEWELRY,
   MAKEUP_STYLES,
+  SHOE_STYLES,
   STARTER_CLOTHING,
   TOP_STYLES,
   foundationalChanges,
@@ -137,6 +146,7 @@ const AVATAR_ENUMS = {
   hairStyle: HAIR_STYLES,
   topStyle: TOP_STYLES,
   bottomStyle: BOTTOM_STYLES,
+  shoeStyle: SHOE_STYLES,
   accessory: ACCESSORIES,
   jewelry: JEWELRY,
   carry: CARRY,
@@ -164,6 +174,7 @@ function safeAvatar(input: unknown, name: string) {
     topColor: hex(raw.topColor, DEFAULT_AVATAR.topColor),
     bottomStyle: pick('bottomStyle', DEFAULT_AVATAR.bottomStyle),
     bottomColor: hex(raw.bottomColor, DEFAULT_AVATAR.bottomColor),
+    shoeStyle: pick('shoeStyle', DEFAULT_AVATAR.shoeStyle),
     shoeColor: hex(raw.shoeColor, DEFAULT_AVATAR.shoeColor),
     accessory: pick('accessory', DEFAULT_AVATAR.accessory),
     jewelry: pick('jewelry', DEFAULT_AVATAR.jewelry),
@@ -182,14 +193,14 @@ async function provisionGameAccount(sql: Sql, account: AccountRow, avatarInput?:
     [account.id, account.display_name || account.handle, JSON.stringify(avatar), '', at]
   );
   const createdWallet = await sql.query(
-    'INSERT INTO ll_wallets (user_id, yuanzi, tongbao, cubits, cash) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (user_id) DO NOTHING RETURNING user_id',
-    [account.id, WELCOME_BALANCES.yuanzi, WELCOME_BALANCES.tongbao, WELCOME_BALANCES.cubits, WELCOME_BALANCES.cash]
+    'INSERT INTO ll_wallets (user_id, marks, cash) VALUES ($1,$2,$3) ON CONFLICT (user_id) DO NOTHING RETURNING user_id',
+    [account.id, WELCOME_BALANCES.marks, WELCOME_BALANCES.cash]
   ) as Array<{ user_id: string }>;
   if (createdWallet.length) {
     for (const [currency, amount] of Object.entries(WELCOME_BALANCES)) {
       await sql.query(
-        'INSERT INTO ll_ledger (id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,NULL,$8,$9) ON CONFLICT DO NOTHING',
-        [crypto.randomUUID(), account.id, currency, currency === 'cash' ? 'cash' : 'wallet', amount, amount, 'welcome_grant', `welcome:${account.id}:${currency}`, at]
+        'INSERT INTO ll_ledger (id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,NULL,$8,\'completed\',$9) ON CONFLICT DO NOTHING',
+        [crypto.randomUUID(), account.id, currency, currency === 'cash' ? 'cash' : 'wallet', amount, amount, 'welcome', `welcome:${account.id}:${currency}`, at]
       );
     }
   }
@@ -281,11 +292,46 @@ const SCHEMA_STATEMENTS = [
      created_at BIGINT NOT NULL
    )`,
   `CREATE INDEX IF NOT EXISTS ll_outfits_user ON ll_outfits(user_id, created_at DESC)`,
-  `ALTER TABLE ll_wallets ADD COLUMN IF NOT EXISTS cubits BIGINT NOT NULL DEFAULT 0 CHECK (cubits >= 0)`,
+  `ALTER TABLE ll_wallets ADD COLUMN IF NOT EXISTS marks BIGINT NOT NULL DEFAULT 0 CHECK (marks >= 0)`,
   `ALTER TABLE ll_wallets ADD COLUMN IF NOT EXISTS cash BIGINT NOT NULL DEFAULT 0 CHECK (cash >= 0)`,
+  `ALTER TABLE ll_wallets ADD COLUMN IF NOT EXISTS yuanzi BIGINT NOT NULL DEFAULT 0`,
+  `ALTER TABLE ll_wallets ADD COLUMN IF NOT EXISTS tongbao BIGINT NOT NULL DEFAULT 0`,
+  `ALTER TABLE ll_wallets ADD COLUMN IF NOT EXISTS cubits BIGINT NOT NULL DEFAULT 0`,
+  // One-time conversion of every pre-MARKS balance, recorded per currency.
+  `INSERT INTO ll_ledger (id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at)
+     SELECT 'led_mig_' || substr(md5(w.user_id || c.tag),1,20), w.user_id, 'marks', 'wallet', c.amount,
+            SUM(c.amount) OVER (PARTITION BY w.user_id ORDER BY c.ord), 'currency_migrate', c.tag,
+            'migrate:' || w.user_id || ':' || c.tag, 'completed', (extract(epoch FROM now())*1000)::bigint
+     FROM ll_wallets w
+     CROSS JOIN LATERAL (VALUES ('yuanzi', w.yuanzi, 1), ('tongbao', w.tongbao, 2), ('cubits', w.cubits, 3)) AS c(tag, amount, ord)
+     WHERE c.amount > 0
+       AND NOT EXISTS (SELECT 1 FROM ll_ledger l WHERE l.idempotency_key = 'migrate:' || w.user_id || ':' || c.tag)`,
+  `UPDATE ll_wallets SET marks = marks + yuanzi + tongbao + cubits, yuanzi = 0, tongbao = 0, cubits = 0 WHERE yuanzi + tongbao + cubits > 0`,
   `ALTER TABLE ll_ledger ADD COLUMN IF NOT EXISTS account TEXT NOT NULL DEFAULT 'wallet'`,
+  `ALTER TABLE ll_ledger ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'completed'`,
+  `ALTER TABLE ll_ledger ADD COLUMN IF NOT EXISTS failure_code TEXT`,
   `ALTER TABLE ll_ledger DROP CONSTRAINT IF EXISTS ll_ledger_currency_check`,
-  `ALTER TABLE ll_ledger ADD CONSTRAINT ll_ledger_currency_check CHECK (currency IN ('yuanzi','tongbao','cubits','cash'))`,
+  `ALTER TABLE ll_ledger ADD CONSTRAINT ll_ledger_currency_check CHECK (currency IN ('marks','cash','yuanzi','tongbao','cubits'))`,
+  `ALTER TABLE ll_ledger DROP CONSTRAINT IF EXISTS ll_ledger_status_check`,
+  `ALTER TABLE ll_ledger ADD CONSTRAINT ll_ledger_status_check CHECK (status IN ('completed','failed','refunded'))`,
+  `ALTER TABLE ll_inventory ADD COLUMN IF NOT EXISTS variant TEXT`,
+  `ALTER TABLE ll_inventory ADD COLUMN IF NOT EXISTS price_paid BIGINT`,
+  `ALTER TABLE ll_inventory ADD COLUMN IF NOT EXISTS currency TEXT`,
+  `ALTER TABLE ll_inventory ADD COLUMN IF NOT EXISTS ledger_id TEXT`,
+  `ALTER TABLE ll_outfits ADD COLUMN IF NOT EXISTS updated_at BIGINT NOT NULL DEFAULT 0`,
+  `CREATE TABLE IF NOT EXISTS ll_promo_grants (
+     id TEXT PRIMARY KEY,
+     user_id TEXT NOT NULL REFERENCES ll_accounts(id) ON DELETE CASCADE,
+     actor_id TEXT REFERENCES ll_accounts(id) ON DELETE SET NULL,
+     kind TEXT NOT NULL CHECK (kind IN ('marks','item')),
+     catalog_id TEXT,
+     item_kind TEXT,
+     qty BIGINT NOT NULL DEFAULT 1,
+     marks BIGINT NOT NULL DEFAULT 0,
+     reason TEXT NOT NULL,
+     created_at BIGINT NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS ll_promo_grants_user ON ll_promo_grants(user_id, created_at DESC)`,
   `CREATE TABLE IF NOT EXISTS ll_bank_accounts (
      user_id TEXT PRIMARY KEY REFERENCES ll_accounts(id) ON DELETE CASCADE,
      account_number TEXT NOT NULL UNIQUE,
@@ -301,7 +347,7 @@ const SCHEMA_STATEMENTS = [
      kind TEXT NOT NULL CHECK (kind IN ('deposit','withdrawal','payment')),
      method TEXT NOT NULL CHECK (method IN ('wallet','card','cash')),
      amount BIGINT NOT NULL CHECK (amount > 0),
-     currency TEXT NOT NULL DEFAULT 'cubits' CHECK (currency = 'cubits'),
+     currency TEXT NOT NULL DEFAULT 'marks' CHECK (currency IN ('marks','cubits')),
      merchant TEXT,
      ref TEXT,
      atm_id TEXT,
@@ -718,6 +764,7 @@ async function missingWardrobe(sql: Sql, userId: string, avatar: Record<string, 
   const worn = [
     avatar.topStyle,
     avatar.bottomStyle,
+    avatar.shoeStyle,
     avatar.accessory,
     avatar.jewelry,
     avatar.carry,
@@ -805,22 +852,26 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
   }
   if (path === '/api/shop' && request.method === 'GET') {
     return json({
-      furniture: Object.entries(FURNITURE_PRICES).map(([id, price]) => ({ id, kind:'furniture', price, currency:'yuanzi' })),
+      currency: MARKS,
+      brand: MARKS_BRAND,
+      furniture: Object.entries(FURNITURE_PRICES).map(([id, price]) => ({ id, kind:'furniture', price, currency:MARKS })),
       clothing: CLOTHING_SHOP,
       general: GENERAL_STORE_SHOP,
+      clothingCategories: CLOTHING_CATEGORIES,
+      dailyReward: DAILY_REWARD.marks,
     });
   }
   if (path === '/api/auth/me' && request.method === 'GET' && sql && account) {
     const [profiles,wallets,inventory,suites,outfits] = await Promise.all([
       sql.query('SELECT * FROM ll_profiles WHERE user_id=$1 LIMIT 1',[account.id]),
-      sql.query('SELECT yuanzi,tongbao,cubits,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]),
+      sql.query('SELECT marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]),
       sql.query('SELECT kind,catalog_id,qty,acquired_at FROM ll_inventory WHERE user_id=$1 ORDER BY acquired_at DESC',[account.id]),
       sql.query('SELECT * FROM ll_suites WHERE owner_id=$1 LIMIT 1',[account.id]),
       sql.query('SELECT id,name,config_json,created_at FROM ll_outfits WHERE user_id=$1 ORDER BY created_at DESC',[account.id]),
     ]) as [Array<Record<string,unknown>>,Array<Record<string,unknown>>,Array<Record<string,unknown>>,Array<Record<string,unknown>>,Array<Record<string,unknown>>];
     return json({
       user: publicAccount(account), profile: profileView(account,profiles[0]),
-      wallet: wallets[0] ?? {yuanzi:0,tongbao:0,cubits:0,cash:0},
+      wallet: wallets[0] ?? {marks:0,cash:0},
       inventory: inventory.map(row=>({kind:row.kind,catalogId:row.catalog_id,qty:Number(row.qty),acquiredAt:Number(row.acquired_at)})),
       outfits: outfits.map(row=>({id:row.id,name:row.name,config:parseJsonField(row.config_json,{}),createdAt:Number(row.created_at)})),
       suite: suiteView(suites[0]), mustChangePassword: Boolean(account.must_change_password),
@@ -864,7 +915,7 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
     const next = safeAvatar(body.avatar, current.name || account.handle);
     const foundation = foundationalChanges(current, next);
     if (foundation.length === 0) {
-      return json({profile:profileView(account,{...rows[0],avatar_json:JSON.stringify(next)}),wallet:(await sql.query('SELECT yuanzi,tongbao,cubits,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>)[0] ?? {yuanzi:0,tongbao:0,cubits:0,cash:0},charged:0,duplicate:false,changed:[]});
+      return json({profile:profileView(account,{...rows[0],avatar_json:JSON.stringify(next)}),wallet:(await sql.query('SELECT marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>)[0] ?? {marks:0,cash:0},charged:0,duplicate:false,changed:[]});
     }
     const missing = await missingWardrobe(sql, account.id, next);
     if (missing.length > 0) return fail(`You do not own: ${missing.join(', ')}.`,403,'forbidden',{missing});
@@ -876,13 +927,13 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
       `WITH lock AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtextextended($1,0))),
        prior AS MATERIALIZED (SELECT id,user_id FROM ll_ledger WHERE idempotency_key=$1 AND EXISTS(SELECT 1 FROM lock)),
        debit AS (
-         UPDATE ll_wallets SET yuanzi=yuanzi-$4
-         WHERE user_id=$2 AND NOT EXISTS(SELECT 1 FROM prior) AND yuanzi >= $4
-         RETURNING yuanzi
+         UPDATE ll_wallets SET marks=marks-$4
+         WHERE user_id=$2 AND NOT EXISTS(SELECT 1 FROM prior) AND marks >= $4
+         RETURNING marks
        ),
        ledger AS (
-         INSERT INTO ll_ledger(id,user_id,currency,delta,balance_after,reason,ref,idempotency_key,created_at)
-         SELECT $5,$2,'yuanzi',-$4,debit.yuanzi,'character_makeover',$6,$1,$7 FROM debit RETURNING id
+         INSERT INTO ll_ledger(id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at)
+         SELECT $5,$2,'marks','wallet',-$4,debit.marks,'character_makeover',$6,$1,'completed',$7 FROM debit RETURNING id
        ),
        updated AS (
          UPDATE ll_profiles SET avatar_json=$3,updated_at=$7 WHERE user_id=$2
@@ -896,19 +947,19 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
     const outcome = result[0] ?? {};
     if (outcome.prior_id && outcome.prior_user_id !== account.id) return fail('That idempotency key has already been used.',409,'conflict');
     if (!outcome.prior_id && !outcome.ledger_id) {
-      const balances = await sql.query('SELECT yuanzi,tongbao,cubits,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>;
-      return fail('Not enough yuanzi for a Character Makeover.',402,'insufficient_funds',{currency:'yuanzi',required:CHARACTER_MAKEOVER.price,available:Number(balances[0]?.yuanzi ?? 0)});
+      const balances = await sql.query('SELECT marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>;
+      return fail('Not enough MARKS for a Character Makeover.',402,'insufficient_funds',{currency:MARKS,required:CHARACTER_MAKEOVER.price,available:Number(balances[0]?.marks ?? 0)});
     }
     const [saved, walletRows] = await Promise.all([
       sql.query('SELECT * FROM ll_profiles WHERE user_id=$1 LIMIT 1',[account.id]),
-      sql.query('SELECT yuanzi,tongbao,cubits,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]),
+      sql.query('SELECT marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]),
     ]) as [Array<Record<string,unknown>>,Array<Record<string,unknown>>];
-    return json({profile:profileView(account,saved[0]),wallet:walletRows[0] ?? {yuanzi:0,tongbao:0},charged:outcome.prior_id?0:CHARACTER_MAKEOVER.price,duplicate:Boolean(outcome.prior_id),changed:foundation});
+    return json({profile:profileView(account,saved[0]),wallet:walletRows[0] ?? {marks:0,cash:0},charged:outcome.prior_id?0:CHARACTER_MAKEOVER.price,duplicate:Boolean(outcome.prior_id),changed:foundation});
   }
   if (path === '/api/outfits' && sql && account) {
     if (request.method === 'GET') {
-      const rows = await sql.query('SELECT id,name,config_json,created_at FROM ll_outfits WHERE user_id=$1 ORDER BY created_at DESC',[account.id]) as Array<Record<string,unknown>>;
-      return json(rows.map((row)=>({id:row.id,name:row.name,config:parseJsonField(row.config_json,{}),createdAt:Number(row.created_at)})));
+      const rows = await sql.query('SELECT id,name,config_json,created_at,updated_at FROM ll_outfits WHERE user_id=$1 ORDER BY created_at DESC',[account.id]) as Array<Record<string,unknown>>;
+      return json(rows.map((row)=>({id:row.id,name:row.name,config:parseJsonField(row.config_json,{}),createdAt:Number(row.created_at),updatedAt:Number(row.updated_at ?? row.created_at)})));
     }
     if (request.method === 'POST') {
       const body = await readJson(request);
@@ -918,9 +969,21 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
       if (missing.length > 0) return fail(`You do not own: ${missing.join(', ')}.`,403,'forbidden',{missing});
       const id = crypto.randomUUID();
       const createdAt = Date.now();
-      await sql.query('INSERT INTO ll_outfits(id,user_id,name,config_json,created_at) VALUES ($1,$2,$3,$4,$5)',[id,account.id,name,JSON.stringify(config),createdAt]);
-      return json({id,name,config,createdAt});
+      await sql.query('INSERT INTO ll_outfits(id,user_id,name,config_json,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$5)',[id,account.id,name,JSON.stringify(config),createdAt]);
+      return json({id,name,config,createdAt,updatedAt:createdAt});
     }
+  }
+  if (outfitMatch && request.method === 'PATCH' && sql && account) {
+    const body = await readJson(request);
+    const name = typeof body.name === 'string' ? body.name.trim().slice(0, 32) : '';
+    if (!name) return fail('A name of 1–32 characters is required.', 400, 'invalid_input');
+    const at = Date.now();
+    const rows = await sql.query(
+      'UPDATE ll_outfits SET name=$1, updated_at=$2 WHERE id=$3 AND user_id=$4 RETURNING id,name,config_json,created_at,updated_at',
+      [name, at, decodeURIComponent(outfitMatch[1]), account.id]
+    ) as Array<Record<string,unknown>>;
+    if (rows.length === 0) return fail('Outfit not found.', 404, 'not_found');
+    return json({id:rows[0].id,name:rows[0].name,config:parseJsonField(rows[0].config_json,{}),createdAt:Number(rows[0].created_at),updatedAt:Number(rows[0].updated_at)});
   }
   if (outfitMatch && request.method === 'DELETE' && sql && account) {
     const rows = await sql.query('DELETE FROM ll_outfits WHERE id=$1 AND user_id=$2 RETURNING id',[decodeURIComponent(outfitMatch[1]),account.id]) as Array<Record<string,unknown>>;
@@ -953,13 +1016,8 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
     return json(rows.map(row=>({kind:row.kind,catalogId:row.catalog_id,qty:Number(row.qty),acquiredAt:Number(row.acquired_at)})));
   }
   if (path === '/api/economy/wallet' && request.method === 'GET' && sql && account) {
-    const rows = await sql.query('SELECT yuanzi,tongbao,cubits,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>;
-    return json(rows[0] ?? {yuanzi:0,tongbao:0,cubits:0,cash:0});
-  }
-  if (path === '/api/economy/history' && request.method === 'GET' && sql && account) {
-    const limit = Math.max(1,Math.min(200,Number(url.searchParams.get('limit'))||50));
-    const rows = await sql.query('SELECT id,currency,account,delta,balance_after,reason,ref,created_at FROM ll_ledger WHERE user_id=$1 ORDER BY created_at DESC LIMIT $2',[account.id,limit]) as Array<Record<string,unknown>>;
-    return json(rows.map(row=>({id:row.id,currency:row.currency,account:row.account??'wallet',delta:Number(row.delta),balanceAfter:Number(row.balance_after),reason:row.reason,ref:row.ref,createdAt:Number(row.created_at)})));
+    const rows = await sql.query('SELECT marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>;
+    return json(rows[0] ?? {marks:0,cash:0});
   }
   if (path === '/api/suite' && request.method === 'GET' && sql && account) {
     const rows = await sql.query('SELECT * FROM ll_suites WHERE owner_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>;

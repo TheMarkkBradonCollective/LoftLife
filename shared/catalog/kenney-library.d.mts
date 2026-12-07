@@ -34,7 +34,7 @@ export interface KenneyItem {
   colors: { label: string; hex: string }[];
   defaultColor: string;
   price: number;
-  currency: 'yuanzi' | 'tongbao';
+  currency: 'marks';
   themes: string[];
   styles: string[];
   tags: string[];
@@ -54,6 +54,6 @@ export const KENNEY_SOURCE: Record<string, string>;
 export const KENNEY_SUMMARY: Record<string, unknown>;
 export const KENNEY_ITEMS: KenneyItem[];
 export const KENNEY_BY_ID: Record<string, KenneyItem>;
-export const KENNEY_PRICES: Record<string, { price: number; currency: 'yuanzi' | 'tongbao' }>;
+export const KENNEY_PRICES: Record<string, { price: number; currency: 'marks' | 'yuanzi' | 'tongbao' }>;
 export const KENNEY_STYLE_GROUPS: { id: string; label: string }[];
 export function getKenneyItem(id: string): KenneyItem | null;
