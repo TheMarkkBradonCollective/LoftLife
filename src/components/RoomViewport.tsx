@@ -25,6 +25,7 @@ import {
   orientAgainstWall,
   snapGrid,
 } from '../game/gridMath';
+import { PRECISION_STEP, snapPosition } from '../../shared/creator/library.mjs';
 import { itemsOnLevel, levelElevation } from '../../shared/building.mjs';
 import { buildFloorShell, shellSurfaceFor, type FloorShell } from '../game/floorShells';
 import {
@@ -363,9 +364,19 @@ interface RoomViewportProps {
   activeEmote: EmoteType;
   emoteTriggerId: number;
   selectedUid: string | null;
+  /** Full creator selection (primary first). Falls back to `selectedUid`. */
+  selectedUids?: string[];
   placingCatalogId: string | null;
   placingRotation: 0 | 1 | 2 | 3;
   placingColor: string;
+  /** Creator customization of the piece being placed. */
+  placingFinish?: string | null;
+  placingScale?: number;
+  placingYaw?: number;
+  /** Placement assistance (grid, 90° rotation, surface alignment). */
+  snap?: { grid: boolean; rotation: boolean; surfaces: boolean };
+  /** Live ghost confirm action, so the HUD can commit without another click. */
+  placementApiRef?: React.MutableRefObject<{ confirm?: () => void } | null>;
   movingUid: string | null;
   /** Z: close vs wide camera distance only. */
   closeZoom?: boolean;
@@ -408,13 +419,16 @@ interface RoomViewportProps {
   cityAccessAllowed?: boolean;
   cityUnderDevelopmentMessage?: string;
   onSelectItem: (uid: string | null) => void;
+  /** Multi-select-aware selection. `additive` is shift/ctrl/meta. */
+  onSelectUid?: (uid: string | null, additive: boolean) => void;
   onPlaceItem: (candidate: Omit<PlacedItem, 'uid'>) => void;
   onFinishMove: (
     uid: string,
     gx: number,
     gz: number,
     rot: 0 | 1 | 2 | 3,
-    wall?: PlacedItem['wall']
+    wall?: PlacedItem['wall'],
+    yaw?: number
   ) => void;
   onToggleInteractive: (uid: string) => void;
   onSetMediaUrl: (uid: string, url: string) => void;
@@ -572,9 +586,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   activeEmote,
   emoteTriggerId,
   selectedUid,
+  selectedUids = [],
   placingCatalogId,
   placingRotation,
   placingColor,
+  placingFinish = null,
+  placingScale = 1,
+  placingYaw = 0,
+  snap = { grid: true, rotation: true, surfaces: true },
+  placementApiRef,
   movingUid,
   closeZoom = false,
   followCharacter = true,
@@ -600,6 +620,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   cityAccessAllowed = true,
   cityUnderDevelopmentMessage,
   onSelectItem,
+  onSelectUid,
   onPlaceItem,
   onFinishMove,
   onToggleInteractive,
@@ -652,6 +673,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   const [webglError, setWebglError] = useState(false);
   const [importedFurnitureRevision, setImportedFurnitureRevision] = useState(0);
   const [kenneyRevision, setKenneyRevision] = useState(0);
+  // Thin outlines for every selected piece (multi-select).
+  const selectionHelpersRef = useRef<Map<string, THREE.BoxHelper>>(new Map());
 
   useEffect(() => {
     let cancelled = false;
@@ -702,9 +725,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     avatarConfig,
     activeEmote,
     selectedUid,
+    selectedUids,
     placingCatalogId,
     placingRotation,
     placingColor,
+    placingFinish,
+    placingScale,
+    placingYaw,
+    snap,
+    placementApiRef,
     movingUid,
     closeZoom,
     followCharacter,
@@ -724,6 +753,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     onChangeLocation,
     onUseStairs,
     onSelectItem,
+    onSelectUid,
     onPlaceItem,
     onFinishMove,
     onToggleInteractive,
@@ -785,9 +815,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     avatarConfig,
     activeEmote,
     selectedUid,
+    selectedUids,
     placingCatalogId,
     placingRotation,
     placingColor,
+    placingFinish,
+    placingScale,
+    placingYaw,
+    snap,
+    placementApiRef,
     movingUid,
     closeZoom,
     followCharacter,
@@ -807,6 +843,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     onChangeLocation,
     onUseStairs,
     onSelectItem,
+    onSelectUid,
     onPlaceItem,
     onFinishMove,
     onToggleInteractive,
@@ -3357,6 +3394,14 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
     }
 
+    // Placement snapping: whole tiles by default, quarter tiles in precision
+    // mode. Wall runs use the same step along the wall.
+    const snapValue = (value: number) =>
+      snapPosition(value, GRID_SIZE, {
+        snapping: propsRef.current.snap.grid,
+        step: PRECISION_STEP,
+      });
+
     function updateGhostAtPointer(clientX: number, clientY: number) {
       const {
         location: loc,
@@ -3408,7 +3453,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             wall = target.wall;
             const span = cat.size[0];
             const along = wallAxis(wall) === 'x' ? hit.point.x : hit.point.z;
-            const start = snapGrid(along + GRID_SIZE / 2 - span / 2);
+            const start = snapValue(along + GRID_SIZE / 2 - span / 2);
             const clamped = Math.max(0, Math.min(GRID_SIZE - span, start));
             if (wallAxis(wall) === 'x') {
               gx = clamped;
@@ -3426,8 +3471,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           foundHit = true;
           const pt = floorHits[0].point;
           const [ew, ed] = getEffectiveSize(activeCatalogId, rot);
-          gx = snapGrid(pt.x + GRID_SIZE / 2 - ew / 2);
-          gz = snapGrid(pt.z + GRID_SIZE / 2 - ed / 2);
+          gx = snapValue(pt.x + GRID_SIZE / 2 - ew / 2);
+          gz = snapValue(pt.z + GRID_SIZE / 2 - ed / 2);
           gx = Math.max(0, Math.min(GRID_SIZE - ew, gx));
           gz = Math.max(0, Math.min(GRID_SIZE - ed, gz));
         }
@@ -3439,7 +3484,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       }
 
       let placeRot: 0 | 1 | 2 | 3 = cat.layer === 'wall' ? wallRotationFor(wall) : rot;
-      if (cat.layer !== 'wall') {
+      if (cat.layer !== 'wall' && propsRef.current.snap.surfaces) {
+        // Surface alignment: a floor piece that lands flush to a wall turns to
+        // face the room and keeps that edge against the wall. Switched off, the
+        // piece keeps the rotation the player chose.
         const oriented = orientAgainstWall(gx, gz, activeCatalogId, rot);
         gx = oriented.gx;
         gz = oriented.gz;
@@ -3472,7 +3520,12 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       }, list);
       targetGhost.visible = true;
       targetGhost.position.set(t.x, t.y + 0.01, t.z);
-      targetGhost.rotation.y = t.rotY;
+      targetGhost.rotation.y =
+        !propsRef.current.snap.rotation && (pId || mUid)
+          ? ((pId ? propsRef.current.placingYaw : list.find((it) => it.uid === mUid)?.yaw ?? 0) *
+              Math.PI) /
+            180
+          : t.rotY;
 
       const tint = valid ? 0xf472b6 : 0xe07a5f;
       targetGhost.traverse((obj) => {
@@ -3631,6 +3684,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           const orig = handles.furnitureMap.get(dragCandidate.uid);
           if (orig) orig.visible = false;
           handles.selectionBox.visible = false;
+          const dragItem = propsRef.current.items.find((it) => it.uid === dragCandidate!.uid);
           dragGhostGroup = buildFurnitureGroup(
             {
               uid: 'ghost',
@@ -3639,9 +3693,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               gz: 0,
               rot: dragCandidate.rot,
               color: dragCandidate.color,
+              finish: dragItem?.finish,
+              scale: dragItem?.scale,
             },
             { maxAnisotropy: handles.maxAnisotropy, isGhost: true, isSoftwareGl: handles.isSoftwareGl }
           );
+          dragGhostGroup.rotation.y =
+            dragItem?.yaw !== undefined
+              ? (dragItem.yaw * Math.PI) / 180
+              : (dragCandidate.rot * Math.PI) / 2;
           dragGhostGroup.visible = false;
           scene.add(dragGhostGroup);
           updateGhostAtPointer(e.clientX, e.clientY);
@@ -3669,6 +3729,56 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         updateGhostAtPointer(e.clientX, e.clientY);
       }
     };
+
+    // The HUD can commit the ghost exactly where it is. This is the same path
+    // as tapping the floor, so it obeys every permission and placement rule.
+    if (placementApiRef) {
+      placementApiRef.current = {
+        confirm: () => {
+          if (propsRef.current.modalOpen) return;
+          const pId = propsRef.current.placingCatalogId;
+          const mUid = propsRef.current.movingUid;
+          if (!pId && !mUid) return;
+          const { valid, gx, gz, rot: placeRot, wall } = handles.ghostState;
+          if (!valid) {
+            propsRef.current.onWalkHint?.('Move the piece onto free floor, then confirm');
+            return;
+          }
+          const finish = propsRef.current.placingFinish ?? undefined;
+          const scale = propsRef.current.placingScale ?? 1;
+          const yaw = propsRef.current.snap.rotation ? undefined : propsRef.current.placingYaw;
+          if (pId) {
+            const cat = getCatalogItem(pId);
+            sfx.playPlace();
+            propsRef.current.onPlaceItem({
+              catalogId: pId,
+              gx,
+              gz,
+              rot: cat?.layer === 'wall' ? wallRotationFor(wall) : placeRot,
+              wall,
+              color: propsRef.current.placingColor,
+              level: propsRef.current.buildLevel,
+              active: cat?.interactive ? true : undefined,
+              finish,
+              scale: scale !== 1 ? scale : undefined,
+              yaw,
+            });
+            return;
+          }
+          const existing = propsRef.current.items.find((it) => it.uid === mUid);
+          const cat = existing ? getCatalogItem(existing.catalogId) : undefined;
+          sfx.playPlace();
+          propsRef.current.onFinishMove(
+            mUid!,
+            gx,
+            gz,
+            cat?.layer === 'wall' ? wallRotationFor(wall) : placeRot,
+            wall,
+            yaw
+          );
+        },
+      };
+    }
 
     const onPointerUp = (e: PointerEvent) => {
       draggingLook = false;
@@ -4137,6 +4247,12 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               color: pColor,
               level: propsRef.current.buildLevel,
               active: cat?.interactive ? true : undefined,
+              finish: propsRef.current.placingFinish ?? undefined,
+              scale:
+                (propsRef.current.placingScale ?? 1) !== 1
+                  ? propsRef.current.placingScale
+                  : undefined,
+              yaw: propsRef.current.snap.rotation ? undefined : propsRef.current.placingYaw,
             });
           } else {
             sfx.playRemove();
@@ -4172,11 +4288,17 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           }
           if (obj?.userData.uid) {
             sfx.playClick();
-            propsRef.current.onSelectItem(obj.userData.uid);
+            const additive = e.shiftKey || e.ctrlKey || e.metaKey;
+            if (propsRef.current.onSelectUid) {
+              propsRef.current.onSelectUid(obj.userData.uid, additive);
+            } else {
+              propsRef.current.onSelectItem(obj.userData.uid);
+            }
             return;
           }
         }
-        propsRef.current.onSelectItem(null);
+        if (propsRef.current.onSelectUid) propsRef.current.onSelectUid(null, false);
+        else propsRef.current.onSelectItem(null);
         return;
       }
 
@@ -6541,7 +6663,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
     for (const item of activeItems) {
       const prevGrp = h.furnitureMap.get(item.uid);
-      const sig = `${item.catalogId}|${item.color}|${item.active ? 1 : 0}|${item.brightness ?? 1}|${item.colorTemp ?? 'warm'}|${importedFurnitureRevision}|${kenneyRevision}`;
+      const sig = `${item.catalogId}|${item.color}|${item.active ? 1 : 0}|${item.brightness ?? 1}|${item.colorTemp ?? 'warm'}|${item.finish ?? ''}|${item.scale ?? 1}|${importedFurnitureRevision}|${kenneyRevision}`;
       const needsRebuild = !prevGrp || prevGrp.userData.sig !== sig;
 
       if (needsRebuild) {
@@ -6559,7 +6681,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         registerMediaRig(newGrp);
         const t = getItemWorldTransform(item, activeItems);
         newGrp.position.set(t.x, t.y, t.z);
-        newGrp.rotation.y = t.rotY;
+        newGrp.rotation.y = item.yaw !== undefined ? (item.yaw * Math.PI) / 180 : t.rotY;
         newGrp.traverse((object) => {
           const light = object as THREE.PointLight;
           if (light.isLight && light.userData.fixtureLight) {
@@ -6578,7 +6700,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       } else if (prevGrp) {
         const t = getItemWorldTransform(item, activeItems);
         prevGrp.position.set(t.x, t.y, t.z);
-        prevGrp.rotation.y = t.rotY;
+        prevGrp.rotation.y = item.yaw !== undefined ? (item.yaw * Math.PI) / 180 : t.rotY;
         prevGrp.visible = !(location === 'room' && item.uid === movingUid);
       }
     }
@@ -6599,8 +6721,18 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     const h = sceneHandlesRef.current;
     if (!h) return;
 
-    const activeCatalogId =
-      placingCatalogId || activeItems.find((it) => it.uid === movingUid)?.catalogId || null;
+    const movingItem = activeItems.find((it) => it.uid === movingUid);
+    const activeCatalogId = placingCatalogId || movingItem?.catalogId || null;
+    // The ghost shows exactly what will be committed: the same finish, scale
+    // and free-rotation value as the placed piece.
+    const ghostFinish = placingCatalogId ? placingFinish : movingItem?.finish ?? null;
+    const ghostScale = placingCatalogId ? placingScale : movingItem?.scale ?? 1;
+    const ghostColor = placingCatalogId ? placingColor : movingItem?.color ?? placingColor;
+    const ghostYaw = snap.rotation
+      ? null
+      : placingCatalogId
+        ? placingYaw
+        : movingItem?.yaw ?? null;
 
     if (location !== 'room' || mode !== 'edit' || !activeCatalogId) {
       if (h.ghostGroup) {
@@ -6611,7 +6743,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       return;
     }
 
-    const nextGhostKey = `${activeCatalogId}|${importedFurnitureRevision}`;
+    const nextGhostKey = `${activeCatalogId}|${importedFurnitureRevision}|${ghostFinish ?? ''}|${ghostScale}`;
     if (h.ghostKey !== nextGhostKey) {
       if (h.ghostGroup) h.scene.remove(h.ghostGroup);
       const g = buildFurnitureGroup(
@@ -6621,7 +6753,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           gx: 0,
           gz: 0,
           rot: placingRotation,
-          color: placingColor,
+          color: ghostColor,
+          finish: ghostFinish ?? undefined,
+          scale: ghostScale,
         },
         { maxAnisotropy: h.maxAnisotropy, isGhost: true, isSoftwareGl: h.isSoftwareGl }
       );
@@ -6629,44 +6763,89 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.scene.add(g);
       h.ghostGroup = g;
       h.ghostKey = nextGhostKey;
-    } else if (h.ghostGroup) {
-      h.ghostGroup.rotation.y = (placingRotation * Math.PI) / 2;
     }
-  }, [location, mode, placingCatalogId, movingUid, placingRotation, placingColor, activeItems, importedFurnitureRevision]);
+    if (h.ghostGroup) {
+      h.ghostGroup.rotation.y =
+        ghostYaw !== null
+          ? (ghostYaw * Math.PI) / 180
+          : (placingRotation * Math.PI) / 2;
+    }
+  }, [
+    location,
+    mode,
+    placingCatalogId,
+    movingUid,
+    placingRotation,
+    placingColor,
+    placingFinish,
+    placingScale,
+    placingYaw,
+    snap.rotation,
+    activeItems,
+    importedFurnitureRevision,
+  ]);
 
   // Sync Selection Outline Box
   useEffect(() => {
     const h = sceneHandlesRef.current;
-    if (!h) return;
-    if (location !== 'room' || mode !== 'edit' || !selectedUid || movingUid === selectedUid) {
-      h.selectionBox.visible = false;
-      return;
+    const helpers = selectionHelpersRef.current;
+    // Rebuild the thin outlines from scratch: selection and object transforms
+    // change together, and a stale box would point at the old position.
+    for (const helper of helpers.values()) {
+      h?.scene.remove(helper);
+      helper.geometry.dispose();
+      (helper.material as THREE.Material | undefined)?.dispose?.();
     }
-    const item = items.find((it) => it.uid === selectedUid);
-    const cat = item ? getCatalogItem(item.catalogId) : undefined;
-    if (!item || !cat) {
+    helpers.clear();
+    if (!h) return;
+
+    const uids = selectedUids.length > 0 ? selectedUids : selectedUid ? [selectedUid] : [];
+    if (location !== 'room' || mode !== 'edit' || uids.length === 0) {
       h.selectionBox.visible = false;
       return;
     }
 
-    const t = getItemWorldTransform(item, items);
-    if (cat.layer === 'wall') {
-      h.selectionBox.visible = true;
-      h.selectionBox.position.set(t.x, t.y, t.z);
-      h.selectionBox.rotation.y = t.rotY;
-      h.selectionBox.userData.baseW = cat.size[0];
-      h.selectionBox.userData.baseD = 0.35;
-      h.selectionBox.scale.set(cat.size[0], 1.2, 0.35);
+    const item = selectedUid ? items.find((it) => it.uid === selectedUid) : undefined;
+    const cat = item ? getCatalogItem(item.catalogId) : undefined;
+    if (!item || !cat || movingUid === selectedUid) {
+      h.selectionBox.visible = false;
     } else {
-      const [ew, ed] = getEffectiveSize(item.catalogId, item.rot);
-      h.selectionBox.visible = true;
-      h.selectionBox.position.set(t.x, 0.05, t.z);
-      h.selectionBox.rotation.y = 0;
-      h.selectionBox.userData.baseW = ew;
-      h.selectionBox.userData.baseD = ed;
-      h.selectionBox.scale.set(ew, 1, ed);
+      const t = getItemWorldTransform(item, items);
+      const yawY = item.yaw !== undefined ? (item.yaw * Math.PI) / 180 : t.rotY;
+      if (cat.layer === 'wall') {
+        h.selectionBox.visible = true;
+        h.selectionBox.position.set(t.x, t.y, t.z);
+        h.selectionBox.rotation.y = yawY;
+        h.selectionBox.userData.baseW = cat.size[0];
+        h.selectionBox.userData.baseD = 0.35;
+        h.selectionBox.scale.set(cat.size[0], 1.2, 0.35);
+      } else {
+        const [ew, ed] = getEffectiveSize(item.catalogId, item.rot);
+        h.selectionBox.visible = true;
+        h.selectionBox.position.set(t.x, 0.05, t.z);
+        h.selectionBox.rotation.y = 0;
+        h.selectionBox.userData.baseW = ew;
+        h.selectionBox.userData.baseD = ed;
+        h.selectionBox.scale.set(ew, 1, ed);
+      }
     }
-  }, [location, mode, selectedUid, movingUid, items]);
+
+    // Every selected piece gets a thin, low-opacity edge outline. This is the
+    // only multi-select affordance: no glow and no full-screen overlays.
+    for (const uid of uids) {
+      if (uid === movingUid) continue;
+      const group = h.furnitureMap.get(uid);
+      if (!group || !group.visible) continue;
+      const helper = new THREE.BoxHelper(group, 0xd9f99d);
+      const material = helper.material as THREE.LineBasicMaterial;
+      material.transparent = true;
+      material.opacity = 0.45;
+      material.depthWrite = false;
+      helper.renderOrder = 3;
+      h.scene.add(helper);
+      helpers.set(uid, helper);
+    }
+  }, [location, mode, selectedUid, selectedUids, movingUid, items]);
 
   // Close/Wide distance (Z). Only camera distance changes: the viewing
   // direction, orbit target and Follow Character state are untouched. Play
