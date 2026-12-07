@@ -518,7 +518,15 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const [followCharacter, setFollowCharacter] = useState(true);
   // `known` stays false until the 3D scene has reported a real position, so the
   // gateway never receives the placeholder origin as a spawn claim.
-  const playerPoseRef = useRef({ x: 0, z: 0, yaw: 0, known: false, zone: 'city' });
+  const playerPoseRef = useRef({
+    x: 0,
+    y: 0,
+    z: 0,
+    yaw: 0,
+    known: false,
+    zone: 'city',
+    room: null as string | null,
+  });
 
   // Dev-only probe so each runtime can be exercised without guessing from CSS.
   useEffect(() => {
@@ -856,17 +864,34 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       previous = { x: pose.x, z: pose.z, at };
       session.setPose({
         x: pose.x,
-        y: 0,
+        // Seated avatars sit slightly above the floor; streaming the real height
+        // keeps remote bodies on the seat instead of clipped into it.
+        y: pose.y ?? 0,
         z: pose.z,
         yaw: pose.yaw,
         location,
         zone: pose.zone,
+        // Hotel suites share the same local coordinates, so occupancy and
+        // co-presence need the suite number as well as the location.
+        room: location === 'resident_room'
+          ? activeResident?.roomNumber ?? null
+          : location === 'room'
+          ? playerSuiteNumber ?? null
+          : null,
         emote: locomotion,
       });
       session.setVoiceAnchor({ x: pose.x, z: pose.z, location, zone: pose.zone });
     }, 100);
     return () => window.clearInterval(timer);
-  }, [session.status, session.setPose, session.setVoiceAnchor, location, activeEmote]);
+  }, [
+    session.status,
+    session.setPose,
+    session.setVoiceAnchor,
+    location,
+    activeEmote,
+    activeResident?.roomNumber,
+    playerSuiteNumber,
+  ]);
 
   const showHint = useCallback((text: string | null) => {
     setWalkHint(text);

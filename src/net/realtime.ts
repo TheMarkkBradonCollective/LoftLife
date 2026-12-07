@@ -24,6 +24,8 @@ export interface RemotePlayer {
   location: string;
   /** Nested interior path, e.g. city/hotel/suite/bath. Omitted on older clients. */
   zone?: string;
+  /** Hotel suite number while inside one; suites share local coordinates. */
+  room?: string | null;
   voice?: boolean;
   voiceMode?: 'whisper' | 'say' | 'shout';
   riding?: string | null;
@@ -296,6 +298,7 @@ export class RealtimeClient {
     emote: string;
     location: string;
     zone: string;
+    room: string | null;
     voice: boolean;
     voiceMode: 'whisper' | 'say' | 'shout';
   } = {
@@ -306,6 +309,7 @@ export class RealtimeClient {
     emote: 'idle',
     location: 'world',
     zone: 'city',
+    room: null,
     voice: false,
     voiceMode: 'say',
   };
