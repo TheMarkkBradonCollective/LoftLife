@@ -91,7 +91,7 @@ export class DiscordGatewayContainer extends DurableObject<Env> {
           // when these are absent instead of guessing at a platform URL.
           LOFTLIFE_API_URL: this.bindings.LOFTLIFE_API_URL ?? '',
           LOFTLIFE_API_SECRET: this.bindings.LOFTLIFE_API_SECRET ?? '',
-          MEMBER_ROLE_NAME: this.bindings.MEMBER_ROLE_NAME ?? 'Member',
+          MEMBER_ROLE_NAME: this.bindings.MEMBER_ROLE_NAME ?? 'LoftLife Member',
           LINK_SYNC_STAFF_ROLES: this.bindings.LINK_SYNC_STAFF_ROLES ?? 'true',
           LINK_SYNC_FOUNDER_ROLE: this.bindings.LINK_SYNC_FOUNDER_ROLE ?? 'false',
           PORT: String(PORT)

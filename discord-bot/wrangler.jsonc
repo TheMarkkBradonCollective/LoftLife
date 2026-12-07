@@ -41,7 +41,7 @@
     "PORT": "8788",
     // Base URL of the main LoftLife Worker (account-linking API).
     "LOFTLIFE_API_URL": "https://loftlife.themarkkbrandoncollective.workers.dev",
-    "MEMBER_ROLE_NAME": "Member",
+    "MEMBER_ROLE_NAME": "LoftLife Member",
     "LINK_SYNC_STAFF_ROLES": "true",
     "LINK_SYNC_FOUNDER_ROLE": "false"
   },
