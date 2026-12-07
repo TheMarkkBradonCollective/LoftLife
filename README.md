@@ -194,8 +194,13 @@ doors, a casino/entertainment floor, six residential suite galleries (301–811)
   (public / private / invite-only / friends-only / collaborative), collaborator build rights.
 - Friends, friend requests, blocking, player search, city chat, direct messages, proximity chat
   with whisper (4 m) / say (14 m) / shout (35 m) ranges.
-- Live multiplayer: server-authoritative presence, 10 Hz movement broadcast, city instances that
-  open automatically when full, and "join friend" travel between instances.
+- Live multiplayer: server-authoritative presence, 10 Hz movement broadcast, one canonical
+  `city:main` instance, and "join friend" travel between instances. Presence is scene-aware: floor
+  and suite number are broadcast, so different floors and different suites never merge.
+- Live appearance sync: saving an outfit/hair change re-broadcasts the authoritative profile to
+  everyone in the instance without a reconnect. Overhead names are hidden by default; clicking or
+  tapping a character opens a player card with profile, avatar preview, friend, message, join,
+  mute/volume, report and block actions.
 - **Parties**: create, invite, accept, kick, leave, cross-instance party chat, and "join leader".
 - **Proximity voice**: opt-in WebRTC mesh, server-relayed SDP/ICE, audible only inside the
   whisper/talk/shout distance bands, with volume following distance. Voice Range (`R` cycles
@@ -313,3 +318,6 @@ docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, 
 - [docs/ROADMAP.md](docs/ROADMAP.md) — phased plan with current status.
 - [docs/MULTIPLAYER-VALIDATION.md](docs/MULTIPLAYER-VALIDATION.md) — multiplayer and
   production validation: what the automated checks prove, what still needs a deployed run.
+- [docs/MULTIPLAYER-SOCIAL-OVERHAUL.md](docs/MULTIPLAYER-SOCIAL-OVERHAUL.md) — the presence,
+  scene, appearance-sync, voice-boundary, player-card and social-system design, with the test record
+  and remaining limitations.

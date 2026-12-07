@@ -316,6 +316,14 @@ interface SessionValue {
     action: 'create' | 'invite' | 'accept' | 'leave' | 'kick' | 'join',
     data?: { handle?: string; userId?: string }
   ) => boolean;
+  /** Move to the instance a friend is in (server resolves the target). */
+  joinPlayer: (handle: string) => boolean;
+  /** Player ids this device has muted; they are dropped from the voice mesh. */
+  mutedPlayers: string[];
+  /** Per-player listen volume, 0..1. */
+  playerVolumes: Record<string, number>;
+  togglePlayerMute: (userId: string) => void;
+  setPlayerVolume: (userId: string, volume: number) => void;
   boardTransit: (lineId: string, stopId: string) => boolean;
   hailTaxi: (vehicleId: string) => boolean;
   chooseTaxiDestination: (destinationId: string) => boolean;
@@ -328,7 +336,14 @@ interface SessionValue {
   answerDoorbell: (requestId: string, accept: boolean) => boolean;
   cancelDoorbell: (requestId: string) => boolean;
   clearHotelEvent: () => void;
-  setVoiceAnchor: (anchor: { x: number; z: number; location: string; zone?: string }) => void;
+  setVoiceAnchor: (anchor: {
+    x: number;
+    z: number;
+    location: string;
+    zone?: string;
+    floor?: number;
+    room?: string | null;
+  }) => void;
   enableVoice: () => Promise<VoiceStatus>;
   disableVoice: () => void;
   cycleVoiceRange: () => VoiceRangeSetting;
@@ -346,6 +361,29 @@ interface SessionValue {
 const EMPTY_WALLET: Wallet = { yuanzi: 0, tongbao: 0, cubits: 0, cash: 0 };
 // Voice preferences live on the device offline and mirror to the account online.
 const VOICE_PREFS_KEY = 'loftlife_voice_prefs_v1';
+const SOCIAL_AUDIO_KEY = 'loftlife_social_audio_v1';
+
+/** Local mute/volume choices; they belong to this device, not the account. */
+function loadSocialAudio(): { muted: string[]; volumes: Record<string, number> } {
+  try {
+    const raw = localStorage.getItem(SOCIAL_AUDIO_KEY);
+    if (!raw) return { muted: [], volumes: {} };
+    const parsed = JSON.parse(raw) as { muted?: unknown; volumes?: unknown };
+    const muted = Array.isArray(parsed.muted)
+      ? parsed.muted.filter((id): id is string => typeof id === 'string').slice(0, 500)
+      : [];
+    const volumes: Record<string, number> = {};
+    if (parsed.volumes && typeof parsed.volumes === 'object') {
+      for (const [id, value] of Object.entries(parsed.volumes as Record<string, unknown>)) {
+        const number = Number(value);
+        if (Number.isFinite(number)) volumes[id] = Math.max(0, Math.min(1, number));
+      }
+    }
+    return { muted, volumes };
+  } catch {
+    return { muted: [], volumes: {} };
+  }
+}
 const GUEST_TOKEN_KEY = 'loftlife_guest_session_v1';
 const GUEST_NAME_KEY = 'loftlife_guest_name_v1';
 const GUEST_ROOM_KEY = 'loftlife_guest_room_v1';
@@ -489,7 +527,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const remoteRef = useRef<RemotePlayer[]>([]);
   // Set by the game screen so a server-requested move can open the right place.
   const relocateHandlerRef = useRef<((worldId: string | null) => void) | null>(null);
-  const voiceAnchorRef = useRef({ x: 0, z: 0, location: 'world' });
+  const voiceAnchorRef = useRef<{
+    x: number;
+    z: number;
+    location: string;
+    zone?: string;
+    floor?: number;
+    room?: string | null;
+  }>({ x: 0, z: 0, location: 'world', zone: 'city', floor: 1, room: null });
+  const [socialAudio, setSocialAudio] = useState(loadSocialAudio);
   const voiceRef = useRef<VoiceManager | null>(null);
   if (!voiceRef.current) {
     voiceRef.current = new VoiceManager({
@@ -776,6 +822,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         );
         setInstance((prev) => (prev ? { ...prev, count: prev.count + 1 } : prev));
       },
+      onAppearance: (connId, avatar) => {
+        setRemotePlayers((prev) =>
+          prev.map((player) => (player.connId === connId ? { ...player, avatar } : player))
+        );
+      },
       onLeave: (connId) => {
         setRemotePlayers((prev) => prev.filter((player) => player.connId !== connId));
         setInstance((info) => (info ? { ...info, count: Math.max(1, info.count - 1) } : info));
@@ -945,6 +996,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         x: voiceAnchorRef.current.x,
         z: voiceAnchorRef.current.z,
         location: voiceAnchorRef.current.location,
+        zone: voiceAnchorRef.current.zone,
+        floor: voiceAnchorRef.current.floor,
+        room: voiceAnchorRef.current.room,
       });
     }, 400);
     return () => window.clearInterval(timer);
@@ -1271,6 +1325,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           .updateProfile({ avatar })
           .then((next) => {
             setProfile(next);
+            // The saved profile is now authoritative; tell the instance so
+            // every nearby player rebuilds this character without a reconnect.
+            realtimeRef.current?.sendAppearance();
             finishSync(seq);
           })
           .catch((error) => {
@@ -1327,6 +1384,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     return realtimeRef.current?.sendChat(chat) ?? false;
   }, [status]);
+
+  /** Friend/party join through the canonical instance resolver. */
+  const joinPlayer = useCallback(
+    (handle: string) => {
+      if (status !== 'online' || !handle) return false;
+      return realtimeRef.current?.joinFriend(handle) ?? false;
+    },
+    [status]
+  );
 
   const setPose = useCallback<SessionValue['setPose']>((pose) => {
     const audible = rangeToAudibleMode(voiceControlsRef.current?.range ?? 'off');
@@ -1422,9 +1488,39 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const clearTravel = useCallback(() => setTravel(null), []);
   const clearTransitExit = useCallback(() => setTransitExit(null), []);
 
-  const setVoiceAnchor = useCallback((anchor: { x: number; z: number; location: string; zone?: string }) => {
+  const setVoiceAnchor = useCallback<SessionValue['setVoiceAnchor']>((anchor) => {
     voiceAnchorRef.current = anchor;
     voiceRef.current?.setAnchor(anchor);
+  }, []);
+
+  // Mute/volume choices are local, survive reloads and never reach the server.
+  useEffect(() => {
+    voiceRef.current?.setMutedUsers(socialAudio.muted);
+    voiceRef.current?.setUserVolumes(socialAudio.volumes);
+    try {
+      localStorage.setItem(SOCIAL_AUDIO_KEY, JSON.stringify(socialAudio));
+    } catch {
+      // Private mode keeps the choices for this session only.
+    }
+  }, [socialAudio]);
+
+  const togglePlayerMute = useCallback((userId: string) => {
+    if (!userId) return;
+    setSocialAudio((previous) => ({
+      ...previous,
+      muted: previous.muted.includes(userId)
+        ? previous.muted.filter((id) => id !== userId)
+        : [...previous.muted, userId],
+    }));
+  }, []);
+
+  const setPlayerVolume = useCallback((userId: string, volume: number) => {
+    if (!userId) return;
+    const value = Math.max(0, Math.min(1, Number(volume) || 0));
+    setSocialAudio((previous) => ({
+      ...previous,
+      volumes: { ...previous.volumes, [userId]: value },
+    }));
   }, []);
 
   const enableVoice = useCallback<SessionValue['enableVoice']>(async () => {
@@ -1616,6 +1712,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setRelocateHandler,
       clearChatError,
       partyAction,
+      joinPlayer,
+      mutedPlayers: socialAudio.muted,
+      playerVolumes: socialAudio.volumes,
+      togglePlayerMute,
+      setPlayerVolume,
       boardTransit,
       hailTaxi,
       chooseTaxiDestination,
@@ -1721,6 +1822,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setRelocateHandler,
       clearChatError,
       partyAction,
+      joinPlayer,
+      socialAudio,
+      togglePlayerMute,
+      setPlayerVolume,
       boardTransit,
       hailTaxi,
       chooseTaxiDestination,

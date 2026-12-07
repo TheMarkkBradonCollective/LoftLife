@@ -15,6 +15,7 @@
 import type { RemotePlayer, VoiceSignal } from './realtime';
 import { rangeToAudibleMode, type VoiceRange } from '../../shared/voice-controls.mjs';
 import { boundariesBetween, getAudioOcclusion, zoneForLocation } from '../../shared/interior-zones.mjs';
+import { isSameScene } from '../../shared/presence.mjs';
 
 export type VoiceStatus = 'off' | 'requesting' | 'ready' | 'denied' | 'unsupported';
 /** Audible distance band; `say` is the wire name for the Talk range. */
@@ -48,6 +49,8 @@ export interface VoiceSyncContext {
   z: number;
   location: string;
   zone?: string;
+  floor?: number;
+  room?: string | null;
 }
 
 export class VoiceManager {
@@ -64,8 +67,12 @@ export class VoiceManager {
   private peers = new Map<string, PeerEntry>();
   private sendSignal: (to: string, kind: 'offer' | 'answer' | 'ice', data: unknown) => boolean;
   private onChange: () => void;
-  private anchor: VoiceSyncContext = { selfConnId: null, x: 0, z: 0, location: 'world', zone: 'city' };
+  private anchor: VoiceSyncContext = { selfConnId: null, x: 0, z: 0, location: 'world', zone: 'city', floor: 1, room: null };
   private lastPlayers: RemotePlayer[] = [];
+  /** Players this device muted; they are never connected or heard. */
+  private mutedUsers = new Set<string>();
+  /** Per-player listen volume (0..1); 1 is the distance-scaled default. */
+  private userVolumes = new Map<string, number>();
 
   constructor(options: {
     sendSignal: (to: string, kind: 'offer' | 'answer' | 'ice', data: unknown) => boolean;
@@ -264,6 +271,28 @@ export class VoiceManager {
     this.anchor = { ...this.anchor, ...anchor };
   }
 
+  /** Local moderation: muted players are dropped from the mesh entirely. */
+  setMutedUsers(userIds: Iterable<string>) {
+    this.mutedUsers = new Set(userIds);
+    for (const [connId, entry] of this.peers) {
+      const player = this.lastPlayers.find((candidate) => candidate.connId === connId);
+      if (player && this.mutedUsers.has(player.userId)) this.dropPeer(connId);
+    }
+  }
+
+  setUserVolume(userId: string, volume: number) {
+    const clamped = Math.max(0, Math.min(1, Number(volume) || 0));
+    this.userVolumes.set(userId, clamped);
+    this.applyVolumes();
+  }
+
+  setUserVolumes(volumes: Record<string, number>) {
+    this.userVolumes = new Map(
+      Object.entries(volumes).map(([userId, value]) => [userId, Math.max(0, Math.min(1, Number(value) || 0))])
+    );
+    this.applyVolumes();
+  }
+
   private createPeer(connId: string, initiator: boolean): PeerEntry {
     const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
     const stream = new MediaStream();
@@ -356,8 +385,9 @@ export class VoiceManager {
     for (const player of players) {
       if (!player.voice) continue;
       if (player.connId === context.selfConnId) continue;
+      if (this.mutedUsers.has(player.userId)) continue;
       const distance = hearingDistance(context, player);
-      if (distance > MAX_HEARING_RANGE) continue;
+      if (!Number.isFinite(distance) || distance > MAX_HEARING_RANGE) continue;
       wanted.add(player.connId);
       if (!this.peers.has(player.connId)) {
         this.createPeer(player.connId, context.selfConnId < player.connId);
@@ -376,9 +406,13 @@ export class VoiceManager {
       if (!entry?.audio) continue;
       const distance = hearingDistance(this.anchor, player);
       const range = rangeFor(player.voiceMode ?? 'say');
-      const proximity = distance > range ? 0 : Math.max(0.04, Math.min(1, (1 - distance / range) ** 1.35));
+      const proximity = !Number.isFinite(distance) || distance > range
+        ? 0
+        : Math.max(0.04, Math.min(1, (1 - distance / range) ** 1.35));
       const heard = getAudioOcclusion(this.anchor.zone, playerZone(player), distance);
-      const level = proximity * heard.gain;
+      // The per-player slider scales what this listener hears; 1 leaves the
+      // distance curve untouched, 0 silences the peer without muting the mic.
+      const level = proximity * heard.gain * (this.userVolumes.get(player.userId) ?? 1);
       if (entry.gain && entry.filter) {
         entry.gain.gain.value = level;
         entry.filter.frequency.value = heard.lowpassHz;
@@ -468,7 +502,11 @@ function sameAudibleSpace(a: string, b: string) {
  * stand-in is one room-width per wall between the zones.
  */
 function hearingDistance(context: VoiceSyncContext, player: RemotePlayer) {
+  // Voice never crosses a floor or a suite wall: those coordinates repeat and
+  // the server relay refuses the signal too. `Infinity` drops the peer.
+  if (!isSameScene(context, player)) return Number.POSITIVE_INFINITY;
   const walls = boundariesBetween(context.zone, playerZone(player));
   if (!sameAudibleSpace(context.location, player.location)) return Math.max(walls, 1) * 6;
+  if (walls > 0) return Math.max(Math.hypot(player.x - context.x, player.z - context.z), walls * 6);
   return Math.hypot(player.x - context.x, player.z - context.z);
 }

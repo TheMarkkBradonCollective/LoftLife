@@ -51,6 +51,7 @@ import { advanceJourney, releaseJourney, startJourney } from './travel.mjs';
 import { worldAccessDeniedMessage, worldAccessPayload } from '../shared/world-access.mjs';
 import { accessForPlayer, recordWorldAccess } from './worldAccess.mjs';
 import { normalizeAnimation } from '../shared/animation.mjs';
+import { LOCAL_CHAT_RANGES, isSameScene } from '../shared/presence.mjs';
 import {
   DOORBELL_REASON_TEXT,
   DOORBELL_TIMEOUT_MS,
@@ -91,7 +92,7 @@ const ALLOWED_LOCATIONS = new Set([
   'entertainment-wing',
   'transit',
 ]);
-const LOCAL_RANGES = { whisper: 4, say: 14, shout: 35 };
+const LOCAL_RANGES = LOCAL_CHAT_RANGES;
 
 /** @type {Map<string, Instance>} */
 const instances = new Map();
@@ -206,6 +207,27 @@ function playerView(player) {
     voiceMode: player.voiceMode ?? 'say',
     riding: player.riding ?? null,
   };
+}
+
+/**
+ * Re-read the authoritative appearance and tell the instance when it changed.
+ * Account outfits are read from the profile, never taken from the message, so
+ * a client cannot dress as clothing it does not own. Guest avatars are local
+ * to the session and validated with the same field allow-list as hello.
+ */
+const APPEARANCE_MIN_GAP_MS = 750;
+function handleAppearance(player, msg) {
+  if (now() - (player.lastAppearanceAt ?? 0) < APPEARANCE_MIN_GAP_MS) return;
+  player.lastAppearanceAt = now();
+  const next = player.isGuest ? guestAvatarFromMessage(msg.avatar) : profileFor(player.userId).avatar;
+  if (!next) return;
+  const signature = JSON.stringify(next);
+  if (signature === player.avatarSignature) return;
+  player.avatar = next;
+  player.avatarSignature = signature;
+  const instance = instances.get(player.instanceId);
+  if (!instance) return;
+  broadcast(instance, { t: 'appearance', connId: player.connId, avatar: next }, player.connId);
 }
 
 /** Deliver a payload to every live connection for one account. */
@@ -406,6 +428,9 @@ function handleChat(player, instance, msg) {
     };
     for (const other of instance.members.values()) {
       if (isBlockedBetween(player.userId, other.userId) && other.userId !== player.userId) continue;
+      // Text respects the same scene rule as visibility and voice: a floor or
+      // suite wall is a real boundary, even when local coordinates repeat.
+      if (!isSameScene(player, other)) continue;
       const distance = Math.hypot(other.x - player.x, other.z - player.z);
       if (distance <= range) send(other.ws, payload);
     }
@@ -842,6 +867,9 @@ function handleVoice(player, instance, msg) {
   const target = instance.members.get(String(msg.to ?? ''));
   if (!target || target.userId === player.userId) return;
   if (isBlockedBetween(player.userId, target.userId)) return;
+  // Never signal a peer in another suite, floor or location; the client's
+  // audio graph also refuses it, but the relay should not leak the offer.
+  if (!isSameScene(player, target)) return;
   send(target.ws, {
     t: 'voice',
     from: { connId: player.connId, userId: player.userId, handle: player.handle, name: player.name },
@@ -1185,6 +1213,8 @@ export function attachRealtime(httpServer) {
       voice: false,
       voiceMode: 'say',
       voiceBudget: [],
+      avatarSignature: '',
+      lastAppearanceAt: 0,
       riding: null,
       transitLineId: null,
       transitSeat: null,
@@ -1266,6 +1296,7 @@ export function attachRealtime(httpServer) {
           player.name = profile.name;
           player.avatar = profile.avatar;
         }
+        player.avatarSignature = JSON.stringify(player.avatar ?? null);
         clearTimeout(helloTimer);
 
         if (requested && requested !== CITY_INSTANCE) {
@@ -1314,6 +1345,8 @@ export function attachRealtime(httpServer) {
           handlePose(player, msg);
           return;
         }
+        case 'appearance':
+          return handleAppearance(player, msg);
         case 'chat':
           return handleChat(player, instances.get(player.instanceId), msg);
         case 'joinFriend':
