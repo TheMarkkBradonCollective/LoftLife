@@ -32,6 +32,8 @@ import { GameMenu } from './hud/GameMenu';
 import { AdminDashboard } from './components/AdminDashboard';
 import { FirstLoginPassword } from './components/FirstLoginPassword';
 import { SocialPanel } from './hud/SocialPanel';
+import { PlayerCard } from './hud/PlayerCard';
+import { isSameScene } from '../shared/presence.mjs';
 import type { BuildController, SocialIntent } from './hud/types';
 import { PlatformNotice } from './components/PlatformNotice';
 import { WorldMenu } from './components/WorldMenu';
@@ -919,7 +921,19 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           : null,
         emote: locomotion,
       });
-      session.setVoiceAnchor({ x: pose.x, z: pose.z, location, zone: pose.zone });
+      session.setVoiceAnchor({
+        x: pose.x,
+        z: pose.z,
+        location,
+        zone: pose.zone,
+        floor: presenceFloor,
+        room:
+          location === 'resident_room'
+            ? activeResident?.roomNumber ?? null
+            : location === 'room'
+              ? playerSuiteNumber ?? null
+              : null,
+      });
     }, 100);
     return () => window.clearInterval(timer);
   }, [
@@ -2774,6 +2788,16 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
   // Only show players who are actually in this scene (and, for player worlds,
   // in the same world instance).
+  const sceneRoom = useMemo(
+    () =>
+      location === 'resident_room'
+        ? activeResident?.roomNumber ?? null
+        : location === 'room'
+          ? playerSuiteNumber ?? null
+          : null,
+    [activeResident?.roomNumber, location, playerSuiteNumber]
+  );
+
   const remoteInThisScene = useMemo(() => {
     if (session.status !== 'online' && session.status !== 'guest') return [];
     if (activeWorld) {
@@ -2781,13 +2805,32 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     } else if (session.instance?.kind === 'world') {
       return [];
     }
+    const self = { location, floor: presenceFloor, room: sceneRoom };
     return session.remotePlayers.filter(
       (player) =>
-        (player.location === location && (player.floor ?? 1) === presenceFloor) ||
+        isSameScene(self, player) ||
         // Riders on the bus are still in the city scene.
         (location === 'world' && player.location === 'transit')
     );
-  }, [session.status, session.remotePlayers, session.instance, activeWorld, location, presenceFloor]);
+  }, [
+    session.status,
+    session.remotePlayers,
+    session.instance,
+    activeWorld,
+    location,
+    presenceFloor,
+    sceneRoom,
+  ]);
+
+  // Deliberate character selection replaces permanent overhead nameplates.
+  const [selectedRemoteConn, setSelectedRemoteConn] = useState<string | null>(null);
+  const selectedRemotePlayer = useMemo(
+    () => remoteInThisScene.find((player) => player.connId === selectedRemoteConn) ?? null,
+    [remoteInThisScene, selectedRemoteConn]
+  );
+  useEffect(() => {
+    if (selectedRemoteConn && !selectedRemotePlayer) setSelectedRemoteConn(null);
+  }, [selectedRemoteConn, selectedRemotePlayer]);
 
   return (
     <div className="relative w-screen h-screen overflow-hidden select-none">
@@ -2835,6 +2878,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         followCharacter={followCharacter}
         modalOpen={anyModalOpen || session.chatOpen}
         remotePlayers={remoteInThisScene}
+        selectedRemoteConnId={selectedRemoteConn}
+        onSelectRemotePlayer={setSelectedRemoteConn}
         playerPoseRef={playerPoseRef}
         transitLines={session.transitLines}
         transitVehicles={session.transitVehicles}
@@ -3062,6 +3107,11 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onRetrySync={retryOnlineSave}
       />
       {adminOpen && <AdminDashboard onClose={() => setAdminOpen(false)} />}
+
+      {/* Clicking a character opens this card instead of a permanent nameplate. */}
+      {selectedRemotePlayer && (
+        <PlayerCard player={selectedRemotePlayer} onClose={() => setSelectedRemoteConn(null)} />
+      )}
 
 
       {/* Social sheet: chat, people, friends, party, shop and worlds. */}

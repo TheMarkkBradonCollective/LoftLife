@@ -42,6 +42,7 @@ import { createInteriorLighting, seedEmissiveFixtures } from '../game/interiorLi
 import { createWindowPortals } from '../game/windowPortal';
 import { createMirrorBudget } from '../game/mirrors';
 import { lightZoneId } from '../../shared/light-fixtures.mjs';
+import { isSameScene } from '../../shared/presence.mjs';
 import { kenneyAssetVersion, subscribeKenneyAssets } from '../game/assets/kenneyRuntime';
 import { findCityVenueAt } from '../game/venueInterior';
 import type { VenueId } from '../game/venues';
@@ -263,6 +264,10 @@ interface RemoteRigEntry {
   phase: number;
   location: string;
   zone: string;
+  floor: number;
+  room: string | null;
+  /** Hidden by default; only the deliberately selected player shows a name. */
+  nameTag: THREE.Sprite;
 }
 
 interface NestedZone {
@@ -336,6 +341,9 @@ function createNameTag(text: string): THREE.Sprite {
   );
   sprite.scale.set(1.5, 0.375, 1);
   sprite.position.y = 2.05;
+  // Nameplates are hidden by default: clicking a character reveals identity
+  // through the player card, not permanent floating labels.
+  sprite.visible = false;
   return sprite;
 }
 
@@ -382,6 +390,9 @@ interface RoomViewportProps {
   /** Dev capture: `quality` query, so screenshots can force a tier. */
   devGraphicsQuality?: string | null;
   remotePlayers?: RemotePlayer[];
+  /** Character click opens the player card; the selected player's tag shows. */
+  selectedRemoteConnId?: string | null;
+  onSelectRemotePlayer?: (connId: string) => void;
   playerPoseRef?: React.MutableRefObject<{
     x: number;
     y?: number;
@@ -585,6 +596,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   devCaptureSpawn = null,
   devGraphicsQuality = null,
   remotePlayers = [],
+  selectedRemoteConnId = null,
+  onSelectRemotePlayer,
   playerPoseRef,
   transitLines = [],
   transitVehicles = [],
@@ -711,6 +724,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     modalOpen,
     isTouch,
     remotePlayers,
+    selectedRemoteConnId,
+    onSelectRemotePlayer,
     playerPoseRef,
     transitLines,
     transitVehicles,
@@ -794,6 +809,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     modalOpen,
     isTouch,
     remotePlayers,
+    selectedRemoteConnId,
+    onSelectRemotePlayer,
     playerPoseRef,
     transitLines,
     transitVehicles,
@@ -3702,6 +3719,26 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
       if (dist > 6) return;
 
+      // A character is selectable before the free-look lock: clicking a remote
+      // avatar opens its player card instead of grabbing the pointer.
+      updateNDC(e.clientX, e.clientY);
+      raycaster.setFromCamera(pointerNDC, camera);
+      const remoteRoots = [...handles.remoteRigs.values()]
+        .filter((entry) => entry.rig.root.visible)
+        .map((entry) => entry.rig.root);
+      if (remoteRoots.length > 0) {
+        const remoteHit = raycaster.intersectObjects(remoteRoots, true)[0];
+        if (remoteHit) {
+          let node: THREE.Object3D | null = remoteHit.object;
+          while (node && !node.userData.remoteConnId) node = node.parent;
+          const connId = node?.userData.remoteConnId as string | undefined;
+          if (connId) {
+            propsRef.current.onSelectRemotePlayer?.(connId);
+            return;
+          }
+        }
+      }
+
       // In Play View a click on an interactable is an interaction; clicking
       // empty space still requests Pointer Lock for free mouse-look. Phones
       // skip the lock entirely: a tap is always an interaction.
@@ -5680,6 +5717,30 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         speed: actualMoveSpeed,
       });
 
+      // Co-presence: a repeated hallway or suite coordinate is not the same
+      // room. The same rule drives the HUD list, voice and the server relay.
+      const selfScene = {
+        location: currentLoc,
+        floor:
+          currentLoc === 'hallway'
+            ? propsRef.current.hallwayFloor
+            : currentLoc === 'rooftop'
+              ? 9
+              : currentLoc === 'casino' || currentLoc === 'entertainment-wing'
+                ? 2
+                : currentLoc === 'resident_room'
+                  ? propsRef.current.activeResident?.floor ?? propsRef.current.playerSuiteFloor
+                  : currentLoc === 'room'
+                    ? propsRef.current.playerSuiteFloor
+                    : 1,
+        room:
+          currentLoc === 'room'
+            ? propsRef.current.playerSuiteNumber ?? null
+            : currentLoc === 'resident_room'
+              ? propsRef.current.activeResident?.roomNumber ?? null
+              : null,
+      };
+
       // Remote players: interpolate toward their last server position.
       for (const entry of handles.remoteRigs.values()) {
         _vec3.set(entry.target.x, entry.target.y, entry.target.z);
@@ -5691,9 +5752,16 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         const sameInterior =
           entry.location === currentLoc ||
           ((currentLoc === 'room' || currentLoc === 'resident_room') &&
-            (entry.location === 'room' || entry.location === 'resident_room'));
+            (entry.location === 'room' || entry.location === 'resident_room')) ||
+          (currentLoc === 'world' && entry.location === 'transit');
+        const sameScene =
+          isSameScene(selfScene, entry) || (currentLoc === 'world' && entry.location === 'transit');
         entry.rig.root.visible =
-          sameInterior && (!handles.nestedCam || entry.zone === interiorZone);
+          sameInterior && sameScene && (!handles.nestedCam || entry.zone === interiorZone);
+        entry.nameTag.visible =
+          entry.rig.root.visible &&
+          Boolean(propsRef.current.selectedRemoteConnId) &&
+          propsRef.current.selectedRemoteConnId === (entry.rig.root.userData.remoteConnId as string);
         entry.rig.root.rotation.y +=
           shortestAngleDiff(entry.rig.root.rotation.y, entry.target.yaw) *
           (1 - Math.exp(-10 * delta));
@@ -6458,7 +6526,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       let entry = h.remoteRigs.get(connId);
       if (!entry) {
         const rig = createLightweightAvatarRig(player.avatar ?? DEFAULT_AVATAR);
-        rig.root.add(createNameTag(player.name || player.handle));
+        const nameTag = createNameTag(player.name || player.handle);
+        rig.root.add(nameTag);
+        rig.root.userData.remoteConnId = connId;
         rig.root.position.set(player.x, player.y, player.z);
         h.scene.add(rig.root);
         entry = {
@@ -6470,6 +6540,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           phase: Math.random() * 6,
           location: player.location,
           zone: player.zone ?? zoneForLocation(player.location),
+          floor: player.floor ?? 1,
+          room: player.room ?? null,
+          nameTag,
         };
         h.remoteRigs.set(connId, entry);
       } else if (entry.signature !== signature) {
@@ -6484,6 +6557,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       entry.target = { x: player.x, y: player.y, z: player.z, yaw: player.yaw };
       entry.location = player.location;
       entry.zone = player.zone ?? zoneForLocation(player.location);
+      entry.floor = player.floor ?? 1;
+      entry.room = player.room ?? null;
       entry.moving = moved;
       entry.emote = (player.emote === 'walk'
         ? (moved ? 'walk' : 'idle')
