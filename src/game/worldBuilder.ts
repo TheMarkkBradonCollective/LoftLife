@@ -2091,7 +2091,7 @@ export function buildMainWorld(
   mctx.fillStyle = '#39ff14';
   mctx.font = 'bold 34px sans-serif';
   mctx.textAlign = 'center';
-  mctx.fillText('LOFTLIFE GRAND HOTEL', 256, 58);
+  mctx.fillText('NIAGARA LOFT CASINO', 256, 58);
   const marqueeTex = new THREE.CanvasTexture(marqueeCanvas);
   marqueeTex.colorSpace = THREE.SRGBColorSpace;
   marqueeTex.anisotropy = maxAnisotropy;

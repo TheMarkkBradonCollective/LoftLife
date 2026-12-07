@@ -24,6 +24,10 @@ export const LOBBY_HALF_X: number;
 export const LOBBY_HALF_Z: number;
 export const LOBBY_AMENITY_DOOR_X: number;
 export const LOBBY_RESTROOM_DOOR_X: number;
+export const LOBBY_RESTROOM_DOOR_Z: number;
+export const LOBBY_EAST_DOOR_Z: Readonly<Record<string, number>>;
+
+export function lobbyEastDoorZ(id: string): number | null;
 
 export function hallwaySlotForRoom(roomNumber: string): HallwayDoorSlotGeometry | null;
 export function hallwayDoorStandPoint(

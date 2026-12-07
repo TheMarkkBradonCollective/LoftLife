@@ -81,7 +81,7 @@ export const CITY_TRAVEL_DESTINATIONS: CityTravelDestination[] = [
   },
   {
     id: 'city-hotel',
-    label: 'Grand Hotel Lobby',
+    label: 'Niagara Loft Casino',
     kind: 'city',
     location: 'lobby',
     blurb: "LoftLife's seven-floor flagship hotel.",

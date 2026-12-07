@@ -12,22 +12,25 @@ import { createDoorRig, doorsBlockPoint, type DoorRig } from './doorRig';
 import { buildInteriorCeiling } from './interiorOcclusion';
 import {
   LOBBY_AMENITY_DOOR_X,
+  LOBBY_EAST_DOOR_Z,
+  LOBBY_RESTROOM_DOOR_Z,
   lobbyDoorStandPoint,
   restroomStandPoint,
 } from '../../shared/hotel-door-geometry.mjs';
 
 /**
- * The Grand Hotel lobby.
+ * The Niagara Loft Casino & Hotel lobby.
  *
  * A 48 m × 32 m double-height arrival hall (x −24..24, z −16..16) with a 6.3 m
  * ceiling. Reception and concierge run along the west wall, three brass
  * elevators stand on the north wall, the main entrance is on the south wall and
- * the east wall carries the three amenity doors: the cafeteria, the spa and the
- * gift & clothing boutique. Two lounge clusters, a business nook and the
- * restroom fill the room so every part of the floor plan has a purpose.
+ * the east wall carries the four amenity doors: the casino gaming floor, the
+ * food court, the gift & clothing boutique and the back-of-house offices. Two
+ * lounge clusters, a business nook and the public restrooms fill the room so
+ * every part of the floor plan has a purpose.
  *
- * Coordinates here are the single source of truth for the lobby; the door
- * interaction points in shared/doors.mjs mirror them.
+ * Door centres come from shared/hotel-door-geometry.mjs, which the shared door
+ * domain also reads, so the drawn leaf and the interaction zone cannot drift.
  */
 
 const HALF_X = 24;
@@ -37,9 +40,34 @@ const CEILING_H = WALL_H - 0.04;
 
 /** East-wall amenity doors. `z` is the door centre on x = HALF_X. */
 export const LOBBY_AMENITY_DOORS = [
-  { id: 'lobby:cafeteria', z: -11, label: 'THE COPPER ROOM', sub: 'CAFETERIA · KITCHEN', accent: '#d49a45' },
-  { id: 'lobby:spa', z: -2, label: 'FITNESS & SPA', sub: 'POOL · SAUNA', accent: '#38bdf8' },
-  { id: 'lobby:boutique', z: 6, label: 'THE LOFT BOUTIQUE', sub: 'GIFTS · CLOTHING', accent: '#c084fc' },
+  {
+    id: 'lobby:casino',
+    z: LOBBY_EAST_DOOR_Z['lobby:casino'],
+    label: 'NIAGARA LOFT CASINO',
+    sub: 'GAMING FLOOR · OPEN 24 HOURS',
+    accent: '#d4af5a',
+  },
+  {
+    id: 'lobby:food-court',
+    z: LOBBY_EAST_DOOR_Z['lobby:food-court'],
+    label: 'THE FALLS FOOD COURT',
+    sub: 'FIVE RESTAURANTS · SHARED SEATING',
+    accent: '#e07a3f',
+  },
+  {
+    id: 'lobby:boutique',
+    z: LOBBY_EAST_DOOR_Z['lobby:boutique'],
+    label: 'THE LOFT BOUTIQUE',
+    sub: 'GIFTS · CLOTHING',
+    accent: '#c084fc',
+  },
+  {
+    id: 'lobby:offices',
+    z: LOBBY_EAST_DOOR_Z['lobby:offices'],
+    label: 'CASINO OFFICES',
+    sub: 'BACK OF HOUSE · STAFF ONLY',
+    accent: '#8aa4b8',
+  },
 ] as const;
 
 /** Lobby restroom footprint (south-east corner). */
@@ -381,7 +409,7 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
   }
   addWainscot(lobbyGroup, HALF_Z * 2, -HALF_X + 0.02, 0, walnutMat, true);
 
-  // ── East wall: cafeteria, spa and boutique doors ─────────────────────────
+  // ── East wall: casino, food court, boutique and offices doors ────────────
   const doorZs = LOBBY_AMENITY_DOORS.map((door) => door.z);
   const runs: [number, number][] = [];
   let eastCursor = -HALF_Z;
@@ -931,7 +959,7 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
   lobbyGroup.add(restroomBath);
 
   const restroomDoor = createDoorRig({
-    id: 'lobby:restroom',
+    id: 'lobby:restrooms',
     style: 'bathroom',
     width: 0.95,
     height: 2.1,
@@ -939,9 +967,9 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
     swing: 1,
     frameColor: 0xc9c0b2,
     leafColor: 0xece6dc,
-    label: 'Restroom',
+    label: 'Public Restrooms',
   });
-  const restroomDoorZ = (LOBBY_RESTROOM.minZ + LOBBY_RESTROOM.maxZ) / 2;
+  const restroomDoorZ = LOBBY_RESTROOM_DOOR_Z;
   restroomDoor.group.position.set(LOBBY_RESTROOM.minX - 0.01, 0, restroomDoorZ);
   restroomDoor.group.rotation.y = Math.PI / 2;
   const restroomStand = restroomStandPoint(restroomDoorZ);
@@ -962,7 +990,17 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
   );
 
   // ── Lobby directory beside the elevators ────────────────────────────────
-  signPanel(lobbyGroup, 'LOBBY DIRECTORY', 'CAFETERIA · BOUTIQUE · SPA', 9.6, 3.4, -HALF_Z + 0.16, maxAnisotropy, 0, '#d49a45');
+  signPanel(
+    lobbyGroup,
+    'LOBBY DIRECTORY',
+    'CASINO · FOOD COURT · BOUTIQUE · OFFICES',
+    9.6,
+    3.4,
+    -HALF_Z + 0.16,
+    maxAnisotropy,
+    0,
+    '#d4af5a'
+  );
 
   // ── Ceiling ─────────────────────────────────────────────────────────────
   const lobbyCeiling = buildInteriorCeiling({
@@ -1229,12 +1267,9 @@ export function buildHotelLobby(maxAnisotropy: number): HotelLobbyHandles {
     blockers.push({ x: px, z: pz, hw: 0.6, hd: 0.6 });
   }
 
-  // The spa is signage only in this release: no interior exists behind it, so
-  // its threshold is not walkable even if the leaf is opened from a door panel.
-  // Players are told it is coming later instead of stepping into a dead room.
-  const doorCorridors = LOBBY_AMENITY_DOORS.filter((door) => door.id !== 'lobby:spa').map(
-    (door) => door.z
-  );
+  // Every lobby amenity door now has a real interior behind it, so each
+  // doorway keeps its walkable threshold strip.
+  const doorCorridors = LOBBY_AMENITY_DOORS.map((door) => door.z);
   const restroomCorridorZ = restroomDoorZ;
 
   function updateLobby(elapsed: number, delta: number, px: number, pz: number) {

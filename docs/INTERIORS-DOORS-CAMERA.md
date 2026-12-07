@@ -47,7 +47,7 @@ Door ids are stable strings:
 | Suite entry | `suite-entry:<room>` | owner, staff/admin | closed, unlocked |
 | Ensuite bath | `suite-bath:<room>` | owner, staff/admin | closed, unlocked |
 | Housekeeping | `hallway:housekeeping:<floor>` | staff/admin | closed, locked |
-| Amenity | `lobby:restaurant`, `lobby:spa`, `lobby:restroom`, `lobby:lounge` | staff/admin | closed, unlocked, public |
+| Amenity | `lobby:casino`, `lobby:food-court`, `lobby:boutique`, `lobby:offices`, `lobby:restrooms` | staff/admin | closed, unlocked, public |
 
 Vacant suites have no owner: anyone may open an unlocked one, but only staff can
 lock it. A locked door denies `open`/`enter`/`exit` to everyone without access.

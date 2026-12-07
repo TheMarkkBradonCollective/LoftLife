@@ -309,7 +309,11 @@ test('door ids for a space include every physical door', () => {
   assert.ok(hallway.includes('suite-entry:402'));
   const housekeeping = doorIdsForLocation('hallway', 7, '702');
   assert.ok(housekeeping.includes('hallway:housekeeping:7'));
-  assert.equal(doorIdsForLocation('lobby', 1).length, 4);
+  const lobby = doorIdsForLocation('lobby', 1);
+  assert.equal(lobby.length, 5);
+  for (const id of ['lobby:casino', 'lobby:food-court', 'lobby:boutique', 'lobby:offices', 'lobby:restrooms']) {
+    assert.ok(lobby.includes(id), id);
+  }
   assert.deepEqual(doorIdsForLocation('room', 4, '402'), ['suite-entry:402', 'suite-bath:402']);
 });
 
@@ -330,8 +334,8 @@ test('local door resolution is scoped to the player’s own space and the lobby'
   assert.equal(localDoorFallbackAllowed('suite-entry:202', ownRoom), false);
   assert.equal(localDoorFallbackAllowed('suite-entry:402', { location: 'hallway', activeRoomNumber: '402' }), true);
   assert.equal(localDoorFallbackAllowed('suite-entry:403', { location: 'hallway', activeRoomNumber: '402' }), false);
-  assert.equal(localDoorFallbackAllowed('lobby:spa', { location: 'lobby' }), true);
-  assert.equal(localDoorFallbackAllowed('lobby:spa', { location: 'room', activeRoomNumber: '402' }), false);
+  assert.equal(localDoorFallbackAllowed('lobby:casino', { location: 'lobby' }), true);
+  assert.equal(localDoorFallbackAllowed('lobby:casino', { location: 'room', activeRoomNumber: '402' }), false);
   assert.equal(localDoorFallbackAllowed('hallway:housekeeping:7', { location: 'hallway', activeRoomNumber: '702' }), false);
 });
 
@@ -375,11 +379,13 @@ test('transition targets match the space the door belongs to', () => {
     location: 'room',
     roomNumber: '201',
   });
-  assert.deepEqual(doorTransitionTarget('lobby:cafeteria', 'lobby'), { location: 'cafeteria' });
+  assert.deepEqual(doorTransitionTarget('lobby:casino', 'lobby'), { location: 'casino' });
+  assert.deepEqual(doorTransitionTarget('lobby:food-court', 'lobby'), { location: 'food_court' });
   assert.deepEqual(doorTransitionTarget('lobby:boutique', 'lobby'), { location: 'boutique' });
-  assert.equal(doorTransitionTarget('lobby:spa', 'lobby'), null);
+  assert.deepEqual(doorTransitionTarget('lobby:offices', 'lobby'), { location: 'offices' });
+  assert.deepEqual(doorTransitionTarget('lobby:restrooms', 'lobby'), { location: 'restrooms' });
   assert.equal(doorTransitionTarget('suite-bath:201', 'room'), null);
-  assert.equal(doorTransitionTarget('suite-entry:201', 'cafeteria'), null);
+  assert.equal(doorTransitionTarget('suite-entry:201', 'casino'), null);
 });
 
 test('the authority record wins once its revision catches up', () => {

@@ -65,7 +65,7 @@ test('only a locked suite entry has a bell', () => {
   );
   for (const id of [
     'suite-bath:201',
-    'lobby:restroom',
+    'lobby:restrooms',
     'hallway:housekeeping:7',
   ]) {
     assert.equal(

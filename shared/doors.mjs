@@ -18,10 +18,12 @@
  *   suite-entry:402     the suite's corridor door
  *   suite-bath:402      the ensuite bathroom door
  *   hallway:housekeeping:7
- *   lobby:restroom | lobby:cafeteria | lobby:boutique | lobby:spa
+ *   lobby:casino | lobby:food-court | lobby:boutique | lobby:offices |
+ *   lobby:restrooms
  */
 
 import { doorStandPoint } from './door-interaction.mjs';
+import { LOBBY_EAST_DOOR_Z, LOBBY_RESTROOM_DOOR_Z } from './hotel-door-geometry.mjs';
 import { roomNumberForSlot, ROOM_SLOTS_PER_FLOOR } from './hotel-layout.mjs';
 
 export const DOOR_ACTIONS = Object.freeze(['open', 'close', 'lock', 'unlock', 'enter', 'exit']);
@@ -36,12 +38,46 @@ export const DOOR_KINDS = Object.freeze({
   housekeeping: { range: 2.8, lockable: true, defaultLocked: true, public: false },
 });
 
-/** Lobby amenity doors, mirrored by the geometry in hotelLobby.ts. */
+/**
+ * Lobby amenity doors. Every leaf centre comes from
+ * shared/hotel-door-geometry.mjs, which the lobby builder also renders from.
+ */
 export const LOBBY_DOORS = Object.freeze([
-  { id: 'lobby:cafeteria', label: 'The Copper Room Cafeteria', kind: 'amenity', side: 'east', z: -11.0 },
-  { id: 'lobby:spa', label: 'Fitness & Spa', kind: 'amenity', side: 'east', z: -2.0 },
-  { id: 'lobby:boutique', label: 'The Loft Boutique', kind: 'amenity', side: 'east', z: 6.0 },
-  { id: 'lobby:restroom', label: 'Restroom', kind: 'amenity', side: 'east', z: 14.225 },
+  {
+    id: 'lobby:casino',
+    label: 'Niagara Loft Casino',
+    kind: 'amenity',
+    side: 'east',
+    z: LOBBY_EAST_DOOR_Z['lobby:casino'],
+  },
+  {
+    id: 'lobby:food-court',
+    label: 'The Falls Food Court',
+    kind: 'amenity',
+    side: 'east',
+    z: LOBBY_EAST_DOOR_Z['lobby:food-court'],
+  },
+  {
+    id: 'lobby:boutique',
+    label: 'The Loft Boutique',
+    kind: 'amenity',
+    side: 'east',
+    z: LOBBY_EAST_DOOR_Z['lobby:boutique'],
+  },
+  {
+    id: 'lobby:offices',
+    label: 'Casino Offices',
+    kind: 'amenity',
+    side: 'east',
+    z: LOBBY_EAST_DOOR_Z['lobby:offices'],
+  },
+  {
+    id: 'lobby:restrooms',
+    label: 'Public Restrooms',
+    kind: 'amenity',
+    side: 'east',
+    z: LOBBY_RESTROOM_DOOR_Z,
+  },
 ]);
 
 export const LOBBY_DOOR_IDS = Object.freeze(LOBBY_DOORS.map((door) => door.id));
@@ -410,7 +446,7 @@ export function doorInteractionPoints(doorId) {
     {
       location: 'lobby',
       ...stand,
-      range: doorId === 'lobby:restroom' ? 2.8 : 3.0,
+      range: doorId === 'lobby:restrooms' ? 2.8 : 3.0,
     },
   ];
 }

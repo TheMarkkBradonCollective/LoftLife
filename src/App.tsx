@@ -1027,10 +1027,18 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         );
       } else if (next === 'lobby') {
         showHint(
-          'Grand Hotel Lobby · Reception, lounge, cafeteria and the Loft Boutique · Brass elevator to your floor'
+          'Niagara Loft Casino · Gaming floor, food court, boutique and back-of-house offices · Brass elevator to your floor'
         );
-      } else if (next === 'cafeteria') {
-        showHint('The Copper Room Cafeteria · Order at the counter, then sit anywhere');
+      } else if (next === 'casino') {
+        showHint(
+          'Niagara Loft Casino · Slot banks, table games, the Cascade Lounge and the High Limit room'
+        );
+      } else if (next === 'food_court') {
+        showHint('The Falls Food Court · Five restaurants, shared seating, drinks and tray return');
+      } else if (next === 'restrooms') {
+        showHint('Public Restrooms · Women, men and a family/accessible room');
+      } else if (next === 'offices') {
+        showHint('Casino Offices · Security, managers, meeting room and the staff break room');
       } else if (next === 'boutique') {
         showHint('The Loft Boutique · Clothing racks, gifts and the fitting rooms');
       } else if (next === 'airport') {
@@ -2578,7 +2586,17 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     : location === 'clothing_store'
     ? 'Threads'
     : location === 'lobby'
-    ? 'Grand Hotel'
+    ? 'Niagara Loft Casino'
+    : location === 'casino'
+    ? 'Niagara Loft Casino'
+    : location === 'food_court'
+    ? 'The Falls Food Court'
+    : location === 'restrooms'
+    ? 'Public Restrooms'
+    : location === 'offices'
+    ? 'Casino Offices'
+    : location === 'boutique'
+    ? 'The Loft Boutique'
     : location === 'hallway'
     ? `Floor ${hallwayFloor}`
     : location === 'resident_room' && activeResident
@@ -2597,6 +2615,16 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     ? 'Clothing shop'
     : location === 'lobby'
     ? 'Lobby'
+    : location === 'casino'
+    ? 'Gaming floor'
+    : location === 'food_court'
+    ? 'Five restaurants'
+    : location === 'restrooms'
+    ? 'Lobby level'
+    : location === 'offices'
+    ? 'Back of house'
+    : location === 'boutique'
+    ? 'Gifts & clothing'
     : location === 'hallway'
     ? `Suites ${roomRangeLabel(hallwayFloor)}`
     : location === 'resident_room' && activeResident

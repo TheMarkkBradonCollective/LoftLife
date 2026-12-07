@@ -255,7 +255,7 @@ test('suite entry and bathroom doors collide in the suite with two bodies', () =
 
 test('the lobby restroom door is solid closed and passable open', () => {
   const lobby = api.buildHotelLobby(4);
-  const door = lobby.interactiveDoors.find((rig) => rig.id === 'lobby:restroom');
+  const door = lobby.interactiveDoors.find((rig) => rig.id === 'lobby:restrooms');
   assert.ok(door, 'the lobby restroom has a physical door');
   // The restroom is the north-east corner room (x 19.15-23.55, z 12.9-15.55)
   // with its leaf on the west wall at x=19.14. Stand on the clear lounge

@@ -99,9 +99,10 @@ export function CityEntryCard({
           The Grand <span className="text-[var(--ll-lamp)]">Hotel</span>
         </h1>
         <p className={`mt-2 max-w-lg leading-relaxed text-slate-300 ${compact ? 'text-xs' : 'text-sm'}`}>
-          LoftLife&apos;s hotel-first social experience: a double-height lobby, the Copper Room
-          cafeteria, the Loft Boutique, resident suite floors and everyone who happens to be
-          around. TheCity returns in a future release.
+          LoftLife&apos;s casino-resort social experience: a double-height lobby, the Niagara Loft
+          Casino gaming floor, The Falls Food Court, the Loft Boutique, back-of-house offices,
+          resident suite floors and everyone who happens to be around. TheCity returns in a
+          future release.
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2 text-[11px]">
@@ -117,7 +118,7 @@ export function CityEntryCard({
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/35 px-2.5 py-1.5 text-slate-200">
             <MapPin className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
-            Lobby, cafeteria and boutique
+            Casino, food court and boutique
           </span>
         </div>
 

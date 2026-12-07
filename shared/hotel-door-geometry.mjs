@@ -36,6 +36,29 @@ export const LOBBY_HALF_Z = 16;
 export const LOBBY_AMENITY_DOOR_X = LOBBY_HALF_X - 0.1;
 /** Public restroom leaf plane (its west wall). */
 export const LOBBY_RESTROOM_DOOR_X = LOBBY_HALF_X - 4.86;
+/** Public restroom leaf centre z (the room is centred on it). */
+export const LOBBY_RESTROOM_DOOR_Z = 14.225;
+
+/**
+ * East-wall amenity leaves: door id -> centre z, north to south. The lobby
+ * builder, the door domain and this geometry all read the same table, so a
+ * doorway can never be drawn in one place and be interactable in another.
+ */
+export const LOBBY_EAST_DOOR_Z = Object.freeze({
+  'lobby:casino': -11,
+  'lobby:food-court': -2,
+  'lobby:boutique': 6,
+  'lobby:offices': 11.6,
+});
+
+/**
+ * Centre z of an east-wall amenity leaf, or null for any other door.
+ * @param {string} id
+ * @returns {number|null}
+ */
+export function lobbyEastDoorZ(id) {
+  return LOBBY_EAST_DOOR_Z[String(id)] ?? null;
+}
 
 /** Room number for a corridor slot (0..10). Mirrors shared/hotel-layout.mjs. */
 function slotSide(index) {
@@ -114,9 +137,10 @@ export function doorLeafCenter(doorId, slot = null) {
   if (id.startsWith('hallway:housekeeping:')) {
     return { x: HALLWAY_END_DOOR_X, z: 0 };
   }
-  if (id === 'lobby:restroom') return { x: LOBBY_RESTROOM_DOOR_X, z: 14.225 };
-  if (id === 'lobby:cafeteria') return { x: LOBBY_AMENITY_DOOR_X, z: -11 };
-  if (id === 'lobby:spa') return { x: LOBBY_AMENITY_DOOR_X, z: -2 };
-  if (id === 'lobby:boutique') return { x: LOBBY_AMENITY_DOOR_X, z: 6 };
+  if (id === 'lobby:restrooms') {
+    return { x: LOBBY_RESTROOM_DOOR_X, z: LOBBY_RESTROOM_DOOR_Z };
+  }
+  const amenityZ = lobbyEastDoorZ(id);
+  if (amenityZ !== null) return { x: LOBBY_AMENITY_DOOR_X, z: amenityZ };
   return null;
 }

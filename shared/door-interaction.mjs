@@ -15,7 +15,9 @@ import {
   hallwaySlotForRoom,
   hallwayDoorStandPoint,
   lobbyDoorStandPoint,
+  lobbyEastDoorZ,
   restroomStandPoint,
+  LOBBY_RESTROOM_DOOR_Z,
   suiteDoorRoomStandPoint,
   doorLeafCenter,
 } from './hotel-door-geometry.mjs';
@@ -52,9 +54,8 @@ export function doorStandPoint(doorId, location, context = {}) {
     return null;
   }
   if (location === 'lobby') {
-    if (id === 'lobby:restroom') return restroomStandPoint(14.225);
-    const z =
-      id === 'lobby:cafeteria' ? -11 : id === 'lobby:spa' ? -2 : id === 'lobby:boutique' ? 6 : null;
+    if (id === 'lobby:restrooms') return restroomStandPoint(LOBBY_RESTROOM_DOOR_Z);
+    const z = lobbyEastDoorZ(id);
     return z === null ? null : lobbyDoorStandPoint(z);
   }
   return null;
@@ -128,7 +129,7 @@ export function resolveDoorApproach(input) {
  * (bathroom, spa, restroom) rather than moving the player between interiors.
  *
  * @param {string} doorId
- * @param {'world'|'lobby'|'hallway'|'room'|'resident_room'|'cafeteria'|'boutique'|'airport'|'clothing_store'} location
+ * @param {'world'|'lobby'|'hallway'|'room'|'resident_room'|'casino'|'food_court'|'restrooms'|'offices'|'boutique'|'airport'|'clothing_store'} location
  * @returns {{ location: string, roomNumber?: string } | null}
  */
 export function doorTransitionTarget(doorId, location) {
@@ -144,8 +145,11 @@ export function doorTransitionTarget(doorId, location) {
     return null;
   }
   if (location === 'lobby') {
-    if (id === 'lobby:cafeteria') return { location: 'cafeteria' };
+    if (id === 'lobby:casino') return { location: 'casino' };
+    if (id === 'lobby:food-court') return { location: 'food_court' };
     if (id === 'lobby:boutique') return { location: 'boutique' };
+    if (id === 'lobby:offices') return { location: 'offices' };
+    if (id === 'lobby:restrooms') return { location: 'restrooms' };
     return null;
   }
   return null;

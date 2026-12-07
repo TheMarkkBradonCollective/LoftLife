@@ -29,7 +29,7 @@ interface CityMapModalProps {
 const LANDMARKS = [
   {
     id: 'hotel',
-    name: 'LoftLife Grand Hotel',
+    name: 'Niagara Loft Casino & Hotel',
     detail: 'W St · 28th St · Airport District · 65 suites',
     color: 'var(--ll-lamp)',
     x: CITY_LAYOUT.hotelCenter.x,
@@ -113,11 +113,11 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
       : location === 'clothing_store'
       ? 'LoftLife Threads'
       : location === 'lobby'
-      ? 'Grand Hotel · Lobby'
+      ? 'Niagara Loft Casino · Lobby'
       : location === 'hallway'
-      ? 'Grand Hotel · Residential Floor'
+      ? 'Niagara Loft Casino · Residential Floor'
       : location === 'resident_room'
-      ? 'Grand Hotel · Guest Suite'
+      ? 'Niagara Loft Casino · Guest Suite'
       : 'Your Loft Suite';
 
   return (
@@ -274,7 +274,7 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
               <div className="px-3 py-2 border-b border-white/10 flex items-center gap-2">
                 <Hotel className="w-3.5 h-3.5 text-[var(--ll-lamp)]" />
                 <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-200">
-                  Grand Hotel Directory
+                  Casino Directory
                 </h3>
                 <span className="ml-auto text-[9px] text-slate-400">
                   {HOTEL_TOTAL_ROOMS} suites

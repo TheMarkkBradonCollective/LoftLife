@@ -75,7 +75,10 @@ const IDLE_TIMEOUT_MS = 60_000;
 const ALLOWED_LOCATIONS = new Set([
   'world',
   'lobby',
-  'cafeteria',
+  'casino',
+  'food_court',
+  'restrooms',
+  'offices',
   'boutique',
   'hallway',
   'room',

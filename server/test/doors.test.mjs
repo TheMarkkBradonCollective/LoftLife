@@ -74,10 +74,16 @@ function stateOf(player, doorId) {
 
 test('the catalog covers every suite, both doors, the lobby and housekeeping', () => {
   const doors = listDoorStates(owner);
-  assert.equal(doors.length, 65 * 2 + 4 + 1);
+  assert.equal(doors.length, 65 * 2 + 5 + 1);
   assert.ok(isKnownDoorId(ENTRY));
   assert.ok(isKnownDoorId(BATH));
-  for (const id of ['lobby:cafeteria', 'lobby:spa', 'lobby:boutique', 'lobby:restroom']) {
+  for (const id of [
+    'lobby:casino',
+    'lobby:food-court',
+    'lobby:boutique',
+    'lobby:offices',
+    'lobby:restrooms',
+  ]) {
     assert.ok(isKnownDoorId(id), id);
   }
   assert.equal(isKnownDoorId('lobby:lounge'), false, 'the old lounge door id is retired');
@@ -161,7 +167,7 @@ test('housekeeping starts locked and needs staff or a key to enter', () => {
 });
 
 test('public lobby doors are open to everyone and lockable only by staff', () => {
-  const id = 'lobby:cafeteria';
+  const id = 'lobby:casino';
   assert.equal(stateOf(other, id).public, true);
   assert.equal(applyDoorActionForPlayer(other, id, 'open').ok, true);
   assert.equal(applyDoorActionForPlayer(other, id, 'lock').ok, false, 'no owner to manage it');

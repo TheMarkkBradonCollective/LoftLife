@@ -46,13 +46,50 @@ import { findCityVenueAt } from '../game/venueInterior';
 import type { VenueId } from '../game/venues';
 import { buildAirportTerminal } from '../game/airportBuilder';
 import { buildClothingStore } from '../game/clothingStoreBuilder';
-import { buildHotelCafeteria } from '../game/cafeteriaBuilder';
+import { buildCasinoFloor } from '../game/casinoBuilder';
+import { buildFoodCourt } from '../game/foodCourtBuilder';
+import { buildPublicRestrooms } from '../game/publicRestroomBuilder';
+import { buildCasinoOffices } from '../game/casinoOfficesBuilder';
 import { buildHotelBoutique } from '../game/boutiqueBuilder';
+import type { AmenityInterior } from '../game/amenityInterior';
 import { buildRoomArchitecture, SUITE_DOOR_Z } from '../game/roomBuilder';
 
-/** Grand Hotel lobby footprint (see game/hotelLobby.ts). */
+/** Niagara Loft Casino lobby footprint (see game/hotelLobby.ts). */
 const HALF_LOBBY_X = 24;
 const HALF_LOBBY_Z = 16;
+
+/**
+ * Walkable casino-resort interiors that open off the lobby's east wall. All of
+ * them satisfy AmenityInterior, so one branch drives visibility, collision,
+ * interactions, cutaway, camera framing and the exit threshold.
+ */
+const AMENITY_IDS = ['casino', 'food_court', 'restrooms', 'offices'] as const;
+type AmenityId = (typeof AMENITY_IDS)[number];
+const AMENITY_FRAME: Record<AmenityId, { half: number; hx: number; hz: number }> = {
+  casino: { half: 22, hx: 22, hz: 15 },
+  food_court: { half: 14, hx: 14, hz: 11 },
+  restrooms: { half: 9, hx: 9, hz: 7 },
+  offices: { half: 11, hx: 11, hz: 8 },
+};
+function amenityIdFor(location: WorldLocation): AmenityId | null {
+  return (AMENITY_IDS as readonly string[]).includes(location)
+    ? (location as AmenityId)
+    : null;
+}
+
+/**
+ * The lobby's east-wall thresholds. Walking through any of them enters the
+ * interior that leaf leads to, using the same transition table as tapping it.
+ */
+function lobbyAmenityPortal(x: number, z: number): WorldLocation | null {
+  if (x <= HALF_LOBBY_X - 0.45) return null;
+  for (const [id, doorZ] of Object.entries(LOBBY_EAST_DOOR_Z)) {
+    if (Math.abs(z - doorZ) >= 0.9) continue;
+    const target = doorTransitionTarget(id, 'lobby');
+    return target ? (target.location as WorldLocation) : null;
+  }
+  return null;
+}
 import { SUITE_BATHROOM } from '../game/bathroomLayout';
 import { spiralClear } from '../game/safeSpawn';
 import {
@@ -144,7 +181,10 @@ function frameInteriorCamera(
 }
 import { WALL_ROT_STEPS, wallAxis } from '../../shared/room-walls.mjs';
 import { findInteriorPath } from '../../shared/interior-pathfinding.mjs';
-import { suiteDoorRoomStandPoint } from '../../shared/hotel-door-geometry.mjs';
+import {
+  LOBBY_EAST_DOOR_Z,
+  suiteDoorRoomStandPoint,
+} from '../../shared/hotel-door-geometry.mjs';
 import { bindingHeld, bindingMatchesEvent } from '../../shared/keybindings.mjs';
 import { getBinding } from '../game/keybindings';
 import type {
@@ -767,7 +807,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     worldContainer: THREE.Group;
     airportContainer: THREE.Group;
     clothingStoreContainer: THREE.Group;
-    cafeteriaContainer: THREE.Group;
+    amenityContainers: Record<AmenityId, THREE.Group>;
     boutiqueContainer: THREE.Group;
     furnitureRoot: THREE.Group;
     furnitureMap: Map<string, THREE.Group>;
@@ -787,7 +827,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     mainWorld: ReturnType<typeof buildMainWorld>;
     airportHandles: ReturnType<typeof buildAirportTerminal>;
     clothingStoreHandles: ReturnType<typeof buildClothingStore>;
-    cafeteriaHandles: ReturnType<typeof buildHotelCafeteria>;
+    amenities: Record<AmenityId, AmenityInterior>;
     boutiqueHandles: ReturnType<typeof buildHotelBoutique>;
     keyLight: THREE.DirectionalLight;
     hemiLight: THREE.HemisphereLight;
@@ -1117,11 +1157,26 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     clothingStoreContainer.add(clothingStoreHandles.storeGroup);
     scene.add(clothingStoreContainer);
 
-    // 4d. The Copper Room Cafeteria — hotel interior off the lobby's east wall.
-    const cafeteriaContainer = new THREE.Group();
-    const cafeteriaHandles = buildHotelCafeteria(maxAnisotropy);
-    cafeteriaContainer.add(cafeteriaHandles.cafeGroup);
-    scene.add(cafeteriaContainer);
+    // 4d. The casino-resort interiors off the lobby's east wall: the gaming
+    // floor, the food court, the public restrooms and the back-of-house
+    // offices. Each returns the same AmenityInterior contract.
+    const amenityBuilders: Record<AmenityId, (anisotropy: number) => AmenityInterior> = {
+      casino: buildCasinoFloor,
+      food_court: buildFoodCourt,
+      restrooms: buildPublicRestrooms,
+      offices: buildCasinoOffices,
+    };
+    const amenities = {} as Record<AmenityId, AmenityInterior>;
+    const amenityContainers = {} as Record<AmenityId, THREE.Group>;
+    for (const id of AMENITY_IDS) {
+      const built = amenityBuilders[id](maxAnisotropy);
+      const container = new THREE.Group();
+      container.name = `amenity-${id}`;
+      container.add(built.group);
+      scene.add(container);
+      amenities[id] = built;
+      amenityContainers[id] = container;
+    }
 
     // 4e. The Loft Boutique — gifts and clothing, reusing the store interior
     // and the existing purchase path.
@@ -1164,11 +1219,14 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     worldContainer.visible = propsRef.current.location === 'world';
     airportContainer.visible = propsRef.current.location === 'airport';
     clothingStoreContainer.visible = propsRef.current.location === 'clothing_store';
-    cafeteriaContainer.visible = propsRef.current.location === 'cafeteria';
+    for (const id of AMENITY_IDS) {
+      amenityContainers[id].visible = propsRef.current.location === id;
+    }
     boutiqueContainer.visible = propsRef.current.location === 'boutique';
 
     // 5. Player Avatar
     const avatarRig = createAvatarRig(propsRef.current.avatarConfig);
+    const initialAmenity = amenityIdFor(propsRef.current.location);
     const initialCitySpawn =
       propsRef.current.location === 'world'
         ? mainWorld.loftDoorEntryPos
@@ -1176,8 +1234,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         ? airportHandles.entrancePos
         : propsRef.current.location === 'clothing_store'
         ? clothingStoreHandles.entrancePos
-        : propsRef.current.location === 'cafeteria'
-        ? cafeteriaHandles.entrancePos
+        : initialAmenity
+        ? amenities[initialAmenity].entrancePos
         : propsRef.current.location === 'boutique'
         ? boutiqueHandles.entrancePos
         : { x: 0.5, z: 1.8 };
@@ -1221,7 +1279,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       worldContainer,
       airportContainer,
       clothingStoreContainer,
-      cafeteriaContainer,
+      amenityContainers,
       boutiqueContainer,
       furnitureRoot,
       furnitureMap: new Map<string, THREE.Group>(),
@@ -1237,7 +1295,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       mainWorld,
       airportHandles,
       clothingStoreHandles,
-      cafeteriaHandles,
+      amenities,
       boutiqueHandles,
       keyLight,
       hemiLight,
@@ -1314,7 +1372,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     seedEmissiveFixtures(hallwayHandles.hallwayGroup, 'city/hotel/hall', 6, false);
     seedEmissiveFixtures(airportHandles.airportGroup, 'city/airport', 8, false);
     seedEmissiveFixtures(clothingStoreHandles.storeGroup, 'city/store', 4, false);
-    seedEmissiveFixtures(cafeteriaHandles.cafeGroup, 'city/hotel/cafeteria', 8, false);
+    for (const id of AMENITY_IDS) {
+      seedEmissiveFixtures(amenities[id].group, `city/hotel/${id.replace('_', '-')}`, 10, false);
+    }
     seedEmissiveFixtures(boutiqueHandles.storeGroup, 'city/hotel/boutique', 4, false);
     const interiorLighting = createInteriorLighting(scene);
     const windowPortals = createWindowPortals({
@@ -1650,7 +1710,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       if (loc === 'hallway') return hallwayHandles.isWalkable(x, z);
       if (loc === 'airport') return airportHandles.isWalkable(x, z);
       if (loc === 'clothing_store') return clothingStoreHandles.isWalkable(x, z);
-      if (loc === 'cafeteria') return cafeteriaHandles.isWalkable(x, z);
+      const amenity = amenityIdFor(loc);
+      if (amenity) return amenities[amenity].isWalkable(x, z);
       if (loc === 'boutique') return boutiqueHandles.isWalkable(x, z);
       // Door states are authoritative for collision too: a shut suite door or
       // bathroom door blocks its own opening until it is opened.
@@ -2027,15 +2088,6 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             },
           };
         }
-        if (Math.hypot(av.x - (HALF_LOBBY_X - 0.7), av.z - -2) < 2.0) {
-          return {
-            label: actionLabel('Fitness & Spa · Opening Later'),
-            execute: () =>
-              propsRef.current.onWalkHint?.(
-                'Fitness & Spa · The pool and sauna open in a future LoftLife release'
-              ),
-          };
-        }
         const nearbyLobbyDoor = doorNearby({ x: av.x, z: av.z });
         if (nearbyLobbyDoor) return doorPromptFor(nearbyLobbyDoor);
         for (const npc of lobbyHandles.npcs) {
@@ -2067,40 +2119,25 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         return considerMedia();
       }
 
-      // 3a. The Copper Room Cafeteria
-      if (loc === 'cafeteria') {
-        if (
-          Math.hypot(
-            av.x - cafeteriaHandles.counterPos.x,
-            av.z - cafeteriaHandles.counterPos.z
-          ) < 2.8
-        ) {
-          return {
-            label: actionLabel('Order at the Copper Room Counter'),
-            execute: () => {
-              releaseCursorForModal();
-              sfx.playClick();
-              propsRef.current.onWalkHint?.(
-                'The Copper Room · Breakfast 7–11 · Lunch & dinner 11–22 · Coffee all day'
-              );
-            },
-          };
+      // 3a. Casino-resort amenities: gaming floor, food court, public
+      // restrooms and offices. Every one shares the AmenityInterior contract,
+      // so anchors, seats and the exit behave identically in all four.
+      const amenityLoc = amenityIdFor(loc);
+      if (amenityLoc) {
+        const amenity = amenities[amenityLoc];
+        for (const anchor of amenity.anchors) {
+          if (Math.hypot(av.x - anchor.x, av.z - anchor.z) < (anchor.range ?? 2.6)) {
+            return {
+              label: actionLabel(anchor.label),
+              execute: () => {
+                releaseCursorForModal();
+                sfx.playClick();
+                propsRef.current.onWalkHint?.(anchor.hint);
+              },
+            };
+          }
         }
-        if (
-          Math.hypot(
-            av.x - cafeteriaHandles.kitchenPos.x,
-            av.z - cafeteriaHandles.kitchenPos.z
-          ) < 2.5
-        ) {
-          return {
-            label: actionLabel('Call Through to the Kitchen'),
-            execute: () =>
-              propsRef.current.onWalkHint?.(
-                'Kitchen pass · A cook takes your ticket and plates it at the counter'
-              ),
-          };
-        }
-        for (const s of cafeteriaHandles.seats) {
+        for (const s of amenity.seats) {
           if (Math.hypot(av.x - s.seatPos.x, av.z - s.seatPos.z) < 1.9) {
             return {
               label: actionLabel(`Sit at ${s.label}`),
@@ -2113,16 +2150,17 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           }
         }
         if (
-          Math.hypot(
-            av.x - cafeteriaHandles.entrancePos.x,
-            av.z - (cafeteriaHandles.entrancePos.z - 1.2)
-          ) < 2.2
+          Math.hypot(av.x - amenity.entrancePos.x, av.z - (amenity.entrancePos.z - 1.2)) < 2.2
         ) {
           return {
-            label: actionLabel('Return to the Hotel Lobby'),
+            label: actionLabel(
+              amenity.exitTo === 'lobby'
+                ? 'Return to the Hotel Lobby'
+                : 'Return to the Casino Floor'
+            ),
             execute: () => {
               sfx.playToggle(true);
-              propsRef.current.onChangeLocation('lobby');
+              propsRef.current.onChangeLocation(amenity.exitTo);
             },
           };
         }
@@ -3138,14 +3176,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         return;
       }
 
-      // ---------------- 3c. CAFETERIA & BOUTIQUE FLOOR ----------------
-      if (loc === 'cafeteria' || loc === 'boutique') {
-        const plane =
-          loc === 'cafeteria'
-            ? cafeteriaHandles.groundRaycastPlane
-            : boutiqueHandles.groundRaycastPlane;
-        const walkable =
-          loc === 'cafeteria' ? cafeteriaHandles.isWalkable : boutiqueHandles.isWalkable;
+      // ---------------- 3c. CASINO AMENITIES & BOUTIQUE FLOOR ----------------
+      const amenityFloor = amenityIdFor(loc);
+      if (amenityFloor || loc === 'boutique') {
+        const plane = amenityFloor
+          ? amenities[amenityFloor].groundRaycastPlane
+          : boutiqueHandles.groundRaycastPlane;
+        const walkable = amenityFloor
+          ? amenities[amenityFloor].isWalkable
+          : boutiqueHandles.isWalkable;
         const floorHits = raycaster.intersectObject(plane);
         if (floorHits.length > 0) {
           const pt = floorHits[0].point;
@@ -3970,32 +4009,25 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           };
           cityArrivalViewRef.current = 'store';
           propsRef.current.onChangeLocation('world');
+        } else if (currentLoc === 'lobby' && lobbyAmenityPortal(av.x, av.z)) {
+          const destination = lobbyAmenityPortal(av.x, av.z)!;
+          av.portalCooldown = 1.2;
+          av.path = [];
+          av.pendingPortal = null;
+          sfx.playToggle(true);
+          propsRef.current.onChangeLocation(destination);
         } else if (
-          currentLoc === 'lobby' &&
-          av.x > HALF_LOBBY_X - 0.45 &&
-          Math.abs(av.z - -11) < 0.9
+          amenityIdFor(currentLoc) &&
+          av.z > amenities[amenityIdFor(currentLoc)!].exitLine &&
+          Math.abs(av.x - amenities[amenityIdFor(currentLoc)!].entrancePos.x) <
+            amenities[amenityIdFor(currentLoc)!].exitHalfWidth
         ) {
+          const leaving = amenityIdFor(currentLoc)!;
           av.portalCooldown = 1.2;
           av.path = [];
           av.pendingPortal = null;
           sfx.playToggle(true);
-          propsRef.current.onChangeLocation('cafeteria');
-        } else if (
-          currentLoc === 'lobby' &&
-          av.x > HALF_LOBBY_X - 0.45 &&
-          Math.abs(av.z - 6) < 0.9
-        ) {
-          av.portalCooldown = 1.2;
-          av.path = [];
-          av.pendingPortal = null;
-          sfx.playToggle(true);
-          propsRef.current.onChangeLocation('boutique');
-        } else if (currentLoc === 'cafeteria' && av.z > 8.5 && Math.abs(av.x) < 1.5) {
-          av.portalCooldown = 1.2;
-          av.path = [];
-          av.pendingPortal = null;
-          sfx.playToggle(true);
-          propsRef.current.onChangeLocation('lobby');
+          propsRef.current.onChangeLocation(amenities[leaving].exitTo);
         } else if (currentLoc === 'boutique' && av.z > 6.35 && Math.abs(av.x) < 2.2) {
           av.portalCooldown = 1.2;
           av.path = [];
@@ -4081,8 +4113,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               ? airportHandles.airportGroup
               : currentLoc === 'clothing_store'
                 ? clothingStoreHandles.storeGroup
-                : currentLoc === 'cafeteria'
-                  ? cafeteriaHandles.cafeGroup
+                : amenityIdFor(currentLoc)
+                  ? amenities[amenityIdFor(currentLoc)!].group
                   : currentLoc === 'boutique'
                     ? boutiqueHandles.storeGroup
                     : null;
@@ -4121,9 +4153,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           const boutiqueCeiling = boutiqueHandles.storeGroup.getObjectByName('ceiling');
           if (boutiqueCeiling) boutiqueCeiling.visible = false;
         }
-        if (currentLoc === 'cafeteria') {
-          const cafeCeiling = cafeteriaHandles.cafeGroup.getObjectByName('ceiling');
-          if (cafeCeiling) cafeCeiling.visible = false;
+        const amenityCeilingId = amenityIdFor(currentLoc);
+        if (amenityCeilingId) {
+          const amenityCeiling = amenities[amenityCeilingId].group.getObjectByName('ceiling');
+          if (amenityCeiling) amenityCeiling.visible = false;
         }
         const activeZone = nestedZones.find((zone) => zone.id === interiorZone);
         if (nested && activeZone) {
@@ -4224,8 +4257,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
                   ? 16
                   : currentLoc === 'clothing_store'
                     ? 10.5
-                    : currentLoc === 'cafeteria'
-                      ? 12
+                    : amenityIdFor(currentLoc)
+                      ? AMENITY_FRAME[amenityIdFor(currentLoc)!].half
                       : currentLoc === 'boutique'
                         ? 10.5
                         : 7;
@@ -4497,8 +4530,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
                   )
                 : currentLoc === 'clothing_store'
                   ? cutawayAroundSubject(camPoint, subject, { x: 0, z: 0 }, 10.5, 7.5, handles.wallCut)
-                  : currentLoc === 'cafeteria'
-                    ? cutawayAroundSubject(camPoint, subject, { x: 0, z: 0 }, 12, 9, handles.wallCut)
+                  : amenityIdFor(currentLoc)
+                    ? cutawayAroundSubject(
+                        camPoint,
+                        subject,
+                        { x: 0, z: 0 },
+                        AMENITY_FRAME[amenityIdFor(currentLoc)!].hx,
+                        AMENITY_FRAME[amenityIdFor(currentLoc)!].hz,
+                        handles.wallCut
+                      )
                     : currentLoc === 'boutique'
                       ? cutawayAroundSubject(camPoint, subject, { x: 0, z: 0 }, 10.5, 7.5, handles.wallCut)
                       : currentLoc === 'world'
@@ -4552,8 +4592,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
                   ? handles.airportHandles.airportGroup
                   : currentLoc === 'clothing_store'
                     ? handles.clothingStoreHandles.storeGroup
-                    : currentLoc === 'cafeteria'
-                      ? handles.cafeteriaHandles.cafeGroup
+                    : amenityIdFor(currentLoc)
+                      ? handles.amenities[amenityIdFor(currentLoc)!].group
                       : currentLoc === 'boutique'
                         ? handles.boutiqueHandles.storeGroup
                         : null;
@@ -4564,7 +4604,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         else if (inHallway) handles.hallwayHandles.setWallCutaway(cut);
         else if (currentLoc === 'airport') handles.airportHandles.setWallCutaway(cut);
         else if (currentLoc === 'clothing_store') handles.clothingStoreHandles.setWallCutaway(cut);
-        else if (currentLoc === 'cafeteria') handles.cafeteriaHandles.setWallCutaway(cut);
+        else if (amenityIdFor(currentLoc)) {
+          handles.amenities[amenityIdFor(currentLoc)!].setWallCutaway(cut);
+        }
         else if (currentLoc === 'boutique') handles.boutiqueHandles.setWallCutaway(cut);
       }
       const zoneRoot =
@@ -4576,8 +4618,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               ? handles.airportHandles.airportGroup
               : currentLoc === 'clothing_store'
                 ? handles.clothingStoreHandles.storeGroup
-                : currentLoc === 'cafeteria'
-                  ? handles.cafeteriaHandles.cafeGroup
+                : amenityIdFor(currentLoc)
+                  ? handles.amenities[amenityIdFor(currentLoc)!].group
                   : currentLoc === 'boutique'
                     ? handles.boutiqueHandles.storeGroup
                     : null;
@@ -4774,10 +4816,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         clothingStoreHandles.updateStore(elapsed, delta, av.x, av.z);
         keyLight.target.position.set(av.x, 0, av.z);
         keyLight.position.set(av.x - 8, 18, av.z + 10);
-      } else if (currentLoc === 'cafeteria') {
-        cafeteriaHandles.updateCafe(elapsed, delta, av.x, av.z);
+      } else if (amenityIdFor(currentLoc)) {
+        const amenityNow = amenityIdFor(currentLoc)!;
+        amenities[amenityNow].update(elapsed, delta, av.x, av.z);
         keyLight.target.position.set(av.x, 0, av.z);
-        keyLight.position.set(av.x - 8, 18, av.z + 12);
+        keyLight.position.set(av.x - 10, 18, av.z + 12);
       } else if (currentLoc === 'boutique') {
         boutiqueHandles.updateStore(elapsed, delta, av.x, av.z);
         keyLight.target.position.set(av.x, 0, av.z);
@@ -4969,8 +5012,16 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         h.cameraAnim.active = true;
       } else if (loc === 'lobby') {
         frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 24, true, h.camera.aspect);
-      } else if (loc === 'cafeteria') {
-        frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 12, true, h.camera.aspect);
+      } else if (amenityIdFor(loc)) {
+        frameInteriorCamera(
+          h.controls,
+          h.cameraAnim,
+          av.x,
+          av.z,
+          AMENITY_FRAME[amenityIdFor(loc)!].half,
+          true,
+          h.camera.aspect
+        );
       } else if (loc === 'boutique') {
         frameInteriorCamera(h.controls, h.cameraAnim, av.x, av.z, 10.5, true, h.camera.aspect);
       } else if (loc === 'hallway') {
@@ -5009,7 +5060,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     h.worldContainer.visible = location === 'world';
     h.airportContainer.visible = location === 'airport';
     h.clothingStoreContainer.visible = location === 'clothing_store';
-    h.cafeteriaContainer.visible = location === 'cafeteria';
+    for (const id of AMENITY_IDS) h.amenityContainers[id].visible = location === id;
     h.boutiqueContainer.visible = location === 'boutique';
 
     const fog = h.scene.fog as THREE.Fog;
@@ -5174,25 +5225,26 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.keyLight.target.position.set(0, 0, 4);
       h.keyLight.position.set(-8, 14, 28);
       propsRef.current.onEmoteChange('idle');
-    } else if (location === 'cafeteria') {
-      h.avatarState.x = h.cafeteriaHandles.entrancePos.x;
-      h.avatarState.z = h.cafeteriaHandles.entrancePos.z;
+    } else if (amenityIdFor(location)) {
+      const amenity = h.amenities[amenityIdFor(location)!];
+      h.avatarState.x = amenity.entrancePos.x;
+      h.avatarState.z = amenity.entrancePos.z;
       h.avatarState.yaw = Math.PI;
       h.avatarState.y = 0;
       h.playCam.yaw = 0;
-      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 12, vm === 'isometric', h.camera.aspect);
-      fog.near = 16;
-      fog.far = 60;
-      const cafeCeiling = h.cafeteriaHandles.cafeGroup.getObjectByName('ceiling');
-      if (cafeCeiling) cafeCeiling.visible = false;
-      const dc = 18;
-      h.keyLight.shadow.camera.left = -dc;
-      h.keyLight.shadow.camera.right = dc;
-      h.keyLight.shadow.camera.top = dc;
-      h.keyLight.shadow.camera.bottom = -dc;
+      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, AMENITY_FRAME[amenityIdFor(location)!].half, vm === 'isometric', h.camera.aspect);
+      fog.near = 18;
+      fog.far = 72;
+      const amenityCeiling = amenity.group.getObjectByName('ceiling');
+      if (amenityCeiling) amenityCeiling.visible = false;
+      const da = 24;
+      h.keyLight.shadow.camera.left = -da;
+      h.keyLight.shadow.camera.right = da;
+      h.keyLight.shadow.camera.top = da;
+      h.keyLight.shadow.camera.bottom = -da;
       h.keyLight.shadow.camera.updateProjectionMatrix();
       h.keyLight.target.position.set(0, 0, 0);
-      h.keyLight.position.set(-10, 17, 14);
+      h.keyLight.position.set(-12, 18, 14);
       propsRef.current.onEmoteChange('idle');
     } else if (location === 'boutique') {
       h.avatarState.x = h.boutiqueHandles.entrancePos.x;
