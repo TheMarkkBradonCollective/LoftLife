@@ -5,7 +5,7 @@ import { db, newId, now, tx, audit } from './db.mjs';
 import { badRequest, conflict, forbidden, notFound } from './errors.mjs';
 import { DEFAULT_OWNED_CLOTHING, ownsItem, getWallet, applyLedger } from './economy.mjs';
 import { sanitizeAvatar, sanitizeOutfit, sanitizeText, pickOne } from './validate.mjs';
-import { CHARACTER_MAKEOVER, foundationalChanges } from '../shared/character.mjs';
+import { CHARACTER_MAKEOVER, makeoverChanges } from '../shared/character.mjs';
 import { normalizeVoicePreferences } from '../shared/voice-controls.mjs';
 import { friendRequestsAllowed } from './settings.mjs';
 
@@ -79,7 +79,7 @@ export function updateProfile(userId, body = {}) {
 
   // Free edits are hair, makeup and owned clothing. A foundational change has
   // to go through applyMakeover() so it is paid and idempotent.
-  const foundation = foundationalChanges(current.avatar, avatar);
+  const foundation = makeoverChanges(current.avatar, avatar);
   if (foundation.length > 0) {
     throw forbidden(
       `Foundational features (${foundation.join(', ')}) require the paid Character Makeover.`
@@ -115,7 +115,7 @@ export function applyMakeover(userId, body = {}) {
   }
   const next = sanitizeAvatar(body.avatar, current.displayName);
   assertWardrobeOwned(userId, next);
-  const changed = foundationalChanges(current.avatar, next);
+  const changed = makeoverChanges(current.avatar, next);
   if (changed.length === 0) {
     return { profile: current, wallet: getWallet(userId), charged: 0, duplicate: false, changed };
   }

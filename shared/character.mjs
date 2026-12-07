@@ -12,6 +12,7 @@
  * be bought twice.
  */
 import { MARKS } from './finance.mjs';
+import { DEFAULT_CREATOR_LOOK, sanitizeCreatorLook } from './creator-bases.mjs';
 
 export const HAIR_STYLES = [
   'bob', 'afro', 'ponytail', 'sidepart', 'buns', 'spiky', 'long_waves', 'buzz',
@@ -124,6 +125,39 @@ export const OUTFIT_FIELDS = Object.freeze([
   'jewelry',
   'carry',
 ]);
+
+/**
+ * Wardrobe parts of an authored character that may travel in a saved outfit.
+ * The base body, skin, sliders and facial hair are foundational and never saved.
+ */
+export const OUTFIT_CREATOR_FIELDS = Object.freeze([
+  'hair',
+  'top',
+  'bottom',
+  'shoes',
+  'extras',
+  'colors',
+]);
+
+/**
+ * Wardrobe-only slice of a creator look, validated against the wearable
+ * catalogue. Returns null when the input is not a creator look.
+ */
+export function creatorOutfitSlice(look) {
+  if (!look || typeof look !== 'object' || Array.isArray(look)) return null;
+  const merged = sanitizeCreatorLook({ ...DEFAULT_CREATOR_LOOK, ...look });
+  if (!merged) return null;
+  const slice = {};
+  for (const key of OUTFIT_CREATOR_FIELDS) {
+    const value = merged[key];
+    slice[key] = Array.isArray(value)
+      ? [...value]
+      : value && typeof value === 'object'
+        ? { ...value }
+        : value;
+  }
+  return slice;
+}
 
 /**
  * Wardrobe catalogue authored by hand. Every piece is rigged for every body
@@ -578,7 +612,58 @@ export function foundationalChanges(current, next) {
   );
 }
 
+/**
+ * Founder-only parts of a creator look: the base body, skin tone, body and face
+ * sliders and facial hair. Hair, clothes, shoes and colours stay free.
+ *
+ * Adopting an authored character for the first time is creation, not a
+ * makeover; dropping one removes the body and face the account created, so it
+ * is foundational like any other paid edit.
+ */
+export function creatorFoundationalChanges(current, next) {
+  const before = current?.creator;
+  const after = next?.creator;
+  if (before && !after) return ['creator'];
+  if (!before || !after) return [];
+  const changed = [];
+  for (const key of ['base', 'skin', 'facialHair']) {
+    if ((before[key] ?? null) !== (after[key] ?? null)) changed.push(`creator.${key}`);
+  }
+  const keys = new Set([...Object.keys(before.sliders ?? {}), ...Object.keys(after.sliders ?? {})]);
+  for (const id of keys) {
+    if (Number(before.sliders?.[id] ?? 0) !== Number(after.sliders?.[id] ?? 0)) {
+      changed.push(`creator.${id}`);
+    }
+  }
+  return changed;
+}
+
+/** Every change that needs the paid makeover, legacy fields and creator alike. */
+export function makeoverChanges(current, next) {
+  return [...foundationalChanges(current, next), ...creatorFoundationalChanges(current, next)];
+}
+
 /** The wardrobe-only slice of an avatar, used for saved outfits. */
 export function outfitFromAvatar(avatar) {
-  return Object.fromEntries(OUTFIT_FIELDS.map((field) => [field, avatar[field]]));
+  const outfit = Object.fromEntries(OUTFIT_FIELDS.map((field) => [field, avatar?.[field]]));
+  const creator = creatorOutfitSlice(avatar?.creator);
+  // An authored character's clothes live on its creator look, so an outfit has
+  // to carry that wardrobe slice or wearing it would change nothing.
+  return creator ? { ...outfit, creator } : outfit;
+}
+
+/**
+ * Wear a saved outfit without touching foundational features. A creator
+ * wardrobe only applies to an account that already has an authored character.
+ */
+export function applyOutfit(avatar, config) {
+  if (!config || typeof config !== 'object') return avatar;
+  const next = { ...avatar };
+  for (const field of OUTFIT_FIELDS) {
+    if (config[field] !== undefined) next[field] = config[field];
+  }
+  if (config.creator && avatar?.creator) {
+    next.creator = sanitizeCreatorLook({ ...avatar.creator, ...config.creator });
+  }
+  return next;
 }

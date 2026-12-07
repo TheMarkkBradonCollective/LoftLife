@@ -67,6 +67,7 @@ import {
   STARTER_CLOTHING,
   TOP_STYLES,
   foundationalChanges,
+  makeoverChanges,
   outfitFromAvatar,
 } from '../../shared/character.mjs';
 
@@ -889,7 +890,7 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
     const rows = await sql.query('SELECT avatar_json,bio,voice_json FROM ll_profiles WHERE user_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>;
     const currentAvatar = parseJsonField(rows[0]?.avatar_json,safeAvatar(undefined,displayName)) as Record<string, unknown>;
     const avatar = body.avatar === undefined ? currentAvatar : safeAvatar(body.avatar,displayName);
-    const foundation = foundationalChanges(currentAvatar, avatar);
+    const foundation = makeoverChanges(currentAvatar, avatar);
     if (foundation.length > 0) {
       return fail(`Foundational features (${foundation.join(', ')}) require the paid Character Makeover.`,403,'makeover_required',{fields:foundation});
     }
@@ -914,7 +915,7 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
     const rows = await sql.query('SELECT avatar_json FROM ll_profiles WHERE user_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>;
     const current = safeAvatar(parseJsonField(rows[0]?.avatar_json, safeAvatar(undefined, account.handle)), account.handle);
     const next = safeAvatar(body.avatar, current.name || account.handle);
-    const foundation = foundationalChanges(current, next);
+    const foundation = makeoverChanges(current, next);
     if (foundation.length === 0) {
       return json({profile:profileView(account,{...rows[0],avatar_json:JSON.stringify(next)}),wallet:(await sql.query('SELECT marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>)[0] ?? {marks:0,cash:0},charged:0,duplicate:false,changed:[]});
     }
