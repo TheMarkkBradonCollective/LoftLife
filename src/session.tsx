@@ -114,6 +114,12 @@ export interface VoiceSnapshot {
     | 'suspended';
   devices: VoiceDevice[];
   deviceId: string;
+  /**
+   * True when the player muted the microphone from the HUD. Separate from
+   * `suspended`, which the voice engine also sets after a reconnect; the HUD
+   * must not claim "Muted" for a mic the player never muted.
+   */
+  userMuted: boolean;
 }
 
 /** Field-by-field equality, so republishing an unchanged voice state is a no-op. */
@@ -126,6 +132,7 @@ function sameVoiceState(a: VoiceSnapshot, b: VoiceSnapshot): boolean {
     a.transmitting === b.transmitting &&
     a.muted === b.muted &&
     a.suspended === b.suspended &&
+    a.userMuted === b.userMuted &&
     a.indicator === b.indicator &&
     a.deviceId === b.deviceId &&
     a.devices.length === b.devices.length &&
@@ -350,6 +357,8 @@ interface SessionValue {
   setVoiceRange: (range: VoiceRangeSetting) => void;
   setVoiceSensitivity: (value: number) => void;
   setMicMode: (mode: MicrophoneMode) => void;
+  /** Hard mute through the shared voice policy; unmute resumes the current mode. */
+  setVoiceMuted: (muted: boolean) => void;
   pressMicrophone: () => Promise<void>;
   releaseMicrophone: () => void;
   setVoiceInputDevice: (deviceId: string) => Promise<boolean>;
@@ -513,8 +522,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       indicator: 'off',
       devices: [],
       deviceId: '',
+      userMuted: false,
     };
   });
+  // A ref so the voice publisher never reads a stale mute flag.
+  const voiceMutedRef = useRef(false);
   const publishVoiceRef = useRef<() => void>(() => {});
   const voiceSaveTimer = useRef<number | null>(null);
   const voicePrefsMirrored = useRef<string>('');
@@ -567,6 +579,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }),
       devices: manager?.inputDevices ?? [],
       deviceId: manager?.activeDeviceId ?? '',
+      userMuted: voiceMutedRef.current,
     };
     // Publishing runs from effect cleanups and media callbacks. Keep the old
     // object when nothing changed so those calls never schedule a re-render
@@ -1526,7 +1539,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const enableVoice = useCallback<SessionValue['enableVoice']>(async () => {
     if (status === 'guest') return 'off';
     // Turning the microphone on is an explicit action, so it also clears a
-    // post-reconnect pause. Voice Range Off still blocks transmission.
+    // post-reconnect pause and any HUD mute. Voice Range Off still blocks
+    // transmission.
+    voiceMutedRef.current = false;
     voiceControlsRef.current!.suspended = false;
     await voiceRef.current?.enable();
     applyVoice();
@@ -1576,6 +1591,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
    * One microphone control press. Requests permission on first use (an explicit
    * player action), then applies the selected mode's semantics.
    */
+  /**
+   * Mute/unmute the microphone. Muting suspends the shared voice policy, which
+   * clears any held/toggled state, so no mode keeps transmitting behind a
+   * muted badge.
+   */
+  const setVoiceMuted = useCallback(
+    (muted: boolean) => {
+      const controls = voiceControlsRef.current!;
+      voiceMutedRef.current = muted;
+      if (muted) controls.suspend();
+      else controls.suspended = false;
+      applyVoice();
+    },
+    [applyVoice]
+  );
+
   const pressMicrophone = useCallback<SessionValue['pressMicrophone']>(async () => {
     if (status === 'guest') return;
     const controls = voiceControlsRef.current!;
@@ -1736,6 +1767,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setVoiceRange,
       setVoiceSensitivity,
       setMicMode,
+      setVoiceMuted,
       pressMicrophone,
       releaseMicrophone,
       setVoiceInputDevice,
@@ -1845,6 +1877,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setVoiceRange,
       setVoiceSensitivity,
       setMicMode,
+      setVoiceMuted,
       pressMicrophone,
       releaseMicrophone,
       setVoiceInputDevice,

@@ -1,9 +1,10 @@
 /**
- * Account-synced control preferences: bindings and touch layout.
+ * Account-synced control preferences: bindings, touch layout and HUD layout.
  *
- * The payload is normalized through the shared module so an account can never
- * store an unknown action or a reserved browser shortcut. `updatedAt` lets a
- * client with offline edits win safely over an older server copy.
+ * The payload is normalized through the shared modules so an account can never
+ * store an unknown action, a reserved browser shortcut, an unimplemented HUD
+ * element or an out-of-range scale. `updatedAt` lets a client with offline
+ * edits win safely over an older server copy.
  */
 import { db, now } from './db.mjs';
 import {
@@ -11,6 +12,7 @@ import {
   DEFAULT_TOUCH_LAYOUT,
   normalizeControlsPayload,
 } from '../shared/keybindings.mjs';
+import { defaultHudLayout, normalizeHudLayout } from '../shared/hud-layout.mjs';
 
 function readRow(userId) {
   return db
@@ -53,4 +55,44 @@ export function emptyControls() {
     touch: { ...DEFAULT_TOUCH_LAYOUT },
     updatedAt: 0,
   };
+}
+
+/* --------------------------------- HUD ---------------------------------- */
+
+export function readHudLayout(userId) {
+  const row = db
+    .prepare('SELECT hud_json, hud_updated_at FROM profiles WHERE user_id = ?')
+    .get(userId);
+  let parsed = {};
+  try {
+    parsed = row?.hud_json ? JSON.parse(row.hud_json) : {};
+  } catch {
+    parsed = {};
+  }
+  return normalizeHudLayout({
+    ...parsed,
+    updatedAt: Number(row?.hud_updated_at) || 0,
+  });
+}
+
+export function saveHudLayout(userId, body = {}) {
+  const normalized = normalizeHudLayout(body);
+  const updatedAt = now();
+  db.prepare('UPDATE profiles SET hud_json = ?, hud_updated_at = ? WHERE user_id = ?').run(
+    JSON.stringify({
+      preset: normalized.preset,
+      accent: normalized.accent,
+      scale: normalized.scale,
+      opacity: normalized.opacity,
+      elements: normalized.elements,
+    }),
+    updatedAt,
+    userId
+  );
+  return { ...normalized, updatedAt };
+}
+
+/** HUD defaults for a device that has never synced. */
+export function emptyHudLayout() {
+  return defaultHudLayout();
 }

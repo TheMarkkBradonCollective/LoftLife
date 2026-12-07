@@ -27,6 +27,10 @@ import { BankModal } from './components/BankModal';
 import { WorldsModal } from './components/WorldsModal';
 import { WorldStudio } from './components/WorldStudio';
 import { GameInterface } from './hud/GameInterface';
+import { HudCustomizer } from './hud/HudCustomizer';
+import { useHudLayout } from './hud/useHudLayout';
+import { playerVitals, usePlayerVitals } from './game/vitals';
+import type { HudElementId } from './hud/hudLayoutTypes';
 import { MediaPanel, type MediaPanelTarget } from './hud/MediaPanel';
 import { GameMenu } from './hud/GameMenu';
 import { AdminDashboard } from './components/AdminDashboard';
@@ -502,6 +506,17 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     online: session.status === 'online',
     userId: session.user?.id ?? null,
   });
+  // HUD layout lives on the account (local cache while signed out).
+  const hud = useHudLayout({
+    online: session.status === 'online',
+    userId: session.user?.id ?? null,
+  });
+  const vitals = usePlayerVitals();
+
+  // Every player starts at full vitals when the session/account changes.
+  useEffect(() => {
+    playerVitals.reset();
+  }, [session.user?.id, session.status]);
 
   // Walk & Emote state
   const [activeEmote, setActiveEmote] = useState<EmoteType>('idle');
@@ -560,6 +575,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   );
   const [cityMapOpen, setCityMapOpen] = useState(false);
   const [buildingMapOpen, setBuildingMapOpen] = useState(false);
+  // HUD customization floats beside the live HUD, so it never hides the preview.
+  const [hudCustomizerOpen, setHudCustomizerOpen] = useState(false);
+  const [hudArrange, setHudArrange] = useState(false);
   const [cityStreet, setCityStreet] = useState('M St & 15th St');
   // Z toggles the camera distance only: close avatar view vs wide room view.
   const [closeZoom, setCloseZoom] = useState(false);
@@ -2651,6 +2669,29 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const ridingLabel = ridingState
     ? session.transitVehicles.find((vehicle) => vehicle.id === ridingState.vehicleId)?.label
     : undefined;
+
+  // The vehicle HUD reads the live server vehicle, not a local guess. It only
+  // reaches the HUD while the player is actually riding (see VehicleHud).
+  const vehicleHudState = useMemo(() => {
+    if (!ridingState) return { riding: false, vehicle: null };
+    const vehicle = session.transitVehicles.find((entry) => entry.id === ridingState.vehicleId);
+    if (!vehicle) return { riding: true, vehicle: null };
+    const line = session.transitLines.find((entry) => entry.id === vehicle.lineId);
+    return {
+      riding: true,
+      vehicle: {
+        id: vehicle.id,
+        kind: ridingState.kind ?? vehicle.kind,
+        label: vehicle.label,
+        lineLabel: line?.label ?? null,
+        destinationLabel: vehicle.destinationLabel ?? null,
+        seats: vehicle.seats,
+        riders: vehicle.riders,
+        x: vehicle.x,
+        z: vehicle.z,
+      },
+    };
+  }, [ridingState, session.transitVehicles, session.transitLines]);
   const activeJourney = session.travel?.journey ?? null;
 
   const handleBoardTransit = useCallback(
@@ -3076,6 +3117,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     avatarModalOpen ||
     cityMapOpen ||
     buildingMapOpen ||
+    hudCustomizerOpen ||
     doorTerminalOpen ||
     doorbellRequest !== null ||
     elevatorModalOpen ||
@@ -3540,6 +3582,15 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         conflict={Boolean(conflict)}
         partyInvite={session.partyInvites.length > 0}
         voice={session.voice}
+        vitals={vitals}
+        vehicle={vehicleHudState}
+        hud={hud.layout}
+        hudEditing={hudCustomizerOpen && hudArrange}
+        onHudElementOffset={(id: HudElementId, offset) => hud.setElement(id, { offset })}
+        previewInset={hudCustomizerOpen && device.desktop ? 364 : 0}
+        floorLabel={locationSub}
+        indoor={location !== 'world' && location !== 'airport'}
+        onOpenBuildingMap={() => setBuildingMapOpen(true)}
         layout={controls.touch}
         camera={{
           viewMode,
@@ -3566,6 +3617,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         }}
         onMicRelease={session.releaseMicrophone}
         onMicModeChange={session.setMicMode}
+        onToggleVoiceMute={session.setVoiceMuted}
         onOpenVoiceSettings={() => {
           sfx.playClick();
           setRoomSettingsOpen(true);
@@ -3631,6 +3683,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         debug={hudDebug}
         onSetTouch={controls.setTouch}
         onResetTouch={controls.resetTouch}
+        hudPreset={hud.layout.preset}
+        onHudPreset={hud.setPreset}
+        onOpenHudCustomizer={() => setHudCustomizerOpen(true)}
+        onResetHudLayout={hud.reset}
         onSetView={handleSetView}
         onToggleZoom={toggleCloseZoom}
         onToggleFollow={toggleFollowCharacter}
@@ -3662,6 +3718,25 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         }
         onRequestFullscreen={toggleFullscreen}
         onRetrySync={retryOnlineSave}
+      />
+      <HudCustomizer
+        open={hudCustomizerOpen}
+        layout={hud.layout}
+        syncing={hud.syncing}
+        syncError={hud.syncError}
+        online={session.status === 'online'}
+        arrange={hudArrange}
+        onArrange={setHudArrange}
+        onClose={() => {
+          setHudArrange(false);
+          setHudCustomizerOpen(false);
+          hud.saveNow();
+        }}
+        onPreset={hud.setPreset}
+        onElement={hud.setElement}
+        onGlobals={hud.setGlobals}
+        onReset={hud.reset}
+        onSave={hud.saveNow}
       />
       {adminOpen && <AdminDashboard onClose={() => setAdminOpen(false)} />}
 

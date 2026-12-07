@@ -34,6 +34,7 @@ import {
   worldAccessPayload,
 } from '../../shared/world-access.mjs';
 import { normalizeControlsPayload } from '../../shared/keybindings.mjs';
+import { normalizeHudLayout } from '../../shared/hud-layout.mjs';
 import { GENERAL_STORE_SHOP, TG_BANK, WELCOME_BALANCES } from '../../shared/finance.mjs';
 import {
   ACCESSORIES,
@@ -944,6 +945,33 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
       await sql.query(
         'UPDATE ll_profiles SET controls_json=$1,controls_updated_at=$2 WHERE user_id=$3',
         [JSON.stringify({ bindings: normalized.bindings, touch: normalized.touch }), updatedAt, account.id]
+      );
+      return json({ ...normalized, updatedAt });
+    }
+  }
+  if (path === '/api/preferences/hud' && sql && account) {
+    if (request.method === 'GET') {
+      const rows = await sql.query(
+        'SELECT hud_json,hud_updated_at FROM ll_profiles WHERE user_id=$1 LIMIT 1',
+        [account.id]
+      ) as Array<Record<string, unknown>>;
+      let stored: Record<string, unknown> = {};
+      try { stored = parseJsonField(rows[0]?.hud_json, {}); } catch { stored = {}; }
+      return json(normalizeHudLayout({ ...stored, updatedAt: Number(rows[0]?.hud_updated_at) || 0 }));
+    }
+    if (request.method === 'PUT') {
+      const body = await readJson(request);
+      const normalized = normalizeHudLayout(body);
+      const updatedAt = Date.now();
+      await sql.query(
+        'UPDATE ll_profiles SET hud_json=$1,hud_updated_at=$2 WHERE user_id=$3',
+        [JSON.stringify({
+          preset: normalized.preset,
+          accent: normalized.accent,
+          scale: normalized.scale,
+          opacity: normalized.opacity,
+          elements: normalized.elements,
+        }), updatedAt, account.id]
       );
       return json({ ...normalized, updatedAt });
     }

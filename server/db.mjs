@@ -66,6 +66,9 @@ CREATE TABLE IF NOT EXISTS profiles (
   -- Keybindings and touch layout, synced per account.
   controls_json TEXT NOT NULL DEFAULT '{}',
   controls_updated_at INTEGER NOT NULL DEFAULT 0,
+  -- HUD layout (elements, anchors, scale, opacity, accent), synced per account.
+  hud_json     TEXT NOT NULL DEFAULT '{}',
+  hud_updated_at INTEGER NOT NULL DEFAULT 0,
   updated_at   INTEGER NOT NULL
 );
 
@@ -360,6 +363,12 @@ if (!profileColumns.includes('controls_json')) {
 }
 if (!profileColumns.includes('controls_updated_at')) {
   db.exec('ALTER TABLE profiles ADD COLUMN controls_updated_at INTEGER NOT NULL DEFAULT 0');
+}
+if (!profileColumns.includes('hud_json')) {
+  db.exec("ALTER TABLE profiles ADD COLUMN hud_json TEXT NOT NULL DEFAULT '{}'");
+}
+if (!profileColumns.includes('hud_updated_at')) {
+  db.exec('ALTER TABLE profiles ADD COLUMN hud_updated_at INTEGER NOT NULL DEFAULT 0');
 }
 
 // Existing databases predate the city-building columns and the role set.

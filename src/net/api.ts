@@ -171,6 +171,28 @@ export interface ControlsPreferences {
   updatedAt: number;
 }
 
+/** One customizable HUD element, normalized by shared/hud-layout.mjs. */
+export interface HudElementPreferences {
+  enabled: boolean;
+  /** `auto` follows the presentation default for the current device. */
+  anchor: 'auto' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'bottom-center';
+  scale: number;
+  opacity: number;
+  /** Drag delta in CSS px relative to the element's default placement. */
+  offset: { x: number; y: number };
+}
+
+/** Account-synced HUD layout: elements, placement, density and accent. */
+export interface HudLayoutPreferences {
+  version: number;
+  preset: string;
+  accent: string;
+  scale: number;
+  opacity: number;
+  elements: Record<'vitals' | 'voice' | 'minimap' | 'vehicle' | 'location', HudElementPreferences>;
+  updatedAt: number;
+}
+
 export interface Profile {
   userId: string;
   handle: string;
@@ -654,6 +676,17 @@ export const api = {
     touch: TouchLayoutPreferences;
     updatedAt?: number;
   }) => request<ControlsPreferences>('/preferences/controls', { method: 'PUT', body }),
+
+  getHudLayout: () => request<HudLayoutPreferences>('/preferences/hud'),
+
+  saveHudLayout: (body: {
+    preset: string;
+    accent: string;
+    scale: number;
+    opacity: number;
+    elements: HudLayoutPreferences['elements'];
+    updatedAt?: number;
+  }) => request<HudLayoutPreferences>('/preferences/hud', { method: 'PUT', body }),
 
   updateProfile: (body: {
     displayName?: string;
