@@ -12,6 +12,7 @@ coverage/
 data/
 .dev.vars
 .wrangler/
+.discord-audit.json
 
 
 # Build/runtime scratch (preview bundling, caches)

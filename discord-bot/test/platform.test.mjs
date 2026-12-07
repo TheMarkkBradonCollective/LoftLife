@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   PlatformError,
   discordRoleForPlatformStaff,
+  roleNamesForPlatformStaff,
   signatureFor,
   timestampFresh,
   verifySignature,
@@ -27,36 +28,31 @@ test('signatures are rejected outside the replay window', () => {
   assert.equal(timestampFresh('not-a-number'), false);
 });
 
-test('platform staff roles map to canonical Discord roles', () => {
+test('the six platform staff roles map onto the same six Discord roles', () => {
   const expected = {
-    founder: 'Founder',
-    director: 'Director',
-    management: 'Executive Director',
-    administrator: 'Administrator',
-    head_administrator: 'Head Administrator',
-    moderator: 'Moderator',
-    support: 'Head of Support',
-    support_agent: 'Support Agent',
+    founder: 'LoftLife | Founder',
+    director: 'LoftLife | Director',
+    management: 'LoftLife | Management',
+    administrator: 'LoftLife | Administrator',
+    moderator: 'LoftLife | Moderator',
+    support: 'LoftLife | Support',
   };
   for (const [input, output] of Object.entries(expected)) {
     assert.equal(discordRoleForPlatformStaff(input), output);
+    assert.deepEqual(roleNamesForPlatformStaff(input), [output]);
   }
+  assert.equal(discordRoleForPlatformStaff('admin'), 'LoftLife | Administrator');
   assert.equal(discordRoleForPlatformStaff('player'), null);
   assert.equal(discordRoleForPlatformStaff(undefined), null);
+  assert.deepEqual(roleNamesForPlatformStaff('nonsense'), []);
 });
 
-test('senior moderators map to Head Moderator', () => {
-  assert.equal(discordRoleForPlatformStaff('moderator', { seniorModerator: true }), 'Head Moderator');
-  assert.equal(discordRoleForPlatformStaff('moderator', { seniorModerator: false }), 'Moderator');
-  assert.equal(discordRoleForPlatformStaff('head_moderator'), 'Head Moderator');
-  assert.equal(discordRoleForPlatformStaff('senior_moderator'), 'Senior Moderator');
-  assert.equal(discordRoleForPlatformStaff('support_team'), 'Head of Support');
-});
-
-test('PlatformError carries status and code', () => {
+test('PlatformError carries status, code and retryability', () => {
   const error = new PlatformError('nope', { status: 409, code: 'account_taken' });
   assert.equal(error.status, 409);
   assert.equal(error.code, 'account_taken');
+  assert.equal(error.retryable, false);
+  assert.equal(new PlatformError('later', { retryable: true }).retryable, true);
 });
 
 test('logs redact tokens and secrets', () => {

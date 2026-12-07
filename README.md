@@ -290,6 +290,9 @@ docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, 
 
 ## Documentation
 
+- [docs/DISCORD-INTEGRATION.md](docs/DISCORD-INTEGRATION.md) — the official Discord community
+  and the account bridge: eight-role hierarchy, channel layout, linking, role sync, private
+  tickets and reports, approved announcements, security, audit and the verification checklist.
 - [docs/CREATOR-ASSET-LIBRARY.md](docs/CREATOR-ASSET-LIBRARY.md) — the creator system: shelves,
   variation families, material finishes, placement tools, room themes, server-validated
   customization, live room sync, admin asset management, verification and limitations.

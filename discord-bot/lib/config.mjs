@@ -1,7 +1,7 @@
 /**
  * Environment parsing for the LoftLife Discord gateway.
  *
- * Everything the gateway needs is read once here so the rest of the service
+ * Everything the gateway needs is read once here, so the rest of the service
  * never touches `process.env` directly. Optional features degrade to "off"
  * rather than crashing the bot, and the bot refuses to start when a secret it
  * cannot work without is missing.
@@ -10,8 +10,10 @@
 export const DEFAULT_NAMES = Object.freeze({
   createChannel: '➕ Create a Room',
   voiceCategory: 'voice-lounges',
-  memberRole: 'LoftLife Member',
-  logChannel: 'administrative-logs',
+  memberRole: 'LoftLife | Member',
+  logChannel: 'audit-log',
+  supportChannel: 'support-tickets',
+  reportsChannel: 'reports',
 });
 
 function bool(value, fallback = false) {
@@ -54,19 +56,35 @@ export function loadConfig(env = process.env) {
       voiceCategory: trim(env.VOICE_CATEGORY_NAME, DEFAULT_NAMES.voiceCategory),
       memberRole: trim(env.MEMBER_ROLE_NAME, DEFAULT_NAMES.memberRole),
       logChannel: trim(env.MOD_LOG_CHANNEL_NAME, DEFAULT_NAMES.logChannel),
+      supportChannel: trim(env.SUPPORT_CHANNEL_NAME, DEFAULT_NAMES.supportChannel),
+      reportsChannel: trim(env.REPORTS_CHANNEL_NAME, DEFAULT_NAMES.reportsChannel),
     },
-    // Account linking requires both halves; without them /link reports that
-    // linking is unavailable instead of failing mysteriously.
+    // Account linking needs both halves; without them /link-account reports
+    // that linking is unavailable instead of failing mysteriously.
     accountLinking: {
       enabled: Boolean(apiUrl && apiSecret),
       apiUrl: apiUrl.replace(/\/+$/, ''),
       apiSecret,
     },
     roleSync: {
-      // Platform staff roles -> Discord tiers. Founder is opt-in so a platform
+      // Platform staff roles -> Discord roles. Founder is opt-in so a platform
       // database error can never silently mint a Discord Founder.
       staff: bool(env.LINK_SYNC_STAFF_ROLES, true),
       founder: bool(env.LINK_SYNC_FOUNDER_ROLE, false),
+      retries: Math.max(0, Math.min(5, Number(env.ROLE_SYNC_RETRIES || 2))),
+    },
+    // Approved announcements only; the platform owns approval.
+    announcements: {
+      enabled: bool(env.ANNOUNCEMENTS_ENABLED, true),
+      pollSeconds: Math.max(60, Number(env.ANNOUNCEMENT_POLL_SECONDS || 300)),
+      batchLimit: Math.max(1, Math.min(10, Number(env.ANNOUNCEMENT_BATCH || 5))),
+    },
+    // Support tickets and member reports.
+    tickets: {
+      enabled: bool(env.TICKETS_ENABLED, true),
+      maxOpenPerUser: Math.max(1, Math.min(5, Number(env.TICKET_MAX_OPEN || 2))),
+      staffMemberLimit: Math.max(1, Math.min(40, Number(env.TICKET_STAFF_LIMIT || 20))),
+      transcriptLimit: Math.max(500, Math.min(10000, Number(env.TICKET_TRANSCRIPT_CHARS || 3800))),
     },
     // Join-to-Create lifecycle safeguards.
     rooms: {
@@ -74,7 +92,7 @@ export function loadConfig(env = process.env) {
       userLimit: Math.max(0, Math.min(99, Number(env.ROOM_DEFAULT_LIMIT || 0))),
       categoryName: trim(env.VOICE_CATEGORY_NAME, DEFAULT_NAMES.voiceCategory),
     },
-    // Optional allow-list of guild IDs; the official server is the default.
+    // The official server only.
     allowedGuildIds: [String(env.GUILD_ID).trim()],
   };
 }

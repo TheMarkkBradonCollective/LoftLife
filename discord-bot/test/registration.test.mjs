@@ -12,8 +12,20 @@ test('every catalog command produces a valid Discord payload', () => {
   for (const payload of payloads) {
     assert.ok(payload.name);
     assert.ok(payload.description.length > 0);
-    assert.ok(payload.description.length <= 100);
+    assert.ok(payload.description.length <= 100, `${payload.name} description length`);
   }
+});
+
+test('string choices survive registration', () => {
+  const support = byName.support.options.find((option) => option.name === 'category');
+  assert.equal(support.type, ApplicationCommandOptionType.String);
+  assert.equal(support.required, true);
+  assert.deepEqual(
+    support.choices.map((choice) => choice.value),
+    ['account', 'character', 'purchase', 'building', 'technical', 'bug']
+  );
+  const report = byName.report.options.find((option) => option.name === 'category');
+  assert.equal(report.choices.length, 5);
 });
 
 test('room subcommands keep their real option types', () => {
@@ -54,7 +66,7 @@ test('administrative commands are hidden behind Administrator by default', () =>
 });
 
 test('member commands are visible to everyone', () => {
-  for (const name of ['help', 'link', 'room', 'ping']) {
-    assert.equal(byName[name].default_member_permissions, undefined);
+  for (const name of ['help', 'verify', 'link-account', 'support', 'report', 'room', 'updates']) {
+    assert.equal(byName[name].default_member_permissions, undefined, name);
   }
 });
