@@ -143,9 +143,9 @@ export type WallSide = 'north' | 'east' | 'south' | 'west';
 export interface PlacedItem {
   uid: string;
   catalogId: string;
-  /** Grid X (0..GRID_SIZE-1) */
+  /** Grid X, in tiles (0..GRID_SIZE-1). Precision mode uses quarter tiles. */
   gx: number;
-  /** Grid Z (0..GRID_SIZE-1) */
+  /** Grid Z, in tiles (0..GRID_SIZE-1). Precision mode uses quarter tiles. */
   gz: number;
   /** Rotation steps (0, 1, 2, 3) * 90 deg */
   rot: 0 | 1 | 2 | 3;
@@ -162,6 +162,18 @@ export interface PlacedItem {
   colorTemp?: 'warm' | 'neutral' | 'cool';
   /** User-selected YouTube video or playlist URL for TV/speaker furniture. */
   mediaUrl?: string;
+  /**
+   * Creator customization (see shared/creator/library.mjs). Stored per object
+   * and validated by the authority against the asset's supported options, so a
+   * crafted save cannot claim a finish the asset does not have.
+   */
+  finish?: string;
+  /** Uniform visual scale, 0.8–1.2. The grid footprint is unchanged. */
+  scale?: number;
+  /** Free rotation in degrees (0–359.9) when rotation snapping is off. */
+  yaw?: number;
+  /** Objects grouped together are selected, moved and duplicated as one. */
+  groupId?: string;
 }
 
 export type FloorStyleId = 'oak_parquet' | 'walnut_herringbone' | 'terrazzo' | 'concrete' | 'boucle_carpet';
