@@ -692,7 +692,12 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   // Which side of the arrival building the isometric camera should sit on.
   // The airport faces north; the hotel and clothing store face south.
   const cityArrivalViewRef = useRef<'hotel' | 'airport' | 'store'>('hotel');
-  const cityCaptureCameraRef = useRef<{ x: number; y: number; z: number } | null>(null);
+  const cityCaptureCameraRef = useRef<{
+    x: number;
+    y: number;
+    z: number;
+    focus?: { x: number; y: number; z: number };
+  } | null>(null);
   useEffect(() => {
     const shot = parseCaptureShotId(devCaptureSpawn);
     if (!shot) return;
@@ -6428,7 +6433,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
     if (location === 'world') {
       const entry = h.mainWorld.loftDoorEntryPos;
-      const door = { x: entry.x, z: entry.z - 2.2 };
+      // The Meridian's portal faces north: the entry point is outside, the
+      // door plane sits 2.2 m south of it.
+      const door = { x: entry.x, z: entry.z + 2.2 };
       const target = citySpawnTargetRef.current ?? { x: entry.x, z: entry.z };
       citySpawnTargetRef.current = null;
       const inDoorFrame = (x: number, z: number) =>
@@ -6460,19 +6467,27 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.keyLight.shadow.camera.top = d;
       h.keyLight.shadow.camera.bottom = -d;
       h.keyLight.shadow.camera.updateProjectionMatrix();
-      if (vm === 'isometric') {
+      // A scripted capture camera may be used from either view mode: QA needs
+      // to frame the whole building, not just the play camera.
+      const captureShot = parseCaptureShotId(
+        new URLSearchParams(window.location.search).get('shot')
+      );
+      const scripted = captureShot ? CITY_CAPTURE_SHOTS[captureShot].camera ?? null : null;
+      if (vm === 'isometric' || scripted) {
         // Hotel: look from the open west forecourt (the airport terminal is
         // immediately south/east of it). Airport: look from the north drop-off
         // toward the terminal. Store: look from the south sidewalk.
         const arrivalView = cityArrivalViewRef.current;
         cityArrivalViewRef.current = 'hotel';
         const focus = new THREE.Vector3(spawnX, 0.9, spawnZ);
-        const scripted = cityCaptureCameraRef.current;
-        cityCaptureCameraRef.current = null;
         if (scripted) {
           h.captureCameraLock = true;
           h.cameraAnim.pos.set(scripted.x, scripted.y, scripted.z);
-          h.cameraAnim.target.copy(focus);
+          if (scripted.focus) {
+            h.cameraAnim.target.set(scripted.focus.x, scripted.focus.y, scripted.focus.z);
+          } else {
+            h.cameraAnim.target.copy(focus);
+          }
           h.cameraAnim.active = true;
         } else {
           h.captureCameraLock = false;

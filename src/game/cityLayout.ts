@@ -87,6 +87,7 @@ export interface CityBlock {
   kind:
     | 'loft_plaza'
     | 'loft_hotel'
+    | 'loft_hotel_wing'
     | 'airport'
     | 'clothing_store'
     | 'park'
@@ -163,6 +164,15 @@ export interface CityLayout {
   loftCenter: { x: number; z: number };
   loftDoorPos: { x: number; z: number };
   hotelCenter: { x: number; z: number };
+  /** The Meridian's three city wings, in street space. */
+  hotelWings: {
+    id: 'west' | 'central' | 'east';
+    u0: number;
+    u1: number;
+    z0: number;
+    z1: number;
+    roof: number;
+  }[];
   /** Airfield south of 30th Street. See shared/airport-campus.mjs. */
   airportCampus: ReturnType<typeof buildAirportCampus>;
   airportCenter: { x: number; z: number };
@@ -636,6 +646,12 @@ export function buildCityLayout(): CityLayout {
       } else if (col === 22 && row === 27) {
         kind = 'loft_hotel';
         district = 'transport';
+      } else if ((col === 21 || col === 23) && row === 27) {
+        // The Meridian's west and east wings occupy the blocks either side of
+        // the atrium tower; the streets between them stay open and carry the
+        // two glazed galleries built by meridianExterior.ts.
+        kind = 'loft_hotel_wing';
+        district = 'transport';
       } else if (col === 13 && row === 18) {
         kind = 'clothing_store';
         district = 'retail';
@@ -738,9 +754,34 @@ export function buildCityLayout(): CityLayout {
   const hotelMidU = (hotelBlock.uMin + hotelBlock.uMax) / 2;
   const hotelMidZ = (hotelBlock.zMin + hotelBlock.zMax) / 2;
   const hotelCenterX = uzToWorldX(hotelMidU, hotelMidZ);
-  // The Grand Hotel entrance faces its forecourt on the north side of the block.
-  const loftDoorZ = hotelBlock.zMin + Math.min(7.6, (hotelBlock.zMax - hotelBlock.zMin) * 0.3);
+  // The Meridian's arrival portal sits on the block's north edge, opening
+  // directly onto the landscaped plaza across 28th Street. The wings run
+  // south from this line, so the whole depth of the block is buildable.
+  const loftDoorZ = hotelBlock.zMin + 2.0;
   const loftDoorX = uzToWorldX(hotelMidU, loftDoorZ);
+
+  // Three wings on three blocks, all sharing the same frontage line. Heights
+  // step down from the atrium tower so the composition reads asymmetric from
+  // the plaza and the boulevard.
+  const hotelWingBlocks: { id: 'west' | 'central' | 'east'; col: number; roof: number }[] = [
+    { id: 'west', col: 21, roof: 40.2 },
+    { id: 'central', col: 22, roof: 43.8 },
+    { id: 'east', col: 23, roof: 36.6 },
+  ];
+  const hotelWings = hotelWingBlocks.flatMap((descriptor) => {
+    const block = blocks.find((b) => b.col === descriptor.col && b.row === 27);
+    if (!block) return [];
+    return [
+      {
+        id: descriptor.id,
+        u0: block.uMin + 1.3,
+        u1: block.uMax - 1.3,
+        z0: loftDoorZ,
+        z1: block.zMax - 1.2,
+        roof: descriptor.roof,
+      },
+    ];
+  });
 
   const airportCampus = buildAirportCampus(uLines, zLines, uHalfWidths, zHalfWidths);
   const airportCenter = airportCampus.center;
@@ -825,6 +866,7 @@ export function buildCityLayout(): CityLayout {
     loftCenter: { x: loftCenterX, z: loftCenterZ },
     loftDoorPos: { x: loftDoorX, z: loftDoorZ },
     hotelCenter: { x: hotelCenterX, z: hotelMidZ },
+    hotelWings,
     airportCampus,
     airportCenter: { x: airportCenter.x, z: airportCenter.z },
     airportDoorPos,

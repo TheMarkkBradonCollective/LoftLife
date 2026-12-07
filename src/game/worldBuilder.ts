@@ -23,6 +23,7 @@ import {
 import { mountKenneyStreetProps } from './cityStreetProps';
 import { CITY_VENUES, type VenueInteractionPoint } from './venues';
 import { createBuildingFacadeTextures, createStorefrontWindowTexture } from './textures';
+import { buildMeridianExterior } from './meridianExterior';
 import { tuneCitySurfaceMaterial } from './cityMaterial';
 import { polishHotelPortalExterior } from './cityHotelEntrance';
 import { mountKenneyStreetTrees } from './cityNatureTrees';
@@ -1280,7 +1281,12 @@ export function buildMainWorld(
       continue;
     }
 
-    if (blk.kind === 'venue' || blk.kind === 'loft_hotel' || blk.kind === 'clothing_store') {
+    if (
+      blk.kind === 'venue' ||
+      blk.kind === 'loft_hotel' ||
+      blk.kind === 'loft_hotel_wing' ||
+      blk.kind === 'clothing_store'
+    ) {
       // These landmarks build their own facades, forecourts and landscaping.
       continue;
     }
@@ -1982,6 +1988,9 @@ export function buildMainWorld(
   // 10. Upgraded Realistic LoftLife Grand Hotel Exterior Tower & Walk-Through Vestibule
   const loftPortalGroup = new THREE.Group();
   loftPortalGroup.position.set(loftDoorPos.x, 0.16, loftDoorPos.z);
+  // The arrival portal faces north, onto the plaza across 28th Street; the
+  // wings run south from this line. Local +z therefore points at -z world.
+  loftPortalGroup.rotation.y = Math.PI;
   loftPortalGroup.userData.isLoftPortal = true;
 
   const limestoneMat = createCitySurfaceMaterial('plaster', crowdQuality, maxAnisotropy, {
@@ -2036,90 +2045,6 @@ export function buildMainWorld(
   }
   addHotelEntranceDepth(loftPortalGroup, limestoneMat, hotelDarkMat);
 
-  // Upper Hotel Tower: floors 2..7 (six residential storeys) over the lobby.
-  // 3.4 m per storey plus the ground-floor lobby gives a believable 7-floor
-  // landmark rather than the old four-storey block.
-  const hotelUpper = new THREE.Mesh(new THREE.BoxGeometry(11.6, 20.5, 4.6), hotelFacadeMat);
-  hotelUpper.position.set(0, 14.45, -2.1);
-  hotelUpper.castShadow = true;
-  hotelUpper.receiveShadow = true;
-  loftPortalGroup.add(hotelUpper);
-
-  // Balcony ledges mark each of the six residential floors.
-  for (let floor = 0; floor < 6; floor++) {
-    const y = 4.45 + floor * 3.4;
-    const ledge = new THREE.Mesh(new THREE.BoxGeometry(12.0, 0.16, 0.42), limestoneMat);
-    ledge.position.set(0, y, 0.22);
-    loftPortalGroup.add(ledge);
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(11.9, 0.5, 0.06), brassMat);
-    rail.position.set(0, y + 0.35, 0.4);
-    loftPortalGroup.add(rail);
-  }
-  // Vertical limestone/brass mullions give the tower a vertical rhythm.
-  for (const sx of [-5.7, 5.7]) {
-    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.22, 20.2, 0.18), brassMat);
-    mullion.position.set(sx, 14.45, 0.24);
-    loftPortalGroup.add(mullion);
-  }
-
-  // Setback Penthouse Floor & Crown
-  const hotelPenthouse = new THREE.Mesh(new THREE.BoxGeometry(8.8, 3.8, 3.6), hotelFacadeMat);
-  hotelPenthouse.position.set(0, 27.0, -2.1);
-  loftPortalGroup.add(hotelPenthouse);
-
-  const hotelCornice = new THREE.Mesh(new THREE.BoxGeometry(12.1, 0.65, 4.9), limestoneMat);
-  hotelCornice.position.set(0, 25.05, -2.1);
-  loftPortalGroup.add(hotelCornice);
-
-  const rooftopBeacon = new THREE.Mesh(
-    new THREE.SphereGeometry(0.16, 10, 10),
-    new THREE.MeshStandardMaterial({ color: 0x39ff14, emissive: 0x39ff14, emissiveIntensity: 1.2 })
-  );
-  rooftopBeacon.position.set(0, 29.1, -2.1);
-  loftPortalGroup.add(rooftopBeacon);
-
-  // Marquee Sign
-  const marqueeCanvas = document.createElement('canvas');
-  marqueeCanvas.width = 512;
-  marqueeCanvas.height = 96;
-  const mctx = marqueeCanvas.getContext('2d')!;
-  mctx.fillStyle = '#090d0b';
-  mctx.fillRect(0, 0, 512, 96);
-  mctx.strokeStyle = '#39ff14';
-  mctx.lineWidth = 6;
-  mctx.strokeRect(5, 5, 502, 86);
-  mctx.fillStyle = '#39ff14';
-  mctx.font = 'bold 34px sans-serif';
-  mctx.textAlign = 'center';
-  mctx.fillText('NIAGARA LOFT CASINO', 256, 58);
-  const marqueeTex = new THREE.CanvasTexture(marqueeCanvas);
-  marqueeTex.colorSpace = THREE.SRGBColorSpace;
-  marqueeTex.anisotropy = maxAnisotropy;
-
-  const marqueeMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(4.8, 0.85, 0.28),
-    new THREE.MeshStandardMaterial({ map: marqueeTex, roughness: 0.3 })
-  );
-  marqueeMesh.position.set(0, 3.55, 0.42);
-  loftPortalGroup.add(marqueeMesh);
-
-  // Seven-floor / 65-suite plaque under the marquee.
-  const hotelPlaqueCanvas = document.createElement('canvas');
-  hotelPlaqueCanvas.width = 512;
-  hotelPlaqueCanvas.height = 64;
-  const hpctx = hotelPlaqueCanvas.getContext('2d')!;
-  hpctx.fillStyle = '#101613';
-  hpctx.fillRect(0, 0, 512, 64);
-  hpctx.fillStyle = '#e8dcc2';
-  hpctx.font = '600 24px sans-serif';
-  hpctx.textAlign = 'center';
-  hpctx.fillText('7 FLOORS  ·  65 SUITES  ·  LOBBY & RESIDENCES', 256, 40);
-  const plaque = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.9, 0.62),
-    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(hotelPlaqueCanvas) })
-  );
-  plaque.position.set(0, 3.02, 0.44);
-  loftPortalGroup.add(plaque);
 
   // Warm interior lobby vestibule glow
   const lobbyBack = new THREE.Mesh(
@@ -2255,10 +2180,10 @@ export function buildMainWorld(
 
   addHotelForecourtProps(loftPortalGroup, crowdQuality, maxAnisotropy);
   for (const sx of [-4.6, 4.6]) {
-    obstacles.push({ type: 'circle', x: loftDoorPos.x + sx, z: loftDoorPos.z + 2.0, r: 0.78 });
+    obstacles.push({ type: 'circle', x: loftDoorPos.x + sx, z: loftDoorPos.z - 2.0, r: 0.78 });
   }
   for (const sx of [-5.7, 5.7]) {
-    obstacles.push({ type: 'box', x: loftDoorPos.x + sx, z: loftDoorPos.z + 3.55, hw: 0.4, hd: 1.05 });
+    obstacles.push({ type: 'box', x: loftDoorPos.x + sx, z: loftDoorPos.z - 3.55, hw: 0.4, hd: 1.05 });
   }
 
   const flagMatGreen = new THREE.MeshStandardMaterial({
@@ -2277,43 +2202,24 @@ export function buildMainWorld(
     loftPortalGroup.add(flag);
   }
 
-  obstacles.push({ type: 'box', x: loftDoorPos.x + 4.05, z: loftDoorPos.z + 3.55, hw: 0.55, hd: 0.4 });
+  obstacles.push({ type: 'box', x: loftDoorPos.x + 4.05, z: loftDoorPos.z - 3.55, hw: 0.55, hd: 0.4 });
 
   polishHotelPortalExterior(loftPortalGroup, maxAnisotropy, crowdQuality);
   worldGroup.add(loftPortalGroup);
 
-  // Obstacles & Camera Occluders for Hotel Piers + Tower
-  obstacles.push({ type: 'box', x: loftDoorPos.x - 3.35, z: loftDoorPos.z - 2.0, hw: 2.28, hd: 2.25 });
-  obstacles.push({ type: 'box', x: loftDoorPos.x + 3.35, z: loftDoorPos.z - 2.0, hw: 2.28, hd: 2.25 });
-  obstacles.push({ type: 'box', x: loftDoorPos.x + 1.48, z: loftDoorPos.z + 0.72, hw: 0.22, hd: 0.22 });
-
-  const hotelU = worldToU(loftDoorPos.x, loftDoorPos.z - 2.1);
-  cameraOccluders.push(
-    {
-      u0: hotelU - 5.6,
-      u1: hotelU - 1.1,
-      z0: loftDoorPos.z - 4.2,
-      z1: loftDoorPos.z + 0.2,
-      y0: 0,
-      y1: 4.2,
-    },
-    {
-      u0: hotelU + 1.1,
-      u1: hotelU + 5.6,
-      z0: loftDoorPos.z - 4.2,
-      z1: loftDoorPos.z + 0.2,
-      y0: 0,
-      y1: 4.2,
-    },
-    {
-      u0: hotelU - 5.8,
-      u1: hotelU + 5.8,
-      z0: loftDoorPos.z - 4.4,
-      z1: loftDoorPos.z + 0.2,
-      y0: 4.2,
-      y1: 28.5,
-    }
-  );
+  // The Meridian itself: three wings on the hotel's blocks joined by two
+  // glazed galleries over the retained streets. See meridianExterior.ts.
+  const meridian = buildMeridianExterior({
+    wings: CITY_LAYOUT.hotelWings,
+    quality: crowdQuality,
+    maxAnisotropy,
+    facade: hotelTex,
+    door: loftDoorPos,
+  });
+  worldGroup.add(meridian.group);
+  obstacles.push(...meridian.obstacles);
+  cameraOccluders.push(...meridian.occluders);
+  obstacles.push({ type: 'box', x: loftDoorPos.x + 1.48, z: loftDoorPos.z - 0.72, hw: 0.22, hd: 0.22 });
 
   // Dance Pad & DJ Booth in East Plaza Corner
   const djX = loftCenter.x + 6.4;
@@ -2593,8 +2499,8 @@ export function buildMainWorld(
     return mainDoorUnlocked;
   }
 
-  const loftDoorEntryPos = { x: loftDoorPos.x, z: loftDoorPos.z + 2.2 };
-  const loftDoorThresholdPos = { x: loftDoorPos.x, z: loftDoorPos.z - 0.18 };
+  const loftDoorEntryPos = { x: loftDoorPos.x, z: loftDoorPos.z - 2.2 };
+  const loftDoorThresholdPos = { x: loftDoorPos.x, z: loftDoorPos.z + 0.18 };
 
   function updateWorld(
     elapsed: number,
@@ -2676,7 +2582,7 @@ export function buildMainWorld(
   const plazaAtm = {
     id: 'hotel_plaza_atm',
     x: loftDoorPos.x + 3.2,
-    z: loftDoorPos.z + 2.0,
+    z: loftDoorPos.z - 2.0,
     radius: 2.2,
     label: 'Use TG-Bank ATM',
     kind: 'atm' as const,
