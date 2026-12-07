@@ -1,5 +1,5 @@
 import { EXPANSION_PRICES } from '../../shared/catalog/expansion.mjs';
-import { neon } from '@neondatabase/serverless';
+import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 import { handleWorldRoute, permission } from './worlds';
 import { handleSocialRoute } from './social';
 import { handleEconomyRoute } from './economy';
@@ -421,25 +421,45 @@ function secretFor(env: CloudflareEnv): string | null {
   return secret.length >= 32 ? secret : null;
 }
 
+/**
+ * Cloudflare counts every Neon HTTP round trip as one subrequest and caps
+ * subrequests per invocation (50 on the free plan). Sending the schema
+ * statements one at a time ran out of budget partway through the bootstrap, so
+ * the schema never finished and every Neon-backed route answered 500.
+ * Groups of this size go over the wire as a single transaction request.
+ */
+const SCHEMA_BATCH_SIZE = 12;
+
+async function applySchema(sql: NeonQueryFunction<false, false>): Promise<void> {
+  for (let start = 0; start < SCHEMA_STATEMENTS.length; start += SCHEMA_BATCH_SIZE) {
+    const batch = SCHEMA_STATEMENTS.slice(start, start + SCHEMA_BATCH_SIZE);
+    try {
+      await sql.transaction(batch.map((statement) => sql.query(statement)));
+      continue;
+    } catch {
+      // Replay the group statement by statement (still well inside the
+      // subrequest cap) so a real failure names the statement, not the batch.
+    }
+    for (let offset = 0; offset < batch.length; offset += 1) {
+      const index = start + offset;
+      try {
+        await sql.query(SCHEMA_STATEMENTS[index]);
+      } catch (error) {
+        const failure = error as Error & { code?: string };
+        throw Object.assign(
+          new Error(`Schema bootstrap failed at statement ${index}: ${failure?.message ?? error}`),
+          { schemaStatement: index, schemaCode: failure?.code ?? null }
+        );
+      }
+    }
+  }
+}
+
 async function database(env: CloudflareEnv): Promise<Sql | null> {
   if (!env.DATABASE_URL) return null;
   const sql = neon(env.DATABASE_URL);
   if (!schemaReady) {
-    schemaReady = (async () => {
-      for (let index = 0; index < SCHEMA_STATEMENTS.length; index += 1) {
-        try {
-          await sql.query(SCHEMA_STATEMENTS[index]);
-        } catch (error) {
-          // Name the failing statement so a bootstrap outage is diagnosable
-          // from /api/health instead of a bare "Unexpected edge error."
-          const failure = error as Error & { code?: string };
-          throw Object.assign(
-            new Error(`Schema bootstrap failed at statement ${index}: ${failure?.message ?? error}`),
-            { schemaStatement: index, schemaCode: failure?.code ?? null }
-          );
-        }
-      }
-    })().catch((error: unknown) => {
+    schemaReady = applySchema(sql).catch((error: unknown) => {
       schemaReady = null;
       throw error;
     });
