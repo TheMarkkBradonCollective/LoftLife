@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 6 52 52" role="img" aria-label="LoftLife mark candidate A: interlocking floorplan Ls">
+  <defs>
+    <linearGradient id="llA" x1="10" y1="54" x2="54" y2="10" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f472b6"/>
+      <stop offset="0.5" stop-color="#a78bfa"/>
+      <stop offset="1" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#llA)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 14v25a7 7 0 0 0 7 7h11"/>
+    <path d="M37 24v15a7 7 0 0 0 7 7h6"/>
+  </g>
+</svg>

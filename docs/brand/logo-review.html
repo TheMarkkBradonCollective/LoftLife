@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LoftLife mark review — Phase 2A</title>
+    <style>
+      @font-face {
+        font-family: 'Quicksand';
+        font-weight: 700;
+        src: url('../../node_modules/@fontsource/quicksand/files/quicksand-latin-700-normal.woff2')
+          format('woff2');
+        font-display: swap;
+      }
+      :root {
+        --pink: #f472b6;
+        --lav: #a78bfa;
+        --blue: #38bdf8;
+        --night: #0b0e1a;
+        --ink: #111827;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(60% 45% at 10% 0%, rgba(244, 114, 182, 0.22), transparent 70%),
+          radial-gradient(55% 45% at 100% 100%, rgba(56, 189, 248, 0.2), transparent 70%),
+          var(--night);
+        color: #f8fafc;
+        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        padding: 40px 28px 56px;
+      }
+      .wrap { max-width: 1120px; margin: 0 auto; }
+      .kicker {
+        margin: 0 0 6px;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(248, 250, 252, 0.6);
+      }
+      h1 { margin: 0; font-family: Quicksand, ui-rounded, sans-serif; font-size: 36px; letter-spacing: -0.02em; }
+      .lede { max-width: 760px; margin: 10px 0 0; color: rgba(248, 250, 252, 0.72); line-height: 1.55; }
+      .note {
+        margin-top: 18px;
+        padding: 12px 14px;
+        border: 1px solid rgba(251, 113, 133, 0.4);
+        background: rgba(251, 113, 133, 0.1);
+        border-radius: 14px;
+        color: #fecdd3;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); margin-top: 26px; }
+      .card {
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 24px;
+        padding: 20px;
+      }
+      .card h2 { margin: 0; font-size: 18px; }
+      .tag { margin: 4px 0 0; font-size: 13px; color: rgba(248, 250, 252, 0.6); }
+      .sizes { display: flex; align-items: center; gap: 22px; margin: 22px 0 18px; min-height: 120px; }
+      .sizes img { display: block; }
+      .light {
+        background: #fff;
+        border-radius: 18px;
+        padding: 18px 22px;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+      }
+      .light .tag { color: rgba(17, 24, 39, 0.6); }
+      .lockup { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+      .wordmark {
+        font-family: Quicksand, ui-rounded, sans-serif;
+        font-weight: 700;
+        font-size: 30px;
+        letter-spacing: -0.02em;
+        background: linear-gradient(120deg, var(--pink), var(--lav), var(--blue));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .lockup.small .wordmark { font-size: 21px; }
+      .lockup.small img { width: 28px; height: 28px; }
+      ul { margin: 8px 0 0; padding-left: 18px; color: rgba(248, 250, 252, 0.72); font-size: 14px; line-height: 1.6; }
+      .current { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+      .current .frame { background: rgba(255, 255, 255, 0.06); border-radius: 18px; padding: 16px 20px; display: flex; align-items: center; gap: 20px; }
+      .footer { margin-top: 28px; color: rgba(248, 250, 252, 0.5); font-size: 12px; line-height: 1.6; }
+      .pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 700; }
+      .pill.warn { background: rgba(251, 113, 133, 0.16); color: #fecdd3; border: 1px solid rgba(251, 113, 133, 0.35); }
+      .pill.ok { background: rgba(110, 231, 183, 0.14); color: #a7f3d0; border: 1px solid rgba(110, 231, 183, 0.3); }
+      @media (max-width: 520px) {
+        body { padding: 24px 14px 40px; }
+        h1 { font-size: 28px; }
+        .sizes { gap: 14px; }
+        .sizes img { width: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <p class="kicker">Phase 2A · brand review · not wired into the product</p>
+      <h1>An original LoftLife mark</h1>
+      <p class="lede">
+        Two directions built from the existing LoftLife geometry: a loft floorplan and a loft window.
+        Both keep the pink, lavender and blue gradient and avoid the overlapping-circles
+        construction used by Friendr. B is the stronger app icon at 24px; A is the more
+        architectural idea.
+      </p>
+      <p class="note">
+        The app still shows the current overlapping-circles mark. It is not replaced until you choose
+        a direction, because its ownership is unconfirmed. Nothing below is live.
+      </p>
+
+      <div class="grid">
+        <section class="card">
+          <span class="pill warn">Alternative</span>
+          <h2 style="margin-top: 10px">A · Floorplan Ls</h2>
+          <p class="tag">Two interlocking Ls form a corner plan; the end points read as suite doors.</p>
+          <div class="sizes">
+            <img src="./candidates/mark-a-floorplan.svg" width="112" height="112" alt="Floorplan mark at 112px" />
+            <img src="./candidates/mark-a-floorplan.svg" width="56" height="56" alt="Floorplan mark at 56px" />
+            <img src="./candidates/mark-a-floorplan.svg" width="32" height="32" alt="Floorplan mark at 32px" />
+            <img src="./candidates/mark-a-floorplan.svg" width="24" height="24" alt="Floorplan mark at 24px" />
+          </div>
+          <div class="light">
+            <img src="./candidates/mark-a-floorplan.svg" width="56" height="56" alt="Floorplan mark on white" />
+            <div>
+              <div class="lockup"><img src="./candidates/mark-a-floorplan.svg" width="34" height="34" alt="" /><span class="wordmark">LoftLife</span></div>
+              <p class="tag">On the light sheet used by menus and sign-in.</p>
+            </div>
+          </div>
+          <ul>
+            <li>No tile, so it sits beside the wordmark without a second container.</li>
+            <li>Strong diagonal step at 24px and in a monochrome favicon.</li>
+            <li>Reads as architecture, which matches the ten-level Meridian.</li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <span class="pill ok">Recommended for review</span>
+          <h2 style="margin-top: 10px">B · Loft window</h2>
+          <p class="tag">A night tile with a gradient frame and an L-shaped mullion.</p>
+          <div class="sizes">
+            <img src="./candidates/mark-b-window.svg" width="112" height="112" alt="Window mark at 112px" />
+            <img src="./candidates/mark-b-window.svg" width="56" height="56" alt="Window mark at 56px" />
+            <img src="./candidates/mark-b-window.svg" width="32" height="32" alt="Window mark at 32px" />
+            <img src="./candidates/mark-b-window.svg" width="24" height="24" alt="Window mark at 24px" />
+          </div>
+          <div class="light">
+            <img src="./candidates/mark-b-window.svg" width="56" height="56" alt="Window mark on white" />
+            <div>
+              <div class="lockup"><img src="./candidates/mark-b-window.svg" width="34" height="34" alt="" /><span class="wordmark">LoftLife</span></div>
+              <p class="tag">The tile keeps the mark readable on any background.</p>
+            </div>
+          </div>
+          <ul>
+            <li>Most literal “loft”: a window with a city-night tile.</li>
+            <li>Compact and unmistakable as an app icon at 32–40px.</li>
+            <li>Busier than A when reduced to one colour.</li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="card" style="margin-top: 18px">
+        <span class="pill warn">Current · unchanged</span>
+        <h2 style="margin-top: 10px">Existing overlapping-circles mark</h2>
+        <p class="tag">Kept in the app until you decide. Ownership has not been confirmed, so it is not a final asset.</p>
+        <div class="current" style="margin-top: 14px">
+          <div class="frame">
+            <img src="../../public/brand/loftlife-mark.svg" width="72" height="72" alt="Current LoftLife mark" />
+            <div class="lockup"><img src="../../public/brand/loftlife-mark.svg" width="30" height="30" alt="" /><span class="wordmark">LoftLife</span></div>
+          </div>
+        </div>
+      </section>
+
+      <p class="footer">
+        Review only. Reply with A, B, or the changes you want; the chosen mark will be wired into the
+        favicon, sign-in, HUD, PWA icons and social preview, and its ownership note updated. The
+        existing mark remains in place in the meantime. Generated 7 December 2026.
+      </p>
+    </div>
+  </body>
+</html>
