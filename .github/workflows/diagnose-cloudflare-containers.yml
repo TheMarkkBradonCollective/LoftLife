@@ -1,0 +1,41 @@
+name: Diagnose Cloudflare Containers access
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 92d9592953c4d46474ae07993913f710
+    steps:
+      - name: Token identity and permissions
+        shell: bash
+        run: |
+          set +e
+          npx --yes wrangler@4 whoami 2>&1 | sed -E 's/[A-Za-z0-9_-]{30,}/<redacted>/g'
+
+      - name: Containers API probes
+        shell: bash
+        run: |
+          set +e
+          echo "== token verify =="
+          curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            https://api.cloudflare.com/client/v4/user/tokens/verify | head -c 1200
+          echo
+          echo "== containers/me =="
+          curl -sS -w "\nHTTP %{http_code}\n" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/containers/me" | head -c 2000
+          echo
+          echo "== containers/applications =="
+          curl -sS -w "\nHTTP %{http_code}\n" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/containers/applications" | head -c 2000
+          echo
+          echo "== workers/subdomain =="
+          curl -sS -w "\nHTTP %{http_code}\n" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | head -c 800
+          echo
