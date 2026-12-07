@@ -88,7 +88,7 @@ implemented, proven by automated server/socket test · **Partial** · **Not done
 | # | Requirement | Status |
 | --- | --- | --- |
 | 22 | 20 gameplay checks with two real browser clients + screenshots | **Partial** — see §2 |
-| 23 | Phased commits, PR, checks, merge only when passing | **Done for the earlier phase** (merged `0376fa3`); this audit's fixes ship in a new unmerged PR |
+| 23 | Phased commits, PR, checks, merge only when passing | **Core module merged earlier** (`0376fa3`, before this directive); this audit's fixes and documentation ship in **PR #114**, open and unmerged for Chat 12 |
 | 24 | Documented asset administration, persistence, permissions, platforms | **Done** |
 
 ---
@@ -207,7 +207,10 @@ No migration is required for the creator layer.
   regardless of device classification.
 
 Both are type-checked and observed in the live app (see the screenshots in
-`docs/CREATOR-ASSET-LIBRARY.md`).
+`docs/CREATOR-ASSET-LIBRARY.md`). Current verification on this branch after
+merging `main` (`0996153`): `npx tsc --noEmit` clean, `npm test` **501 passed,
+0 failed**, and the catalog still renders in the browser (36 cards, search,
+details pane) after the merge.
 
 ---
 
