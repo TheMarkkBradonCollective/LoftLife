@@ -40,7 +40,7 @@ module and passes. Nothing below is marked Verified on compile success alone.
 | 16 | Multiplayer identity and presence | Implemented, not verified | Server suites pass; no two-client browser test | 4, 6 |
 | 17 | Updated maps and directory | Partial | Building map is canonical; city map marks a point, not the three wings; B1 floor bugs | 4 |
 | 18 | Visual quality and performance | Partial | Exterior is plain; measurements are software-only | 3, 8 |
-| 19 | Tests and honest verification | Partial | Suite green; hotel gate was stale; no browser, device or two-client evidence | 1 |
+| 19 | Tests and honest verification | Partial | Suite green; Phase 2A browser suite passed on six viewports; no physical-device or two-client evidence yet | 1 |
 | 20 | Delivery report with per-requirement classification | Partial | Report exists but overstates completion; README contradicted it | 1, 9 |
 
 ---
@@ -62,11 +62,31 @@ Each phase appends one block when it is finished. A block is not written until t
 
 ### Phase 2 — Design foundation
 
-Not started.
+**Status: in progress. 2A (foundation) and 2B (lift/door overlays) are complete; 2C (remaining
+overlays) and 2D (one menu and the final gate) are not. Phase 2 has not passed and Phase 3 has not
+started.**
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Semantic tokens, 12 px type floor, 100–600 z layers, one scrim | pass | `src/index.css`; 0 tiny or off-scale type in `src`; 0 arbitrary `z-[…]` |
+| One `Dialog` plus `Button`, `IconButton`, `Field`, `Toggle`, `Segmented` | pass | `src/hud/primitives.tsx`; 44 px controls, focus trap, Escape, scroll lock, safe areas |
+| Lift, door actions, keycard and doorbell migrated without losing behaviour | pass | the four components; interaction suite below |
+| One live building name | pass | old name is zero in `src`, `shared`, `server`; `check:docs` green |
+| `check:ui` in the release gate | pass | tiny 0, off-scale 0, arbitrary z 0, old name 0; 305 legacy hex in UI source ratcheted |
+| Real-screen browser suite at six viewports | pass | 1440×900, 1366×768, 1024×768, 390×844, 844×390, 320×568; lift travel, door unlock, keycard and doorbell at all six; landing and auth at desktop + phone; no console errors; [screenshots](review/phase2) |
+| Original mark | **review pending** | [candidates and sheet](brand/logo-review.html); current mark unchanged, nothing wired |
+| Remaining overlays on the one dialog | not started | about 23 overlays |
+| One menu instead of `GameMenu` + `WorldMenu` | not started | both are still mounted in `App.tsx` |
+| Contrast AA audit of every sheet | not done | only spot inspection so far |
+| Physical Android/Windows, Safari/Firefox, two-client | not done | headless Chromium on a software renderer only |
+
+**Why the phase is not passed:** its own exit criterion requires one menu and one dialog mounted
+everywhere, no raw hex, and the full device/contrast evidence. The foundation and the lift/door
+area are ready for review; the rest is staged 2C/2D work.
 
 ### Phase 3 — Meridian structure
 
-Not started; blocked on decision gate G1 (footprint).
+Not started; blocked on the Phase 2 exit. G1 is approved, so the footprint decision is not a blocker.
 
 ### Phase 4 — Circulation and wayfinding
 
@@ -101,7 +121,7 @@ Not started.
 | G1 | **Option A** — preserve the 212 × 144 m building and its plans; re-site it to a fitting parcel | The parcel must be near the airport, must not take airport land, and must not shrink the building or the interior programme | 7 Dec 2026 |
 | G2 | **Option A** — free, non-purchasable, non-convertible chips | Playable multiplayer games with scoring, leaderboards and synchronized sessions | 7 Dec 2026 |
 | G3 | **Option A** — open the city after Phase 7 verification | Staff/beta access during recovery; public access only after functionality, multiplayer and performance pass | 7 Dec 2026 |
-| G4 | **Option B** — original LoftLife mark | Do not use the Friendr mark unless ownership is confirmed in writing; the new mark follows the LL pink/lavender/blue direction and is owner-reviewed | 7 Dec 2026 |
+| G4 | **Option B** — original LoftLife mark | Do not use the Friendr mark unless ownership is confirmed in writing; the new mark follows the LL pink/lavender/blue direction and is owner-reviewed. Two candidates are ready; the owner's choice is pending and the current mark is unchanged | 7 Dec 2026 |
 
 ---
 

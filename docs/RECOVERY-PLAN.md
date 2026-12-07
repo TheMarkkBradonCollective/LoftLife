@@ -1,6 +1,8 @@
 # LoftLife recovery plan
 
-**Status:** approved 7 December 2026. Phase 1 is complete; Phase 2 is next.
+**Status:** approved 7 December 2026. Phase 1 is complete. Phase 2 is in progress: 2A (foundation)
+and 2B (lift/door overlays) are complete, while 2C (remaining overlays) and 2D (one menu and the
+final gate) are not started. Phase 2 has not passed; Phase 3 has not started.
 
 **Document authority.** This file owns requirements, decisions, architecture rules, phase order and
 phase exit criteria. [ACCEPTANCE.md](ACCEPTANCE.md) owns per-requirement status and evidence.
@@ -172,7 +174,7 @@ raw hex outside the token file (enforced by `check:ui`).
 | Ink | `--ink` (#111827), `--ink-muted` (≥4.5:1 on paper), `--ink-faint` (labels only, ≥4.5:1) |
 | Surfaces | `--paper`, `--paper-aurora`, `--glass`, `--glass-strong`, `--night` |
 | State | `--live`, `--ember`, `--warn`, `--ok` |
-| Scrim | one value, `rgba(9, 12, 20, 0.62)` |
+| Scrim | one value, `rgba(9, 12, 20, 0.7)`; the panel surface itself is 95–97% opaque |
 | Lines | `--line`, `--line-strong` |
 | Focus | `--focus-ring` (3 px, brand blue) |
 
@@ -201,13 +203,15 @@ JetBrains Mono. Fraunces stays for place names; Quicksand for the wordmark; Plus
 
 ### 3.5 Components (one implementation each)
 
-`Button` (primary, secondary, ghost, danger; sm 36 / md 44 / lg 52), `IconButton` (44 px target,
-36/44/48 visual), `Field` (label, hint, error, 16 px input), `Segmented`, `Tabs`, `Card`, `ListRow`,
+`Button` (primary, secondary, ghost, danger; sm 44 / md 44 / lg 52), `IconButton` (44 px target,
+44/44/48 visual), `Field` (label, hint, error, 16 px input), `Segmented`, `Tabs`, `Card`, `ListRow`,
 `Dialog`, `Toast`, `Notice`, `EmptyState`.
 
 `Dialog` is the most important: variants `paper` (light aurora), `glass` (night), `plain`;
-sizes sm 420 / md 560 / lg 760; full-screen below 640 px; `max-height: 100dvh` minus safe areas;
-internal scroll; 44 px close; focus trap; Escape; scroll lock; `aria-modal`; one scrim token.
+sizes sm 420 / md 560 / lg 760; below 640 px a full-width bottom sheet capped at `100dvh` minus
+safe areas (a centred, internally scrolling panel on short landscape); internal scroll; 44 px
+close; focus trap; Escape; scroll lock; `aria-modal`; one scrim token. The sheet, not a fixed
+full-screen page, keeps the world visible on a phone while still fitting 320 × 568.
 
 ### 3.6 Rules
 
@@ -225,9 +229,13 @@ internal scroll; 44 px close; focus trap; Escape; scroll lock; `aria-modal`; one
 - Migrate by area, not by find-and-replace: auth/landing → shell → maps → shop/wallet/inventory →
   character → admin → build tools.
 - Delete the old implementation in the same change that migrates its last caller.
-- `check:ui` fails on: raw `#hex` in `src/components` or `src/hud` (token file exempt), `text-[9px]`
-  or `text-[10px]`, `text-[11px]` outside metadata, `z-[` outside the layer constants, `bg-black/`
-  scrims outside `Dialog`, and interactive elements without a 44 px minimum.
+- `check:ui` is a checked-in ratchet. It fails when a file grows its tiny-type, off-scale-type,
+  raw-hex or arbitrary-z count, and fails unconditionally if the retired building name returns.
+  The baseline after 2A/2B is: tiny type 0, off-scale type 0, arbitrary z 0, retired name 0, and
+  305 legacy raw hex values in `src/components`, `src/hud`, `src/brand` and `src/platform`
+  (avatar, map and scene drawing). Those 305 are 2C/2D debt: the baseline may fall, never rise.
+  The target remains no raw hex in UI chrome; the ratchet is how it is reached without weakening
+  the gate.
 
 ---
 
@@ -352,6 +360,19 @@ floors", "Yuanzi" or "Tongbao" outside archived docs; every gate is reachable fr
 ### Phase 2 — Design foundation (M)
 
 **Depends on:** Phase 1.
+**Status: in progress.** 2A and 2B are complete; 2C and 2D are not started, so the phase exit is
+not met and Phase 3 remains blocked.
+
+- **2A — foundation (complete):** tokens, 12 px type floor, 100–600 z layers, one scrim, one
+  `Dialog`, the control set, `check:ui` in `verify`, the brand rename, the original-mark candidates,
+  the real-component UI lab and the six-viewport browser evidence.
+- **2B — lift and door (complete):** lift, door actions, keycard terminal and doorbell migrated to
+  the shared dialog and tokens with their logic preserved.
+- **2C — remaining overlays (not started):** travel, taxi, maps, directory, shop, wallet,
+  inventory, character, admin and build tools still own their shells.
+- **2D — one menu and final gate (not started):** collapse `WorldMenu` into `GameMenu`, reduce the
+  305 hex baseline, complete the contrast and device matrix, then re-run the gate.
+
 **Scope:** tokens and type scale; `Dialog`, `Button`, `IconButton`, `Field`, `Segmented`, `Toast`;
 z layers; safe areas; contrast; collapse `WorldMenu` into `GameMenu` (keeping its minimaps); one map
 entry; unify the building name through `BUILDING_NAME`; migrate auth, landing, lift, door, travel,
@@ -538,17 +559,18 @@ stated reason, and the owner has signed the delivery report.
 
 ## 11. Immediate next actions
 
-Phase 1 is complete and `npm run verify` is green. The next action is **Phase 2 — design
-foundation**, in this order:
+Phase 1 is complete and `npm run verify` is green. Phase 2A/2B are complete; the next actions are:
 
-1. Consolidate the design tokens and type scale in `src/index.css`; define the z-layer and
-   elevation scale.
-2. Build the `Dialog` primitive and the control set; migrate overlays area by area, deleting each
-   old implementation in the same change.
-3. Collapse `WorldMenu` into `GameMenu`, keeping the minimap components and one map entry.
-4. Replace every "Grand Hotel" string with `BUILDING_NAME`.
-5. Author and review the original LoftLife mark; only then update the icon and social set.
-6. Rewrite `DESIGN-SYSTEM.md` as the single visual spec and add `check:ui` to `verify`.
+1. Migrate the remaining overlays to `Dialog` area by area (travel, taxi, maps, directory, shop,
+   wallet, inventory, character, admin, build tools), deleting each old shell in the same change.
+2. Collapse `WorldMenu` into `GameMenu`, keeping the minimap components and one map entry.
+3. Reduce the 305 legacy hex values and audit contrast AA on every sheet.
+4. Complete the device matrix: Android and Windows shell, Safari/Firefox, 360 × 640, 820 × 1180,
+   and a two-client door/lift run.
+5. The owner reviews the mark candidates; only then wire the chosen mark into the icons, favicon,
+   PWA manifest and social image.
+6. Re-run `npm run verify` and the full browser suite, update `ACCEPTANCE.md`, and only then close
+   Phase 2.
 
 No geometry work starts until Phase 2 closes. The G1 parcel study is Phase 3 work, after the design
 foundation is consistent and verified.
