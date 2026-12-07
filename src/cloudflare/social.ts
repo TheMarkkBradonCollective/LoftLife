@@ -117,7 +117,17 @@ export async function handleSocialRoute(request:Request,sql:Sql,user:User|null):
   const reason=String(body.reason??'');
   if(!reasons.includes(reason))return fail('Invalid report reason.',400,'invalid_input');
   const id=`rep_${crypto.randomUUID()}`;
-  await sql.query("INSERT INTO ll_reports(id,reporter_id,target_user_id,reason,details,status,created_at) VALUES($1,$2,$3,$4,$5,'open',$6)",[id,user.id,targets[0].id,reason,String(body.details??'').slice(0,1000),Date.now()]);
+  const now=Date.now();
+  await sql.query("INSERT INTO ll_reports(id,reporter_id,target_user_id,reason,details,status,created_at) VALUES($1,$2,$3,$4,$5,'open',$6)",[id,user.id,targets[0].id,reason,String(body.details??'').slice(0,1000),now]);
+  // Notify the tiers that can review reports. The dedupe key makes a retried
+  // submission harmless, and only reviewers receive the row on their console.
+  for (const role of ['founder','director','management','administrator','moderator']) {
+    await sql.query(
+      `INSERT INTO ll_staff_notifications(id,user_id,role,kind,title,body,link,dedupe_key,created_at,read_at)
+       VALUES($1,NULL,$2,'report_open','New player report',$3,'',$4,$5,NULL) ON CONFLICT(dedupe_key) DO NOTHING`,
+      [crypto.randomUUID(),role,String(reason).slice(0,120),`report:${id}:${role}`,now]
+    );
+  }
   return json({id,status:'open'},201);
  }
  return null;

@@ -28,14 +28,69 @@ export interface LivePlayerPresence {
 }
 
 export type LoftStaffRole = 'founder' | 'director' | 'management' | 'administrator' | 'moderator' | 'support';
+export type LoftRole = LoftStaffRole | 'city_creator' | 'member';
+export interface AdminActor {
+  userId: string;
+  handle: string;
+  role: LoftRole;
+  displayRole: string;
+  color: string;
+  departments: string[];
+  permissions: string[];
+}
 export interface AdminConsoleData {
-  actor: { userId: string; handle: string; role: LoftStaffRole; departments: string[] };
+  actor: AdminActor;
   stats: { accounts: number; staff: number; openReports: number };
-  staff: { userId: string; handle: string; displayName: string; role: LoftStaffRole; departments: string[]; appointedAt: number }[];
+  staff: { userId: string; handle: string; displayName: string; role: LoftStaffRole; displayRole?: string; color?: string; departments: string[]; appointedAt: number }[];
   reports: { id: string; reason: string; details: string; status: string; createdAt: number; reporter: string; target: string; targetId: string }[];
   players: { id: string; handle: string; displayName: string; createdAt: number; suspendedUntil: number; staffRole: string }[];
   audit: { id: string; action: string; detail: Record<string, unknown>; createdAt: number; actor: string; target: string | null }[];
   founderSetup: { configured: boolean; count: number };
+}
+export interface AdminPermissionRole {
+  key: LoftRole; title: string; name: string; color: string; rank: number; staff: boolean; permissions: string[];
+}
+export interface AdminPermissionMatrix {
+  roles: AdminPermissionRole[];
+  permissions: { key: string; label: string; group: string; description: string }[];
+}
+export interface AdminPlayerRecord {
+  account: {
+    id: string; handle: string; displayName: string; email: string | null; createdAt: number;
+    suspendedUntil: number; staffRole: LoftStaffRole | null; displayRole: string; color: string; departments: string[];
+  };
+  moderation: { id: string; kind: string; reason: string; details: string; durationHours: number | null; expiresAt: number | null; createdAt: number; revokedAt: number | null; revokeReason: string; actor: string | null }[];
+  reports: { id: string; reason: string; details: string; status: string; createdAt: number; reporter: string }[];
+  roomAccess: { id: string; roomId: string; roomKind: string; accessLevel: string; reason: string; expiresAt: number | null; createdAt: number }[];
+}
+export interface AdminAppeal {
+  id: string; actionId: string; targetId: string; target: string; message: string; status: string;
+  reviewNote: string; createdAt: number; reviewedAt: number | null; actionKind: string | null; actionReason: string | null;
+}
+export interface AdminSupportRequest {
+  id: string; category: string; subject: string; status: string; priority: string; createdAt: number;
+  updatedAt: number; closedAt: number | null; user: string | null; assignee: string | null; notes: number;
+}
+export interface AdminSupportDetail {
+  request: { id: string; category: string; subject: string; body: string; status: string; priority: string; createdAt: number; updatedAt: number; closedAt: number | null; user: string | null; assignee: string | null };
+  notes: { id: string; body: string; createdAt: number; author: string | null }[];
+}
+export interface AdminAnnouncement {
+  id: string; title: string; body: string; severity: 'info' | 'warning' | 'critical'; active: boolean; createdAt: number; expiresAt: number | null;
+}
+export interface AdminRoomAccess {
+  id: string; roomId: string; roomKind: string; accessLevel: string; reason: string; createdAt: number;
+  expiresAt: number | null; revokedAt: number | null; grantedTo: string | null; grantedBy: string | null;
+}
+export interface AdminBuildingWorld {
+  id: string; name: string; owner: string | null; access: string; status: string; isOfficial: boolean; published: boolean;
+}
+export interface AdminBuildingSuite {
+  id: string; number: string; name: string; floor: number; isPublic: boolean; owner: string | null;
+}
+export interface AdminBuildings { worlds: AdminBuildingWorld[]; suites: AdminBuildingSuite[] }
+export interface LoftNotification {
+  id: string; kind: string; title: string; body: string; link: string; createdAt: number; readAt: number | null;
 }
 
 /** Staff-only asset administration (see server/creatorAssets.mjs). */
@@ -975,7 +1030,56 @@ export const api = {
   report: (body: { handle: string; reason: string; details?: string }) =>
     request<{ id: string; status: string }>('/reports', { method: 'POST', body }),
 
-  adminAccess: () => request<{ actor: { userId: string; handle: string; role: LoftStaffRole; departments: string[] } }>('/admin/console/access'),
+  adminAccess: () => request<{ actor: AdminActor }>('/admin/console/access'),
+  adminPermissionMatrix: () => request<AdminPermissionMatrix>('/admin/console/permissions'),
+  adminPlayer: (userId: string) =>
+    request<AdminPlayerRecord>(`/admin/console/players/${encodeURIComponent(userId)}`),
+  moderatePlayer: (userId: string, body: { kind: 'warning' | 'restriction' | 'suspension' | 'escalation' | 'note'; reason: string; details?: string; hours?: number; reportId?: string }) =>
+    request<{ ok: boolean; actionId: string }>(`/admin/console/players/${encodeURIComponent(userId)}/moderation`, { method: 'POST', body }),
+  revokeModeration: (actionId: string, reason: string) =>
+    request<{ ok: boolean }>(`/admin/console/moderation/${encodeURIComponent(actionId)}/revoke`, { method: 'POST', body: { reason } }),
+  adminAppeals: (status: 'open' | 'all' = 'open') =>
+    request<AdminAppeal[]>(`/admin/console/appeals?status=${status}`),
+  reviewAppeal: (id: string, status: 'upheld' | 'overturned', note: string) =>
+    request<{ ok: boolean }>(`/admin/console/appeals/${encodeURIComponent(id)}/review`, { method: 'POST', body: { status, note } }),
+  adminSupport: (status = 'open', q = '') =>
+    request<AdminSupportRequest[]>(`/admin/console/support?status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}`),
+  adminSupportRequest: (id: string) =>
+    request<AdminSupportDetail>(`/admin/console/support/${encodeURIComponent(id)}`),
+  updateAdminSupport: (id: string, body: { status?: string; priority?: string; assignee?: string | null; note?: string }) =>
+    request<{ ok: boolean; status: string }>(`/admin/console/support/${encodeURIComponent(id)}`, { method: 'POST', body }),
+  createAdminSupport: (body: { handle?: string; category: string; subject: string; body?: string; priority?: string }) =>
+    request<{ ok: boolean; id: string }>('/admin/console/support', { method: 'POST', body }),
+  adminAnnouncements: () => request<AdminAnnouncement[]>('/admin/console/announcements'),
+  publishAnnouncement: (body: { title: string; body?: string; severity?: string; expiresAt?: number }) =>
+    request<{ ok: boolean; id: string }>('/admin/console/announcements', { method: 'POST', body }),
+  retireAnnouncement: (id: string) =>
+    request<{ ok: boolean }>(`/admin/console/announcements/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  adminBuildings: (q = '') =>
+    request<AdminBuildings>(`/admin/console/buildings?q=${encodeURIComponent(q)}`),
+  updateAdminBuilding: (id: string, body: { kind: 'world' | 'suite'; access?: string; status?: string; isOfficial?: boolean; published?: boolean; isPublic?: boolean }) =>
+    request<{ ok: boolean }>(`/admin/console/buildings/${encodeURIComponent(id)}`, { method: 'POST', body }),
+  adminRoomAccess: (roomId = '') =>
+    request<AdminRoomAccess[]>(`/admin/console/rooms/access?roomId=${encodeURIComponent(roomId)}`),
+  grantRoomAccess: (body: { roomId: string; roomKind: 'suite' | 'world'; handle: string; accessLevel?: 'view' | 'enter' | 'manage'; reason: string; expiresAt?: number }) =>
+    request<{ ok: boolean; id: string }>('/admin/console/rooms/access', { method: 'POST', body }),
+  revokeRoomAccess: (id: string) =>
+    request<{ ok: boolean }>(`/admin/console/rooms/access/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  adminNotifications: () => request<LoftNotification[]>('/admin/console/notifications'),
+  markAdminNotificationRead: (id: string) =>
+    request<{ ok: boolean }>(`/admin/console/notifications/${encodeURIComponent(id)}/read`, { method: 'POST' }),
+  myModerationActions: () => request<AdminPlayerRecord['moderation']>('/moderation/actions'),
+  myAppeals: () => request<{ id: string; actionId: string; message: string; status: string; reviewNote: string; createdAt: number; reviewedAt: number | null }[]>('/moderation/appeals'),
+  submitAppeal: (actionId: string, message: string) =>
+    request<{ ok: boolean; id: string }>('/moderation/appeals', { method: 'POST', body: { actionId, message } }),
+  mySupportRequests: () => request<{ id: string; category: string; subject: string; body: string; status: string; priority: string; createdAt: number; updatedAt: number; closedAt: number | null }[]>('/support/requests'),
+  createSupportRequest: (body: { category: string; subject: string; body?: string }) =>
+    request<{ ok: boolean; id: string }>('/support/requests', { method: 'POST', body }),
+  notifications: () => request<LoftNotification[]>('/notifications'),
+  markNotificationRead: (id: string) =>
+    request<{ ok: boolean }>(`/notifications/${encodeURIComponent(id)}/read`, { method: 'POST' }),
+  assignStaffRole: (body: { handle: string; role: Exclude<LoftStaffRole, 'founder'>; departments: string[] }) =>
+    request<{ ok: boolean; role: string; displayRole: string; color: string }>('/admin/console/staff', { method: 'POST', body }),
   adminConsole: (q = '') => request<AdminConsoleData>(`/admin/console${q ? `?q=${encodeURIComponent(q)}` : ''}`),
   assignStaff: (body: { handle: string; role: Exclude<LoftStaffRole, 'founder'>; departments: string[] }) =>
     request<{ ok: boolean }>('/admin/console/staff', { method: 'POST', body }),

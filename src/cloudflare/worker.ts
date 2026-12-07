@@ -5,7 +5,8 @@ import { handleSocialRoute } from './social';
 import { handleEconomyRoute } from './economy';
 import { cityTravelDestinations, handleTransitRoute } from './transit';
 import { handlePlatformRoute } from './platform';
-import { founderBootstrap, handleAdminRoute } from './admin';
+import { founderBootstrap, handleAdminRoute, handlePlayerAdminRoute } from './admin';
+import { PERMISSIONS, hasPermission } from '../../shared/staff-permissions.mjs';
 import { handleDiscordRoute } from './discord';
 export { LoftLifeRealtime } from './realtime';
 import {
@@ -1209,12 +1210,20 @@ export default {
           "SELECT role FROM ll_staff_assignments WHERE user_id=$1 AND active=TRUE LIMIT 1",
           [auth.account.id]
         ) as Array<{ role: string }>;
-        if (!staff[0] || !['founder','director','management','administrator'].includes(staff[0].role)) {
+        if (!staff[0] || !hasPermission(staff[0].role, PERMISSIONS.VIEW_AUDIT_LOGS)) {
           return fail('Authorized staff access required.',403,'forbidden');
         }
         if (!env.REALTIME) return fail('Realtime Durable Object binding is not configured.',503,'realtime_unconfigured');
         const id = env.REALTIME.idFromName('party:global');
         return env.REALTIME.get(id).fetch(new Request('https://loftlife-internal/internal/party/presence-snapshot?details=1'));
+      }
+
+      if (/^\/api\/(moderation|support|notifications)/.test(url.pathname)) {
+        const auth = await currentAccount(request, env);
+        const sql = auth?.sql ?? (await database(env));
+        if (!sql) return fail('DATABASE_URL is not configured.', 503, 'unconfigured');
+        const playerResponse = await handlePlayerAdminRoute(request, sql, auth?.account ?? null);
+        if (playerResponse) return playerResponse;
       }
 
       if (url.pathname.startsWith('/api/discord/')) {
