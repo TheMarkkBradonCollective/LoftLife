@@ -6,6 +6,7 @@
  *
  *   POST /api/discord/service/verify    { code, discordUserId, discordUsername }
  *   POST /api/discord/service/unlink    { discordUserId }
+ *   POST /api/discord/service/audit     { discordUserId, events: [...] }
  *   GET  /api/discord/service/lookup?discordUserId=...
  *
  * Requests are HMAC-SHA256 signed over `<timestamp>.<body>` with a shared
@@ -104,24 +105,40 @@ export function createPlatformClient({ baseUrl, secret, timeoutMs = 8000, logger
         'GET',
         `/api/discord/service/lookup?discordUserId=${encodeURIComponent(discordUserId)}`
       ),
+    /** Append role-sync events to the platform audit trail (best effort). */
+    recordAudit: ({ discordUserId, events }) =>
+      request('POST', '/api/discord/service/audit', { discordUserId, events }),
   };
 }
 
-/** Map a platform staff role onto the canonical Discord tier name. */
-export function discordRoleForPlatformStaff(staffRole) {
+/**
+ * Map a platform staff role onto the canonical Discord tier name.
+ *
+ * The platform keeps its own six staff roles; Discord has a wider hierarchy.
+ * A platform moderator flagged as senior maps to Head Moderator, and platform
+ * support maps to the Support Team tier. Nothing here grants authority the
+ * platform has not already recorded.
+ */
+export function discordRoleForPlatformStaff(staffRole, { seniorModerator = false } = {}) {
   switch (String(staffRole ?? '').toLowerCase()) {
     case 'founder':
       return 'Founder';
     case 'director':
-      return 'Director';
+      return 'Directors';
     case 'management':
       return 'Management';
     case 'administrator':
-      return 'Administrator';
+    case 'admin':
+      return 'Administrators';
+    case 'head_moderator':
+    case 'head-moderator':
+      return 'Head Moderator';
     case 'moderator':
-      return 'Moderator';
+      return seniorModerator ? 'Head Moderator' : 'Moderator';
+    case 'support_team':
+    case 'support-team':
     case 'support':
-      return 'Support';
+      return 'Support Team';
     default:
       return null;
   }

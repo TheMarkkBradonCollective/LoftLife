@@ -6,6 +6,7 @@
  * source of truth: a link is a verified association between `users.id` and a
  * Discord snowflake, never an account of its own.
  */
+import { randomUUID } from 'node:crypto';
 import express from 'express';
 import { db, now, tx } from './db.mjs';
 import { requireAuth } from './auth.mjs';
@@ -39,11 +40,51 @@ function staffRoleFor(user) {
   return STAFF_ROLE_MAP[role] ?? null;
 }
 
+/**
+ * Player status is the live account, not a Discord role. A suspended account
+ * is not a player.
+ */
+function playerFor(row) {
+  if (!row) return false;
+  return Number(row.suspended_until ?? 0) <= now();
+}
+
+/**
+ * City Creator is authorized by approved city ownership in the game database.
+ * Discord never decides this.
+ */
+function cityCreatorFor(userId) {
+  if (!userId) return false;
+  try {
+    return Boolean(
+      db
+        .prepare(
+          "SELECT 1 FROM worlds WHERE owner_id = ? AND status IN ('live','available') LIMIT 1"
+        )
+        .get(userId)
+    );
+  } catch {
+    // Older development databases may not have the status column yet.
+    return false;
+  }
+}
+
+const SYNC_ACTION_RE = /^[a-z0-9._-]{1,64}$/i;
+const MAX_SYNC_EVENTS = 25;
+
+function sanitizeSyncEvent(event) {
+  const action = String(event?.action ?? '').trim();
+  const detail = String(event?.detail ?? '')
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .slice(0, 400);
+  return { action: SYNC_ACTION_RE.test(action) ? action : 'role.sync', detail };
+}
+
 function linkRowFor(userId) {
   return (
     db
       .prepare(
-        `SELECT l.discord_user_id, l.discord_username, l.linked_at, u.handle, p.display_name,
+        `SELECT l.user_id, l.discord_user_id, l.discord_username, l.linked_at, u.handle, p.display_name,
                 u.role, COALESCE(u.suspended_until, 0) AS suspended_until
            FROM discord_links l
            JOIN users u ON u.id = l.user_id
@@ -65,6 +106,9 @@ export function linkStatusFor(userId) {
     discordUsername: row.discord_username,
     linkedAt: row.linked_at,
     staffRole: staffRoleFor(row),
+    seniorModerator: false,
+    player: playerFor(row),
+    cityCreator: cityCreatorFor(row.user_id),
     suspendedUntil: row.suspended_until,
   });
 }
@@ -124,6 +168,9 @@ export function lookupByDiscordId(discordUserId) {
     discordUsername: row.discord_username,
     linkedAt: row.linked_at,
     staffRole: staffRoleFor(row),
+    seniorModerator: false,
+    player: playerFor(row),
+    cityCreator: cityCreatorFor(row.user_id),
     suspendedUntil: row.suspended_until,
   });
 }
@@ -192,6 +239,9 @@ export async function verifyDiscordLink({ code, discordUserId, discordUsername }
     discordUsername: username,
     linkedAt: at,
     staffRole: staffRoleFor(entry),
+    seniorModerator: false,
+    player: true,
+    cityCreator: cityCreatorFor(entry.user_id),
     suspendedUntil: 0,
   });
 }
@@ -263,6 +313,31 @@ export function createDiscordRouter({ writeLimiter, serviceSecret = process.env.
 
   router.post('/service/unlink', (req, res) => {
     res.json(unlinkByDiscordId(String(req.body?.discordUserId ?? '')));
+  });
+
+  // Append-only role synchronization audit. The gateway reports what it
+  // actually changed in Discord; the platform joins it to the linked account.
+  router.post('/service/audit', (req, res) => {
+    const discordUserId = String(req.body?.discordUserId ?? '');
+    if (!DISCORD_ID_RE.test(discordUserId)) {
+      return res.status(400).json({ error: 'Invalid Discord user ID.', code: 'invalid_input' });
+    }
+    const events = Array.isArray(req.body?.events)
+      ? req.body.events.slice(0, MAX_SYNC_EVENTS).map(sanitizeSyncEvent)
+      : [];
+    const link = db
+      .prepare('SELECT user_id FROM discord_links WHERE discord_user_id = ?')
+      .get(discordUserId);
+    const insert = db.prepare(
+      'INSERT INTO discord_role_sync_audit (id, user_id, discord_user_id, action, detail, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+    );
+    const at = now();
+    tx(() => {
+      for (const event of events) {
+        insert.run(randomUUID(), link?.user_id ?? null, discordUserId, event.action, event.detail, at);
+      }
+    });
+    return res.json({ ok: true, recorded: events.length });
   });
 
   return router;

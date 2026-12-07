@@ -310,6 +310,19 @@ CREATE TABLE IF NOT EXISTS discord_link_codes (
   consumed_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS discord_link_codes_user ON discord_link_codes(user_id, created_at DESC);
+
+-- Append-only audit trail for Discord role synchronization. Mirrors
+-- migrations/0014_discord_role_sync_audit.sql for the Neon deployment.
+CREATE TABLE IF NOT EXISTS discord_role_sync_audit (
+  id              TEXT PRIMARY KEY,
+  user_id         TEXT REFERENCES users(id) ON DELETE SET NULL,
+  discord_user_id TEXT NOT NULL,
+  action          TEXT NOT NULL,
+  detail          TEXT NOT NULL DEFAULT '',
+  created_at      INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS discord_role_sync_audit_user ON discord_role_sync_audit(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS discord_role_sync_audit_created ON discord_role_sync_audit(created_at DESC);
 `);
 
 // Databases created before voice preferences existed keep their rows; the

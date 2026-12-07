@@ -31,7 +31,7 @@ export const COMMANDS = Object.freeze([
     options: [
       { type: 'string', name: 'message', description: 'Announcement body', required: true, max: 3500 },
       { type: 'string', name: 'title', description: 'Announcement title', required: false, max: 240 },
-      { type: 'channel', name: 'channel', description: 'Where to post (default: #announcements)', required: false },
+      { type: 'channel', name: 'channel', description: 'Where to post (default: #loftlife-updates)', required: false },
     ],
   },
   {
@@ -78,7 +78,7 @@ export const COMMANDS = Object.freeze([
   {
     name: 'ban',
     description: 'Ban a member',
-    tier: 'administrator',
+    tier: 'administrators',
     defaultPermission: 'BanMembers',
     options: [
       { type: 'user', name: 'member', description: 'Member to ban', required: true },
@@ -89,7 +89,7 @@ export const COMMANDS = Object.freeze([
   {
     name: 'unban',
     description: 'Unban a user ID',
-    tier: 'administrator',
+    tier: 'administrators',
     defaultPermission: 'BanMembers',
     options: [
       { type: 'string', name: 'user_id', description: 'Discord user ID', required: true, max: 25 },
@@ -132,31 +132,31 @@ export const COMMANDS = Object.freeze([
   {
     name: 'userinfo',
     description: 'Show account, roles and link status',
-    tier: 'member',
+    tier: 'loftlife-member',
     options: [{ type: 'user', name: 'member', description: 'Member to inspect', required: false }],
   },
   {
     name: 'serverinfo',
     description: 'Show LoftLife server information',
-    tier: 'member',
+    tier: 'loftlife-member',
     options: [],
   },
   {
     name: 'ping',
     description: 'Check gateway and platform latency',
-    tier: 'member',
+    tier: 'loftlife-member',
     options: [],
   },
   {
     name: 'help',
     description: 'List LoftLife commands and how to get support',
-    tier: 'member',
+    tier: 'loftlife-member',
     options: [],
   },
   {
     name: 'link',
     description: 'Link your LoftLife account using a code from Settings',
-    tier: 'member',
+    tier: 'loftlife-member',
     options: [
       { type: 'string', name: 'code', description: 'Code from LoftLife → Settings → Account → Discord', required: true, max: 40 },
     ],
@@ -164,13 +164,13 @@ export const COMMANDS = Object.freeze([
   {
     name: 'unlink',
     description: 'Disconnect your LoftLife account from Discord',
-    tier: 'member',
+    tier: 'loftlife-member',
     options: [],
   },
   {
     name: 'whois',
     description: 'Show your linked LoftLife account (staff can check members)',
-    tier: 'member',
+    tier: 'loftlife-member',
     options: [{ type: 'user', name: 'member', description: 'Member to check (staff only)', required: false }],
   },
   {
@@ -183,7 +183,7 @@ export const COMMANDS = Object.freeze([
   {
     name: 'room',
     description: 'Manage your temporary voice room',
-    tier: 'member',
+    tier: 'loftlife-member',
     options: [
       { type: 'subcommand', name: 'rename', description: 'Rename your room', options: [{ type: 'string', name: 'name', description: 'New name', required: true, max: 90 }] },
       { type: 'subcommand', name: 'limit', description: 'Set the room’s user limit', options: [{ type: 'integer', name: 'number', description: '0 for unlimited', required: true, min: 0, max: 99 }] },

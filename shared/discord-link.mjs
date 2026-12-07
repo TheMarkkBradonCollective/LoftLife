@@ -112,7 +112,14 @@ export function sanitizeDiscordUsername(value) {
 
 /**
  * Shape returned by every link endpoint.
- * @param {{linked?: boolean, handle?: string|null, displayName?: string|null, discordUserId?: string|null, discordUsername?: string|null, linkedAt?: number|null, staffRole?: string|null, suspendedUntil?: number|null}} [input]
+ *
+ * The backend is the source of truth for every authorization fact here:
+ * `staffRole` comes from the platform staff table, `seniorModerator` from its
+ * recorded department scope, `player` from the live account, and
+ * `cityCreator` from approved city ownership. Discord roles never feed back
+ * into these values.
+ *
+ * @param {{linked?: boolean, handle?: string|null, displayName?: string|null, discordUserId?: string|null, discordUsername?: string|null, linkedAt?: number|null, staffRole?: string|null, seniorModerator?: boolean, player?: boolean, cityCreator?: boolean, suspendedUntil?: number|null}} [input]
  */
 export function linkView(input = {}) {
   const {
@@ -123,6 +130,9 @@ export function linkView(input = {}) {
     discordUsername = null,
     linkedAt = 0,
     staffRole = null,
+    seniorModerator = false,
+    player = false,
+    cityCreator = false,
     suspendedUntil = 0,
   } = input;
   if (!linked) return { linked: false };
@@ -134,6 +144,9 @@ export function linkView(input = {}) {
     discordUsername: discordUsername ?? null,
     linkedAt: Number(linkedAt ?? 0) || null,
     staffRole: staffRole ?? null,
+    seniorModerator: Boolean(seniorModerator),
+    player: Boolean(player),
+    cityCreator: Boolean(cityCreator),
     suspendedUntil: Number(suspendedUntil ?? 0) || 0,
   };
 }

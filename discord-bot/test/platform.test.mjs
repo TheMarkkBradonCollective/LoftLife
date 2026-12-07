@@ -30,17 +30,24 @@ test('signatures are rejected outside the replay window', () => {
 test('platform staff roles map to canonical Discord tiers', () => {
   const expected = {
     founder: 'Founder',
-    director: 'Director',
+    director: 'Directors',
     management: 'Management',
-    administrator: 'Administrator',
+    administrator: 'Administrators',
     moderator: 'Moderator',
-    support: 'Support',
+    support: 'Support Team',
   };
   for (const [input, output] of Object.entries(expected)) {
     assert.equal(discordRoleForPlatformStaff(input), output);
   }
   assert.equal(discordRoleForPlatformStaff('player'), null);
   assert.equal(discordRoleForPlatformStaff(undefined), null);
+});
+
+test('senior moderators map to Head Moderator', () => {
+  assert.equal(discordRoleForPlatformStaff('moderator', { seniorModerator: true }), 'Head Moderator');
+  assert.equal(discordRoleForPlatformStaff('moderator', { seniorModerator: false }), 'Moderator');
+  assert.equal(discordRoleForPlatformStaff('head_moderator'), 'Head Moderator');
+  assert.equal(discordRoleForPlatformStaff('support_team'), 'Support Team');
 });
 
 test('PlatformError carries status and code', () => {

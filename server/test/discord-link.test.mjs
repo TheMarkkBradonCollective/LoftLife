@@ -114,6 +114,9 @@ test('the full link, lookup, duplicate-prevention and unlink flow', async () => 
   assert.equal(verified.json.handle, alice.handle);
   assert.equal(verified.json.discordUserId, discord);
   assert.equal(verified.json.staffRole, null);
+  assert.equal(verified.json.player, true, 'an active linked account is a player');
+  assert.equal(verified.json.cityCreator, false, 'no live city yet');
+  assert.equal(verified.json.seniorModerator, false, 'ordinary account');
 
   const status = await api('GET', '/api/discord/status', { token: alice.token });
   assert.equal(status.status, 200);
@@ -198,6 +201,80 @@ test('a suspended account cannot be linked', async () => {
   });
   assert.equal(verified.status, 403);
   assert.equal(verified.json.code, 'suspended');
+});
+
+test('backend facts drive player and City Creator, not Discord roles', async () => {
+  const erin = await newAccount();
+  const codeRes = await api('POST', '/api/discord/link/code', { token: erin.token });
+  const discord = discordId();
+  const verified = await service('POST', '/api/discord/service/verify', {
+    code: codeRes.json.code,
+    discordUserId: discord,
+    discordUsername: 'erin#0006',
+  });
+  assert.equal(verified.status, 200);
+  assert.equal(verified.json.player, true);
+  assert.equal(verified.json.cityCreator, false);
+
+  const { db } = await import('../db.mjs');
+  const user = db.prepare('SELECT id FROM users WHERE handle = ?').get(erin.handle);
+  const at = Date.now();
+  db.prepare(
+    'INSERT INTO worlds (id, owner_id, name, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+  ).run(`w_${at}`, user.id, 'Erin City', 'live', at, at);
+
+  const lookup = await service('GET', `/api/discord/service/lookup?discordUserId=${discord}`);
+  assert.equal(lookup.status, 200);
+  assert.equal(lookup.json.cityCreator, true, 'approved city ownership authorizes the role');
+
+  // A suspended account stops being a player, without any Discord change.
+  db.prepare('UPDATE users SET suspended_until = ? WHERE id = ?').run(at + 60_000, user.id);
+  const suspended = await service('GET', `/api/discord/service/lookup?discordUserId=${discord}`);
+  assert.equal(suspended.json.player, false);
+});
+
+test('role sync audit is signed, append-only and bounded', async () => {
+  const frank = await newAccount();
+  const codeRes = await api('POST', '/api/discord/link/code', { token: frank.token });
+  const discord = discordId();
+  const verified = await service('POST', '/api/discord/service/verify', {
+    code: codeRes.json.code,
+    discordUserId: discord,
+    discordUsername: 'frank#0007',
+  });
+  assert.equal(verified.status, 200);
+
+  const events = Array.from({ length: 30 }, (_, index) => ({
+    action: 'role.granted',
+    detail: `Role ${index}`,
+  }));
+  events.push({ action: 'x'.repeat(200), detail: 'd'.repeat(900) });
+
+  const unsigned = await api('POST', '/api/discord/service/audit', {
+    body: { discordUserId: discord, events },
+  });
+  assert.equal(unsigned.status, 401, 'audit requires the service signature');
+
+  const recorded = await service('POST', '/api/discord/service/audit', {
+    discordUserId: discord,
+    events,
+  });
+  assert.equal(recorded.status, 200, JSON.stringify(recorded.json));
+  assert.equal(recorded.json.recorded, 25, 'events are capped');
+
+  const { db } = await import('../db.mjs');
+  const rows = db
+    .prepare('SELECT user_id, action, detail FROM discord_role_sync_audit WHERE discord_user_id = ?')
+    .all(discord);
+  assert.equal(rows.length, 25);
+  assert.ok(rows.every((row) => row.user_id), 'audit joins the linked account');
+  assert.ok(rows.every((row) => row.detail.length <= 400));
+
+  const invalid = await service('POST', '/api/discord/service/audit', {
+    discordUserId: 'not-a-snowflake',
+    events,
+  });
+  assert.equal(invalid.status, 400);
 });
 
 test('a player can unlink themselves without the bot', async () => {

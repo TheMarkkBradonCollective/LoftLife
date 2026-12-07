@@ -13,12 +13,12 @@ The game Worker named `loftlife` is separate and must not be overwritten.
 
 ## Features implemented
 
-- `/setup` provisions the official categories and channels, branded embeds, the opt-in role picker and the Join-to-Create lobby. It reuses existing channels, re-asserts staff-channel privacy on every run and only removes empty duplicates it created.
-- `/update` reconciles the canonical hierarchy Founder → Director → Management → Administrator → Moderator → Support → Member. Legacy aliases are renamed in place, redundant head roles are folded into their tier, and Founder is protected from every lower tier.
-- 22 slash commands covering administration, moderation, support and room ownership. Every command re-checks the caller's roles server-side.
-- Automatically grants `Member` (and `Verified Member` for linked accounts) when someone joins.
+- `/setup` provisions the leadership, administration, moderation, support, events and community categories, branded embeds, the notification role picker and the Join-to-Create lobby. It moves and renames legacy channels in place, re-asserts every access rule on each run, verifies the result against Discord and only removes empty duplicates it created.
+- `/update` reconciles the fifteen-tier hierarchy Founder → Directors → Management → Administrators → Head Moderator → Moderator → Support Team → City Creator → Verified Member → LoftLife Member → Player → Guest → Event Team → Event Notifications → Update Notifications, including colours and Discord permissions. Legacy aliases are renamed in place, obsolete roles are migrated and then deleted, and Founder is protected from every lower tier. The complete model is in [`DISCORD-ROLES.md`](./DISCORD-ROLES.md).
+- 22 slash commands covering administration, moderation, support and room ownership. Every command re-checks the caller's roles server-side; a raw Discord `Administrator` bit is not enough — only the server owner or a Founder is a platform administrator.
+- Automatically grants `Guest` (onboarding access) when someone joins; linking then grants `LoftLife Member` + `Verified Member` and removes `Guest`.
 - Join-to-Create: joining `➕ Create a Room` creates a private voice room and paired text chat, moves the member in, and posts a control panel. Owners can rename, limit, lock, unlock, invite, kick and delete. Empty rooms are deleted, swept periodically, and rebuilt after a restart from Discord state.
-- Account linking with LoftLife through a signed service API: `/link`, `/unlink`, `/whois`, `/sync`. Platform staff roles sync to Discord tiers; Founder never auto-grants unless explicitly enabled.
+- Account linking with LoftLife through a signed service API: `/link`, `/unlink`, `/whois`, `/sync`. The platform's active-player flag, approved city ownership and staff role reconcile `Player`, `City Creator` and the matching staff tier in both directions, so promotions and demotions take effect and revoked access disappears. Founder never auto-grants unless explicitly enabled. Role changes are posted to `#internal-operations` and appended to `ll_discord_role_sync_audit`.
 - Basic rapid-message anti-spam deletes the triggering message, applies a short timeout and logs the action. Staff are exempt.
 - Music playback through the authenticated control API: the gateway joins the requesting member's voice channel. The image includes `opusscript` for Opus encoding and `ffmpeg-static` for audio transcoding.
 - Structured logs with token redaction, graceful SIGTERM shutdown, Discord login retry with backoff, and rate-limited control endpoints.
@@ -83,11 +83,13 @@ The Gateway container needs outbound internet access for Discord Gateway WebSock
 
 ## Discord permissions and intents
 
-Enable Server Members, Guild Voice States and Message Content privileged intents in the Discord Developer Portal. Grant the bot only the permissions required for the enabled features: View Channels, Manage Channels, Manage Roles, Move Members, Connect, Speak, Send Messages, Read Message History, Manage Messages, Moderate Members, Kick Members and Ban Members. The bot role must sit above Founder and every role it manages. Account linking also needs `LOFTLIFE_API_URL` and `LOFTLIFE_API_SECRET`, matching the platform's `DISCORD_SERVICE_SECRET`.
+Enable Server Members, Guild Voice States and Message Content privileged intents in the Discord Developer Portal. Grant the bot only the permissions required for the enabled features: View Channels, Manage Channels, Manage Roles, Move Members, Connect, Speak, Send Messages, Read Message History, Manage Messages, Manage Threads, Manage Events, Moderate Members, Kick Members and Ban Members. The bot role must sit above Founder and every role it manages. Account linking also needs `LOFTLIFE_API_URL` and `LOFTLIFE_API_SECRET`, matching the platform's `DISCORD_SERVICE_SECRET`.
+
+Human staff permissions are attached to the roles themselves: Founder carries `Administrator`; Directors carry `ManageRoles`/`ManageChannels`/`ManageThreads`/`ManageEvents`; Management carries the channel, thread and event bits; Administrators carry the moderation bits but not `ManageRoles`; Head Moderator/Moderator carry moderation bits; Support Team carries `ManageThreads`; Event Team carries `ManageEvents`. Community and notification roles carry none.
 
 ## Verification status
 
-The logic that does not need a live guild is covered by 75 unit tests (`discord-bot/test/`) plus the platform linking integration test (`server/test/discord-link.test.mjs`). These prove role planning, application and ordering against a fake guild, alias/redundant-role handling, Founder protection, moderation guards, staff-channel overwrites, embed coverage, room naming and restart recovery, command registration payloads, control-API authentication and validation, and signed service requests.
+The logic that does not need a live guild is covered by 91 unit tests (`discord-bot/test/`) plus the platform linking integration test (`server/test/discord-link.test.mjs`). These prove the full hierarchy and colour/permission policy, alias renaming, obsolete-role migration and deletion, idempotency, ordering, access rules for every channel, Founder protection, moderation guards, notification self-assignment refusal for staff roles, embed coverage, room naming and restart recovery, command registration payloads, control-API authentication and validation, and signed service requests.
 
 Not yet verifiable from this repository: role application and channel creation against a real guild, live voice-room creation and permission overwrites, command registration, and an actual Discord `/link`. Those require a staging guild and the deployment below; do not advertise them as verified until that run is complete.
 

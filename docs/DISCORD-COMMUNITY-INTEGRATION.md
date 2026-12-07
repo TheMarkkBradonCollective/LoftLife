@@ -1,6 +1,6 @@
 # LoftLife Discord Community Integration
 
-_Status: The gateway now has the canonical seven-tier role hierarchy, a private staff layout, Join-to-Create with restart recovery, 22 commands, and LoftLife account linking through a signed service API with an in-game settings panel. City spaces and archive controls are unchanged. Still open: the authoritative membership outbox/reconciliation worker, OAuth2 instead of the one-time-code flow, and admin-visible sync job status._
+_Status: The gateway now has the canonical fifteen-tier role hierarchy with explicit Discord permissions, a leadership/administration/moderation/support/events/community channel layout with verified access rules, Join-to-Create with restart recovery, 22 commands, and LoftLife account linking through a signed service API with role synchronization and an audit trail. The full role model is in [`DISCORD-ROLES.md`](./DISCORD-ROLES.md). City spaces and archive controls are unchanged. Still open: the authoritative membership outbox/reconciliation worker, OAuth2 instead of the one-time-code flow, admin-visible sync job status, and a recorded live run against the official guild._
 
 **Community invite:** https://discord.gg/X4nADtJxK
 
@@ -14,11 +14,17 @@ Discord is optional. LoftLife's in-game chat, DMs, parties, and social features 
 
 ### Official server structure
 
-- **WELCOME & COMMUNITY** — welcome, rules, announcements, introductions, community chat, suggestions, polls.
-- **LOFTLIFE UPDATES** — game updates, patch notes, known issues, bug reports, feature requests, sneak peeks.
-- **SOCIAL & EVENTS** — screenshots, outfit showcases, world showcases, event listings, find-friends.
-- **HELP & SAFETY** — support, account-linking help, report guidance, moderation information.
-- **LOFTLIFE STAFF** — private platform staff channels and audit/moderation coordination.
+- **START HERE** — rules, notification role picker, account linking.
+- **COMMUNITY** — welcome, introductions, general chat, LoftLife updates, game discussion, city creators, community events.
+- **EVENTS** — event announcements (public) and private event planning/coordination.
+- **VOICE LOUNGES** — Join-to-Create lobby and temporary-room guide.
+- **SUPPORT** — member support, technical support, account assistance, and a private Support Team headquarters.
+- **MODERATION** — private Moderator headquarters, member reports and moderation logs.
+- **ADMINISTRATION** — private Administrator headquarters, staff announcements and internal operations/audit log.
+- **LEADERSHIP** — Founder headquarters, Directors room and Management office.
+
+Access rules for every channel, including the @everyone level and each role, are
+tabulated in [`DISCORD-ROLES.md`](./DISCORD-ROLES.md#3-channel-access).
 
 ### City category template
 
@@ -37,10 +43,20 @@ The template should be configurable by the city owner within platform limits. Ke
 
 ### Platform roles
 
-- Founder → Director → Management → Administrator → Moderator → Support — platform-wide oversight and moderation, in that order. Founder can only be managed by the server owner or another Founder.
-- Member — baseline community access.
+- Founder → Directors → Management → Administrators → Head Moderator → Moderator → Support Team — staff oversight, administration, moderation and support, in that order. Only Founder holds Discord `Administrator`; Founder can only be managed by the server owner or another Founder.
+- City Creator — approved city ownership, authorized by the LoftLife backend.
 - Verified Member — linked and verified game account.
-- Guest — Discord member who has not linked a LoftLife account.
+- LoftLife Member — registered community member.
+- Player — active, non-suspended LoftLife player.
+- Guest — Discord member who has not linked a LoftLife account; onboarding channels only.
+- Event Team — community event planning and announcements; not staff.
+- Event Notifications / Update Notifications — optional, self-assignable notification roles with no permissions.
+
+Discord staff tiers map onto the existing six platform staff roles
+(`founder`, `director`, `management`, `administrator`, `moderator`, `support`).
+A recorded senior-moderator department scope promotes the Discord role to Head
+Moderator; no second authorization system is introduced, and game permissions are
+always enforced by the backend, never by a Discord role.
 
 ### Per-city roles
 
@@ -160,4 +176,4 @@ Use the existing LoftLife stack and account/city authority:
 
 ## Current implementation status
 
-An existing Discord gateway is present in `discord-bot/` with a Node.js service, health endpoint, temporary join-to-create voice rooms, authenticated audio/room controls, member onboarding, and basic message-rate moderation. It now also provisions a private city category with announcements, chat, events, and staff channels; creates city-scoped Owner, Staff, and Member roles; grants/revokes those roles for a supplied Discord user; and archives a city category. These controls are protected by the gateway's existing `CONTROL_SECRET`. The live bot deployment and permissions have not been verified from this repository session. OAuth account linking, the authoritative LoftLife-to-Discord event/outbox bridge, persisted Discord resource mappings, reconciliation, and player/admin UI are still required before describing the integration as complete.
+An existing Discord gateway is present in `discord-bot/` with a Node.js service, health endpoint, temporary join-to-create voice rooms, authenticated audio/room controls, guest onboarding, and basic message-rate moderation. It provisions the full official layout, the fifteen-tier hierarchy with verified permissions, private city categories with Owner/Staff/Member roles, and link-driven role synchronization with an audit trail. The live bot deployment and its Discord state have not been verified from this repository session. These controls are protected by the gateway's existing `CONTROL_SECRET`. The live bot deployment and permissions have not been verified from this repository session. OAuth account linking, the authoritative LoftLife-to-Discord event/outbox bridge, persisted Discord resource mappings, reconciliation, and player/admin UI are still required before describing the integration as complete.

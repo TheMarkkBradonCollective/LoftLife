@@ -40,11 +40,13 @@ import {
   authorize,
   canViewLinkDetails,
   checkModerationTarget,
+  checkSelfAssignment,
   isPlatformAdmin,
   memberTier,
 } from './permissions.mjs';
 import { discordRoleForPlatformStaff } from './platform.mjs';
 import { SELF_ASSIGNABLE_ROLES, ROLE_TIERS, describeHierarchy } from './roles.mjs';
+import { CHANNEL_NAMES } from './layout.mjs';
 import { reconcileRoles } from './role-sync.mjs';
 import { setupCommunityServer } from './setup.mjs';
 
@@ -94,13 +96,15 @@ export function createGateway({ client, config, logger, state, platform }) {
   async function logChannel(name) {
     const guild = state.guild;
     if (!guild) return null;
-    if (name === 'integration-logs' && state.logChannelId) {
+    if ((name === 'internal-operations' || name === 'integration-logs') && state.logChannelId) {
       return guild.channels.cache.get(state.logChannelId) ?? null;
     }
-    if (name === 'mod-log' && state.modLogChannelId) {
+    if ((name === 'moderation-logs' || name === 'mod-log') && state.modLogChannelId) {
       return guild.channels.cache.get(state.modLogChannelId) ?? null;
     }
-    return guild.channels.cache.find((channel) => channel.name === name && channel.isTextBased()) ?? null;
+    const alias = name === 'mod-log' ? CHANNEL_NAMES.moderationLogs : name;
+    const resolved = name === 'integration-logs' ? CHANNEL_NAMES.integrationLogs : alias;
+    return guild.channels.cache.find((channel) => channel.name === resolved && channel.isTextBased()) ?? null;
   }
 
   async function postLog({ title, description, fields = [], color = BRAND.color, channel = 'integration-logs' }) {
@@ -132,54 +136,121 @@ export function createGateway({ client, config, logger, state, platform }) {
     return state.guild?.roles.cache.find((role) => role.name === name) ?? null;
   }
 
-  async function grantByName(member, name, reason, { create = false } = {}) {
-    let role = roleByName(name);
-    if (!role && create) {
-      role = await state.guild.roles
-        .create({ name, hoist: false, mentionable: false, permissions: [], reason })
-        .catch(() => null);
-    }
-    if (!role) return { granted: false, missing: true, name };
-    if (member.roles.cache.has(role.id)) return { granted: false, already: true, name };
-    await member.roles.add(role, reason).catch((error) => {
-      logger.warn('Role grant failed', { role: name, error: error.message });
-    });
-    return { granted: member.roles.cache.has(role.id), name };
+  /**
+   * Roles the LoftLife integration owns. They are reconciled both ways:
+   * missing roles are granted and roles the platform no longer authorizes are
+   * removed, which is what makes promotions, demotions and revoked access
+   * real. Founder is excluded — it is never auto-granted or auto-removed.
+   */
+  const INTEGRATION_ROLES = Object.freeze([
+    'Guest',
+    'Verified Member',
+    'Player',
+    'City Creator',
+    'Head Moderator',
+    'Moderator',
+    'Support Team',
+    'Administrators',
+    'Management',
+    'Directors',
+  ]);
+
+  function baselineRoleName() {
+    return config.names.memberRole || 'LoftLife Member';
   }
 
-  async function applyLinkedRoles(member, info) {
+  async function addRoleIfMissing(member, name, reason) {
+    const role = roleByName(name);
+    if (!role) return { name, missing: true, granted: false };
+    if (member.roles.cache.has(role.id)) return { name, granted: false };
+    try {
+      await member.roles.add(role, reason);
+      return { name, granted: true };
+    } catch (error) {
+      logger.warn('Role grant failed', { role: name, error: error.message });
+      return { name, granted: false, failed: true };
+    }
+  }
+
+  async function removeRoleIfPresent(member, name, reason) {
+    const role = roleByName(name);
+    if (!role || !member.roles.cache.has(role.id)) return false;
+    try {
+      await member.roles.remove(role, reason);
+      return true;
+    } catch (error) {
+      logger.warn('Role removal failed', { role: name, error: error.message });
+      return false;
+    }
+  }
+
+  /** Desired integration roles for a linked platform account. */
+  function desiredRoleNames(info) {
+    const desired = new Set([baselineRoleName(), 'Verified Member']);
     const notes = [];
-    const granted = [];
-    const memberRoleName = config.names.memberRole || 'Member';
-    const baseline = await grantByName(member, memberRoleName, 'LoftLife onboarding');
-    if (baseline.granted) granted.push(memberRoleName);
-    if (baseline.missing) notes.push(`The ${memberRoleName} role is missing; run /update.`);
-
-    const verified = await grantByName(member, 'Verified Member', 'LoftLife account linked');
-    if (verified.granted) granted.push('Verified Member');
-    if (verified.missing) notes.push('The Verified Member role is missing; run /update.');
-
+    if (info?.player) desired.add('Player');
+    if (info?.cityCreator) desired.add('City Creator');
     if (config.roleSync.staff && info?.staffRole) {
-      const name = discordRoleForPlatformStaff(info.staffRole);
+      const name = discordRoleForPlatformStaff(info.staffRole, {
+        seniorModerator: info.seniorModerator,
+      });
       if (!name) notes.push('Platform staff role is not mapped to Discord.');
       else if (name === 'Founder' && !config.roleSync.founder) {
         notes.push('Founder is never granted automatically; assign it manually after verification.');
       } else {
-        const result = await grantByName(member, name, 'LoftLife staff role sync');
-        if (result.granted) granted.push(name);
-        if (result.missing) notes.push(`The ${name} role is missing; run /update.`);
+        desired.add(name);
       }
     }
-    return { granted, notes };
+    return { desired, notes };
+  }
+
+  async function applyLinkedRoles(member, info) {
+    const { desired, notes } = desiredRoleNames(info);
+    const granted = [];
+    const removed = [];
+
+    for (const name of desired) {
+      const result = await addRoleIfMissing(member, name, 'LoftLife account verification');
+      if (result.missing) notes.push(`The ${name} role is missing; run /update.`);
+      else if (result.granted) granted.push(name);
+    }
+
+    // Demotions and revoked authority: remove owned roles the platform no
+    // longer authorizes. Founder is never in this list.
+    for (const name of INTEGRATION_ROLES) {
+      if (name === 'Guest' || desired.has(name)) continue;
+      if (await removeRoleIfPresent(member, name, 'LoftLife role synchronization')) removed.push(name);
+    }
+    if (await removeRoleIfPresent(member, 'Guest', 'LoftLife account verified')) removed.push('Guest');
+
+    if (granted.length + removed.length > 0) {
+      await postLog({
+        title: 'Member roles synchronized',
+        description: `${member.user?.tag ?? member.id}: +${granted.join(', ') || 'none'} / -${removed.join(', ') || 'none'}`,
+      });
+      // Audit trail: report what Discord actually changed, per linked user.
+      if (platform.enabled) {
+        await platform
+          .recordAudit({
+            discordUserId: member.id,
+            events: [
+              ...granted.map((name) => ({ action: 'role.granted', detail: name })),
+              ...removed.map((name) => ({ action: 'role.revoked', detail: name })),
+            ],
+          })
+          .catch((error) => logger.warn('Role audit report failed', { error: error.message }));
+      }
+    }
+    return { granted, removed, notes };
   }
 
   async function removeLinkedRoles(member) {
-    const verified = roleByName('Verified Member');
-    if (verified && member.roles.cache.has(verified.id)) {
-      await member.roles.remove(verified, 'LoftLife account unlinked').catch(() => {});
-      return ['Verified Member'];
+    const removed = [];
+    for (const name of ['Verified Member', 'Player', 'City Creator']) {
+      if (await removeRoleIfPresent(member, name, 'LoftLife account unlinked')) removed.push(name);
     }
-    return [];
+    const guest = await addRoleIfMissing(member, 'Guest', 'LoftLife account unlinked');
+    return { removed, granted: guest.granted ? ['Guest'] : [] };
   }
 
   /* ------------------------------ room helpers --------------------------- */
@@ -187,7 +258,9 @@ export function createGateway({ client, config, logger, state, platform }) {
   async function voiceCategoryId() {
     if (state.categoryId) return state.categoryId;
     const category = state.guild.channels.cache.find(
-      (channel) => channel.type === ChannelType.GuildCategory && channel.name === config.rooms.categoryName
+      (channel) =>
+        channel.type === ChannelType.GuildCategory &&
+        channel.name.toLowerCase() === config.rooms.categoryName.toLowerCase()
     );
     state.categoryId = category?.id ?? null;
     return state.categoryId;
@@ -212,7 +285,7 @@ export function createGateway({ client, config, logger, state, platform }) {
     if (!categoryId) throw new Error('The VOICE LOUNGES category is missing. Run /setup.');
 
     const base = await uniqueRoomBase(member);
-    const memberRole = roleByName(config.names.memberRole || 'Member');
+    const memberRole = roleByName(config.names.memberRole || 'LoftLife Member');
     const voiceOverwrites = [
       { id: guild.roles.everyone.id, deny: [P.ViewChannel, P.Connect] },
       {
@@ -443,7 +516,7 @@ export function createGateway({ client, config, logger, state, platform }) {
     async setup(interaction, member) {
       await interaction.deferReply({ flags: EPHEMERAL });
       if (!isPlatformAdmin(member, state.guild)) {
-        return respond(interaction, 'Only a server administrator or Founder can run /setup.');
+        return respond(interaction, 'Only the server owner or a Founder can run /setup.');
       }
       try {
         const summary = await setupCommunityServer(state.guild, { config, state, logger });
@@ -451,8 +524,14 @@ export function createGateway({ client, config, logger, state, platform }) {
           '**LoftLife server layout is set up.**',
           `Categories: ${summary.categories.join(', ')}`,
           `Embeds posted: ${summary.embeds.posted} · updated: ${summary.embeds.updated}`,
-          `Private channels verified: ${summary.privacyChecked}`,
+          `Channels access-checked: ${summary.privacyChecked}`,
+          summary.privacyIssues.length
+            ? `Access mismatches: ${summary.privacyIssues.join('; ')}`
+            : 'Every channel matches its planned access rules.',
           summary.created.length ? `Created: ${summary.created.join(', ')}` : 'No new channels or roles were needed.',
+          summary.renamed.length ? `Renamed in place: ${summary.renamed.join(', ')}` : '',
+          summary.moved.length ? `Moved: ${summary.moved.join(', ')}` : '',
+          summary.removed.length ? `Removed empty legacy: ${summary.removed.join(', ')}` : '',
           summary.duplicatesRemoved.length
             ? `Removed empty duplicates: ${summary.duplicatesRemoved.join(', ')}`
             : 'No empty duplicates found.',
@@ -462,7 +541,10 @@ export function createGateway({ client, config, logger, state, platform }) {
           'Existing channels were reused; no channel with history was deleted.',
         ].filter(Boolean);
         await interaction.editReply({ content: lines.join('\n') });
-        await postLog({ title: 'Server setup completed', description: `Run by ${interaction.user.tag}.` });
+        await postLog({
+          title: 'Server setup completed',
+          description: `Run by ${interaction.user.tag}. Access mismatches: ${summary.privacyIssues.length}.`,
+        });
       } catch (error) {
         logger.exception('/setup failed', error);
         await interaction.editReply({ content: `Server setup failed: ${error.message}` });
@@ -473,7 +555,7 @@ export function createGateway({ client, config, logger, state, platform }) {
       await interaction.deferReply({ flags: EPHEMERAL });
       const member = await state.guild.members.fetch(interaction.user.id).catch(() => null);
       if (!isPlatformAdmin(member, state.guild)) {
-        return respond(interaction, 'Only a server administrator or Founder can run /update.');
+        return respond(interaction, 'Only the server owner or a Founder can run /update.');
       }
       const botMember = state.guild.members.me ?? (await state.guild.members.fetchMe());
       if (!botMember.permissions.has(P.ManageRoles)) {
@@ -484,7 +566,7 @@ export function createGateway({ client, config, logger, state, platform }) {
       }
       try {
         const report = await reconcileRoles(state.guild, botMember, {
-          memberRoleName: config.names.memberRole || 'Member',
+          memberRoleName: config.names.memberRole || 'LoftLife Member',
           logger,
         });
         const lines = [
@@ -493,13 +575,17 @@ export function createGateway({ client, config, logger, state, platform }) {
           report.hierarchy.join('\n'),
           '',
           report.orderedCorrectly
-            ? 'Order verified in Discord: Founder is highest, Member is the lowest platform tier.'
+            ? 'Order verified in Discord: Founder is highest, Update Notifications is lowest.'
             : 'Discord did not report the expected order. Check that the bot role is above Founder.',
           report.created.length ? `Created: ${report.created.join(', ')}` : 'No new roles were needed.',
           report.renamed.length ? `Renamed in place: ${report.renamed.join(', ')}` : '',
           report.migrated.length ? `Migrated members: ${report.migrated.join(', ')}` : '',
-          report.parked.length ? `Parked redundant roles below the ladder: ${report.parked.join(', ')}` : '',
-          report.kept.length ? `Left untouched: ${report.kept.join(', ')}` : '',
+          report.deleted.length ? `Retired obsolete roles: ${report.deleted.join(', ')}` : '',
+          report.retained.length ? `Kept for manual review: ${report.retained.join(', ')}` : '',
+          report.kept.length ? `Skipped: ${report.kept.join(', ')}` : '',
+          report.permissionIssues.length
+            ? `Permission mismatches: ${report.permissionIssues.join('; ')}`
+            : 'Permissions verified for every tier in Discord.',
           'Founder was not assigned automatically and cannot be managed by lower tiers.',
         ].filter(Boolean);
         await interaction.editReply({ content: lines.join('\n') });
@@ -520,7 +606,7 @@ export function createGateway({ client, config, logger, state, platform }) {
       const target =
         channelOption?.isTextBased?.()
           ? channelOption
-          : state.guild.channels.cache.find((channel) => channel.name === 'announcements');
+          : state.guild.channels.cache.find((channel) => channel.name === CHANNEL_NAMES.updates);
       if (!target) {
         return respond(interaction, 'I could not find a text channel to post in. Run /setup first.');
       }
@@ -769,7 +855,7 @@ export function createGateway({ client, config, logger, state, platform }) {
         { name: 'Members', value: String(guild.memberCount), inline: true },
         { name: 'Channels', value: String(guild.channels.cache.size), inline: true },
         { name: 'Roles', value: String(guild.roles.cache.size), inline: true },
-        { name: 'Your tier', value: memberTier(member)?.name ?? 'Member', inline: true },
+        { name: 'Your tier', value: memberTier(member)?.name ?? 'No LoftLife tier', inline: true },
         { name: 'Hierarchy', value: describeHierarchy() },
         { name: 'Open temporary rooms', value: String(state.rooms.size), inline: true },
       ];
@@ -800,12 +886,12 @@ export function createGateway({ client, config, logger, state, platform }) {
       const tier = memberTier(member);
       const groups = new Map();
       for (const command of COMMANDS) {
-        const key = command.tier === 'member' ? 'Everyone' : `${command.tier[0].toUpperCase()}${command.tier.slice(1)}+`;
-        if (!tier && command.tier !== 'member') continue;
-        if (tier && command.tier !== 'member') {
-          const required = ROLE_TIERS.find((entry) => entry.key === command.tier);
-          if (!isPlatformAdmin(member, state.guild) && (!tier || tier.rank < required.rank)) continue;
+        const required = ROLE_TIERS.find((entry) => entry.key === command.tier);
+        const staffOnly = Boolean(required?.staff);
+        if (staffOnly && !isPlatformAdmin(member, state.guild)) {
+          if (!tier || tier.rank < required.rank) continue;
         }
+        const key = staffOnly ? `${required.name}+` : 'Everyone';
         const list = groups.get(key) ?? [];
         list.push(`\`/${command.name}\` — ${command.description}`);
         groups.set(key, list);
@@ -816,7 +902,8 @@ export function createGateway({ client, config, logger, state, platform }) {
       }));
       fields.push({
         name: 'Need help?',
-        value: 'Ask in **#support**. Account linking help is in **#account-linking**.',
+        value:
+          'Ask in **#member-support**. Bugs go to **#technical-support**, account and linking help to **#account-assistance** or **#account-linking**.',
       });
       return embedReply(interaction, actionEmbed({ title: 'LoftLife commands', description: '', fields }));
     },
@@ -825,7 +912,7 @@ export function createGateway({ client, config, logger, state, platform }) {
       if (!platform.enabled) {
         return respond(
           interaction,
-          'Account linking is not configured on this gateway yet. Staff have been notified — please use **#support** in the meantime.'
+          'Account linking is not configured on this gateway yet. Staff have been notified — please use **#member-support** in the meantime.'
         );
       }
       const now = Date.now();
@@ -843,7 +930,8 @@ export function createGateway({ client, config, logger, state, platform }) {
         });
         if (info?.suspendedUntil && Number(info.suspendedUntil) > Date.now()) {
           return interaction.editReply({
-            content: 'That LoftLife account is suspended, so it cannot be linked right now. Contact **#support**.',
+            content:
+              'That LoftLife account is suspended, so it cannot be linked right now. Contact **#member-support**.',
           });
         }
         const { granted, notes } = await applyLinkedRoles(member, info);
@@ -879,9 +967,11 @@ export function createGateway({ client, config, logger, state, platform }) {
         if (!result?.unlinked) {
           return interaction.editReply({ content: 'This Discord account is not linked.' });
         }
-        const removed = await removeLinkedRoles(member);
+        const { removed, granted } = await removeLinkedRoles(member);
         await interaction.editReply({
-          content: `Unlinked.${removed.length ? ` Removed: ${removed.join(', ')}.` : ''}`,
+          content: `Unlinked.${removed.length ? ` Removed: ${removed.join(', ')}.` : ''}${
+            granted.length ? ` Added: ${granted.join(', ')}.` : ''
+          }`,
         });
         await postLog({ title: 'Account unlinked', description: `${member.user.tag} unlinked their account.` });
       } catch (error) {
@@ -926,9 +1016,9 @@ export function createGateway({ client, config, logger, state, platform }) {
       if (!info?.linked) {
         return interaction.editReply({ content: `${target.user.tag} has no linked LoftLife account.` });
       }
-      const { granted, notes } = await applyLinkedRoles(target, info);
+      const { granted, removed, notes } = await applyLinkedRoles(target, info);
       await interaction.editReply({
-        content: `Synced **${info.handle ?? target.user.tag}**. Granted: ${granted.join(', ') || 'nothing new'}.${
+        content: `Synced **${info.handle ?? target.user.tag}**. Granted: ${granted.join(', ') || 'nothing new'}. Removed: ${removed.join(', ') || 'nothing'}.${
           notes.length ? `\n${notes.join('\n')}` : ''
         }`,
       });
@@ -1035,13 +1125,20 @@ export function createGateway({ client, config, logger, state, platform }) {
         missing.push(spec.name);
         continue;
       }
+      // Only notification roles are self-assignable; anything else is refused
+      // even if a crafted interaction asks for it.
+      const check = checkSelfAssignment({ member, role, guild: interaction.guild });
+      if (!check.allowed) {
+        missing.push(`${spec.name} (${check.reason})`);
+        continue;
+      }
       if (selected.has(spec.name)) {
         if (!member.roles.cache.has(role.id)) {
-          await member.roles.add(role, 'Self-assigned community role').catch(() => {});
+          await member.roles.add(role, 'Self-assigned notification role').catch(() => {});
           added.push(spec.name);
         }
       } else if (member.roles.cache.has(role.id)) {
-        await member.roles.remove(role, 'Self-assigned community role removed').catch(() => {});
+        await member.roles.remove(role, 'Self-assigned notification role removed').catch(() => {});
         removed.push(spec.name);
       }
     }
@@ -1219,11 +1316,11 @@ export function createGateway({ client, config, logger, state, platform }) {
   async function onGuildMemberAdd(member) {
     if (member.guild.id !== config.guildId) return;
     try {
-      const memberRole = roleByName(config.names.memberRole || 'Member');
-      if (memberRole) {
-        await member.roles.add(memberRole, 'LoftLife automatic member onboarding').catch((error) => {
-          logger.warn('Auto-role failed', { member: member.id, error: error.message });
-        });
+      // Every new member starts as a Guest with onboarding access; the
+      // verified/member/player roles arrive through account linking.
+      const guest = await addRoleIfMissing(member, 'Guest', 'LoftLife automatic guest onboarding');
+      if (guest.missing) {
+        logger.warn('Guest role is missing; run /update', { member: member.id });
       }
       if (platform.enabled) {
         const info = await platform.lookup({ discordUserId: member.id }).catch(() => null);

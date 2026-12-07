@@ -1,42 +1,68 @@
 /**
  * Idempotent server layout provisioning.
  *
- * `/setup` reuses matching categories and channels, enforces the permission
- * overwrites that make staff channels private, orders the managed categories
- * and channels, posts/updates branded embeds, and reports duplicates. It never
- * deletes a channel that has ever held a message.
+ * `/setup` reuses matching categories and channels (including legacy names,
+ * which are renamed in place so history survives), moves them into the new
+ * categories, enforces every access rule, verifies the result against Discord,
+ * posts/updates branded embeds and reports duplicates. It never deletes a text
+ * channel that has ever held a message.
  */
 import { ChannelType, PermissionsBitField } from 'discord.js';
 import {
   CATEGORY_ORDER,
   CHANNEL_SPECS,
-  channelOverwrites,
+  LEGACY_CATEGORY_NAMES,
   categoryOverwrites,
+  channelOverwrites,
+  expectedAccess,
   findDuplicateChannels,
 } from './layout.mjs';
-import { EMBED_MARKER, markerFor, setupEmbeds } from './embeds.mjs';
-import { SELF_ASSIGNABLE_ROLES as ROLE_SPECS } from './roles.mjs';
+import { markerFor, setupEmbeds } from './embeds.mjs';
+import { ROLE_TIERS, SELF_ASSIGNABLE_ROLES } from './roles.mjs';
 import { ensureRole } from './role-sync.mjs';
 
 const FLAGS = PermissionsBitField.Flags;
+
+const CATEGORY_LEGACY = Object.freeze({
+  SUPPORT: ['HELP & SUPPORT'],
+});
 
 function typeFor(spec) {
   return spec.type === 'voice' ? ChannelType.GuildVoice : ChannelType.GuildText;
 }
 
-function roleNameMap(guild, extraNames = []) {
+function roleNameMap(guild) {
   const map = {};
   for (const role of guild.roles.cache.values()) map[role.name] = role.id;
-  for (const name of extraNames) {
-    if (!map[name]) map[name] = null;
-  }
   return map;
 }
 
-async function ensureCategory(guild, name, roleIds) {
-  let category = guild.channels.cache.find(
-    (channel) => channel.type === ChannelType.GuildCategory && channel.name === name
-  );
+async function ensureRoleForTier(guild, tier, roleIds, summary) {
+  if (roleIds[tier.name]) return;
+  const role = await ensureRole(guild, tier.name, {
+    color: tier.color,
+    permissions: tier.permissions,
+  });
+  roleIds[tier.name] = role.id;
+  summary.created.push(`role ${role.name}`);
+}
+
+async function ensureCategory(guild, name, roleIds, summary) {
+  const candidates = [name, ...(CATEGORY_LEGACY[name] ?? [])];
+  let category =
+    guild.channels.cache.find(
+      (channel) => channel.type === ChannelType.GuildCategory && channel.name === name
+    ) ?? null;
+  if (!category) {
+    const legacy = guild.channels.cache.find(
+      (channel) =>
+        channel.type === ChannelType.GuildCategory && candidates.includes(channel.name)
+    );
+    if (legacy) {
+      category = await legacy.setName(name, 'LoftLife server layout: canonical category name');
+      summary.renamed.push(`category ${legacy.name} → ${name}`);
+    }
+  }
   const overwrites = categoryOverwrites(name, roleIds, FLAGS, guild.roles.everyone.id);
   if (!category) {
     category = await guild.channels.create({
@@ -53,13 +79,25 @@ async function ensureCategory(guild, name, roleIds) {
   return category;
 }
 
-async function ensureChannel(guild, category, spec, roleIds, { config }) {
+function candidateChannels(guild, spec) {
+  const type = typeFor(spec);
+  const names = [spec.name, ...(spec.legacy ?? [])].map((name) => name.toLowerCase());
+  return guild.channels.cache.filter(
+    (channel) => channel.type === type && names.includes(String(channel.name).toLowerCase())
+  );
+}
+
+async function ensureChannel(guild, category, spec, roleIds, { config, summary }) {
   const name = spec.name === 'create-lobby' ? config.names.createChannel : spec.name;
   const type = typeFor(spec);
-  const matches = guild.channels.cache.filter(
-    (channel) => channel.parentId === category.id && channel.name === name && channel.type === type
-  );
-  let channel = matches.sort((a, b) => (a.id < b.id ? -1 : 1)).first() ?? null;
+  const matches = candidateChannels(guild, spec);
+  const inCategory = matches.filter((channel) => channel.parentId === category.id);
+  let channel =
+    inCategory.find((item) => item.name === name) ??
+    inCategory.first() ??
+    matches.find((item) => item.name === name) ??
+    matches.first() ??
+    null;
 
   if (!channel) {
     channel = await guild.channels.create({
@@ -71,19 +109,41 @@ async function ensureChannel(guild, category, spec, roleIds, { config }) {
       permissionOverwrites: channelOverwrites(spec, roleIds, FLAGS, guild.roles.everyone.id),
       reason: 'LoftLife server layout',
     });
+    summary.created.push(`#${name}`);
   } else {
+    if (channel.parentId !== category.id) {
+      await channel.setParent(category.id, {
+        lockPermissions: false,
+        reason: 'LoftLife server layout',
+      });
+      summary.moved.push(`#${channel.name}`);
+    }
+    if (channel.name !== name) {
+      const taken = guild.channels.cache.some(
+        (item) => item.parentId === category.id && item.type === type && item.name === name
+      );
+      if (!taken) {
+        await channel.setName(name, 'LoftLife server layout: canonical channel name');
+        summary.renamed.push(`#${channel.name} → #${name}`);
+        channel = guild.channels.cache.get(channel.id) ?? channel;
+      }
+    }
     if (type === ChannelType.GuildText && channel.topic !== spec.topic) {
       await channel.setTopic(spec.topic, 'LoftLife server layout');
+      summary.updated.push(`#${channel.name} topic`);
     }
     if (spec.slowmode !== undefined && channel.rateLimitPerUser !== spec.slowmode) {
-      await channel.setRateLimitPerUser(spec.slowmode, 'LoftLife support channel pacing');
+      await channel.setRateLimitPerUser(spec.slowmode, 'LoftLife channel pacing');
+      summary.updated.push(`#${channel.name} slowmode`);
     }
-    const overwrites = channelOverwrites(spec, roleIds, FLAGS, guild.roles.everyone.id);
-    if (overwrites.length > 0) {
-      await channel.permissionOverwrites.set(overwrites, 'LoftLife channel permissions');
-    }
+    await channel.permissionOverwrites.set(
+      channelOverwrites(spec, roleIds, FLAGS, guild.roles.everyone.id),
+      'LoftLife channel permissions'
+    );
   }
-  return { channel, duplicates: matches.size > 1 ? [...matches.values()].filter((item) => item.id !== channel.id) : [] };
+
+  const duplicates = matches.filter((item) => item.id !== channel.id);
+  return { channel, duplicates: [...duplicates.values()] };
 }
 
 async function postEmbed(channel, entry) {
@@ -109,57 +169,64 @@ async function postEmbed(channel, entry) {
   return 'posted';
 }
 
+/** Read back a channel's overwrites and report anything that is not private. */
+export function verifyChannelAccess(channel, spec, roleIds, guildEveryoneId, flags = FLAGS) {
+  const issues = [];
+  const cache = channel?.permissionOverwrites?.cache;
+  if (!cache) return issues;
+  for (const row of expectedAccess(spec, roleIds, guildEveryoneId)) {
+    const overwrite = cache.get(row.id);
+    const label = row.id === guildEveryoneId ? '@everyone' : Object.keys(roleIds).find((name) => roleIds[name] === row.id) ?? row.id;
+    if (!overwrite) {
+      issues.push(`${label}: missing overwrite`);
+      continue;
+    }
+    const canView = Boolean(overwrite.allow?.has?.(flags.ViewChannel)) && !overwrite.deny?.has?.(flags.ViewChannel);
+    if (row.view && !canView) issues.push(`${label}: cannot view`);
+    if (!row.view && canView) issues.push(`${label}: can still view`);
+    if (spec.type !== 'voice') {
+      const canSend = Boolean(overwrite.allow?.has?.(flags.SendMessages)) && !overwrite.deny?.has?.(flags.SendMessages);
+      if (row.send && !canSend) issues.push(`${label}: cannot send`);
+      if (!row.send && canSend) issues.push(`${label}: can still send`);
+    }
+  }
+  return issues;
+}
+
 /**
  * Run the full setup.
  * @returns {Promise<object>} summary used by the `/setup` reply
  */
 export async function setupCommunityServer(guild, { config, state, logger }) {
-  const roleIds = roleNameMap(guild, [
-    'Founder',
-    'Director',
-    'Management',
-    'Administrator',
-    'Moderator',
-    'Support',
-    'Member',
-    'Verified Member',
-  ]);
+  const roleIds = roleNameMap(guild);
 
   const summary = {
     categories: [],
     created: [],
     updated: [],
+    moved: [],
+    renamed: [],
+    removed: [],
     privacyChecked: 0,
+    privacyIssues: [],
     duplicatesRemoved: [],
     duplicatesSkipped: [],
     embeds: { posted: 0, updated: 0 },
     lobby: null,
   };
 
-  // Baseline roles so onboarding works even before /update runs.
-  if (!roleIds['Member']) {
-    const role = await ensureRole(guild, config.names.memberRole || 'Member', { color: 0x95a5a6 });
-    roleIds['Member'] = role.id;
-    summary.created.push(`role ${role.name}`);
-  }
-  if (!roleIds['Verified Member']) {
-    const role = await ensureRole(guild, 'Verified Member', { color: 0x2ecc71 });
-    roleIds['Verified Member'] = role.id;
-    summary.created.push(`role ${role.name}`);
-  }
-  for (const spec of ROLE_SPECS) {
-    if (!roleIds[spec.name]) {
-      const role = await ensureRole(guild, spec.name, { color: spec.color });
-      roleIds[spec.name] = role.id;
-      summary.created.push(`role ${role.name}`);
-    }
+  // Every canonical role exists before channels reference it, so onboarding
+  // and the access rules work even before /update has run.
+  for (const tier of ROLE_TIERS) {
+    await ensureRoleForTier(guild, tier, roleIds, summary);
   }
   await guild.roles.fetch().catch(() => null);
+  Object.assign(roleIds, roleNameMap(guild));
 
   // Categories, in order.
   const categories = {};
   for (const name of CATEGORY_ORDER) {
-    const category = await ensureCategory(guild, name, roleIds);
+    const category = await ensureCategory(guild, name, roleIds, summary);
     categories[name] = category;
     summary.categories.push(name);
   }
@@ -169,7 +236,10 @@ export async function setupCommunityServer(guild, { config, state, logger }) {
   for (const spec of CHANNEL_SPECS) {
     const category = categories[spec.category];
     if (!category) continue;
-    const { channel, duplicates } = await ensureChannel(guild, category, spec, roleIds, { config });
+    const { channel, duplicates } = await ensureChannel(guild, category, spec, roleIds, {
+      config,
+      summary,
+    });
     channelByName[spec.name] = channel;
     if (spec.name === 'create-lobby') {
       summary.lobby = { id: channel.id, name: channel.name };
@@ -186,24 +256,40 @@ export async function setupCommunityServer(guild, { config, state, logger }) {
       }
     }
   }
+
   state.categoryId = categories['VOICE LOUNGES']?.id ?? null;
-  state.logChannelId = channelByName['integration-logs']?.id ?? null;
-  state.modLogChannelId = channelByName['mod-log']?.id ?? null;
+  state.logChannelId = channelByName['internal-operations']?.id ?? null;
+  state.modLogChannelId = channelByName['moderation-logs']?.id ?? null;
+  state.channelIds = Object.fromEntries(
+    Object.entries(channelByName).map(([name, channel]) => [name, channel.id])
+  );
+
+  // Remove empty categories that only existed in the old layout.
+  for (const name of LEGACY_CATEGORY_NAMES) {
+    const legacy = guild.channels.cache.find(
+      (channel) => channel.type === ChannelType.GuildCategory && channel.name === name
+    );
+    if (!legacy) continue;
+    if (guild.channels.cache.some((channel) => channel.parentId === legacy.id)) {
+      summary.duplicatesSkipped.push(`category ${name} still has channels`);
+      continue;
+    }
+    await legacy.delete('LoftLife setup: empty legacy category').catch(() => {});
+    summary.removed.push(`category ${name}`);
+  }
 
   // Order managed categories at the top without touching city categories.
   try {
-    const orderedCategories = CATEGORY_ORDER.map((name, index) => ({
-      id: categories[name].id,
-      position: index,
-    }));
-    await guild.channels.setPositions(orderedCategories, 'LoftLife category order');
+    await guild.channels.setPositions(
+      CATEGORY_ORDER.map((name, index) => ({ id: categories[name].id, position: index })),
+      'LoftLife category order'
+    );
   } catch (error) {
     logger?.warn('Could not reorder categories', { error: error.message });
   }
 
   // Order channels inside each managed category.
   for (const name of CATEGORY_ORDER) {
-    const category = categories[name];
     const specs = CHANNEL_SPECS.filter((spec) => spec.category === name);
     const payload = specs
       .map((spec, index) => ({ channel: channelByName[spec.name], position: index }))
@@ -217,29 +303,30 @@ export async function setupCommunityServer(guild, { config, state, logger }) {
     }
   }
 
-  // Confirm staff surfaces are actually private.
-  for (const [name, channel] of Object.entries(channelByName)) {
-    const spec = CHANNEL_SPECS.find((item) => item.name === name);
-    if (!spec?.staff && spec?.name !== 'support' && !spec?.readOnly) continue;
-    const everyone = channel.permissionOverwrites?.cache?.get(guild.roles.everyone.id);
-    const hidden = Boolean(everyone?.deny?.has?.(PermissionsBitField.Flags.ViewChannel));
-    if (spec.staff && !hidden) {
-      logger?.warn('Staff channel is not private after setup', { channel: channel.id, name });
-    }
+  // Confirm every access rule against what Discord actually reports back.
+  if (guild.channels.fetch) await guild.channels.fetch().catch(() => null);
+  for (const spec of CHANNEL_SPECS) {
+    const channel = guild.channels.cache.get(channelByName[spec.name]?.id) ?? channelByName[spec.name];
+    if (!channel) continue;
     summary.privacyChecked += 1;
+    const issues = verifyChannelAccess(channel, spec, roleIds, guild.roles.everyone.id);
+    for (const issue of issues) {
+      summary.privacyIssues.push(`#${spec.name} ${issue}`);
+      logger?.warn('Channel access does not match the LoftLife plan', { channel: spec.name, issue });
+    }
   }
 
-  // Embeds and components.
+  // Embeds and the notification role picker.
   const roleMenu = {
     type: 1,
     components: [
       {
         type: 3,
         custom_id: 'loftlife:self-roles',
-        placeholder: 'Choose your community roles',
+        placeholder: 'Choose your notification roles',
         min_values: 0,
-        max_values: ROLE_SPECS.length,
-        options: ROLE_SPECS.map((role) => ({
+        max_values: SELF_ASSIGNABLE_ROLES.length,
+        options: SELF_ASSIGNABLE_ROLES.map((role) => ({
           label: role.name,
           value: role.name,
           description: role.description,
@@ -259,7 +346,7 @@ export async function setupCommunityServer(guild, { config, state, logger }) {
     else summary.embeds.updated += 1;
   }
 
-  // Report any duplicates this bot did not create.
+  // Report any duplicate any managed channel still has.
   const managedIds = new Set(Object.values(channelByName).map((channel) => channel.id));
   const leftovers = findDuplicateChannels(
     guild.channels.cache.filter((channel) => managedIds.has(channel.id))
@@ -276,9 +363,8 @@ export async function setupCommunityServer(guild, { config, state, logger }) {
     embedsPosted: summary.embeds.posted,
     embedsUpdated: summary.embeds.updated,
     duplicatesRemoved: summary.duplicatesRemoved.length,
+    privacyIssues: summary.privacyIssues.length,
   });
 
   return summary;
 }
-
-export { EMBED_MARKER };

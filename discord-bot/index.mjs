@@ -130,8 +130,9 @@ async function resolveGuildIds() {
       .map((name) => channels.find((channel) => channel.isTextBased() && channel.name === name))
       .find(Boolean) ?? null;
 
-  state.logChannelId = findText('integration-logs', config.names.logChannel)?.id ?? null;
-  state.modLogChannelId = findText('mod-log', config.names.logChannel)?.id ?? null;
+  state.logChannelId =
+    findText('internal-operations', 'integration-logs', config.names.logChannel)?.id ?? null;
+  state.modLogChannelId = findText('moderation-logs', 'mod-log')?.id ?? null;
 
   if (!state.categoryId || !state.lobbyId) {
     logger.warn('Join-to-Create is not provisioned yet; run /setup as an administrator.');

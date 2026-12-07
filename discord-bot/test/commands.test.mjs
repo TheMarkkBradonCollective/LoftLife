@@ -23,15 +23,15 @@ test('administrative commands are founder-gated', () => {
 
 test('moderation commands require at least moderator', () => {
   for (const name of ['warn', 'timeout', 'kick', 'purge', 'slowmode', 'lock', 'unlock']) {
-    assert.ok(['moderator', 'administrator'].includes(COMMAND_BY_NAME[name].tier), name);
+    assert.ok(['moderator', 'administrators'].includes(COMMAND_BY_NAME[name].tier), name);
   }
-  assert.equal(COMMAND_BY_NAME.ban.tier, 'administrator');
-  assert.equal(COMMAND_BY_NAME.unban.tier, 'administrator');
+  assert.equal(COMMAND_BY_NAME.ban.tier, 'administrators');
+  assert.equal(COMMAND_BY_NAME.unban.tier, 'administrators');
 });
 
 test('member commands are available to everyone', () => {
   for (const name of ['link', 'unlink', 'whois', 'help', 'ping', 'userinfo', 'serverinfo', 'room']) {
-    assert.equal(COMMAND_BY_NAME[name].tier, 'member', name);
+    assert.equal(COMMAND_BY_NAME[name].tier, 'loftlife-member', name);
   }
 });
 

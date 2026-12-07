@@ -10,9 +10,9 @@ discord-bot/
   index.mjs               bootstrap: config, client, HTTP API, lifecycle
   lib/config.mjs          environment parsing and feature flags
   lib/log.mjs             structured, redacting logger
-  lib/roles.mjs           canonical seven-tier hierarchy + permission policy
-  lib/role-sync.mjs       applies the role plan to a live guild
-  lib/layout.mjs          categories, channels and privacy overwrites
+  lib/roles.mjs           canonical fifteen-tier hierarchy + permission policy
+  lib/role-sync.mjs       applies the role plan, migrates and retires old roles
+  lib/layout.mjs          categories, channels and declarative access rules
   lib/setup.mjs           idempotent `/setup`
   lib/embeds.mjs          branded embed content
   lib/rooms.mjs           Join-to-Create state, naming and restart recovery
@@ -29,56 +29,86 @@ discord-bot/
 
 `/update` creates and reconciles exactly this ladder, highest first:
 
-1. Founder
-2. Director
-3. Management
-4. Administrator
-5. Moderator
-6. Support
-7. Member
+1. Founder (gold, `Administrator`)
+2. Directors (purple)
+3. Management (blue)
+4. Administrators (red)
+5. Head Moderator (orange)
+6. Moderator (green)
+7. Support Team (teal)
+8. City Creator (cyan)
+9. Verified Member (blue)
+10. LoftLife Member (gray)
+11. Player (blurple)
+12. Guest (muted gray)
+13. Event Team (pink)
+14. Event Notifications (purple, self-assignable)
+15. Update Notifications (blurple, self-assignable)
+
+The full table — colours, Discord permissions, channel access and the migration
+map — lives in [docs/DISCORD-ROLES.md](../docs/DISCORD-ROLES.md).
 
 Rules enforced by `lib/roles.mjs` and `lib/permissions.mjs`:
 
-- Aliases are renamed in place (`Directors` → `Director`, `Administrators` →
-  `Administrator`, `Moderators` → `Moderator`, `Support Team` → `Support`,
-  `LoftLife Member` → `Member`), so role IDs, members and permissions survive.
-- `Head Administrator` and `Head Moderator` are redundant senior duplicates.
-  Their members are moved to the canonical tier, then the role is parked as
-  `Legacy · …` below the ladder. A role that still carries Discord permissions
-  is left untouched and reported instead.
-- `Verified Member`, `Event Team` and `Guest` are community/status roles that sit
-  below `Member` and never split the ladder.
-- Founder is never created automatically in a way that grants access, never
-  assigned by `/update`, and can only be managed by the server owner or another
-  Founder. Moderation commands refuse Founder targets for everyone else.
-- Staff tiers can only manage strictly lower tiers, and only when both their
-  Discord role and the bot's role sit above the target.
-- Platform tiers are created without Discord permissions; authority comes from
-  channel overwrites.
+- Only Founder receives Discord `Administrator`. Directors and Management get
+  scoped management bits; Administrators get moderation bits but no
+  `ManageRoles`; community and notification roles get no permissions at all.
+- Every tier's colour, hoist state and permission bitfield is written on every
+  run and read back afterwards. A mismatch is reported instead of assumed fixed.
+- Aliases are renamed in place (`Founders` → `Founder`, `Director` → `Directors`,
+  `Administrator` → `Administrators`, `Moderators` → `Moderator`, `Support` →
+  `Support Team`, `Member` → `LoftLife Member`), so role IDs, members and channel
+  overwrites survive.
+- `Head Administrator`, `Head Admin` and `LoftLife Administration` are obsolete:
+  members move into `Administrators`, the migration is verified, then the role is
+  deleted. `Creator Community` is deleted only when empty. Integration-managed or
+  partially migrated roles are retained and reported.
+- Founder is never assigned by `/update`, is excluded from automatic staff sync
+  unless `LINK_SYNC_FOUNDER_ROLE=true`, and can only be managed by the server
+  owner or another Founder.
+- Staff can only manage strictly lower tiers, and only when both their Discord
+  role and the bot's role sit above the target. City Creator, Verified Member,
+  LoftLife Member, Player and Guest are automation-only.
+- Only the guild owner or a Founder is a platform administrator; a raw Discord
+  `Administrator` bit elsewhere is not enough.
 
 The bot role must sit above Founder. `/update` reports precisely when it does
 not and makes no changes.
 
 ## Channels and privacy
 
-`/setup` provisions, in order:
+`/setup` provisions, in order (existing channels are moved and renamed in place):
 
 | Category | Channels |
 | --- | --- |
-| START HERE | `#welcome`, `#rules`, `#choose-your-roles`, `#account-linking` |
-| COMMUNITY | `#announcements`, `#general-chat`, `#introductions`, `#events` |
-| HELP & SUPPORT | `#support` |
+| START HERE | `#rules`, `#choose-your-roles`, `#account-linking` |
+| COMMUNITY | `#welcome`, `#introductions`, `#general-chat`, `#loftlife-updates`, `#game-discussion`, `#city-creators`, `#community-events` |
+| EVENTS | `#event-announcements`, `#event-planning`, `#event-coordination` |
 | VOICE LOUNGES | `#voice-rooms`, `➕ Create a Room` |
-| LOFTLIFE STAFF | `#staff-chat`, `#mod-log`, `#integration-logs` |
+| SUPPORT | `#member-support`, `#technical-support`, `#account-assistance`, `#support-headquarters` |
+| MODERATION | `#moderator-headquarters`, `#member-reports`, `#moderation-logs` |
+| ADMINISTRATION | `#administrator-headquarters`, `#staff-announcements`, `#internal-operations` |
+| LEADERSHIP | `#founder-headquarters`, `#directors-room`, `#management-office` |
 
-- `LOFTLIFE STAFF` denies `View Channel` to `@everyone` and grants it only to
-  Founder/Director/Management/Administrator/Moderator/Support. The overwrites are
-  re-asserted on every run, so drift is corrected rather than trusted.
-- `#integration-logs` is management-only; `#mod-log` is readable by all staff and
-  writable by management.
-- `#announcements` and `#voice-rooms` are read-only for members.
-- Existing channels are reused, never recreated. Empty duplicates the bot itself
-  created are removed; duplicates with history are reported for a human.
+- Access is declarative: every channel states what `@everyone` gets and which
+  roles get view, write or manage. Overwrites are re-asserted on every run and
+  then **verified against Discord**; mismatches are reported in the `/setup`
+  reply and the integration log.
+- `MODERATION`, `ADMINISTRATION` and `LEADERSHIP` deny `View Channel` to
+  `@everyone` at category and channel level, so a multi-role community member
+  cannot see them. Founder is added to every private surface.
+- `#internal-operations` is leadership + Administrators; `#moderation-logs` is
+  readable by Moderators and writable by Head Moderator and above;
+  `#staff-announcements` is readable by all staff and writable by leadership.
+- `#loftlife-updates`, `#event-announcements` and `#voice-rooms` are read-only for
+  members. `#member-support`, `#technical-support` and `#account-assistance` are
+  writable by members and managed by the Support Team.
+- Existing channels are reused, never recreated. Legacy names are renamed in
+  place (`#announcements` → `#loftlife-updates`, `#events` → `#community-events`,
+  `#support` → `#member-support`, `#mod-log` → `#moderation-logs`, `#staff-chat` →
+  `#staff-announcements`, `#integration-logs` → `#internal-operations`). Empty
+  duplicates are removed; duplicates with history are reported for a human.
+- Empty legacy categories `LOFTLIFE STAFF` and `HELP & SUPPORT` are removed.
 - Embeds are matched by a hidden footer marker, so `/setup` edits its own
   messages instead of posting again.
 
@@ -111,11 +141,17 @@ the platform database.
 2. The player runs `/link code:<code>` in Discord.
 3. The gateway calls `POST /api/discord/service/verify` with an
    HMAC-SHA256 signature over `<timestamp>.<body>` (`LOFTLIFE_API_SECRET`).
-4. On success the platform returns the account handle and platform staff role;
-   the gateway grants `Member` + `Verified Member` and, when enabled, the
-   matching staff tier. Founder is **not** granted automatically unless
+4. On success the platform returns the account handle, active-player status,
+   approved city ownership, the platform staff role and whether the moderator is
+   a recorded senior moderator. The gateway grants `LoftLife Member` plus
+   `Verified Member`, removes `Guest`, and reconciles `Player`, `City Creator`
+   and the matching Discord staff tier — removing owned roles the platform no
+   longer authorizes. Founder is **not** granted automatically unless
    `LINK_SYNC_FOUNDER_ROLE=true`.
-5. `/unlink` deletes the association and removes `Verified Member`.
+5. `/unlink` deletes the association, removes `Verified Member`, `Player` and
+   `City Creator`, and restores `Guest`. `/sync` re-runs the same reconciliation.
+6. Every change is posted to `#internal-operations` and appended to
+   `ll_discord_role_sync_audit` through the signed service API.
 
 `/whois` shows your own link; staff can look up members. `/sync` re-applies a
 member's roles from the platform. A suspended LoftLife account cannot link.
@@ -129,7 +165,7 @@ member's roles from the platform. A suspended LoftLife account cannot link.
 | `CONTROL_SECRET` | Backend → gateway control API (secret, 32+ chars) |
 | `LOFTLIFE_API_URL` | Main LoftLife API origin |
 | `LOFTLIFE_API_SECRET` | Gateway → platform HMAC secret (same value as the platform's `DISCORD_SERVICE_SECRET`) |
-| `MEMBER_ROLE_NAME` | Baseline role, default `Member` |
+| `MEMBER_ROLE_NAME` | Baseline role, default `LoftLife Member` |
 | `LINK_SYNC_STAFF_ROLES` | Default `true` |
 | `LINK_SYNC_FOUNDER_ROLE` | Default `false` |
 | `ROOM_SWEEP_SECONDS` | Empty-room sweep, default 600 |
@@ -141,19 +177,19 @@ that linking is unavailable. Nothing else breaks.
 
 | Command | Minimum tier | Notes |
 | --- | --- | --- |
-| `/setup` | server administrator / Founder | Layout, embeds, privacy, ordering |
-| `/update` | server administrator / Founder | Role hierarchy |
-| `/announce` | Management | Branded embed to `#announcements` |
-| `/warn` | Moderator | DM + mod log |
+| `/setup` | server owner / Founder | Layout, access rules, embeds, ordering |
+| `/update` | server owner / Founder | Role hierarchy, permissions, migration |
+| `/announce` | Management | Branded embed to `#loftlife-updates` |
+| `/warn` | Moderator | DM + moderation log |
 | `/timeout`, `/untimeout` | Moderator | Max 28 days |
 | `/kick` | Moderator | |
-| `/ban`, `/unban` | Administrator | Founder protected |
+| `/ban`, `/unban` | Administrators | Founder protected |
 | `/purge` | Moderator | Last 100, 14-day-safe |
 | `/slowmode`, `/lock`, `/unlock` | Moderator | |
-| `/userinfo`, `/serverinfo`, `/ping`, `/help` | Member | |
-| `/link`, `/unlink`, `/whois` | Member | `/whois` of others is staff-only |
-| `/sync` | Management | Platform role sync |
-| `/room …` | Member | Owner or staff |
+| `/userinfo`, `/serverinfo`, `/ping`, `/help` | everyone | |
+| `/link`, `/unlink`, `/whois` | everyone | `/whois` of others is staff-only |
+| `/sync` | Management | Platform role sync, promotions and demotions |
+| `/room …` | everyone | Owner or staff |
 
 Authorization is always enforced server-side; Discord's
 `defaultMemberPermissions` only hides commands in the picker. Every command
@@ -183,8 +219,9 @@ deploys it and wires both service secrets. See `docs/DISCORD-BOT.md`.
 ```sh
 cd discord-bot
 npm install
-npm test          # 75 unit tests: roles, permissions, layout, rooms, platform, commands,
-                  # registration payloads, role application, control-API auth
+npm test          # 91 unit tests: hierarchy, colours, permissions, migration,
+                  # access rules, rooms, platform mapping, commands, registration,
+                  # role application, control-API auth
 ```
 
 The tests cover the parts that can be verified without a live guild. Role

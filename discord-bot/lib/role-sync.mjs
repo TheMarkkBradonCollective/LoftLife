@@ -2,32 +2,82 @@
  * Apply the role hierarchy plan from `roles.mjs` to a live guild.
  *
  * Safety rules:
- * - Founder is never created, renamed, archived or assigned automatically.
- * - Aliases are renamed in place so role IDs and members survive.
- * - Redundant senior roles are folded into their canonical tier; a role that
- *   still carries Discord permissions is left alone and reported instead.
- * - Nothing is deleted.
+ * - Founder is created when missing but never assigned automatically.
+ * - Aliases are renamed in place so role IDs, members and overwrites survive.
+ * - Obsolete roles are migrated member-by-member, verified, and only then
+ *   deleted. A role managed by an integration, or one whose members could not
+ *   all be migrated, is retained and reported instead of removed.
+ * - @everyone and roles outside the LoftLife hierarchy are never touched.
  */
+import { PermissionFlagsBits } from 'discord.js';
 import {
   ROLE_TIERS,
-  SUPPLEMENTAL_ROLES,
   orderedRoleIds,
   planRoleReconciliation,
   positionPayload,
 } from './roles.mjs';
+
+/** Resolve a list of permission names into Discord's bigint bitfield. */
+export function permissionBits(names = [], flags = PermissionFlagsBits) {
+  return names.reduce((acc, name) => {
+    const bit = flags[name];
+    if (bit === undefined) throw new Error(`Unknown Discord permission: ${name}`);
+    return acc | BigInt(bit);
+  }, 0n);
+}
 
 function roleSnapshot(guild) {
   return [...guild.roles.cache.values()].map((role) => ({
     id: role.id,
     name: role.name,
     position: role.position,
+    managed: Boolean(role.managed),
     permissions: role.permissions?.bitfield ?? 0n,
   }));
 }
 
-export async function reconcileRoles(guild, botMember, { memberRoleName = 'Member', logger } = {}) {
+function liveRole(guild, id) {
+  return id ? guild.roles.cache.get(id) ?? null : null;
+}
+
+/**
+ * Migrate every member of an obsolete role into its replacement tier.
+ * Returns the number migrated and whether the role is now empty.
+ */
+async function migrateObsoleteRole({ guild, entry, targetRole, report }) {
+  const legacy = liveRole(guild, entry.roleId);
+  if (!legacy) return { migrated: 0, empty: true, failed: 0 };
+  let migrated = 0;
+  let failed = 0;
+  for (const member of [...legacy.members.values()]) {
+    if (member.id === guild.ownerId) continue;
+    if (targetRole && member.roles?.cache?.has(targetRole.id)) {
+      migrated += 1;
+      continue;
+    }
+    try {
+      if (targetRole) await member.roles.add(targetRole, `LoftLife hierarchy: ${entry.from} → ${targetRole.name}`);
+      await member.roles.remove(legacy, `LoftLife hierarchy: retired ${entry.from}`);
+      if (targetRole && member.roles?.cache && !member.roles.cache.has(targetRole.id)) {
+        failed += 1;
+        continue;
+      }
+      migrated += 1;
+      report.migrated.push(
+        `${member.user?.tag ?? member.id}: ${entry.from} → ${targetRole?.name ?? 'removed'}`
+      );
+    } catch (error) {
+      failed += 1;
+      report.kept.push(`${entry.from}: could not migrate ${member.user?.tag ?? member.id} (${error.message})`);
+    }
+  }
+  const remaining = legacy.members?.size ?? 0;
+  return { migrated, failed, empty: remaining === 0 };
+}
+
+export async function reconcileRoles(guild, botMember, { memberRoleName = 'LoftLife Member', logger } = {}) {
   const botHighest = botMember?.roles?.highest?.position ?? 0;
-  const plan = planRoleReconciliation(roleSnapshot(guild), botHighest, memberRoleName);
+  const plan = planRoleReconciliation(roleSnapshot(guild), botHighest, { memberRoleName });
   if (plan.blockers.length > 0) {
     throw new Error(plan.blockers[0]);
   }
@@ -36,34 +86,42 @@ export async function reconcileRoles(guild, botMember, { memberRoleName = 'Membe
     created: [],
     renamed: [],
     migrated: [],
-    parked: [],
+    deleted: [],
+    retained: [],
     kept: [],
+    permissionsApplied: [],
+    permissionIssues: [],
     hierarchy: [],
+    audit: [],
   };
 
   // 1. Rename aliases in place before creating anything, so a fresh run never
-  //    produces both `Moderators` and `Moderator`.
+  //    produces both `Moderator` and `Moderators`.
   for (const rename of plan.renames) {
-    const role = guild.roles.cache.get(rename.roleId);
+    const role = liveRole(guild, rename.roleId);
     if (!role) continue;
     await role.setName(rename.to, 'LoftLife role hierarchy: canonical name');
     report.renamed.push(`${rename.from} → ${rename.to}`);
+    report.audit.push({ action: 'role.renamed', detail: `${rename.from} → ${rename.to}` });
   }
 
-  // 2. Create missing canonical tiers and normalize appearance. The plan
-  //    carries plain snapshots, so always resolve the live role by id.
+  // 2. Create missing canonical tiers and normalize name, colour, hoist and
+  //    permissions on every tier.
   const resolved = {};
   for (const entry of plan.canonical) {
     const { tier } = entry;
-    const existing = entry.role ? guild.roles.cache.get(entry.role.id) : null;
+    const desired = permissionBits(tier.permissions);
+    const existing = liveRole(guild, entry.role?.id);
     if (existing) {
       await existing.edit({
         color: tier.color,
         hoist: tier.hoist,
         mentionable: false,
-        reason: 'Normalize LoftLife role appearance',
+        permissions: desired,
+        reason: 'Normalize LoftLife role appearance and permissions',
       });
       resolved[tier.key] = existing.id;
+      report.permissionsApplied.push(`${tier.name}: ${tier.permissions.join(', ') || 'none'}`);
       continue;
     }
     const created = await guild.roles.create({
@@ -71,65 +129,85 @@ export async function reconcileRoles(guild, botMember, { memberRoleName = 'Membe
       color: tier.color,
       hoist: tier.hoist,
       mentionable: false,
-      permissions: [],
+      permissions: desired,
       reason: 'LoftLife official role hierarchy',
     });
     resolved[tier.key] = created.id;
     report.created.push(tier.name);
+    report.permissionsApplied.push(`${tier.name}: ${tier.permissions.join(', ') || 'none'}`);
+    report.audit.push({ action: 'role.created', detail: tier.name });
   }
 
-  // 3. Supplemental roles (linked badge, event team, guest).
-  for (const entry of plan.supplemental) {
-    const existing = entry.role ? guild.roles.cache.get(entry.role.id) : null;
-    if (existing) {
-      resolved[entry.spec.key] = existing.id;
+  // 3. Migrate obsolete/duplicate roles, verify, then delete them.
+  if (plan.obsolete.length > 0) {
+    await guild.members.fetch().catch(() => null);
+  }
+  for (const entry of plan.obsolete) {
+    const legacy = liveRole(guild, entry.roleId);
+    if (!legacy) continue;
+    if (entry.managed) {
+      report.retained.push(`${entry.from}: integration-managed role, left in place`);
+      report.audit.push({ action: 'role.retained', detail: `${entry.from}: integration-managed` });
       continue;
     }
-    const created = await guild.roles.create({
-      name: entry.spec.name,
-      color: entry.spec.color,
-      hoist: false,
-      mentionable: false,
-      permissions: [],
-      reason: 'LoftLife community role',
-    });
-    resolved[entry.spec.key] = created.id;
-    report.created.push(entry.spec.name);
-  }
-
-  // 4. Fold redundant duplicates. Fetch members first so role.members is not
-  //    partial when the gateway has not cached everyone.
-  const foldable = plan.fold.filter((item) => !item.skip);
-  if (foldable.length > 0) {
-    await guild.members.fetch().catch(() => null);
-    for (const item of foldable) {
-      const legacy = guild.roles.cache.get(item.roleId);
-      if (!legacy) continue;
-      const targetName = ROLE_TIERS.find((tier) => tier.key === item.into)?.name;
-      const target = targetName ? guild.roles.cache.find((role) => role.name === targetName) : null;
-      if (!target) continue;
-      for (const member of legacy.members.values()) {
-        if (member.id === guild.ownerId) continue;
-        await member.roles.add(target, `LoftLife hierarchy: ${item.from} → ${targetName}`).catch(() => {});
-        await member.roles.remove(legacy, `LoftLife hierarchy: folded into ${targetName}`).catch(() => {});
-        report.migrated.push(`${member.user.tag}: ${item.from} → ${targetName}`);
+    // A role with no replacement is only removed when nobody holds it. Its
+    // members are never silently stripped of their only role.
+    if (!entry.into) {
+      const holders = legacy.members?.size ?? 0;
+      if (holders > 0) {
+        report.retained.push(
+          `${entry.from}: ${holders} member(s) hold a role with no replacement; migrate manually`
+        );
+        report.audit.push({ action: 'role.retained', detail: `${entry.from}: members remain` });
+        continue;
       }
-      await legacy.setName(`Legacy · ${item.from}`, 'LoftLife hierarchy: redundant role parked').catch(() => {});
-      report.parked.push(item.from);
+      try {
+        await legacy.delete(`LoftLife hierarchy: retired empty ${entry.from}`);
+        report.deleted.push(entry.from);
+        report.audit.push({ action: 'role.deleted', detail: `${entry.from}: empty obsolete role` });
+      } catch (error) {
+        report.retained.push(`${entry.from}: delete failed (${error.message})`);
+      }
+      continue;
+    }
+
+    const targetRole = liveRole(guild, resolved[entry.into]);
+    const result = await migrateObsoleteRole({ guild, entry, targetRole, report });
+
+    if (!entry.deleteAfterMigration) {
+      report.retained.push(`${entry.from}: deletion disabled`);
+      continue;
+    }
+    if (!targetRole) {
+      report.retained.push(`${entry.from}: replacement role is missing`);
+      continue;
+    }
+    if (!result.empty || result.failed > 0) {
+      report.retained.push(
+        `${entry.from}: ${legacy.members?.size ?? 'some'} member(s) still hold it; migrate manually`
+      );
+      report.audit.push({ action: 'role.retained', detail: `${entry.from}: members remain` });
+      continue;
+    }
+    try {
+      await legacy.delete(`LoftLife hierarchy: retired ${entry.from}`);
+      report.deleted.push(entry.from);
+      report.audit.push({ action: 'role.deleted', detail: `${entry.from} → ${entry.into ?? 'removed'}` });
+    } catch (error) {
+      report.retained.push(`${entry.from}: delete failed (${error.message})`);
     }
   }
-  for (const item of plan.fold.filter((entry) => entry.skip)) {
-    report.kept.push(`${item.from} (${item.reason})`);
-  }
 
-  // 5. Position the ladder. Canonical tiers stay contiguous at the top.
+  // 4. Position the ladder. Canonical tiers stay contiguous at the top.
+  await guild.roles.fetch();
   const ids = orderedRoleIds(plan, { resolvedRoles: resolved });
   await guild.roles.setPositions(
     positionPayload(ids, plan.highestAssignablePosition),
     'LoftLife official role hierarchy'
   );
 
-  // Read back the real order so the reply reflects Discord, not intent.
+  // 5. Read back the real order and permissions so the reply reflects Discord,
+  //    not intent.
   await guild.roles.fetch();
   const canonicalIds = new Set(ROLE_TIERS.map((tier) => resolved[tier.key]).filter(Boolean));
   report.hierarchy = [...guild.roles.cache.values()]
@@ -141,18 +219,34 @@ export async function reconcileRoles(guild, botMember, { memberRoleName = 'Membe
   const actualOrder = report.hierarchy.map((line) => line.replace(/\s*\(\d+\)$/, ''));
   report.orderedCorrectly = expectedOrder.every((name, index) => actualOrder[index] === name);
 
+  for (const tier of ROLE_TIERS) {
+    const id = resolved[tier.key];
+    const role = liveRole(guild, id);
+    if (!role) continue;
+    const expected = permissionBits(tier.permissions);
+    const actual = BigInt(role.permissions?.bitfield ?? 0n);
+    if (actual !== expected) {
+      report.permissionIssues.push(
+        `${tier.name}: expected ${tier.permissions.join(', ') || 'none'}`
+      );
+    }
+  }
+
   logger?.info('Role hierarchy reconciled', {
     created: report.created.length,
     renamed: report.renamed.length,
     migrated: report.migrated.length,
+    deleted: report.deleted.length,
+    retained: report.retained.length,
     orderedCorrectly: report.orderedCorrectly,
+    permissionIssues: report.permissionIssues.length,
   });
 
   return report;
 }
 
 /** Ensure a single role exists by name without touching permissions elsewhere. */
-export async function ensureRole(guild, name, { color } = {}) {
+export async function ensureRole(guild, name, { color, permissions = [] } = {}) {
   const existing = guild.roles.cache.find((role) => role.name === name);
   if (existing) return existing;
   const created = await guild.roles.create({
@@ -160,10 +254,10 @@ export async function ensureRole(guild, name, { color } = {}) {
     color,
     hoist: false,
     mentionable: false,
-    permissions: [],
+    permissions: permissionBits(permissions),
     reason: 'LoftLife setup',
   });
   return created;
 }
 
-export { ROLE_TIERS, SUPPLEMENTAL_ROLES };
+export { ROLE_TIERS };
