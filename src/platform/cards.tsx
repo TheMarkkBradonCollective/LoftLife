@@ -99,10 +99,9 @@ export function CityEntryCard({
           The Grand <span className="text-[var(--ll-lamp)]">Hotel</span>
         </h1>
         <p className={`mt-2 max-w-lg leading-relaxed text-slate-300 ${compact ? 'text-xs' : 'text-sm'}`}>
-          LoftLife&apos;s casino-resort social experience: a double-height lobby, the Niagara Loft
-          Casino gaming floor, The Falls Food Court, the Loft Boutique, back-of-house offices,
-          resident suite floors and everyone who happens to be around. TheCity returns in a
-          future release.
+          LoftLife&apos;s city-resort social experience: the Meridian arrival hall, the gaming
+          floor, the cafeteria, the boutique, the spa, resident suite floors and the rooftop
+          pool, with everyone who happens to be around. TheCity returns in a future release.
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2 text-[11px]">

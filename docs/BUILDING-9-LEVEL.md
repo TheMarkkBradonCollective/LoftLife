@@ -1,5 +1,10 @@
 # LoftLife Grand Resort — the nine-level building
 
+> **Superseded.** The building described below was retired in the Meridian rebuild.
+> The live architecture is defined in `shared/resort-architecture.mjs` and
+> documented in [MERIDIAN-BUILDING.md](./MERIDIAN-BUILDING.md); this file is kept
+> only as the historical record of the previous building.
+
 This document records the architectural package, the in-game implementation and
 the verification for the nine-level city resort. It replaces the earlier
 seven-floor hotel record; the old suite numbers, accounts and door domain are
