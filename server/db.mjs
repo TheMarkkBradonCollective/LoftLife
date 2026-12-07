@@ -334,7 +334,7 @@ CREATE INDEX IF NOT EXISTS discord_role_sync_audit_created ON discord_role_sync_
 -- Discord support tickets. The private conversation lives in a Discord thread;
 -- this row is the durable record (owner, category, status, assignee, ids,
 -- transcript summary), and notes are append-only child rows. Mirrors
--- migrations/0015_discord_tickets_announcements.sql for Neon.
+-- migrations/0016_discord_tickets_announcements.sql for Neon.
 CREATE TABLE IF NOT EXISTS discord_tickets (
   id                  TEXT PRIMARY KEY,
   user_id             TEXT REFERENCES users(id) ON DELETE SET NULL,

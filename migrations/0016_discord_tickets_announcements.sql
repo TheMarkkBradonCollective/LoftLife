@@ -52,4 +52,4 @@ CREATE TABLE IF NOT EXISTS ll_discord_announcements (
 );
 CREATE INDEX IF NOT EXISTS ll_discord_announcements_status ON ll_discord_announcements(status, approved_at);
 
-INSERT INTO ll_schema_migrations(version) VALUES ('0015_discord_tickets_announcements') ON CONFLICT (version) DO NOTHING;
+INSERT INTO ll_schema_migrations(version) VALUES ('0016_discord_tickets_announcements') ON CONFLICT (version) DO NOTHING;

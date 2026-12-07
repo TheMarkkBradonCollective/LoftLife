@@ -174,7 +174,7 @@ its contents.
 | Privacy | thread visible to the opener and the responsible staff tiers only; no account details in public channels |
 
 Persistence lives in `ll_discord_tickets` and `ll_discord_ticket_notes`
-(migration `0015`), reached through `POST/GET /api/discord/service/tickets` and
+(migration `0016`), reached through `POST/GET /api/discord/service/tickets` and
 `/tickets/note|close|reopen|assign`. Writes are atomic, a ticket cannot jump
 between disallowed statuses, and the gateway recovers open ticket threads after a
 restart instead of creating duplicates.
@@ -263,7 +263,7 @@ Gateway (`discord-bot/.env`, see `.env.example`): `DISCORD_BOT_TOKEN`, `GUILD_ID
 
 Platform: `DISCORD_SERVICE_SECRET` (the same value as `LOFTLIFE_API_SECRET`),
 `BOT_CONTROL_URL`, `BOT_CONTROL_SECRET` (same as `CONTROL_SECRET`) and the
-existing `DATABASE_URL`. Migrations `0013`–`0015` create the link, role-sync audit
+existing `DATABASE_URL`. Migrations `0013`–`0016` create the link, role-sync audit
 and ticket/announcement tables.
 
 ## 11. Applying and verifying
