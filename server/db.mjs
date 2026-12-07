@@ -26,11 +26,15 @@ const DB_PATH = process.env.LOFTLIFE_DB_PATH
 
 export const db = new DatabaseSync(DB_PATH);
 
+// Take the lock wait first. Opening a database file another process is writing
+// (a second test file in parallel, or a restart racing the old process)
+// otherwise fails immediately with SQLITE_BUSY before this pragma is applied.
+db.exec('PRAGMA busy_timeout = 10000;');
+
 db.exec(`
   PRAGMA journal_mode = WAL;
   PRAGMA synchronous = NORMAL;
   PRAGMA foreign_keys = ON;
-  PRAGMA busy_timeout = 5000;
 `);
 
 db.exec(`
