@@ -1,6 +1,6 @@
 # LoftLife Discord Community Integration
 
-_Status: The gateway now has the canonical fifteen-tier role hierarchy with explicit Discord permissions, a leadership/administration/moderation/support/events/community channel layout with verified access rules, Join-to-Create with restart recovery, 22 commands, and LoftLife account linking through a signed service API with role synchronization and an audit trail. The full role model is in [`DISCORD-ROLES.md`](./DISCORD-ROLES.md). City spaces and archive controls are unchanged. Still open: the authoritative membership outbox/reconciliation worker, OAuth2 instead of the one-time-code flow, admin-visible sync job status, and a recorded live run against the official guild._
+_Status: The gateway now has the canonical 41-role hierarchy across seven departments with explicit Discord permissions and its pink → purple → blue palette, an executive/development/administration/moderation/support/community-operations/public channel layout with verified access rules, Join-to-Create with restart recovery, 22 commands, and LoftLife account linking through a signed service API with role synchronization and an audit trail. The full role model is in [`DISCORD-ROLES.md`](./DISCORD-ROLES.md). City spaces and archive controls are unchanged. Still open: the authoritative membership outbox/reconciliation worker, OAuth2 instead of the one-time-code flow, admin-visible sync job status, and a recorded live run against the official guild._
 
 **Community invite:** https://discord.gg/X4nADtJxK
 
@@ -14,17 +14,17 @@ Discord is optional. LoftLife's in-game chat, DMs, parties, and social features 
 
 ### Official server structure
 
-- **START HERE** — rules, notification role picker, account linking.
-- **COMMUNITY** — welcome, introductions, general chat, LoftLife updates, game discussion, city creators, community events.
-- **EVENTS** — event announcements (public) and private event planning/coordination.
+- **EXECUTIVE HEADQUARTERS** — executive chat, executive announcements, leadership meetings and executive logs (executive leadership only).
+- **DEVELOPMENT HEADQUARTERS** — developer chat, announcements, roadmap, code reviews, testing/QA and releases, plus public `#bug-reports` and `#feature-requests`.
+- **ADMINISTRATION** — admin chat, admin announcements, admin reports, staff applications and the administrative log.
+- **MODERATION** — moderator chat, moderation reports, moderation logs and member appeals.
+- **SUPPORT** — public `#member-questions`, plus private support chat, ticket queue and support log.
+- **COMMUNITY & OPERATIONS** — community chat, event planning, event announcements (public), content team, partnerships, city creators and community events.
+- **PUBLIC COMMUNITY** — welcome, rules, announcements, updates, general chat, introductions, suggestions, game discussion, the notification role picker and account linking.
 - **VOICE LOUNGES** — Join-to-Create lobby and temporary-room guide.
-- **SUPPORT** — member support, technical support, account assistance, and a private Support Team headquarters.
-- **MODERATION** — private Moderator headquarters, member reports and moderation logs.
-- **ADMINISTRATION** — private Administrator headquarters, staff announcements and internal operations/audit log.
-- **LEADERSHIP** — Founder headquarters, Directors room and Management office.
 
 Access rules for every channel, including the @everyone level and each role, are
-tabulated in [`DISCORD-ROLES.md`](./DISCORD-ROLES.md#3-channel-access).
+tabulated in [`DISCORD-ROLES.md`](./DISCORD-ROLES.md#categories-and-channels).
 
 ### City category template
 
@@ -43,7 +43,7 @@ The template should be configurable by the city owner within platform limits. Ke
 
 ### Platform roles
 
-- Founder → Directors → Management → Administrators → Head Moderator → Moderator → Support Team — staff oversight, administration, moderation and support, in that order. Only Founder holds Discord `Administrator`; Founder can only be managed by the server owner or another Founder.
+- The Discord side uses the 41-role hierarchy (Executive Leadership → Development → Administration → Moderation → Support → Community & Operations → Community Members). Only Founder holds Discord `Administrator`; `ManageRoles` stays with executive leadership and Founder can only be managed by the server owner or another Founder. Platform staff map onto it: `management` → Executive Director, `administrator` → Administrator, `head_moderator` → Head Moderator, `moderator` → Moderator, `support` → Head of Support.
 - City Creator — approved city ownership, authorized by the LoftLife backend.
 - Verified Member — linked and verified game account.
 - LoftLife Member — registered community member.
@@ -176,4 +176,4 @@ Use the existing LoftLife stack and account/city authority:
 
 ## Current implementation status
 
-An existing Discord gateway is present in `discord-bot/` with a Node.js service, health endpoint, temporary join-to-create voice rooms, authenticated audio/room controls, guest onboarding, and basic message-rate moderation. It provisions the full official layout, the fifteen-tier hierarchy with verified permissions, private city categories with Owner/Staff/Member roles, and link-driven role synchronization with an audit trail. The live bot deployment and its Discord state have not been verified from this repository session. These controls are protected by the gateway's existing `CONTROL_SECRET`. The live bot deployment and permissions have not been verified from this repository session. OAuth account linking, the authoritative LoftLife-to-Discord event/outbox bridge, persisted Discord resource mappings, reconciliation, and player/admin UI are still required before describing the integration as complete.
+An existing Discord gateway is present in `discord-bot/` with a Node.js service, health endpoint, temporary join-to-create voice rooms, authenticated audio/room controls, guest onboarding, and basic message-rate moderation. It provisions the full official layout, the 41-role hierarchy with verified permissions, private city categories with Owner/Staff/Member roles, and link-driven role synchronization with an audit trail. The live bot deployment and its Discord state have not been verified from this repository session. These controls are protected by the gateway's existing `CONTROL_SECRET`. The live bot deployment and permissions have not been verified from this repository session. OAuth account linking, the authoritative LoftLife-to-Discord event/outbox bridge, persisted Discord resource mappings, reconciliation, and player/admin UI are still required before describing the integration as complete.

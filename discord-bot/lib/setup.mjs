@@ -9,6 +9,7 @@
  */
 import { ChannelType, PermissionsBitField } from 'discord.js';
 import {
+  CATEGORY_LEGACY_NAMES,
   CATEGORY_ORDER,
   CHANNEL_SPECS,
   LEGACY_CATEGORY_NAMES,
@@ -18,14 +19,12 @@ import {
   findDuplicateChannels,
 } from './layout.mjs';
 import { markerFor, setupEmbeds } from './embeds.mjs';
-import { ROLE_TIERS, SELF_ASSIGNABLE_ROLES } from './roles.mjs';
+import { ROLE_TIERS, SELF_ASSIGNABLE_ROLES, SUPPLEMENTAL_ROLE_SPECS } from './roles.mjs';
 import { ensureRole } from './role-sync.mjs';
 
 const FLAGS = PermissionsBitField.Flags;
 
-const CATEGORY_LEGACY = Object.freeze({
-  SUPPORT: ['HELP & SUPPORT'],
-});
+const CATEGORY_LEGACY = CATEGORY_LEGACY_NAMES;
 
 function typeFor(spec) {
   return spec.type === 'voice' ? ChannelType.GuildVoice : ChannelType.GuildText;
@@ -42,9 +41,23 @@ async function ensureRoleForTier(guild, tier, roleIds, summary) {
   const role = await ensureRole(guild, tier.name, {
     color: tier.color,
     permissions: tier.permissions,
+    hoist: tier.hoist,
   });
   roleIds[tier.name] = role.id;
   summary.created.push(`role ${role.name}`);
+}
+
+/** Supplemental roles keep the notification picker and city access working. */
+async function ensureSupplementalRoles(guild, roleIds, summary) {
+  for (const spec of SUPPLEMENTAL_ROLE_SPECS) {
+    if (roleIds[spec.name]) continue;
+    const role = await ensureRole(guild, spec.name, {
+      color: spec.color,
+      permissions: spec.permissions,
+    });
+    roleIds[spec.name] = role.id;
+    summary.created.push(`role ${role.name}`);
+  }
 }
 
 async function ensureCategory(guild, name, roleIds, summary) {
@@ -59,8 +72,9 @@ async function ensureCategory(guild, name, roleIds, summary) {
         channel.type === ChannelType.GuildCategory && candidates.includes(channel.name)
     );
     if (legacy) {
+      const previous = legacy.name;
       category = await legacy.setName(name, 'LoftLife server layout: canonical category name');
-      summary.renamed.push(`category ${legacy.name} → ${name}`);
+      summary.renamed.push(`category ${previous} → ${name}`);
     }
   }
   const overwrites = categoryOverwrites(name, roleIds, FLAGS, guild.roles.everyone.id);
@@ -79,18 +93,24 @@ async function ensureCategory(guild, name, roleIds, summary) {
   return category;
 }
 
-function candidateChannels(guild, spec) {
+function candidateChannels(guild, spec, config) {
   const type = typeFor(spec);
-  const names = [spec.name, ...(spec.legacy ?? [])].map((name) => name.toLowerCase());
+  const names = [spec.name, ...(spec.legacy ?? [])];
+  // The Join-to-Create lobby is created under a configurable display name, so
+  // look for that name too — otherwise every run would create another lobby.
+  if (spec.name === 'create-lobby' && config?.names?.createChannel) {
+    names.push(config.names.createChannel);
+  }
+  const lowered = names.map((name) => String(name).toLowerCase());
   return guild.channels.cache.filter(
-    (channel) => channel.type === type && names.includes(String(channel.name).toLowerCase())
+    (channel) => channel.type === type && lowered.includes(String(channel.name).toLowerCase())
   );
 }
 
 async function ensureChannel(guild, category, spec, roleIds, { config, summary }) {
   const name = spec.name === 'create-lobby' ? config.names.createChannel : spec.name;
   const type = typeFor(spec);
-  const matches = candidateChannels(guild, spec);
+  const matches = candidateChannels(guild, spec, config);
   const inCategory = matches.filter((channel) => channel.parentId === category.id);
   let channel =
     inCategory.find((item) => item.name === name) ??
@@ -220,6 +240,7 @@ export async function setupCommunityServer(guild, { config, state, logger }) {
   for (const tier of ROLE_TIERS) {
     await ensureRoleForTier(guild, tier, roleIds, summary);
   }
+  await ensureSupplementalRoles(guild, roleIds, summary);
   await guild.roles.fetch().catch(() => null);
   Object.assign(roleIds, roleNameMap(guild));
 
@@ -258,7 +279,7 @@ export async function setupCommunityServer(guild, { config, state, logger }) {
   }
 
   state.categoryId = categories['VOICE LOUNGES']?.id ?? null;
-  state.logChannelId = channelByName['internal-operations']?.id ?? null;
+  state.logChannelId = channelByName['administrative-logs']?.id ?? null;
   state.modLogChannelId = channelByName['moderation-logs']?.id ?? null;
   state.channelIds = Object.fromEntries(
     Object.entries(channelByName).map(([name, channel]) => [name, channel.id])

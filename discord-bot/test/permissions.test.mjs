@@ -28,7 +28,7 @@ const guild = { ownerId: 'owner' };
 const everyoneRole = { id: 'everyone-role', name: '@everyone' };
 
 test('everyone can use community commands', () => {
-  for (const tier of ['guest', 'player', 'loftlife-member', 'verified-member', 'city-creator']) {
+  for (const tier of ['guest', 'player', 'loftlife-member', 'verified-member']) {
     const result = authorize({ member: fakeMember(), guild, minTier: tier });
     assert.equal(result.allowed, true, `${tier} must not gate commands`);
   }
@@ -36,12 +36,15 @@ test('everyone can use community commands', () => {
 
 test('plain members cannot use staff commands', () => {
   for (const tier of [
-    'support-team',
+    'support-agent',
+    'trial-moderator',
     'moderator',
     'head-moderator',
-    'administrators',
-    'management',
-    'directors',
+    'junior-administrator',
+    'administrator',
+    'head-administrator',
+    'head-developer',
+    'director',
     'founder',
   ]) {
     const result = authorize({ member: fakeMember({ roles: ['LoftLife Member'] }), guild, minTier: tier });
@@ -51,21 +54,67 @@ test('plain members cannot use staff commands', () => {
 });
 
 test('tier thresholds are enforced in order', () => {
-  const support = fakeMember({ roles: ['Support Team'] });
-  assert.equal(authorize({ member: support, guild, minTier: 'support-team' }).allowed, true);
-  assert.equal(authorize({ member: support, guild, minTier: 'moderator' }).allowed, false);
+  const support = fakeMember({ roles: ['Support Agent'] });
+  assert.equal(authorize({ member: support, guild, minTier: 'support-agent' }).allowed, true);
+  assert.equal(authorize({ member: support, guild, minTier: 'trial-moderator' }).allowed, false);
+
+  const headSupport = fakeMember({ roles: ['Head of Support'] });
+  assert.equal(authorize({ member: headSupport, guild, minTier: 'support-agent' }).allowed, true);
+  assert.equal(authorize({ member: headSupport, guild, minTier: 'moderator' }).allowed, false, 'support is not moderation');
 
   const headMod = fakeMember({ roles: ['Head Moderator'] });
   assert.equal(authorize({ member: headMod, guild, minTier: 'moderator' }).allowed, true);
-  assert.equal(authorize({ member: headMod, guild, minTier: 'administrators' }).allowed, false);
+  assert.equal(authorize({ member: headMod, guild, minTier: 'administrator' }).allowed, false);
 
-  const admin = fakeMember({ roles: ['Administrators'] });
-  assert.equal(authorize({ member: admin, guild, minTier: 'administrators' }).allowed, true);
-  assert.equal(authorize({ member: admin, guild, minTier: 'management' }).allowed, false);
+  const admin = fakeMember({ roles: ['Administrator'] });
+  assert.equal(authorize({ member: admin, guild, minTier: 'administrator' }).allowed, true);
+  assert.equal(authorize({ member: admin, guild, minTier: 'director' }).allowed, false);
 
-  const director = fakeMember({ roles: ['Directors'] });
-  assert.equal(authorize({ member: director, guild, minTier: 'management' }).allowed, true);
+  const director = fakeMember({ roles: ['Director'] });
+  assert.equal(authorize({ member: director, guild, minTier: 'director' }).allowed, true);
   assert.equal(authorize({ member: director, guild, minTier: 'founder' }).allowed, false);
+
+  const developer = fakeMember({ roles: ['Head Developer'] });
+  const developerMod = authorize({ member: developer, guild, minTier: 'trial-moderator' });
+  assert.equal(developerMod.allowed, false, 'developers do not moderate');
+  assert.match(developerMod.reason, /moderation powers/);
+  assert.equal(authorize({ member: developer, guild, minTier: 'administrator' }).allowed, false, 'developers are not administrators');
+});
+
+test('rank alone is not authority: the capability must be in the tier', () => {
+  const juniorAdmin = fakeMember({ roles: ['Junior Administrator'] });
+  assert.equal(juniorAdmin.roles.cache.length, 1);
+  assert.equal(
+    authorize({ member: juniorAdmin, guild, minTier: 'moderator', capability: 'BanMembers' }).allowed,
+    false,
+    'Junior Administrator ranks above Moderator but cannot ban'
+  );
+  assert.equal(
+    authorize({ member: juniorAdmin, guild, minTier: 'trial-moderator', capability: 'ModerateMembers' }).allowed,
+    true
+  );
+
+  const trialMod = fakeMember({ roles: ['Trial Moderator'] });
+  assert.equal(
+    authorize({ member: trialMod, guild, minTier: 'trial-moderator', capability: 'KickMembers' }).allowed,
+    false
+  );
+  assert.equal(
+    authorize({ member: trialMod, guild, minTier: 'trial-moderator', capability: 'ManageMessages' }).allowed,
+    true
+  );
+
+  const moderator = fakeMember({ roles: ['Moderator'] });
+  assert.equal(
+    authorize({ member: moderator, guild, minTier: 'moderator', capability: 'BanMembers' }).allowed,
+    true
+  );
+
+  const headDeveloper = fakeMember({ roles: ['Head Developer'] });
+  assert.equal(
+    authorize({ member: headDeveloper, guild, minTier: 'trial-moderator', capability: 'ModerateMembers' }).allowed,
+    false
+  );
 });
 
 test('only the owner or a Founder is a platform administrator', () => {
@@ -73,7 +122,10 @@ test('only the owner or a Founder is a platform administrator', () => {
   // its own: least privilege requires the Founder role or the server owner.
   const rawAdmin = fakeMember({ roles: ['LoftLife Member'], admin: true });
   assert.equal(isPlatformAdmin(rawAdmin, guild), false);
-  assert.equal(authorize({ member: rawAdmin, guild, minTier: 'management' }).allowed, false);
+  assert.equal(authorize({ member: rawAdmin, guild, minTier: 'administrator' }).allowed, false);
+
+  assert.equal(isPlatformAdmin(fakeMember({ roles: ['Co-Founder'] }), guild), false, 'Co-Founder is not a platform admin');
+  assert.equal(authorize({ member: fakeMember({ roles: ['Co-Founder'] }), guild, minTier: 'founder' }).allowed, false);
 
   const founder = fakeMember({ roles: ['Founder'] });
   assert.equal(isPlatformAdmin(founder, guild), true);
@@ -85,20 +137,22 @@ test('only the owner or a Founder is a platform administrator', () => {
 });
 
 test('senior tiers rank above junior staff tiers', () => {
-  assert.equal(hasTierAtLeast(fakeMember({ roles: ['Directors'] }), 'management'), true);
+  assert.equal(hasTierAtLeast(fakeMember({ roles: ['Director'] }), 'administrator'), true);
   assert.equal(hasTierAtLeast(fakeMember({ roles: ['Moderator'] }), 'head-moderator'), false);
-  assert.equal(hasTierAtLeast(fakeMember({ roles: ['Guest'] }), 'support-team'), false);
+  assert.equal(hasTierAtLeast(fakeMember({ roles: ['Community Manager'] }), 'administrator'), false);
+  assert.equal(hasTierAtLeast(fakeMember({ roles: ['Guest'] }), 'support-agent'), false);
 });
 
 test('legacy role names count toward the tier', () => {
   assert.equal(memberTier(fakeMember({ roles: ['Moderators'] })).name, 'Moderator');
-  assert.equal(memberTier(fakeMember({ roles: ['Support'] })).name, 'Support Team');
+  assert.equal(memberTier(fakeMember({ roles: ['Support'] })).name, 'Support Agent');
   assert.equal(memberTier(fakeMember({ roles: ['Member'] })).name, 'LoftLife Member');
-  assert.equal(memberTier(fakeMember({ roles: ['Administrator'] })).name, 'Administrators');
+  assert.equal(memberTier(fakeMember({ roles: ['Administrator'] })).name, 'Administrator');
+  assert.equal(memberTier(fakeMember({ roles: ['Management'] })).name, 'Executive Director');
 });
 
 test('Founder is protected from everyone except the owner', () => {
-  const actor = fakeMember({ id: '5', roles: ['Administrators'], position: 50 });
+  const actor = fakeMember({ id: '5', roles: ['Administrator'], position: 50 });
   const founder = fakeMember({ id: '6', roles: ['Founder'], position: 40 });
   const refusal = checkModerationTarget({
     actor,
@@ -148,6 +202,24 @@ test('moderators cannot act on peers or higher tiers', () => {
   );
 });
 
+test('development, support and community tiers cannot moderate anyone', () => {
+  const guest = fakeMember({ id: '9', roles: ['Guest'], position: 10 });
+  for (const roleName of ['Head Developer', 'Developer', 'Head of Support', 'Support Agent', 'Community Manager', 'Event Team']) {
+    const actor = fakeMember({ id: '5', roles: [roleName], position: 90 });
+    assert.match(
+      checkModerationTarget({
+        actor,
+        target: guest,
+        guild,
+        botMember: fakeMember({ position: 95 }),
+        action: 'ban',
+      }),
+      /staff role|moderation powers/,
+      roleName
+    );
+  }
+});
+
 test('role position and self/bot guards are enforced', () => {
   const actor = fakeMember({ id: '5', roles: ['Moderator'], position: 20 });
   const higherMember = fakeMember({ id: '6', roles: ['Guest'], position: 30 });
@@ -184,7 +256,7 @@ test('role position and self/bot guards are enforced', () => {
 });
 
 test('the server owner cannot be moderated', () => {
-  const actor = fakeMember({ id: '5', roles: ['Administrators'], position: 50 });
+  const actor = fakeMember({ id: '5', roles: ['Administrator'], position: 50 });
   const owner = fakeMember({ id: 'owner', position: 40 });
   assert.match(
     checkModerationTarget({
@@ -207,7 +279,7 @@ test('only notification roles can be self-assigned', () => {
       name
     );
   }
-  for (const name of ['Moderator', 'Administrators', 'Event Team', 'City Creator', 'Verified Member']) {
+  for (const name of ['Moderator', 'Administrator', 'Event Team', 'City Creator', 'Verified Member']) {
     const result = checkSelfAssignment({ member, guild, role: { id: name, name } });
     assert.equal(result.allowed, false, name);
     assert.match(result.reason, /not available for self-assignment/);
@@ -228,13 +300,13 @@ test('only notification roles can be self-assigned', () => {
   );
 });
 
-test('role assignment respects the hierarchy and automation-only tiers', () => {
-  const director = fakeMember({ id: '5', roles: ['Directors'], position: 50 });
+test('role assignment respects the hierarchy and automation-only roles', () => {
+  const director = fakeMember({ id: '5', roles: ['Director'], position: 50 });
   const bot = fakeMember({ position: 90 });
   assert.equal(
     checkRoleAssignment({
       actor: director,
-      targetRole: { id: 'admin', name: 'Administrators', position: 40 },
+      targetRole: { id: 'admin', name: 'Administrator', position: 40 },
       guild,
       botMember: bot,
     }).allowed,
@@ -251,29 +323,39 @@ test('role assignment respects the hierarchy and automation-only tiers', () => {
   );
   assert.equal(
     checkRoleAssignment({
-      actor: fakeMember({ id: '6', roles: ['Administrators'], position: 50 }),
-      targetRole: { id: 'mgmt', name: 'Management', position: 40 },
+      actor: fakeMember({ id: '6', roles: ['Administrator'], position: 50 }),
+      targetRole: { id: 'mod', name: 'Moderator', position: 40 },
       guild,
       botMember: bot,
     }).allowed,
     false,
-    'Administrators cannot promote into leadership'
+    'administration cannot assign roles'
   );
   assert.equal(
     checkRoleAssignment({
-      actor: director,
-      targetRole: { id: 'city', name: 'City Creator', position: 10 },
+      actor: fakeMember({ id: '7', roles: ['Head Developer'], position: 70 }),
+      targetRole: { id: 'dev', name: 'Junior Developer', position: 40 },
       guild,
       botMember: bot,
     }).allowed,
     false,
-    'City Creator is backend-authorized only'
+    'development cannot assign roles'
   );
+  const cityCreator = checkRoleAssignment({
+    actor: director,
+    targetRole: { id: 'city', name: 'City Creator', position: 10 },
+    guild,
+    botMember: bot,
+  });
+  assert.equal(cityCreator.allowed, false, 'City Creator is backend-authorized only');
+  assert.match(cityCreator.reason, /automatically/);
 });
 
 test('link details are staff-only', () => {
   assert.equal(canViewLinkDetails(fakeMember({ roles: ['LoftLife Member'] })), false);
   assert.equal(canViewLinkDetails(fakeMember({ roles: ['Guest'] })), false);
-  assert.equal(canViewLinkDetails(fakeMember({ roles: ['Support Team'] })), true);
+  assert.equal(canViewLinkDetails(fakeMember({ roles: ['Support Agent'] })), true);
+  assert.equal(canViewLinkDetails(fakeMember({ roles: ['Developer'] })), true);
   assert.equal(canViewLinkDetails(fakeMember({ roles: ['Moderator'] })), true);
+  assert.equal(canViewLinkDetails(fakeMember({ roles: ['Community Manager'] })), false, 'community is not staff');
 });

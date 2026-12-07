@@ -51,7 +51,7 @@ const WELCOME = baseEmbed({
     {
       name: 'Need a hand?',
       value:
-        'Ask in **#member-support**. **#technical-support** is for bugs and **#account-assistance** for login or linking problems.',
+        'Ask in **#member-questions**. **#bug-reports** is for bugs and technical problems, and **#support-tickets** tracks account and linking issues.',
     },
   ],
 });
@@ -60,22 +60,24 @@ const COMMUNITY_INFO = baseEmbed({
   title: 'Community information',
   description: 'How this server is organised and who to talk to.',
   fields: [
-    { name: 'START HERE', value: '**#rules** · **#choose-your-roles** · **#account-linking**' },
     {
-      name: 'COMMUNITY',
+      name: 'PUBLIC COMMUNITY',
       value:
-        '**#welcome** · **#introductions** · **#general-chat** · **#loftlife-updates** · **#game-discussion** · **#city-creators** · **#community-events**',
+        '**#welcome** · **#rules** · **#announcements** · **#updates** · **#general-chat** · **#introductions** · **#suggestions** · **#game-discussion** · **#choose-your-roles** · **#account-linking**',
     },
     {
-      name: 'SUPPORT',
-      value: '**#member-support** · **#technical-support** · **#account-assistance**',
+      name: 'HELP',
+      value: '**#member-questions** · **#bug-reports** · **#feature-requests** · **#support-tickets**',
     },
-    { name: 'EVENTS', value: '**#event-announcements** — scheduled events and activities' },
+    {
+      name: 'COMMUNITY & OPERATIONS',
+      value: '**#event-announcements** · **#community-events** · **#city-creators**',
+    },
     { name: 'VOICE LOUNGES', value: '**#voice-rooms** — how temporary rooms work' },
     {
-      name: 'Staff',
+      name: 'Departments',
       value:
-        'Founder → Directors → Management → Administrators → Head Moderator → Moderator → Support Team. Event Team and City Creator are community teams, not staff.',
+        'Executive Leadership · Development Team · Administration · Moderation · Support Team · Community & Operations · Community Members. Staff areas are private; community roles never grant staff powers.',
     },
   ],
 });
@@ -88,7 +90,7 @@ const RULES = baseEmbed({
     { name: '2. Keep it appropriate', value: 'Use the right channel and keep content suitable for a broad community.' },
     { name: '3. Protect privacy', value: 'Never share credentials, addresses or anyone else’s personal information.' },
     { name: '4. No spam or scams', value: 'No flooding, impersonation, phishing, or unsolicited advertising.' },
-    { name: '5. Follow staff direction', value: 'Moderators and Support Team may ask you to stop or move a conversation. Please comply, then appeal in **#member-support** if needed.' },
+    { name: '5. Follow staff direction', value: 'Moderators and support agents may ask you to stop or move a conversation. Please comply, then appeal in **#member-questions** or **#member-appeals** if needed.' },
     { name: '6. Discord is optional', value: 'In-game reports and support remain available and are never replaced by this server.' },
   ],
 });
@@ -125,7 +127,7 @@ const ANNOUNCEMENTS = baseEmbed({
   title: 'LoftLife updates',
   description: [
     'Platform news, release notes, maintenance and community notices are posted here.',
-    'Only leadership and management can post. Everything else belongs in **#general-chat**; opt in to **Update Notifications** in **#choose-your-roles** to be pinged.',
+    'Only executive leadership and the Development Team can post. Everything else belongs in **#general-chat**; opt in to **Update Notifications** in **#choose-your-roles** to be pinged.',
   ].join('\n'),
   color: BRAND.accent,
 });
@@ -133,7 +135,7 @@ const ANNOUNCEMENTS = baseEmbed({
 const SUPPORT = baseEmbed({
   title: 'Support & reporting',
   description: [
-    'Post in this channel and a Support team member will pick it up. Please include what you were doing, what happened, and your device if it is a bug.',
+    'Post in **#member-questions** and a support agent will pick it up. Please include what you were doing, what happened, and your device if it is a bug. Bugs belong in **#bug-reports**; account and linking issues go to **#support-tickets**.',
     '',
     '**Account or login issue** — include your LoftLife handle, never your password.',
     '**Another player** — use the in-game report tool first; it reaches platform moderation with the evidence attached.',
@@ -142,7 +144,7 @@ const SUPPORT = baseEmbed({
     'Staff will never ask for your password or a login code.',
   ].join('\n'),
   fields: [
-    { name: 'Urgent safety issue', value: 'Mention **@Moderator** or **@Administrators** in your post. Do not post personal information publicly.' },
+    { name: 'Urgent safety issue', value: 'Mention **@Moderator** or **@Head Administrator** in your post. Do not post personal information publicly.' },
   ],
 });
 
@@ -169,9 +171,9 @@ const STAFF = baseEmbed({
   description: [
     'Staff coordination channel. Treat member information as confidential.',
     '',
-    '**Tiers** — Founder → Directors → Management → Administrators → Head Moderator → Moderator → Support Team.',
-    '**Private areas** — **#moderator-headquarters**, **#member-reports**, **#support-headquarters**, **#administrator-headquarters**, **#management-office**, **#directors-room**, **#founder-headquarters**.',
-    '**Logs** — **#moderation-logs** records moderation actions; **#internal-operations** holds bot, role-sync and platform audit events.',
+    '**Departments** — Executive Leadership · Development Team · Administration · Moderation · Support Team · Community & Operations · Community Members (41 roles).',
+    '**Private areas** — executive, development, administration, moderation, support and community-operations channels are hidden from @everyone; **#bug-reports** and **#feature-requests** stay open as public intake.',
+    '**Logs** — **#moderation-logs** records moderation actions; **#administrative-logs** holds admin, role-sync and platform audit events; **#executive-logs** holds appointments and escalations.',
   ].join('\n'),
 });
 
@@ -183,16 +185,16 @@ const CITY_CREATORS = baseEmbed({
     'City creation is authorized by LoftLife itself, not by a Discord role. A member is eligible when the LoftLife backend confirms they own an approved city; the bot then grants the role and with it this channel.',
     'Leaving LoftLife city ownership removes the role and this access automatically. Do not ask staff to grant it manually.',
   ].join('\n'),
-  color: 0x00bcd4,
+  color: 0xa5a5ef,
 });
 
 const EVENT_ANNOUNCEMENTS = baseEmbed({
   title: 'Community events',
   description: [
-    'Scheduled LoftLife events are posted here by the **Event Team**.',
+    'Scheduled LoftLife events are posted here by the **Event Team** and **Events Manager**.',
     'Opt in to **Event Notifications** in **#choose-your-roles** to be pinged about them.',
   ].join('\n'),
-  color: 0xeb459e,
+  color: 0x3c83d5,
 });
 
 const RULES_LINK = (label, channelId) => (channelId ? `**${label}** — <#${channelId}>` : `**${label}**`);
@@ -218,12 +220,12 @@ export function setupEmbeds(ids = {}) {
     { channel: 'rules', key: 'rules', embed: RULES },
     { channel: 'choose-your-roles', key: 'roles', embed: ROLE_SELECTION },
     { channel: 'account-linking', key: 'linking', embed: ACCOUNT_LINKING },
-    { channel: 'loftlife-updates', key: 'announcements', embed: ANNOUNCEMENTS },
-    { channel: 'member-support', key: 'support', embed: SUPPORT },
+    { channel: 'updates', key: 'announcements', embed: ANNOUNCEMENTS },
+    { channel: 'member-questions', key: 'support', embed: SUPPORT },
     { channel: 'voice-rooms', key: 'voice', embed: VOICE_ROOMS },
     { channel: 'city-creators', key: 'city-creators', embed: CITY_CREATORS },
     { channel: 'event-announcements', key: 'events', embed: EVENT_ANNOUNCEMENTS },
-    { channel: 'staff-announcements', key: 'staff', embed: STAFF, staffOnly: true },
+    { channel: 'admin-announcements', key: 'staff', embed: STAFF, staffOnly: true },
   ];
 }
 

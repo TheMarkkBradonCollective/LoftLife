@@ -11,7 +11,7 @@ export const DEFAULT_NAMES = Object.freeze({
   createChannel: '➕ Create a Room',
   voiceCategory: 'voice-lounges',
   memberRole: 'LoftLife Member',
-  logChannel: 'internal-operations',
+  logChannel: 'administrative-logs',
 });
 
 function bool(value, fallback = false) {

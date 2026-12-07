@@ -96,14 +96,18 @@ export function createGateway({ client, config, logger, state, platform }) {
   async function logChannel(name) {
     const guild = state.guild;
     if (!guild) return null;
-    if ((name === 'internal-operations' || name === 'integration-logs') && state.logChannelId) {
+    if (
+      (name === 'administrative-logs' || name === 'internal-operations' || name === 'integration-logs') &&
+      state.logChannelId
+    ) {
       return guild.channels.cache.get(state.logChannelId) ?? null;
     }
     if ((name === 'moderation-logs' || name === 'mod-log') && state.modLogChannelId) {
       return guild.channels.cache.get(state.modLogChannelId) ?? null;
     }
     const alias = name === 'mod-log' ? CHANNEL_NAMES.moderationLogs : name;
-    const resolved = name === 'integration-logs' ? CHANNEL_NAMES.integrationLogs : alias;
+    const resolved =
+      name === 'integration-logs' || name === 'internal-operations' ? CHANNEL_NAMES.integrationLogs : alias;
     return guild.channels.cache.find((channel) => channel.name === resolved && channel.isTextBased()) ?? null;
   }
 
@@ -147,12 +151,16 @@ export function createGateway({ client, config, logger, state, platform }) {
     'Verified Member',
     'Player',
     'City Creator',
-    'Head Moderator',
+    'Head of Support',
+    'Support Agent',
     'Moderator',
-    'Support Team',
-    'Administrators',
-    'Management',
-    'Directors',
+    'Senior Moderator',
+    'Head Moderator',
+    'Administrator',
+    'Head Administrator',
+    'Director',
+    'Executive Director',
+    'Co-Founder',
   ]);
 
   function baselineRoleName() {
@@ -575,8 +583,8 @@ export function createGateway({ client, config, logger, state, platform }) {
           report.hierarchy.join('\n'),
           '',
           report.orderedCorrectly
-            ? 'Order verified in Discord: Founder is highest, Update Notifications is lowest.'
-            : 'Discord did not report the expected order. Check that the bot role is above Founder.',
+            ? `Order verified in Discord: all ${report.hierarchy.length} roles are in hierarchy order, Founder highest and Guest lowest.`
+            : 'Discord did not report the expected order. Check that the bot role sits above Founder and above every LoftLife role.',
           report.created.length ? `Created: ${report.created.join(', ')}` : 'No new roles were needed.',
           report.renamed.length ? `Renamed in place: ${report.renamed.join(', ')}` : '',
           report.migrated.length ? `Migrated members: ${report.migrated.join(', ')}` : '',
@@ -586,6 +594,7 @@ export function createGateway({ client, config, logger, state, platform }) {
           report.permissionIssues.length
             ? `Permission mismatches: ${report.permissionIssues.join('; ')}`
             : 'Permissions verified for every tier in Discord.',
+          report.warnings.length ? `Action needed: ${report.warnings.join(' ')}` : '',
           'Founder was not assigned automatically and cannot be managed by lower tiers.',
         ].filter(Boolean);
         await interaction.editReply({ content: lines.join('\n') });
@@ -903,7 +912,7 @@ export function createGateway({ client, config, logger, state, platform }) {
       fields.push({
         name: 'Need help?',
         value:
-          'Ask in **#member-support**. Bugs go to **#technical-support**, account and linking help to **#account-assistance** or **#account-linking**.',
+          'Ask in **#member-questions**. Bugs go to **#bug-reports**, account and linking help to **#support-tickets** or **#account-linking**.',
       });
       return embedReply(interaction, actionEmbed({ title: 'LoftLife commands', description: '', fields }));
     },
@@ -912,7 +921,7 @@ export function createGateway({ client, config, logger, state, platform }) {
       if (!platform.enabled) {
         return respond(
           interaction,
-          'Account linking is not configured on this gateway yet. Staff have been notified — please use **#member-support** in the meantime.'
+          'Account linking is not configured on this gateway yet. Staff have been notified — please use **#member-questions** in the meantime.'
         );
       }
       const now = Date.now();
@@ -931,7 +940,7 @@ export function createGateway({ client, config, logger, state, platform }) {
         if (info?.suspendedUntil && Number(info.suspendedUntil) > Date.now()) {
           return interaction.editReply({
             content:
-              'That LoftLife account is suspended, so it cannot be linked right now. Contact **#member-support**.',
+              'That LoftLife account is suspended, so it cannot be linked right now. Contact **#member-questions**.',
           });
         }
         const { granted, notes } = await applyLinkedRoles(member, info);
@@ -1102,7 +1111,12 @@ export function createGateway({ client, config, logger, state, platform }) {
     const member = await guild.members.fetch(interaction.user.id).catch(() => null);
     if (!member) return respond(interaction, 'I could not load your membership. Try again.');
 
-    const auth = authorize({ member, guild, minTier: definition.tier });
+    const auth = authorize({
+      member,
+      guild,
+      minTier: definition.tier,
+      capability: definition.capability,
+    });
     if (!auth.allowed) {
       return respond(interaction, auth.reason ?? 'You do not have permission to use this command.');
     }

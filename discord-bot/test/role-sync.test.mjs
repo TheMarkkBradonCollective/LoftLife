@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { reconcileRoles, permissionBits } from '../lib/role-sync.mjs';
-import { ROLE_TIERS, permissionsForTier } from '../lib/roles.mjs';
+import { ROLE_TIERS, SUPPLEMENTAL_ROLE_SPECS, permissionsForTier } from '../lib/roles.mjs';
 
 /** Minimal discord.js-shaped guild: only what role reconciliation touches. */
 class FakeCollection extends Map {
@@ -138,7 +138,7 @@ function roleById(guild, id) {
   return guild.roles.cache.get(id);
 }
 
-test('legacy names are renamed in place and the full ladder is ordered', async () => {
+test('legacy names are renamed in place and the full 41-role ladder is ordered', async () => {
   const founder = new FakeMember(null, '200', 'founder#2000');
   const guild = fakeGuild(
     [
@@ -164,25 +164,27 @@ test('legacy names are renamed in place and the full ladder is ordered', async (
 
   const report = await reconcileRoles(guild, botMember, { memberRoleName: 'Member' });
 
-  assert.deepEqual(report.renamed, [
+  assert.deepEqual([...report.renamed].sort(), [
     'Founders → Founder',
+    'Directors → Director',
+    'Management → Executive Director',
+    'Administrators → Administrator',
     'Moderators → Moderator',
-    'Support → Support Team',
+    'Support → Support Agent',
     'Member → LoftLife Member',
-    'Events → Event Notifications',
-    'Development Updates → Update Notifications',
-  ]);
-  assert.deepEqual(report.created, ['City Creator']);
-  assert.deepEqual(report.deleted, []);
+  ].sort());
+  assert.ok(report.created.includes('City Creator'), 'City Creator is kept for the platform');
+  assert.ok(report.created.includes('Update Notifications'), 'notification roles keep working');
+  assert.deepEqual(report.deleted.sort(), ['Development Updates', 'Events']);
   assert.equal(roleById(guild, '2').name, 'Founder');
-  assert.equal(roleById(guild, '5').name, 'Administrators');
+  assert.equal(roleById(guild, '3').name, 'Director');
   assert.equal(report.orderedCorrectly, true);
 
-  const topFifteen = guild.positions
-    .slice(0, 15)
+  const topFortyOne = guild.positions
+    .slice(0, 41)
     .map((entry) => roleById(guild, entry.role).name);
-  assert.deepEqual(topFifteen, ROLE_TIERS.map((tier) => tier.name));
-  for (let index = 1; index < topFifteen.length; index += 1) {
+  assert.deepEqual(topFortyOne, ROLE_TIERS.map((tier) => tier.name));
+  for (let index = 1; index < topFortyOne.length; index += 1) {
     assert.ok(guild.positions[index - 1].position > guild.positions[index].position);
   }
 
@@ -213,8 +215,8 @@ test('duplicate and obsolete roles are migrated, verified and deleted', async ()
   assert.equal(roleById(guild, '23'), undefined, 'obsolete role deleted');
   assert.ok(roleById(guild, '24'), 'a role that still has members is retained');
   assert.ok(member.roles.cache.has('21'), 'member moved into Moderator');
-  const administrators = guild.roles.cache.find((role) => role.name === 'Administrators');
-  assert.ok(member.roles.cache.has(administrators.id), 'member moved into Administrators');
+  const executive = guild.roles.cache.find((role) => role.name === 'Executive Director');
+  assert.ok(member.roles.cache.has(executive.id), 'member moved into Executive Director');
   assert.ok(report.migrated.some((entry) => entry.includes('Moderators → Moderator')));
   assert.ok(report.audit.some((entry) => entry.action === 'role.deleted'));
 });
@@ -229,20 +231,30 @@ test('integration-managed obsolete roles are never deleted', async () => {
   assert.ok(report.retained.some((entry) => entry.startsWith('LoftLife Administration')));
 });
 
-test('a bot role that is too low fails before changing anything', async () => {
+test('a bot role below everything fails before changing anything', async () => {
   const guild = fakeGuild([
     { id: '1', name: '@everyone', position: 0 },
-    { id: '2', name: 'Founder', position: 9 },
+    { id: '2', name: 'Founder', position: 1 },
   ]);
   await assert.rejects(
-    () => reconcileRoles(guild, { roles: { highest: { position: 8 } } }, { memberRoleName: 'Member' }),
-    /too low|below/
+    () => reconcileRoles(guild, { roles: { highest: { position: 1 } } }, { memberRoleName: 'Member' }),
+    /below every other role/
   );
   assert.equal(guild.positions.length, 0);
   assert.equal(guild.created.length, 0);
 });
 
-test('every tier receives its exact permissions and colours', async () => {
+test('a crowded role list creates roles, then asks for the bot role to be raised', async () => {
+  const guild = fakeGuild([{ id: '1', name: '@everyone', position: 0 }]);
+  const report = await reconcileRoles(guild, { roles: { highest: { position: 5 } } }, { memberRoleName: 'Member' });
+  assert.equal(report.created.includes('Guest'), true);
+  assert.equal(report.orderedCorrectly, false);
+  assert.match(report.warnings.join(' '), /drag the LoftLife bot role/i);
+  assert.ok(report.kept.some((entry) => entry.includes('Role order was not applied')));
+  assert.equal(guild.positions.length, 0, 'no impossible position payload is sent');
+});
+
+test('every role receives its exact permissions, colour and hoist', async () => {
   const guild = fakeGuild([{ id: '1', name: '@everyone', position: 0 }]);
   const report = await reconcileRoles(guild, botMember, { memberRoleName: 'Member' });
   assert.deepEqual(report.permissionIssues, []);
@@ -250,14 +262,23 @@ test('every tier receives its exact permissions and colours', async () => {
     const role = guild.roles.cache.find((item) => item.name === tier.name);
     assert.ok(role, `${tier.name} exists`);
     assert.equal(role.color, tier.color, `${tier.name} colour`);
+    assert.equal(role.hoist, tier.hoist, `${tier.name} hoist`);
     assert.equal(
       BigInt(role.permissions.bitfield),
       permissionBits(permissionsForTier(tier)),
       `${tier.name} permissions`
     );
   }
+  for (const spec of SUPPLEMENTAL_ROLE_SPECS) {
+    const role = guild.roles.cache.find((item) => item.name === spec.name);
+    assert.ok(role, `${spec.name} exists`);
+    assert.equal(role.color, spec.color, `${spec.name} colour`);
+    assert.equal(BigInt(role.permissions.bitfield), 0n, `${spec.name} has no permissions`);
+  }
   const founder = guild.roles.cache.find((role) => role.name === 'Founder');
   assert.ok((BigInt(founder.permissions.bitfield) & permissionBits(['Administrator'])) !== 0n);
+  const headDeveloper = guild.roles.cache.find((role) => role.name === 'Head Developer');
+  assert.equal(BigInt(headDeveloper.permissions.bitfield) & permissionBits(['BanMembers']), 0n);
 });
 
 test('reconciliation is idempotent', async () => {
@@ -271,4 +292,5 @@ test('reconciliation is idempotent', async () => {
   assert.deepEqual(guild.created, createdAfterFirst, 'no duplicate roles on a second run');
   assert.equal(second.orderedCorrectly, true);
   assert.deepEqual(second.permissionIssues, []);
+  assert.equal(guild.roles.cache.filter((role) => role.name === 'Moderator').size, 1);
 });

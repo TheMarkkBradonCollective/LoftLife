@@ -131,7 +131,8 @@ async function resolveGuildIds() {
       .find(Boolean) ?? null;
 
   state.logChannelId =
-    findText('internal-operations', 'integration-logs', config.names.logChannel)?.id ?? null;
+    findText('administrative-logs', 'internal-operations', 'integration-logs', config.names.logChannel)?.id ??
+    null;
   state.modLogChannelId = findText('moderation-logs', 'mod-log')?.id ?? null;
 
   if (!state.categoryId || !state.lobbyId) {
