@@ -82,6 +82,13 @@ export interface AdminRoomAccess {
   id: string; roomId: string; roomKind: string; accessLevel: string; reason: string; createdAt: number;
   expiresAt: number | null; revokedAt: number | null; grantedTo: string | null; grantedBy: string | null;
 }
+export interface AdminBuildingWorld {
+  id: string; name: string; owner: string | null; access: string; status: string; isOfficial: boolean; published: boolean;
+}
+export interface AdminBuildingSuite {
+  id: string; number: string; name: string; floor: number; isPublic: boolean; owner: string | null;
+}
+export interface AdminBuildings { worlds: AdminBuildingWorld[]; suites: AdminBuildingSuite[] }
 export interface LoftNotification {
   id: string; kind: string; title: string; body: string; link: string; createdAt: number; readAt: number | null;
 }
@@ -1048,6 +1055,10 @@ export const api = {
     request<{ ok: boolean; id: string }>('/admin/console/announcements', { method: 'POST', body }),
   retireAnnouncement: (id: string) =>
     request<{ ok: boolean }>(`/admin/console/announcements/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  adminBuildings: (q = '') =>
+    request<AdminBuildings>(`/admin/console/buildings?q=${encodeURIComponent(q)}`),
+  updateAdminBuilding: (id: string, body: { kind: 'world' | 'suite'; access?: string; status?: string; isOfficial?: boolean; published?: boolean; isPublic?: boolean }) =>
+    request<{ ok: boolean }>(`/admin/console/buildings/${encodeURIComponent(id)}`, { method: 'POST', body }),
   adminRoomAccess: (roomId = '') =>
     request<AdminRoomAccess[]>(`/admin/console/rooms/access?roomId=${encodeURIComponent(roomId)}`),
   grantRoomAccess: (body: { roomId: string; roomKind: 'suite' | 'world'; handle: string; accessLevel?: 'view' | 'enter' | 'manage'; reason: string; expiresAt?: number }) =>

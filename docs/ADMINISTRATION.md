@@ -129,6 +129,8 @@ All administration routes are same-origin, require a live session, and return
 | `GET/POST /api/admin/console/support` | `access_support_tools` / `manage_support_requests` | Support queue / log a request |
 | `GET/POST /api/admin/console/support/:id` | `access_support_tools` / `manage_support_requests` | Detail and notes |
 | `GET/POST/DELETE /api/admin/console/announcements` | staff / `manage_announcements` | Announcements |
+| `GET /api/admin/console/buildings` | `manage_building_access` or `manage_public_spaces` | Worlds and suites with status/visibility |
+| `POST /api/admin/console/buildings/:id` | per field: building / public space / city | Status, access, publication, official flag, suite visibility |
 | `GET/POST/DELETE /api/admin/console/rooms/access` | `manage_room_permissions` | Recorded room grants |
 | `GET /api/admin/console/notifications` | staff | Own and role-targeted notices |
 | economy routes | `manage_economy` | Wallet inspection, adjustment, grant, refund |

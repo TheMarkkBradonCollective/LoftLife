@@ -877,6 +877,96 @@ export async function handleAdminRoute(request: Request, sql: Sql, user: User | 
     return json({ ok: true });
   }
 
+  /* ----------------------------- buildings ------------------------------- */
+  const BUILDING_ACCESS = ['public', 'private', 'invite', 'friends', 'collab'];
+  const BUILDING_STATUS = ['live', 'available', 'offline', 'build_mode', 'build_pending', 'maintenance'];
+  if (url.pathname === '/api/admin/console/buildings' && request.method === 'GET') {
+    if (!can(actor.role, PERMISSIONS.MANAGE_BUILDING_ACCESS) && !can(actor.role, PERMISSIONS.MANAGE_PUBLIC_SPACES)) {
+      return fail('Building management permission required.', 403, 'forbidden');
+    }
+    const q = (url.searchParams.get('q') ?? '').trim().slice(0, 64);
+    const [worlds, suites] = await Promise.all([
+      sql.query(
+        `SELECT w.id,w.name,w.owner_id,w.access,w.status,w.is_official,w.published,a.handle AS owner_handle
+         FROM ll_worlds w LEFT JOIN ll_accounts a ON a.id=w.owner_id
+         WHERE ($1='' OR w.name ILIKE $2 OR a.handle ILIKE $2)
+         ORDER BY w.is_official DESC,w.updated_at DESC LIMIT 100`, [q, `%${q}%`]
+      ) as Promise<Row[]>,
+      sql.query(
+        `SELECT s.id,s.number,s.name,s.floor,s.is_public,s.owner_id,a.handle AS owner_handle
+         FROM ll_suites s LEFT JOIN ll_accounts a ON a.id=s.owner_id
+         WHERE ($1='' OR s.name ILIKE $2 OR a.handle ILIKE $2 OR s.number ILIKE $2)
+         ORDER BY s.floor,s.number LIMIT 100`, [q, `%${q}%`]
+      ) as Promise<Row[]>,
+    ]);
+    return json({
+      worlds: worlds.map((row) => ({
+        id: String(row.id), name: String(row.name ?? 'Centre'), owner: row.owner_handle ? String(row.owner_handle) : null,
+        access: String(row.access ?? 'private'), status: String(row.status ?? 'offline'),
+        isOfficial: Boolean(row.is_official), published: Boolean(row.published),
+      })),
+      suites: suites.map((row) => ({
+        id: String(row.id), number: String(row.number ?? ''), name: String(row.name ?? ''),
+        floor: Number(row.floor ?? 0), isPublic: Boolean(row.is_public),
+        owner: row.owner_handle ? String(row.owner_handle) : null,
+      })),
+    });
+  }
+
+  const buildingMatch = url.pathname.match(/^\/api\/admin\/console\/buildings\/([^/]+)$/);
+  if (buildingMatch && request.method === 'POST') {
+    const body = safeDetail(await request.json().catch(() => ({})));
+    const kind = body.kind === 'suite' ? { kind: 'suite' as const } : { kind: 'world' as const };
+    const id = decodeURIComponent(buildingMatch[1]);
+    const changingPublic = body.access !== undefined || body.published !== undefined || body.isPublic !== undefined;
+    const changingStatus = body.status !== undefined;
+    const changingOfficial = body.isOfficial !== undefined;
+    if (!changingPublic && !changingStatus && !changingOfficial) return fail('No building change supplied.', 400, 'invalid_input');
+    if (changingPublic && !can(actor.role, PERMISSIONS.MANAGE_PUBLIC_SPACES)) return fail('Public space permission required.', 403, 'forbidden');
+    if (changingStatus && !can(actor.role, PERMISSIONS.MANAGE_BUILDING_ACCESS)) return fail('Building access permission required.', 403, 'forbidden');
+    if (changingOfficial && !can(actor.role, PERMISSIONS.MANAGE_CITY_SETTINGS)) return fail('City settings permission required.', 403, 'forbidden');
+    if (body.access !== undefined && !BUILDING_ACCESS.includes(String(body.access))) return fail('Invalid building access.', 400, 'invalid_input');
+    if (body.status !== undefined && !BUILDING_STATUS.includes(String(body.status))) return fail('Invalid building status.', 400, 'invalid_input');
+    if (kind.kind === 'suite') {
+      if (body.status !== undefined || body.access !== undefined || body.isOfficial !== undefined) return fail('Only visibility can be changed for a suite.', 400, 'invalid_input');
+      const rows = await sql.query('SELECT id,owner_id,is_public FROM ll_suites WHERE id=$1 LIMIT 1', [id]) as Row[];
+      if (!rows[0]) return fail('Suite not found.', 404, 'not_found');
+      await sql.query('UPDATE ll_suites SET is_public=$2 WHERE id=$1', [id, Boolean(body.isPublic)]);
+      await audit(sql, user.id, rows[0].owner_id ? String(rows[0].owner_id) : null, 'building.visibility_changed', {
+        roomId: id, roomKind: 'suite', previousState: Boolean(rows[0].is_public) ? 'public' : 'private', newState: Boolean(body.isPublic) ? 'public' : 'private',
+      });
+      return json({ ok: true });
+    }
+    const rows = await sql.query(
+      'SELECT id,owner_id,access,status,is_official,published FROM ll_worlds WHERE id=$1 LIMIT 1', [id]
+    ) as Row[];
+    if (!rows[0]) return fail('Building not found.', 404, 'not_found');
+    const previous = {
+      access: String(rows[0].access ?? 'private'), status: String(rows[0].status ?? 'offline'),
+      isOfficial: Boolean(rows[0].is_official), published: Boolean(rows[0].published),
+    };
+    const next = {
+      access: body.access === undefined ? previous.access : String(body.access),
+      status: body.status === undefined ? previous.status : String(body.status),
+      isOfficial: body.isOfficial === undefined ? previous.isOfficial : Boolean(body.isOfficial),
+      published: body.published === undefined ? previous.published : Boolean(body.published),
+    };
+    await sql.query(
+      'UPDATE ll_worlds SET access=$2,status=$3,is_official=$4,published=$5,updated_at=$6 WHERE id=$1',
+      [id, next.access, next.status, next.isOfficial, next.published, Date.now()]
+    );
+    await audit(sql, user.id, rows[0].owner_id ? String(rows[0].owner_id) : null, 'building.updated', {
+      buildingId: id, previousState: previous, newState: next,
+    });
+    if (rows[0].owner_id) {
+      await notify(sql, {
+        userId: String(rows[0].owner_id), kind: 'building_updated', title: 'Your building settings were updated',
+        body: `Access: ${next.access}.`, dedupeKey: `building:${id}:${Date.now()}`,
+      });
+    }
+    return json({ ok: true, building: next });
+  }
+
   /* --------------------------- notifications ----------------------------- */
   if (url.pathname === '/api/admin/console/notifications' && request.method === 'GET') {
     const rows = await sql.query(

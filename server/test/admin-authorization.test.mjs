@@ -52,6 +52,8 @@ const moderation = [];
 const appeals = [];
 const supportRequests = [];
 const announcements = [];
+const worlds = [{ id: 'world_main', name: 'TheCity', owner_id: 'usr_player', access: 'private', status: 'live', is_official: true, published: true, updated_at: 1 }];
+const suites = [{ id: 'suite_1', number: '301', name: 'Skyline Suite', floor: 3, is_public: false, owner_id: 'usr_player' }];
 
 const select = (fields, rows) => rows.map((row) => fields.map((field) => row[field] ?? null));
 
@@ -147,6 +149,28 @@ const sql = {
     if (/^SELECT n\.id,n\.body/i.test(q)) return [];
     if (/^SELECT id,title,body,severity,active,created_at,expires_at FROM ll_admin_announcements/i.test(q)) return select(['id', 'title', 'body', 'severity', 'active', 'created_at', 'expires_at'], announcements);
     if (/^SELECT id,kind,title,body,link,created_at,read_at FROM ll_staff_notifications/i.test(q)) return [];
+    if (/^SELECT w\.id,w\.name,w\.owner_id,w\.access,w\.status,w\.is_official,w\.published/i.test(q)) {
+      return worlds.map((row) => ({ ...row, owner_handle: accounts.find((entry) => entry.id === row.owner_id)?.handle ?? null }));
+    }
+    if (/^SELECT s\.id,s\.number,s\.name,s\.floor,s\.is_public/i.test(q)) {
+      return suites.map((row) => ({ ...row, owner_handle: accounts.find((entry) => entry.id === row.owner_id)?.handle ?? null }));
+    }
+    if (/^SELECT id,owner_id,access,status,is_official,published FROM ll_worlds/i.test(q)) {
+      return worlds.filter((row) => row.id === params[0]).map((row) => ({ id: row.id, owner_id: row.owner_id, access: row.access, status: row.status, is_official: row.is_official, published: row.published }));
+    }
+    if (/^UPDATE ll_worlds SET access=\$2,status=\$3,is_official=\$4,published=\$5/i.test(q)) {
+      const row = worlds.find((entry) => entry.id === params[0]);
+      if (row) { row.access = params[1]; row.status = params[2]; row.is_official = params[3]; row.published = params[4]; }
+      return [];
+    }
+    if (/^SELECT id,owner_id,is_public FROM ll_suites/i.test(q)) {
+      return suites.filter((row) => row.id === params[0]).map((row) => ({ id: row.id, owner_id: row.owner_id, is_public: row.is_public }));
+    }
+    if (/^UPDATE ll_suites SET is_public=\$2/i.test(q)) {
+      const row = suites.find((entry) => entry.id === params[0]);
+      if (row) row.is_public = params[1];
+      return [];
+    }
     if (/^INSERT INTO ll_admin_audit/i.test(q)) {
       audit.push({ id: params[0], actor: params[1], target: params[2], action: params[3], detail: JSON.parse(String(params[4] ?? '{}')), at: params[5] });
       return [];
@@ -362,6 +386,34 @@ test('the permission matrix is available to staff with directory access', async 
   const payload = await response.json();
   assert.equal(payload.roles.length, 8);
   assert.deepEqual(payload.roles.find((role) => role.key === 'city_creator').permissions, []);
+});
+
+test('building management follows the public-space, building and city permissions', async () => {
+  assert.equal((await call('usr_mod', '/api/admin/console/buildings')).status, 403);
+  const listed = await call('usr_admin', '/api/admin/console/buildings');
+  assert.equal(listed.status, 200);
+  const body = await listed.json();
+  assert.equal(body.worlds[0].name, 'TheCity');
+  assert.equal(body.suites[0].number, '301');
+
+  const status = await call('usr_admin', '/api/admin/console/buildings/world_main', 'POST', { kind: 'world', status: 'maintenance' });
+  assert.equal(status.status, 200);
+  assert.equal(worlds[0].status, 'maintenance');
+
+  const publicChange = await call('usr_admin', '/api/admin/console/buildings/world_main', 'POST', { kind: 'world', access: 'public', published: true });
+  assert.equal(publicChange.status, 200);
+  assert.equal(worlds[0].access, 'public');
+
+  const official = await call('usr_admin', '/api/admin/console/buildings/world_main', 'POST', { kind: 'world', isOfficial: false });
+  assert.equal(official.status, 403, 'administrator lacks manage_city_settings');
+
+  const directorOfficial = await call('usr_director', '/api/admin/console/buildings/world_main', 'POST', { kind: 'world', isOfficial: true });
+  assert.equal(directorOfficial.status, 200);
+
+  const suite = await call('usr_admin', '/api/admin/console/buildings/suite_1', 'POST', { kind: 'suite', isPublic: true });
+  assert.equal(suite.status, 200);
+  assert.equal(suites[0].is_public, true);
+  assert.ok(audit.some((entry) => entry.action === 'building.visibility_changed'));
 });
 
 test('room access requires the explicit room permission', async () => {

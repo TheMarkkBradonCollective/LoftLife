@@ -1,18 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Activity, AlertTriangle, Check, ChevronRight, Coins, Crown, FileText, Gavel, Gift, KeyRound,
+  Activity, AlertTriangle, Building2, Check, ChevronRight, Coins, Crown, FileText, Gavel, Gift, KeyRound,
   Loader2, Megaphone, MessageSquare, Package, RefreshCw, Search, Shield, ShieldCheck, Undo2,
   UserCog, Users, X,
 } from 'lucide-react';
 import {
   api, ApiError,
-  type AdminAnnouncement, type AdminAppeal, type AdminAssetConsole, type AdminConsoleData,
-  type AdminPermissionMatrix, type AdminPlayerRecord, type AdminRoomAccess, type AdminSupportDetail,
-  type AdminSupportRequest, type LoftStaffRole,
+  type AdminAnnouncement, type AdminAppeal, type AdminAssetConsole, type AdminBuildings,
+  type AdminConsoleData, type AdminPermissionMatrix, type AdminPlayerRecord, type AdminRoomAccess,
+  type AdminSupportDetail, type AdminSupportRequest, type LoftStaffRole,
 } from '../net/api';
 
 type Tab =
-  | 'overview' | 'staff' | 'players' | 'rooms' | 'moderation' | 'appeals' | 'support'
+  | 'overview' | 'staff' | 'players' | 'buildings' | 'rooms' | 'moderation' | 'appeals' | 'support'
   | 'announcements' | 'economy' | 'audit' | 'permissions' | 'assets';
 type EconomyPlayer = Awaited<ReturnType<typeof api.adminEconomyPlayers>>[number];
 type EconomySnapshot = Awaited<ReturnType<typeof api.adminEconomyPlayer>>;
@@ -59,6 +59,7 @@ export const AdminDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
   const [announcement, setAnnouncement] = useState({ title: '', body: '', severity: 'info' as 'info' | 'warning' | 'critical' });
 
   const [rooms, setRooms] = useState<AdminRoomAccess[] | null>(null);
+  const [buildings, setBuildings] = useState<AdminBuildings | null>(null);
   const [roomDraft, setRoomDraft] = useState({ roomId: '', roomKind: 'suite' as 'suite' | 'world', handle: '', accessLevel: 'view' as 'view' | 'enter' | 'manage', reason: '' });
 
   const [matrix, setMatrix] = useState<AdminPermissionMatrix | null>(null);
@@ -102,6 +103,7 @@ export const AdminDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
       if (key === 'announcements') setAnnouncements(await api.adminAnnouncements());
       if (key === 'permissions') setMatrix(await api.adminPermissionMatrix());
       if (key === 'rooms') setRooms(await api.adminRoomAccess(''));
+      if (key === 'buildings') setBuildings(await api.adminBuildings(''));
       if (key === 'assets') setAssetConsole(await api.adminAssets(assetQuery, assetStatus));
       if (key === 'economy' && !economyPlayers.length) setEconomyPlayers(await api.adminEconomyPlayers(''));
     } catch (cause) {
@@ -137,6 +139,7 @@ export const AdminDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
     { id: 'overview' as Tab, label: 'Overview', icon: <Activity size={16}/>, show: true },
     { id: 'staff' as Tab, label: 'Staff & roles', icon: <UserCog size={16}/>, show: can('view_staff_directory') },
     { id: 'players' as Tab, label: 'Players', icon: <Users size={16}/>, show: can('view_player_profiles') || can('manage_player_accounts') },
+    { id: 'buildings' as Tab, label: 'Buildings', icon: <Building2 size={16}/>, show: can('manage_building_access') || can('manage_public_spaces') },
     { id: 'rooms' as Tab, label: 'Room access', icon: <KeyRound size={16}/>, show: can('manage_room_permissions') },
     { id: 'moderation' as Tab, label: 'Moderation', icon: <Shield size={16}/>, show: can('review_reports') || can('moderate_players') },
     { id: 'appeals' as Tab, label: 'Appeals', icon: <Gavel size={16}/>, show: can('review_appeals') },
@@ -252,6 +255,12 @@ export const AdminDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
                   {selectedPlayer.reports.length > 0 && <div><h3 className="text-xs font-semibold uppercase tracking-widest text-slate-500">Reports against this player</h3>{selectedPlayer.reports.map((report) => <p key={report.id} className="mt-1 text-[11px] text-slate-400">{report.reason} · {report.status} · by @{report.reporter} · {dateLabel(report.createdAt)}</p>)}</div>}
                   {selectedPlayer.roomAccess.length > 0 && <div><h3 className="text-xs font-semibold uppercase tracking-widest text-slate-500">Room access</h3>{selectedPlayer.roomAccess.map((grant) => <p key={grant.id} className="mt-1 text-[11px] text-slate-400">{grant.roomKind} {grant.roomId} · {grant.accessLevel} · expires {dateLabel(grant.expiresAt)}</p>)}</div>}
                 </section>}
+              </div>}
+
+              {tab === 'buildings' && <div className="space-y-4">
+                <div><h2 className="text-xl font-bold">Buildings & public spaces</h2><p className="mt-1 text-sm text-slate-400">Change building status or visibility. Official city settings require the city permission, and every change is audited and notifies the owner.</p></div>
+                <div className="space-y-2">{(buildings?.worlds ?? []).map((world) => <article key={world.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 p-3"><div><p className="text-sm font-semibold">{world.name} {world.isOfficial && <span className="rounded-full bg-[var(--ll-lamp)]/10 px-2 py-0.5 text-[10px] text-[#baffad]">Official</span>}</p><p className="mt-0.5 text-[11px] text-slate-500">@{world.owner ?? 'unowned'} · {world.access} · {world.status} · {world.published ? 'published' : 'unpublished'}</p></div><div className="flex flex-wrap gap-2">{can('manage_building_access') && <select aria-label={`Status for ${world.name}`} value={world.status} onChange={(event) => void run(async () => { await api.updateAdminBuilding(world.id, { kind: 'world', status: event.target.value }); setBuildings(await api.adminBuildings('')); }, 'Building status updated.')} className="rounded-lg border border-white/10 bg-[#101419] px-2 py-1.5 text-[11px]">{(['live','available','offline','build_mode','build_pending','maintenance'] as const).map((status) => <option key={status} value={status}>{status}</option>)}</select>}{can('manage_public_spaces') && <button disabled={busy} onClick={() => void run(async () => { await api.updateAdminBuilding(world.id, { kind: 'world', access: world.access === 'public' ? 'private' : 'public', published: world.access !== 'public' }); setBuildings(await api.adminBuildings('')); }, world.access === 'public' ? 'Building made private.' : 'Building made public.')} className="rounded-lg border border-white/10 px-3 py-1.5 text-[11px] disabled:opacity-40">{world.access === 'public' ? 'Make private' : 'Make public'}</button>}</div></article>)}{buildings && !buildings.worlds.length && <p className="rounded-xl border border-white/10 p-5 text-sm text-slate-500">No buildings found.</p>}</div>
+                {can('manage_public_spaces') && <div><h3 className="text-xs font-semibold uppercase tracking-widest text-slate-500">Suites</h3><div className="mt-2 space-y-2">{(buildings?.suites ?? []).map((suite) => <article key={suite.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 p-3"><div><p className="text-sm font-semibold">Suite {suite.number} · {suite.name}</p><p className="text-[11px] text-slate-500">Floor {suite.floor} · @{suite.owner ?? 'unowned'} · {suite.isPublic ? 'public' : 'private'}</p></div><button disabled={busy} onClick={() => void run(async () => { await api.updateAdminBuilding(suite.id, { kind: 'suite', isPublic: !suite.isPublic }); setBuildings(await api.adminBuildings('')); }, suite.isPublic ? 'Suite made private.' : 'Suite made public.')} className="rounded-lg border border-white/10 px-3 py-1.5 text-[11px] disabled:opacity-40">{suite.isPublic ? 'Make private' : 'Make public'}</button></article>)}</div></div>}
               </div>}
 
               {tab === 'rooms' && <div className="space-y-4">
