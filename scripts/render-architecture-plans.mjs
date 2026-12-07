@@ -889,11 +889,12 @@ function drawOverview() {
   }
 
   // Core shafts: aligned centres, labelled once at the top.
-  const shafts = [
-    { name: 'MAIN LIFT BANK', x: CORES['elevator-main'].x + CORES['elevator-main'].w / 2, levels: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
-    { name: 'SUITE LIFT', x: -10.95, levels: [3, 4, 5, 6, 7, 8, 9] },
-  ];
-  for (const shaft of shafts) {
+  const shafts = Object.values(CORES).map((core) => ({
+    name: core.name.toUpperCase(),
+    x: core.x + core.w / 2,
+    levels: core.serves,
+  }));
+  for (const shaft of shafts.slice(0, 3)) {
     const x = left + width / 2 + shaft.x * pxPerM * 0.8;
     out2.push(line(x, groundY - 2, x, groundY - (BLD_LOBBY_HEIGHT + BLD_FF * 8) * pxPerM + 2, { stroke: MID, width: 1, dash: '5 3' }));
     out2.push(text(x, groundY - (BLD_LOBBY_HEIGHT + BLD_FF * 8) * pxPerM - 8, shaft.name, { size: 7.5, anchor: 'middle', fill: MID }));
@@ -915,13 +916,11 @@ function drawOverview() {
     ['Overall height', `${n(BLD_LOBBY_HEIGHT + BLD_FF * 8)} m`],
     ['Floor-to-floor', `${n(BLD_FF)} m typical`],
     ['Lobby clear height', `${n(BLD_LOBBY_HEIGHT)} m`],
-    ['Registered suites', `${summary.suites - 11} (levels 3–7)`],
-    ['Guest rooms', '11 (level 8)'],
     ['Total suites', `${summary.suites}`],
-    ['Residential plate', '28.8 × 10.8 m gallery'],
-    ['Lobby plate', '48 × 32 m'],
-    ['Entertainment plate', '44 × 30 m'],
-    ['Rooftop plate', '44 × 30 m'],
+    ['Residential plate', '28.8 × 10.8 m gallery + annex'],
+    ['Level 1 plates', '40×36 · 24×24 · 36×20 · 16×24 m'],
+    ['Level 2 plates', '38×30 · 28×30 · 50×22 m'],
+    ['Rooftop plates', '44×30 · 16×16 m'],
     ['Structure', summary.columns],
   ];
   data.forEach(([k, v], i) => {
@@ -933,13 +932,10 @@ function drawOverview() {
 
   out2.push(text(rx, 520, 'VERTICAL CORES', { size: 10, weight: 700, letter: 1 }));
   out2.push(line(rx, 528, 1560, 528, { stroke: INK, width: 1 }));
-  const coreRows = [
-    ['Main elevator bank', 'x 0–15 · z −14.2 · levels 1–9'],
-    ['Suite gallery lift', 'x −12 · z 0 · levels 3–9'],
-    ['North emergency stair', 'x −21.2 · z −14.2 · levels 1–9'],
-    ['South emergency stair', 'x 20.5 · z 14.2 · levels 1–9'],
-    ['Gallery east stair', 'x 13.6 · z 2.6 · levels 3–9'],
-  ];
+  const coreRows = Object.values(CORES).map((core) => [
+    core.name,
+    `x ${n(core.x)}..${n(core.x + core.w)} · z ${n(core.z)}..${n(core.z + core.d)} · levels ${core.serves.join(',')}`,
+  ]);
   coreRows.forEach(([k, v], i) => {
     const y = 550 + i * 24;
     out2.push(text(rx, y, k.toUpperCase(), { size: 7.5, fill: MID }));
@@ -1063,6 +1059,7 @@ function readme() {
   lines.push('are the runtime values, not an illustration.');
   lines.push('');
   lines.push('> Regenerate with `npm run plans:render` (or `node scripts/render-architecture-plans.mjs`).');
+  lines.push('> The building is the **LoftLife Meridian**, a composite city resort with non-rectangular public floors.');
   lines.push('');
   lines.push('## Drawing index');
   lines.push('');

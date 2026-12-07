@@ -35,8 +35,12 @@ import {
 } from '../game/cityLayout';
 import { CITY_VENUES } from '../game/venues';
 import { AIRPORT_BOUNDS } from '../../shared/airport-layout.mjs';
-import { buildHotelHallway, buildHotelLobby } from '../game/hotelBuilder';
-import { buildRooftopDeck } from '../game/rooftopBuilder';
+import {
+  buildMeridianAmenity,
+  buildMeridianGallery,
+  buildMeridianLobby,
+  buildMeridianRooftop,
+} from '../game/resort/resortBuilding';
 import { applySceneLighting } from '../game/sceneLighting';
 import { createInteriorLighting, seedEmissiveFixtures } from '../game/interiorLighting';
 import { createWindowPortals } from '../game/windowPortal';
@@ -47,13 +51,8 @@ import { findCityVenueAt } from '../game/venueInterior';
 import type { VenueId } from '../game/venues';
 import { buildAirportTerminal } from '../game/airportBuilder';
 import { buildClothingStore } from '../game/clothingStoreBuilder';
-import { buildCasinoFloor } from '../game/casinoBuilder';
-import { buildFoodCourt } from '../game/foodCourtBuilder';
-import { buildPublicRestrooms } from '../game/publicRestroomBuilder';
-import { buildCasinoOffices } from '../game/casinoOfficesBuilder';
-import { buildResortWing } from '../game/resortWingBuilder';
+
 import { stairPointsAt } from '../../shared/stairs.mjs';
-import { buildEntertainmentWing } from '../game/entertainmentWingBuilder';
 import { buildHotelBoutique } from '../game/boutiqueBuilder';
 import type { AmenityInterior } from '../game/amenityInterior';
 import { buildRoomArchitecture, SUITE_DOOR_Z } from '../game/roomBuilder';
@@ -84,9 +83,9 @@ interface InteractionTarget {
   run: () => void;
 }
 
-/** Niagara Loft Casino lobby footprint (see game/hotelLobby.ts). */
-const HALF_LOBBY_X = 24;
-const HALF_LOBBY_Z = 16;
+/** Meridian arrival hall footprint (see shared/resort-architecture.mjs). */
+const HALF_LOBBY_X = 6;
+const HALF_LOBBY_Z = 18;
 
 /**
  * Walkable casino-resort interiors that open off the lobby's east wall. All of
@@ -103,12 +102,12 @@ const AMENITY_IDS = [
 ] as const;
 type AmenityId = (typeof AMENITY_IDS)[number];
 const AMENITY_FRAME: Record<AmenityId, { half: number; hx: number; hz: number }> = {
-  casino: { half: 22, hx: 22, hz: 15 },
-  food_court: { half: 14, hx: 14, hz: 11 },
-  restrooms: { half: 9, hx: 9, hz: 7 },
-  offices: { half: 11, hx: 11, hz: 8 },
-  'resort-wing': { half: 24, hx: 22, hz: 17 },
-  'entertainment-wing': { half: 22, hx: 22, hz: 15 },
+  casino: { half: 24, hx: 19, hz: 15 },
+  food_court: { half: 20, hx: 18, hz: 10 },
+  restrooms: { half: 6, hx: 3, hz: 3 },
+  offices: { half: 12, hx: 9, hz: 4.5 },
+  'resort-wing': { half: 18, hx: 8, hz: 12 },
+  'entertainment-wing': { half: 26, hx: 25, hz: 11 },
 };
 function amenityIdFor(location: WorldLocation): AmenityId | null {
   return (AMENITY_IDS as readonly string[]).includes(location)
@@ -879,14 +878,14 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       count: number,
       active: number
     ) => void;
-    lobbyHandles: ReturnType<typeof buildHotelLobby>;
-    hallwayHandles: ReturnType<typeof buildHotelHallway>;
+    lobbyHandles: ReturnType<typeof buildMeridianLobby>;
+    hallwayHandles: ReturnType<typeof buildMeridianGallery>;
     mainWorld: ReturnType<typeof buildMainWorld>;
     airportHandles: ReturnType<typeof buildAirportTerminal>;
     clothingStoreHandles: ReturnType<typeof buildClothingStore>;
     amenities: Record<AmenityId, AmenityInterior>;
     boutiqueHandles: ReturnType<typeof buildHotelBoutique>;
-    rooftopHandles: ReturnType<typeof buildRooftopDeck>;
+    rooftopHandles: ReturnType<typeof buildMeridianRooftop>;
     keyLight: THREE.DirectionalLight;
     hemiLight: THREE.HemisphereLight;
     fillLight: THREE.DirectionalLight;
@@ -1166,13 +1165,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
     // 2. Hotel Main Lobby Container
     const lobbyContainer = new THREE.Group();
-    const lobbyHandles = buildHotelLobby(maxAnisotropy);
+    const lobbyHandles = buildMeridianLobby();
     lobbyContainer.add(lobbyHandles.lobbyGroup);
     scene.add(lobbyContainer);
 
     // 3. Hotel Upper Floor Hallway Container
     const hallwayContainer = new THREE.Group();
-    const hallwayHandles = buildHotelHallway(maxAnisotropy);
+    const hallwayHandles = buildMeridianGallery();
     hallwayHandles.setFloorState(
       propsRef.current.hallwayFloor,
       new Set(propsRef.current.unlockedRooms),
@@ -1225,12 +1224,12 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     // floor, the food court, the public restrooms and the back-of-house
     // offices. Each returns the same AmenityInterior contract.
     const amenityBuilders: Record<AmenityId, (anisotropy: number) => AmenityInterior> = {
-      casino: buildCasinoFloor,
-      food_court: buildFoodCourt,
-      restrooms: buildPublicRestrooms,
-      offices: buildCasinoOffices,
-      'resort-wing': buildResortWing,
-      'entertainment-wing': buildEntertainmentWing,
+      casino: () => buildMeridianAmenity('casino'),
+      food_court: () => buildMeridianAmenity('food_court'),
+      restrooms: () => buildMeridianAmenity('restrooms'),
+      offices: () => buildMeridianAmenity('offices'),
+      'resort-wing': () => buildMeridianAmenity('resort-wing'),
+      'entertainment-wing': () => buildMeridianAmenity('entertainment-wing'),
     };
     const amenities = {} as Record<AmenityId, AmenityInterior>;
     const amenityContainers = {} as Record<AmenityId, THREE.Group>;
@@ -1254,7 +1253,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     // 4f. Level 9 rooftop pool deck. Reached by the main elevator; the deck is
     // open to the sky, so it registers no interior ceilings.
     const rooftopContainer = new THREE.Group();
-    const rooftopHandles = buildRooftopDeck(maxAnisotropy);
+    const rooftopHandles = buildMeridianRooftop();
     rooftopContainer.add(rooftopHandles.group);
     scene.add(rooftopContainer);
 
@@ -6096,15 +6095,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       propsRef.current.onEmoteChange('idle');
     } else if (location === 'lobby') {
       if (prev.loc === 'hallway') {
-        // Came down from Elevator
-        h.avatarState.x = 0;
-        h.avatarState.z = -8.9;
+        // Came down from the lift into the arrival hall.
+        h.avatarState.x = -4;
+        h.avatarState.z = -10.4;
         h.avatarState.yaw = 0;
         h.playCam.yaw = Math.PI;
       } else {
-        // Entered from Main City South Doors
-        h.avatarState.x = 0;
-        h.avatarState.z = 8.8;
+        // Entered through the arrival porch.
+        h.avatarState.x = -10;
+        h.avatarState.z = 15.4;
         h.avatarState.yaw = Math.PI;
         h.playCam.yaw = 0;
       }
@@ -6136,8 +6135,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         h.avatarState.yaw = 0;
         h.playCam.yaw = Math.PI;
       } else {
-        // Arrived via Elevator on West end
-        h.avatarState.x = -10.1;
+        // Arrived via the resident lift at the west end.
+        h.avatarState.x = -10.4;
         h.avatarState.z = 0;
         h.avatarState.yaw = Math.PI / 2;
         h.playCam.yaw = -Math.PI / 2;

@@ -60,77 +60,79 @@
 <rect x="292" y="265" width="8" height="4" fill="#000" stroke="#000" stroke-width="0" opacity="1"/>
 <rect x="204" y="201" width="78" height="30" fill="#fff" stroke="#000" stroke-width="1" opacity="1"/>
 <text x="243" y="221" font-family="'Courier New', Courier, monospace" font-size="9.5" font-weight="700" fill="#000" text-anchor="middle" opacity="1">LEVEL 9</text>
-<text x="316" y="217" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">ROOF · ROOFTOP POOL &amp; RECREATION</text>
-<text x="316" y="230" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RECREATION · 4.2 m clear · 1320 m²</text>
+<text x="316" y="217" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">ROOF · SKY POOL &amp; ROOFTOP RESORT</text>
+<text x="316" y="230" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RECREATION · 4.6 m clear · 1576 m²</text>
 <text x="950" y="213" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="end" opacity="1">+31.55</text>
 <rect x="300" y="269" width="660" height="72" fill="#f5f5f5" stroke="#000" stroke-width="2" opacity="1"/>
 <rect x="300" y="337" width="660" height="4" fill="#000" stroke="#000" stroke-width="0" opacity="1"/>
 <rect x="292" y="337" width="8" height="4" fill="#000" stroke="#000" stroke-width="0" opacity="1"/>
 <rect x="204" y="273" width="78" height="30" fill="#fff" stroke="#000" stroke-width="1" opacity="1"/>
 <text x="243" y="293" font-family="'Courier New', Courier, monospace" font-size="9.5" font-weight="700" fill="#000" text-anchor="middle" opacity="1">LEVEL 8</text>
-<text x="316" y="289" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">L8 · RESIDENTIAL SUITES (801 – 811)</text>
-<text x="316" y="302" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RESIDENTIAL · 3.42 m clear · 311.04 m²</text>
+<text x="316" y="289" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">L8 · RESIDENT SUITES 801 – 811 &amp; POOL-VIEW LOUNGE</text>
+<text x="316" y="302" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RESIDENTIAL · 3.42 m clear · 433.68 m²</text>
 <text x="950" y="285" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="end" opacity="1">+27.95</text>
 <rect x="300" y="341" width="660" height="72" fill="#f5f5f5" stroke="#000" stroke-width="2" opacity="1"/>
 <rect x="300" y="409" width="660" height="4" fill="#000" stroke="#000" stroke-width="0" opacity="1"/>
 <rect x="292" y="409" width="8" height="4" fill="#000" stroke="#000" stroke-width="0" opacity="1"/>
 <rect x="204" y="345" width="78" height="30" fill="#fff" stroke="#000" stroke-width="1" opacity="1"/>
 <text x="243" y="365" font-family="'Courier New', Courier, monospace" font-size="9.5" font-weight="700" fill="#000" text-anchor="middle" opacity="1">LEVEL 7</text>
-<text x="316" y="361" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">L7 · RESIDENTIAL SUITES (701 – 710) &amp; HOUSEKEEPING</text>
-<text x="316" y="374" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RESIDENTIAL · 3.42 m clear · 311.04 m²</text>
+<text x="316" y="361" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">L7 · RESIDENT SUITES 701 – 710 &amp; HOUSEKEEPING</text>
+<text x="316" y="374" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RESIDENTIAL · 3.42 m clear · 391.68 m²</text>
 <text x="950" y="357" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="end" opacity="1">+24.35</text>
 <rect x="300" y="413" width="660" height="72" fill="#f5f5f5" stroke="#000" stroke-width="2" opacity="1"/>
 <rect x="300" y="481" width="660" height="4" fill="#000" stroke="#000" stroke-width="0" opacity="1"/>
 <rect x="292" y="481" width="8" height="4" fill="#000" stroke="#000" stroke-width="0" opacity="1"/>
 <rect x="204" y="417" width="78" height="30" fill="#fff" stroke="#000" stroke-width="1" opacity="1"/>
 <text x="243" y="437" font-family="'Courier New', Courier, monospace" font-size="9.5" font-weight="700" fill="#000" text-anchor="middle" opacity="1">LEVEL 6</text>
-<text x="316" y="433" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">L6 · RESIDENTIAL SUITES (601 – 611)</text>
-<text x="316" y="446" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RESIDENTIAL · 3.42 m clear · 311.04 m²</text>
+<text x="316" y="433" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">L6 · RESIDENT SUITES 601 – 611 &amp; SOUTH TERRACE</text>
+<text x="316" y="446" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RESIDENTIAL · 3.42 m clear · 517.44 m²</text>
 <text x="950" y="429" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="end" opacity="1">+20.75</text>
 <rect x="300" y="485" width="660" height="72" fill="#f5f5f5" stroke="#000" stroke-width="2" opacity="1"/>
 <rect x="300" y="553" width="660" height="4" fill="#000" stroke="#000" stroke-width="0" opacity="1"/>
 <rect x="292" y="553" width="8" height="4" fill="#000" stroke="#000" stroke-width="0" opacity="1"/>
 <rect x="204" y="489" width="78" height="30" fill="#fff" stroke="#000" stroke-width="1" opacity="1"/>
 <text x="243" y="509" font-family="'Courier New', Courier, monospace" font-size="9.5" font-weight="700" fill="#000" text-anchor="middle" opacity="1">LEVEL 5</text>
-<text x="316" y="505" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">L5 · RESIDENTIAL SUITES (501 – 511)</text>
-<text x="316" y="518" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RESIDENTIAL · 3.42 m clear · 311.04 m²</text>
+<text x="316" y="505" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">L5 · RESIDENT SUITES 501 – 511 &amp; ATRIUM VOID &amp; READING GALLERY</text>
+<text x="316" y="518" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RESIDENTIAL · 3.42 m clear · 512.64 m²</text>
 <text x="950" y="501" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="end" opacity="1">+17.15</text>
 <rect x="300" y="557" width="660" height="72" fill="#f5f5f5" stroke="#000" stroke-width="2" opacity="1"/>
 <rect x="300" y="625" width="660" height="4" fill="#000" stroke="#000" stroke-width="0" opacity="1"/>
 <rect x="292" y="625" width="8" height="4" fill="#000" stroke="#000" stroke-width="0" opacity="1"/>
 <rect x="204" y="561" width="78" height="30" fill="#fff" stroke="#000" stroke-width="1" opacity="1"/>
 <text x="243" y="581" font-family="'Courier New', Courier, monospace" font-size="9.5" font-weight="700" fill="#000" text-anchor="middle" opacity="1">LEVEL 4</text>
-<text x="316" y="577" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">L4 · RESIDENTIAL SUITES (401 – 411)</text>
-<text x="316" y="590" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RESIDENTIAL · 3.42 m clear · 311.04 m²</text>
+<text x="316" y="577" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">L4 · RESIDENT SUITES 401 – 411 &amp; SKY LOUNGE</text>
+<text x="316" y="590" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RESIDENTIAL · 3.42 m clear · 529.44 m²</text>
 <text x="950" y="573" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="end" opacity="1">+13.55</text>
 <rect x="300" y="629" width="660" height="72" fill="#f5f5f5" stroke="#000" stroke-width="2" opacity="1"/>
 <rect x="300" y="697" width="660" height="4" fill="#000" stroke="#000" stroke-width="0" opacity="1"/>
 <rect x="292" y="697" width="8" height="4" fill="#000" stroke="#000" stroke-width="0" opacity="1"/>
 <rect x="204" y="633" width="78" height="30" fill="#fff" stroke="#000" stroke-width="1" opacity="1"/>
 <text x="243" y="653" font-family="'Courier New', Courier, monospace" font-size="9.5" font-weight="700" fill="#000" text-anchor="middle" opacity="1">LEVEL 3</text>
-<text x="316" y="649" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">L3 · RESIDENTIAL SUITES (301 – 311)</text>
-<text x="316" y="662" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RESIDENTIAL · 3.42 m clear · 311.04 m²</text>
+<text x="316" y="649" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">L3 · RESIDENT SUITES 301 – 311 &amp; WINTER GARDEN</text>
+<text x="316" y="662" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RESIDENTIAL · 3.42 m clear · 529.44 m²</text>
 <text x="950" y="645" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="end" opacity="1">+9.95</text>
 <rect x="300" y="701" width="660" height="72" fill="#fff" stroke="#000" stroke-width="2" opacity="1"/>
 <rect x="300" y="769" width="660" height="4" fill="#000" stroke="#000" stroke-width="0" opacity="1"/>
 <rect x="292" y="769" width="8" height="4" fill="#000" stroke="#000" stroke-width="0" opacity="1"/>
 <rect x="204" y="705" width="78" height="30" fill="#fff" stroke="#000" stroke-width="1" opacity="1"/>
 <text x="243" y="725" font-family="'Courier New', Courier, monospace" font-size="9.5" font-weight="700" fill="#000" text-anchor="middle" opacity="1">LEVEL 2</text>
-<text x="316" y="721" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">L2 · CASINO &amp; ENTERTAINMENT</text>
-<text x="316" y="734" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">ENTERTAINMENT · 5.2 m clear · 2640 m²</text>
+<text x="316" y="721" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">L2 · GAMING HALL &amp; ENTERTAINMENT</text>
+<text x="316" y="734" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">ENTERTAINMENT · 5.6 m clear · 3080 m²</text>
 <text x="950" y="717" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="end" opacity="1">+6.35</text>
 <rect x="300" y="773" width="660" height="127" fill="#fff" stroke="#000" stroke-width="2" opacity="1"/>
 <rect x="300" y="896" width="660" height="4" fill="#000" stroke="#000" stroke-width="0" opacity="1"/>
 <rect x="292" y="896" width="8" height="4" fill="#000" stroke="#000" stroke-width="0" opacity="1"/>
 <rect x="204" y="777" width="78" height="30" fill="#fff" stroke="#000" stroke-width="1" opacity="1"/>
 <text x="243" y="797" font-family="'Courier New', Courier, monospace" font-size="9.5" font-weight="700" fill="#000" text-anchor="middle" opacity="1">LEVEL 1</text>
-<text x="316" y="793" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">LOBBY · GRAND LOBBY &amp; RESORT AMENITIES</text>
-<text x="316" y="806" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">PUBLIC · 6.35 m clear · 4315 m²</text>
+<text x="316" y="793" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="600" fill="#000" text-anchor="start" opacity="1">LOBBY · ARRIVAL HALL &amp; PUBLIC AMENITIES</text>
+<text x="316" y="806" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">PUBLIC · 7.2 m clear · 3120 m²</text>
 <text x="950" y="789" font-family="'Courier New', Courier, monospace" font-size="7.5" font-weight="400" fill="#555" text-anchor="end" opacity="1">+0</text>
-<line x1="630" y1="898" x2="630" y2="199" stroke="#555" stroke-width="1" stroke-dasharray="5 3" opacity="1"/>
-<text x="630" y="189" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="middle" opacity="1">MAIN LIFT BANK</text>
-<line x1="454.8" y1="898" x2="454.8" y2="199" stroke="#555" stroke-width="1" stroke-dasharray="5 3" opacity="1"/>
-<text x="454.8" y="189" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="middle" opacity="1">SUITE LIFT</text>
+<line x1="566" y1="898" x2="566" y2="199" stroke="#555" stroke-width="1" stroke-dasharray="5 3" opacity="1"/>
+<text x="566" y="189" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="middle" opacity="1">ARRIVAL LIFT BANK</text>
+<line x1="457.2" y1="898" x2="457.2" y2="199" stroke="#555" stroke-width="1" stroke-dasharray="5 3" opacity="1"/>
+<text x="457.2" y="189" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="middle" opacity="1">RESIDENT LIFT</text>
+<line x1="302" y1="898" x2="302" y2="199" stroke="#555" stroke-width="1" stroke-dasharray="5 3" opacity="1"/>
+<text x="302" y="189" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="middle" opacity="1">ATRIUM SCENIC STAIR</text>
 <line x1="1000" y1="900" x2="1000" y2="197" stroke="#000" stroke-width="1" opacity="1"/>
 <line x1="992" y1="900" x2="1008" y2="900" stroke="#000" stroke-width="1" opacity="1"/>
 <line x1="992" y1="197" x2="1008" y2="197" stroke="#000" stroke-width="1" opacity="1"/>
@@ -149,42 +151,36 @@
 <text x="1120" y="253" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.5" opacity="1">LOBBY CLEAR HEIGHT</text>
 <text x="1560" y="253" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" font-weight="600" fill="#000" text-anchor="end" opacity="1">6.35 m</text>
 <line x1="1120" y1="261" x2="1560" y2="261" stroke="#bbb" stroke-width="0.4" opacity="1"/>
-<text x="1120" y="280" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.5" opacity="1">REGISTERED SUITES</text>
-<text x="1560" y="280" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" font-weight="600" fill="#000" text-anchor="end" opacity="1">54 (levels 3–7)</text>
+<text x="1120" y="280" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.5" opacity="1">TOTAL SUITES</text>
+<text x="1560" y="280" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" font-weight="600" fill="#000" text-anchor="end" opacity="1">65</text>
 <line x1="1120" y1="288" x2="1560" y2="288" stroke="#bbb" stroke-width="0.4" opacity="1"/>
-<text x="1120" y="307" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.5" opacity="1">GUEST ROOMS</text>
-<text x="1560" y="307" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" font-weight="600" fill="#000" text-anchor="end" opacity="1">11 (level 8)</text>
+<text x="1120" y="307" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.5" opacity="1">RESIDENTIAL PLATE</text>
+<text x="1560" y="307" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" font-weight="600" fill="#000" text-anchor="end" opacity="1">28.8 × 10.8 m gallery + annex</text>
 <line x1="1120" y1="315" x2="1560" y2="315" stroke="#bbb" stroke-width="0.4" opacity="1"/>
-<text x="1120" y="334" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.5" opacity="1">TOTAL SUITES</text>
-<text x="1560" y="334" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" font-weight="600" fill="#000" text-anchor="end" opacity="1">65</text>
+<text x="1120" y="334" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.5" opacity="1">LEVEL 1 PLATES</text>
+<text x="1560" y="334" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" font-weight="600" fill="#000" text-anchor="end" opacity="1">40×36 · 24×24 · 36×20 · 16×24 m</text>
 <line x1="1120" y1="342" x2="1560" y2="342" stroke="#bbb" stroke-width="0.4" opacity="1"/>
-<text x="1120" y="361" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.5" opacity="1">RESIDENTIAL PLATE</text>
-<text x="1560" y="361" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" font-weight="600" fill="#000" text-anchor="end" opacity="1">28.8 × 10.8 m gallery</text>
+<text x="1120" y="361" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.5" opacity="1">LEVEL 2 PLATES</text>
+<text x="1560" y="361" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" font-weight="600" fill="#000" text-anchor="end" opacity="1">38×30 · 28×30 · 50×22 m</text>
 <line x1="1120" y1="369" x2="1560" y2="369" stroke="#bbb" stroke-width="0.4" opacity="1"/>
-<text x="1120" y="388" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.5" opacity="1">LOBBY PLATE</text>
-<text x="1560" y="388" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" font-weight="600" fill="#000" text-anchor="end" opacity="1">48 × 32 m</text>
+<text x="1120" y="388" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.5" opacity="1">ROOFTOP PLATES</text>
+<text x="1560" y="388" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" font-weight="600" fill="#000" text-anchor="end" opacity="1">44×30 · 16×16 m</text>
 <line x1="1120" y1="396" x2="1560" y2="396" stroke="#bbb" stroke-width="0.4" opacity="1"/>
-<text x="1120" y="415" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.5" opacity="1">ENTERTAINMENT PLATE</text>
-<text x="1560" y="415" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" font-weight="600" fill="#000" text-anchor="end" opacity="1">44 × 30 m</text>
+<text x="1120" y="415" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.5" opacity="1">STRUCTURE</text>
+<text x="1560" y="415" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" font-weight="600" fill="#000" text-anchor="end" opacity="1">9 m grid, 0.55 m composite columns</text>
 <line x1="1120" y1="423" x2="1560" y2="423" stroke="#bbb" stroke-width="0.4" opacity="1"/>
-<text x="1120" y="442" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.5" opacity="1">ROOFTOP PLATE</text>
-<text x="1560" y="442" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" font-weight="600" fill="#000" text-anchor="end" opacity="1">44 × 30 m</text>
-<line x1="1120" y1="450" x2="1560" y2="450" stroke="#bbb" stroke-width="0.4" opacity="1"/>
-<text x="1120" y="469" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.5" opacity="1">STRUCTURE</text>
-<text x="1560" y="469" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" font-weight="600" fill="#000" text-anchor="end" opacity="1">10 m grid, 0.6 m square columns</text>
-<line x1="1120" y1="477" x2="1560" y2="477" stroke="#bbb" stroke-width="0.4" opacity="1"/>
 <text x="1120" y="520" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#000" text-anchor="start" letter-spacing="1" opacity="1">VERTICAL CORES</text>
 <line x1="1120" y1="528" x2="1560" y2="528" stroke="#000" stroke-width="1" opacity="1"/>
-<text x="1120" y="550" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">MAIN ELEVATOR BANK</text>
-<text x="1132" y="564" font-family="'Courier New', Courier, monospace" font-size="8" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">x 0–15 · z −14.2 · levels 1–9</text>
-<text x="1120" y="574" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">SUITE GALLERY LIFT</text>
-<text x="1132" y="588" font-family="'Courier New', Courier, monospace" font-size="8" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">x −12 · z 0 · levels 3–9</text>
-<text x="1120" y="598" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">NORTH EMERGENCY STAIR</text>
-<text x="1132" y="612" font-family="'Courier New', Courier, monospace" font-size="8" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">x −21.2 · z −14.2 · levels 1–9</text>
-<text x="1120" y="622" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">SOUTH EMERGENCY STAIR</text>
-<text x="1132" y="636" font-family="'Courier New', Courier, monospace" font-size="8" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">x 20.5 · z 14.2 · levels 1–9</text>
+<text x="1120" y="550" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">ARRIVAL LIFT BANK</text>
+<text x="1132" y="564" font-family="'Courier New', Courier, monospace" font-size="8" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">x -8..0 · z -14..-11 · levels 1,2,9</text>
+<text x="1120" y="574" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">RESIDENT LIFT</text>
+<text x="1132" y="588" font-family="'Courier New', Courier, monospace" font-size="8" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">x -11.8..-9.8 · z -1..1 · levels 3,4,5,6,7,8</text>
+<text x="1120" y="598" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">ATRIUM SCENIC STAIR</text>
+<text x="1132" y="612" font-family="'Courier New', Courier, monospace" font-size="8" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">x -22..-19 · z -14..-11.5 · levels 1,2,9</text>
+<text x="1120" y="622" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">TERRACE EMERGENCY STAIR</text>
+<text x="1132" y="636" font-family="'Courier New', Courier, monospace" font-size="8" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">x -1..2 · z -8..-5 · levels 1,2,9</text>
 <text x="1120" y="646" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">GALLERY EAST STAIR</text>
-<text x="1132" y="660" font-family="'Courier New', Courier, monospace" font-size="8" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">x 13.6 · z 2.6 · levels 3–9</text>
+<text x="1132" y="660" font-family="'Courier New', Courier, monospace" font-size="8" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">x 10.6..12.8 · z 1.6..3.8 · levels 3,4,5,6,7,8</text>
 <text x="1120" y="706" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#000" text-anchor="start" letter-spacing="1" opacity="1">SUITE COUNT</text>
 <text x="1120" y="754" font-family="'Courier New', Courier, monospace" font-size="40" font-weight="700" fill="#000" text-anchor="start" opacity="1">65</text>
 <text x="1216" y="742" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">private suites across</text>

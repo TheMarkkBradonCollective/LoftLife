@@ -30,14 +30,15 @@ export const SUITE_DOOR_WIDTH = 0.96;
 /** Clear opening either side of the doorway centre, in metres. */
 export const SUITE_DOOR_HALF_OPENING = 0.5;
 
-export const LOBBY_HALF_X = 24;
-export const LOBBY_HALF_Z = 16;
+/** Arrival Hall plate half-extents (Meridian design). */
+export const LOBBY_HALF_X = 6;
+export const LOBBY_HALF_Z = 18;
 /** East-wall amenity leaf plane. */
-export const LOBBY_AMENITY_DOOR_X = LOBBY_HALF_X - 0.1;
-/** Public restroom leaf plane (its west wall). */
-export const LOBBY_RESTROOM_DOOR_X = LOBBY_HALF_X - 4.86;
-/** Public restroom leaf centre z (the room is centred on it). */
-export const LOBBY_RESTROOM_DOOR_Z = 14.225;
+export const LOBBY_AMENITY_DOOR_X = 5.86;
+/** Public restroom leaf plane (its south wall, off the west lobby corridor). */
+export const LOBBY_RESTROOM_DOOR_X = -32;
+/** Public restroom leaf centre z. */
+export const LOBBY_RESTROOM_DOOR_Z = 2;
 
 /**
  * East-wall amenity leaves: door id -> centre z, north to south. The lobby
@@ -45,11 +46,11 @@ export const LOBBY_RESTROOM_DOOR_Z = 14.225;
  * doorway can never be drawn in one place and be interactable in another.
  */
 export const LOBBY_EAST_DOOR_Z = Object.freeze({
-  'lobby:casino': -11,
+  'lobby:casino': -8,
   'lobby:food-court': -2,
-  'lobby:boutique': 6,
-  'lobby:offices': 11.6,
-  'lobby:resort-wing': 1.8,
+  'lobby:boutique': 3,
+  'lobby:offices': -13,
+  'lobby:resort-wing': 9,
 });
 
 /**
@@ -105,12 +106,12 @@ export function hallwayDoorStandPoint(slot) {
 
 /** Parlour/lounge side standing point for a lobby amenity door. */
 export function lobbyDoorStandPoint(z) {
-  return { x: LOBBY_AMENITY_DOOR_X - 0.6, z: Number(z) };
+  return { x: 4.9, z: Number(z) };
 }
 
-/** Standing point for the public restroom leaf, on the lounge side. */
+/** Standing point for the public restroom leaf, on the lobby side. */
 export function restroomStandPoint(z) {
-  return { x: LOBBY_RESTROOM_DOOR_X - 0.7, z: Number(z) };
+  return { x: LOBBY_RESTROOM_DOOR_X, z: Number(z) + 1.25 };
 }
 
 /** Suite-side standing point for the west entry door, inside the room. */
