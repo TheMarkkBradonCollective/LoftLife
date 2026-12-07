@@ -103,7 +103,15 @@ CREATE INDEX IF NOT EXISTS ll_promo_grants_user
 -- --------------------------------------------------------------- catalogue ---
 -- Every catalogue price is a MARKS price. The stored number is unchanged; only
 -- the unit tag is updated so no list price silently changes.
+--
+-- 0009 created catalog_items with a legacy CHECK (currency IN ('yuanzi',
+-- 'tongbao')), so the conversion below would violate that constraint. Replace
+-- the constraint first; it still accepts legacy tags for older rows.
+ALTER TABLE catalog_items DROP CONSTRAINT IF EXISTS catalog_items_currency_check;
 UPDATE catalog_items SET currency = 'marks' WHERE currency <> 'marks';
+ALTER TABLE catalog_items
+  ADD CONSTRAINT catalog_items_currency_check
+  CHECK (currency IN ('marks', 'yuanzi', 'tongbao'));
 
 INSERT INTO ll_schema_migrations(version) VALUES ('0015_marks_economy')
   ON CONFLICT (version) DO NOTHING;
