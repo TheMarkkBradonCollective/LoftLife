@@ -17,7 +17,10 @@ import {
   SUITE_FIXTURES,
   SUITE_ZONES,
   drawingIdForLevel,
+  levelBounds,
   levelByNumber,
+  levelPlates,
+  levelSpaces,
 } from '../../shared/hotel-architecture.mjs';
 
 export interface PlanRect {
@@ -53,6 +56,8 @@ export interface PlanLevel {
   height: number;
   spaces: PlanSpace[];
   cores: string[];
+  /** Annex wings drawn on the same sheet (Levels 1 and 2). */
+  wings?: { id: string; name: string; plate: PlanRect; spaces: PlanSpace[] }[];
 }
 
 export interface PlanCore {
@@ -125,7 +130,8 @@ export function planTransform(
   pan = { x: 0, y: 0 }
 ): PlanTransform {
   const pad = Math.max(56, Math.min(width, height) * 0.13);
-  const plate = level.plate;
+  // Fit the union of the main plate and its wings, not just the lobby slab.
+  const plate = levelBounds(level as never) as PlanRect;
   const base = Math.min(
     Math.max(1, width - pad * 2) / Math.max(1, plate.w),
     Math.max(1, height - pad * 2) / Math.max(1, plate.d)
@@ -551,21 +557,19 @@ export function drawBuildingPlan(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
 
+  const plates = (levelPlates(level as never) as PlanRect[]).map((slab) => rectToPx(transform, slab));
+  const spaces = levelSpaces(level as never) as PlanSpace[];
   const plate = rectToPx(transform, level.plate);
 
-  // Floor slab.
-  ctx.fillStyle = '#fbfbfb';
-  ctx.fillRect(plate.x, plate.y, plate.w, plate.h);
-
-  // Anything that overhangs the structural plate is clipped away rather than
-  // drawn outside the building outline.
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(plate.x, plate.y, plate.w, plate.h);
-  ctx.clip();
+  // Floor slabs: main plate plus every wing. No single-plate clip, or the
+  // wing rooms would be cut off at the lobby wall.
+  for (const slab of plates) {
+    ctx.fillStyle = '#fbfbfb';
+    ctx.fillRect(slab.x, slab.y, slab.w, slab.h);
+  }
 
   // Space fills and thin partitions.
-  for (const space of level.spaces) {
+  for (const space of spaces) {
     const p = rectToPx(transform, space.rect);
     if (p.w < 1 || p.h < 1) continue;
     ctx.fillStyle = KIND_FILL[space.kind] ?? PAPER;
@@ -584,7 +588,6 @@ export function drawBuildingPlan(
     if (core.kind === 'stair') drawStair(ctx, transform, core, boxes);
     else drawLift(ctx, transform, core, boxes);
   }
-  ctx.restore();
 
   // Glazing: public plates get a curtain wall on the long south facade.
   if (level.use !== 'residential') {
@@ -603,7 +606,7 @@ export function drawBuildingPlan(
   // its leaf is drawn on that gallery-facing edge.
   const flipWall = (wall: PlanWall): PlanWall =>
     wall === 'north' ? 'south' : wall === 'south' ? 'north' : wall === 'east' ? 'west' : 'east';
-  for (const space of level.spaces) {
+  for (const space of spaces) {
     if (!space.door) continue;
     const door = space.kind === 'suite' ? { ...space.door, wall: flipWall(space.door.wall) } : space.door;
     drawDoor(ctx, transform, space, door, boxes, !mini && level.use !== 'residential');
@@ -613,17 +616,19 @@ export function drawBuildingPlan(
   // half the stroke so the whole wall lands outside the usable plate.
   const wallWidth = Math.max(3, 0.6 * transform.scale);
   ctx.strokeStyle = INK;
-  ctx.lineWidth = wallWidth;
-  ctx.strokeRect(
-    plate.x - wallWidth / 2,
-    plate.y - wallWidth / 2,
-    plate.w + wallWidth,
-    plate.h + wallWidth
-  );
+  for (const slab of plates) {
+    ctx.lineWidth = wallWidth;
+    ctx.strokeRect(
+      slab.x - wallWidth / 2,
+      slab.y - wallWidth / 2,
+      slab.w + wallWidth,
+      slab.h + wallWidth
+    );
+  }
 
   // Labels.
   ctx.fillStyle = INK;
-  for (const space of level.spaces) {
+  for (const space of spaces) {
     const p = rectToPx(transform, space.rect);
     const padX = Math.min(10, p.w * 0.12);
     const padY = Math.min(8, p.h * 0.12);
@@ -636,9 +641,8 @@ export function drawBuildingPlan(
       ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
       ctx.restore();
     }
-    if (p.x < plate.x - 2 || p.y < plate.y - 2 || p.x + p.w > plate.x + plate.w + 2 || p.y + p.h > plate.y + plate.h + 2) {
-      continue;
-    }
+    // Each room is inside one of the level plates; no single-plate reject.
+    if (p.w < 1 || p.h < 1) continue;
     if (space.kind === 'suite') {
       const number = space.name.replace('Suite ', '');
       ctx.fillStyle = INK;
@@ -701,18 +705,18 @@ export function drawBuildingPlan(
 
   if (!mini) {
     // Overall dimensions.
-    const below = plate.y + plate.h;
+    const boundsPx = rectToPx(transform, levelBounds(level as never) as PlanRect);
     drawDimension(
       ctx,
-      { x: plate.x, y: below + 30 },
-      { x: plate.x + plate.w, y: below + 30 },
-      `${level.plate.w.toFixed(1)} m`
+      { x: boundsPx.x, y: boundsPx.y + boundsPx.h + 30 },
+      { x: boundsPx.x + boundsPx.w, y: boundsPx.y + boundsPx.h + 30 },
+      `${(levelBounds(level as never) as PlanRect).w.toFixed(1)} m`
     );
     drawDimension(
       ctx,
-      { x: plate.x - 26, y: plate.y },
-      { x: plate.x - 26, y: plate.y + plate.h },
-      `${level.plate.d.toFixed(1)} m`,
+      { x: boundsPx.x - 26, y: boundsPx.y },
+      { x: boundsPx.x - 26, y: boundsPx.y + boundsPx.h },
+      `${(levelBounds(level as never) as PlanRect).d.toFixed(1)} m`,
       true
     );
 
@@ -727,7 +731,7 @@ export function drawBuildingPlan(
     ctx.font = "400 9px 'JetBrains Mono', ui-monospace, monospace";
     ctx.fillStyle = SOFT;
     ctx.fillText(
-      `PLATE ${level.plate.w.toFixed(1)} x ${level.plate.d.toFixed(1)} m · CLG ${level.height.toFixed(2)} m`,
+      `${(level.wings?.length ? `${level.wings.length + 1} PLATES` : 'PLATE')} · CLG ${level.height.toFixed(2)} m`,
       12,
       height - 5
     );
@@ -994,7 +998,7 @@ export function hitTestPlan(
   const point = transform.toMetres(px, py);
   let best: PlanSpace | null = null;
   let bestArea = Infinity;
-  for (const space of level.spaces) {
+  for (const space of (levelSpaces(level as never) as PlanSpace[])) {
     const r = space.rect;
     if (
       point.x >= r.x - padMetres &&

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LEVEL_ONE_WINGS } from '../../shared/wings.mjs';
 import type { AmenityAnchor, AmenityInterior, AmenitySeat } from './amenityInterior';
 
 /**
@@ -120,27 +121,7 @@ function floorTexture(tint: number, repeat = 10) {
 }
 
 /** Rooms, corridors and the vestibule in local metres, for the building map. */
-export const RESORT_WING_SPACES = [
-  { id: 'wing-fitness', name: 'Fitness Centre', kind: 'amenity', x: -15, z: -9.5, w: 12, d: 15 },
-  { id: 'wing-spa', name: 'Spa', kind: 'amenity', x: -4.5, z: -9.5, w: 7, d: 15 },
-  { id: 'wing-salon', name: 'Beauty Salon', kind: 'amenity', x: 3.5, z: -9.5, w: 7, d: 15 },
-  { id: 'wing-community', name: 'Community & Event Room', kind: 'amenity', x: 14.5, z: -9.5, w: 13, d: 15 },
-  { id: 'wing-locker-men', name: "Men's Locker Room", kind: 'service', x: -11.5, z: 5, w: 5, d: 8 },
-  { id: 'wing-locker-women', name: "Women's Locker Room", kind: 'service', x: -5.5, z: 5, w: 5, d: 8 },
-  { id: 'wing-laundry', name: 'Laundry', kind: 'service', x: 0.5, z: 5, w: 5, d: 8 },
-  { id: 'wing-restrooms', name: 'Wing Restrooms', kind: 'restroom', x: 6, z: 5, w: 4, d: 8 },
-  { id: 'wing-housekeeping', name: 'Housekeeping', kind: 'service', x: 10.5, z: 5, w: 3, d: 8 },
-  { id: 'wing-staff-offices', name: 'Staff Offices', kind: 'service', x: 14.5, z: 5, w: 3, d: 8 },
-  { id: 'wing-management', name: 'Management Offices', kind: 'service', x: 19, z: 5, w: 4, d: 8 },
-  { id: 'wing-maintenance', name: 'Maintenance', kind: 'service', x: -14.5, z: 14.5, w: 13, d: 5 },
-  { id: 'wing-storage', name: 'Storage', kind: 'service', x: -2.5, z: 14.5, w: 9, d: 5 },
-  { id: 'wing-break', name: 'Staff Break Room', kind: 'service', x: 7, z: 14.5, w: 8, d: 5 },
-  { id: 'wing-av', name: 'Event & AV Store', kind: 'service', x: 16.5, z: 14.5, w: 9, d: 5 },
-  { id: 'wing-corridor-north', name: 'North Corridor', kind: 'circulation', x: 1.5, z: -0.5, w: 39, d: 3 },
-  { id: 'wing-corridor-south', name: 'South Corridor', kind: 'circulation', x: 1.5, z: 10.5, w: 39, d: 3 },
-  { id: 'wing-connector', name: 'West Connector', kind: 'circulation', x: -17, z: 5, w: 4, d: 14 },
-  { id: 'wing-entry', name: 'Amenity Wing Entrance', kind: 'circulation', x: -20, z: 5, w: 4, d: 6 },
-] as const;
+export const RESORT_WING_SPACES = LEVEL_ONE_WINGS[0].spaces;
 
 type CutSide = 'north' | 'south' | 'east' | 'west';
 

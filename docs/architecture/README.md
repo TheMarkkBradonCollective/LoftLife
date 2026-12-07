@@ -13,14 +13,14 @@ are the runtime values, not an illustration.
 | Drawing | Title | Content |
 | --- | --- | --- |
 | [A-00](A-00-overview.svg) | Building overview & section | Nine stacked levels to scale, core shafts, heights |
-| [A-01](A-01.svg) | Level 1 — Grand Lobby & Resort Amenities | Complete floor plan, 1536 m² plate |
-| [A-02](A-02.svg) | Level 2 — Casino & Entertainment | Complete floor plan, 1320 m² plate |
+| [A-01](A-01.svg) | Level 1 — Grand Lobby & Resort Amenities | Complete floor plan, 4315 m² plate |
+| [A-02](A-02.svg) | Level 2 — Casino & Entertainment | Complete floor plan, 2640 m² plate |
 | [A-03](A-03.svg) | Level 3 — Residential Suites (301 – 311) | Complete floor plan, 311.04 m² plate |
 | [A-04](A-04.svg) | Level 4 — Residential Suites (401 – 411) | Complete floor plan, 311.04 m² plate |
 | [A-05](A-05.svg) | Level 5 — Residential Suites (501 – 511) | Complete floor plan, 311.04 m² plate |
 | [A-06](A-06.svg) | Level 6 — Residential Suites (601 – 611) | Complete floor plan, 311.04 m² plate |
 | [A-07](A-07.svg) | Level 7 — Residential Suites (701 – 710) & Housekeeping | Complete floor plan, 311.04 m² plate |
-| [A-08](A-08.svg) | Level 8 — Guest Accommodation (801 – 811) | Complete floor plan, 311.04 m² plate |
+| [A-08](A-08.svg) | Level 8 — Residential Suites (801 – 811) | Complete floor plan, 311.04 m² plate |
 | [A-09](A-09.svg) | Level 9 — Rooftop Pool & Recreation | Complete floor plan, 1320 m² plate |
 | [A-10](A-10-directory.svg) | Building directory | Level directory + all 65 suite numbers |
 
@@ -45,14 +45,15 @@ Every private suite has its own 1:50 plan in [rooms/](rooms/): **65 drawings**.
 | Overall height | 35.15 m (lobby 6.35 m + eight 3.6 m storeys) |
 | Floor-to-floor | 3.6 m typical |
 | Lobby clear height | 6.35 m (double-height atrium) |
-| Level 1 plate | 48.0 × 32.0 m |
-| Level 2 plate | 44.0 × 30.0 m |
+| Level 1 composite | 90.4 × 64.2 m (48 × 32 m lobby + resort, food-court, boutique and office wings) |
+| Level 2 composite | 44.0 × 59.1 m (44 × 30 m casino + 44 × 30 m entertainment wing) |
 | Levels 3–8 plate | 28.8 × 10.8 m suite gallery |
 | Level 9 plate | 44.0 × 30.0 m open-air roof deck |
 | Suite module | 14.0 × 14.0 m (196 m²) |
 | Suite clear height | 3.42 m |
-| Suites | 65 (54 registered on levels 3–7, 11 guest rooms on level 8) |
-| Residential corridor | 24.0 × 8.4 m, 11 door slots |
+| Suites | 65 private suites, all resident-ownable; guest stays borrow any unowned suite |
+| Guest stays | 11 concurrent (policy limit, not a suite shortage) |
+| Residential corridor | 28.8 × 8.4 m, 11 door slots |
 | Main elevator bank | x 0–15, z −14.2, serves levels 1–9 |
 | Suite gallery lift | x −12, z 0, serves levels 3–9 |
 | North emergency stair | x −21.2, z −14.2, serves levels 1–9 |
@@ -85,6 +86,17 @@ complete, buildable description of the level.
 - Doors are drawn open at 90° with a dashed swing arc; the gap is the clear opening.
 - Windows are double lines with mullions; stairs show treads and an UP arrow; lifts show the standard cross.
 - All dimensions in metres. Do not scale from the drawing.
-- Sheet size A3, level plans 1:200, suite plans 1:50.
+- Sheet size A3, level plans 1:250, suite plans 1:50.
+
+## Level 1 and 2 amenity wings
+
+The wings are part of the drawing bounds and the 3D building, not annotation boxes:
+Level 1 carries the 44 × 34 m resort wing (fitness, spa, salon, community room, men’s and
+women’s lockers, laundry, restrooms, housekeeping, staff and management offices, maintenance,
+storage, break room, AV store), the 28 × 22 m food court, the 21 × 15 m boutique and the
+22 × 16 m office block. Level 2 carries the 44 × 30 m entertainment wing (arcade, 40-seat
+theatre, sports bar, sky lounge, dance floor, three VIP rooms, two karaoke rooms, restrooms,
+coat check and promenade). Wing rooms and doors come from the same `shared/wings.mjs` data
+the 3D builders use.
 
 _Generated 2026-12-07 from the shared building data._

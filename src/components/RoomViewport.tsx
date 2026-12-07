@@ -2068,6 +2068,22 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         return null;
       }
 
+      // Stair landings are checked before the location-specific branches.
+      // Every interior used to return from its own branch first, which made
+      // the lobby, hallway and rooftop flights unusable even though the unit
+      // tests passed.
+      for (const point of stairPointsAt(loc)) {
+        if (Math.hypot(av.x - point.x, av.z - point.z) < 1.9) {
+          return {
+            label: actionLabel(`Take stairs ${point.direction}`),
+            execute: () => {
+              sfx.playToggle(true);
+              propsRef.current.onUseStairs?.(point.direction);
+            },
+          };
+        }
+      }
+
       // 2. Inside Hotel Hallway (Floors 2, 3, 4)
       if (loc === 'hallway') {
         if (
@@ -2189,20 +2205,6 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       // 3a. Casino-resort amenities: gaming floor, food court, public
       // restrooms and offices. Every one shares the AmenityInterior contract,
       // so anchors, seats and the exit behave identically in all four.
-      // 3z. Stair landings. Proximity only: standing on a landing offers the
-      // flight, so no doorway or collision box can trap the player.
-      for (const point of stairPointsAt(loc)) {
-        if (Math.hypot(av.x - point.x, av.z - point.z) < 1.9) {
-          return {
-            label: actionLabel(`Take stairs ${point.direction}`),
-            execute: () => {
-              sfx.playToggle(true);
-              propsRef.current.onUseStairs?.(point.direction);
-            },
-          };
-        }
-      }
-
       const amenityLoc = amenityIdFor(loc);
       if (amenityLoc) {
         const amenity = amenities[amenityLoc];

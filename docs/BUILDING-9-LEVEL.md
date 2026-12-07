@@ -9,15 +9,16 @@ preserved (see [Backwards compatibility](#backwards-compatibility)).
 
 | Level | Use | Plate | Height | Contents |
 | --- | --- | --- | --- | --- |
-| 1 | Public podium | 48 m × 32 m | 6.35 m | Grand entrance, reception, double-height atrium, two lounge clusters, business centre, public restrooms, elevator bank, two stairs, and the four east amenity doors |
-| 2 | Entertainment | 44 m × 30 m | 5.2 m | Gaming floor, slot banks, table pit, cashier, poker room, high-limit room, private VIP rooms, Cascade sky lounge, restrooms, storage, elevator lobby |
-| 3–8 | Residential suites | 28.8 m × 10.8 m gallery | 3.42 m | 24 m double-loaded suite gallery, suite elevator, housekeeping/linen, ice and vending, emergency stair, and 11 numbered suite entries (10 on Level 7) |
+| 1 | Public podium | 90.4 m × 64.2 m composite (48 × 32 m lobby + wings) | 6.35 m | Grand entrance, reception, double-height atrium, two lounge clusters, business centre, public restrooms, elevator bank, stairs, plus the 44 × 34 m resort wing, 28 × 22 m food court, 21 × 15 m boutique and 22 × 16 m office block |
+| 2 | Entertainment | 44 m × 59.1 m composite (44 × 30 m casino + wing) | 5.2 m | Gaming floor, slot banks, table pit, cashier, poker room, high-limit room, private VIP rooms, Cascade sky lounge, restrooms, storage, elevator lobby, plus the 44 × 30 m entertainment wing (arcade, 40-seat theatre, sports bar, sky lounge, dance floor, VIP/karaoke rooms, restrooms, coat check) |
+| 3–8 | Residential suites | 28.8 m × 10.8 m gallery | 3.42 m | 28.8 m double-loaded suite gallery, suite elevator, housekeeping/linen, ice and vending, emergency stair, and 11 numbered suite entries (10 on Level 7) |
 | 9 | Recreation | 44 m × 30 m | open air | 22 m × 14 m resort pool, pool deck, 8 loungers, 4 cabanas, poolside bar, outdoor lounge, changing rooms, restrooms, maintenance, landscaping, lift and stair arrival |
 
 - Building height: 6.35 m lobby + 8 × 3.6 m = **35.15 m**.
 - Structural grid: 10 m, 0.6 m square columns.
-- Suites: **65** — 54 resident suites on Levels 3–7 and 11 short-stay guest
-  rooms on Level 8. Every suite is a 14 m × 14 m (196 m²) private volume.
+- Suites: **65** private 14 m × 14 m (196 m²) volumes on Levels 3–8. Every
+  suite can belong to a resident; an unowned suite can be borrowed by one of at
+  most **11 concurrent guest stays** (a policy cap, not a room shortage).
 - Vertical cores are fixed across every level they serve. The main public lift
   serves Levels 1, 2 and 9; the suite gallery lift serves Levels 3–8; the north
   and south emergency stairs run the full height and the east gallery stair
@@ -215,3 +216,173 @@ walks the chain up to 9 and back down to 1 and checks every landing is inside it
 - Android was not tested on a real device. No emulated mobile run of the new interiors was done.
 - Capture mode (`?dev=capture-interior`) boots new interiors in the low first-person camera, so
   its screenshots are not representative; normal play uses the isometric camera.
+
+## Phase 3 — complete maps, building QA and multiplayer verification
+
+### Maps now use the real wing geometry
+
+The Level 1 and Level 2 drawings previously showed only the main plates. They now draw the
+implemented amenity wings as first-class architecture, not boxes on top of the old plan:
+
+- `shared/wings.mjs` is the canonical wing data: plate, rooms, entry and access door for the
+  Level 1 resort, food-court, boutique and office wings and the Level 2 entertainment wing.
+  `src/game/resortWingBuilder.ts` and `src/game/entertainmentWingBuilder.ts` import the same
+  arrays for their walls, so a plan cannot disagree with the building.
+- `shared/hotel-architecture.mjs` attaches the wings to Levels 1 and 2, returns `plates` and
+  `bounds` from the directory, includes wing rooms in `spaces` and validates that every wing
+  room is inside its plate and every access door exists.
+- The SVG generator and the in-game canvas directory both draw the union bounds and every
+  plate, with wing names, access labels and portal-link leaders where a wing is reached by a
+  door rather than a shared corridor.
+- Room rectangles were corrected to the builders' actual partition walls (resort north
+  dividers at −8.5/−0.5/7.5, middle at −8.5/−2.5/3.5/8.5/12.5/16.5, south at −7.5/2.5/11.5;
+  entertainment east x 2–22, west x −22 to −2, promenade x −2 to 2, cross corridor z 2.5–4.5,
+  service corridor z 9.5–11.5). Scale changed from 1:200 to 1:250 because sheets now show the
+  composite bounds.
+
+Level 1 now contains reception, cafeteria/dining, gift and clothing shops, fitness, spa, salon,
+community room, men's/women's lockers, laundry, wing restrooms, housekeeping, staff and
+management offices, maintenance, storage, break room, AV store, elevators and stairs. Level 2
+contains the casino floor, poker, high-limit and VIP rooms, arcade, 40-seat theatre, sports bar,
+sky lounge, dance floor, two karaoke rooms, restrooms, coat check, elevators and stairs.
+Wing rooms carry compact plan labels (`short`) while the directory keeps the full names.
+
+### Drawings and suite plans
+
+- Regenerated all nine level plans (`A-01`–`A-09`), the overview, directory and README with
+  `npm run plans:render`. All 65 suite plans under `docs/architecture/rooms/` were regenerated
+  from the same suite geometry; none are generic substitutes. A suite plan contains the 14 × 14 m
+  envelope, bathroom and swing door, wardrobe, kitchenette/living furniture, window wall,
+  dimensions and schedule.
+- New architecture tests cover Level 1 wing rooms, Level 2 casino plus entertainment wing, no
+  overlapping wing rooms and every one of the 65 suite rectangles. `server/test/hotel-architecture.test.mjs`
+  is 15/15 passing.
+- Every level was rendered and inspected (screens below). A-01 was checked for all required
+  Level 1 rooms and wing leaders; A-02 for casino and entertainment rooms; A-03–A-08 for the
+  gallery, core, suite entries and Level 7 housekeeping end room; A-09 for pool, deck, cabanas,
+  bar, changing/restrooms, lift and stair arrival. Title-block/subtitle collisions found in the
+  first render were removed.
+
+### Rooftop pool — visual verification and fixes
+
+The rooftop was opened in normal isometric play at Level 9 through the QA doorway bridge, not
+just booted in a capture mode. Two real defects were found and fixed in `src/game/rooftopBuilder.ts`:
+
+1. **The pool was invisible in game.** The deck was a solid 44 × 30 m plane, so it covered the
+   basin and water; the structural slab under it also capped the pool floor. The deck is now a
+   `ShapeGeometry` ring with a hole at the 23 × 15 m pool block (with corrected UVs) and the slab
+   is four structural bands around the basin. The tiled floor, basin walls, water, steps and
+   coping are now visible from the deck.
+2. **Stair landings were offered but unusable.** `getNearbyAction` returned from the lobby,
+   hallway and rooftop branches before reaching the stair-landing loop, so only the casino
+   landings worked. The loop now runs before every location branch. The casino down landing was
+   also inside collision; it moved from (−20.9, −11.4) to the walkable (−19.5, −11.0).
+
+Screens: [pool and deck](../artifacts/phase3/rooftop-pool-deck.png),
+[water and cabanas](../artifacts/phase3/rooftop-pool.png),
+[bar and loungers](../artifacts/phase3/rooftop-bar.png),
+[cabanas, lift and changing pavilion](../artifacts/phase3/rooftop-cabanas.png). Lighting, water,
+collision on the deck and the lift/stair arrival were inspected. The changing-room and restroom
+interiors were seen from the deck and on A-09 but were not entered.
+
+### Stair walkthrough, both directions
+
+With the action-order fix, the complete chain was exercised in the browser at every landing:
+Lobby 1 → Casino 2 → Floor 3 → 4 → 5 → 6 → 7 → 8 → Rooftop 9, then Rooftop → 8 → 7 → 6 → 5 → 4
+→ 3 → Casino → Lobby. Each step was triggered from a player placed on the published landing and
+the HUD floor label was read after arrival. No transition was stuck, no floor was skipped and the
+destination spawn was walkable. Landings are proximity actions, so there is no stairwell door to
+jam. Screenshot of a landing prompt: [Lobby stair landing](../artifacts/phase3/stair-lobby-prompt.png).
+
+### Multiplayer
+
+Server-level multiplayer was tested with two authenticated WebSocket sessions, the same protocol
+the browser uses. Both clients receive one another's poses in the lobby and in the new
+`resort-wing`, `rooftop` and suite-gallery locations, and a floor change is carried in the pose
+and snapshot (`floor`). The server previously rejected `rooftop`, `resort-wing` and
+`entertainment-wing` as locations and had no floor field, so a rooftop player or a player on
+Floor 3 could be merged with someone on Floor 7. `server/realtime.mjs`, `shared/interior-zones.mjs`
+and `src/App.tsx`/`src/net/realtime.ts` now carry and filter by floor. New test:
+`server/test/multiplayer-acceptance.test.mjs` → "hotel: lobby, rooftop and amenity wings relay
+presence and floor changes" (7/7 in that file).
+
+Limitation: two full 3D browser clients were not held open side by side in this environment
+(the headless renderer times out when a second WebGL scene is active). The two-session protocol
+test proves presence, location and floor relay, but a visual two-avatar walk through the wings is
+still the remaining manual check.
+
+### Guest allocation audit
+
+- Eleven is an intentional cap (`MAX_GUEST_ROOMS`), not a lack of suites. At most 11
+  concurrent guest stays may exist; each borrows one suite that no resident owns, using
+  `guestRoomAllocationOrder()` spread across Levels 3–8. A 12th stay gets HTTP 429.
+- Guest and resident allocation both exclude the other's live rooms, so assignments cannot
+  collide. Expired guest rows are deleted before allocation and the room is released.
+- Guest room ownership is re-derived from the live guest session on every door read, so the guest
+  can lock/open their own suite and cannot claim another. Reconnect with the same 12-hour token
+  returns the same room.
+- New `server/test/guest-capacity.test.mjs` proves the 11-stay cap, unique real suites, correct
+  floors, the 429 at capacity and that a resident registered while guests are live is not given
+  a guest room.
+
+### Building directory
+
+Verified in the browser: all nine levels are selectable, Level 1 and 2 show both plates and the
+wings, scroll/pinch or +/− zoom and drag pan work, room search finds wing rooms (e.g. both
+karaoke rooms on Level 2), a suite can be selected and its 14 × 14 m plan opened, and "Go to"
+navigates. The directory reads `shared/hotel-architecture.mjs`, which reads `shared/wings.mjs`,
+the same data the builders use. Screens:
+[Level 2 directory](../artifacts/phase3/directory-level2.png),
+[search](../artifacts/phase3/directory-search.png),
+[zoom and pan](../artifacts/phase3/directory-zoom.png),
+[suite 402 selected](../artifacts/phase3/directory-suite-selected.png).
+
+### Android / narrow viewport
+
+Tested at 390 × 844 CSS pixels in the cloud browser: the lobby and room render, the building
+directory opens with horizontally scrollable level cards, the plan area zooms with its controls,
+search and the room list scroll, and a suite entry can be selected. Screens:
+[390 px room view](../artifacts/phase3/android-lobby.png),
+[390 px lobby](../artifacts/phase3/android-lobby-hotel.png),
+[390 px directory](../artifacts/phase3/android-directory.png).
+
+Limitations: this was viewport emulation, not a physical Android device. A true mobile-UA
+Playwright context loaded the page but its screenshot/renderer timed out at this scene size, so
+the dedicated touch HUD and joystick were not visually confirmed in this pass. Desktop rendering
+and controls were unchanged by the work in this phase.
+
+### Test results
+
+- `npm test`: **377 tests, 377 pass, 0 fail** (includes 15 architecture tests, 7 multiplayer
+  acceptance tests and the new guest-capacity audit).
+- `npm run lint` (`tsc --noEmit`): clean.
+- `npm run build`: success.
+- `npm run plans:render`: 9 level plans, 65 suite plans, overview, directory and README written;
+  architecture validation returned no issues.
+
+### Screenshots
+
+- Nine level plans: [A-01](../artifacts/phase3/plans/A-01.png) · [A-02](../artifacts/phase3/plans/A-02.png) ·
+  [A-03](../artifacts/phase3/plans/A-03.png) · [A-04](../artifacts/phase3/plans/A-04.png) ·
+  [A-05](../artifacts/phase3/plans/A-05.png) · [A-06](../artifacts/phase3/plans/A-06.png) ·
+  [A-07](../artifacts/phase3/plans/A-07.png) · [A-08](../artifacts/phase3/plans/A-08.png) ·
+  [A-09](../artifacts/phase3/plans/A-09.png)
+- Suite plans: [402](../artifacts/phase3/suites/A-402.png) · [701](../artifacts/phase3/suites/A-701.png) ·
+  [811](../artifacts/phase3/suites/A-811.png)
+- Rooftop: [pool deck](../artifacts/phase3/rooftop-pool-deck.png), [pool](../artifacts/phase3/rooftop-pool.png),
+  [bar](../artifacts/phase3/rooftop-bar.png), [cabanas](../artifacts/phase3/rooftop-cabanas.png)
+- Directory: [Level 2](../artifacts/phase3/directory-level2.png), [search](../artifacts/phase3/directory-search.png),
+  [zoom](../artifacts/phase3/directory-zoom.png), [suite selected](../artifacts/phase3/directory-suite-selected.png)
+
+### Remaining limitations after Phase 3
+
+- Stair flights are represented by landings and travel, not by a modelled enclosed stairwell in
+  the lobby/casino/gallery interiors; the rooftop has a visible stair head. The interaction is
+  genuine, the shaft geometry is only drawn on the architectural plans.
+- Two browser clients with visible remote avatars were not rendered together; the relay is
+  verified at the protocol level with two live sessions.
+- No physical Android device was available, and the dedicated touch HUD could not be captured in
+  the emulated mobile context because the 3D renderer timed out.
+- Suite plans reproduce the shared 14 × 14 m suite and furniture template used by every suite;
+  they were checked against the in-game suite view and the suite geometry test, not re-surveyed
+  suite by suite with a player inside all 65 rooms.

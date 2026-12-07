@@ -29,6 +29,8 @@ import {
   directoryForLevel,
   gallerySpaces,
   levelByNumber,
+  levelSpaces,
+  levelWings,
   roomPlanFor,
   roomSchedule,
   validateArchitecture,
@@ -238,6 +240,104 @@ test('the rooftop is a full resort deck: pool, cabanas, bar, changing and restro
   }
 });
 
+test('Level 1 draws the complete resort wing and every east-door amenity', () => {
+  const level = levelByNumber(1);
+  const wings = levelWings(level);
+  assert.deepEqual(wings.map((wing) => wing.id), ['resort-wing', 'food-court', 'boutique', 'offices']);
+  const resort = wings.find((wing) => wing.id === 'resort-wing');
+  assert.equal(resort.plate.w, 44);
+  assert.equal(resort.plate.d, 34);
+  assert.equal(resort.entry.x, 24);
+  assert.equal(resort.entry.z, 1.8);
+  const names = levelSpaces(level).map((space) => space.name);
+  for (const name of [
+    'Fitness Centre',
+    'Spa',
+    'Beauty Salon',
+    'Community & Event Room',
+    "Men's Locker Room",
+    "Women's Locker Room",
+    'Laundry',
+    'Housekeeping',
+    'Staff Offices',
+    'Management Offices',
+    'Maintenance',
+    'Storage',
+    'Cafeteria & Shared Dining',
+    'Gift Merchandise',
+    'Clothing Floor',
+  ]) {
+    assert.ok(names.includes(name), `Level 1 map includes ${name}`);
+  }
+  // The drawn menu room rectangles must fill the wing plate, not float in it.
+  const wingArea = resort.spaces.reduce((sum, space) => sum + space.rect.w * space.rect.d, 0);
+  assert.ok(wingArea > 44 * 34 * 0.75, 'resort wing rooms cover the plate');
+});
+
+test('Level 2 draws the casino plus the complete entertainment wing', () => {
+  const level = levelByNumber(2);
+  const wings = levelWings(level);
+  assert.equal(wings.length, 1);
+  const wing = wings[0];
+  assert.equal(wing.id, 'entertainment-wing');
+  assert.equal(wing.plate.w, 44);
+  assert.equal(wing.plate.d, 30);
+  assert.equal(wing.entry.x, 0);
+  assert.equal(wing.entry.z, -15);
+  const names = levelSpaces(level).map((space) => space.name);
+  for (const name of [
+    'Slot & Social Gaming Banks',
+    'Poker Room',
+    'Private VIP Rooms',
+    'Arcade',
+    'Grand Theatre',
+    'Sports Bar & Grill',
+    'Sky Lounge',
+    'Afterglow Dance Floor',
+    'Karaoke Room One',
+    'Karaoke Room Two',
+    'Restrooms',
+    'Coat Check',
+  ]) {
+    assert.ok(names.includes(name), `Level 2 map includes ${name}`);
+  }
+});
+
+test('the required room rectangles never overlap another room on their wing', () => {
+  for (const level of [levelByNumber(1), levelByNumber(2)]) {
+    for (const wing of levelWings(level)) {
+      const rooms = wing.spaces.filter((space) => space.kind === 'amenity' || space.kind === 'service');
+      for (let i = 0; i < rooms.length; i += 1) {
+        for (let j = i + 1; j < rooms.length; j += 1) {
+          const a = rooms[i].rect;
+          const b = rooms[j].rect;
+          const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+          const overlapZ = Math.min(a.z + a.d, b.z + b.d) - Math.max(a.z, b.z);
+          assert.ok(
+            overlapX <= 0.01 || overlapZ <= 0.01,
+            `${wing.id}: ${rooms[i].id} overlaps ${rooms[j].id}`
+          );
+        }
+      }
+    }
+  }
+});
+
+test('every suite plan matches the implemented 14 x 14 suite interior', () => {
+  for (const number of allSuiteNumbers()) {
+    const plan = roomPlanFor(number);
+    assert.ok(plan, `suite ${number} has a plan`);
+    assert.equal(plan.width, 14);
+    assert.equal(plan.depth, 14);
+    assert.equal(plan.entry.wall, 'west');
+    assert.equal(plan.entry.width, 0.96);
+    assert.equal(plan.bathroomDoor.wall, 'north');
+    assert.ok(plan.zones.some((zone) => zone.id === 'bathroom'), 'bathroom zone');
+    assert.ok(plan.fixtures.some((item) => item.id === 'bed'), 'bed drawn');
+    assert.ok(plan.fixtures.some((item) => item.id === 'wardrobe'), 'wardrobe drawn');
+  }
+});
+
 test('the architectural drawing set covers all nine levels and all 65 suites', () => {
   const dir = path.join(root, 'docs/architecture');
   assert.ok(fs.existsSync(path.join(dir, 'A-00-overview.svg')), 'overview drawing');
@@ -247,7 +347,7 @@ test('the architectural drawing set covers all nine levels and all 65 suites', (
     assert.ok(fs.existsSync(file), `level ${level} drawing`);
     const svg = fs.readFileSync(file, 'utf8');
     assert.match(svg, new RegExp(`LEVEL ${level}`));
-    assert.match(svg, /SCALE 1:200/);
+    assert.match(svg, /SCALE 1:250/);
   }
   for (const number of allSuiteNumbers()) {
     const file = path.join(dir, 'rooms', `A-${number}.svg`);

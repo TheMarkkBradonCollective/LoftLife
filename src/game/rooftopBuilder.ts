@@ -342,15 +342,49 @@ export function buildRooftopDeck(maxAnisotropy: number): RooftopHandles {
   const terracottaMat = new THREE.MeshStandardMaterial({ color: COLORS.terracotta, roughness: 0.8 });
 
   // ── Structural slab & deck ───────────────────────────────────────────────
-  const slab = new THREE.Mesh(
-    new THREE.BoxGeometry(HALF_X * 2 + 0.6, 0.42, HALF_Z * 2 + 0.6),
-    new THREE.MeshStandardMaterial({ color: 0x30343b, roughness: 0.72 })
-  );
-  slab.position.y = -0.23;
-  slab.receiveShadow = true;
-  group.add(slab);
+  // Structural slab in four rings around the basin: a single solid slab also
+  // capped the pool from below, hiding the tiled floor and basin walls.
+  const slabMat = new THREE.MeshStandardMaterial({ color: 0x30343b, roughness: 0.72 });
+  const slabParts: [number, number, number, number][] = [
+    [HALF_X * 2 + 0.6, HALF_Z - POOL_BLOCK.maxZ + 0.3, 0, (POOL_BLOCK.maxZ + HALF_Z + 0.3) / 2],
+    [HALF_X * 2 + 0.6, HALF_Z + POOL_BLOCK.minZ + 0.3, 0, (POOL_BLOCK.minZ - HALF_Z - 0.3) / 2],
+    [HALF_X - POOL_BLOCK.maxX + 0.3, POOL_BLOCK.maxZ - POOL_BLOCK.minZ, (POOL_BLOCK.maxX + HALF_X + 0.3) / 2, 0],
+    [HALF_X + POOL_BLOCK.minX + 0.3, POOL_BLOCK.maxZ - POOL_BLOCK.minZ, (POOL_BLOCK.minX - HALF_X - 0.3) / 2, 0],
+  ];
+  for (const [w, d, x, z] of slabParts) {
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.42, d), slabMat);
+    slab.position.set(x, -0.23, z);
+    slab.receiveShadow = true;
+    group.add(slab);
+  }
 
-  const deck = new THREE.Mesh(new THREE.PlaneGeometry(HALF_X * 2, HALF_Z * 2), deckMat);
+  // The deck is a ring around the pool, not a solid sheet: a solid plane hid
+  // the entire basin and water below it, so the pool was never visible in-game.
+  const deckShape = new THREE.Shape();
+  deckShape.moveTo(-HALF_X, -HALF_Z);
+  deckShape.lineTo(HALF_X, -HALF_Z);
+  deckShape.lineTo(HALF_X, HALF_Z);
+  deckShape.lineTo(-HALF_X, HALF_Z);
+  deckShape.closePath();
+  const poolHole = new THREE.Path();
+  poolHole.moveTo(POOL_BLOCK.minX, POOL_BLOCK.minZ);
+  poolHole.lineTo(POOL_BLOCK.minX, POOL_BLOCK.maxZ);
+  poolHole.lineTo(POOL_BLOCK.maxX, POOL_BLOCK.maxZ);
+  poolHole.lineTo(POOL_BLOCK.maxX, POOL_BLOCK.minZ);
+  poolHole.closePath();
+  deckShape.holes.push(poolHole);
+  const deckGeometry = new THREE.ShapeGeometry(deckShape);
+  const deckPositions = deckGeometry.getAttribute('position');
+  const deckUvs = deckGeometry.getAttribute('uv');
+  for (let i = 0; i < deckPositions.count; i += 1) {
+    deckUvs.setXY(
+      i,
+      (deckPositions.getX(i) + HALF_X) / (HALF_X * 2),
+      (deckPositions.getY(i) + HALF_Z) / (HALF_Z * 2)
+    );
+  }
+  deckUvs.needsUpdate = true;
+  const deck = new THREE.Mesh(deckGeometry, deckMat);
   deck.rotation.x = -Math.PI / 2;
   deck.position.y = 0.002;
   deck.receiveShadow = true;

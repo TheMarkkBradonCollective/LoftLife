@@ -278,6 +278,7 @@ interface SessionValue {
     z: number;
     yaw: number;
     location: string;
+    floor?: number;
     zone?: string;
     emote: string;
   }) => void;

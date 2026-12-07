@@ -55,6 +55,12 @@ export function zoneForLocation(location, nested) {
       return `city/airport${nest}`;
     case 'clothing_store':
       return `city/store${nest}`;
+    case 'rooftop':
+      return 'city/hotel/rooftop';
+    case 'resort-wing':
+      return 'city/hotel/resort-wing';
+    case 'entertainment-wing':
+      return 'city/hotel/entertainment-wing';
     case 'world':
       return 'city';
     default:

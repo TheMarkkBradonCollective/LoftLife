@@ -85,6 +85,9 @@ const ALLOWED_LOCATIONS = new Set([
   'resident_room',
   'airport',
   'clothing_store',
+  'rooftop',
+  'resort-wing',
+  'entertainment-wing',
   'transit',
 ]);
 const LOCAL_RANGES = { whisper: 4, say: 14, shout: 35 };
@@ -195,6 +198,7 @@ function playerView(player) {
     yaw: round(player.yaw, 2),
     emote: player.emote,
     location: player.location,
+    floor: player.floor ?? 1,
     zone: player.zone || '',
     voice: Boolean(player.voice),
     voiceMode: player.voiceMode ?? 'say',
@@ -626,6 +630,9 @@ function handlePose(player, msg) {
   player.y = clamp(Number(msg.y), 3);
   player.yaw = Number.isFinite(Number(msg.yaw)) ? Number(msg.yaw) : player.yaw;
   if (ALLOWED_LOCATIONS.has(msg.location)) player.location = msg.location;
+  if (Number.isFinite(Number(msg.floor))) {
+    player.floor = Math.min(9, Math.max(1, Math.floor(Number(msg.floor))));
+  }
   if (typeof msg.zone === 'string' && /^[a-z0-9/_-]{0,64}$/i.test(msg.zone)) player.zone = msg.zone;
   // Only the shared animation vocabulary is accepted. A modified client cannot
   // inject arbitrary labels that other players would then try to render.

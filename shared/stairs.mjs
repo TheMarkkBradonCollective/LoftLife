@@ -24,7 +24,7 @@ export const STAIR_POINTS = Object.freeze({
   lobby: Object.freeze([{ x: -20.2, z: 13.4, direction: 'up' }]),
   casino: Object.freeze([
     { x: -19.6, z: -13.2, direction: 'up' },
-    { x: -20.9, z: -11.4, direction: 'down' },
+    { x: -19.5, z: -11.0, direction: 'down' },
   ]),
   hallway: Object.freeze([
     { x: 11.2, z: 1.2, direction: 'up' },

@@ -22,6 +22,8 @@ export interface RemotePlayer {
   yaw: number;
   emote: string;
   location: string;
+  /** Building level, so two players on different suite floors do not merge. */
+  floor?: number;
   /** Nested interior path, e.g. city/hotel/suite/bath. Omitted on older clients. */
   zone?: string;
   voice?: boolean;
@@ -295,6 +297,7 @@ export class RealtimeClient {
     yaw: number;
     emote: string;
     location: string;
+    floor: number;
     zone: string;
     voice: boolean;
     voiceMode: 'whisper' | 'say' | 'shout';
@@ -305,6 +308,7 @@ export class RealtimeClient {
     yaw: 0,
     emote: 'idle',
     location: 'world',
+    floor: 1,
     zone: 'city',
     voice: false,
     voiceMode: 'say',

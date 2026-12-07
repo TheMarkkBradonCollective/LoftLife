@@ -863,6 +863,18 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     setSyncPaused(false);
   }, [session.status]);
 
+  // Level used for presence. Hallway coordinates repeat on every residential
+  // floor, so without this two players on different floors were drawn into the
+  // same corridor.
+  const presenceFloor = useMemo(() => {
+    if (location === 'hallway') return hallwayFloor;
+    if (location === 'rooftop') return 9;
+    if (location === 'casino' || location === 'entertainment-wing') return 2;
+    if (location === 'resident_room') return activeResident?.floor ?? playerSuiteFloor;
+    if (location === 'room') return playerSuiteFloor;
+    return 1;
+  }, [activeResident?.floor, hallwayFloor, location, playerSuiteFloor]);
+
   // Stream position/emote to the realtime gateway while online.
   useEffect(() => {
     if (session.status !== 'online' && session.status !== 'guest') return;
@@ -886,13 +898,14 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         z: pose.z,
         yaw: pose.yaw,
         location,
+        floor: presenceFloor,
         zone: pose.zone,
         emote: locomotion,
       });
       session.setVoiceAnchor({ x: pose.x, z: pose.z, location, zone: pose.zone });
     }, 100);
     return () => window.clearInterval(timer);
-  }, [session.status, session.setPose, session.setVoiceAnchor, location, activeEmote]);
+  }, [session.status, session.setPose, session.setVoiceAnchor, location, presenceFloor, activeEmote]);
 
   const showHint = useCallback((text: string | null) => {
     setWalkHint(text);
@@ -2744,11 +2757,11 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     }
     return session.remotePlayers.filter(
       (player) =>
-        player.location === location ||
+        (player.location === location && (player.floor ?? 1) === presenceFloor) ||
         // Riders on the bus are still in the city scene.
         (location === 'world' && player.location === 'transit')
     );
-  }, [session.status, session.remotePlayers, session.instance, activeWorld, location]);
+  }, [session.status, session.remotePlayers, session.instance, activeWorld, location, presenceFloor]);
 
   return (
     <div className="relative w-screen h-screen overflow-hidden select-none">

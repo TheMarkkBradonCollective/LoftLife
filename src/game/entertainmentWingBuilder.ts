@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LEVEL_TWO_WINGS } from '../../shared/wings.mjs';
 import type { AmenityAnchor, AmenityInterior, AmenitySeat } from './amenityInterior';
 
 /**
@@ -189,23 +190,7 @@ export interface EntertainmentWingSpace {
 }
 
 /** Rectangles in the wing's local metres, shared with the directory plan. */
-export const ENTERTAINMENT_WING_SPACES: EntertainmentWingSpace[] = [
-  { id: 'arcade', name: 'Arcade', kind: 'amenity', x: 12, z: -1.5, w: 20, d: 8 },
-  { id: 'theatre', name: 'Grand Theatre', kind: 'amenity', x: 12, z: -10.25, w: 20, d: 9.5 },
-  { id: 'sports-bar', name: 'Sports Bar & Grill', kind: 'amenity', x: 12, z: 8.25, w: 20, d: 7.5 },
-  { id: 'coat-check', name: 'Coat Check', kind: 'service', x: 4.25, z: 13.5, w: 4.5, d: 3 },
-  { id: 'sky-lounge', name: 'Sky Lounge', kind: 'amenity', x: -12, z: -1.25, w: 20, d: 7.5 },
-  { id: 'dance-floor', name: 'Afterglow Dance Floor', kind: 'amenity', x: -12, z: -10, w: 20, d: 10 },
-  { id: 'vip-1', name: 'VIP Room One', kind: 'amenity', x: -18.5, z: 7, w: 7, d: 5 },
-  { id: 'vip-2', name: 'VIP Room Two', kind: 'amenity', x: -11.5, z: 7, w: 7, d: 5 },
-  { id: 'vip-3', name: 'VIP Room Three', kind: 'amenity', x: -5, z: 7, w: 6, d: 5 },
-  { id: 'karaoke-1', name: 'Karaoke Room One', kind: 'amenity', x: -18.5, z: 13.25, w: 7, d: 3.5 },
-  { id: 'karaoke-2', name: 'Karaoke Room Two', kind: 'amenity', x: -11.5, z: 13.25, w: 7, d: 3.5 },
-  { id: 'restrooms', name: 'Restrooms', kind: 'service', x: -5, z: 13.25, w: 6, d: 3.5 },
-  { id: 'promenade', name: 'Entertainment Promenade', kind: 'circulation', x: 0, z: 0, w: 4, d: 30 },
-  { id: 'cross-corridor', name: 'Cross Corridor', kind: 'circulation', x: 0, z: 3.5, w: 44, d: 2 },
-  { id: 'side-corridor', name: 'West Service Corridor', kind: 'circulation', x: -12, z: 10.5, w: 20, d: 2 },
-];
+export const ENTERTAINMENT_WING_SPACES = LEVEL_TWO_WINGS[0].spaces;
 
 /** Inclusive ranges minus doorway gaps. */
 function subtractGaps(start: number, end: number, gaps: [number, number][]) {
