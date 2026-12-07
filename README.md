@@ -34,6 +34,8 @@ Other scripts:
 | `npm run assets:gallery` | Rebuild the searchable `public/asset-gallery.html` preview gallery |
 | `npm run assets:upload` | Upload previews, GLBs, textures and manifests to R2 under `catalog/v1/` (needs `CATALOG_R2_BUCKET` + `CLOUDFLARE_API_TOKEN`; `-- --dry-run` lists what it would send) |
 | `npm run db:seed` | Apply the catalog migration + generated seed to Neon (`--apply`, needs `DATABASE_URL`) |
+| `npm run windows:start` | Run the Windows desktop shell against `LOFTLIFE_APP_URL` (see [desktop/windows](desktop/windows/README.md)) |
+| `npm run windows:build` | Build the Windows NSIS installer with electron-builder (on Windows) |
 | `npm test` | The integration/acceptance suite: HTTP API, permissions, CUBITS/TG-Banking/cash, economy, parties, voice signalling, transit seats, character animation, city crowd, vehicle/character libraries, Cloudflare-issued identity, two-client city movement, 64-player capacity, the shipping Worker/Durable Object path, the catalog/preview pipeline, multi-storey build persistence, and the nine-level building/architecture gate |
 | `npm run plans:render` | Regenerate the black-and-white architectural drawing set (`docs/architecture/`) from the shared building data |
 | `npm run lint` | `tsc --noEmit` |
@@ -314,6 +316,9 @@ docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, 
   data sources, module interfaces, account storage, customization, mobile layout and verification.
 - [docs/DEVICE-COMPATIBILITY.md](docs/DEVICE-COMPATIBILITY.md) — runtime/input matrix, HUD rules,
   mobile renderer budget and the device test report.
+- [docs/PLATFORM-COMPATIBILITY.md](docs/PLATFORM-COMPATIBILITY.md) — the platform module: supported
+  platforms, Windows app, Android/PWA, responsive rules, graphics profiles, performance, audio,
+  accessibility, testing procedures and results.
 - [docs/BUILDING-MULTIFLOOR.md](docs/BUILDING-MULTIFLOOR.md) — storey model, editor controls,
   stairs and movement, persistence/Worker parity, wall joining and limits.
 - [plan.md](plan.md) — living status table: shipped, blocked storage, clothing expansion next.

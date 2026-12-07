@@ -2,9 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Pinch zoom stays available (WCAG 1.4.4); the 3D canvas handles its own
+         gesture blocking with touch-action: none, so gameplay is unaffected. -->
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta name="theme-color" content="#111827" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -29,7 +31,7 @@
     <meta name="twitter:image" content="/brand/og-image.png" />
     <meta name="twitter:image:alt" content="LoftLife" />
   </head>
-  <body class="overflow-hidden select-none antialiased">
+  <body class="overflow-hidden antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

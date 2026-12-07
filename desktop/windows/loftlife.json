@@ -1,0 +1,4 @@
+{
+  "//": "Point this at the deployed LoftLife origin. The Windows app shares the same accounts, characters, inventory, worlds and multiplayer as the browser; it is not a separate game.",
+  "appUrl": ""
+}

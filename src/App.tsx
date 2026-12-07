@@ -79,6 +79,7 @@ import { wallAxis } from '../shared/room-walls.mjs';
 import { MAX_LEVELS, joinWallRun, normalizeFloors } from '../shared/building.mjs';
 import { useSession } from './session';
 import { useSettings } from './platform/settings';
+import { resolveGraphicsProfile } from '../shared/graphics-profile.mjs';
 import type { GameEntry } from './platform/types';
 import { sfx } from './game/audio';
 import { RoomFade } from './brand/RoomFade';
@@ -409,6 +410,22 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   // used: a narrow desktop window stays a desktop, and a mobile PWA is still a
   // mobile browser rather than the Android APK.
   const device = useDeviceEnvironment();
+  // One resolved renderer budget for every platform: the account's graphics
+  // preferences clamped to what this device can actually sustain.
+  const graphicsProfile = useMemo(
+    () =>
+      resolveGraphicsProfile(settings.graphics, {
+        deviceClass: device.deviceClass,
+        lowPower: device.lowPowerGraphics,
+        cores: typeof navigator !== 'undefined' ? navigator.hardwareConcurrency ?? null : null,
+        memory:
+          typeof navigator !== 'undefined'
+            ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? null
+            : null,
+        devicePixelRatio: typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1,
+      }),
+    [settings.graphics, device.deviceClass, device.lowPowerGraphics]
+  );
   const gameplayAllowed = device.gameplayAllowed;
   const touchDevice = device.controls === 'touch';
   // Only phones and tablets derive the camera from orientation. A hybrid
@@ -3425,7 +3442,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   }, [selectedRemoteConn, selectedRemotePlayer]);
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden select-none">
+    <div className="relative h-full w-full overflow-hidden">
       <RoomFade
         token={`${location}:${hallwayFloor}:${activeResident?.roomNumber ?? ''}:${activeWorld?.id ?? ''}`}
         title={locationTitle}
@@ -3522,7 +3539,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         doorStates={effectiveDoorStates}
         onDoorAction={handleDoorAction}
         onOpenDoorPanel={(id, position) => { setDoorPanelId(id); setDoorPanelPosition(position ?? null); }}
-        graphicsQuality={settings.graphics.quality}
+        graphicsQuality={graphicsProfile.tier}
+        graphicsProfile={graphicsProfile}
         mediaWorldId={activeWorld?.id ?? null}
         mediaDevices={session.mediaDevices}
         personalVolume={personalVolume}
