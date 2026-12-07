@@ -201,6 +201,7 @@ function playerView(player) {
     floor: player.floor ?? 1,
     zone: player.zone || '',
     room: player.room ?? null,
+    destination: player.destination ?? null,
     voice: Boolean(player.voice),
     voiceMode: player.voiceMode ?? 'say',
     riding: player.riding ?? null,
@@ -640,6 +641,13 @@ function handlePose(player, msg) {
   // to a short numeric id so a modified client cannot inject state.
   if (typeof msg.room === 'string' && /^[0-9]{1,8}$/.test(msg.room)) player.room = msg.room;
   else if (msg.room === null || msg.room === '') player.room = null;
+  // Opt-in map destination for group navigation. Only stable map ids travel;
+  // a player who is not sharing clears it with null.
+  if (typeof msg.destination === 'string' && /^(?:suite:\d{3}|floor:\d|building:[a-z0-9:/_-]{1,80})$/i.test(msg.destination)) {
+    player.destination = msg.destination.slice(0, 90);
+  } else if (msg.destination === null || msg.destination === '') {
+    player.destination = null;
+  }
   // Only the shared animation vocabulary is accepted. A modified client cannot
   // inject arbitrary labels that other players would then try to render.
   const emote = normalizeAnimation(msg.emote);

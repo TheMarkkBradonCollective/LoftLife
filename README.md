@@ -165,7 +165,8 @@ doors, a casino/entertainment floor, six residential suite galleries (301–811)
   brass elevator. Keycard door terminals, numbered suite doors, resident NPC suites and
   greetings. Architectural package:
 [docs/BUILDING-9-LEVEL.md](docs/BUILDING-9-LEVEL.md) and the black-and-white drawing set in
-[docs/architecture/](docs/architecture/README.md).
+[docs/architecture/](docs/architecture/README.md). Interactive building map, live player marker,
+  floor search, permission-aware routing and HUD minimap: [docs/MAPS-NAVIGATION.md](docs/MAPS-NAVIGATION.md).
 - Main City: a 725-block, 13-district world on the A–Z × 1st–30th grid — an eight-lane M Street
   boulevard, avenue/street/residential hierarchy, civic plaza, Central Park, entertainment and
   retail promenades, luxury waterfront, industrial yards and a three-block airport campus.

@@ -396,6 +396,24 @@ test('worker: registered players share TheCity, spawn correctly and cannot telep
   assert.equal(atSpawn.z, AIRPORT_SPAWN.z);
   assert.equal(a.pair.server.readyState, FakeSocket.OPEN, 'spawning must not disconnect');
 
+  // Map sharing travels with the existing pose stream: a stable destination id
+  // and the floor are relayed, and clearing the destination removes it.
+  await sleep(120);
+  await send(a, {
+    t: 'pose', ...AIRPORT_SPAWN, y: 0, yaw: 1.2,
+    location: 'hallway', floor: 8, destination: 'suite:508',
+  });
+  const sharing = lastSnapshot(b.pair).players.find((player) => player.userId === alice.account.id);
+  assert.equal(sharing.destination, 'suite:508');
+  assert.equal(sharing.floor, 8);
+  await sleep(120);
+  await send(a, {
+    t: 'pose', ...AIRPORT_SPAWN, y: 0, yaw: 1.2,
+    location: 'hallway', floor: 8, destination: null,
+  });
+  const stopped = lastSnapshot(b.pair).players.find((player) => player.userId === alice.account.id);
+  assert.equal(stopped.destination, null);
+
   // Placement is accepted for a short window after joining; age it so this
   // check exercises the walking speed limit rather than the spawn grace.
   a.pair.server.serializeAttachment({ ...a.pair.server.deserializeAttachment(), joinedAt: Date.now() - 10_000 });

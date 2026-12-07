@@ -55,7 +55,7 @@ type Sql = { query(query: string, params?: unknown[]): Promise<unknown[]> };
 type Player = {
   connId: string; userId: string; handle: string; name: string; avatar: unknown; isGuest?: boolean;
   instanceId: string; x: number; y: number; z: number; yaw: number;
-  emote: string; location: string; zone?: string; room?: string | null; lastSeen: number; lastChatAt: number; lastPoseAt?: number;
+  emote: string; location: string; floor?: number; zone?: string; room?: string | null; destination?: string | null; lastSeen: number; lastChatAt: number; lastPoseAt?: number;
   positioned?: boolean; teleportStrikes?: number; sessionExpiresAt?: number; joinedAt?: number;
   voice?: boolean; voiceMode?: 'whisper' | 'say' | 'shout'; voiceBudget?: number[];
   worldAccessNotified?: boolean;
@@ -130,7 +130,7 @@ function publicPlayer(p: Player) {
     connId: p.connId, userId: p.userId, handle: p.handle,
     name: p.isGuest ? `Guest User - ${p.name}` : p.name, displayName: p.name, isGuest: Boolean(p.isGuest),
     avatar: p.avatar, x: p.x, y: p.y, z: p.z, yaw: p.yaw,
-    emote: p.emote, location: p.location, zone: p.zone || '', room: p.room ?? null, riding: p.riding ?? null,
+    emote: p.emote, location: p.location, floor: p.floor ?? 1, zone: p.zone || '', room: p.room ?? null, destination: p.destination ?? null, riding: p.riding ?? null,
     voice: Boolean(p.voice), voiceMode: p.voiceMode ?? 'say',
   };
 }
@@ -714,9 +714,17 @@ export class LoftLifeRealtime {
           yaw: raw.yaw,
           emote: String(message.emote ?? 'idle').slice(0, 24),
           location: String(message.location ?? 'world').slice(0, 24),
+          floor: Number.isFinite(Number(message.floor))
+            ? Math.min(9, Math.max(1, Math.floor(Number(message.floor))))
+            : (player.floor ?? 1),
           zone: /^[a-z0-9/_-]{0,64}$/i.test(String(message.zone ?? '')) ? String(message.zone).slice(0, 64) : (player.zone ?? ''),
           // Suite identity: all suites share one coordinate space.
           room: /^[0-9]{1,8}$/.test(String(message.room ?? '')) ? String(message.room) : message.room === null ? null : (player.room ?? null),
+          destination: /^(?:suite:\d{3}|floor:\d|building:[a-z0-9:/_-]{1,80})$/i.test(String(message.destination ?? ''))
+            ? String(message.destination).slice(0, 90)
+            : message.destination === null
+              ? null
+              : (player.destination ?? null),
           lastSeen: now, lastPoseAt: now,
           voice: !player.isGuest && message.voice === true,
           voiceMode: message.voiceMode === 'whisper' || message.voiceMode === 'shout' || message.voiceMode === 'say'

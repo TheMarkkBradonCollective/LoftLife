@@ -28,6 +28,9 @@ import type { DeviceEnvironment } from '../game/platform';
 import type { VoiceSnapshot } from '../session';
 import type { ViewMode } from '../game/types';
 import type { TouchLayoutPreferences } from '../net/api';
+import type { MapScene } from './buildingMapDraw';
+import type { MapRouteView, MapTarget } from '../components/BuildingMapModal';
+import type { RemotePlayer } from '../net/realtime';
 import type {
   BuildController,
   CameraHudState,
@@ -115,6 +118,11 @@ export interface GameInterfaceProps {
   locationLabel: string;
   playerPoseRef: React.MutableRefObject<{ x: number; z: number; yaw: number; known: boolean }>;
   onOpenCityMap: () => void;
+  buildingScene?: MapScene | null;
+  buildingRoute?: MapRouteView | null;
+  buildingTarget?: MapTarget | null;
+  remotePlayers?: RemotePlayer[];
+  suiteNumber?: string | null;
 }
 
 /**
@@ -166,6 +174,11 @@ export const GameInterface: React.FC<GameInterfaceProps> = ({
   locationLabel,
   playerPoseRef,
   onOpenCityMap,
+  buildingScene = null,
+  buildingRoute = null,
+  buildingTarget = null,
+  remotePlayers = [],
+  suiteNumber = null,
 }) => {
   const presentation = useHudPresentation(device, portrait);
   const state: HudState = hudStateFor({ menuOpen, chatOpen, editing, riding, nearby: Boolean(nearbyLabel) });
@@ -220,6 +233,11 @@ export const GameInterface: React.FC<GameInterfaceProps> = ({
           poseRef={playerPoseRef}
           presentation={presentation}
           onOpenMap={onOpenCityMap}
+          buildingScene={buildingScene}
+          buildingRoute={buildingRoute}
+          buildingTarget={buildingTarget}
+          remotePlayers={remotePlayers}
+          suiteNumber={suiteNumber}
         />
       )}
 
