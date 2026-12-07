@@ -1,6 +1,7 @@
 import React from 'react';
-import { Cloud, HardDrive, ShieldCheck, X } from 'lucide-react';
+import { Cloud, HardDrive, ShieldCheck } from 'lucide-react';
 import { sfx } from '../game/audio';
+import { Dialog, HudButton } from '../hud/primitives';
 
 export interface SyncSnapshotSummary {
   roomName: string;
@@ -25,18 +26,18 @@ const Card: React.FC<{
   snapshot: SyncSnapshotSummary;
   accent: string;
 }> = ({ icon, title, snapshot, accent }) => (
-  <div className="rounded-xl border border-white/10 bg-[#101713] px-3.5 py-3">
+  <div className="rounded-xl border border-white/10 bg-black/20 px-3.5 py-3">
     <div className="flex items-center gap-2">
       <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${accent}`}>
         {icon}
       </span>
-      <span className="text-xs font-bold uppercase tracking-widest text-slate-400">{title}</span>
+      <span className="text-xs font-bold uppercase tracking-widest text-white/65">{title}</span>
     </div>
-    <p className="mt-2 text-sm font-semibold text-slate-100 truncate">{snapshot.roomName}</p>
-    <p className="text-xs text-slate-400">
+    <p className="mt-2 text-sm font-semibold text-white truncate">{snapshot.roomName}</p>
+    <p className="text-xs text-white/65">
       {snapshot.itemCount} {snapshot.itemCount === 1 ? 'item' : 'items'} · {snapshot.avatarName}
     </p>
-    <p className="text-xs text-slate-500 capitalize">{snapshot.moodLabel} lighting</p>
+    <p className="text-xs text-white/55 capitalize">{snapshot.moodLabel} lighting</p>
   </div>
 );
 
@@ -52,107 +53,80 @@ export const SyncConflictModal: React.FC<SyncConflictModalProps> = ({
   onUseAccount,
   onDecideLater,
 }) => {
-  if (!open) return null;
+  const decideLater = () => {
+    sfx.playClick();
+    onDecideLater();
+  };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="sync-conflict-title"
+    <Dialog
+      open={open}
+      onClose={decideLater}
+      variant="glass"
+      size="sm"
+      title="Two suites, one account"
+      eyebrow="This device and your account both have progress saved."
+      icon={<ShieldCheck className="h-5 w-5" />}
+      closeLabel="Decide later"
+      className="!border-[var(--ll-warn)]/45"
+      testId="sync-conflict"
     >
-      <button
-        type="button"
-        aria-label="Decide later"
-        onClick={() => {
-          sfx.playClick();
-          onDecideLater();
-        }}
-        className="absolute inset-0 bg-black/70 cursor-default"
-      />
+      <div className="space-y-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <Card
+            icon={<HardDrive className="w-3.5 h-3.5" />}
+            title="On this device"
+            snapshot={device}
+            accent="bg-[var(--ll-lamp)]/12 text-[var(--ll-lamp)]"
+          />
+          <Card
+            icon={<Cloud className="w-3.5 h-3.5" />}
+            title="In your account"
+            snapshot={account}
+            accent="bg-sky-400/12 text-sky-300"
+          />
+        </div>
 
-      <div className="relative w-full max-w-[440px] max-h-[90vh] overflow-y-auto bg-[var(--ll-panel)] text-slate-100 rounded-2xl border border-amber-400/45 neon-panel-glow">
-        <div className="flex items-start justify-between gap-3 px-5 pt-4">
-          <div className="flex items-start gap-2.5">
-            <span className="w-8 h-8 rounded-lg bg-amber-400/15 text-amber-300 flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-4 h-4" />
-            </span>
-            <div>
-              <h2 id="sync-conflict-title" className="font-display text-lg font-semibold text-white">
-                Two suites, one account
-              </h2>
-              <p className="text-xs text-slate-400">
-                This device and your account both have progress saved.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            aria-label="Decide later"
+        <p className="text-sm leading-relaxed text-white/70">
+          Nothing is uploaded or replaced until you choose. The copy you do not pick stays on this
+          device as a backup.
+        </p>
+
+        <div className="space-y-2 pt-1">
+          <HudButton
+            block
+            size="sm"
+            variant="primary"
+            theme="light"
+            icon={<HardDrive className="h-4 w-4" />}
             onClick={() => {
               sfx.playClick();
-              onDecideLater();
+              onKeepDevice();
             }}
-            className="w-8 h-8 -mr-1 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
           >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="px-5 py-4 space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <Card
-              icon={<HardDrive className="w-3.5 h-3.5" />}
-              title="On this device"
-              snapshot={device}
-              accent="bg-[var(--ll-lamp)]/12 text-[var(--ll-lamp)]"
-            />
-            <Card
-              icon={<Cloud className="w-3.5 h-3.5" />}
-              title="In your account"
-              snapshot={account}
-              accent="bg-sky-400/12 text-sky-300"
-            />
-          </div>
-
-          <p className="text-xs leading-relaxed text-slate-400">
-            Nothing is uploaded or replaced until you choose. The copy you do not pick stays on this
-            device as a backup.
+            Keep this device&apos;s suite
+          </HudButton>
+          <p className="text-center text-xs text-white/55">
+            Uploads the device suite and outfit to your account.
           </p>
 
-          <div className="space-y-2 pt-1">
-            <button
-              type="button"
-              onClick={() => {
-                sfx.playClick();
-                onKeepDevice();
-              }}
-              className="w-full px-4 py-3 rounded-xl bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] text-xs font-bold flex items-center justify-center gap-2 hover:bg-[var(--ll-lamp-hot)] transition-colors neon-btn-glow"
-            >
-              <HardDrive className="w-4 h-4" />
-              Keep this device&apos;s suite
-            </button>
-            <p className="text-xs text-center text-slate-500">
-              Uploads the device suite and outfit to your account.
-            </p>
-
-            <button
-              type="button"
-              onClick={() => {
-                sfx.playClick();
-                onUseAccount();
-              }}
-              className="w-full px-4 py-3 rounded-xl bg-white/8 border border-white/12 text-slate-100 text-xs font-bold flex items-center justify-center gap-2 hover:bg-white/14 transition-colors"
-            >
-              <Cloud className="w-4 h-4" />
-              Use my account suite
-            </button>
-            <p className="text-xs text-center text-slate-500">
-              Loads the account suite and saves this device&apos;s copy first.
-            </p>
-          </div>
+          <HudButton
+            block
+            size="sm"
+            variant="secondary"
+            icon={<Cloud className="h-4 w-4" />}
+            onClick={() => {
+              sfx.playClick();
+              onUseAccount();
+            }}
+          >
+            Use my account suite
+          </HudButton>
+          <p className="text-center text-xs text-white/55">
+            Loads the account suite and saves this device&apos;s copy first.
+          </p>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 };

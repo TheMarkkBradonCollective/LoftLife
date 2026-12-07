@@ -167,7 +167,7 @@ export interface DialogProps {
   footer?: React.ReactNode;
   /** `glass` for in-world panels, `paper` for reading surfaces. */
   variant?: 'glass' | 'paper' | 'plain';
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
   /** Anchored popovers have no scrim and keep the world interactive. */
   anchor?: DialogAnchor | null;
   className?: string;

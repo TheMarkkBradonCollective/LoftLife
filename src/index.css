@@ -2638,6 +2638,7 @@ button:active:not(:disabled),
   --ll-ink-muted: rgba(17, 24, 39, 0.68);
   --ll-ink-faint: rgba(17, 24, 39, 0.62);
   --ll-ok: #047857;
+  --ll-ok-on-night: #baffad;
   --ll-warn: #b45309;
   --ll-danger: #dc2626;
 
@@ -2903,6 +2904,13 @@ button:active:not(:disabled),
   }
   .ll-dialog-panel--lg {
     --ll-dialog-width: 760px;
+  }
+  .ll-dialog-panel--xl {
+    --ll-dialog-width: 1020px;
+  }
+  .ll-dialog-panel--full {
+    --ll-dialog-width: min(1280px, calc(100vw - 40px));
+    max-height: calc(100dvh - 40px);
   }
   .ll-dialog-body {
     padding-bottom: 16px;

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowLeft,
   Check,
   Hammer,
   History,
@@ -37,6 +36,7 @@ import {
   type WorldLayoutObject,
   type WorldPlot,
 } from '../net/api';
+import { Dialog, HudButton } from '../hud/primitives';
 
 const TILE_W = 32;
 const TILE_H = 16;
@@ -461,21 +461,40 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
 
   if (loading) {
     return (
-      <div className="fixed inset-0 z-[var(--ll-z-dialog)] flex items-center justify-center bg-[var(--ll-night)] text-slate-200">
-        <Loader2 className="w-5 h-5 animate-spin mr-2" /> Loading city studio…
-      </div>
+      <Dialog
+        open
+        onClose={onClose}
+        variant="plain"
+        size="full"
+        title="City Studio"
+        eyebrow="Loading the published layout"
+        icon={<Hammer size={20} />}
+        closeLabel="Close studio"
+      >
+        <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-slate-300">
+          <Loader2 className="h-5 w-5 animate-spin" /> Loading city studio…
+        </div>
+      </Dialog>
     );
   }
 
   if (!state) {
     return (
-      <div className="fixed inset-0 z-[var(--ll-z-dialog)] flex flex-col items-center justify-center gap-3 bg-[var(--ll-night)] text-slate-200">
-        <AlertTriangle className="w-6 h-6 text-amber-300" />
-        <p className="text-sm">{error ?? 'This world studio is not available.'}</p>
-        <button type="button" onClick={onClose} className="px-3 py-2 rounded-lg bg-white text-black text-xs font-bold">
-          Close
-        </button>
-      </div>
+      <Dialog
+        open
+        onClose={onClose}
+        variant="plain"
+        size="full"
+        title="City Studio"
+        eyebrow="Unavailable"
+        icon={<Hammer size={20} />}
+        closeLabel="Close studio"
+      >
+        <div className="flex flex-col items-center gap-3 py-10 text-center text-slate-300">
+          <AlertTriangle className="h-6 w-6 text-amber-300" />
+          <p className="text-sm">{error ?? 'This world studio is not available.'}</p>
+        </div>
+      </Dialog>
     );
   }
 
@@ -483,89 +502,101 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
   const canCreatePlot = state.permissions.canApprovePlots && state.world.status === 'build_mode';
 
   return (
-    <div className="fixed inset-0 z-[var(--ll-z-dialog)] flex flex-col bg-[var(--ll-night)] text-slate-100">
-      <header className="px-4 py-2.5 border-b border-white/10 bg-[#0c1410] flex flex-wrap items-center gap-3">
-        <button type="button" onClick={onClose} className="p-2 rounded-lg hover:bg-white/10" aria-label="Close studio">
-          <ArrowLeft className="w-4 h-4" />
-        </button>
-        <div className="min-w-0">
-          <h1 className="text-sm font-bold flex items-center gap-2">
-            <Hammer className="w-4 h-4 text-[var(--ll-lamp)]" />
-            {state.world.name} · City Studio
-            {state.world.isOfficial && (
-              <span className="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 text-xs uppercase tracking-wide">
-                Official · Staff
-              </span>
-            )}
-          </h1>
-          <p className="text-xs text-slate-400">
-            {foundation.label} · {foundation.description} · rev {state.world.layoutVersion} ·{' '}
-            {state.world.status.replace('_', ' ')} · you are {state.role.replace('_', '-')}
-          </p>
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          {syncedAt && <span className="text-xs text-slate-500">Synced {new Date(syncedAt).toLocaleTimeString()}</span>}
-          <button
-            type="button"
-            onClick={() => void historyAction('undo')}
-            disabled={!state.canUndo || busy}
-            className="px-2 py-1.5 rounded-lg border border-white/12 text-xs flex items-center gap-1 disabled:opacity-40"
+    <Dialog
+      open
+      onClose={onClose}
+      variant="plain"
+      size="full"
+      title={`${state.world.name} · City Studio`}
+      eyebrow={`${foundation.label} · rev ${state.world.layoutVersion} · ${state.world.status.replace('_', ' ')} · ${state.role.replace('_', '-')}`}
+      icon={<Hammer size={20} />}
+      closeLabel="Close studio"
+      testId="world-studio"
+      className="h-[100dvh] max-h-[100dvh] sm:h-[calc(100dvh-40px)] sm:!max-h-[calc(100dvh-40px)] sm:!max-w-[1500px]"
+      bodyClassName="!overflow-hidden !p-0 flex min-h-0 flex-1 flex-col"
+      headerExtra={
+        state.world.isOfficial ? (
+          <span className="rounded-full border border-amber-300/30 bg-amber-400/15 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-amber-100">
+            Official · Staff
+          </span>
+        ) : undefined
+      }
+    >
+      <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-white/10 px-4 py-2">
+        {syncedAt && (
+          <span className="mr-auto text-xs text-slate-500">
+            Synced {new Date(syncedAt).toLocaleTimeString()}
+          </span>
+        )}
+        <HudButton
+          size="sm"
+          variant="secondary"
+          icon={<Undo2 className="h-4 w-4" />}
+          disabled={!state.canUndo || busy}
+          onClick={() => void historyAction('undo')}
+        >
+          Undo
+        </HudButton>
+        <HudButton
+          size="sm"
+          variant="secondary"
+          icon={<Redo2 className="h-4 w-4" />}
+          disabled={!state.canRedo || busy}
+          onClick={() => void historyAction('redo')}
+        >
+          Redo
+        </HudButton>
+        <HudButton
+          size="sm"
+          variant={showHistory ? 'primary' : 'secondary'}
+          icon={<History className="h-4 w-4" />}
+          onClick={() => setShowHistory((value) => !value)}
+        >
+          History
+        </HudButton>
+        {state.world.status === 'offline' && state.permissions.canOpenBuildMode && (
+          <HudButton
+            size="sm"
+            variant="secondary"
+            disabled={busy}
+            onClick={() => void requestBuildMode()}
           >
-            <Undo2 className="w-3.5 h-3.5" /> Undo
-          </button>
-          <button
-            type="button"
-            onClick={() => void historyAction('redo')}
-            disabled={!state.canRedo || busy}
-            className="px-2 py-1.5 rounded-lg border border-white/12 text-xs flex items-center gap-1 disabled:opacity-40"
-          >
-            <Redo2 className="w-3.5 h-3.5" /> Redo
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowHistory((value) => !value)}
-            className={`px-2 py-1.5 rounded-lg border text-xs flex items-center gap-1 ${
-              showHistory ? 'border-[var(--ll-lamp)]/50 text-[#b6ffab]' : 'border-white/12'
-            }`}
-          >
-            <History className="w-3.5 h-3.5" /> History
-          </button>
-          {state.world.status === 'offline' && state.permissions.canOpenBuildMode && (
-            <button type="button" onClick={() => void requestBuildMode()} disabled={busy} className="px-2.5 py-1.5 rounded-lg bg-white/10 text-xs font-semibold disabled:opacity-40">
-              Open Build Mode
-            </button>
-          )}
-          {state.world.status === 'live' || state.world.status === 'available' ? (
-            state.permissions.canManage && (
-              <button type="button" onClick={() => void setStatus('offline')} disabled={busy} className="px-2.5 py-1.5 rounded-lg bg-white/10 text-xs font-semibold disabled:opacity-40">
-                Set Offline
-              </button>
-            )
-          ) : null}
-          {state.permissions.canPublish && (
-            <button
-              type="button"
-              onClick={() => void publish()}
+            Open Build Mode
+          </HudButton>
+        )}
+        {(state.world.status === 'live' || state.world.status === 'available') &&
+          state.permissions.canManage && (
+            <HudButton
+              size="sm"
+              variant="secondary"
               disabled={busy}
-              className="px-2.5 py-1.5 rounded-lg bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] text-xs font-bold flex items-center gap-1 disabled:opacity-40"
+              onClick={() => void setStatus('offline')}
             >
-              <UploadCloud className="w-3.5 h-3.5" /> Publish city
-            </button>
+              Set Offline
+            </HudButton>
           )}
-          <button type="button" onClick={onClose} className="p-2 rounded-lg hover:bg-white/10" aria-label="Exit studio">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      </header>
+        {state.permissions.canPublish && (
+          <HudButton
+            size="sm"
+            variant="primary"
+            theme="light"
+            icon={<UploadCloud className="h-4 w-4" />}
+            disabled={busy}
+            onClick={() => void publish()}
+          >
+            Publish city
+          </HudButton>
+        )}
+      </div>
 
       {(error || notice) && (
-        <div className={`px-4 py-1.5 text-xs border-b ${error ? 'bg-red-500/10 border-red-500/20 text-red-200' : 'bg-[var(--ll-lamp)]/10 border-[var(--ll-lamp)]/20 text-[#b6ffab]'}`}>
+        <div className={`shrink-0 px-4 py-1.5 text-xs border-b ${error ? 'bg-red-500/10 border-red-500/20 text-red-200' : 'bg-[var(--ll-lamp)]/10 border-[var(--ll-lamp)]/20 text-[#b6ffab]'}`}>
           {error ?? notice}
         </div>
       )}
 
       {state.world.status !== 'build_mode' && (
-        <div className="px-4 py-2 text-xs border-b border-amber-300/20 bg-amber-400/10 text-amber-100 flex items-center gap-2">
+        <div className="shrink-0 px-4 py-2 text-xs border-b border-amber-300/20 bg-amber-400/10 text-amber-100 flex items-center gap-2">
           <Lock className="w-3.5 h-3.5" />
           Live/closed view of the published layout. Structural building is disabled unless Build Mode is active
           with zero visitors.
@@ -881,7 +912,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
           )}
         </aside>
       </div>
-    </div>
+    </Dialog>
   );
 };
 

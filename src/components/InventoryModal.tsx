@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Backpack, Lock, Search, Shirt, Sofa, Sparkles, X } from 'lucide-react';
+import { Backpack, Lock, Search, Shirt, Sofa, Sparkles } from 'lucide-react';
 import { CLOTHING_CATEGORIES } from '../../shared/character.mjs';
 import type { InventoryEntry } from '../net/api';
 import { useSession } from '../session';
+import { Dialog } from '../hud/primitives';
 
 interface InventoryModalProps {
   open: boolean;
@@ -10,8 +11,6 @@ interface InventoryModalProps {
   /** Outfit changes happen at the home closet, never in the shop. */
   onOpenCloset?: () => void;
 }
-
-const panel = 'bg-[#15181c]/97 text-slate-100 border-white/15';
 
 const categoryLabel = (entry: InventoryEntry) => {
   if (entry.kind === 'furniture') return 'Furniture';
@@ -65,30 +64,21 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ open, onClose, o
   const furnitureCount = inventory.filter((entry) => entry.kind === 'furniture').length;
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4">
-      <div className={`flex max-h-[88vh] w-[min(820px,96vw)] flex-col overflow-hidden rounded-2xl border ${panel}`}>
-        <header className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-white">
-            <Backpack className="h-4 w-4" />
-          </div>
-          <div>
-            <h2 className="font-display text-sm font-bold">Inventory</h2>
-            <p className="text-xs uppercase tracking-[0.16em] text-slate-500">
-              {clothingCount} wardrobe · {furnitureCount} furniture
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close inventory"
-            className="ml-auto rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </header>
-
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-white/8 px-4 py-2">
-          <div className="flex min-w-[160px] flex-1 items-center gap-1.5 rounded-lg border border-white/12 bg-black/30 px-2 py-1 sm:max-w-[240px]">
+    <Dialog
+      open={open}
+      onClose={onClose}
+      variant="glass"
+      size="lg"
+      title="Inventory"
+      eyebrow={`${clothingCount} wardrobe · ${furnitureCount} furniture`}
+      icon={<Backpack className="h-5 w-5" />}
+      bodyClassName="!p-0"
+      closeLabel="Close inventory"
+      testId="inventory-modal"
+    >
+      <div className="flex min-h-0 flex-col">
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-white/10 px-4 py-2">
+          <div className="flex min-h-[44px] min-w-[160px] flex-1 items-center gap-1.5 rounded-lg border border-white/12 bg-black/30 px-2 py-1 sm:max-w-[240px]">
             <Search className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
             <input
               value={query}
@@ -103,7 +93,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ open, onClose, o
               type="button"
               onClick={() => setCategory('all')}
               aria-pressed={category === 'all'}
-              className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold ${
+              className={`min-h-[44px] shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold ${
                 category === 'all' ? 'bg-white text-[var(--ll-ink)]' : 'text-slate-300 hover:bg-white/10'
               }`}
             >
@@ -115,7 +105,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ open, onClose, o
                 type="button"
                 onClick={() => setCategory(entry.id)}
                 aria-pressed={category === entry.id}
-                className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                className={`min-h-[44px] shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold ${
                   category === entry.id ? 'bg-white text-[var(--ll-ink)]' : 'text-slate-300 hover:bg-white/10'
                 }`}
               >
@@ -195,19 +185,19 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ open, onClose, o
           )}
         </div>
 
-        <footer className="flex flex-wrap items-center gap-2 border-t border-white/8 px-4 py-2 text-xs text-slate-500">
+        <footer className="flex flex-wrap items-center gap-2 border-t border-white/10 px-4 py-3 text-xs text-slate-400">
           <span>Wear owned pieces at your home closet. Owned furniture is placed in your room editor.</span>
           {onOpenCloset && (
             <button
               type="button"
               onClick={onOpenCloset}
-              className="ml-auto rounded-lg border border-white/15 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-white/10"
+              className="ml-auto min-h-[44px] rounded-lg border border-white/15 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-white/10"
             >
               Open closet
             </button>
           )}
         </footer>
       </div>
-    </div>
+    </Dialog>
   );
 };

@@ -189,7 +189,7 @@ export const CharacterPreview: React.FC<{
         </span>
       </div>
 
-      <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/10 bg-black/70 p-1">
+      <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 flex-wrap items-center justify-center gap-0.5 rounded-2xl border border-white/10 bg-black/70 p-1">
         {ANGLES.map((view) => {
           const active = Math.abs(((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) - ((view.value + Math.PI * 2) % (Math.PI * 2))) < 0.2;
           return (
@@ -200,7 +200,7 @@ export const CharacterPreview: React.FC<{
                 setAutoRotate(false);
                 setAngle(view.value);
               }}
-              className={`rounded-full px-2 py-1 text-xs font-bold transition ${
+              className={`min-h-[44px] min-w-[44px] rounded-full px-2 text-xs font-bold transition ${
                 active ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]' : 'text-white/70 hover:bg-white/10'
               }`}
             >
@@ -216,30 +216,30 @@ export const CharacterPreview: React.FC<{
             setAngle(0);
             setAutoRotate(false);
           }}
-          className="rounded-full p-1 text-white/70 hover:bg-white/10"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-white/70 hover:bg-white/10"
         >
-          <RotateCcw className="h-3 w-3" />
+          <RotateCcw className="h-4 w-4" />
         </button>
         <button
           type="button"
           aria-label="Zoom in"
           onClick={() => setDistance((value) => Math.max(2.35, value - 0.25))}
-          className="rounded-full p-1 text-white/70 hover:bg-white/10"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-white/70 hover:bg-white/10"
         >
-          <ZoomIn className="h-3 w-3" />
+          <ZoomIn className="h-4 w-4" />
         </button>
         <button
           type="button"
           aria-label="Zoom out"
           onClick={() => setDistance((value) => Math.min(4.6, value + 0.25))}
-          className="rounded-full p-1 text-white/70 hover:bg-white/10"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-white/70 hover:bg-white/10"
         >
-          <ZoomOut className="h-3 w-3" />
+          <ZoomOut className="h-4 w-4" />
         </button>
       </div>
 
       <p
-        className={`pointer-events-none absolute bottom-11 right-3 z-10 hidden text-xs sm:block ${
+        className={`pointer-events-none absolute bottom-16 right-3 z-10 hidden text-xs sm:block ${
           theme === 'dark' ? 'text-white/35' : 'text-black/35'
         }`}
       >

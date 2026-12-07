@@ -46,6 +46,7 @@ import type {
 } from '../game/types';
 import { CharacterPreview } from './CharacterPreview';
 import { CreatorPanel } from './CreatorPanel';
+import { Dialog, HudBadge, HudIconButton } from '../hud/primitives';
 
 export type StudioMode = 'mirror' | 'salon' | 'closet' | 'studio';
 type Category = 'creator' | 'body' | 'face' | 'hair' | 'makeup' | 'wardrobe' | 'outfits';
@@ -382,9 +383,6 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
   if (!open) return null;
 
   const dark = theme === 'dark';
-  const shell = dark
-    ? 'bg-[var(--ll-panel)] text-slate-100 border-white/12'
-    : 'bg-[#fbfaf6] text-slate-900 border-black/10';
   const header = dark ? 'border-white/10 bg-[var(--ll-panel-raised)]' : 'border-black/8 bg-white';
   const muted = dark ? 'text-slate-400' : 'text-slate-500';
   const panel = dark ? 'border-white/10 bg-white/[0.035]' : 'border-black/8 bg-white';
@@ -397,7 +395,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
   };
 
   const optionClass = (active: boolean, locked = false) =>
-    `min-h-[38px] rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition ${
+    `min-h-[44px] rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition ${
       active
         ? 'border-[var(--ll-lamp)] bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] shadow-[0_0_0_1px_rgba(244, 114, 182,.35)]'
         : locked
@@ -410,7 +408,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
     }`;
 
   const swatchClass = (active: boolean) =>
-    `relative flex h-8 w-8 items-center justify-center rounded-full border-2 transition ${
+    `relative flex h-11 w-11 items-center justify-center rounded-full border-2 transition ${
       active ? 'scale-110 border-[var(--ll-lamp)] ring-2 ring-[var(--ll-lamp)]/30' : 'border-white/25 hover:scale-105'
     }`;
 
@@ -563,12 +561,40 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
   };
 
   return (
-    <div className="ll-character-studio fixed inset-0 z-50 flex items-stretch justify-center bg-[var(--ll-night)]/80 p-0 sm:items-center sm:p-4">
-      <div
-        className={`ll-character-studio__shell flex h-full w-full flex-col overflow-hidden border shadow-2xl sm:h-[min(880px,92vh)] sm:max-w-[1120px] sm:rounded-3xl md:grid md:grid-cols-[minmax(0,0.82fr)_minmax(360px,1fr)] md:h-[min(880px,94dvh)] md:max-w-[1180px] md:rounded-3xl lg:grid-cols-[minmax(0,1fr)_440px] ${shell}`}
-      >
+    <Dialog
+      open={open}
+      onClose={onClose}
+      variant={dark ? 'glass' : 'paper'}
+      size="full"
+      title={meta.title}
+      eyebrow={
+        mode === 'mirror'
+          ? 'Bathroom mirror'
+          : mode === 'salon'
+            ? 'Salon'
+            : mode === 'closet'
+              ? 'Wardrobe'
+              : 'Character studio'
+      }
+      headerExtra={
+        <div className="flex items-center gap-1.5">
+          {categoriesIncludeMakeover(meta.categories) && <HudBadge tone="warn">Makeover</HudBadge>}
+          <HudIconButton
+            label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
+            icon={dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            theme={dark ? 'dark' : 'light'}
+            onClick={() => setTheme(dark ? 'light' : 'dark')}
+          />
+        </div>
+      }
+      closeLabel="Close character studio"
+      className="h-[100dvh] sm:h-[min(880px,92dvh)] sm:!max-w-[1180px]"
+      bodyClassName="!p-0 !overflow-hidden flex min-h-0 flex-1"
+      testId="avatar-modal"
+    >
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:grid md:grid-cols-[minmax(0,0.82fr)_minmax(360px,1fr)] lg:grid-cols-[minmax(0,1fr)_440px]">
         {/* Live preview — top on phones, left on desktop. */}
-        <aside className={`ll-character-studio__preview relative flex min-h-0 flex-col gap-2 border-b p-3 md:border-b-0 md:border-r ${dark ? 'border-white/8 bg-[var(--ll-panel)]' : 'border-black/8 bg-[#f0efe9]'}`}>
+        <aside className={`ll-character-studio__preview relative flex min-h-0 flex-col gap-2 border-b p-3 md:border-b-0 md:border-r ${dark ? 'border-white/8 bg-[var(--ll-panel)]' : 'border-black/8 bg-[var(--ll-cream)]'}`}>
           <CharacterPreview
             key={theme}
             config={draft}
@@ -586,37 +612,9 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
         </aside>
 
         <section className="flex min-h-0 flex-1 flex-col">
-          <header className={`flex items-start gap-3 border-b px-4 py-3.5 sm:px-5 ${header}`}>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <h2 className="truncate font-display text-base font-bold tracking-tight">{meta.title}</h2>
-                {categoriesIncludeMakeover(meta.categories) && (
-                  <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider text-amber-500">
-                    Makeover
-                  </span>
-                )}
-              </div>
-              <p className={`mt-0.5 text-xs leading-relaxed ${muted}`}>{meta.subtitle}</p>
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setTheme(dark ? 'light' : 'dark')}
-                aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
-                className={`flex h-8 w-8 items-center justify-center rounded-lg ${dark ? 'text-slate-300 hover:bg-white/10' : 'text-slate-600 hover:bg-black/5'}`}
-              >
-                {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close character studio"
-                className={`flex h-8 w-8 items-center justify-center rounded-lg ${dark ? 'text-slate-300 hover:bg-white/10' : 'text-slate-600 hover:bg-black/5'}`}
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          </header>
+          <p className={`px-4 pt-3 text-xs leading-relaxed sm:px-5 ${muted}`}>
+            {meta.subtitle}
+          </p>
 
           <nav
             className={`flex shrink-0 gap-1 overflow-x-auto border-b px-3 py-2 sm:px-4 ${dark ? 'border-white/8' : 'border-black/8'}`}
@@ -633,7 +631,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                     setError(null);
                     sfx.playClick();
                   }}
-                  className={`flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition ${
+                  className={`flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition ${
                     active
                       ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]'
                       : dark
@@ -1066,7 +1064,10 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
             )}
           </div>
 
-          <footer className={`shrink-0 border-t px-4 py-3 sm:px-5 ${header}`}>
+          <footer
+            className={`shrink-0 border-t px-4 py-3 sm:px-5 ${header}`}
+            style={{ paddingBottom: 'calc(12px + var(--ll-safe-bottom, 0px))' }}
+          >
             {foundationChanged.length > 0 && (
               <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2">
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-amber-600">
@@ -1084,7 +1085,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                   setError(null);
                   sfx.playClick();
                 }}
-                className={`flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold ${
+                className={`flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold ${
                   dark ? 'text-slate-300 hover:bg-white/8' : 'text-slate-600 hover:bg-black/5'
                 }`}
               >
@@ -1098,7 +1099,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                 type="button"
                 disabled={busy}
                 onClick={() => void apply()}
-                className="flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--ll-lamp)] px-4 text-xs font-bold text-[var(--ll-lamp-ink)] transition hover:bg-[var(--ll-lamp-hot)] disabled:opacity-50 sm:flex-none"
+                className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--ll-lamp)] px-4 text-xs font-bold text-[var(--ll-lamp-ink)] transition hover:bg-[var(--ll-lamp-hot)] disabled:opacity-50 sm:flex-none"
               >
                 {busy ? (
                   'Saving…'
@@ -1121,7 +1122,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                     sfx.playClick();
                     onClose();
                   }}
-                  className={`flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold ${
+                  className={`flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold ${
                     dark ? 'text-slate-300 hover:bg-white/8' : 'text-slate-600 hover:bg-black/5'
                   }`}
                   title="Leave the closet"
@@ -1134,7 +1135,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
           </footer>
         </section>
       </div>
-    </div>
+    </Dialog>
   );
 };
 

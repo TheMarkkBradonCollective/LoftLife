@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Flag, MessageCircle, Send, UserPlus, Volume2, VolumeX, X } from 'lucide-react';
+import { Flag, MessageCircle, Send, UserPlus, UserRound, Volume2, VolumeX } from 'lucide-react';
 import { CharacterPreview } from '../components/CharacterPreview';
 import { api, ApiError, type PublicProfile } from '../net/api';
 import type { RemotePlayer } from '../net/realtime';
 import { useSession } from '../session';
-import { HudBadge, HudButton, HudIconButton } from './primitives';
+import { Dialog, HudBadge, HudButton } from './primitives';
 
 const REPORT_REASONS = [
   { id: 'harassment', label: 'Harassment' },
@@ -53,16 +53,6 @@ export const PlayerCard: React.FC<{
     };
   }, [player.handle, player.isGuest]);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
 
   const run = async (task: () => Promise<unknown>, success: string) => {
     setBusy(true);
@@ -92,35 +82,19 @@ export const PlayerCard: React.FC<{
   const avatar = profile?.avatar ?? player.avatar;
 
   return (
-    <div className="fixed inset-0 z-[var(--ll-z-sheet)] flex items-end justify-center p-3 sm:items-center sm:justify-start sm:p-6">
-      <button
-        type="button"
-        aria-label="Close player card"
-        onClick={onClose}
-        className="absolute inset-0 cursor-default bg-black/35 ll-animate-fade"
-      />
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-label={`${player.name} player card`}
-        data-hud="player-card"
-        className="ll-social-sheet ll-animate-rise relative w-full max-w-[360px] overflow-hidden rounded-[20px] border border-white/12 shadow-2xl"
-      >
-        <header className="flex items-start gap-2 border-b border-white/10 px-3.5 py-3">
-          <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold leading-tight text-white">
-              {player.displayName || player.name}
-            </h2>
-            <p className="truncate text-xs text-white/50">
-              @{player.handle} · {player.isGuest ? 'Guest visitor' : 'Resident'}
-            </p>
-          </div>
-          <div className="ml-auto flex items-center gap-1">
-            <HudBadge tone="live">Here now</HudBadge>
-            <HudIconButton label="Close player card" icon={<X className="w-4 h-4" />} size="sm" onClick={onClose} />
-          </div>
-        </header>
-
+    <Dialog
+      open
+      onClose={onClose}
+      variant="glass"
+      size="sm"
+      title={player.displayName || player.name}
+      eyebrow={`@${player.handle} · ${player.isGuest ? 'Guest visitor' : 'Resident'}`}
+      icon={<UserRound className="h-5 w-5" />}
+      headerExtra={<HudBadge tone="live">Here now</HudBadge>}
+      closeLabel="Close player card"
+      testId="player-card"
+      bodyClassName="!p-0"
+    >
         <div className="flex gap-3 p-3.5">
           <div className="h-28 w-24 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-black/25">
             {avatar ? (
@@ -172,7 +146,7 @@ export const PlayerCard: React.FC<{
             <div className="flex flex-wrap gap-1.5">
               <HudButton
                 variant="primary"
-                className="min-h-[34px] px-2.5 text-xs"
+                className="min-h-[44px] px-3 text-xs"
                 disabled={busy}
                 icon={<UserPlus className="w-3.5 h-3.5" />}
                 onClick={() => void run(() => api.requestFriend(player.handle), `Friend request sent to @${player.handle}`)}
@@ -181,7 +155,7 @@ export const PlayerCard: React.FC<{
               </HudButton>
               <HudButton
                 variant="quiet"
-                className="min-h-[34px] px-2.5 text-xs"
+                className="min-h-[44px] px-3 text-xs"
                 disabled={busy}
                 onClick={() => {
                   const joined = session.joinPlayer(player.handle);
@@ -204,7 +178,7 @@ export const PlayerCard: React.FC<{
               <button
                 type="submit"
                 aria-label="Send direct message"
-                className="ll-focus inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-[var(--ll-ink)]"
+                className="ll-focus inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white text-[var(--ll-ink)]"
               >
                 <Send className="h-3.5 w-3.5" />
               </button>
@@ -225,7 +199,7 @@ export const PlayerCard: React.FC<{
               </select>
               <HudButton
                 variant="quiet"
-                className="min-h-[32px] px-2 text-xs"
+                className="min-h-[44px] px-3 text-xs"
                 disabled={busy}
                 icon={<Flag className="w-3 h-3" />}
                 onClick={() => void run(() => api.report({ handle: player.handle, reason }), 'Report sent to moderation')}
@@ -234,7 +208,7 @@ export const PlayerCard: React.FC<{
               </HudButton>
               <HudButton
                 variant="danger"
-                className="min-h-[32px] px-2 text-xs"
+                className="min-h-[44px] px-3 text-xs"
                 disabled={busy}
                 icon={<MessageCircle className="w-3 h-3" />}
                 onClick={() =>
@@ -256,7 +230,6 @@ export const PlayerCard: React.FC<{
             {notice}
           </p>
         )}
-      </section>
-    </div>
+    </Dialog>
   );
 };

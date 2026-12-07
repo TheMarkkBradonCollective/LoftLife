@@ -22,31 +22,36 @@ const MODE_META: Record<
     icon: TrainFront,
     kicker: 'LoftLife Intercity',
     accent: 'var(--ll-lamp)',
-    track: 'linear-gradient(90deg,#111827,#3a2a14,var(--ll-lamp))',
+    track:
+      'linear-gradient(90deg, var(--ll-night), color-mix(in srgb, var(--ll-lamp) 32%, var(--ll-night)), var(--ll-lamp))',
   },
   air: {
     icon: Plane,
     kicker: 'LoftLife Air',
     accent: 'var(--ll-lamp-soft)',
-    track: 'linear-gradient(180deg,#111827,#243044,var(--ll-lamp-soft))',
+    track:
+      'linear-gradient(180deg, var(--ll-night), color-mix(in srgb, var(--ll-blue) 30%, var(--ll-night)), var(--ll-lamp-soft))',
   },
   elevator: {
     icon: ArrowUpDown,
     kicker: 'Meridian Elevator',
     accent: 'var(--ll-lamp)',
-    track: 'linear-gradient(180deg,#111827,#3a2a14,var(--ll-lamp))',
+    track:
+      'linear-gradient(180deg, var(--ll-night), color-mix(in srgb, var(--ll-lamp) 32%, var(--ll-night)), var(--ll-lamp))',
   },
   taxi: {
     icon: CarTaxiFront,
     kicker: 'Autonomous Taxi',
     accent: 'var(--ll-lamp)',
-    track: 'linear-gradient(90deg,#111827,#3a2a14,var(--ll-lamp))',
+    track:
+      'linear-gradient(90deg, var(--ll-night), color-mix(in srgb, var(--ll-lamp) 32%, var(--ll-night)), var(--ll-lamp))',
   },
   bus: {
     icon: Bus,
     kicker: 'LoftLine Bus',
     accent: 'var(--ll-lamp)',
-    track: 'linear-gradient(90deg,#111827,#3a2a14,var(--ll-lamp))',
+    track:
+      'linear-gradient(90deg, var(--ll-night), color-mix(in srgb, var(--ll-lamp) 32%, var(--ll-night)), var(--ll-lamp))',
   },
 };
 
@@ -145,7 +150,7 @@ export const TravelTransition: React.FC<TravelTransitionProps> = ({
           <button
             type="button"
             onClick={onCancel}
-            className="mt-6 inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold text-white/80 hover:bg-white/10"
+            className="ll-focus mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold text-white/80 hover:bg-white/10"
           >
             <X className="h-4 w-4" /> Cancel boarding
           </button>
