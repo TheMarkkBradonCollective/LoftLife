@@ -69,6 +69,7 @@ import {
   cx,
 } from './primitives';
 import { VOICE_RANGES, VOICE_RANGE_INFO } from '../../shared/voice-controls.mjs';
+import { HUD_PRESETS } from '../../shared/hud-layout.mjs';
 import { hudSectionAvailable } from '../../shared/hud-presentation.mjs';
 import type { EmoteType, GameMode, PlacedItem, ViewMode } from '../game/types';
 import type { SocialIntent } from './types';
@@ -124,6 +125,11 @@ export interface GameMenuProps {
   debug: { presentation: string; platform: string; input: string } | null;
   onSetTouch: (patch: Partial<TouchLayoutPreferences>) => void;
   onResetTouch: () => void;
+  /** HUD preset id from the account-synced layout. */
+  hudPreset: string;
+  onHudPreset: (presetId: string) => void;
+  onOpenHudCustomizer: () => void;
+  onResetHudLayout: () => void;
   onSetView: (mode: ViewMode) => void;
   onToggleZoom: () => void;
   onToggleFollow: () => void;
@@ -1297,6 +1303,31 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                   </MenuCard>
 
                   <MenuCard className="space-y-2">
+                    <SectionHeading hint="Saved to your account when signed in">HUD</SectionHeading>
+                    <Segmented
+                      label="HUD preset"
+                      value={props.hudPreset === 'custom' ? '' : props.hudPreset}
+                      onChange={(id) => props.onHudPreset(id)}
+                      options={HUD_PRESETS.map((preset) => ({ id: preset.id, label: preset.label }))}
+                    />
+                    <p className="text-[10px] text-black/40">
+                      Presets set element visibility, size and opacity. Positions and drag spots are kept.
+                    </p>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <HudButton
+                        theme="light"
+                        icon={<SlidersHorizontal className="w-4 h-4" />}
+                        onClick={() => closeThen(props.onOpenHudCustomizer)}
+                      >
+                        Customize HUD
+                      </HudButton>
+                      <HudButton theme="light" variant="quiet" onClick={props.onResetHudLayout}>
+                        Restore default HUD
+                      </HudButton>
+                    </div>
+                  </MenuCard>
+
+                  <MenuCard className="space-y-2">
                     <SectionHeading>Audio &amp; voice</SectionHeading>
                     <Toggle
                       label="Sound effects"
@@ -1364,17 +1395,19 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       onChange={(id) =>
                         updateSettings((current) => ({
                           ...current,
-                          graphics: { quality: id as 'low' | 'medium' | 'high' },
+                          graphics: { ...current.graphics, quality: id as typeof current.graphics.quality },
                         }))
                       }
                       options={[
+                        { id: 'auto', label: 'Auto' },
                         { id: 'low', label: 'Low' },
                         { id: 'medium', label: 'Medium' },
                         { id: 'high', label: 'High' },
                       ]}
                     />
                     <p className="text-[10px] text-black/40">
-                      Lower quality reduces shadows and effects on phones, tablets and integrated GPUs.
+                      Auto uses the best stable tier for this device. Phones and tablets stay on the
+                      low direct-render path so bloom cannot wash out the city.
                     </p>
                   </MenuCard>
 

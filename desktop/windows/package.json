@@ -1,0 +1,46 @@
+{
+  "name": "loftlife-windows",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LoftLife Windows desktop shell. Loads the same LoftLife deployment, account and multiplayer services as the browser.",
+  "main": "main.cjs",
+  "author": "LoftLife",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --win dir",
+    "dist": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "world.loftlife.desktop",
+    "productName": "LoftLife",
+    "copyright": "LoftLife",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "setup.html",
+      "loftlife.json"
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64", "arm64"] }
+      ],
+      "artifactName": "LoftLife-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "LoftLife"
+    }
+  }
+}
