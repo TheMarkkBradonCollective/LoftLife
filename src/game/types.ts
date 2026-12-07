@@ -93,7 +93,7 @@ export interface FurnitureCatalogItem {
   styleTags?: string[];
   /** Server-owned price, mirrored from the shared catalog for display only. */
   price?: number;
-  currency?: 'yuanzi' | 'tongbao';
+  currency?: 'marks';
   /** Exact 3D model kind + parameters, resolved through src/game/models. */
   model?: { kind: string; params?: Record<string, unknown> };
   /** Imported GLB visual (Kenney). Replaces the procedural model when set. */
@@ -238,6 +238,14 @@ export type BottomStyleId =
   | 'cargo'
   | 'bermuda_shorts';
 
+export type ShoeStyleId =
+  | 'sneakers'
+  | 'hightops'
+  | 'chelsea_boots'
+  | 'loafers'
+  | 'heels'
+  | 'sandals';
+
 export type AccessoryId =
   | 'none'
   | 'glasses'
@@ -331,6 +339,7 @@ export interface AvatarConfig {
   topColor: string;
   bottomStyle?: BottomStyleId;
   bottomColor: string;
+  shoeStyle?: ShoeStyleId;
   shoeColor: string;
   accessory: AccessoryId;
   jewelry?: JewelryId;

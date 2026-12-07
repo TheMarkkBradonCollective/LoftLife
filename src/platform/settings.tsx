@@ -11,6 +11,24 @@ import React, {
 import { api } from '../net/api';
 import { sfx } from '../game/audio';
 import { useSession } from '../session';
+import {
+  EFFECT_MODES,
+  FRAME_RATE_MODES,
+  GRAPHICS_QUALITIES,
+  LIGHTING_MODES,
+  RENDER_DISTANCES,
+  RESOLUTION_SCALES,
+  SHADOW_MODES,
+  TEXTURE_MODES,
+  type EffectMode,
+  type FrameRateMode,
+  type GraphicsQuality,
+  type LightingMode,
+  type RenderDistanceMode,
+  type ResolutionScale,
+  type ShadowMode,
+  type TextureMode,
+} from '../../shared/graphics-profile.mjs';
 
 export interface PlatformSettings {
   version: number;
@@ -29,7 +47,16 @@ export interface PlatformSettings {
     announcements: boolean;
   };
   audio: { muted: boolean };
-  graphics: { quality: 'low' | 'medium' | 'high' };
+  graphics: {
+    quality: GraphicsQuality;
+    resolution: ResolutionScale;
+    shadows: ShadowMode;
+    lighting: LightingMode;
+    textures: TextureMode;
+    renderDistance: RenderDistanceMode;
+    effects: EffectMode;
+    frameRate: FrameRateMode;
+  };
   camera: { mobileMode: 'auto' | 'isometric' | 'third-person' };
   accessibility: { largeText: boolean; highContrast: boolean; reduceMotion: boolean };
 }
@@ -56,7 +83,16 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
     announcements: true,
   },
   audio: { muted: false },
-  graphics: { quality: 'high' },
+  graphics: {
+    quality: 'auto',
+    resolution: 'auto',
+    shadows: 'auto',
+    lighting: 'auto',
+    textures: 'auto',
+    renderDistance: 'auto',
+    effects: 'auto',
+    frameRate: 'auto',
+  },
   camera: { mobileMode: 'auto' },
   accessibility: { largeText: false, highContrast: false, reduceMotion: false },
 };
@@ -99,7 +135,16 @@ export function normalizeSettings(input: unknown): PlatformSettings {
       announcements: bool(notifications.announcements, true),
     },
     audio: { muted: bool(audio.muted, false) },
-    graphics: { quality: pick(graphics.quality, ['low', 'medium', 'high'], 'high') },
+    graphics: {
+      quality: pick(graphics.quality, GRAPHICS_QUALITIES, 'auto'),
+      resolution: pick(graphics.resolution, RESOLUTION_SCALES, 'auto'),
+      shadows: pick(graphics.shadows, SHADOW_MODES, 'auto'),
+      lighting: pick(graphics.lighting, LIGHTING_MODES, 'auto'),
+      textures: pick(graphics.textures, TEXTURE_MODES, 'auto'),
+      renderDistance: pick(graphics.renderDistance, RENDER_DISTANCES, 'auto'),
+      effects: pick(graphics.effects, EFFECT_MODES, 'auto'),
+      frameRate: pick(graphics.frameRate, FRAME_RATE_MODES, 'auto'),
+    },
     camera: { mobileMode: pick(camera.mobileMode, ['auto', 'isometric', 'third-person'], 'auto') },
     accessibility: {
       largeText: bool(accessibility.largeText, false),

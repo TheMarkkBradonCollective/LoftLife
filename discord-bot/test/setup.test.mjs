@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ChannelType, PermissionsBitField } from 'discord.js';
-import { PRIVATE_CATEGORY_NAMES, CHANNEL_SPECS } from '../lib/layout.mjs';
-import { ROLE_TIERS, SUPPLEMENTAL_ROLE_SPECS } from '../lib/roles.mjs';
+import { CHANNEL_SPECS, PRIVATE_CATEGORY_NAMES, specByName } from '../lib/layout.mjs';
+import { ROLE_TIERS } from '../lib/roles.mjs';
 import { setupCommunityServer, verifyChannelAccess } from '../lib/setup.mjs';
 
 /** Minimal discord.js-shaped guild for the layout provisioner. */
@@ -26,8 +26,7 @@ class Coll extends Map {
 }
 
 class FakeOverwrites {
-  constructor(channel) {
-    this.channel = channel;
+  constructor() {
     this.cache = new Coll();
   }
   async set(rows) {
@@ -53,7 +52,7 @@ class FakeChannel {
     this.rateLimitPerUser = 0;
     this.lastMessageId = null;
     this._messages = [];
-    this.permissionOverwrites = new FakeOverwrites(this);
+    this.permissionOverwrites = new FakeOverwrites();
     this.sent = 0;
     this.client = { user: { id: guild.botId } };
   }
@@ -73,9 +72,6 @@ class FakeChannel {
       edit: async () => this._messages.at(-1),
     });
     return this._messages.at(-1);
-  }
-  async edit(_payload) {
-    return this;
   }
   async setName(name) {
     this.guild.channels.cache.delete(this.id);
@@ -109,13 +105,17 @@ function fakeGuild({ channels = [], roles = [] } = {}) {
     _next: 1000,
     createdChannels: [],
     createdRoles: [],
-    roleEdits: [],
   };
   guild.roles = new Coll();
   guild.roles.cache = guild.roles;
   guild.roles.everyone = { id: 'everyone' };
   for (const role of roles) {
-    guild.roles.set(role.id, { ...role, edit: async (patch) => guild.roleEdits.push({ name: role.name, patch }) });
+    guild.roles.set(role.id, {
+      ...role,
+      edit: async () => {},
+      setName: async () => {},
+      delete: async () => {},
+    });
   }
   guild.roles.create = async (options) => {
     const role = {
@@ -123,7 +123,8 @@ function fakeGuild({ channels = [], roles = [] } = {}) {
       name: options.name,
       permissions: { bitfield: options.permissions ?? 0n },
       color: options.color ?? 0,
-      edit: async (patch) => guild.roleEdits.push({ name: options.name, patch }),
+      position: 0,
+      edit: async () => {},
     };
     guild.createdRoles.push(role.name);
     guild.roles.set(role.id, role);
@@ -133,7 +134,6 @@ function fakeGuild({ channels = [], roles = [] } = {}) {
 
   guild.channels = new Coll();
   guild.channels.cache = new Coll();
-  guild.channels.everyone = guild.roles.everyone;
   for (const spec of channels) {
     const channel = new FakeChannel(guild, spec);
     guild.channels.cache.set(channel.id, channel);
@@ -165,29 +165,30 @@ function snapshot(guild) {
     .sort();
 }
 
-test('a fresh server receives every role and channel exactly once', async () => {
+test('a fresh server receives exactly the eight roles and every channel', async () => {
   const guild = fakeGuild();
   const state = {};
   const summary = await setupCommunityServer(guild, { config, state });
 
-  for (const tier of ROLE_TIERS) assert.ok(guild.roles.find((role) => role.name === tier.name), `${tier.name} role`);
-  for (const spec of SUPPLEMENTAL_ROLE_SPECS) {
-    assert.ok(guild.roles.find((role) => role.name === spec.name), `${spec.name} role`);
+  assert.equal(guild.createdRoles.length, 8, 'exactly the eight official roles');
+  for (const tier of ROLE_TIERS) {
+    assert.ok(guild.roles.find((role) => role.name === tier.name), `${tier.name} role`);
   }
-  assert.equal(guild.createdRoles.length, 44, '41 ladder roles plus 3 working roles');
+  assert.equal(summary.rolesVerified, 8);
 
   const names = [...guild.channels.cache.values()].map((channel) => channel.name);
   for (const spec of CHANNEL_SPECS) {
     const expected = spec.name === 'create-lobby' ? config.names.createChannel : spec.name;
     assert.ok(names.includes(expected), `#${expected} exists`);
   }
-  assert.equal(summary.privacyIssues.length, 0, summary.privacyIssues.join('; '));
+  assert.deepEqual(summary.privacyIssues, []);
   assert.equal(summary.privacyChecked, CHANNEL_SPECS.length);
-  assert.ok(state.logChannelId, 'the administrative log is recorded for the gateway');
-  assert.ok(state.modLogChannelId, 'the moderation log is recorded for the gateway');
+  assert.ok(state.logChannelId, 'the audit log is recorded for the gateway');
+  assert.ok(state.modLogChannelId, 'the moderation log target is recorded');
   assert.ok(state.categoryId, 'the voice category is recorded for Join-to-Create');
+  assert.ok(state.supportChannelId && state.reportsChannelId);
   assert.ok(summary.lobby?.id);
-  assert.ok(summary.embeds.posted >= 10, 'branded guides are posted');
+  assert.ok(summary.embeds.posted >= 4, 'the guides are posted');
 });
 
 test('running /setup twice creates nothing new and keeps channel IDs', async () => {
@@ -195,7 +196,9 @@ test('running /setup twice creates nothing new and keeps channel IDs', async () 
   const state = {};
   await setupCommunityServer(guild, { config, state });
   const channelsAfterFirst = snapshot(guild);
-  const idsAfterFirst = [...guild.channels.cache.values()].map((channel) => `${channel.name}:${channel.id}`).sort();
+  const idsAfterFirst = [...guild.channels.cache.values()]
+    .map((channel) => `${channel.name}:${channel.id}`)
+    .sort();
   const rolesAfterFirst = guild.createdRoles.length;
   const categoriesAfterFirst = [...guild.channels.cache.values()].filter(
     (channel) => channel.type === ChannelType.GuildCategory
@@ -218,17 +221,17 @@ test('running /setup twice creates nothing new and keeps channel IDs', async () 
     categoriesAfterFirst,
     'no duplicate categories'
   );
-  assert.equal(second.embeds.posted, 0, 'embeds are edited, not reposted');
-  assert.ok(second.embeds.updated >= 10);
+  assert.equal(second.embeds.posted, 0, 'guides are edited, not reposted');
+  assert.ok(second.embeds.updated >= 4);
   assert.deepEqual(second.privacyIssues, []);
 });
 
-test('legacy channels are reused, renamed and moved into the new categories', async () => {
+test('legacy channels and categories are reused and renamed in place', async () => {
   const guild = fakeGuild({
     channels: [
-      { id: 'c1', name: 'LEADERSHIP', type: ChannelType.GuildCategory },
+      { id: 'c1', name: 'EXECUTIVE HEADQUARTERS', type: ChannelType.GuildCategory },
       { id: 'c2', name: 'START HERE', type: ChannelType.GuildCategory },
-      { id: 'c3', name: 'SUPPORT', type: ChannelType.GuildCategory },
+      { id: 'c3', name: 'HELP & SUPPORT', type: ChannelType.GuildCategory },
       { id: '1', name: 'founder-headquarters', type: ChannelType.GuildText, parentId: 'c1' },
       { id: '2', name: 'member-support', type: ChannelType.GuildText, parentId: 'c3' },
       { id: '3', name: 'rules', type: ChannelType.GuildText, parentId: 'c2' },
@@ -237,41 +240,42 @@ test('legacy channels are reused, renamed and moved into the new categories', as
   });
 
   await setupCommunityServer(guild, { config, state: {} });
-
   const byId = (id) => guild.channels.cache.get(id);
-  assert.equal(byId('1').name, 'executive-chat', 'leadership room renamed in place');
-  assert.equal(byId('2').name, 'member-questions', 'support channel renamed in place');
-  assert.equal(byId('3').name, 'rules', 'public rules kept');
-  assert.equal(byId('4').name, 'moderation-logs', 'mod-log renamed in place');
 
-  const executive = guild.channels.cache.find(
-    (channel) => channel.type === ChannelType.GuildCategory && channel.name === 'EXECUTIVE HEADQUARTERS'
+  assert.equal(byId('1').name, 'staff-chat', 'leadership room renamed in place');
+  assert.equal(byId('2').name, 'player-help', 'member support renamed in place');
+  assert.equal(byId('3').name, 'rules', 'public rules kept');
+  assert.equal(byId('4').name, 'audit-log', 'mod-log renamed in place');
+
+  const staff = guild.channels.cache.find(
+    (channel) => channel.type === ChannelType.GuildCategory && channel.name === 'STAFF'
   );
-  const support = guild.channels.cache.find(
-    (channel) => channel.type === ChannelType.GuildCategory && channel.name === 'SUPPORT'
+  const game = guild.channels.cache.find(
+    (channel) => channel.type === ChannelType.GuildCategory && channel.name === 'LOFTLIFE GAME'
   );
-  assert.equal(byId('1').parentId, executive.id, 'executive channel moved');
-  assert.equal(byId('2').parentId, support.id, 'support channel moved');
+  assert.equal(byId('1').parentId, staff.id, 'staff channel moved');
+  assert.equal(byId('2').parentId, game.id, 'player help moved into LOFTLIFE GAME');
   assert.ok(
     ![...guild.channels.cache.values()].some(
       (channel) =>
         channel.type === ChannelType.GuildCategory &&
-        ['START HERE', 'COMMUNITY', 'EVENTS', 'LEADERSHIP'].includes(channel.name)
+        ['START HERE', 'EXECUTIVE HEADQUARTERS', 'HELP & SUPPORT'].includes(channel.name)
     ),
     'legacy category names are gone'
   );
 
-  const moderationLog = byId('4');
-  assert.equal(
-    verifyChannelAccess(moderationLog, CHANNEL_SPECS.find((spec) => spec.name === 'moderation-logs'), {
-      'Head Moderator': guild.roles.find((role) => role.name === 'Head Moderator')?.id,
-    }, 'everyone').length,
-    0,
-    'history-bearing channels receive the new access rules'
+  const auditLog = byId('4');
+  const spec = specByName('audit-log');
+  const issues = verifyChannelAccess(
+    auditLog,
+    spec,
+    Object.fromEntries(ROLE_TIERS.map((tier) => [tier.name, guild.roles.find((role) => role.name === tier.name)?.id])),
+    'everyone'
   );
+  assert.deepEqual(issues, [], 'history-bearing channels receive the new access rules');
 });
 
-test('private department categories deny @everyone', async () => {
+test('private categories deny @everyone, public categories stay open', async () => {
   const guild = fakeGuild();
   await setupCommunityServer(guild, { config, state: {} });
   for (const name of PRIVATE_CATEGORY_NAMES) {
@@ -282,7 +286,7 @@ test('private department categories deny @everyone', async () => {
     assert.ok(overwrite.deny.has(PermissionsBitField.Flags.ViewChannel), name);
   }
   const publicCategory = guild.channels.cache.find(
-    (channel) => channel.type === ChannelType.GuildCategory && channel.name === 'PUBLIC COMMUNITY'
+    (channel) => channel.type === ChannelType.GuildCategory && channel.name === 'INFORMATION'
   );
   assert.equal(publicCategory.permissionOverwrites.cache.get('everyone'), undefined);
 });

@@ -11,7 +11,7 @@ LoftLife platform staff are separate from player-created city staff. Platform ro
 5. **Moderators** — report review and temporary account suspensions.
 6. **Support** — player assistance and account lookup; no staff appointments or moderation actions.
 
-These six platform roles are the authority model; Discord expresses them through the 41-role hierarchy in [`DISCORD-ROLES.md`](./DISCORD-ROLES.md). The gateway maps platform `management` to **Executive Director**, `administrator` to **Administrator**, `head_moderator` to **Head Moderator**, `moderator` to **Moderator**, and `support` to **Head of Support**, and removes those roles when the platform no longer grants them.
+These six platform roles are the authority model; Discord expresses them through the eight-role hierarchy in [`DISCORD-ROLES.md`](./DISCORD-ROLES.md), and the mapping is direct: `founder` → **LoftLife | Founder**, `director` → **LoftLife | Director**, `management` → **LoftLife | Management**, `administrator` → **LoftLife | Administrator**, `moderator` → **LoftLife | Moderator**, `support` → **LoftLife | Support**. The two community roles are **LoftLife | City Creator** (approved city ownership) and **LoftLife | Member** (baseline). The gateway removes a staff role when the platform no longer grants it, and it never grants Founder automatically — only the server owner assigns that role. Discord roles never grant in-game permissions; the platform remains the authority.
 
 Departments currently supported: Development, Community, Operations, Marketing, Finance, Player Support, and Executive. Department scope is stored with each staff appointment.
 

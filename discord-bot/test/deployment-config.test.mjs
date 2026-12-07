@@ -18,8 +18,9 @@ test('the example environment targets the canonical baseline role', () => {
   // ("Member") would make onboarding and `/link` grant a role that no longer
   // exists after the rename.
   const example = read('.env.example');
+  assert.ok(DEFAULT_NAMES.memberRole.startsWith('LoftLife | '));
   assert.equal(envValue(example, 'MEMBER_ROLE_NAME'), DEFAULT_NAMES.memberRole);
-  assert.equal(envValue(example, 'MEMBER_ROLE_NAME'), 'LoftLife Member');
+  assert.equal(envValue(example, 'MEMBER_ROLE_NAME'), 'LoftLife | Member');
 });
 
 test('the example environment targets the official guild', () => {

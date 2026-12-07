@@ -158,9 +158,7 @@ test('new account gets a wallet, welcome grant, suite and default wardrobe', asy
   const account = await newAccount();
   const me = await api('GET', '/api/auth/me', { token: account.token });
   assert.equal(me.status, 200);
-  assert.equal(me.json.wallet.yuanzi, 500);
-  assert.equal(me.json.wallet.tongbao, 25);
-  assert.equal(me.json.wallet.cubits, 250);
+  assert.equal(me.json.wallet.marks, 300);
   assert.equal(me.json.wallet.cash, 100);
   assert.equal(me.json.bank.account.balance, 0);
   assert.match(me.json.bank.account.accountNumber, /^TG-/);
@@ -175,8 +173,8 @@ test('new account gets a wallet, welcome grant, suite and default wardrobe', asy
   assert.equal(me.json.profile.avatar.topStyle, 'tee');
 
   const history = await api('GET', '/api/economy/history', { token: account.token });
-  assert.equal(history.json.length, 4);
-  assert.ok(history.json.every((entry) => entry.reason === 'welcome_grant'));
+  assert.equal(history.json.length, 2);
+  assert.ok(history.json.every((entry) => entry.reason === 'welcome'));
 });
 
 test('login works and rejects a wrong password', async () => {
@@ -208,7 +206,7 @@ test('purchases are server-priced, idempotent and reject overspend', async () =>
     body: { catalogId: 'plush_sofa', idempotencyKey: key },
   });
   assert.equal(bought.status, 200);
-  assert.equal(bought.json.wallet.yuanzi, 500 - 120);
+  assert.equal(bought.json.wallet.marks, 300 - 120);
   assert.equal(bought.json.item.price, 120);
 
   // Replaying the same key must not charge twice.
@@ -218,15 +216,15 @@ test('purchases are server-priced, idempotent and reject overspend', async () =>
   });
   assert.equal(replay.status, 200);
   assert.equal(replay.json.duplicate, true);
-  assert.equal(replay.json.wallet.yuanzi, 380);
+  assert.equal(replay.json.wallet.marks, 180);
 
   // The client cannot dictate the price.
   const cheap = await api('POST', '/api/economy/purchase', {
     token: account.token,
-    body: { catalogId: 'espresso_bar', price: 1, idempotencyKey: `pur_${uniq()}` },
+    body: { catalogId: 'coffee_table', price: 1, idempotencyKey: `pur_${uniq()}` },
   });
   assert.equal(cheap.status, 200);
-  assert.equal(cheap.json.wallet.yuanzi, 380 - 320);
+  assert.equal(cheap.json.wallet.marks, 180 - 95);
 
   const overspend = await api('POST', '/api/economy/purchase', {
     token: account.token,
@@ -255,7 +253,7 @@ test('wardrobe is enforced against owned clothing', async () => {
     body: { catalogId: 'blazer', idempotencyKey: `pur_${uniq()}` },
   });
   assert.equal(buy.status, 200);
-  assert.equal(buy.json.wallet.tongbao, 25 - 6);
+  assert.equal(buy.json.wallet.marks, 300 - 240);
 
   const allowed = await api('PATCH', '/api/profile', { token: account.token, body: { avatar } });
   assert.equal(allowed.status, 200);
@@ -995,7 +993,9 @@ test('platform settings persist and privacy rules are enforced', async () => {
   const defaults = await api('GET', '/api/settings', { token: owner.token });
   assert.equal(defaults.status, 200);
   assert.equal(defaults.json.settings.privacy.messages, 'everyone');
-  assert.equal(defaults.json.settings.graphics.quality, 'high');
+  assert.equal(defaults.json.settings.graphics.quality, 'auto');
+  assert.equal(defaults.json.settings.graphics.effects, 'auto');
+  assert.equal(defaults.json.settings.graphics.frameRate, 'auto');
   assert.equal(defaults.json.settings.camera.mobileMode, 'auto');
 
   const saved = await api('PUT', '/api/settings', {

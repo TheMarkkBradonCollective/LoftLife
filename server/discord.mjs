@@ -265,6 +265,331 @@ export function createServiceAuth(secret) {
   };
 }
 
+/* -------------------------- Discord records -------------------------- */
+
+const TICKET_STATUSES = ['open', 'assigned', 'pending', 'closed'];
+const ANNOUNCEMENT_STATUSES = ['draft', 'approved', 'published', 'failed'];
+const TICKET_ID_RE = /^[A-Za-z0-9_-]{4,48}$/;
+const TICKET_CATEGORY_RE = /^[a-z][a-z0-9-]{1,32}$/;
+const SNOWFLAKE_RE = /^\d{15,25}$/;
+const MAX_TRANSCRIPT = 4000;
+const MAX_NOTE = 1000;
+
+function cleanText(value, max) {
+  return String(value ?? '')
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .trim()
+    .slice(0, max);
+}
+
+function limitParam(raw, fallback = 50, max = 100) {
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value <= 0) return fallback;
+  return Math.min(value, max);
+}
+
+function linkedUserIdFor(discordUserId) {
+  const row = db
+    .prepare('SELECT user_id FROM discord_links WHERE discord_user_id = ?')
+    .get(String(discordUserId));
+  return row?.user_id ?? null;
+}
+
+function ticketView(row) {
+  return {
+    id: row.id,
+    userId: row.user_id ?? null,
+    discordUserId: row.discord_user_id,
+    category: row.category,
+    subject: row.subject ?? '',
+    status: row.status,
+    assigneeDiscordId: row.assignee_discord_id ?? null,
+    threadId: row.thread_id ?? '',
+    channelId: row.channel_id ?? '',
+    transcript: row.transcript ?? '',
+    openedAt: Number(row.opened_at),
+    updatedAt: Number(row.updated_at),
+    closedAt: row.closed_at == null ? null : Number(row.closed_at),
+  };
+}
+
+function announcementView(row) {
+  return {
+    id: row.id,
+    kind: row.kind,
+    title: row.title,
+    body: row.body ?? '',
+    version: row.version ?? '',
+    status: row.status,
+    approvedAt: Number(row.approved_at),
+    publishedAt: row.published_at == null ? null : Number(row.published_at),
+    discordMessageId: row.discord_message_id ?? null,
+    error: row.error ?? '',
+  };
+}
+
+/**
+ * Upsert a ticket record. The LoftLife account behind a Discord id is resolved
+ * from the link table; a client-supplied user id is never trusted.
+ */
+function upsertTicket(input = {}) {
+  const id = String(input.id ?? '');
+  if (!TICKET_ID_RE.test(id)) throw new ApiError(400, 'invalid_input', 'Invalid ticket ID.');
+  const discordUserId = String(input.discordUserId ?? '');
+  if (!DISCORD_ID_RE.test(discordUserId)) {
+    throw new ApiError(400, 'invalid_input', 'Invalid Discord user ID.');
+  }
+  const category = cleanText(input.category, 32);
+  if (!TICKET_CATEGORY_RE.test(category)) {
+    throw new ApiError(400, 'invalid_input', 'Invalid ticket category.');
+  }
+  const status = cleanText(input.status, 16) || 'open';
+  if (!TICKET_STATUSES.includes(status)) {
+    throw new ApiError(400, 'invalid_input', 'Invalid ticket status.');
+  }
+  const assignee = input.assigneeDiscordId ? String(input.assigneeDiscordId) : null;
+  if (assignee && !DISCORD_ID_RE.test(assignee)) {
+    throw new ApiError(400, 'invalid_input', 'Invalid assignee Discord user ID.');
+  }
+  const threadId = cleanText(input.threadId, 25);
+  const channelId = cleanText(input.channelId, 25);
+  if (threadId && !SNOWFLAKE_RE.test(threadId)) {
+    throw new ApiError(400, 'invalid_input', 'Invalid thread ID.');
+  }
+  if (channelId && !SNOWFLAKE_RE.test(channelId)) {
+    throw new ApiError(400, 'invalid_input', 'Invalid channel ID.');
+  }
+  const at = now();
+  const openedAt = Number.isFinite(Number(input.openedAt)) && Number(input.openedAt) > 0
+    ? Number(input.openedAt)
+    : at;
+  const closedAt = status === 'closed'
+    ? (Number.isFinite(Number(input.closedAt)) && Number(input.closedAt) > 0 ? Number(input.closedAt) : at)
+    : null;
+
+  const row = db
+    .prepare(
+      `INSERT INTO discord_tickets
+         (id,user_id,discord_user_id,category,subject,status,assignee_discord_id,thread_id,channel_id,transcript,opened_at,updated_at,closed_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+       ON CONFLICT (id) DO UPDATE SET
+         category = excluded.category,
+         subject = excluded.subject,
+         status = excluded.status,
+         assignee_discord_id = excluded.assignee_discord_id,
+         thread_id = excluded.thread_id,
+         channel_id = excluded.channel_id,
+         transcript = excluded.transcript,
+         updated_at = excluded.updated_at,
+         closed_at = excluded.closed_at
+       RETURNING *`
+    )
+    .get(
+      id,
+      linkedUserIdFor(discordUserId),
+      discordUserId,
+      category,
+      cleanText(input.subject, 200),
+      status,
+      assignee,
+      threadId,
+      channelId,
+      cleanText(input.transcript, MAX_TRANSCRIPT),
+      openedAt,
+      at,
+      closedAt
+    );
+  return ticketView(row);
+}
+
+function listTickets({ discordUserId = '', status = '', limit } = {}) {
+  const rawUser = String(discordUserId ?? '');
+  if (rawUser && !DISCORD_ID_RE.test(rawUser)) {
+    throw new ApiError(400, 'invalid_input', 'Invalid Discord user ID.');
+  }
+  const rawStatus = String(status ?? '');
+  if (rawStatus && !TICKET_STATUSES.includes(rawStatus)) {
+    throw new ApiError(400, 'invalid_input', 'Invalid ticket status.');
+  }
+  const capped = limitParam(limit, 50, 100);
+  const clauses = [];
+  const params = [];
+  if (rawUser) {
+    clauses.push('discord_user_id = ?');
+    params.push(rawUser);
+  }
+  if (rawStatus) {
+    clauses.push('status = ?');
+    params.push(rawStatus);
+  } else if (!rawUser) {
+    clauses.push("status IN ('open','assigned','pending')");
+  }
+  const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+  params.push(capped);
+  return db
+    .prepare(`SELECT * FROM discord_tickets ${where} ORDER BY opened_at DESC LIMIT ?`)
+    .all(...params)
+    .map(ticketView);
+}
+
+function addTicketNote({ ticketId, authorDiscordId, body } = {}) {
+  const id = String(ticketId ?? '');
+  if (!TICKET_ID_RE.test(id)) throw new ApiError(400, 'invalid_input', 'Invalid ticket ID.');
+  const author = String(authorDiscordId ?? '');
+  if (!DISCORD_ID_RE.test(author)) {
+    throw new ApiError(400, 'invalid_input', 'Invalid author Discord user ID.');
+  }
+  const note = cleanText(body, MAX_NOTE);
+  if (!note) throw new ApiError(400, 'invalid_input', 'A note needs text.');
+  const ticket = db.prepare('SELECT id FROM discord_tickets WHERE id = ?').get(id);
+  if (!ticket) throw notFound('That ticket does not exist.');
+  const noteId = randomUUID();
+  const at = now();
+  db.prepare(
+    'INSERT INTO discord_ticket_notes (id, ticket_id, author_discord_id, body, created_at) VALUES (?, ?, ?, ?, ?)'
+  ).run(noteId, id, author, note, at);
+  return { id: noteId, ticketId: id, authorDiscordId: author, body: note, createdAt: at };
+}
+
+function updateTicket(action, input = {}) {
+  const id = String(input.ticketId ?? '');
+  if (!TICKET_ID_RE.test(id)) throw new ApiError(400, 'invalid_input', 'Invalid ticket ID.');
+  const at = now();
+  let row;
+  if (action === 'close') {
+    const transcript = input.transcript === undefined ? null : cleanText(input.transcript, MAX_TRANSCRIPT);
+    row = db
+      .prepare(
+        `UPDATE discord_tickets
+            SET status = 'closed', closed_at = ?, updated_at = ?,
+                transcript = COALESCE(?, transcript)
+          WHERE id = ?
+          RETURNING *`
+      )
+      .get(at, at, transcript, id);
+  } else if (action === 'reopen') {
+    row = db
+      .prepare(
+        `UPDATE discord_tickets
+            SET status = 'open', closed_at = NULL, updated_at = ?
+          WHERE id = ?
+          RETURNING *`
+      )
+      .get(at, id);
+  } else {
+    const assignee = String(input.assigneeDiscordId ?? '');
+    if (!DISCORD_ID_RE.test(assignee)) {
+      throw new ApiError(400, 'invalid_input', 'Invalid assignee Discord user ID.');
+    }
+    row = db
+      .prepare(
+        `UPDATE discord_tickets
+            SET status = 'assigned', assignee_discord_id = ?, updated_at = ?
+          WHERE id = ?
+          RETURNING *`
+      )
+      .get(assignee, at, id);
+  }
+  if (!row) throw notFound('That ticket does not exist.');
+  return ticketView(row);
+}
+
+/**
+ * Claim approved announcements. One statement selects approved rows and flips
+ * them to published, so a restart or a second gateway cannot post twice and a
+ * draft can never be claimed.
+ */
+function claimAnnouncements(limit) {
+  const capped = limitParam(limit, 10, 50);
+  const at = now();
+  return db
+    .prepare(
+      `UPDATE discord_announcements
+          SET status = 'published', published_at = ?, updated_at = ?
+        WHERE status = 'approved'
+          AND id IN (
+            SELECT id FROM discord_announcements
+             WHERE status = 'approved'
+             ORDER BY approved_at ASC
+             LIMIT ?
+          )
+        RETURNING id, kind, title, body, version, approved_at`
+    )
+    .all(at, at, capped)
+    .map((row) => ({
+      id: row.id,
+      kind: row.kind,
+      title: row.title,
+      body: row.body ?? '',
+      version: row.version ?? '',
+      approvedAt: Number(row.approved_at),
+    }));
+}
+
+function announcementResult({ id, ok, messageId, error } = {}) {
+  const cleanId = cleanText(id, 64);
+  if (!cleanId) throw new ApiError(400, 'invalid_input', 'An announcement id is required.');
+  const at = now();
+  if (ok === true) {
+    const cleanMessageId = cleanText(messageId, 25);
+    if (cleanMessageId && !SNOWFLAKE_RE.test(cleanMessageId)) {
+      throw new ApiError(400, 'invalid_input', 'Invalid Discord message ID.');
+    }
+    const row = db
+      .prepare(
+        `UPDATE discord_announcements
+            SET discord_message_id = ?, error = '', updated_at = ?
+          WHERE id = ?
+          RETURNING id`
+      )
+      .get(cleanMessageId || null, at, cleanId);
+    if (!row) throw notFound('That announcement does not exist.');
+    return { ok: true };
+  }
+  const row = db
+    .prepare(
+      `UPDATE discord_announcements
+          SET status = 'failed', error = ?, updated_at = ?
+        WHERE id = ?
+        RETURNING id`
+    )
+    .get(cleanText(error, 300), at, cleanId);
+  if (!row) throw notFound('That announcement does not exist.');
+  return { ok: true };
+}
+
+function listAnnouncements({ status = '', limit } = {}) {
+  const rawStatus = String(status ?? '');
+  if (rawStatus && !ANNOUNCEMENT_STATUSES.includes(rawStatus)) {
+    throw new ApiError(400, 'invalid_input', 'Invalid announcement status.');
+  }
+  const capped = limitParam(limit, 50, 100);
+  const rows = rawStatus
+    ? db
+        .prepare('SELECT * FROM discord_announcements WHERE status = ? ORDER BY approved_at DESC LIMIT ?')
+        .all(rawStatus, capped)
+    : db.prepare('SELECT * FROM discord_announcements ORDER BY approved_at DESC LIMIT ?').all(capped);
+  return rows.map(announcementView);
+}
+
+function recordRoleSync(discordUserId, events) {
+  if (!DISCORD_ID_RE.test(String(discordUserId ?? ''))) {
+    throw new ApiError(400, 'invalid_input', 'Invalid Discord user ID.');
+  }
+  const sanitized = Array.isArray(events) ? events.slice(0, MAX_SYNC_EVENTS).map(sanitizeSyncEvent) : [];
+  const userId = linkedUserIdFor(discordUserId);
+  const insert = db.prepare(
+    'INSERT INTO discord_role_sync_audit (id, user_id, discord_user_id, action, detail, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+  );
+  const at = now();
+  tx(() => {
+    for (const event of sanitized) {
+      insert.run(randomUUID(), userId, String(discordUserId), event.action, event.detail, at);
+    }
+  });
+  return sanitized.length;
+}
+
 export function createDiscordRouter({ writeLimiter, serviceSecret = process.env.DISCORD_SERVICE_SECRET } = {}) {
   const router = express.Router();
   const limiter = writeLimiter ?? ((_req, _res, next) => next());
@@ -317,27 +642,117 @@ export function createDiscordRouter({ writeLimiter, serviceSecret = process.env.
 
   // Append-only role synchronization audit. The gateway reports what it
   // actually changed in Discord; the platform joins it to the linked account.
-  router.post('/service/audit', (req, res) => {
-    const discordUserId = String(req.body?.discordUserId ?? '');
-    if (!DISCORD_ID_RE.test(discordUserId)) {
-      return res.status(400).json({ error: 'Invalid Discord user ID.', code: 'invalid_input' });
+  router.post('/service/audit', (req, res, next) => {
+    try {
+      const recorded = recordRoleSync(req.body?.discordUserId, req.body?.events);
+      res.json({ ok: true, recorded });
+    } catch (error) {
+      next(error);
     }
-    const events = Array.isArray(req.body?.events)
-      ? req.body.events.slice(0, MAX_SYNC_EVENTS).map(sanitizeSyncEvent)
-      : [];
-    const link = db
-      .prepare('SELECT user_id FROM discord_links WHERE discord_user_id = ?')
-      .get(discordUserId);
-    const insert = db.prepare(
-      'INSERT INTO discord_role_sync_audit (id, user_id, discord_user_id, action, detail, created_at) VALUES (?, ?, ?, ?, ?, ?)'
-    );
-    const at = now();
-    tx(() => {
-      for (const event of events) {
-        insert.run(randomUUID(), link?.user_id ?? null, discordUserId, event.action, event.detail, at);
-      }
-    });
-    return res.json({ ok: true, recorded: events.length });
+  });
+
+  // Alias used by the current gateway; identical append-only audit trail.
+  router.post('/service/role-sync', (req, res, next) => {
+    try {
+      const recorded = recordRoleSync(req.body?.discordUserId, req.body?.events);
+      res.json({ ok: true, recorded });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  /* ------------------------------ tickets ------------------------------ */
+
+  router.post('/service/tickets', (req, res, next) => {
+    try {
+      res.json({ ok: true, ticket: upsertTicket(req.body?.ticket) });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.get('/service/tickets', (req, res, next) => {
+    try {
+      res.json({
+        tickets: listTickets({
+          discordUserId: req.query.discordUserId,
+          status: req.query.status,
+          limit: req.query.limit,
+        }),
+      });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/service/tickets/note', (req, res, next) => {
+    try {
+      res.json({ ok: true, note: addTicketNote(req.body) });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/service/tickets/close', (req, res, next) => {
+    try {
+      res.json({ ok: true, ticket: updateTicket('close', req.body) });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/service/tickets/reopen', (req, res, next) => {
+    try {
+      res.json({ ok: true, ticket: updateTicket('reopen', req.body) });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/service/tickets/assign', (req, res, next) => {
+    try {
+      res.json({ ok: true, ticket: updateTicket('assign', req.body) });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  /* --------------------------- announcements --------------------------- */
+
+  router.post('/service/announcements/claim', (req, res, next) => {
+    try {
+      res.json({
+        items: claimAnnouncements(req.body?.limit).map((row) => ({
+          id: row.id,
+          kind: row.kind,
+          title: row.title,
+          body: row.body,
+          version: row.version,
+          status: 'approved',
+          approvedAt: Number(row.approved_at),
+        })),
+      });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/service/announcements/result', (req, res, next) => {
+    try {
+      res.json(announcementResult(req.body));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.get('/service/announcements', (req, res, next) => {
+    try {
+      res.json({
+        announcements: listAnnouncements({ status: req.query.status, limit: req.query.limit }),
+      });
+    } catch (error) {
+      next(error);
+    }
   });
 
   return router;

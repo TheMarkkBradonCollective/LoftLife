@@ -171,6 +171,28 @@ export interface ControlsPreferences {
   updatedAt: number;
 }
 
+/** One customizable HUD element, normalized by shared/hud-layout.mjs. */
+export interface HudElementPreferences {
+  enabled: boolean;
+  /** `auto` follows the presentation default for the current device. */
+  anchor: 'auto' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'bottom-center';
+  scale: number;
+  opacity: number;
+  /** Drag delta in CSS px relative to the element's default placement. */
+  offset: { x: number; y: number };
+}
+
+/** Account-synced HUD layout: elements, placement, density and accent. */
+export interface HudLayoutPreferences {
+  version: number;
+  preset: string;
+  accent: string;
+  scale: number;
+  opacity: number;
+  elements: Record<'vitals' | 'voice' | 'minimap' | 'vehicle' | 'location', HudElementPreferences>;
+  updatedAt: number;
+}
+
 export interface Profile {
   userId: string;
   handle: string;
@@ -183,9 +205,9 @@ export interface Profile {
 }
 
 export interface Wallet {
-  yuanzi: number;
-  tongbao: number;
-  cubits: number;
+  /** MARKS — LoftLife's one currency. */
+  marks: number;
+  /** Physical MARKS held outside the wallet; moves at a TG-Bank ATM only. */
   cash: number;
 }
 
@@ -204,7 +226,7 @@ export interface BankPayment {
   kind: 'deposit' | 'withdrawal' | 'payment';
   method: 'wallet' | 'card' | 'cash';
   amount: number;
-  currency: 'cubits';
+  currency: 'marks';
   merchant: string | null;
   ref: string | null;
   atmId: string | null;
@@ -248,10 +270,19 @@ export interface MakeoverResult {
 }
 
 export interface InventoryEntry {
+  id?: string;
   kind: 'furniture' | 'clothing';
   catalogId: string;
   qty: number;
   acquiredAt: number;
+  /** Display metadata resolved from the shipped catalogue. */
+  name?: string;
+  category?: string;
+  description?: string | null;
+  asset?: { kind: string; ref: string } | null;
+  variations?: 'color' | 'fixed';
+  variant?: string | null;
+  pricePaid?: number | null;
 }
 
 export interface SuiteState {
@@ -461,12 +492,18 @@ export interface ShopEntry {
   id: string;
   kind: 'furniture' | 'clothing' | 'general';
   price: number;
-  currency: 'yuanzi' | 'tongbao' | 'cubits';
+  currency: 'marks';
   label?: string;
   category?: string;
   subcategory?: string;
   description?: string;
   merchant?: string;
+  /** Wardrobe slot (top, bottom, shoes, accessory, jewelry, carry). */
+  slot?: string;
+  /** Renderer asset reference used by the character preview. */
+  asset?: { kind: string; ref: string } | null;
+  variations?: 'color' | 'fixed';
+  compatibility?: string;
   /** Transparent catalog preview rendered from the item's own 3D model. */
   preview?: string | null;
 }
@@ -500,12 +537,18 @@ export interface FriendEntry {
 
 export interface LedgerEntry {
   id: string;
-  currency: 'yuanzi' | 'tongbao' | 'cubits' | 'cash';
+  currency: 'marks';
   account?: 'wallet' | 'bank' | 'cash';
   delta: number;
   balanceAfter: number;
   reason: string;
+  reasonFamily?: string;
+  /** Plain-language label shown in the wallet. */
+  description: string;
+  item: string | null;
   ref: string | null;
+  status: 'completed' | 'failed' | 'refunded';
+  failureCode: string | null;
   createdAt: number;
 }
 
@@ -655,6 +698,17 @@ export const api = {
     updatedAt?: number;
   }) => request<ControlsPreferences>('/preferences/controls', { method: 'PUT', body }),
 
+  getHudLayout: () => request<HudLayoutPreferences>('/preferences/hud'),
+
+  saveHudLayout: (body: {
+    preset: string;
+    accent: string;
+    scale: number;
+    opacity: number;
+    elements: HudLayoutPreferences['elements'];
+    updatedAt?: number;
+  }) => request<HudLayoutPreferences>('/preferences/hud', { method: 'PUT', body }),
+
   updateProfile: (body: {
     displayName?: string;
     bio?: string;
@@ -663,9 +717,74 @@ export const api = {
   }) => request<Profile>('/profile', { method: 'PATCH', body }),
 
   shop: () =>
-    request<{ furniture: ShopEntry[]; clothing: ShopEntry[]; general: ShopEntry[] }>('/shop', {
-      auth: false,
+    request<{
+      currency: 'marks';
+      brand?: { name: string; symbol: string; code: string };
+      furniture: ShopEntry[];
+      clothing: ShopEntry[];
+      general: ShopEntry[];
+      clothingCategories?: Array<{ id: string; label: string; slot: string }>;
+      dailyReward?: number;
+    }>('/shop', { auth: false }),
+
+  wallet: () => request<Wallet>('/economy/wallet'),
+
+  walletHistory: (limit = 50) => request<LedgerEntry[]>(`/economy/history?limit=${limit}`),
+
+  renameOutfit: (id: string, name: string) =>
+    request<SavedOutfit>(`/outfits/${encodeURIComponent(id)}`, { method: 'PATCH', body: { name } }),
+
+  adminEconomyPlayers: (q = '') =>
+    request<Array<{ id: string; handle: string; email: string; marks: number; cash: number }>>(
+      `/admin/console/economy/players?q=${encodeURIComponent(q)}`
+    ),
+
+  adminEconomyPlayer: (id: string) =>
+    request<{
+      user: { id: string; handle: string; email: string };
+      wallet: Wallet;
+      inventory: Array<{ kind: string; catalogId: string; qty: number; pricePaid: number | null; acquiredAt: number }>;
+      history: Array<{
+        id: string;
+        delta: number;
+        balanceAfter: number;
+        reason: string;
+        ref: string | null;
+        status: string;
+        failureCode: string | null;
+        createdAt: number;
+      }>;
+      promos: Array<{
+        id: string;
+        kind: string;
+        catalogId: string | null;
+        itemKind: string | null;
+        qty: number;
+        marks: number;
+        reason: string;
+        createdAt: number;
+      }>;
+    }>(`/admin/console/economy/players/${encodeURIComponent(id)}`),
+
+  adminEconomyAdjust: (body: { userId: string; delta: number; reason: string; kind?: string }) =>
+    request<{ adjusted: number; wallet: Wallet; duplicate: boolean }>('/admin/console/economy/adjust', {
+      method: 'POST',
+      body,
     }),
+
+  adminEconomyGrant: (body: {
+    userId: string;
+    catalogId?: string;
+    qty?: number;
+    marks?: number;
+    reason: string;
+  }) => request<Record<string, unknown>>('/admin/console/economy/grant', { method: 'POST', body }),
+
+  adminEconomyRefund: (body: { userId: string; ledgerId: string; reason?: string }) =>
+    request<{ refund: string; amount: number; item: string | null; wallet: Wallet }>(
+      '/admin/console/economy/refund',
+      { method: 'POST', body }
+    ),
 
   /** Paid foundational makeover; the server owns the price and the idempotency. */
   characterMakeover: (avatar: AvatarConfig, idempotencyKey: string) =>

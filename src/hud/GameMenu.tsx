@@ -28,6 +28,7 @@ import {
   UserPlus,
   Users,
   Volume2,
+  Wallet,
   VolumeX,
   X,
   Check,
@@ -69,6 +70,7 @@ import {
   cx,
 } from './primitives';
 import { VOICE_RANGES, VOICE_RANGE_INFO } from '../../shared/voice-controls.mjs';
+import { HUD_PRESETS } from '../../shared/hud-layout.mjs';
 import { hudSectionAvailable } from '../../shared/hud-presentation.mjs';
 import type { EmoteType, GameMode, PlacedItem, ViewMode } from '../game/types';
 import type { SocialIntent } from './types';
@@ -124,6 +126,11 @@ export interface GameMenuProps {
   debug: { presentation: string; platform: string; input: string } | null;
   onSetTouch: (patch: Partial<TouchLayoutPreferences>) => void;
   onResetTouch: () => void;
+  /** HUD preset id from the account-synced layout. */
+  hudPreset: string;
+  onHudPreset: (presetId: string) => void;
+  onOpenHudCustomizer: () => void;
+  onResetHudLayout: () => void;
   onSetView: (mode: ViewMode) => void;
   onToggleZoom: () => void;
   onToggleFollow: () => void;
@@ -135,6 +142,8 @@ export interface GameMenuProps {
   onOpenAvatar: () => void;
   onOpenShop: () => void;
   onOpenBank: () => void;
+  onOpenWallet: () => void;
+  onOpenInventory: () => void;
   onOpenWorlds: () => void;
   onOpenAuth: () => void;
   onOpenControls: () => void;
@@ -676,10 +685,15 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                     ) : (
                       <>
                         <div className="flex flex-wrap items-center gap-2">
-                          <HudBadge tone="dark">元 {session.wallet.yuanzi}</HudBadge>
-                          <HudBadge>宝 {session.wallet.tongbao}</HudBadge>
-                          <HudBadge tone="dark">₡ {session.wallet.cubits}</HudBadge>
-                          <HudBadge>Cash ₡ {session.wallet.cash}</HudBadge>
+                          <HudBadge tone="dark">₥ {session.wallet.marks.toLocaleString()} MARKS</HudBadge>
+                          <HudBadge>Cash ₥ {session.wallet.cash.toLocaleString()}</HudBadge>
+                          <HudButton
+                            theme="light"
+                            icon={<Wallet className="w-4 h-4" />}
+                            onClick={() => closeThen(props.onOpenWallet)}
+                          >
+                            Wallet
+                          </HudButton>
                           <HudButton
                             theme="light"
                             variant="quiet"
@@ -721,6 +735,14 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
 
                   <MenuCard className="space-y-2">
                     <SectionHeading hint={`${session.inventory.length} owned`}>Inventory</SectionHeading>
+                    <HudButton
+                      theme="light"
+                      variant="quiet"
+                      icon={<Backpack className="w-4 h-4" />}
+                      onClick={() => closeThen(props.onOpenInventory)}
+                    >
+                      Open inventory
+                    </HudButton>
                     {session.inventory.length === 0 ? (
                       <p className="py-2 text-[12px] text-black/45">
                         Nothing owned yet. Visit the shop to furnish your space.
@@ -737,9 +759,9 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                               )}
                             </span>
                             <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-[var(--ll-ink)]">
-                              {itemLabel(entry.catalogId)}
+                              {entry.name ?? itemLabel(entry.catalogId)}
                             </span>
-                            <HudBadge>{entry.kind}</HudBadge>
+                            <HudBadge>{entry.category ?? entry.kind}</HudBadge>
                             <span className="text-[11px] font-mono-tabular text-black/40">×{entry.qty}</span>
                           </li>
                         ))}
@@ -1297,6 +1319,31 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                   </MenuCard>
 
                   <MenuCard className="space-y-2">
+                    <SectionHeading hint="Saved to your account when signed in">HUD</SectionHeading>
+                    <Segmented
+                      label="HUD preset"
+                      value={props.hudPreset === 'custom' ? '' : props.hudPreset}
+                      onChange={(id) => props.onHudPreset(id)}
+                      options={HUD_PRESETS.map((preset) => ({ id: preset.id, label: preset.label }))}
+                    />
+                    <p className="text-[10px] text-black/40">
+                      Presets set element visibility, size and opacity. Positions and drag spots are kept.
+                    </p>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <HudButton
+                        theme="light"
+                        icon={<SlidersHorizontal className="w-4 h-4" />}
+                        onClick={() => closeThen(props.onOpenHudCustomizer)}
+                      >
+                        Customize HUD
+                      </HudButton>
+                      <HudButton theme="light" variant="quiet" onClick={props.onResetHudLayout}>
+                        Restore default HUD
+                      </HudButton>
+                    </div>
+                  </MenuCard>
+
+                  <MenuCard className="space-y-2">
                     <SectionHeading>Audio &amp; voice</SectionHeading>
                     <Toggle
                       label="Sound effects"
@@ -1364,17 +1411,19 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       onChange={(id) =>
                         updateSettings((current) => ({
                           ...current,
-                          graphics: { quality: id as 'low' | 'medium' | 'high' },
+                          graphics: { ...current.graphics, quality: id as typeof current.graphics.quality },
                         }))
                       }
                       options={[
+                        { id: 'auto', label: 'Auto' },
                         { id: 'low', label: 'Low' },
                         { id: 'medium', label: 'Medium' },
                         { id: 'high', label: 'High' },
                       ]}
                     />
                     <p className="text-[10px] text-black/40">
-                      Lower quality reduces shadows and effects on phones, tablets and integrated GPUs.
+                      Auto uses the best stable tier for this device. Phones and tablets stay on the
+                      low direct-render path so bloom cannot wash out the city.
                     </p>
                   </MenuCard>
 

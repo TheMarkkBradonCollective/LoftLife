@@ -25,15 +25,23 @@ import {
   CLOTHING_SHOP,
   FURNITURE_SHOP,
   GENERAL_STORE_SHOP,
+  MARKS,
+  adjustMarks,
+  adminEconomySnapshot,
   bankTransfer,
   claimDaily,
   ensureBankAccount,
   getBankOverview,
   getWallet,
+  grantItem,
+  grantMarks,
   listInventory,
   purchase,
+  refundPurchase,
   transactionHistory,
 } from './economy.mjs';
+import { CLOTHING_CATEGORIES } from '../shared/character.mjs';
+import { DAILY_REWARD, MARKS_BRAND } from '../shared/finance.mjs';
 import { ApiError, forbidden, handler, notFound, unauthorized } from './errors.mjs';
 import {
   applyAssetOverride,
@@ -71,6 +79,7 @@ import {
   markConversationRead,
   readProfile,
   removeFriend,
+  renameOutfit,
   saveOutfit,
   searchPlayers,
   sendFriendRequest,
@@ -107,7 +116,7 @@ import {
   restoreBuild,
   undoBuild,
 } from './worldBuild.mjs';
-import { readControls, saveControls } from './preferences.mjs';
+import { readControls, readHudLayout, saveControls, saveHudLayout } from './preferences.mjs';
 
 const PORT = Number(process.env.PORT || process.env.LOFTLIFE_PORT || 8787);
 const ROOT = process.cwd();
@@ -284,6 +293,13 @@ export function createApp() {
     handler((req, res) => res.json(saveOutfit(req.user.id, req.body ?? {})))
   );
 
+  app.patch(
+    '/api/outfits/:id',
+    requireAuth,
+    writeLimiter,
+    handler((req, res) => res.json(renameOutfit(req.user.id, req.params.id, req.body ?? {})))
+  );
+
   app.delete(
     '/api/outfits/:id',
     requireAuth,
@@ -303,6 +319,19 @@ export function createApp() {
     requireAuth,
     writeLimiter,
     handler((req, res) => res.json(saveControls(req.user.id, req.body ?? {})))
+  );
+
+  app.get(
+    '/api/preferences/hud',
+    requireAuth,
+    handler((req, res) => res.json(readHudLayout(req.user.id)))
+  );
+
+  app.put(
+    '/api/preferences/hud',
+    requireAuth,
+    writeLimiter,
+    handler((req, res) => res.json(saveHudLayout(req.user.id, req.body ?? {})))
   );
 
   app.get(
@@ -336,8 +365,123 @@ export function createApp() {
   /* -------------------------------- shop -------------------------------- */
 
   app.get('/api/shop', (_req, res) => {
-    res.json({ furniture: FURNITURE_SHOP, clothing: CLOTHING_SHOP, general: GENERAL_STORE_SHOP });
+    res.json({
+      currency: MARKS,
+      brand: MARKS_BRAND,
+      furniture: FURNITURE_SHOP,
+      clothing: CLOTHING_SHOP,
+      general: GENERAL_STORE_SHOP,
+      clothingCategories: CLOTHING_CATEGORIES,
+      dailyReward: DAILY_REWARD.marks,
+    });
   });
+
+  /* ----------------------------- staff economy -----------------------------
+   * Permission-controlled, audited money and ownership tools. Only accounts with
+   * the admin role reach these routes; every action writes an audit row.
+   */
+  const adminOnly = (req, res, next) => {
+    if (!req.user) return next(unauthorized('Sign in required'));
+    if (req.user.role !== 'admin') return next(forbidden('Administrator access required'));
+    return next();
+  };
+
+  const adminPlayer = (idOrHandle) => {
+    const key = String(idOrHandle ?? '').trim();
+    if (!key) throw notFound('Player not found');
+    const row = db
+      .prepare('SELECT id FROM users WHERE id = ? OR handle = ?')
+      .get(key, key.toLowerCase());
+    if (!row) throw notFound('Player not found');
+    return row.id;
+  };
+
+  app.get(
+    '/api/admin/economy/players',
+    requireAuth,
+    adminOnly,
+    handler((req, res) => {
+      const q = String(req.query.q ?? '').trim().toLowerCase().slice(0, 32);
+      const rows = db
+        .prepare(
+          `SELECT u.id, u.handle, u.email, COALESCE(w.marks, 0) AS marks, COALESCE(w.cash, 0) AS cash
+           FROM users u LEFT JOIN wallets w ON w.user_id = u.id
+           WHERE (? = '' OR lower(u.handle) LIKE ? OR lower(u.email) LIKE ?)
+           ORDER BY u.created_at DESC LIMIT 25`
+        )
+        .all(q, `%${q}%`, `%${q}%`);
+      res.json(rows.map((row) => ({ ...row, marks: Number(row.marks), cash: Number(row.cash) })));
+    })
+  );
+
+  app.get(
+    '/api/admin/economy/players/:id',
+    requireAuth,
+    adminOnly,
+    handler((req, res) => res.json(adminEconomySnapshot(adminPlayer(req.params.id))))
+  );
+
+  app.post(
+    '/api/admin/economy/adjust',
+    requireAuth,
+    adminOnly,
+    writeLimiter,
+    handler((req, res) => {
+      const body = req.body ?? {};
+      res.json(
+        adjustMarks({
+          userId: adminPlayer(body.userId ?? body.handle),
+          actorId: req.user.id,
+          delta: Number(body.delta),
+          reason: body.reason,
+          kind: body.kind === 'promo_grant' ? 'promo_grant' : 'admin_adjustment',
+        })
+      );
+    })
+  );
+
+  app.post(
+    '/api/admin/economy/grant',
+    requireAuth,
+    adminOnly,
+    writeLimiter,
+    handler((req, res) => {
+      const body = req.body ?? {};
+      const userId = adminPlayer(body.userId ?? body.handle);
+      if (body.catalogId) {
+        return res.json(
+          grantItem({
+            userId,
+            actorId: req.user.id,
+            catalogId: body.catalogId,
+            qty: body.qty,
+            reason: body.reason,
+          })
+        );
+      }
+      return res.json(
+        grantMarks({ userId, actorId: req.user.id, marks: Number(body.marks), reason: body.reason })
+      );
+    })
+  );
+
+  app.post(
+    '/api/admin/economy/refund',
+    requireAuth,
+    adminOnly,
+    writeLimiter,
+    handler((req, res) => {
+      const body = req.body ?? {};
+      res.json(
+        refundPurchase({
+          userId: adminPlayer(body.userId ?? body.handle),
+          ledgerId: body.ledgerId,
+          actorId: req.user.id,
+          reason: body.reason,
+        })
+      );
+    })
+  );
 
   app.get(
     '/api/inventory',

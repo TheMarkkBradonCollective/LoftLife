@@ -316,7 +316,7 @@ const CARPET = [
 ];
 
 const BASE = {
-  currency: 'yuanzi',
+  currency: 'marks',
   availability: 'available',
   ownership: 'purchase',
   version: 1,
@@ -3500,7 +3500,7 @@ export function validateCatalogEntries() {
       problems.push(`${at}: invalid size`);
     }
     if (!Number.isInteger(item.price) || item.price <= 0) problems.push(`${at}: invalid price`);
-    if (!['yuanzi', 'tongbao'].includes(item.currency)) problems.push(`${at}: invalid currency`);
+    if (!['marks', 'yuanzi', 'tongbao'].includes(item.currency)) problems.push(`${at}: invalid currency`);
     if (!Array.isArray(item.colors) || item.colors.length === 0) problems.push(`${at}: no colour variants`);
     if (!item.defaultColor) problems.push(`${at}: no default colour`);
     if (!['floor', 'rug', 'wall'].includes(item.layer)) problems.push(`${at}: invalid layer`);

@@ -28,6 +28,8 @@ export interface RemotePlayer {
   zone?: string;
   /** Hotel suite number while inside one; suites share local coordinates. */
   room?: string | null;
+  /** Opt-in map destination shared with nearby players for group navigation. */
+  destination?: string | null;
   voice?: boolean;
   voiceMode?: 'whisper' | 'say' | 'shout';
   riding?: string | null;
@@ -262,6 +264,8 @@ export interface RealtimeOptions {
   onSnapshot?: (players: RemotePlayer[], instanceId: string, vehicles: TransitVehicle[]) => void;
   onJoin?: (player: RemotePlayer) => void;
   onLeave?: (connId: string) => void;
+  /** A player changed outfit/hair; replace only their appearance. */
+  onAppearance?: (connId: string, avatar: AvatarConfig | null) => void;
   /** The server wants this client to reconnect to another instance. */
   onRelocate?: (instance: InstanceInfo) => void;
   onChat?: (chat: ChatEvent) => void;
@@ -313,6 +317,7 @@ export class RealtimeClient {
     floor: number;
     zone: string;
     room: string | null;
+    destination: string | null;
     voice: boolean;
     voiceMode: 'whisper' | 'say' | 'shout';
   } = {
@@ -325,6 +330,7 @@ export class RealtimeClient {
     floor: 1,
     zone: 'city',
     room: null,
+    destination: null,
     voice: false,
     voiceMode: 'say',
   };
@@ -467,6 +473,12 @@ export class RealtimeClient {
         case 'join':
           this.options.onJoin?.(msg.player as RemotePlayer);
           break;
+        case 'appearance':
+          this.options.onAppearance?.(
+            String(msg.connId ?? ''),
+            (msg.avatar as AvatarConfig | null) ?? null
+          );
+          break;
         case 'leave':
           this.options.onLeave?.(String(msg.connId ?? ''));
           break;
@@ -601,6 +613,17 @@ export class RealtimeClient {
   setPose(next: Partial<RealtimeClient['pose']>) {
     this.pose = { ...this.pose, ...next };
     this.hasPose = true;
+  }
+
+  /**
+   * Ask the gateway to re-broadcast this player's appearance. Accounts send no
+   * payload (the server reads the saved profile); guests send their validated
+   * local avatar so other players see the same outfit.
+   */
+  sendAppearance(avatar?: AvatarConfig | null) {
+    if (this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.socket.send(JSON.stringify({ t: 'appearance', avatar: avatar ?? undefined }));
+    return true;
   }
 
   sendChat(chat: ChatScope) {

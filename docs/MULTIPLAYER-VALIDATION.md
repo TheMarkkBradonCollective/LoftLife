@@ -1,6 +1,11 @@
 # Multiplayer and production validation
 
 Status of the online multiplayer system after the validation pass in this branch.
+
+> The subsequent multiplayer/social overhaul (scene-aware presence, live appearance sync, character
+> selection, voice floor/room boundaries and per-player audio controls) is documented separately in
+> [MULTIPLAYER-SOCIAL-OVERHAUL.md](MULTIPLAYER-SOCIAL-OVERHAUL.md), including its 400-test record and
+> the two-client browser evidence.
 It separates what is verified by an automated check from what still needs a real
 Cloudflare/Neon/device run.
 

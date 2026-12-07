@@ -180,6 +180,181 @@ export async function handleAdminRoute(request: Request, sql: Sql, user: User | 
     return json({ ok: true });
   }
 
+  /* ------------------------------ economy tools --------------------------
+   * MARKS corrections, refunds and promotional grants. Restricted to money-
+   * handling staff roles and every action is written to ll_admin_audit.
+   */
+  if (url.pathname.startsWith('/api/admin/console/economy')) {
+    const moneyRoles: StaffRole[] = ['founder', 'director', 'management', 'administrator'];
+    if (!moneyRoles.includes(actor.role)) return fail('Economy access required.', 403, 'forbidden');
+
+    if (url.pathname === '/api/admin/console/economy/players' && request.method === 'GET') {
+      const q = (url.searchParams.get('q') ?? '').trim().toLowerCase().slice(0, 64);
+      const rows = (await sql.query(
+        `SELECT a.id,a.handle,a.email,COALESCE(w.marks,0) AS marks,COALESCE(w.cash,0) AS cash
+         FROM ll_accounts a LEFT JOIN ll_wallets w ON w.user_id=a.id
+         WHERE ($1='' OR lower(a.handle) LIKE $2 OR lower(a.email) LIKE $2)
+         ORDER BY a.created_at DESC LIMIT 25`,
+        [q, `%${q}%`]
+      )) as Array<Row>;
+      return json(rows.map((row) => ({
+        id: String(row.id), handle: String(row.handle), email: String(row.email ?? ''),
+        marks: Number(row.marks), cash: Number(row.cash),
+      })));
+    }
+
+    const economyMatch = url.pathname.match(/^\/api\/admin\/console\/economy\/players\/([^/]+)$/);
+    if (economyMatch && request.method === 'GET') {
+      const userId = decodeURIComponent(economyMatch[1]);
+      const [accountRows, walletRows, inventoryRows, historyRows, promoRows] = (await Promise.all([
+        sql.query('SELECT id,handle,email FROM ll_accounts WHERE id=$1 LIMIT 1', [userId]),
+        sql.query('SELECT marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1', [userId]),
+        sql.query(`SELECT kind,catalog_id,qty,price_paid,acquired_at FROM ll_inventory WHERE user_id=$1 ORDER BY acquired_at DESC`, [userId]),
+        sql.query(`SELECT id,currency,account,delta,balance_after,reason,ref,status,failure_code,created_at
+                   FROM ll_ledger WHERE user_id=$1 ORDER BY created_at DESC LIMIT 60`, [userId]),
+        sql.query(`SELECT id,kind,catalog_id,item_kind,qty,marks,reason,created_at FROM ll_promo_grants
+                   WHERE user_id=$1 ORDER BY created_at DESC LIMIT 40`, [userId]),
+      ])) as Array<Array<Row>>;
+      if (!accountRows[0]) return fail('Player not found.', 404, 'not_found');
+      return json({
+        user: { id: String(accountRows[0].id), handle: String(accountRows[0].handle), email: String(accountRows[0].email ?? '') },
+        wallet: { marks: Number(walletRows[0]?.marks ?? 0), cash: Number(walletRows[0]?.cash ?? 0) },
+        inventory: inventoryRows.map((row) => ({ kind: row.kind, catalogId: row.catalog_id, qty: Number(row.qty), pricePaid: row.price_paid === null ? null : Number(row.price_paid), acquiredAt: Number(row.acquired_at) })),
+        history: historyRows.map((row) => ({ id: row.id, currency: 'marks', account: row.account ?? 'wallet', delta: Number(row.delta), balanceAfter: Number(row.balance_after), reason: row.reason, ref: row.ref, status: row.status ?? 'completed', failureCode: row.failure_code ?? null, createdAt: Number(row.created_at) })),
+        promos: promoRows.map((row) => ({ id: row.id, kind: row.kind, catalogId: row.catalog_id, itemKind: row.item_kind, qty: Number(row.qty), marks: Number(row.marks), reason: row.reason, createdAt: Number(row.created_at) })),
+      });
+    }
+
+    if (url.pathname === '/api/admin/console/economy/adjust' && request.method === 'POST') {
+      const body = safeDetail(await request.json().catch(() => ({})));
+      const userId = typeof body.userId === 'string' ? body.userId : '';
+      const delta = Number(body.delta);
+      const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 280) : '';
+      if (!Number.isInteger(delta) || delta === 0 || Math.abs(delta) > 1_000_000) return fail('Adjustment must be a non-zero integer within ±1,000,000.', 400, 'invalid_input');
+      if (reason.length < 3) return fail('A reason of at least 3 characters is required.', 400, 'invalid_input');
+      const rows = (await sql.query(
+        `WITH lock AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtextextended($1,0))),
+         target AS MATERIALIZED (SELECT user_id FROM ll_wallets WHERE user_id=$1 AND EXISTS(SELECT 1 FROM lock)),
+         updated AS (
+           UPDATE ll_wallets SET marks=marks+$2 WHERE user_id=$1 AND EXISTS(SELECT 1 FROM target) AND (marks+$2)>=0 RETURNING marks
+         ),
+         ledger AS (
+           INSERT INTO ll_ledger(id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at)
+           SELECT $3,$1,'marks','wallet',$2,updated.marks,$4,$5,NULL,'completed',$6 FROM updated RETURNING id
+         )
+         SELECT (SELECT marks FROM updated) AS marks,(SELECT id FROM ledger) AS ledger_id`,
+        [userId, delta, crypto.randomUUID(), body.kind === 'promo_grant' ? 'promo_grant' : 'admin_adjustment', `staff:${user.id}`, Date.now()]
+      )) as Array<Row>;
+      if (!rows[0]?.ledger_id) return fail('That adjustment would take the balance below zero, or the wallet does not exist.', 402, 'rejected');
+      await audit(sql, user.id, userId, delta > 0 ? 'economy.adjustment_credit' : 'economy.adjustment_debit', { delta, reason, balanceAfter: Number(rows[0].marks) });
+      return json({ ok: true, userId, adjusted: delta, marks: Number(rows[0].marks), ledgerId: rows[0].ledger_id });
+    }
+
+    if (url.pathname === '/api/admin/console/economy/adjust') return fail('Use POST.', 405, 'method_not_allowed');
+  }
+
+  const grantMatch = url.pathname === '/api/admin/console/economy/grant';
+  if (grantMatch && request.method === 'POST') {
+    if (!['founder', 'director', 'management', 'administrator'].includes(actor.role)) return fail('Economy access required.', 403, 'forbidden');
+    const body = safeDetail(await request.json().catch(() => ({})));
+    const userId = typeof body.userId === 'string' ? body.userId : '';
+    const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 280) : '';
+    if (reason.length < 3) return fail('A reason of at least 3 characters is required.', 400, 'invalid_input');
+    const account = (await sql.query('SELECT id FROM ll_accounts WHERE id=$1 LIMIT 1', [userId])) as Array<Row>;
+    if (!account[0]) return fail('Player not found.', 404, 'not_found');
+    const marks = Number(body.marks);
+    if (Number.isInteger(marks) && marks > 0) {
+      const grantId = crypto.randomUUID();
+      const at = Date.now();
+      const rows = (await sql.query(
+        `WITH lock AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtextextended($1,0))),
+         updated AS (UPDATE ll_wallets SET marks=marks+$2 WHERE user_id=$1 AND EXISTS(SELECT 1 FROM lock) RETURNING marks),
+         ledger AS (
+           INSERT INTO ll_ledger(id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at)
+           SELECT $3,$1,'marks','wallet',$2,updated.marks,'promo_grant',$4,$5,'completed',$6 FROM updated RETURNING id
+         ),
+         promo AS (INSERT INTO ll_promo_grants(id,user_id,actor_id,kind,catalog_id,item_kind,qty,marks,reason,created_at)
+           VALUES($4,$1,$7,'marks',NULL,NULL,1,$2,$8,$6) RETURNING id)
+         SELECT (SELECT marks FROM updated) AS marks,(SELECT id FROM ledger) AS ledger_id,(SELECT id FROM promo) AS promo_id`,
+        [userId, marks, crypto.randomUUID(), grantId, `promo:${grantId}`, at, user.id, reason]
+      )) as Array<Row>;
+      if (!rows[0]?.ledger_id) return fail('The wallet could not be credited.', 400, 'rejected');
+      await audit(sql, user.id, userId, 'economy.promo_marks', { marks, reason });
+      return json({ ok: true, grantId, marks, wallet: { marks: Number(rows[0].marks) } });
+    }
+    const catalogId = typeof body.catalogId === 'string' ? body.catalogId : '';
+    const { CLOTHING_CATALOG } = await import('../../shared/character.mjs');
+    const { EXPANSION_PRICES } = await import('../../shared/catalog/expansion.mjs');
+    const isClothing = Object.hasOwn(CLOTHING_CATALOG, catalogId);
+    if (!isClothing && !Object.hasOwn(EXPANSION_PRICES, catalogId)) return fail('Unknown grantable item.', 404, 'not_found');
+    const kind = isClothing ? 'clothing' : 'furniture';
+    const qty = Math.max(1, Math.min(20, Math.trunc(Number(body.qty) || 1)));
+    const at = Date.now();
+    const grantId = crypto.randomUUID();
+    await sql.query(
+      `INSERT INTO ll_inventory(id,user_id,kind,catalog_id,qty,price_paid,currency,acquired_at)
+       VALUES($1,$2,$3,$4,$5,0,'marks',$6)
+       ON CONFLICT(user_id,kind,catalog_id) DO UPDATE SET qty=ll_inventory.qty+EXCLUDED.qty`,
+      [crypto.randomUUID(), userId, kind, catalogId, qty, at]
+    );
+    await sql.query(
+      `INSERT INTO ll_promo_grants(id,user_id,actor_id,kind,catalog_id,item_kind,qty,marks,reason,created_at)
+       VALUES($1,$2,$3,'item',$4,$5,$6,0,$7,$8)`,
+      [grantId, userId, user.id, catalogId, kind, qty, reason, at]
+    );
+    await audit(sql, user.id, userId, 'economy.promo_item', { catalogId, kind, qty, reason });
+    return json({ ok: true, grantId, item: catalogId, kind, qty });
+  }
+
+  if (url.pathname === '/api/admin/console/economy/refund' && request.method === 'POST') {
+    if (!['founder', 'director', 'management', 'administrator'].includes(actor.role)) return fail('Economy access required.', 403, 'forbidden');
+    const body = safeDetail(await request.json().catch(() => ({})));
+    const userId = typeof body.userId === 'string' ? body.userId : '';
+    const ledgerId = typeof body.ledgerId === 'string' ? body.ledgerId : '';
+    const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 280) : 'authorised refund';
+    if (!ledgerId) return fail('A ledgerId is required.', 400, 'invalid_input');
+    const rows = (await sql.query(
+      `WITH lock AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtextextended($1,0))),
+       original AS MATERIALIZED (
+         SELECT id,user_id,currency,delta,reason,ref FROM ll_ledger
+         WHERE id=$1 AND user_id=$2 AND status='completed' AND delta<0 AND reason LIKE 'purchase:%'
+           AND EXISTS(SELECT 1 FROM lock)
+       ),
+       already AS MATERIALIZED (
+         SELECT 1 FROM ll_ledger WHERE user_id=$2 AND reason LIKE 'refund:%' AND ref=$1
+           AND EXISTS(SELECT 1 FROM lock)
+       ),
+       credit AS (
+         UPDATE ll_wallets SET marks=marks+(-(SELECT delta FROM original))
+         WHERE user_id=$2 AND EXISTS(SELECT 1 FROM original) AND NOT EXISTS(SELECT 1 FROM already)
+         RETURNING marks
+       ),
+       ledger AS (
+         INSERT INTO ll_ledger(id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at)
+         SELECT $3,$2,'marks','wallet',-(SELECT delta FROM original),credit.marks,
+                'refund:'||split_part((SELECT reason FROM original),':',2),(SELECT id FROM original),
+                'refund:'||$1,'completed',$4
+         FROM credit RETURNING id
+       ),
+       revoke AS (
+         UPDATE ll_inventory SET qty=qty-1
+         WHERE user_id=$2 AND catalog_id=(SELECT ref FROM original)
+           AND kind=split_part((SELECT reason FROM original),':',2)
+           AND EXISTS(SELECT 1 FROM ledger)
+         RETURNING id
+       ),
+       cleanup AS (
+         DELETE FROM ll_inventory WHERE user_id=$2 AND qty<=0 AND EXISTS(SELECT 1 FROM ledger) RETURNING id
+       )
+       SELECT (SELECT marks FROM credit) AS marks,(SELECT id FROM ledger) AS ledger_id,
+              (SELECT ref FROM original) AS item,(SELECT currency FROM original) AS original_currency`,
+      [ledgerId, userId, crypto.randomUUID(), Date.now()]
+    )) as Array<Row>;
+    if (!rows[0]?.ledger_id) return fail('That transaction cannot be refunded.', 409, 'rejected');
+    await audit(sql, user.id, userId, 'economy.refund', { ledgerId, item: rows[0].item, reason });
+    return json({ ok: true, refund: rows[0].ledger_id, userId, item: rows[0].item, marks: Number(rows[0].marks) });
+  }
+
   const reportMatch = url.pathname.match(/^\/api\/admin\/console\/reports\/([^/]+)$/);
   if (reportMatch && request.method === 'POST') {
     if (!canModerate(actor.role)) return fail('Moderation access required.', 403, 'forbidden');

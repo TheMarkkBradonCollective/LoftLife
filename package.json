@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "server": "node server/index.mjs",
+    "windows:start": "npm --prefix desktop/windows start",
+    "windows:build": "npm --prefix desktop/windows run dist",
     "dev:full": "node scripts/dev.mjs",
     "test": "node --test server/test/*.test.mjs",
     "build": "vite build",

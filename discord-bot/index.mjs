@@ -12,13 +12,14 @@ import express from 'express';
 import { Client, GatewayIntentBits } from 'discord.js';
 import { createLogger } from './lib/log.mjs';
 import { isStrongSecret, loadConfig } from './lib/config.mjs';
+import { LOG_CHANNEL_ALIASES, MOD_LOG_CHANNEL_ALIASES, CHANNEL_NAMES } from './lib/layout.mjs';
 import { RoomRegistry } from './lib/rooms.mjs';
 import { createPlatformClient } from './lib/platform.mjs';
 import { createGateway } from './lib/handlers.mjs';
 import { createControlApi } from './lib/control-api.mjs';
 import { registerGuildCommands } from './lib/register.mjs';
 
-const VERSION = '2.0.0';
+const VERSION = '3.0.0';
 const logger = createLogger();
 const config = loadConfig();
 
@@ -38,6 +39,10 @@ const state = {
   lobbyId: null,
   logChannelId: null,
   modLogChannelId: null,
+  supportChannelId: null,
+  reportsChannelId: null,
+  channelIds: {},
+  tickets: new Map(),
   startedAt: Date.now(),
 };
 
@@ -81,7 +86,9 @@ app.get('/health', (_req, res) => {
     guild: state.guild?.name ?? null,
     uptimeSeconds: Math.floor((Date.now() - state.startedAt) / 1000),
     rooms: state.rooms.size,
+    openTickets: [...state.tickets.values()].filter((ticket) => ticket.status !== 'closed').length,
     accountLinking: platform.enabled,
+    announcements: config.announcements.enabled && platform.enabled,
     voiceRoomsReady: Boolean(state.lobbyId && state.categoryId),
   });
 });
@@ -131,9 +138,16 @@ async function resolveGuildIds() {
       .find(Boolean) ?? null;
 
   state.logChannelId =
-    findText('administrative-logs', 'internal-operations', 'integration-logs', config.names.logChannel)?.id ??
-    null;
-  state.modLogChannelId = findText('moderation-logs', 'mod-log')?.id ?? null;
+    findText(...LOG_CHANNEL_ALIASES, config.names.logChannel)?.id ?? null;
+  state.modLogChannelId =
+    findText(...MOD_LOG_CHANNEL_ALIASES)?.id ?? null;
+  state.supportChannelId = findText(CHANNEL_NAMES.supportTickets)?.id ?? null;
+  state.reportsChannelId = findText(CHANNEL_NAMES.reports)?.id ?? null;
+  state.channelIds = Object.fromEntries(
+    channels
+      .filter((channel) => channel.isTextBased?.())
+      .map((channel) => [channel.name, channel.id])
+  );
 
   if (!state.categoryId || !state.lobbyId) {
     logger.warn('Join-to-Create is not provisioned yet; run /setup as an administrator.');
@@ -160,16 +174,22 @@ async function onReady() {
     }
 
     const recovered = await gateway.recoverRooms();
+    const tickets = await gateway.recoverTickets().catch((error) => {
+      logger.warn('Ticket recovery failed', { error: error.message });
+      return { recovered: 0 };
+    });
+    gateway.startAnnouncements();
     state.ready = true;
     logger.info('Guild ready', {
       guild: state.guild.name,
       members: state.guild.memberCount,
       roomsRecovered: recovered.rooms,
       roomsRemoved: recovered.deleted,
+      ticketsRecovered: tickets.recovered,
     });
     await gateway.postLog({
       title: 'Gateway restarted',
-      description: `Version ${VERSION} online. Recovered ${recovered.rooms} temporary room(s).`,
+      description: `Version ${VERSION} online. Recovered ${recovered.rooms} temporary room(s) and ${tickets.recovered} open ticket(s).`,
     });
   } catch (error) {
     logger.exception('Guild initialization failed', error);
@@ -203,6 +223,7 @@ async function shutdown(signal) {
   shuttingDown = true;
   logger.info('Shutting down', { signal });
   clearInterval(sweep);
+  gateway.stopAnnouncements();
   // Do not let a stuck keep-alive hold the process open for its full grace
   // period; this process has no state worth flushing to disk.
   const forced = setTimeout(() => process.exit(0), 10_000);

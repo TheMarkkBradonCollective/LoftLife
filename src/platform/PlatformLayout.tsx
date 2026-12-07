@@ -126,7 +126,7 @@ export function PlatformLayout({
   };
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[var(--ll-night)] text-slate-100">
+    <div className="relative h-full w-full overflow-hidden bg-[var(--ll-night)] text-slate-100">
       <div
         className="pointer-events-none absolute inset-0"
         style={{
@@ -198,7 +198,7 @@ export function PlatformLayout({
                   ? 'Reconnecting…'
                   : 'Connecting…'
                 : 'Offline mode'}
-              {online && <span className="ml-auto font-mono-tabular">元 {session.wallet.yuanzi}</span>}
+              {online && <span className="ml-auto font-mono-tabular">₥ {session.wallet.marks.toLocaleString()}</span>}
             </div>
           </div>
           <ButtonRow onNavigate={go} />

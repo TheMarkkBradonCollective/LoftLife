@@ -1,100 +1,141 @@
 /**
- * LoftLife Discord role hierarchy and permission policy.
+ * The official LoftLife Discord role hierarchy.
  *
- * The canonical ladder is exactly the 41 roles below, highest first, in the
- * seven departments the organisation actually uses: Executive Leadership,
- * Development, Administration, Moderation, Support, Community & Operations and
- * Community Members. Every role carries its own shade of one continuous
- * pink → purple → blue gradient, so the server reads as one identity.
+ * Exactly eight roles, highest first, each carrying the `LoftLife | ` prefix:
  *
- * Discord permissions are attached to the tiers that do the work, never to
- * every staff role:
+ *   1. LoftLife | Founder
+ *   2. LoftLife | Director
+ *   3. LoftLife | Management
+ *   4. LoftLife | Administrator
+ *   5. LoftLife | Moderator
+ *   6. LoftLife | Support
+ *   7. LoftLife | City Creator
+ *   8. LoftLife | Member
  *
- * - `Administrator` belongs to Founder alone; leadership gets narrow bits.
- * - Development tiers get technical coordination bits only. A developer can
- *   never kick, ban, time out or assign roles just because they write code.
- * - Administration and Moderation get the member-management bits; Support and
- *   Community & Operations get channel-level access instead.
- * - Community tiers carry no permissions at all; their access comes from
- *   channel overwrites.
+ * The six staff roles are the same six roles the in-game administration system
+ * uses (`founder`, `director`, `management`, `administrator`, `moderator`,
+ * `support`), so the two surfaces cannot describe different authority models.
+ * City Creator and Member are the two community roles; City Creator is
+ * authorized by approved city ownership on the platform, never by hand.
  *
- * Three working roles sit *outside* the 41-role ladder because the platform,
- * not a human, drives them: `City Creator` (approved city ownership) and the
- * two optional notification roles offered in #choose-your-roles. They are
- * listed in SUPPLEMENTAL_ROLE_SPECS so /update keeps them working without
- * polluting the official hierarchy.
+ * Permission policy (least privilege):
+ * - `Administrator` belongs to Founder alone. No other role — staff included —
+ *   receives it.
+ * - `ManageRoles` belongs to Founder, Director and Management, because those
+ *   are the tiers the platform lets appoint staff. Nobody can grant a role at
+ *   or above their own tier, and Founder is owner-only.
+ * - Moderators can time members out and clean up messages; they cannot kick or
+ *   ban. Kick/ban belong to Administrator and above, and the command layer also
+ *   demands the capability bit, not just the rank.
+ * - Support carries thread management for tickets and no member moderation.
+ * - City Creator and Member carry no permissions at all; their access comes
+ *   from channel overwrites.
  *
- * Older servers carry plural/short aliases (`Founders`, `Directors`,
- * `Management`, `Administrators`, `Moderators`, `Support Team`, `Member`) and
- * obsolete roles. Reconciliation renames aliases in place so role IDs, members
- * and channel overwrites survive, folds members of obsolete roles into the
- * replacement tier, and only then deletes the obsolete role.
+ * Older servers carried a much larger ladder (41 roles plus aliases and
+ * notification opt-ins). `ROLE_ALIASES` maps every one of those names onto the
+ * role it now means, so reconciliation renames in place where possible,
+ * migrates members, and only then retires the old role. Nothing with history
+ * is deleted while members remain, and integration-managed roles are kept.
  *
- * Nothing in this module talks to the Discord API; the gateway passes in role
- * objects. That keeps ordering, migration and authorization rules unit-tested
- * without a live guild.
+ * Nothing here talks to Discord; `role-sync.mjs` applies the plan.
  */
+
+export const ROLE_PREFIX = 'LoftLife | ';
 
 const hex = (value) => Number.parseInt(String(value).replace('#', ''), 16);
 
-/** The seven departments the hierarchy is organised into. */
+/**
+ * The shared LoftLife palette. These are the same shades the platform
+ * administration surfaces use for the same six staff tiers, so a member sees
+ * one identity across the game and Discord. Every role has its own colour.
+ */
+export const ROLE_COLORS = Object.freeze({
+  founder: 'FF4FA3',
+  director: 'F35FB7',
+  management: 'E772CB',
+  administrator: '63B0EF',
+  moderator: '51A3E7',
+  support: '428FDD',
+  'city-creator': 'A5A5EF',
+  member: '386FC6',
+});
+
+/** Compact platform staff mapping: platform role id → Discord tier key. */
+export const PLATFORM_STAFF_TO_TIER = Object.freeze({
+  founder: 'founder',
+  director: 'director',
+  management: 'management',
+  administrator: 'administrator',
+  admin: 'administrator',
+  moderator: 'moderator',
+  support: 'support',
+  staff: 'support',
+});
+
+/** Role groups used by channel overwrites and by the tests. */
+export const ROLE_GROUP = Object.freeze({
+  founder: ['LoftLife | Founder'],
+  leadership: ['LoftLife | Founder', 'LoftLife | Director', 'LoftLife | Management'],
+  administration: ['LoftLife | Administrator'],
+  moderation: [
+    'LoftLife | Founder',
+    'LoftLife | Director',
+    'LoftLife | Management',
+    'LoftLife | Administrator',
+    'LoftLife | Moderator',
+  ],
+  support: [
+    'LoftLife | Founder',
+    'LoftLife | Director',
+    'LoftLife | Management',
+    'LoftLife | Administrator',
+    'LoftLife | Support',
+  ],
+  staff: [
+    'LoftLife | Founder',
+    'LoftLife | Director',
+    'LoftLife | Management',
+    'LoftLife | Administrator',
+    'LoftLife | Moderator',
+    'LoftLife | Support',
+  ],
+  cityCreator: ['LoftLife | City Creator'],
+  member: ['LoftLife | Member'],
+});
+
+/** Departments used for headings in embeds and documentation. */
 export const ROLE_DEPARTMENTS = Object.freeze([
-  { key: 'executive', label: 'Executive Leadership' },
-  { key: 'development', label: 'Development Team' },
+  { key: 'leadership', label: 'Leadership' },
   { key: 'administration', label: 'Administration' },
   { key: 'moderation', label: 'Moderation' },
-  { key: 'support', label: 'Support Team' },
-  { key: 'community-ops', label: 'Community & Operations' },
-  { key: 'community', label: 'Community Members' },
+  { key: 'support', label: 'Support' },
+  { key: 'creators', label: 'City Creators' },
+  { key: 'community', label: 'Community' },
 ]);
 
-/** Departments whose members count as internal staff. */
-const STAFF_DEPARTMENTS = new Set([
-  'executive',
-  'development',
-  'administration',
-  'moderation',
-  'support',
-]);
+const STAFF_KEYS = new Set(['founder', 'director', 'management', 'administrator', 'moderator', 'support']);
 
-/** Departments authorised to act on members (kick, ban, timeout, warn). */
-const MODERATING_DEPARTMENTS = new Set(['executive', 'administration', 'moderation']);
+/** Tiers that may act on members (warn, timeout, kick, ban). */
+const MODERATING_KEYS = new Set(['founder', 'director', 'management', 'administrator', 'moderator']);
 
 /** Tiers that may assign and remove hierarchy roles through the bot. */
-const ROLE_MANAGERS = new Set([
-  'founder',
-  'co-founder',
-  'executive-director',
-  'director',
-  'assistant-director',
-]);
+const ROLE_MANAGER_KEYS = new Set(['founder', 'director', 'management']);
 
 /**
- * Roles shown as their own member-list group. Hoisting all 41 would turn the
- * sidebar into a wall, so only leadership, department heads and the community
- * status roles get a heading.
+ * Which tiers each manager may appoint. Mirrors the platform's appointment
+ * rules: a Director appoints Management downwards; Management appoints
+ * Moderator and Support. Nobody appoints Founder (owner only) and City Creator
+ * is granted by the platform from approved city ownership.
  */
-const HOISTED = new Set([
-  'founder',
-  'co-founder',
-  'executive-director',
-  'director',
-  'assistant-director',
-  'head-developer',
-  'head-administrator',
-  'head-moderator',
-  'head-of-support',
-  'community-manager',
-  'verified-member',
-  'loftlife-member',
-  'player',
-  'guest',
-]);
+export const ASSIGNABLE_TARGETS = Object.freeze({
+  founder: ['director', 'management', 'administrator', 'moderator', 'support'],
+  director: ['management', 'administrator', 'moderator', 'support'],
+  management: ['moderator', 'support'],
+});
 
 /* ------------------------------ permissions ------------------------------ */
 
-const CO_FOUNDER = [
-  'ManageGuild',
+const DIRECTOR_PERMISSIONS = [
   'ManageRoles',
   'ManageChannels',
   'ManageMessages',
@@ -107,32 +148,17 @@ const CO_FOUNDER = [
   'ViewAuditLog',
   'MentionEveryone',
 ];
-const EXECUTIVE = [
+const MANAGEMENT_PERMISSIONS = [
   'ManageRoles',
   'ManageChannels',
   'ManageMessages',
   'ModerateMembers',
   'KickMembers',
-  'BanMembers',
   'ManageThreads',
   'ManageEvents',
   'ViewAuditLog',
 ];
-const DIRECTOR = [...EXECUTIVE];
-const ASSISTANT_DIRECTOR = [
-  'ManageChannels',
-  'ManageMessages',
-  'ModerateMembers',
-  'ManageThreads',
-  'ManageEvents',
-  'ViewAuditLog',
-];
-
-const HEAD_DEVELOPER = ['ManageChannels', 'ManageThreads', 'ManageWebhooks', 'ViewAuditLog'];
-const LEAD_DEVELOPER = ['ManageThreads', 'ViewAuditLog'];
-const SENIOR_DEVELOPER = ['ManageThreads'];
-
-const HEAD_ADMINISTRATOR = [
+const ADMINISTRATOR_PERMISSIONS = [
   'ManageChannels',
   'ManageMessages',
   'ModerateMembers',
@@ -141,482 +167,222 @@ const HEAD_ADMINISTRATOR = [
   'ManageThreads',
   'ViewAuditLog',
 ];
-const SENIOR_ADMINISTRATOR = [...HEAD_ADMINISTRATOR];
-const ADMINISTRATOR = [
-  'ManageMessages',
-  'ModerateMembers',
-  'KickMembers',
-  'BanMembers',
-  'ManageThreads',
-  'ViewAuditLog',
-];
-const JUNIOR_ADMINISTRATOR = ['ManageMessages', 'ModerateMembers', 'ManageThreads'];
-
-const HEAD_MODERATOR = [
-  'ManageMessages',
-  'ModerateMembers',
-  'KickMembers',
-  'BanMembers',
-  'ManageThreads',
-  'ViewAuditLog',
-];
-const MODERATOR = ['ManageMessages', 'ModerateMembers', 'KickMembers', 'BanMembers', 'ManageThreads'];
-const TRIAL_MODERATOR = ['ManageMessages', 'ModerateMembers', 'ManageThreads'];
-
-const HEAD_OF_SUPPORT = ['ManageThreads', 'ViewAuditLog'];
-const SUPPORT_COORDINATOR = ['ManageThreads'];
-
-const COMMUNITY_MANAGER = ['ManageEvents', 'ManageThreads'];
-const EVENTS_MANAGER = ['ManageEvents'];
+const MODERATOR_PERMISSIONS = ['ManageMessages', 'ModerateMembers', 'ManageThreads'];
+const SUPPORT_PERMISSIONS = ['ManageThreads'];
 
 /* ------------------------------- the ladder ------------------------------ */
 
-/**
- * Ordered definitions, highest first. Rank is derived from the position in this
- * list (41 for Founder down to 1 for Guest), so it can never drift.
- */
 const TIER_DEFINITIONS = [
-  // 1–5 Executive Leadership ---------------------------------------------------
   {
     key: 'founder',
-    name: 'Founder',
-    department: 'executive',
-    color: 'FF4FA3',
+    department: 'leadership',
+    color: ROLE_COLORS.founder,
     permissions: ['Administrator'],
-    duties: 'Owns the project and the server; the only role with Administrator.',
-    extra: { manualOnly: true },
-  },
-  {
-    key: 'co-founder',
-    name: 'Co-Founder',
-    department: 'executive',
-    color: 'F956AD',
-    permissions: CO_FOUNDER,
-    duties: 'Shares ownership authority with the Founder, including role and server settings.',
-    extra: { manualOnly: true },
-  },
-  {
-    key: 'executive-director',
-    name: 'Executive Director',
-    department: 'executive',
-    color: 'F35FB7',
-    permissions: EXECUTIVE,
-    duties: 'Runs organisational direction, department heads and staff appointments.',
+    hoist: true,
+    duties: 'Owns LoftLife and the server; the only role with Administrator.',
     extra: { manualOnly: true },
   },
   {
     key: 'director',
-    name: 'Director',
-    department: 'executive',
-    color: 'ED69C1',
-    permissions: DIRECTOR,
-    duties: 'Owns a department end to end and approves its staff changes.',
-    extra: { manualOnly: true },
+    department: 'leadership',
+    color: ROLE_COLORS.director,
+    permissions: DIRECTOR_PERMISSIONS,
+    hoist: true,
+    duties: 'Leadership oversight and staff appointments (Management and below).',
   },
   {
-    key: 'assistant-director',
-    name: 'Assistant Director',
-    department: 'executive',
-    color: 'E772CB',
-    permissions: ASSISTANT_DIRECTOR,
-    duties: 'Supports a Director and covers delegated leadership duties.',
-    extra: { manualOnly: true },
-  },
-
-  // 6–18 Development Team ------------------------------------------------------
-  {
-    key: 'head-developer',
-    name: 'Head Developer',
-    department: 'development',
-    color: 'E17BD2',
-    permissions: HEAD_DEVELOPER,
-    duties: 'Coordinates development, technical configuration and deployment visibility. No moderation or member-ban powers.',
-  },
-  {
-    key: 'lead-developer',
-    name: 'Lead Developer',
-    department: 'development',
-    color: 'D985D9',
-    permissions: LEAD_DEVELOPER,
-    duties: 'Leads an engineering area, reviews code and coordinates developers.',
-  },
-  {
-    key: 'senior-developer',
-    name: 'Senior Developer',
-    department: 'development',
-    color: 'D08DDF',
-    permissions: SENIOR_DEVELOPER,
-    duties: 'Reviews code and owns project areas as authorised.',
-  },
-  {
-    key: 'developer',
-    name: 'Developer',
-    department: 'development',
-    color: 'C794E4',
-    permissions: [],
-    duties: 'Works assigned development resources and code reviews.',
-  },
-  {
-    key: 'junior-developer',
-    name: 'Junior Developer',
-    department: 'development',
-    color: 'BE9AE8',
-    permissions: [],
-    duties: 'Limited development resources under review.',
-  },
-  {
-    key: 'frontend-developer',
-    name: 'Frontend Developer',
-    department: 'development',
-    color: 'B69FEB',
-    permissions: [],
-    duties: 'Frontend project access: UI implementation and client work.',
-  },
-  {
-    key: 'backend-developer',
-    name: 'Backend Developer',
-    department: 'development',
-    color: 'ADA3ED',
-    permissions: [],
-    duties: 'Backend and API project access. Credentials stay separately controlled.',
-  },
-  {
-    key: 'game-systems-developer',
-    name: 'Game Systems Developer',
-    department: 'development',
-    color: 'A5A5EF',
-    permissions: [],
-    duties: 'Game systems, simulation and economy resources.',
-  },
-  {
-    key: 'ui-ux-designer',
-    name: 'UI/UX Designer',
-    department: 'development',
-    color: '9CA7F0',
-    permissions: [],
-    duties: 'Design and interface resources, reviews and specifications.',
-  },
-  {
-    key: '3d-artist',
-    name: '3D Artist',
-    department: 'development',
-    color: '94A9F1',
-    permissions: [],
-    duties: '3D art and asset pipeline resources.',
-  },
-  {
-    key: 'technical-artist',
-    name: 'Technical Artist',
-    department: 'development',
-    color: '8BAEF2',
-    permissions: [],
-    duties: 'Asset pipeline, shaders, optimisation and art tooling.',
-  },
-  {
-    key: 'qa-lead',
-    name: 'QA Lead',
-    department: 'development',
-    color: '83B1F2',
-    permissions: ['ManageThreads'],
-    duties: 'Coordinates testing, owns QA reporting and release sign-off.',
-  },
-  {
-    key: 'qa-tester',
-    name: 'QA Tester',
-    department: 'development',
-    color: '7BB5F2',
-    permissions: [],
-    duties: 'Files and tracks test reports in assigned testing channels.',
-  },
-
-  // 19–23 Administration -------------------------------------------------------
-  {
-    key: 'head-administrator',
-    name: 'Head Administrator',
-    department: 'administration',
-    color: '75B5F2',
-    permissions: HEAD_ADMINISTRATOR,
-    duties: 'Coordinates administrators, reviews escalated moderation and staff reports, escalates to leadership. Not Founder-level access.',
-  },
-  {
-    key: 'assistant-head-administrator',
-    name: 'Assistant Head Administrator',
-    department: 'administration',
-    color: '6FB4F1',
-    permissions: HEAD_ADMINISTRATOR,
-    duties: 'Assists the Head Administrator and covers delegated administrative duties.',
-  },
-  {
-    key: 'senior-administrator',
-    name: 'Senior Administrator',
-    department: 'administration',
-    color: '69B2F0',
-    permissions: SENIOR_ADMINISTRATOR,
-    duties: 'Handles complex administrative cases and helps coordinate staff.',
+    key: 'management',
+    department: 'leadership',
+    color: ROLE_COLORS.management,
+    permissions: MANAGEMENT_PERMISSIONS,
+    hoist: true,
+    duties: 'Daily operations; appoints Moderators and Support.',
   },
   {
     key: 'administrator',
-    name: 'Administrator',
     department: 'administration',
-    color: '63B0EF',
-    permissions: ADMINISTRATOR,
-    duties: 'Handles routine administration, reports and member escalations.',
-  },
-  {
-    key: 'junior-administrator',
-    name: 'Junior Administrator',
-    department: 'administration',
-    color: '5DAEED',
-    permissions: JUNIOR_ADMINISTRATOR,
-    duties: 'Limited administrative duties under supervision; no kick or ban.',
-  },
-
-  // 24–27 Moderation -----------------------------------------------------------
-  {
-    key: 'head-moderator',
-    name: 'Head Moderator',
-    department: 'moderation',
-    color: '59ABEB',
-    permissions: HEAD_MODERATOR,
-    duties: 'Runs moderation, appeals and the moderation log.',
-  },
-  {
-    key: 'senior-moderator',
-    name: 'Senior Moderator',
-    department: 'moderation',
-    color: '55A7E9',
-    permissions: MODERATOR,
-    duties: 'Handles serious cases and mentors moderators.',
+    color: ROLE_COLORS.administrator,
+    permissions: ADMINISTRATOR_PERMISSIONS,
+    hoist: true,
+    duties: 'Administration channels, reports, kicks and bans. No role assignment.',
   },
   {
     key: 'moderator',
-    name: 'Moderator',
     department: 'moderation',
-    color: '51A3E7',
-    permissions: MODERATOR,
-    duties: 'Enforces the rules: warns, timeouts, kicks, bans and message cleanup.',
+    color: ROLE_COLORS.moderator,
+    permissions: MODERATOR_PERMISSIONS,
+    hoist: true,
+    duties: 'Moderation channels, timeouts and message cleanup. No kicks or bans.',
   },
   {
-    key: 'trial-moderator',
-    name: 'Trial Moderator',
-    department: 'moderation',
-    color: '4E9FE5',
-    permissions: TRIAL_MODERATOR,
-    duties: 'Supervised moderation: timeouts and message cleanup, no kicks or bans.',
-  },
-
-  // 28–32 Support Team ---------------------------------------------------------
-  {
-    key: 'head-of-support',
-    name: 'Head of Support',
+    key: 'support',
     department: 'support',
-    color: '4B9BE3',
-    permissions: HEAD_OF_SUPPORT,
-    duties: 'Runs support workflows, ticket queues and support reporting.',
+    color: ROLE_COLORS.support,
+    permissions: SUPPORT_PERMISSIONS,
+    hoist: true,
+    duties: 'Support tickets and player help. No member moderation.',
   },
   {
-    key: 'assistant-head-of-support',
-    name: 'Assistant Head of Support',
-    department: 'support',
-    color: '4897E1',
-    permissions: SUPPORT_COORDINATOR,
-    duties: 'Assists the Head of Support and covers delegated queues.',
-  },
-  {
-    key: 'senior-support',
-    name: 'Senior Support',
-    department: 'support',
-    color: '4593DF',
-    permissions: SUPPORT_COORDINATOR,
-    duties: 'Handles complex tickets and mentors support agents.',
-  },
-  {
-    key: 'support-agent',
-    name: 'Support Agent',
-    department: 'support',
-    color: '428FDD',
+    key: 'city-creator',
+    department: 'creators',
+    color: ROLE_COLORS['city-creator'],
     permissions: [],
-    duties: 'Answers member questions and works assigned tickets.',
-  },
-  {
-    key: 'trial-support',
-    name: 'Trial Support',
-    department: 'support',
-    color: '408BDB',
-    permissions: [],
-    duties: 'Supervised support: member questions and shadowing tickets.',
-  },
-
-  // 33–37 Community & Operations ----------------------------------------------
-  {
-    key: 'community-manager',
-    name: 'Community Manager',
-    department: 'community-ops',
-    color: '3E87D8',
-    permissions: COMMUNITY_MANAGER,
-    duties: 'Runs community programmes, events and the content team. No staff powers.',
-  },
-  {
-    key: 'events-manager',
-    name: 'Events Manager',
-    department: 'community-ops',
-    color: '3C83D5',
-    permissions: EVENTS_MANAGER,
-    duties: 'Plans and schedules community events.',
-  },
-  {
-    key: 'event-team',
-    name: 'Event Team',
-    department: 'community-ops',
-    color: '3A7FD2',
-    permissions: [],
-    duties: 'Runs events on the day in the event channels.',
-  },
-  {
-    key: 'content-creator',
-    name: 'Content Creator',
-    department: 'community-ops',
-    color: '397BCF',
-    permissions: [],
-    duties: 'Produces community content and media assets.',
-  },
-  {
-    key: 'partnership-manager',
-    name: 'Partnership Manager',
-    department: 'community-ops',
-    color: '3977CC',
-    permissions: [],
-    duties: 'Manages partner relationships and partnership requests.',
-  },
-
-  // 38–41 Community Members ----------------------------------------------------
-  {
-    key: 'verified-member',
-    name: 'Verified Member',
-    department: 'community',
-    color: '3873C9',
-    permissions: [],
-    duties: 'Linked a LoftLife account; granted by the bot only.',
+    hoist: true,
+    duties: 'Approved city owner. Granted from approved city ownership only.',
     extra: { automationOnly: true },
   },
   {
-    key: 'loftlife-member',
-    name: 'LoftLife Member',
+    key: 'member',
     department: 'community',
-    color: '386FC6',
+    color: ROLE_COLORS.member,
     permissions: [],
-    duties: 'Baseline community role; granted by the bot only.',
+    hoist: false,
+    duties: 'Community member. Baseline role; no permissions, channel access only.',
     extra: { automationOnly: true, baseline: true },
-  },
-  {
-    key: 'player',
-    name: 'Player',
-    department: 'community',
-    color: '396BC2',
-    permissions: [],
-    duties: 'Plays LoftLife; granted from live account state.',
-    extra: { automationOnly: true },
-  },
-  {
-    key: 'guest',
-    name: 'Guest',
-    department: 'community',
-    color: '64748B',
-    permissions: [],
-    duties: 'Not linked or not currently playing; granted by the bot only.',
-    extra: { automationOnly: true },
   },
 ];
 
-/** The official 41-role ladder, highest first. */
+/** The official eight-role ladder, highest first. */
 export const ROLE_TIERS = Object.freeze(
   TIER_DEFINITIONS.map((definition, index) => {
     const { extra = {}, ...rest } = definition;
     return Object.freeze({
       ...rest,
+      name: `${ROLE_PREFIX}${titleFor(rest.key)}`,
       color: hex(rest.color),
       rank: TIER_DEFINITIONS.length - index,
-      staff: STAFF_DEPARTMENTS.has(definition.department),
-      moderates: MODERATING_DEPARTMENTS.has(definition.department),
-      managesRoles: ROLE_MANAGERS.has(definition.key),
-      hoist: HOISTED.has(definition.key),
+      staff: STAFF_KEYS.has(rest.key),
+      moderates: MODERATING_KEYS.has(rest.key),
+      managesRoles: ROLE_MANAGER_KEYS.has(rest.key),
       mentionable: false,
       ...extra,
     });
   })
 );
 
-/**
- * Working roles that are not part of the 41-role ladder: the platform grants
- * City Creator, and members opt into the two notification roles themselves.
- */
-export const SUPPLEMENTAL_ROLE_SPECS = Object.freeze([
-  {
-    key: 'city-creator',
-    name: 'City Creator',
-    color: hex('A5A5EF'),
-    permissions: [],
-    automationOnly: true,
-    description: 'Approved LoftLife city owner — granted by the platform only',
-  },
-  {
-    key: 'event-notifications',
-    name: 'Event Notifications',
-    color: hex('B69FEB'),
-    permissions: [],
-    selfAssignable: true,
-    description: 'Opt in to upcoming LoftLife community events',
-  },
-  {
-    key: 'update-notifications',
-    name: 'Update Notifications',
-    color: hex('7BB5F2'),
-    permissions: [],
-    selfAssignable: true,
-    description: 'Opt in to LoftLife development and release updates',
-  },
-]);
+function titleFor(key) {
+  switch (key) {
+    case 'founder':
+      return 'Founder';
+    case 'director':
+      return 'Director';
+    case 'management':
+      return 'Management';
+    case 'administrator':
+      return 'Administrator';
+    case 'moderator':
+      return 'Moderator';
+    case 'support':
+      return 'Support';
+    case 'city-creator':
+      return 'City Creator';
+    case 'member':
+    default:
+      return 'Member';
+  }
+}
 
-/** Old names mapped onto the canonical tier they always meant. */
+/**
+ * Old names, mapped onto the role they now mean. Every name from the previous
+ * 41-role ladder is here, so a legacy server converges on the eight roles
+ * instead of keeping parallel duplicates.
+ */
 export const ROLE_ALIASES = Object.freeze({
+  // Direct spellings and plurals.
   Founders: 'founder',
+  'LoftLife Founder': 'founder',
   Directors: 'director',
-  Management: 'executive-director',
-  Administrators: 'administrator',
+  'LoftLife Director': 'director',
+  Management: 'management',
+  Managers: 'management',
   Administrator: 'administrator',
+  Administrators: 'administrator',
+  Admin: 'administrator',
+  Admins: 'administrator',
+  Moderator: 'moderator',
   Moderators: 'moderator',
-  'Support Team': 'support-agent',
-  Support: 'support-agent',
-  Member: 'loftlife-member',
-  Events: 'event-team',
+  'Support Team': 'support',
+  Support: 'support',
+  'Support Agent': 'support',
+  'Senior Support': 'support',
+  'Trial Support': 'support',
+  'Head of Support': 'support',
+  'Assistant Head of Support': 'support',
+  CityCreator: 'city-creator',
+  'City Creators': 'city-creator',
+  'Creator Community': 'city-creator',
+  Member: 'member',
+  Members: 'member',
+  'LoftLife Member': 'member',
+  'Verified Member': 'member',
+  Player: 'member',
+  Guest: 'member',
+
+  // Previous executive tiers.
+  'Co-Founder': 'director',
+  'Executive Director': 'director',
+  'Assistant Director': 'director',
+  'LoftLife Administration': 'director',
+
+  // Previous development tiers: no development role exists in the official
+  // hierarchy, so those staff fold into Support, which has staff visibility
+  // and no member moderation.
+  'Head Developer': 'support',
+  'Lead Developer': 'support',
+  'Senior Developer': 'support',
+  Developer: 'support',
+  'Junior Developer': 'support',
+  'Frontend Developer': 'support',
+  'Backend Developer': 'support',
+  'Game Systems Developer': 'support',
+  'UI/UX Designer': 'support',
+  '3D Artist': 'support',
+  'Technical Artist': 'support',
+  'QA Lead': 'support',
+  'QA Tester': 'support',
+
+  // Previous administration and moderation tiers.
+  'Head Administrator': 'administrator',
+  'Head Admin': 'administrator',
+  'Assistant Head Administrator': 'administrator',
+  'Senior Administrator': 'administrator',
+  'Junior Administrator': 'administrator',
+  'Head Moderator': 'moderator',
+  'Senior Moderator': 'moderator',
+  'Trial Moderator': 'moderator',
+
+  // Previous community & operations tiers.
+  'Community Manager': 'support',
+  'Events Manager': 'support',
+  'Event Team': 'support',
+  Events: 'support',
+  'Content Creator': 'member',
+  'Partnership Manager': 'member',
+
+  // Retired opt-in notification roles.
+  'Event Notifications': 'member',
+  'Update Notifications': 'member',
+  'Game Nights': 'member',
+  'Development Updates': 'member',
 });
 
 /**
- * Obsolete roles that no longer belong on the ladder. Members are migrated to
- * `into` (a tier key or supplemental role key, or null for a role that is only
- * removed when empty) before the role is deleted.
+ * Roles that are deliberately retired even though an alias may not exist for
+ * them. Members are moved to `into` before deletion; a role with no
+ * replacement is only removed when empty.
  */
 export const OBSOLETE_ROLES = Object.freeze({
-  'LoftLife Administration': {
-    into: 'executive-director',
-    reason: 'Folded into Executive Leadership',
-  },
-  'Head Admin': { into: 'head-administrator', reason: 'Short form of Head Administrator' },
   'Creator Community': {
-    into: null,
-    reason: 'Replaced by City Creator, which the LoftLife backend authorizes',
+    into: 'city-creator',
+    reason: 'Replaced by the LoftLife | City Creator role, which the platform authorizes',
   },
-  'Game Nights': {
-    into: 'event-notifications',
-    reason: 'Replaced by the Event Notifications opt-in role',
-  },
-  'Development Updates': {
-    into: 'update-notifications',
-    reason: 'Replaced by the Update Notifications opt-in role',
-  },
+  'Event Notifications': { into: 'member', reason: 'Opt-in notification roles were retired' },
+  'Update Notifications': { into: 'member', reason: 'Opt-in notification roles were retired' },
+  'Game Nights': { into: 'member', reason: 'Opt-in notification roles were retired' },
+  'Development Updates': { into: 'member', reason: 'Opt-in notification roles were retired' },
 });
 
-/** Backwards-compatible alias: the old module called these "redundant". */
+/** Backwards-compatible alias for callers that used the old name. */
 export const REDUNDANT_ROLES = Object.freeze(
   Object.fromEntries(
     Object.entries(OBSOLETE_ROLES)
@@ -625,30 +391,19 @@ export const REDUNDANT_ROLES = Object.freeze(
   )
 );
 
-/** Roles a member may give themselves in #choose-your-roles. */
-export const SELF_ASSIGNABLE_ROLES = Object.freeze(
-  SUPPLEMENTAL_ROLE_SPECS.filter((role) => role.selfAssignable).map((role) => ({
-    key: role.key,
-    name: role.name,
-    color: role.color,
-    description: role.description,
-  }))
+/** The hierarchy no longer has self-assignable or supplemental roles. */
+export const SUPPLEMENTAL_ROLE_SPECS = Object.freeze([]);
+export const SUPPLEMENTAL_ROLES = Object.freeze([]);
+export const SELF_ASSIGNABLE_ROLES = Object.freeze([]);
+export const NOTIFICATION_ROLE_NAMES = Object.freeze([]);
+export const AUTOMATION_ROLE_NAMES = Object.freeze(
+  ROLE_TIERS.filter((tier) => tier.automationOnly).map((tier) => tier.name)
 );
-
-export const NOTIFICATION_ROLE_NAMES = Object.freeze(
-  SELF_ASSIGNABLE_ROLES.map((role) => role.name)
-);
-
-/** Community/status roles granted by automation, never by a command. */
-export const AUTOMATION_ROLE_NAMES = Object.freeze([
-  ...ROLE_TIERS.filter((tier) => tier.automationOnly).map((tier) => tier.name),
-  ...SUPPLEMENTAL_ROLE_SPECS.filter((role) => role.automationOnly).map((role) => role.name),
-]);
 
 const ALIASES_BY_TIER = Object.freeze(
   ROLE_TIERS.reduce((acc, tier) => {
     acc[tier.key] = Object.keys(ROLE_ALIASES).filter(
-      (name) => ROLE_ALIASES[name] === tier.key && name !== tier.name
+      (name) => ROLE_ALIASES[name] === tier.key && normalizeRoleName(name) !== tier.name
     );
     return acc;
   }, {})
@@ -676,30 +431,44 @@ export const STAFF_ROLE_NAMES = Object.freeze(
 /** Tier keys, highest first. */
 export const ROLE_TIER_KEYS = Object.freeze(ROLE_TIERS.map((tier) => tier.key));
 
-/** Supplemental specs including their display fields, for setup and docs. */
-export const SUPPLEMENTAL_ROLES = Object.freeze(
-  SUPPLEMENTAL_ROLE_SPECS.map((role) => ({
-    key: role.key,
-    name: role.name,
-    color: role.color,
-    description: role.description,
-  }))
-);
+/**
+ * Normalize a role name so a legacy name, a differently-cased name, or a name
+ * that already carries the prefix all resolve to the canonical form. The prefix
+ * is stripped repeatedly, so `LoftLife | LoftLife | Founder` can never become a
+ * real role.
+ */
+export function normalizeRoleName(name) {
+  let clean = String(name ?? '').trim();
+  while (/^loftlife\s*\|\s*/i.test(clean)) {
+    clean = clean.replace(/^loftlife\s*\|\s*/i, '').trim();
+  }
+  clean = clean.replace(/^loftlife\s+/i, '').trim();
+  return clean;
+}
+
+/** Canonical role name for a tier key. */
+export function canonicalRoleName(key) {
+  return TIER_BY_KEY[key]?.name ?? null;
+}
 
 /** Canonical tier for a role name (including legacy aliases), or null. */
 export function tierForRoleName(name) {
   if (!name) return null;
-  const clean = String(name).trim();
-  if (TIER_BY_NAME[clean]) return TIER_BY_NAME[clean];
-  const alias = ROLE_ALIASES[clean];
+  const clean = normalizeRoleName(name);
+  if (!clean) return null;
+  const exact = TIER_BY_NAME[`${ROLE_PREFIX}${clean}`];
+  if (exact) return exact;
+  const byBare = ROLE_TIERS.find((tier) => tier.key === clean.toLowerCase());
+  if (byBare) return byBare;
+  const alias = ROLE_ALIASES[clean] ?? ROLE_ALIASES[canonicalCase(clean)];
   return alias ? TIER_BY_KEY[alias] : null;
 }
 
-/** Supplemental (non-ladder) role spec for a role name, or null. */
-export function supplementalForRoleName(name) {
-  if (!name) return null;
-  const clean = String(name).trim();
-  return SUPPLEMENTAL_ROLE_SPECS.find((role) => role.name === clean) ?? null;
+/** The canonical casing used by ROLE_ALIASES, for case-insensitive lookup. */
+function canonicalCase(name) {
+  const lowered = String(name).toLowerCase();
+  const found = Object.keys(ROLE_ALIASES).find((key) => key.toLowerCase() === lowered);
+  return found ?? name;
 }
 
 /** Highest canonical tier represented in a collection of role names. */
@@ -736,18 +505,21 @@ export function permissionsForTier(tierOrKey) {
 }
 
 export function isMachineOnlyRoleName(name) {
-  const tier = tierForRoleName(name);
-  if (tier) return Boolean(tier.automationOnly);
-  return Boolean(supplementalForRoleName(name)?.automationOnly);
+  return Boolean(tierForRoleName(name)?.automationOnly);
 }
 
-export function isSelfAssignableRoleName(name) {
-  return NOTIFICATION_ROLE_NAMES.includes(String(name ?? '').trim());
+export function isSelfAssignableRoleName() {
+  return false;
 }
 
-/** Roles a member may grant themselves through the role picker. */
-export function canSelfAssignRole(name) {
-  return isSelfAssignableRoleName(name);
+export function canSelfAssignRole() {
+  return false;
+}
+
+/** Tiers this manager may appoint; Founder cannot assign Founder. */
+export function assignableTargetKeys(tierOrKey) {
+  const key = typeof tierOrKey === 'string' ? tierOrKey : tierOrKey?.key;
+  return ASSIGNABLE_TARGETS[key] ?? [];
 }
 
 /**
@@ -760,7 +532,7 @@ export function canSelfAssignRole(name) {
 export function planRoleReconciliation(roles, botHighestPosition, options = {}) {
   const list = Array.isArray(roles) ? roles : [];
   const memberRoleName =
-    typeof options === 'string' ? options : options?.memberRoleName ?? 'LoftLife Member';
+    typeof options === 'string' ? options : options?.memberRoleName ?? TIER_BY_KEY.member.name;
 
   const byName = new Map();
   for (const role of list) {
@@ -772,8 +544,8 @@ export function planRoleReconciliation(roles, botHighestPosition, options = {}) 
   const creates = [];
   const canonical = [];
 
-  // 1. Resolve each canonical tier to an existing role, preferring the exact
-  //    canonical name, then a legacy alias, then the configured baseline name.
+  // 1. Resolve each canonical tier to an existing role: exact canonical name
+  //    first, then an old alias, then the configured baseline name.
   for (const tier of ROLE_TIERS) {
     let existing = byName.get(tier.name) ?? null;
     if (!existing) {
@@ -782,13 +554,18 @@ export function planRoleReconciliation(roles, botHighestPosition, options = {}) 
         if (existing) break;
       }
     }
-    if (!existing && tier.key === 'loftlife-member' && memberRoleName) {
-      existing = byName.get(memberRoleName) ?? null;
+    if (!existing) {
+      const loose = [...byName.values()].find(
+        (role) => role.name !== tier.name && tierForRoleName(role.name)?.key === tier.key
+      );
+      existing = loose ?? null;
+    }
+    if (!existing && tier.key === 'member' && memberRoleName) {
+      const configured = byName.get(memberRoleName) ?? null;
+      if (configured) existing = configured;
     }
     if (existing) {
       const canonicalTaken = byName.get(tier.name) ?? null;
-      // Only rename when the canonical name is free; otherwise the alias is a
-      // duplicate that gets migrated into the tier and removed afterwards.
       if (existing.name !== tier.name && (!canonicalTaken || canonicalTaken.id === existing.id)) {
         renames.push({ roleId: existing.id, from: existing.name, to: tier.name, tier: tier.key });
         existing = { ...existing, name: tier.name };
@@ -800,21 +577,11 @@ export function planRoleReconciliation(roles, botHighestPosition, options = {}) 
     }
   }
 
-  // 2. Supplemental roles resolve by exact name only; they are created as-is
-  //    and never take over an alias.
-  const supplementalExisting = [];
-  for (const spec of SUPPLEMENTAL_ROLE_SPECS) {
-    const existing = byName.get(spec.name) ?? null;
-    if (existing) supplementalExisting.push({ spec, role: existing });
-  }
-
-  // 3. Everything left over that resolves onto the ladder is either a
-  //    duplicate alias or an explicitly obsolete role. Members move to the
-  //    replacement tier, then the role is deleted (never while integration
-  //    managed, and never for a role we could not resolve a replacement for
-  //    while it still has members).
+  // 2. Anything left over that resolves onto the ladder is a duplicate of an
+  //    official role, or an explicitly retired role. Members move to the
+  //    replacement, then the role is deleted (never while integration-managed,
+  //    and never when a member could not be migrated).
   const consumed = new Set(canonical.map((entry) => entry.role?.id).filter(Boolean));
-  for (const entry of supplementalExisting) consumed.add(entry.role.id);
   const obsolete = [];
   for (const role of list) {
     if (!role?.id || consumed.has(role.id) || role.name === '@everyone') continue;
@@ -823,7 +590,7 @@ export function planRoleReconciliation(roles, botHighestPosition, options = {}) 
     if (!tier && !explicit) continue;
 
     const into = tier?.key ?? explicit?.into ?? null;
-    const replacement = into ? TIER_BY_KEY[into] ?? SUPPLEMENTAL_ROLE_SPECS.find((item) => item.key === into) : null;
+    const replacement = into ? TIER_BY_KEY[into] : null;
     obsolete.push({
       roleId: role.id,
       from: role.name,
@@ -831,15 +598,12 @@ export function planRoleReconciliation(roles, botHighestPosition, options = {}) 
       managed: Boolean(role.managed),
       reason:
         explicit?.reason ??
-        (into ? `Duplicate of the ${replacement?.name ?? into} role` : 'Obsolete role'),
+        (into ? `Duplicate of ${replacement?.name ?? into}` : 'Obsolete role'),
       deleteAfterMigration: !role.managed,
     });
   }
 
   const orderedCount = ROLE_TIERS.length;
-  // Founder and Co-Founder are meant to sit above the bot: Discord forbids the
-  // bot from editing or moving a role above its own highest role, so those are
-  // reconciled by the owner and reported rather than failing the whole run.
   const aboveBot =
     botHighestPosition > 0
       ? canonical.filter((entry) => entry.role && entry.role.position >= botHighestPosition)
@@ -851,32 +615,29 @@ export function planRoleReconciliation(roles, botHighestPosition, options = {}) 
   if (botHighestPosition <= 1) {
     blockers.push(
       'The LoftLife bot role is at the bottom of the role list, so it cannot manage anything. ' +
-        'Move it above the department roles and below Founder and Co-Founder, then retry.'
+        'Move it above the LoftLife roles in Server Settings → Roles, then retry.'
     );
   }
   if (aboveBot.length > 0) {
     warnings.push(
       `${aboveBot.map((entry) => entry.tier.name).join(', ')} sit at or above the LoftLife bot role, so the bot leaves them untouched — ` +
-        'they stay above the bot as required and are configured by the owner.'
+        'they are configured by the owner.'
     );
   }
   if (blockers.length === 0 && lowestPosition < 1) {
-    // Discord cannot place 41 roles between the bot and @everyone yet. Create
-    // and normalize first, then ask for the bot to be raised, rather than
-    // refusing to do anything.
     warnings.push(
       `The bot role is at position ${botHighestPosition}; Discord needs room for all ${orderedCount} LoftLife roles below it. ` +
-        'Roles will be created and normalized now — drag the LoftLife bot role above the department roles (below Founder and Co-Founder) and run /update again to apply the order.'
+        'Roles are created and normalized now — drag the LoftLife bot role above the LoftLife roles and run /update again to apply the order.'
     );
   }
 
   return {
     canonical,
-    supplemental: supplementalExisting,
+    supplemental: [],
     renames,
     creates,
     obsolete,
-    // Kept for older callers/tests: obsolete entries are the old "leftovers".
+    // Kept for older callers/tests.
     leftovers: obsolete,
     orderedCount,
     aboveBot,
@@ -912,34 +673,29 @@ export function positionPayload(ids, highestAssignablePosition) {
 /**
  * Whether `actor` may manage `targetRole`.
  *
- * Rules:
- * - The guild owner may manage anything below the bot role.
- * - Founder may be managed by the guild owner or another Founder only.
- * - Only executive leadership may assign hierarchy roles through the bot.
- * - Community/status roles are granted by automation, never by hand.
- * - A tier may only manage strictly lower tiers (no peer or self edits).
- * - Discord's own position rule applies too: the actor's highest role and the
- *   bot's role must both sit above the target.
+ * - The guild owner may manage anything the bot can reach.
+ * - Founder can only be managed by the server owner or another Founder.
+ * - Only Founder, Director and Management may assign hierarchy roles at all,
+ *   and only the tiers their appointment scope covers.
+ * - City Creator and Member are granted by automation, never by hand.
+ * - A tier may only manage strictly lower tiers.
+ * - Discord's own position rule applies: actor and bot must sit above target.
  */
 export function canManageRole(
   { actorTiers, actorIsOwner, actorHighestPosition },
   { targetTier, targetName, targetPosition, botHighestPosition }
 ) {
-  if (actorIsOwner) return { allowed: true };
   if (!targetTier) {
-    const supplemental = supplementalForRoleName(targetName);
-    if (supplemental) {
-      return {
-        allowed: false,
-        reason: `${supplemental.name} is granted automatically and cannot be assigned by hand.`,
-      };
-    }
-    return { allowed: false, reason: 'That role is outside the LoftLife hierarchy.' };
+    return {
+      allowed: false,
+      reason: `${targetName ?? 'That role'} is outside the LoftLife hierarchy.`,
+    };
   }
+  if (actorIsOwner) return { allowed: true };
   if (targetTier.key === 'founder') {
     return {
       allowed: false,
-      reason: 'Founder can only be managed by the server owner or another Founder.',
+      reason: 'Founder can only be managed by the server owner.',
     };
   }
   if (targetTier.automationOnly) {
@@ -950,9 +706,12 @@ export function canManageRole(
   }
   if (!actorTiers) return { allowed: false, reason: 'Your role is not a LoftLife staff tier.' };
   if (!canManageRolesAsTier(actorTiers)) {
+    return { allowed: false, reason: 'Only Founder, Director or Management can assign LoftLife roles.' };
+  }
+  if (!assignableTargetKeys(actorTiers).includes(targetTier.key)) {
     return {
       allowed: false,
-      reason: 'Only executive leadership can assign or remove LoftLife roles.',
+      reason: `${actorTiers.name} cannot appoint ${targetTier.name}.`,
     };
   }
   if (actorTiers.rank <= targetTier.rank) {
@@ -961,7 +720,7 @@ export function canManageRole(
   if (Number.isFinite(actorHighestPosition) && actorHighestPosition <= targetPosition) {
     return {
       allowed: false,
-      reason: 'Your Discord role sits below that role; ask an administrator to move it.',
+      reason: 'Your Discord role sits below that role; ask the owner to move it.',
     };
   }
   if (Number.isFinite(botHighestPosition) && botHighestPosition <= targetPosition) {
@@ -983,7 +742,7 @@ export function describeHierarchy() {
   return ROLE_TIERS.map((tier, index) => `${index + 1}. ${tier.name}`).join('\n');
 }
 
-/** Hierarchy grouped by department, for embeds that need readable headings. */
+/** Hierarchy grouped for embeds that need readable headings. */
 export function describeHierarchyBySection() {
   return ROLE_DEPARTMENTS.map((department) => {
     const lines = TIER_BY_DEPARTMENT[department.key].map((tier) => `• **${tier.name}**`);

@@ -331,7 +331,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
                 </span>
                 {details.price !== null && (
                   <span className="rounded bg-[var(--ll-lamp)]/20 px-1.5 py-0.5 text-[9px] font-semibold text-[#c5ffbc]">
-                    元 {details.price}
+                    ₥ {details.price}
                   </span>
                 )}
               </div>
