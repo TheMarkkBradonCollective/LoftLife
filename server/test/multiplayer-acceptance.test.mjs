@@ -18,6 +18,7 @@ import test, { after, before } from 'node:test';
 import WebSocket from 'ws';
 import { CITY_LANDMARKS } from '../../shared/city-landmarks.mjs';
 import { DEFAULT_AVATAR } from '../../shared/character.mjs';
+import { DEFAULT_CREATOR_LOOK } from '../../shared/creator-bases.mjs';
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'loftlife-acceptance-'));
 process.env.LOFTLIFE_DATA_DIR = dataDir;
@@ -412,37 +413,86 @@ test('appearance: an outfit change reaches the other player and survives reconne
   const { client: clientA } = await joinCity(a.token);
   const { client: clientB } = await joinCity(b.token);
 
-  // A changes outfit while both are connected. No rejoin involved.
+  // A changes the free parts of the look while both are connected. No rejoin
+  // involved. Starter clothes keep this about replication, not ownership.
   const look = {
     ...DEFAULT_AVATAR,
     name: a.handle,
-    topStyle: 'varsity',
+    topStyle: 'tee',
     topColor: '#a98bd8',
-    bottomStyle: 'cargo',
+    bottomStyle: 'jeans',
     bottomColor: '#2a2a2e',
     hairStyle: 'curls',
     hairColor: '#f26aa8',
-    accessory: 'cap',
+    accessory: 'none',
   };
   clientA.send({ t: 'appearance', avatar: look });
 
   const worn = await clientB.waitFor(
-    (m) => m.t === 'snapshot' && m.players.some((p) => p.userId === a.user.id && p.avatar?.topStyle === 'varsity')
+    (m) => m.t === 'snapshot' && m.players.some((p) => p.userId === a.user.id && p.avatar?.hairStyle === 'curls')
   );
   const seenWorn = worn.players.find((p) => p.userId === a.user.id);
   assert.equal(seenWorn.avatar.hairColor, '#f26aa8', 'the whole look travels, not just one field');
-  assert.equal(seenWorn.avatar.accessory, 'cap');
+  assert.equal(seenWorn.avatar.topColor, '#a98bd8');
 
   // The gateway persists the look to the account, so a reconnect loads it.
   clientA.close();
   await clientA.closed;
   const rejoined = await joinCity(a.token);
   const replayed = await clientB.waitFor(
-    (m) => m.t === 'snapshot' && m.players.some((p) => p.userId === a.user.id && p.avatar?.topStyle === 'varsity')
+    (m) => m.t === 'snapshot' && m.players.some((p) => p.userId === a.user.id && p.avatar?.hairStyle === 'curls')
   );
-  assert.equal(replayed.players.find((p) => p.userId === a.user.id).avatar.hairStyle, 'curls');
+  assert.equal(replayed.players.find((p) => p.userId === a.user.id).avatar.hairColor, '#f26aa8');
 
   rejoined.client.close();
+  clientB.close();
+});
+
+test('appearance: the socket cannot bypass the makeover or wardrobe ownership', async () => {
+  const a = await newAccount();
+  const b = await newAccount();
+  const { client: clientA } = await joinCity(a.token);
+  const { client: clientB } = await joinCity(b.token);
+
+  // An unowned garment is refused on the socket, exactly like PATCH /api/profile.
+  clientA.send({ t: 'appearance', avatar: { ...DEFAULT_AVATAR, name: a.handle, topStyle: 'varsity' } });
+  const wardrobe = await clientA.waitFor(
+    (m) => m.t === 'appearance_error' && m.code === 'wardrobe_unowned'
+  );
+  assert.equal(wardrobe.code, 'wardrobe_unowned');
+
+  // Adopting an authored character for the first time is creation and is free.
+  await sleep(320);
+  const created = { ...DEFAULT_AVATAR, name: a.handle, creator: { ...DEFAULT_CREATOR_LOOK } };
+  clientA.send({ t: 'appearance', avatar: created });
+  await clientB.waitFor(
+    (m) => m.t === 'snapshot' && m.players.some((p) => p.userId === a.user.id && p.avatar?.creator?.base === 'fem')
+  );
+
+  // Changing the body afterwards needs the paid makeover, on the socket too.
+  await sleep(320);
+  clientA.send({ t: 'appearance', avatar: { ...created, creator: { ...created.creator, base: 'masc' } } });
+  const body = await clientA.waitFor(
+    (m) => m.t === 'appearance_error' && m.code === 'makeover_required'
+  );
+  assert.equal(body.code, 'makeover_required');
+
+  // Legacy foundational fields are paid as well.
+  await sleep(320);
+  clientA.send({ t: 'appearance', avatar: { ...created, skinTone: '#101010' } });
+  await clientA.waitFor((m) => m.t === 'appearance_error' && m.code === 'makeover_required');
+
+  // A free change still works, and none of the refused looks leaked out.
+  await sleep(320);
+  clientA.send({ t: 'appearance', avatar: { ...created, hairStyle: 'curls', hairColor: '#f26aa8' } });
+  const accepted = await clientB.waitFor(
+    (m) => m.t === 'snapshot' && m.players.some((p) => p.userId === a.user.id && p.avatar?.hairStyle === 'curls')
+  );
+  const seen = accepted.players.find((p) => p.userId === a.user.id);
+  assert.equal(seen.avatar.topStyle, DEFAULT_AVATAR.topStyle, 'the refused unowned top never reached presence');
+  assert.equal(seen.avatar.creator.base, 'fem', 'the refused paid body change never reached presence');
+
+  clientA.close();
   clientB.close();
 });
 

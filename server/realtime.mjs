@@ -22,6 +22,8 @@ import { db, now } from './db.mjs';
 import { canEnterWorld, canEditWorld } from './worlds.mjs';
 import { handleInstanceMedia } from './mediaStore.mjs';
 import { sanitizeAvatar } from './validate.mjs';
+import { DEFAULT_OWNED_CLOTHING } from './economy.mjs';
+import { makeoverChanges } from '../shared/character.mjs';
 import { dmScopeId, isBlockedBetween, recordMessage } from './social.mjs';
 import { dmAllowed } from './settings.mjs';
 import { applyDoorActionForPlayer, doorBroadcast, listDoorStates } from './doors.mjs';
@@ -576,6 +578,36 @@ function clamp(value, limit) {
  * account profile, and the regular presence snapshot then carries the new
  * appearance to every other client in the space.
  */
+/**
+ * The socket only broadcasts looks the profile API already authorised. Without
+ * this, `appearance` would be a free path around the paid makeover and the
+ * wardrobe ownership check. Returns an error code, or null when allowed.
+ */
+function appearanceDenied(player, avatar) {
+  if (player.isGuest || !player.userId) return null;
+  try {
+    const row = db.prepare('SELECT avatar_json FROM profiles WHERE user_id = ?').get(player.userId);
+    if (row?.avatar_json) {
+      let stored = null;
+      try { stored = JSON.parse(row.avatar_json); } catch { stored = null; }
+      if (stored && makeoverChanges(stored, avatar).length > 0) return 'makeover_required';
+    }
+    for (const id of [avatar.topStyle, avatar.bottomStyle, avatar.accessory, avatar.jewelry, avatar.carry]) {
+      if (!id || id === 'none' || DEFAULT_OWNED_CLOTHING.includes(id)) continue;
+      const owned = db
+        .prepare("SELECT 1 AS hit FROM inventory WHERE user_id = ? AND kind = 'clothing' AND catalog_id = ? AND qty > 0 LIMIT 1")
+        .get(player.userId, id);
+      if (!owned) return 'wardrobe_unowned';
+    }
+    return null;
+  } catch (error) {
+    // A storage hiccup must not stop cosmetic sync; the profile API remains the
+    // write of record and the next successful save re-asserts the look.
+    console.error('[loftlife] appearance check failed:', error?.message ?? error);
+    return null;
+  }
+}
+
 function handleAppearance(player, msg) {
   const at = now();
   if (at - (player.lastAppearanceAt ?? 0) < 250) return;
@@ -585,6 +617,17 @@ function handleAppearance(player, msg) {
     avatar = sanitizeAvatar(msg.avatar, player.name);
   } catch {
     // A malformed look is ignored; the stored appearance stays authoritative.
+    return;
+  }
+  const denied = appearanceDenied(player, avatar);
+  if (denied) {
+    send(player.ws, {
+      t: 'appearance_error',
+      code: denied,
+      message: denied === 'makeover_required'
+        ? 'Foundational features require the paid Character Makeover.'
+        : 'You do not own that wardrobe piece.',
+    });
     return;
   }
   if (JSON.stringify(avatar) === JSON.stringify(player.avatar)) return;

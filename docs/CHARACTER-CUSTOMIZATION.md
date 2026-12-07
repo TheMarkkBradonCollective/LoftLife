@@ -57,7 +57,11 @@ accessories, jewelry and bags. Free starter ownership is `tee`, `jeans` and
 ## Account outfits
 
 Outfits contain only wardrobe fields; foundational appearance is never copied
-into an outfit.
+into an outfit. An authored character's clothes live on its creator look, so a
+saved outfit also carries the wardrobe slice `hair`, `top`, `bottom`, `shoes`,
+`extras` and `colors` — never its base body, skin, sliders or facial hair.
+Wearing an outfit redresses both the legacy wardrobe and an authored character,
+and a creator slice is only applied to an account that already has one.
 
 - `GET /api/auth/me` includes `outfits` so a new device receives the closet on
   sign-in.
@@ -65,8 +69,13 @@ into an outfit.
   unlimited named outfits.
 - Outfits are stored in `outfits` (SQLite) / `ll_outfits` (Neon), scoped by the
   account id. A username or device id is never trusted.
-- Guests and offline play keep a local-device outfit fallback; signed-in
-  accounts always use the account copy.
+- Guests and offline play keep a local-device outfit fallback (save, rename and
+  delete all work there and survive a reload); signed-in accounts always use the
+  account copy.
+- Live look changes are published over the `appearance` socket message. Both the
+  Node gateway and the Durable Object refuse a look that differs in foundational
+  fields or wears an unowned garment, so the socket cannot bypass the makeover or
+  the wardrobe shop.
 
 ## Interface
 

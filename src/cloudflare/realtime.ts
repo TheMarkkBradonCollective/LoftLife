@@ -5,6 +5,7 @@ import { CITY_INSTANCE, resolveInstance } from '../../shared/instance.mjs';
 import { createGuestLayoutStore } from '../../shared/guest-layout.mjs';
 import { sanitizeFixtureMessage } from '../../shared/light-fixtures.mjs';
 import { sanitizeCreatorLook } from '../../shared/creator-bases.mjs';
+import { STARTER_CLOTHING, makeoverChanges } from '../../shared/character.mjs';
 import { findClearHotelSpawn } from '../../shared/safe-spawn.mjs';
 import {
   canEnterMainWorld,
@@ -1440,6 +1441,17 @@ export class LoftLifeRealtime {
     tracked.lastAppearanceAt = now;
     const avatar = sanitizeAppearance(player.avatar, message.avatar);
     if (!avatar) return;
+    const denied = await this.appearanceDenied(player, avatar);
+    if (denied) {
+      send(ws, {
+        t: 'appearance_error',
+        code: denied,
+        message: denied === 'makeover_required'
+          ? 'Foundational features require the paid Character Makeover.'
+          : 'You do not own that wardrobe piece.',
+      });
+      return;
+    }
     player.avatar = avatar;
     ws.serializeAttachment({ ...tracked, lastSeen: now });
     if (!player.isGuest && player.userId) {
@@ -1454,6 +1466,44 @@ export class LoftLifeRealtime {
       }
     }
     this.broadcastSnapshot(player.instanceId, true);
+  }
+
+  /**
+   * The socket only broadcasts looks the profile API already authorised. Both
+   * the paid makeover and wardrobe ownership are enforced there, so a modified
+   * client cannot use `appearance` to bypass either.
+   */
+  private async appearanceDenied(player: Player, avatar: Record<string, unknown>) {
+    if (player.isGuest || !player.userId) return null;
+    try {
+      const sql = this.database();
+      const rows = await sql.query(
+        'SELECT avatar_json FROM ll_profiles WHERE user_id=$1 LIMIT 1',
+        [player.userId]
+      ) as Array<Record<string, unknown>>;
+      let stored: Record<string, unknown> | null = null;
+      try {
+        stored = rows[0]?.avatar_json ? JSON.parse(String(rows[0].avatar_json)) : null;
+      } catch {
+        stored = null;
+      }
+      if (stored && makeoverChanges(stored, avatar).length > 0) return 'makeover_required';
+      const worn = [avatar.topStyle, avatar.bottomStyle, avatar.accessory, avatar.jewelry, avatar.carry]
+        .filter((id): id is string => typeof id === 'string' && id !== 'none' && !STARTER_CLOTHING.includes(id));
+      for (const id of worn) {
+        const owned = await sql.query(
+          "SELECT 1 FROM ll_inventory WHERE user_id=$1 AND kind='clothing' AND catalog_id=$2 AND qty>0 LIMIT 1",
+          [player.userId, id]
+        );
+        if (owned.length === 0) return 'wardrobe_unowned';
+      }
+      return null;
+    } catch (error) {
+      // Cosmetic sync must not break the room when storage hiccups; the profile
+      // API stays the write of record for the real look.
+      console.error('Appearance check failed:', error);
+      return null;
+    }
   }
 
   private broadcast(instanceId: string, value: unknown, except?: HibernatableWebSocket) {

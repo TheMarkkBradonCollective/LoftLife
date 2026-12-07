@@ -25,6 +25,7 @@ import {
   MAKEUP_STYLES,
   TOP_STYLES,
   BOTTOM_STYLES,
+  creatorOutfitSlice,
 } from '../shared/character.mjs';
 
 export {
@@ -140,7 +141,7 @@ export function sanitizeOutfit(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw badRequest('outfit must be an object');
   }
-  return {
+  const outfit = {
     topStyle: oneOf(input.topStyle, TOP_STYLES, 'outfit.topStyle'),
     topColor: hex(input.topColor, DEFAULT_AVATAR.topColor),
     bottomStyle: oneOf(input.bottomStyle ?? DEFAULT_AVATAR.bottomStyle, BOTTOM_STYLES, 'outfit.bottomStyle'),
@@ -150,6 +151,10 @@ export function sanitizeOutfit(input) {
     jewelry: oneOf(input.jewelry ?? 'none', JEWELRY, 'outfit.jewelry'),
     carry: oneOf(input.carry ?? 'none', CARRY, 'outfit.carry'),
   };
+  // Authored characters wear the creator wardrobe; save it without the
+  // foundational body, skin, sliders or facial hair.
+  const creator = creatorOutfitSlice(input.creator);
+  return creator ? { ...outfit, creator } : outfit;
 }
 
 export function sanitizeSurfaces(input) {

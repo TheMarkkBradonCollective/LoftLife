@@ -560,28 +560,28 @@ test('worker: a live outfit change is seen by the other player and stored on the
   const look = {
     ...DEFAULT_AVATAR,
     name: 'Carla',
-    topStyle: 'varsity',
+    topStyle: 'tee',
     topColor: '#a98bd8',
     hairStyle: 'curls',
     hairColor: '#f26aa8',
-    accessory: 'cap',
+    accessory: 'none',
   };
   await send(a, { t: 'appearance', avatar: look });
   await sleep(30);
 
   const seen = lastSnapshot(b.pair).players.find((player) => player.userId === carla.account.id);
-  assert.equal(seen?.avatar?.topStyle, 'varsity', 'the new top is broadcast to the other client');
+  assert.equal(seen?.avatar?.topColor, '#a98bd8', 'the new outfit is broadcast to the other client');
   assert.equal(seen?.avatar?.hairColor, '#f26aa8', 'the whole look travels');
-  assert.equal(seen?.avatar?.accessory, 'cap');
+  assert.equal(seen?.avatar?.hairStyle, 'curls');
   assert.ok(db.profileAvatars[carla.account.id], 'the look is written to ll_profiles');
-  assert.equal(JSON.parse(db.profileAvatars[carla.account.id]).topStyle, 'varsity');
+  assert.equal(JSON.parse(db.profileAvatars[carla.account.id]).hairStyle, 'curls');
 
   // Reconnecting reloads the stored appearance rather than a default character.
   a.pair.server.close(1000, 'done');
   const again = await connect('city', carla.token, { kind: 'city' });
   const reloaded = again.pair.server.deserializeAttachment();
-  assert.equal(reloaded.avatar?.topStyle, 'varsity');
   assert.equal(reloaded.avatar?.hairStyle, 'curls');
+  assert.equal(reloaded.avatar?.topColor, '#a98bd8');
 
   again.pair.server.close(1000, 'done');
   b.pair.server.close(1000, 'done');

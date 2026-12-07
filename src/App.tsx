@@ -40,13 +40,20 @@ import { useDeviceEnvironment } from './game/platform';
 import { touchInput } from './game/touchInput';
 import { resolveHudPresentation } from '../shared/hud-presentation.mjs';
 import { MOBILE_GAMEPLAY_MESSAGE } from '../shared/device-platform.mjs';
+import { outfitFromAvatar } from '../shared/character.mjs';
 
 // Three.js is only needed once the world renders; lazy-loading keeps the
 // sign-in wall light.
 const RoomViewport = lazy(() =>
   import('./components/RoomViewport').then((module) => ({ default: module.RoomViewport }))
 );
-import { api, type SavedOutfit, type TravelDestination, type WorldSummary } from './net/api';
+import {
+  api,
+  type OutfitConfig,
+  type SavedOutfit,
+  type TravelDestination,
+  type WorldSummary,
+} from './net/api';
 import { VOICE_RANGE_INFO } from '../shared/voice-controls.mjs';
 import {
   ENTERTAINMENT_FLOOR,
@@ -378,7 +385,6 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   } | null>(null);
   const [avatarStudioMode, setAvatarStudioMode] = useState<'mirror' | 'salon' | 'closet' | 'studio'>('studio');
   const [localOutfits, setLocalOutfits] = useState<SavedOutfit[]>(() => {
-    if (session.status === 'guest') return [];
     try {
       const raw = localStorage.getItem('loftlife_outfits_local_v2');
       return raw ? (JSON.parse(raw) as SavedOutfit[]) : [];
@@ -3235,17 +3241,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           );
         }}
         onSaveOutfit={async (name, avatar) => {
-          const config = {
-            topStyle: avatar.topStyle,
-            topColor: avatar.topColor,
-            bottomStyle: avatar.bottomStyle ?? 'jeans',
-            bottomColor: avatar.bottomColor,
-            shoeColor: avatar.shoeColor,
-            accessory: avatar.accessory,
-            jewelry: avatar.jewelry ?? 'none',
-            carry: avatar.carry ?? 'none',
-          } as const;
-          if (session.status === 'guest') return;
+          // Includes an authored character's wardrobe, so wearing the outfit
+          // actually redresses a creator character too.
+          const config = outfitFromAvatar(avatar) as OutfitConfig;
           if (session.status === 'online') {
             await session.saveOutfit(name, config);
             return;
@@ -3263,7 +3261,6 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           });
         }}
         onRenameOutfit={async (id, name) => {
-          if (session.status === 'guest') return;
           if (session.status === 'online') {
             await session.renameOutfit(id, name);
             return;
@@ -3275,7 +3272,6 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           });
         }}
         onDeleteOutfit={async (id) => {
-          if (session.status === 'guest') return;
           if (session.status === 'online') {
             await session.deleteOutfit(id);
             return;
