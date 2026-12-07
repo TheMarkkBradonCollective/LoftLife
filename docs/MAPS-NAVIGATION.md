@@ -11,8 +11,8 @@
 > A-11 directory).
 >
 > The sections below describe the map pipeline itself, which is unchanged. Any
-> sentence that still says "nine levels" or "65 suites" refers to the old
-> building; the authoritative counts are the ones generated from
+> sentence below that still cites the old level or suite count refers to the
+> pre-rebuild building; the authoritative counts are the ones generated from
 > `shared/resort-architecture.mjs` (10 levels, 281 suites, 24 guest rooms).
 
 The building map is one canonical model shared by the full-screen map, the HUD
@@ -306,7 +306,7 @@ npm run build
 
 The map acceptance suite covers:
 
-- Nine floors, every architecture space and core rectangle, all 65 suites.
+- Ten floors, every architecture space and core rectangle, all 281 suites (24 reserved for guests).
 - Lift service sets and the continuous stair chain (including 8 → 9).
 - Coordinate conversion, including the resort wing offset.
 - Global search for suites, reception, cafeteria, casino, rooftop pool, lifts

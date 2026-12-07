@@ -271,7 +271,7 @@ These are stated as not verified, not as passing:
 ## 12. Integration with the other LoftLife modules
 
 - **Building Rebuild / floors:** scene identity uses `floor` and suite `room`
-  from the shared hotel layout; the nine-level floor numbering is unchanged.
+  from the shared hotel layout; the ten-level floor numbering is unchanged.
 - **Character System / Creator Asset Library:** appearance is the saved avatar
   document validated by `sanitizeAvatar`; the card reuses `CharacterPreview`, so
   it renders exactly the same rig and clothing as the world.

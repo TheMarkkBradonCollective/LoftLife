@@ -1,5 +1,9 @@
 # Meridian delivery report
 
+> **Historical increment (7 December 2026).** This report covers the exterior-rebuild branch only.
+> Current per-requirement status is in [ACCEPTANCE.md](ACCEPTANCE.md); the recovery sequence is in
+> [RECOVERY-PLAN.md](RECOVERY-PLAN.md). It is not a statement that the building is finished.
+
 Commission: complete Meridian architectural rebuild, implementation and verification.
 This report covers the **exterior rebuild** delivered in this branch, plus the state
 of the interior rebuild that already landed on `main` in `edc1c5a`. Every claim is

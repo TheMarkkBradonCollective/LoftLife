@@ -2,7 +2,7 @@
 
 The **LoftLife Meridian** is the canonical building for this project: one connected
 ten-level resort, marketplace and residential building on a 212 × 144 m envelope.
-It replaces the previous nine-level, 65-suite casino hotel, whose single 24 m gallery
+It replaces the previous casino hotel, whose single 24 m gallery
 and single lift per interior could not serve a building of this footprint.
 
 Everything below is generated from one module: `shared/resort-architecture.mjs`.
@@ -51,7 +51,8 @@ envelope, while the city plot allows a 112.2 × 23.4 m precinct. The three-wing 
 the storey stack and the level programme match; the interior galleries are
 longer and deeper than the exterior wings. Closing that gap needs either a larger
 city parcel (a multi-block redevelopment, with the retained streets bridged) or a
-re-planned interior at the city scale. Neither is done.
+re-planned interior at the city scale. Neither is done. This is decision gate G1 in the
+[recovery plan](RECOVERY-PLAN.md); no visual polish starts before it is resolved.
 
 ## Residences
 

@@ -1,5 +1,8 @@
 # LoftLife — Repository Audit
 
+> **Historical (25 November 2026).** This audit records the repository before the Meridian
+> rebuild. Current status: [ACCEPTANCE.md](ACCEPTANCE.md).
+
 _Date: 25 November 2026. Scope: the repository as it existed at the start of this work, plus the
 changes delivered in this session._
 

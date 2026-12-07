@@ -1,5 +1,8 @@
 # The Meridian — Redesign Master Document
 
+> **Design record.** This document records the redesign rationale. The current building status is
+> in [ACCEPTANCE.md](ACCEPTANCE.md); the plan is in [MERIDIAN-BUILDING.md](MERIDIAN-BUILDING.md).
+
 One connected ten-level resort, marketplace and residential building, rebuilt against
 `shared/resort-architecture.mjs`. Every number below is read from that module (or from
 `shared/hotel-layout.mjs`); the drawings in [`architecture/`](architecture/README.md)

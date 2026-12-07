@@ -1,5 +1,8 @@
 # LoftLife World Upgrade — Implementation Report
 
+> **Historical.** This report predates the Meridian rebuild; its hotel figures are superseded.
+> See [MERIDIAN-BUILDING.md](MERIDIAN-BUILDING.md) and [ACCEPTANCE.md](ACCEPTANCE.md).
+
 Branch: `main`  
 Status: implemented, merged with the latest `main`, and pushed to `main`.
 

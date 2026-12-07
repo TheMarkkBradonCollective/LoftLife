@@ -36,7 +36,7 @@ Other scripts:
 | `npm run db:seed` | Apply the catalog migration + generated seed to Neon (`--apply`, needs `DATABASE_URL`) |
 | `npm run windows:start` | Run the Windows desktop shell against `LOFTLIFE_APP_URL` (see [desktop/windows](desktop/windows/README.md)) |
 | `npm run windows:build` | Build the Windows NSIS installer with electron-builder (on Windows) |
-| `npm test` | The integration/acceptance suite: HTTP API, permissions, MARKS/TG-Banking/cash, economy, parties, voice signalling, transit seats, character animation, city crowd, vehicle/character libraries, Cloudflare-issued identity, two-client city movement, 64-player capacity, the shipping Worker/Durable Object path, the catalog/preview pipeline, multi-storey build persistence, and the nine-level Meridian building/architecture gate |
+| `npm test` | The integration/acceptance suite: HTTP API, permissions, MARKS/TG-Banking/cash, economy, parties, voice signalling, transit seats, character animation, city crowd, vehicle/character libraries, Cloudflare-issued identity, two-client city movement, 64-player capacity, the shipping Worker/Durable Object path, the catalog/preview pipeline, multi-storey build persistence, and the ten-level Meridian building/architecture gate |
 | `npm run plans:render` | Regenerate the black-and-white architectural drawing set (`docs/architecture/`) from the shared building data |
 | `npm run lint` | `tsc --noEmit` |
 
@@ -146,6 +146,10 @@ known gaps, priorities and long-term roadmap. The more implementation-specific s
 
 ## What works right now
 
+> Systems listed here exist in code. Per-requirement verification status is in
+> [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md); the recovery sequence is in
+> [docs/RECOVERY-PLAN.md](docs/RECOVERY-PLAN.md).
+
 **Game (pre-existing, preserved)**
 - Third-person and isometric camera, WASD + pointer-lock mouse look, sprint, jump, emotes, sitting.
 - Grid-based room builder: **1,971 catalog items** — 73 original suite pieces, 271 authored
@@ -164,27 +168,32 @@ known gaps, priorities and long-term roadmap. The more implementation-specific s
   and staff-only asset retirement/administration. See
   [docs/CREATOR-ASSET-LIBRARY.md](docs/CREATOR-ASSET-LIBRARY.md).
 - Character studio: skin tones, 6 hairstyles, 4 tops, accessories, hair/outfit colours.
-- **LoftLife Meridian**: the nine-level city resort that replaced the earlier casino hotel —
-  a double-height arrival hall with reception, concierge, lounge, lobby bar, shops, garden terrace
-  cafeteria, spa and back of house; a gaming hall with sky bar, VIP salons and a full
-  entertainment hall (arcade, theatre, bowling, live stage); six residential gallery levels with
-  **65 suites (301–311, 401–411, 501–511, 601–611, 701–710, 801–811)**, each floor with its own
-  annexe (winter garden, sky lounge, atrium reading gallery, south terrace, housekeeping,
-  pool-view lounge); and a rooftop resort with a 24 × 16 m pool, decks, cabanas, pool bar and
-  sky garden. Five vertical cores (two lifts, three stairs), keycard door terminals, numbered
-  suite doors and resident greetings. The 3D interiors, the architectural drawings, the suite
-  plans and the map all read the same module (`shared/resort-architecture.mjs`). See
+- **LoftLife Meridian**: the ten-level city resort, marketplace and residence that replaced the
+  earlier casino hotel — a double-height arrival hall with reception, concierge, lounge, lobby bar,
+  shops, garden terrace cafeteria, spa and back of house; the B1 Marketplace (fashion, beauty,
+  home and living, food hall and metro concourse); a gaming hall with sky bar, VIP salons and a
+  full entertainment hall (arcade, theatre, bowling, live stage); six residential gallery levels
+  with **281 suites** (47 door slots per floor, 46 on Level 7 around housekeeping; the original
+  301–311 … 801–811 are unchanged, suites run to 347/447/…/847, and 24 Garden Gallery rooms are
+  reserved for guests); and a rooftop resort with a 36 × 20 m pool, decks, cabanas, pool bar and
+  sky garden. Six lift banks, four stairs and two B1↔L1 escalators, keycard door terminals,
+  numbered suite doors and resident greetings. The 3D interiors, the architectural drawings, the
+  suite plans and the map all read the same module (`shared/resort-architecture.mjs`). **Current
+  limitation:** the city exterior is still a 112.2 × 23.4 m three-wing composition while the
+  interiors are planned at 212 × 144 m; resolving that footprint is decision gate G1 in the
+  [recovery plan](docs/RECOVERY-PLAN.md). See
   [docs/MERIDIAN-BUILDING.md](docs/MERIDIAN-BUILDING.md), the black-and-white drawing set in
   [docs/architecture/](docs/architecture/README.md) and the interactive map in
   [docs/MAPS-NAVIGATION.md](docs/MAPS-NAVIGATION.md).
 - Main City: a 725-block, 13-district world on the A–Z × 1st–30th grid — an eight-lane M Street
   boulevard, avenue/street/residential hierarchy, civic plaza, Central Park, entertainment and
   retail promenades, luxury waterfront, industrial yards and a three-block airport campus.
-  Eleven walk-up destinations with interiors, live traffic and signals, a district-aware city map
-  and walkable streets. A deterministic sidewalk population (50 agents on high quality) walks block
-  rings, crosses at corners, visits venues and sits on real seats, using animated LoftLife rigs nearby
-  and static imported pedestrians in the middle distance. Parked cars, ambient taxis, buses and the
-  elevated metro share the road grid. See [docs/CITY-MASTERPLAN.md](docs/CITY-MASTERPLAN.md) and
+  Eleven walk-up destinations with interiors, street signals, a district-aware city map and
+  walkable streets. The deterministic sidewalk crowd (50 agents on high quality) and the ambient
+  traffic system are implemented and validated, but they are **not currently wired into the
+  rendered city**; restoring them is Phase 7 of the [recovery plan](docs/RECOVERY-PLAN.md).
+  Rideable LoftLine routes and the elevated metro remain part of the transit system. See
+  [docs/CITY-MASTERPLAN.md](docs/CITY-MASTERPLAN.md) and
   [docs/CHARACTERS-NPCS-VEHICLES.md](docs/CHARACTERS-NPCS-VEHICLES.md).
 
 **Online (added in this build)**

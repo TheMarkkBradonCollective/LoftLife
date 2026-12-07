@@ -1,5 +1,8 @@
 # Main Hotel & Airport Upgrade
 
+> **Historical.** The hotel described here was replaced by the ten-level Meridian. See
+> [MERIDIAN-BUILDING.md](MERIDIAN-BUILDING.md) and [ACCEPTANCE.md](ACCEPTANCE.md).
+
 This pass rebuilds the two largest interiors in LoftLife. It keeps the existing
 account, suite, furniture, camera, movement and multiplayer contracts; no map
 coordinates, spawn points or world transitions moved.

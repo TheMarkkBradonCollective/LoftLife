@@ -98,7 +98,7 @@ export const LandingPage: React.FC<{
             Check in to the <span className="ll-gradient-text">LoftLife Meridian</span>
           </h1>
           <p className="ll-hero__lede">
-            A nine-level city resort built for hanging out: a double-height arrival hall, the gaming
+            A ten-level city resort built for hanging out: a double-height arrival hall, the gaming
             floor, the cafeteria, the rooftop pool, your own suite, and friends down the gallery.
           </p>
           <p className="ll-hero__badge" role="note">

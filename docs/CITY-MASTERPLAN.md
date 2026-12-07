@@ -53,7 +53,7 @@ The playable grid is 25 × 29 blocks (725 blocks) inside a footprint of roughly
 | West Residential | 138 | 0–7 × 0–18 | Townhouses, garden apartments, corner shops |
 | South Residential | 87 | 7–20 × 21–29 | Family blocks, schools, community gardens |
 | Industrial & Service | 70 | 0–6 × 19–29 | Warehouses, depots, container yards |
-| Airport & Transport | 24 | 21–25 × 23–29 | Grand Hotel, long-stay parking. The airfield is south of 30th |
+| Airport & Transport | 24 | 21–25 × 23–29 | LoftLife Meridian, long-stay parking. The airfield is south of 30th |
 | Parks & Recreation | 10 | distributed | Central Park, West Commons, pocket parks |
 
 Landmarks anchor the mental map:
@@ -65,7 +65,7 @@ Landmarks anchor the mental map:
 - **West Commons** as a two-block superpark in the western neighbourhoods.
 - **The river** along the east edge beyond Z Street, with a planted esplanade.
 - **TheCity International Airport** as a fenced airfield south of 30th Street,
-  running the full length of A–Z, with the Grand Hotel on the old approach.
+  running the full length of A–Z, with the LoftLife Meridian on the old approach.
 
 ## 3. Street hierarchy
 
@@ -102,7 +102,7 @@ point on the correct side of the shell.
 | Destination | Block | District | Access |
 | --- | --- | --- | --- |
 | LoftLife Plaza / Tower | 12,14 | Civic Core | Open plaza, all four sides |
-| Grand Hotel | 22,27 | Airport & Transport | North forecourt |
+| LoftLife Meridian | 22,27 | Airport & Transport | North forecourt |
 | TheCity International Airport | south of 30th, A–Z | Airport & Transport | Terminal doors face north, onto the avenue drop-off |
 | LoftLife Threads (clothing) | 13,18 | Retail & Food | South sidewalk, standalone store |
 | Community Center | 11,13 | Civic Core | East door to the plaza |
@@ -207,7 +207,7 @@ The master-plan gate asserts, among other things:
 
 **Manual inspection** — the city was rendered in a desktop browser through the
 Vite dev server and inspected with the isometric camera and the in-game map.
-Checked directly: the Grand Hotel forecourt and airport-edge spawn, the civic
+Checked directly: the Meridian forecourt and airport-edge spawn, the civic
 core around the community centre, the M Street / 15th Street intersection, the
 Nightclub frontage in the Entertainment District, and the full city map
 (30 numbered streets, A–Z diagonals, river, district colours, landmark markers).
