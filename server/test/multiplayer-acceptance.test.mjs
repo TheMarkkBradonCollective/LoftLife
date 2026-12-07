@@ -230,6 +230,33 @@ test('hotel: lobby, rooftop and amenity wings relay presence and floor changes',
   seen = snapshot.players.find((player) => player.userId === a.user.id);
   assert.equal(seen.floor, 5, 'a suite-floor change is broadcast with the pose');
 
+  clientA.send({
+    t: 'pose', x: 0, z: 9, y: 0, yaw: 0.2,
+    location: 'hallway', floor: 5, destination: 'suite:508',
+  });
+  snapshot = await clientB.waitFor(
+    (m) =>
+      m.t === 'snapshot' &&
+      m.players.some((player) => player.userId === a.user.id && player.destination === 'suite:508')
+  );
+  seen = snapshot.players.find((player) => player.userId === a.user.id);
+  assert.equal(seen.destination, 'suite:508', 'an opt-in destination is relayed');
+
+  clientA.send({
+    t: 'pose', x: 0, z: 9, y: 0, yaw: 0.2,
+    location: 'hallway', floor: 5, destination: null,
+  });
+  snapshot = await clientB.waitFor(
+    (m) =>
+      m.t === 'snapshot' &&
+      m.players.some((player) => player.userId === a.user.id && player.destination === null)
+  );
+  assert.equal(
+    snapshot.players.find((player) => player.userId === a.user.id).destination,
+    null,
+    'turning sharing off clears the destination'
+  );
+
   clientA.send({ t: 'pose', x: -8, z: 4, y: 0, yaw: 0.2, location: 'rooftop', floor: 9 });
   await seenAt('rooftop', 9);
 

@@ -34,6 +34,9 @@ import type { ViewMode } from '../game/types';
 import type { HudLayoutPreferences, TouchLayoutPreferences } from '../net/api';
 import type { VitalsDisplay } from '../game/vitals';
 import type { VehicleHudVehicle } from './VehicleHud';
+import type { MapScene } from './buildingMapDraw';
+import type { MapRouteView, MapTarget } from '../components/BuildingMapModal';
+import type { RemotePlayer } from '../net/realtime';
 import type {
   BuildController,
   CameraHudState,
@@ -138,6 +141,11 @@ export interface GameInterfaceProps {
   indoor: boolean;
   playerPoseRef: React.MutableRefObject<{ x: number; z: number; yaw: number; known: boolean }>;
   onOpenCityMap: () => void;
+  buildingScene?: MapScene | null;
+  buildingRoute?: MapRouteView | null;
+  buildingTarget?: MapTarget | null;
+  remotePlayers?: RemotePlayer[];
+  suiteNumber?: string | null;
   onOpenBuildingMap?: () => void;
 }
 
@@ -203,6 +211,11 @@ export const GameInterface: React.FC<GameInterfaceProps> = ({
   indoor,
   playerPoseRef,
   onOpenCityMap,
+  buildingScene = null,
+  buildingRoute = null,
+  buildingTarget = null,
+  remotePlayers = [],
+  suiteNumber = null,
   onOpenBuildingMap,
 }) => {
   const presentation = useHudPresentation(device, portrait);
@@ -322,6 +335,11 @@ export const GameInterface: React.FC<GameInterfaceProps> = ({
             size={minimapSize}
             onOpenMap={onOpenCityMap}
             onOpenBuildingMap={onOpenBuildingMap}
+            buildingScene={buildingScene}
+            buildingRoute={buildingRoute}
+            buildingTarget={buildingTarget}
+            remotePlayers={remotePlayers}
+            suiteNumber={suiteNumber}
           />
         </HudElement>
       )}

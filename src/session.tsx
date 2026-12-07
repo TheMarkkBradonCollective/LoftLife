@@ -305,6 +305,8 @@ interface SessionValue {
     zone?: string;
     /** Hotel suite number; seats are only shared inside the same suite. */
     room?: string | null;
+    /** Stable map destination id, sent only while the player shares a route. */
+    destination?: string | null;
     emote: string;
   }) => void;
   /** `false` when TheCity is under development and this account may not enter. */

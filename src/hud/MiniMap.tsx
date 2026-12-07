@@ -1,7 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Building2, Map as MapIcon, Minus, Navigation, Plus } from 'lucide-react';
 import { drawCityMap } from './cityMapDraw';
 import { presentCityLabel } from '../game/cityLayout';
+import { drawBuildingMap, type MapScene } from './buildingMapDraw';
+import { mapFriendsForScene, scenePoint } from '../../shared/building-map.mjs';
+import type { MapRouteView, MapTarget } from '../components/BuildingMapModal';
+import type { RemotePlayer } from '../net/realtime';
 
 interface MiniMapProps {
   currentStreet: string;
@@ -14,6 +18,12 @@ interface MiniMapProps {
   size: 'sm' | 'md' | 'lg';
   onOpenMap: () => void;
   onOpenBuildingMap?: () => void;
+  /** Present indoors: the same scene the full map uses. */
+  buildingScene?: MapScene | null;
+  buildingRoute?: MapRouteView | null;
+  buildingTarget?: MapTarget | null;
+  remotePlayers?: RemotePlayer[];
+  suiteNumber?: string | null;
 }
 
 const SIZES = {
@@ -25,13 +35,13 @@ const SIZES = {
 const ZOOM_LEVELS = [1, 1.6, 2.4];
 
 /**
- * Live minimap of the generated street grid.
+ * Live minimap.
  *
- * It draws the same world the player is standing in: pose comes from the 3D
- * scene's player position, and the street/label text from the city layout. Zoom
- * is real map zoom (168 m → 70 m across), and the header carries the current
- * building floor so the map doubles as floor navigation. The full city map and
- * the building plan open from the map's own actions.
+ * Outdoors it draws the generated street grid. Indoors it draws the same
+ * building scene as the full map, including the live arrow, route segment and
+ * nearby players, so the two maps cannot disagree. The header carries the
+ * current floor and both the city map and the full building plan open from the
+ * map's own actions.
  */
 export const MiniMap: React.FC<MiniMapProps> = ({
   currentStreet,
@@ -42,12 +52,26 @@ export const MiniMap: React.FC<MiniMapProps> = ({
   size,
   onOpenMap,
   onOpenBuildingMap,
+  buildingScene = null,
+  buildingRoute = null,
+  buildingTarget = null,
+  remotePlayers = [],
+  suiteNumber = null,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [zoomIndex, setZoomIndex] = useState(0);
   const zoomRef = useRef(ZOOM_LEVELS[0]);
   zoomRef.current = ZOOM_LEVELS[zoomIndex];
   const dims = SIZES[size];
+  const friends = useMemo(
+    () =>
+      buildingScene
+        ? mapFriendsForScene(buildingScene, remotePlayers as never[], {
+            viewerSuite: suiteNumber ?? undefined,
+          })
+        : [],
+    [buildingScene, remotePlayers, suiteNumber]
+  );
 
   useEffect(() => {
     let frame = 0;
@@ -64,18 +88,35 @@ export const MiniMap: React.FC<MiniMapProps> = ({
           canvas.height = height;
         }
         const pose = poseRef.current;
-        drawCityMap(ctx, width, height, {
-          mode: 'mini',
-          pose: { x: pose.x, z: pose.z, yaw: pose.yaw },
-          pixelRatio,
-          zoom: zoomRef.current,
-        });
+        if (buildingScene) {
+          const point = scenePoint(buildingScene, pose);
+          drawBuildingMap(ctx, width, height, {
+            scene: buildingScene,
+            mode: 'mini',
+            pixelRatio,
+            zoom: zoomRef.current,
+            player: point ? { x: point.x, z: point.z, yaw: pose.yaw } : null,
+            route: buildingRoute,
+            destination:
+              buildingTarget && buildingRoute?.ok && buildingRoute.destinationPoint
+                ? buildingRoute.destinationPoint
+                : null,
+            friends: friends.map((friend) => ({ x: friend.x, z: friend.z, yaw: friend.yaw })),
+          });
+        } else {
+          drawCityMap(ctx, width, height, {
+            mode: 'mini',
+            pose: { x: pose.x, z: pose.z, yaw: pose.yaw },
+            pixelRatio,
+            zoom: zoomRef.current,
+          });
+        }
       }
       frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [poseRef]);
+  }, [poseRef, buildingScene, buildingRoute, buildingTarget, friends, zoomIndex]);
 
   const where = locationLabel || presentCityLabel(currentStreet).title;
   const zoomLabel = ZOOM_LEVELS[zoomIndex] === 1 ? 'Wide' : ZOOM_LEVELS[zoomIndex] < 2 ? 'Close' : 'Street';
@@ -130,7 +171,7 @@ export const MiniMap: React.FC<MiniMapProps> = ({
         <button
           type="button"
           onClick={onOpenMap}
-          aria-label={`Open the full city map. Current location: ${where}.`}
+          aria-label={`Open the full map. Current location: ${where}.`}
           className="ll-focus ll-minimap__action"
         >
           <MapIcon className="h-3 w-3" aria-hidden="true" />

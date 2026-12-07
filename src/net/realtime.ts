@@ -28,6 +28,8 @@ export interface RemotePlayer {
   zone?: string;
   /** Hotel suite number while inside one; suites share local coordinates. */
   room?: string | null;
+  /** Opt-in map destination shared with nearby players for group navigation. */
+  destination?: string | null;
   voice?: boolean;
   voiceMode?: 'whisper' | 'say' | 'shout';
   riding?: string | null;
@@ -315,6 +317,7 @@ export class RealtimeClient {
     floor: number;
     zone: string;
     room: string | null;
+    destination: string | null;
     voice: boolean;
     voiceMode: 'whisper' | 'say' | 'shout';
   } = {
@@ -327,6 +330,7 @@ export class RealtimeClient {
     floor: 1,
     zone: 'city',
     room: null,
+    destination: null,
     voice: false,
     voiceMode: 'say',
   };
