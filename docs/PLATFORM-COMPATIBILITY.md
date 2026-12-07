@@ -117,7 +117,10 @@ Android is a first-class runtime:
 
 - Touch HUD with one movement joystick, drag-to-orbit camera, camera popover,
   contextual action, sprint/jump/emote, voice and chat, all reachable with one
-  tap and no permanent second toolbar row.
+  tap and no permanent second toolbar row. Touch players switch between Play
+  view and isometric from the camera sheet or the world menu, the same choice
+  desktop players get from the camera sheet; picking one stores it as the mobile
+  camera preference so the choice survives rotation.
 - Controls respect `safe-area-inset-*` (notches, gesture bars, Android system
   bars) and the Settings → Mobile size/handedness preferences.
 - Camera drag is a world drag; the canvas uses `touch-action: none` so the
@@ -338,7 +341,24 @@ Multiplayer parity is covered by the existing suite: two-client city movement,
 presence separation, appearance sync, voice signalling boundaries, transit
 seats and cross-instance party travel.
 
-### Manual / emulated (not re-run here)
+### Emulated Android and desktop pass (this branch)
+
+After adding in-world camera switching for touch, a follow-up pass exercised the
+client in Chromium against the local API and realtime server:
+
+| Check | Result |
+| --- | --- |
+| Desktop 1280×1024 | Signed in, entered Grand Suite 402, WebGL scene rendered, desktop HUD with no touch layer, no horizontal overflow |
+| Android portrait 390×844 (CDP touch metrics + `window.LoftLifeAndroid`) | Third-Person joystick and 2×2 Camera/Emote/Sprint/Jump cluster, no overflow |
+| Android landscape 844×390 | Same controls recomposed, no overflow |
+| Camera view switch on touch | Menu → Settings → Camera showed Isometric / Third-Person; choosing Third-Person stuck, closed the sheet and survived rotation; stored as `camera.mobileMode: third-person` |
+| Console | No page errors during entry, switch or rotation |
+
+Screenshots: [`artifacts/platform`](../artifacts/platform) — `desktop-main.png`,
+`android-main-camera-menu.png`, `android-main-portrait-play.png`,
+`android-main-landscape.png`.
+
+### Manual (not re-run here)
 
 This workspace has **no physical Android/Windows hardware, no display server and
 no GPU**, so the following were not exercised in this pass and must be run on
@@ -355,8 +375,9 @@ real devices:
 - Cross-device multiplayer sessions (Windows ↔ Android) — the server path is
   covered by tests, but no two physical devices were connected here.
 
-The preview was not clicked through in this pass; only the HTML/API responses
-were checked. Follow the checklist below for device sign-off.
+The automated pass checked only HTML/API responses; the emulated pass above
+did click through the client. Physical-device sign-off still needs the checklist
+below.
 
 ### Device checklist
 
