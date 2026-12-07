@@ -121,7 +121,7 @@ Rules enforced by `lib/roles.mjs` and `lib/permissions.mjs`:
   strictly below their own tier, with both their Discord role and the bot role
   above the target.
 
-The bot role must sit above Founder and above all 41 roles. On a young server
+The bot role must sit above every department role but below Founder and Co-Founder. On a young server
 Discord may not have room for 41 positions below it yet: `/update` creates and
 normalizes the roles, then tells you to drag the bot role to the top and run it
 again to apply the order.
@@ -298,7 +298,7 @@ Tunnel. See `docs/DISCORD-BOT.md` for the full procedure.
 ```sh
 cd discord-bot
 npm install
-npm test          # 115 unit tests: hierarchy, colours, permissions, migration,
+npm test          # 116 unit tests: hierarchy, colours, permissions, migration,
                   # access rules, rooms, platform mapping, commands, registration,
                   # role application, deployment config, control-API auth
 ```

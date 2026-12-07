@@ -111,11 +111,18 @@ export async function reconcileRoles(guild, botMember, { memberRoleName = 'LoftL
   // 2. Create missing canonical tiers and normalize name, colour, hoist and
   //    permissions on every tier.
   const resolved = {};
+  const aboveBotIds = new Set((plan.aboveBot ?? []).map((entry) => entry.role?.id).filter(Boolean));
   for (const entry of plan.canonical) {
     const { tier } = entry;
     const desired = permissionBits(tier.permissions);
     const existing = liveRole(guild, entry.role?.id);
     if (existing) {
+      if (aboveBotIds.has(existing.id)) {
+        // Discord refuses edits on roles above the bot; the owner keeps these.
+        resolved[tier.key] = existing.id;
+        report.kept.push(`${tier.name}: above the bot role, left unchanged`);
+        continue;
+      }
       await existing.edit({
         color: tier.color,
         hoist: tier.hoist,
@@ -234,9 +241,12 @@ export async function reconcileRoles(guild, botMember, { memberRoleName = 'LoftL
   //    the roles are already created and normalized; the order is applied on
   //    the next run once the bot role has been raised.
   await guild.roles.fetch();
-  const ids = orderedRoleIds(plan, { resolvedRoles: resolved });
+  const ids = orderedRoleIds(plan, { resolvedRoles: resolved }).filter((id) => !aboveBotIds.has(id));
   if (plan.positioningBlocked) {
-    report.kept.push('Role order was not applied: the bot role needs to sit above all 41 LoftLife roles.');
+    report.kept.push(
+      'Role order was not applied: Discord needs room below the bot role for every LoftLife role. ' +
+        'Raise the bot role above the department roles (below Founder and Co-Founder), then run /update again.'
+    );
   } else {
     await guild.roles.setPositions(
       positionPayload(ids, plan.highestAssignablePosition),
@@ -253,15 +263,18 @@ export async function reconcileRoles(guild, botMember, { memberRoleName = 'LoftL
     .sort((a, b) => b.position - a.position)
     .map((role) => `${role.name} (${role.position})`);
 
-  const expectedOrder = ROLE_TIERS.map((tier) => tier.name);
-  const actualOrder = report.hierarchy.map((line) => line.replace(/\s*\(\d+\)$/, ''));
+  const aboveBotNames = new Set((plan.aboveBot ?? []).map((entry) => entry.tier.name));
+  const expectedOrder = ROLE_TIERS.map((tier) => tier.name).filter((name) => !aboveBotNames.has(name));
+  const actualOrder = report.hierarchy
+    .map((line) => line.replace(/\s*\(\d+\)$/, ''))
+    .filter((name) => !aboveBotNames.has(name));
   report.orderedCorrectly =
     !plan.positioningBlocked && expectedOrder.every((name, index) => actualOrder[index] === name);
 
   for (const tier of ROLE_TIERS) {
     const id = resolved[tier.key];
     const role = liveRole(guild, id);
-    if (!role) continue;
+    if (!role || aboveBotIds.has(id)) continue;
     const expected = permissionBits(tier.permissions);
     const actual = BigInt(role.permissions?.bitfield ?? 0n);
     if (actual !== expected) {

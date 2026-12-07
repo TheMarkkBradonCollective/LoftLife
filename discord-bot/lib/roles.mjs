@@ -837,11 +837,28 @@ export function planRoleReconciliation(roles, botHighestPosition, options = {}) 
   }
 
   const orderedCount = ROLE_TIERS.length;
-  const lowestPosition = botHighestPosition - 1 - orderedCount + 1;
+  // Founder and Co-Founder are meant to sit above the bot: Discord forbids the
+  // bot from editing or moving a role above its own highest role, so those are
+  // reconciled by the owner and reported rather than failing the whole run.
+  const aboveBot =
+    botHighestPosition > 0
+      ? canonical.filter((entry) => entry.role && entry.role.position >= botHighestPosition)
+      : [];
+  const assignableCount = orderedCount - aboveBot.length;
+  const lowestPosition = botHighestPosition - 1 - assignableCount + 1;
   const blockers = [];
   const warnings = [];
   if (botHighestPosition <= 1) {
-    blockers.push('The bot role is below every other role; move it above Founder.');
+    blockers.push(
+      'The LoftLife bot role is at the bottom of the role list, so it cannot manage anything. ' +
+        'Move it above the department roles and below Founder and Co-Founder, then retry.'
+    );
+  }
+  if (aboveBot.length > 0) {
+    warnings.push(
+      `${aboveBot.map((entry) => entry.tier.name).join(', ')} sit at or above the LoftLife bot role, so the bot leaves them untouched — ` +
+        'they stay above the bot as required and are configured by the owner.'
+    );
   }
   if (blockers.length === 0 && lowestPosition < 1) {
     // Discord cannot place 41 roles between the bot and @everyone yet. Create
@@ -849,7 +866,7 @@ export function planRoleReconciliation(roles, botHighestPosition, options = {}) 
     // refusing to do anything.
     warnings.push(
       `The bot role is at position ${botHighestPosition}; Discord needs room for all ${orderedCount} LoftLife roles below it. ` +
-        'Roles will be created and normalized now — drag the LoftLife bot role to the top of the role list and run /update again to apply the order.'
+        'Roles will be created and normalized now — drag the LoftLife bot role above the department roles (below Founder and Co-Founder) and run /update again to apply the order.'
     );
   }
 
@@ -862,6 +879,7 @@ export function planRoleReconciliation(roles, botHighestPosition, options = {}) 
     // Kept for older callers/tests: obsolete entries are the old "leftovers".
     leftovers: obsolete,
     orderedCount,
+    aboveBot,
     highestAssignablePosition: botHighestPosition - 1,
     positioningBlocked: lowestPosition < 1,
     blockers,

@@ -343,7 +343,7 @@ test('integration-managed obsolete roles are never scheduled for deletion', () =
 test('the bot role below everything is a blocker', () => {
   const plan = planRoleReconciliation([role('1', '@everyone', 0)], 1);
   assert.ok(plan.blockers.length > 0);
-  assert.match(plan.blockers.join(' '), /below every other role/);
+  assert.match(plan.blockers.join(' '), /at the bottom of the role list/);
 });
 
 test('positions descend from just below the bot role', () => {

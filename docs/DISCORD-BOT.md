@@ -39,7 +39,7 @@ plan and no proprietary runtime.
   small VPS.
 - Outbound HTTPS/WSS to Discord. The bot dials out, so slash commands need no
   inbound port.
-- The bot's Discord role above `Founder` and above every role it manages.
+- The bot's Discord role above every department role it manages, but below `Founder` and `Co-Founder`.
 
 ### Run it
 
@@ -100,13 +100,13 @@ an actual voice-channel test before treating music as live.
 
 ## Discord permissions and intents
 
-Enable Server Members, Guild Voice States and Message Content privileged intents in the Discord Developer Portal. Grant the bot only the permissions required for the enabled features: View Channels, Manage Channels, Manage Roles, Move Members, Connect, Speak, Send Messages, Read Message History, Manage Messages, Manage Threads, Manage Events, Moderate Members, Kick Members and Ban Members. The bot role must sit above Founder and every role it manages. Account linking also needs `LOFTLIFE_API_URL` and `LOFTLIFE_API_SECRET`, matching the platform's `DISCORD_SERVICE_SECRET`.
+Enable Server Members, Guild Voice States and Message Content privileged intents in the Discord Developer Portal. Grant the bot only the permissions required for the enabled features: View Channels, Manage Channels, Manage Roles, Move Members, Connect, Speak, Send Messages, Read Message History, Manage Messages, Manage Threads, Manage Events, Moderate Members, Kick Members and Ban Members. The bot role must sit above every department role it manages and below Founder and Co-Founder, which stay above the bot by design. Account linking also needs `LOFTLIFE_API_URL` and `LOFTLIFE_API_SECRET`, matching the platform's `DISCORD_SERVICE_SECRET`.
 
 Human staff permissions are attached to the roles themselves with least privilege: only Founder carries `Administrator`; `ManageGuild` is Co-Founder only; `ManageRoles` belongs to executive leadership (Founder through Assistant Director). Head Administrator carries administration and moderation bits but no `Administrator`, `ManageGuild` or `ManageRoles`. Development roles carry technical coordination bits only — never kick, ban or moderation. Administration and Moderation carry the member-management bits, with Junior Administrator and Trial Moderator limited to timeouts and message cleanup. Support carries `ManageThreads`; Community & Operations carries `ManageEvents`/`ManageThreads`. Community, `City Creator` and notification roles carry none. Commands enforce both rank and the capability the command needs, so a Junior Administrator cannot ban and a Trial Moderator cannot kick.
 
 ## Verification status
 
-The logic that does not need a live guild is covered by 115 unit tests (`discord-bot/test/`) plus the platform linking integration test (`server/test/discord-link.test.mjs`). These prove all 41 roles and their exact shades, the permission capability matrix, alias renaming, obsolete-role migration and deletion, idempotency, ordering, access rules for every channel, Founder protection, moderation guards, notification self-assignment refusal for staff roles, embed coverage, room naming and restart recovery, command registration payloads, control-API authentication and validation, and signed service requests.
+The logic that does not need a live guild is covered by 116 unit tests (`discord-bot/test/`) plus the platform linking integration test (`server/test/discord-link.test.mjs`). These prove all 41 roles and their exact shades, the permission capability matrix, alias renaming, obsolete-role migration and deletion, idempotency, ordering, access rules for every channel, Founder protection, moderation guards, notification self-assignment refusal for staff roles, embed coverage, room naming and restart recovery, command registration payloads, control-API authentication and validation, and signed service requests.
 
 Not yet verifiable from this repository: role application and channel creation against a real guild, live voice-room creation and permission overwrites, command registration, and an actual Discord `/link`. Those require a staging guild and the deployment below; do not advertise them as verified until that run is complete.
 

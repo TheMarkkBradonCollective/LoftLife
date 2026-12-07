@@ -256,7 +256,7 @@ Channel names are reused through the same mechanism: `#founder-headquarters` →
 ## Applying the overhaul
 
 1. **Back up first.** Server Settings → Roles → export/screenshot the current order, and keep the channel list. `/update` never deletes a role that still has members or is integration-managed, but a backup is the only way to reverse a deliberate manual decision.
-2. Place the **LoftLife bot role above Founder and above every role it must manage**. Discord will not let a bot assign or move a role above its own highest role.
+2. Place the **LoftLife bot role above every department role it must manage, but below Founder and Co-Founder**. Discord will not let a bot assign or move a role above its own highest role, so Founder and Co-Founder stay above the bot and `/update` leaves them untouched (it names them in its reply).
 3. Run `/update` (owner or Founder). It creates the 41 roles plus the three working roles, renames aliases in place, migrates obsolete roles, applies exact colours and permissions, and then reads Discord back to verify order and bitfields.
 4. If Discord had no room for 41 new positions on the first run, the reply says so: drag the bot role to the top and run `/update` again. The second run applies the order.
 5. Run `/setup` (owner or Founder). It reuses and renames existing channels, moves them into the seven department categories, re-asserts every overwrite, posts or edits the branded embeds and the notification picker, and reports any access mismatch.

@@ -238,7 +238,7 @@ test('a bot role below everything fails before changing anything', async () => {
   ]);
   await assert.rejects(
     () => reconcileRoles(guild, { roles: { highest: { position: 1 } } }, { memberRoleName: 'Member' }),
-    /below every other role/
+    /at the bottom of the role list/
   );
   assert.equal(guild.positions.length, 0);
   assert.equal(guild.created.length, 0);
@@ -293,4 +293,35 @@ test('reconciliation is idempotent', async () => {
   assert.equal(second.orderedCorrectly, true);
   assert.deepEqual(second.permissionIssues, []);
   assert.equal(guild.roles.cache.filter((role) => role.name === 'Moderator').size, 1);
+});
+
+test('Founder and Co-Founder stay above the bot and are never edited or moved', async () => {
+  const guild = fakeGuild([
+    { id: '1', name: '@everyone', position: 0 },
+    { id: '2', name: 'Founder', position: 60 },
+    { id: '3', name: 'Co-Founder', position: 59 },
+    { id: '4', name: 'Moderators', position: 5 },
+  ]);
+  const bot = { roles: { highest: { position: 58 } } };
+
+  const report = await reconcileRoles(guild, bot, {});
+
+  assert.equal(roleById(guild, '2').edits.length, 0, 'Founder is left untouched');
+  assert.equal(roleById(guild, '3').edits.length, 0, 'Co-Founder is left untouched');
+  assert.equal(roleById(guild, '2').position, 60);
+  assert.equal(roleById(guild, '3').position, 59);
+  assert.ok(
+    !guild.positions.some((entry) => entry.role === '2' || entry.role === '3'),
+    'the position payload never tries to move a role above the bot'
+  );
+  assert.equal(roleById(guild, '4').name, 'Moderator');
+  const ladder = [...guild.roles.cache.values()];
+  const executiveDirector = ladder.find((role) => role.name === 'Executive Director');
+  assert.equal(executiveDirector.position, 57, 'Executive Director starts just below the bot');
+  assert.equal(roleById(guild, '4').position, 34, 'Moderator keeps its ladder slot below the bot');
+  assert.equal(roleById(guild, '4').color, 0x51a3e7);
+  assert.ok(report.warnings.some((warning) => warning.includes('Founder, Co-Founder')));
+  assert.ok(report.kept.some((line) => line.startsWith('Founder:')));
+  assert.equal(report.orderedCorrectly, true);
+  assert.ok(!report.permissionIssues.some((line) => line.startsWith('Founder')));
 });

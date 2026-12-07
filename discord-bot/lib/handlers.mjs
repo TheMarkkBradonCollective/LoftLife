@@ -584,7 +584,7 @@ export function createGateway({ client, config, logger, state, platform }) {
           '',
           report.orderedCorrectly
             ? `Order verified in Discord: all ${report.hierarchy.length} roles are in hierarchy order, Founder highest and Guest lowest.`
-            : 'Discord did not report the expected order. Check that the bot role sits above Founder and above every LoftLife role.',
+            : 'Discord did not report the expected order. Check that the bot role sits above the department roles and below Founder and Co-Founder.',
           report.created.length ? `Created: ${report.created.join(', ')}` : 'No new roles were needed.',
           report.renamed.length ? `Renamed in place: ${report.renamed.join(', ')}` : '',
           report.migrated.length ? `Migrated members: ${report.migrated.join(', ')}` : '',
@@ -605,7 +605,7 @@ export function createGateway({ client, config, logger, state, platform }) {
       } catch (error) {
         logger.exception('/update failed', error);
         await interaction.editReply({
-          content: `Role update failed: ${error.message}\nMove the LoftLife bot role above Founder in Server Settings → Roles, then retry.`,
+          content: `Role update failed: ${error.message}\nMove the LoftLife bot role above the department roles and below Founder and Co-Founder (Server Settings → Roles), then retry.`,
         });
       }
     },
