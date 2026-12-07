@@ -49,8 +49,8 @@ import { api, type SavedOutfit, type TravelDestination, type WorldSummary } from
 import { VOICE_RANGE_INFO } from '../shared/voice-controls.mjs';
 import {
   ENTERTAINMENT_FLOOR,
-  GUEST_FLOOR,
   ROOFTOP_FLOOR,
+  floorForRoom,
   levelPurpose,
 } from '../shared/hotel-layout.mjs';
 import { isEditableElement } from '../shared/desktop-shortcuts.mjs';
@@ -74,6 +74,7 @@ import {
   ROOM_PRESETS,
 } from './game/catalog';
 import { guestRoomSnapshot } from './game/guestRoom';
+import { stairDestination } from '../shared/stairs.mjs';
 import { presentCityLabel } from './game/cityLayout';
 import { fixtureApplies, isLightFixture, lightZoneId } from '../shared/light-fixtures.mjs';
 import { getEffectiveSize, isValidPlacement, roomFacingRotation, SNAP_STEP, snapGrid } from './game/gridMath';
@@ -262,7 +263,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const playerSuiteNumber = session.status === 'guest'
     ? session.guestRoomNumber ?? '801'
     : session.suite?.number ?? PLAYER_SUITE_NUMBER;
-  const playerSuiteFloor = session.status === 'guest' ? GUEST_FLOOR : session.suite?.floor ?? PLAYER_SUITE_FLOOR;
+  const playerSuiteFloor =
+    session.status === 'guest'
+      ? floorForRoom(session.guestRoomNumber ?? '') || PLAYER_SUITE_FLOOR
+      : session.suite?.floor ?? PLAYER_SUITE_FLOOR;
   const { settings } = useSettings();
 
   // Server-owned state wins when signed in; localStorage stays the offline path.
@@ -302,9 +306,15 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     if (devCaptureInterior && devCaptureShot === 'lobby') return 'lobby';
     if (devCaptureInterior && devCaptureShot === 'airport') return 'airport';
     if (devCaptureInterior && devCaptureShot === 'store') return 'clothing_store';
+    if (devCaptureInterior && devCaptureShot === 'casino') return 'casino';
+    if (devCaptureInterior && devCaptureShot === 'hallway') return 'hallway';
+    if (devCaptureInterior && devCaptureShot === 'resort-wing') return 'resort-wing';
+    if (devCaptureInterior && devCaptureShot === 'entertainment-wing') return 'entertainment-wing';
+    if (devCaptureInterior && devCaptureShot === 'rooftop') return 'rooftop';
     if (devCaptureInterior && devCaptureShot === 'window-in') return 'world';
     return 'room';
   });
+
   useEffect(() => {
     if (!devCaptureCity) return;
     setLocation('world');
@@ -436,7 +446,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       setActiveWorld(null);
       setActiveResident(null);
       if (!devCaptureInterior) setLocation('room');
-      setHallwayFloor(2);
+      setHallwayFloor(
+        session.guestRoomNumber ? floorForRoom(session.guestRoomNumber) : PLAYER_SUITE_FLOOR
+      );
       setUnlockedRooms(session.guestRoomNumber ? [session.guestRoomNumber] : []);
       setMainDoorUnlocked(true);
       setRoomDoorUnlocked(true);
@@ -450,7 +462,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       setAvatarConfig(saved.avatar);
       setActiveWorld(null);
       setActiveResident(null);
-      setLocation('room');
+      // Capture shots own their location, including the new wing/rooftop shots.
+      if (!devCaptureInterior) setLocation('room');
       setHallwayFloor(playerSuiteFloor);
       setUnlockedRooms([]);
       setMainDoorUnlocked(false);
@@ -586,6 +599,11 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     if (devCaptureShot === 'lobby') setLocation('lobby');
     else if (devCaptureShot === 'airport') setLocation('airport');
     else if (devCaptureShot === 'store') setLocation('clothing_store');
+    else if (devCaptureShot === 'casino') setLocation('casino');
+    else if (devCaptureShot === 'hallway') setLocation('hallway');
+    else if (devCaptureShot === 'resort-wing') setLocation('resort-wing');
+    else if (devCaptureShot === 'entertainment-wing') setLocation('entertainment-wing');
+    else if (devCaptureShot === 'rooftop') setLocation('rooftop');
     else if (devCaptureShot === 'suite-tv') {
       const marco = HOTEL_RESIDENTS.find((resident) => resident.roomNumber === '608');
       if (marco) setActiveResident(marco);
@@ -1091,7 +1109,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       );
       if (!reset) return;
       setActiveResident(null);
-      setHallwayFloor(GUEST_FLOOR);
+      setHallwayFloor(activeResident.floor);
       setLocation('hallway');
       showHint('That guest left. Their room has been reset.');
       return;
@@ -1113,11 +1131,11 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const handleEnterGuestRoom = useCallback(() => {
     if (session.status !== 'guest') return;
     setRoomName('Guest Room'); setRoomDoorUnlocked(true); setMainDoorUnlocked(true);
-    setHallwayFloor(GUEST_FLOOR);
+    setHallwayFloor(playerSuiteFloor);
     setUnlockedRooms((prev) => prev.includes(playerSuiteNumber) ? prev : [...prev, playerSuiteNumber]);
     setActiveResident(null); setMode('walk'); setLocation('room');
-    showHint(`Welcome to Guest Room ${playerSuiteNumber} · Level ${GUEST_FLOOR}. Your room is temporary and is not saved.`);
-  }, [session.status, playerSuiteNumber, showHint]);
+    showHint(`Welcome to Guest Room ${playerSuiteNumber} · Level ${playerSuiteFloor}. Your room is temporary and is not saved.`);
+  }, [session.status, playerSuiteNumber, playerSuiteFloor, showHint]);
 
   const handleUnlockRoomDoor = useCallback(() => {
     if (session.status === 'guest') { showHint('Guest visits cannot enter shared resident suites.'); return; }
@@ -1155,7 +1173,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           id: liveGuest.userId,
           name: 'Guest',
           roomNumber: liveGuest.roomNumber,
-          floor: GUEST_FLOOR,
+          floor: floorForRoom(liveGuest.roomNumber),
           status: 'Guest stay',
           greeting: 'This guest room is temporary. The layout is live while they are online.',
           avatar: DEFAULT_AVATAR,
@@ -1333,12 +1351,12 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       if (
         session.status === 'guest' &&
         floor !== 'L' &&
-        floor !== GUEST_FLOOR &&
+        floor !== playerSuiteFloor &&
         floor !== ENTERTAINMENT_FLOOR
       ) {
         setElevatorModalOpen(false);
         showHint(
-          `Guest elevator access is limited to the Grand Lobby, the Casino (Level ${ENTERTAINMENT_FLOOR}) and Guest Level ${GUEST_FLOOR}.`
+          `Guest elevator access is limited to the Grand Lobby, the Casino (Level ${ENTERTAINMENT_FLOOR}) and your suite on Level ${playerSuiteFloor}.`
         );
         return;
       }
@@ -1370,6 +1388,50 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       }
     },
     [gameplayAllowed, handleChangeLocation, session.status, showHint]
+  );
+
+  /**
+   * Functional stairwell. The flight chain runs Lobby <-> Casino <-> gallery
+   * 3..8 <-> Rooftop, so every level is reachable without the lift. Each
+   * landing only offers the direction it really has; arriving always uses the
+   * destination's normal spawn, so a stair can never strand a player.
+   */
+  const handleUseStairs = useCallback(
+    (direction: 'up' | 'down') => {
+      if (!gameplayAllowed) {
+        showHint(MOBILE_GAMEPLAY_MESSAGE);
+        return;
+      }
+      const currentBuildingFloor =
+        location === 'lobby' || location === 'resort-wing'
+          ? 1
+          : location === 'casino' || location === 'entertainment-wing'
+            ? ENTERTAINMENT_FLOOR
+            : location === 'rooftop'
+              ? ROOFTOP_FLOOR
+              : hallwayFloor;
+      const destination = stairDestination(location, currentBuildingFloor, direction);
+      if (!destination) {
+        showHint('That stair flight is closed. Use the other landing or the elevator.');
+        return;
+      }
+      const startedAt = Date.now();
+      setElevatorTransition({
+        label: destination.label,
+        detail: `Stairwell · ${direction === 'up' ? 'Up' : 'Down'} from Level ${currentBuildingFloor}`,
+        startedAt,
+        arriveAt: startedAt + 700,
+      });
+      if (destination.location === 'hallway') {
+        setHallwayFloor(destination.floor);
+        setActiveResident(null);
+        handleChangeLocation('hallway');
+      } else {
+        handleChangeLocation(destination.location as WorldLocation);
+      }
+      showHint(`Stairwell · Arrived at ${destination.label}`);
+    },
+    [gameplayAllowed, hallwayFloor, handleChangeLocation, location, showHint]
   );
 
   /** Load a player-created world into the room builder. */
@@ -2625,6 +2687,12 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     ? 'Casino Offices'
     : location === 'boutique'
     ? 'The Loft Boutique'
+    : location === 'resort-wing'
+    ? 'Resort Amenities'
+    : location === 'entertainment-wing'
+    ? 'Arcade & Theatre'
+    : location === 'rooftop'
+    ? 'Rooftop Pool'
     : location === 'hallway'
     ? `Floor ${hallwayFloor}`
     : location === 'resident_room' && activeResident
@@ -2653,6 +2721,12 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     ? 'Back of house'
     : location === 'boutique'
     ? 'Gifts & clothing'
+    : location === 'resort-wing'
+    ? 'Level 1 · Fitness, spa & services'
+    : location === 'entertainment-wing'
+    ? 'Level 2 · Arcade, theatre & VIP'
+    : location === 'rooftop'
+    ? 'Level 9 · Pool, cabanas & bar'
     : location === 'hallway'
     ? `Suites ${roomRangeLabel(hallwayFloor)}`
     : location === 'resident_room' && activeResident
@@ -2730,6 +2804,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onBoardTransit={handleBoardTransit}
         onExitTransit={handleExitTransit}
         onChangeLocation={handleChangeLocation}
+        onUseStairs={handleUseStairs}
         cityAccessAllowed={session.worldAccess.allowed}
         cityUnderDevelopmentMessage={session.worldAccess.message}
         onSelectItem={setSelectedUid}

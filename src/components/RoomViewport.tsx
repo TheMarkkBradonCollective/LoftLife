@@ -51,6 +51,9 @@ import { buildCasinoFloor } from '../game/casinoBuilder';
 import { buildFoodCourt } from '../game/foodCourtBuilder';
 import { buildPublicRestrooms } from '../game/publicRestroomBuilder';
 import { buildCasinoOffices } from '../game/casinoOfficesBuilder';
+import { buildResortWing } from '../game/resortWingBuilder';
+import { stairPointsAt } from '../../shared/stairs.mjs';
+import { buildEntertainmentWing } from '../game/entertainmentWingBuilder';
 import { buildHotelBoutique } from '../game/boutiqueBuilder';
 import type { AmenityInterior } from '../game/amenityInterior';
 import { buildRoomArchitecture, SUITE_DOOR_Z } from '../game/roomBuilder';
@@ -64,13 +67,22 @@ const HALF_LOBBY_Z = 16;
  * them satisfy AmenityInterior, so one branch drives visibility, collision,
  * interactions, cutaway, camera framing and the exit threshold.
  */
-const AMENITY_IDS = ['casino', 'food_court', 'restrooms', 'offices'] as const;
+const AMENITY_IDS = [
+  'casino',
+  'food_court',
+  'restrooms',
+  'offices',
+  'resort-wing',
+  'entertainment-wing',
+] as const;
 type AmenityId = (typeof AMENITY_IDS)[number];
 const AMENITY_FRAME: Record<AmenityId, { half: number; hx: number; hz: number }> = {
   casino: { half: 22, hx: 22, hz: 15 },
   food_court: { half: 14, hx: 14, hz: 11 },
   restrooms: { half: 9, hx: 9, hz: 7 },
   offices: { half: 11, hx: 11, hz: 8 },
+  'resort-wing': { half: 24, hx: 22, hz: 17 },
+  'entertainment-wing': { half: 22, hx: 22, hz: 15 },
 };
 function amenityIdFor(location: WorldLocation): AmenityId | null {
   return (AMENITY_IDS as readonly string[]).includes(location)
@@ -354,6 +366,8 @@ interface RoomViewportProps {
   onOpenRailStation?: () => void;
   onExitTransit?: () => void;
   onChangeLocation: (next: WorldLocation) => void;
+  /** Take the stair flight at the current landing. */
+  onUseStairs?: (direction: 'up' | 'down') => void;
   /** Server-resolved main-world access; false while TheCity is under development. */
   cityAccessAllowed?: boolean;
   cityUnderDevelopmentMessage?: string;
@@ -482,7 +496,9 @@ function syncOutdoorExposure(
   location: WorldLocation,
   venueInterior: boolean
 ) {
-  const outdoor = location === 'world' && !venueInterior;
+  // The rooftop is a real open-air plate, so it needs the outdoor exposure and
+  // sky environment instead of the interior lighting rig.
+  const outdoor = (location === 'world' || location === 'rooftop') && !venueInterior;
   h.cityEnv.setOutdoor(outdoor);
   h.renderer.toneMappingExposure = outdoor
     ? CITY_ENVIRONMENT.outdoorExposure
@@ -544,6 +560,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   onOpenRailStation,
   onExitTransit,
   onChangeLocation,
+  onUseStairs,
   cityAccessAllowed = true,
   cityUnderDevelopmentMessage,
   onSelectItem,
@@ -669,6 +686,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     onOpenRailStation,
     onExitTransit,
     onChangeLocation,
+    onUseStairs,
     onSelectItem,
     onPlaceItem,
     onFinishMove,
@@ -751,6 +769,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     onOpenRailStation,
     onExitTransit,
     onChangeLocation,
+    onUseStairs,
     onSelectItem,
     onPlaceItem,
     onFinishMove,
@@ -1168,6 +1187,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       food_court: buildFoodCourt,
       restrooms: buildPublicRestrooms,
       offices: buildCasinoOffices,
+      'resort-wing': buildResortWing,
+      'entertainment-wing': buildEntertainmentWing,
     };
     const amenities = {} as Record<AmenityId, AmenityInterior>;
     const amenityContainers = {} as Record<AmenityId, THREE.Group>;
@@ -2168,6 +2189,20 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       // 3a. Casino-resort amenities: gaming floor, food court, public
       // restrooms and offices. Every one shares the AmenityInterior contract,
       // so anchors, seats and the exit behave identically in all four.
+      // 3z. Stair landings. Proximity only: standing on a landing offers the
+      // flight, so no doorway or collision box can trap the player.
+      for (const point of stairPointsAt(loc)) {
+        if (Math.hypot(av.x - point.x, av.z - point.z) < 1.9) {
+          return {
+            label: actionLabel(`Take stairs ${point.direction}`),
+            execute: () => {
+              sfx.playToggle(true);
+              propsRef.current.onUseStairs?.(point.direction);
+            },
+          };
+        }
+      }
+
       const amenityLoc = amenityIdFor(loc);
       if (amenityLoc) {
         const amenity = amenities[amenityLoc];
@@ -2196,7 +2231,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           }
         }
         if (
-          Math.hypot(av.x - amenity.entrancePos.x, av.z - (amenity.entrancePos.z - 1.2)) < 2.2
+          Math.hypot(av.x - amenity.entrancePos.x, av.z - (amenity.entrancePos.z - 1.2)) < 2.2 ||
+          (amenity.exitSide === 'west' &&
+            av.x < amenity.entrancePos.x + 1.6 &&
+            Math.abs(av.z - amenity.entrancePos.z) < 2.2)
         ) {
           return {
             label: actionLabel(
@@ -4103,9 +4141,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           propsRef.current.onChangeLocation(destination);
         } else if (
           amenityIdFor(currentLoc) &&
-          av.z > amenities[amenityIdFor(currentLoc)!].exitLine &&
-          Math.abs(av.x - amenities[amenityIdFor(currentLoc)!].entrancePos.x) <
-            amenities[amenityIdFor(currentLoc)!].exitHalfWidth
+          (amenities[amenityIdFor(currentLoc)!].exitSide === 'west'
+            ? av.x < amenities[amenityIdFor(currentLoc)!].exitLine &&
+              Math.abs(av.z - amenities[amenityIdFor(currentLoc)!].entrancePos.z) <
+                amenities[amenityIdFor(currentLoc)!].exitHalfWidth
+            : av.z > amenities[amenityIdFor(currentLoc)!].exitLine &&
+              Math.abs(av.x - amenities[amenityIdFor(currentLoc)!].entrancePos.x) <
+                amenities[amenityIdFor(currentLoc)!].exitHalfWidth)
         ) {
           const leaving = amenityIdFor(currentLoc)!;
           av.portalCooldown = 1.2;
@@ -4113,6 +4155,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           av.pendingPortal = null;
           sfx.playToggle(true);
           propsRef.current.onChangeLocation(amenities[leaving].exitTo);
+        } else if (currentLoc === 'casino' && av.z < -14.55 && Math.abs(av.x) < 1.7) {
+          // North doorway from the gaming floor into the entertainment wing.
+          av.portalCooldown = 1.2;
+          av.path = [];
+          av.pendingPortal = null;
+          sfx.playToggle(true);
+          propsRef.current.onChangeLocation('entertainment-wing');
         } else if (currentLoc === 'boutique' && av.z > 6.35 && Math.abs(av.x) < 2.2) {
           av.portalCooldown = 1.2;
           av.path = [];

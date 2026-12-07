@@ -129,7 +129,7 @@ export function resolveDoorApproach(input) {
  * (bathroom, spa, restroom) rather than moving the player between interiors.
  *
  * @param {string} doorId
- * @param {'world'|'lobby'|'hallway'|'room'|'resident_room'|'casino'|'rooftop'|'food_court'|'restrooms'|'offices'|'boutique'|'airport'|'clothing_store'} location
+ * @param {'world'|'lobby'|'hallway'|'room'|'resident_room'|'casino'|'rooftop'|'food_court'|'restrooms'|'offices'|'resort-wing'|'entertainment-wing'|'boutique'|'airport'|'clothing_store'} location
  * @returns {{ location: string, roomNumber?: string } | null}
  */
 export function doorTransitionTarget(doorId, location) {
@@ -150,6 +150,8 @@ export function doorTransitionTarget(doorId, location) {
     if (id === 'lobby:boutique') return { location: 'boutique' };
     if (id === 'lobby:offices') return { location: 'offices' };
     if (id === 'lobby:restrooms') return { location: 'restrooms' };
+    if (id === 'lobby:resort-wing') return { location: 'resort-wing' };
+    if (id === 'casino:entertainment-wing') return { location: 'entertainment-wing' };
     return null;
   }
   return null;

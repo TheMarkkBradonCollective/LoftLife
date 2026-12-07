@@ -310,8 +310,8 @@ test('door ids for a space include every physical door', () => {
   const housekeeping = doorIdsForLocation('hallway', 7, '702');
   assert.ok(housekeeping.includes('hallway:housekeeping:7'));
   const lobby = doorIdsForLocation('lobby', 1);
-  assert.equal(lobby.length, 5);
-  for (const id of ['lobby:casino', 'lobby:food-court', 'lobby:boutique', 'lobby:offices', 'lobby:restrooms']) {
+  assert.equal(lobby.length, 6);
+  for (const id of ['lobby:casino', 'lobby:food-court', 'lobby:boutique', 'lobby:offices', 'lobby:restrooms', 'lobby:resort-wing']) {
     assert.ok(lobby.includes(id), id);
   }
   assert.deepEqual(doorIdsForLocation('room', 4, '402'), ['suite-entry:402', 'suite-bath:402']);

@@ -13,6 +13,7 @@ import { DEFAULT_OWNED_CLOTHING, ensureBankAccount } from './economy.mjs';
 import { STARTER_SUITE } from './starter.mjs';
 import { DEFAULT_AVATAR, sanitizeAvatar } from './validate.mjs';
 import { firstFreeRoomNumber } from '../shared/hotel-layout.mjs';
+import { occupiedGuestRoomNumbers } from './guests.mjs';
 import { WELCOME_BALANCES } from '../shared/finance.mjs';
 
 export const EDGE_TOKEN_PREFIX = 'llt1.';
@@ -134,7 +135,10 @@ export function ensureEdgeUser(payload) {
       );
     }
 
-    const usedRooms = db.prepare('SELECT number FROM suites').all().map((row) => row.number);
+    const usedRooms = [
+      ...db.prepare('SELECT number FROM suites').all().map((row) => row.number),
+      ...occupiedGuestRoomNumbers(),
+    ];
     const allocation = firstFreeRoomNumber(usedRooms);
     db.prepare(
       `INSERT INTO suites (id, owner_id, number, floor, name, items_json, surfaces_json, mood, is_public, updated_at)

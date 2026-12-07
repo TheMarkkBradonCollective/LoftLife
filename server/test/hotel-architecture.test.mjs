@@ -34,7 +34,6 @@ import {
   validateArchitecture,
 } from '../../shared/hotel-architecture.mjs';
 import {
-  GUEST_FLOOR,
   HOTEL_FLOORS,
   HOTEL_TOTAL_ROOMS,
   elevatorStops,
@@ -100,8 +99,10 @@ test('the elevator serves every level from the lobby to the rooftop', () => {
     assert.ok(ids.includes(level), `level ${level} is a stop`);
   }
   assert.ok(ids.includes('L'));
-  const guest = guestElevatorStops().map((stop) => stop.id);
-  assert.deepEqual(guest, [8, 2, 'L']);
+  // A guest sees the lobby, the casino level and the residential floor that
+  // holds the suite they were allocated, not a fixed guest floor.
+  assert.deepEqual(guestElevatorStops('311').map((stop) => stop.id), [3, 2, 'L']);
+  assert.deepEqual(guestElevatorStops('811').map((stop) => stop.id), [8, 2, 'L']);
 });
 
 test('every residential level has its own suite gallery and numbered rooms', () => {
@@ -169,9 +170,8 @@ test('every suite has its own 14 m x 14 m plan with bathroom, closet and entry',
 test('the room schedule and the directory agree with the game layout', () => {
   const rows = roomSchedule();
   assert.equal(rows.length, 65);
-  const registered = rows.filter((row) => row.floor !== GUEST_FLOOR);
-  assert.equal(registered.length, 54);
-  assert.equal(rows.filter((row) => row.floor === GUEST_FLOOR).length, 11);
+  assert.equal(rows.filter((row) => row.status === 'Resident suite').length, 64);
+  assert.equal(rows.filter((row) => row.status === 'Signature suite').length, 1);
   for (const row of rows) {
     assert.ok(HOTEL_FLOORS.includes(row.floor));
     assert.ok(roomNumbersForFloor(row.floor).includes(row.number));

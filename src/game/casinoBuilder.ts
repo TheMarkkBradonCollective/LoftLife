@@ -278,7 +278,15 @@ export function buildCasinoFloor(maxAnisotropy: number): AmenityInterior {
     ry = 0
   ) => cutWalls[side].push(add(casinoGroup, object, x, y, z, rx, ry));
 
-  cutAdd('north', cast(box(HALF_X * 2, WALL_H, WALL_T, wallMat)), 0, WALL_H / 2, -HALF_Z);
+  // North doorway to the arcade, theatre, VIP rooms and sky lounge.
+  const NORTH_ENTRY_HALF = 1.8;
+  for (const [x0, x1] of [
+    [-HALF_X, -NORTH_ENTRY_HALF],
+    [NORTH_ENTRY_HALF, HALF_X],
+  ] as const) {
+    cutAdd('north', cast(box(x1 - x0, WALL_H, WALL_T, wallMat)), (x0 + x1) / 2, WALL_H / 2, -HALF_Z);
+  }
+  cutAdd('north', cast(box(NORTH_ENTRY_HALF * 2 + 0.6, WALL_H - 3.5, WALL_T, wallMat)), 0, 3.5 + (WALL_H - 3.5) / 2, -HALF_Z);
   cutAdd('west', cast(box(WALL_T, WALL_H, HALF_Z * 2, wallMat)), -HALF_X, WALL_H / 2, 0);
   cutAdd('east', cast(box(WALL_T, WALL_H, HALF_Z * 2, wallMat)), HALF_X, WALL_H / 2, 0);
   for (const [x0, x1] of [
@@ -291,7 +299,6 @@ export function buildCasinoFloor(maxAnisotropy: number): AmenityInterior {
 
   // Walnut wainscot and brass dado line on every wall, split around the doors.
   const wainscotRuns: { side: 'north' | 'south' | 'east' | 'west'; w: number; d: number; x: number; z: number }[] = [
-    { side: 'north', w: HALF_X * 2, d: WALL_T + 0.06, x: 0, z: -HALF_Z + 0.16 },
     { side: 'west', w: WALL_T + 0.06, d: HALF_Z * 2, x: -HALF_X + 0.16, z: 0 },
     { side: 'east', w: WALL_T + 0.06, d: HALF_Z * 2, x: HALF_X - 0.16, z: 0 },
   ];
@@ -302,6 +309,13 @@ export function buildCasinoFloor(maxAnisotropy: number): AmenityInterior {
       d: WALL_T + 0.06,
       x: sx * (ENTRY_HALF + HALF_X) / 2,
       z: HALF_Z - 0.16,
+    });
+    wainscotRuns.push({
+      side: 'north',
+      w: HALF_X - NORTH_ENTRY_HALF,
+      d: WALL_T + 0.06,
+      x: sx * (NORTH_ENTRY_HALF + HALF_X) / 2,
+      z: -HALF_Z + 0.16,
     });
   }
   for (const run of wainscotRuns) {
@@ -318,6 +332,38 @@ export function buildCasinoFloor(maxAnisotropy: number): AmenityInterior {
   for (const sx of [-1, 1]) {
     cutAdd('south', cast(box(0.18, 3.5, 0.5, wainscotMat)), sx * (ENTRY_HALF + 0.09), 1.75, HALF_Z - 0.14);
   }
+
+  // North entrance to the entertainment wing: matching glass leaves.
+  const northLeftPivot = new THREE.Group();
+  northLeftPivot.position.set(-NORTH_ENTRY_HALF, 0, -HALF_Z + 0.1);
+  add(northLeftPivot, box(NORTH_ENTRY_HALF, 3.3, 0.07, glassMat), NORTH_ENTRY_HALF / 2, 1.65, 0);
+  add(northLeftPivot, box(NORTH_ENTRY_HALF, 0.1, 0.1, brassMat), NORTH_ENTRY_HALF / 2, 3.32, 0);
+  add(northLeftPivot, box(0.05, 0.7, 0.08, brassMat), NORTH_ENTRY_HALF - 0.3, 1.2, -0.1);
+  casinoGroup.add(northLeftPivot);
+  const northRightPivot = new THREE.Group();
+  northRightPivot.position.set(NORTH_ENTRY_HALF, 0, -HALF_Z + 0.1);
+  add(northRightPivot, box(NORTH_ENTRY_HALF, 3.3, 0.07, glassMat), -NORTH_ENTRY_HALF / 2, 1.65, 0);
+  add(northRightPivot, box(NORTH_ENTRY_HALF, 0.1, 0.1, brassMat), -NORTH_ENTRY_HALF / 2, 3.32, 0);
+  add(northRightPivot, box(0.05, 0.7, 0.08, brassMat), -NORTH_ENTRY_HALF + 0.3, 1.2, -0.1);
+  casinoGroup.add(northRightPivot);
+
+  const northSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.4, 1.15),
+    new THREE.MeshBasicMaterial({
+      map: canvasSign(
+        'ARCADE · THEATRE',
+        'SKY LOUNGE · VIP ROOMS · KARAOKE',
+        '#f7f2e6',
+        '#1a1016',
+        '#c9a24a',
+        maxAnisotropy,
+        768
+      ),
+      transparent: true,
+    })
+  );
+  northSign.position.set(0, 4.1, -HALF_Z + 0.17);
+  casinoGroup.add(northSign);
 
   const leftDoorPivot = new THREE.Group();
   leftDoorPivot.position.set(-ENTRY_HALF, 0, HALF_Z - 0.1);
@@ -898,8 +944,10 @@ export function buildCasinoFloor(maxAnisotropy: number): AmenityInterior {
 
   const WALL_INSET = 0.44;
   function isWalkable(x: number, z: number, radius = 0.28) {
-    // The entrance strip stays walkable so the player can step out to the lobby.
+    // The entrance strips stay walkable so the player can step out to the
+    // lobby or north into the entertainment wing.
     if (Math.abs(x) < ENTRY_HALF + 0.25 && z >= HALF_Z - 0.9 && z <= HALF_Z + 0.4) return true;
+    if (Math.abs(x) < NORTH_ENTRY_HALF + 0.25 && z <= -HALF_Z + 0.9 && z >= -HALF_Z - 0.4) return true;
     if (
       x < -HALF_X + WALL_INSET + radius ||
       x > HALF_X - WALL_INSET - radius ||
@@ -922,6 +970,10 @@ export function buildCasinoFloor(maxAnisotropy: number): AmenityInterior {
     const k = 1 - Math.exp(-9 * delta);
     leftDoorPivot.rotation.y = THREE.MathUtils.lerp(leftDoorPivot.rotation.y, angle, k);
     rightDoorPivot.rotation.y = THREE.MathUtils.lerp(rightDoorPivot.rotation.y, -angle, k);
+    const nearNorth = Math.hypot(px, pz + HALF_Z) < 3.2;
+    const northAngle = nearNorth ? 1.24 : 0;
+    northLeftPivot.rotation.y = THREE.MathUtils.lerp(northLeftPivot.rotation.y, -northAngle, k);
+    northRightPivot.rotation.y = THREE.MathUtils.lerp(northRightPivot.rotation.y, northAngle, k);
     rouletteWheel.rotation.y += delta * 0.35;
   }
 

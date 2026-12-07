@@ -62,14 +62,17 @@ export const ElevatorPanelModal: React.FC<ElevatorPanelModalProps> = ({
 
   if (!open) return null;
 
-  // Seven floors, 65 suites. The shared layout owns the stop list so the
-  // elevator, the floor plaques and the city map cannot disagree.
+  // Nine levels, 65 suites. The shared layout owns the stop list so the
+  // elevator, the floor plaques and the city map cannot disagree. A guest sees
+  // the lobby, the casino level and the residential floor holding their suite.
   const elevatorStops = hotelElevatorStops() as {
     id: 'L' | number;
     label: string;
     description: string;
   }[];
-  const availableStops = guestMode ? (guestElevatorStops() as typeof elevatorStops) : elevatorStops;
+  const availableStops = guestMode
+    ? (guestElevatorStops(playerSuiteNumber) as typeof elevatorStops)
+    : elevatorStops;
   const activeStopId: 'L' | number = currentLocation === 'lobby' ? 'L' : currentFloor;
 
   const handleSelectFloor = (stopId: 'L' | number) => {

@@ -139,3 +139,79 @@ node -e "import('./shared/hotel-architecture.mjs').then(m=>console.log(m.validat
   synchronise players per level.
 - No live-device (Android/desktop) or multi-client pass was run in this
   environment.
+
+## Phase 2 — completion pass (guest allocation, wings, stairs)
+
+### Guest accommodation no longer reserves a floor
+
+The earlier build gave every short-stay guest one of eleven rooms on Level 8 and left Levels 3–7
+for residents. That is no longer true. All 65 suites on Levels 3–8 are ordinary residential
+rooms, and a guest borrows any suite no resident owns:
+
+- `guestRoomAllocationOrder()` interleaves the top suite of each residential floor (811, 611, 511,
+  411, 311), then the next suite down, so guests are spread across all six floors when the
+  building is quiet.
+- When Levels 3–7 are fully owned (54 residents), the same order naturally falls through to
+  801–811, because those are the only unowned suites. The floor is not reserved by rule; it is
+  simply what remains.
+- Registration (`server/auth.mjs`, `server/edge-auth.mjs`, `src/cloudflare/worker.ts`) excludes
+  live guest rooms, so a resident and a guest can never be assigned the same suite.
+- The Cloudflare guest path had still been allocating legacy `2xx` rooms; it now uses the same
+  shared allocator and returns the real floor. Guest capacity stays at 11 concurrent stays.
+- The guest elevator now offers the lobby, the casino level and the floor holding that guest's
+  suite, instead of a fixed "guest floor".
+
+### Level 1 resort amenity wing
+
+New `src/game/resortWingBuilder.ts`, entered from a new lobby east door at z = 1.8. The 44 × 34 m
+wing has two corridors joined at both ends and contains, with real fixtures and collision:
+fitness centre, spa, beauty salon, community/event room, men's and women's locker rooms,
+laundry, wing restrooms, housekeeping, staff offices, management offices, maintenance, storage,
+staff break and event/AV store. Twelve interaction anchors and ten seats. All rooms are reachable.
+
+### Level 2 entertainment wing
+
+New `src/game/entertainmentWingBuilder.ts`, entered through a new north doorway in the casino
+(glass leaves, header and an ARCADE · THEATRE sign). The 44 × 30 m wing contains the arcade,
+grand theatre with raked seating, three private VIP gaming rooms, sports bar & grill, sky lounge,
+dance floor/DJ, two karaoke rooms, restrooms and coat check. Nine anchors, 84 seats, collision and
+ceremonial doorways.
+
+### Functional stairwells
+
+New `shared/stairs.mjs` defines landings and the flight chain:
+
+```
+Lobby (1) ⇄ Casino (2) ⇄ Suite galleries 3 → 4 → 5 → 6 → 7 → 8 ⇄ Rooftop (9)
+```
+
+Landings are proximity actions ("Take stairs up/down") in the lobby, casino, every suite gallery
+and the rooftop stair core; using one changes level and location, and arriving uses the
+destination's normal spawn, so a flight cannot strand a player. `server/test/stairs.test.mjs`
+walks the chain up to 9 and back down to 1 and checks every landing is inside its level plate.
+
+### Verification performed
+
+- `npm test`: 371 tests, 0 failures (includes the 4 new stair tests and updated allocation tests).
+- `npx tsc --noEmit`: clean.
+- `npm run build`: success.
+- Browser: signed in as a registered admin, travelled Lobby → Casino → Floor 4 → Floor 8 → Rooftop
+  through the building directory. Screenshots in `artifacts/phase2/`: lobby, casino, floor 4,
+  floor 8, rooftop, rooftop (isometric), resort wing, entertainment wing, suite plan.
+- Wings were viewed in normal isometric play after switching location, not only booted in capture.
+
+### Known gaps after this pass
+
+- The two new wings are not yet drawn into the directory's plans; the directory still shows the
+  main plate for Levels 1 and 2. Their 3D interiors exist and are walkable, but the drawing set
+  needs two annex sheets before the map can be called complete.
+- The rooftop screenshot frames the arrival deck, not the pool itself; the pool is east of the
+  elevator and was not captured in a verified view. Geometry is built and covered by the
+  architecture test, but this is not visual proof of the pool.
+- Stair traversal is unit-tested and the landings are placed, but no automated runtime walk from
+  landing to landing was completed.
+- Multiplayer was exercised with two simultaneous sessions (presence showed both); a full
+  two-player walk through the wings and stairs was not completed.
+- Android was not tested on a real device. No emulated mobile run of the new interiors was done.
+- Capture mode (`?dev=capture-interior`) boots new interiors in the low first-person camera, so
+  its screenshots are not representative; normal play uses the isometric camera.

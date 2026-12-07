@@ -6,9 +6,10 @@
  *
  * Residential floors carry eleven door slots: five north, five south and one
  * east-end room. Level 7's end slot is the housekeeping room, so the building
- * holds exactly 65 suites: 54 registered resident suites on levels 3-7 and 11
- * short-stay guest rooms on level 8. The client, the map, the elevator panel
- * and the tests all read these rules from here so the numbers cannot drift.
+ * holds exactly 65 suites. Every one of them can be owned by a resident; guest
+ * stays borrow suites that no resident owns, spread across levels 3-8, so no
+ * floor is reserved for guests. The client, the map, the elevator panel and the
+ * tests all read these rules from here so the numbers cannot drift.
  *
  * Room numbers keep the existing scheme: floor + two-digit suite number. Every
  * suite already owned by an account therefore keeps both its number and its
@@ -24,12 +25,11 @@ export const ROOFTOP_FLOOR = 9;
 export const HOTEL_TOP_FLOOR = 8;
 export const HOTEL_FLOOR_COUNT = 9;
 
-/** Level 8 is the short-stay guest floor; levels 3-7 are owned suites. */
-export const GUEST_FLOOR = 8;
-export const GUEST_ROOM_COUNT = 11;
-export const REGISTERED_FLOORS = [3, 4, 5, 6, 7];
-export const REGISTERED_ROOM_COUNT = 54;
-/** Residential levels, low to high. Includes the guest floor. */
+/** Up to eleven short-stay guests can be in the building at once. */
+export const MAX_GUEST_ROOMS = 11;
+/** Legacy name kept for callers that count guest capacity. */
+export const GUEST_ROOM_COUNT = MAX_GUEST_ROOMS;
+/** Residential levels, low to high. All of them hold resident suites. */
 export const HOTEL_FLOORS = [3, 4, 5, 6, 7, 8];
 
 /** Every level, low to high. */
@@ -101,7 +101,7 @@ export function roomRangeLabel(floor) {
   return `${first} – ${last}`;
 }
 
-/** @param {number} roomNumber */
+/** @param {string|number|null|undefined} roomNumber */
 export function floorForRoom(roomNumber) {
   const n = Number(String(roomNumber).slice(0, 1));
   return HOTEL_FLOORS.includes(n) ? n : 0;
@@ -157,23 +157,21 @@ export function hotelRoomSlots() {
  * that no two accounts ever receive the same room.
  */
 export function hotelRoomAllocationOrder() {
-  const slots = hotelRoomSlots().filter((slot) => slot.floor !== GUEST_FLOOR);
+  const slots = hotelRoomSlots();
   const signature = slots.find((slot) => slot.number === PLAYER_SUITE_NUMBER);
   if (!signature) return slots;
   return [signature, ...slots.filter((slot) => slot.number !== PLAYER_SUITE_NUMBER)];
 }
 
 /**
- * Suite for a 1-based allocation index (1..54). The penthouse code is only
- * used once every registered suite is owned, so the hotel is never
- * over-allocated by a duplicate room number.
+ * Suite for a 1-based allocation index (1..65), or null beyond capacity.
  * @param {number} index
  */
 export function roomForAllocationIndex(index) {
   const slots = hotelRoomAllocationOrder();
   const position = Math.floor(Number(index));
   if (!Number.isFinite(position) || position < 1) return slots[0];
-  return slots[position - 1] ?? { floor: 8, slot: END_SLOT, number: 'PH1' };
+  return slots[position - 1] ?? null;
 }
 
 /**
@@ -185,13 +183,41 @@ export function firstFreeRoomNumber(usedNumbers) {
   return hotelRoomAllocationOrder().find((slot) => !used.has(slot.number)) ?? null;
 }
 
+/**
+ * Guest allocation order, spread one suite per floor at a time from the east
+ * end of each residential level. Guests therefore borrow ordinary unowned
+ * suites on any residential floor instead of a designated guest level.
+ * @returns {{floor:number, slot:number, number:string}[]}
+ */
+export function guestRoomAllocationOrder() {
+  const slots = hotelRoomSlots();
+  /** @type {{floor:number, slot:number, number:string}[]} */
+  const order = [];
+  for (let slot = ROOM_SLOTS_PER_FLOOR - 1; slot >= 0; slot--) {
+    for (const floor of [...HOTEL_FLOORS].reverse()) {
+      const match = slots.find((entry) => entry.floor === floor && entry.slot === slot);
+      if (match) order.push(match);
+    }
+  }
+  return order;
+}
+
+/**
+ * First unowned suite for a short-stay guest, or null when the building is
+ * full. `usedNumbers` must include both resident suites and active guest rooms.
+ * @param {Iterable<string>} usedNumbers
+ */
+export function firstFreeGuestRoom(usedNumbers) {
+  const used = new Set(usedNumbers);
+  return guestRoomAllocationOrder().find((slot) => !used.has(slot.number)) ?? null;
+}
+
 /** What lives on a level, for the directory and the elevator. */
 export function levelPurpose(floor) {
   const n = Number(floor);
   if (n === LOBBY_FLOOR) return 'Lobby & resort amenities';
   if (n === ENTERTAINMENT_FLOOR) return 'Casino, dining & entertainment';
   if (n === ROOFTOP_FLOOR) return 'Rooftop pool & recreation';
-  if (n === GUEST_FLOOR) return `Guest rooms ${roomRangeLabel(n)}`;
   if (n === HOUSEKEEPING_FLOOR) return `Resident suites ${roomRangeLabel(n)} · Housekeeping`;
   if (HOTEL_FLOORS.includes(n)) return `Resident suites ${roomRangeLabel(n)}`;
   return 'No public access';
@@ -213,11 +239,9 @@ export function elevatorStops() {
       id: floor,
       label: `Floor ${floor}`,
       description:
-        floor === GUEST_FLOOR
-          ? `Guest rooms ${roomRangeLabel(floor)} · 11-room capacity`
-          : floor === HOUSEKEEPING_FLOOR
-            ? `Suites ${roomRangeLabel(floor)} · Housekeeping`
-            : `Resident suites ${roomRangeLabel(floor)}`,
+        floor === HOUSEKEEPING_FLOOR
+          ? `Suites ${roomRangeLabel(floor)} · Housekeeping`
+          : `Resident suites ${roomRangeLabel(floor)}`,
     });
   }
   stops.push({
@@ -233,7 +257,14 @@ export function elevatorStops() {
   return stops;
 }
 
-/** Floors a short-stay guest may reach. */
-export function guestElevatorStops() {
-  return elevatorStops().filter((stop) => stop.id === 'L' || stop.id === GUEST_FLOOR || stop.id === ENTERTAINMENT_FLOOR);
+/**
+ * Floors a short-stay guest may reach: the lobby, the casino level and the
+ * residential floor that holds the suite they were allocated.
+ * @param {string|null|undefined} guestRoomNumber
+ */
+export function guestElevatorStops(guestRoomNumber) {
+  const guestFloor = floorForRoom(guestRoomNumber ?? '');
+  return elevatorStops().filter(
+    (stop) => stop.id === 'L' || stop.id === ENTERTAINMENT_FLOOR || stop.id === guestFloor
+  );
 }

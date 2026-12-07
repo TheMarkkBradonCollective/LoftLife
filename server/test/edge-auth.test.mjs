@@ -152,7 +152,7 @@ test('edge auth: local registration and its own sessions still work', async () =
 });
 
 
-test('guest sessions allocate the eleven Level 8 rooms and release rooms on exit', async () => {
+test('guest sessions borrow unowned suites across every residential floor', async () => {
   const sessions = [];
   for (let i = 0; i < 11; i += 1) {
     const response = await fetch(`${base}/api/guest/session`, {
@@ -165,8 +165,11 @@ test('guest sessions allocate the eleven Level 8 rooms and release rooms on exit
   }
 
   const rooms = sessions.map((session) => session.guest.roomNumber).sort();
-  assert.deepEqual(rooms, ['801','802','803','804','805','806','807','808','809','810','811']);
-  assert.ok(sessions.every((session) => session.guest.floor === 8));
+  assert.deepEqual(rooms, ['310','311','410','411','510','511','610','611','710','810','811']);
+  assert.ok(new Set(sessions.map((session) => session.guest.floor)).size >= 5);
+  for (const session of sessions) {
+    assert.equal(session.guest.floor, Number(session.guest.roomNumber[0]));
+  }
 
   const full = await fetch(`${base}/api/guest/session`, {
     method: 'POST',

@@ -49,6 +49,7 @@ export const LOBBY_EAST_DOOR_Z = Object.freeze({
   'lobby:food-court': -2,
   'lobby:boutique': 6,
   'lobby:offices': 11.6,
+  'lobby:resort-wing': 1.8,
 });
 
 /**

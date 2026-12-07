@@ -20,7 +20,6 @@
  */
 
 import {
-  GUEST_FLOOR,
   HOTEL_FLOORS,
   HOUSEKEEPING_FLOOR,
   LOBBY_FLOOR,
@@ -270,11 +269,9 @@ export const LEVELS = [
   ...HOTEL_FLOORS.map((floor) => ({
     number: floor,
     name:
-      floor === GUEST_FLOOR
-        ? `Guest Accommodation (${roomRangeLabel(floor)})`
-        : floor === HOUSEKEEPING_FLOOR
-          ? `Residential Suites (${roomRangeLabel(floor)}) & Housekeeping`
-          : `Residential Suites (${roomRangeLabel(floor)})`,
+      floor === HOUSEKEEPING_FLOOR
+        ? `Residential Suites (${roomRangeLabel(floor)}) & Housekeeping`
+        : `Residential Suites (${roomRangeLabel(floor)})`,
     use: 'residential',
     plate: { x: -14.4, z: -5.4, w: 28.8, d: 10.8 },
     height: SUITE_HEIGHT,
@@ -421,7 +418,7 @@ export function roomSchedule() {
         area: plan.area,
         width: plan.width,
         depth: plan.depth,
-        status: number === PLAYER_SUITE_NUMBER ? 'Signature suite' : floor === GUEST_FLOOR ? 'Guest stay' : 'Resident suite',
+        status: number === PLAYER_SUITE_NUMBER ? 'Signature suite' : 'Resident suite',
       });
     }
   }

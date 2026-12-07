@@ -74,7 +74,7 @@ function stateOf(player, doorId) {
 
 test('the catalog covers every suite, both doors, the lobby and housekeeping', () => {
   const doors = listDoorStates(owner);
-  assert.equal(doors.length, 65 * 2 + 5 + 1);
+  assert.equal(doors.length, 65 * 2 + 6 + 1);
   assert.ok(isKnownDoorId(ENTRY));
   assert.ok(isKnownDoorId(BATH));
   for (const id of [
@@ -83,6 +83,7 @@ test('the catalog covers every suite, both doors, the lobby and housekeeping', (
     'lobby:boutique',
     'lobby:offices',
     'lobby:restrooms',
+    'lobby:resort-wing',
   ]) {
     assert.ok(isKnownDoorId(id), id);
   }

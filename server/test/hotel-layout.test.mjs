@@ -3,10 +3,9 @@ import assert from 'node:assert/strict';
 import {
   HOTEL_FLOORS,
   HOTEL_TOTAL_ROOMS,
-  GUEST_FLOOR,
   GUEST_ROOM_COUNT,
-  REGISTERED_ROOM_COUNT,
   HOUSEKEEPING_FLOOR,
+  MAX_GUEST_ROOMS,
   PLAYER_SUITE_NUMBER,
   roomNumberForSlot,
   roomNumbersForFloor,
@@ -14,20 +13,33 @@ import {
   roomsOnFloor,
   hotelRoomAllocationOrder,
   firstFreeRoomNumber,
+  guestRoomAllocationOrder,
+  firstFreeGuestRoom,
 } from '../../shared/hotel-layout.mjs';
 
-test('hotel has nine levels, 11 guest rooms and 54 resident suites', () => {
+test('hotel has nine levels and all 65 suites can be resident homes', () => {
   assert.equal(HOTEL_FLOORS.length, 6, 'six residential levels between the casino and the rooftop');
   assert.equal(HOTEL_TOTAL_ROOMS, 65);
-  assert.equal(GUEST_FLOOR, 8);
   assert.equal(GUEST_ROOM_COUNT, 11);
-  assert.equal(REGISTERED_ROOM_COUNT, 54);
-  assert.equal(hotelRoomAllocationOrder().length, 54);
-  assert.ok(hotelRoomAllocationOrder().every((slot) => slot.floor !== GUEST_FLOOR));
+  assert.equal(MAX_GUEST_ROOMS, 11);
+  assert.equal(hotelRoomAllocationOrder().length, 65);
   assert.equal(firstFreeRoomNumber([]).number, '402');
   assert.equal(firstFreeRoomNumber(['402']).number, '301');
   assert.equal(firstFreeRoomNumber(hotelRoomAllocationOrder().map((slot) => slot.number)), null);
   assert.equal(HOTEL_FLOORS.reduce((sum, floor) => sum + roomsOnFloor(floor), 0), 65);
+});
+
+test('guest suites are borrowed across every residential floor, never one floor', () => {
+  const order = guestRoomAllocationOrder();
+  assert.equal(order.length, 65, 'every unowned suite can host a guest');
+  const firstEleven = order.slice(0, MAX_GUEST_ROOMS);
+  assert.equal(new Set(firstEleven.map((slot) => slot.number)).size, MAX_GUEST_ROOMS);
+  assert.equal(new Set(firstEleven.map((slot) => slot.floor)).size, 6, 'all six residential floors are used');
+  assert.equal(firstFreeGuestRoom([]).number, order[0].number);
+  assert.equal(firstFreeGuestRoom([order[0].number]).number, order[1].number);
+  assert.equal(firstFreeGuestRoom(order.map((slot) => slot.number)), null);
+  // A room owned by a resident is skipped exactly like a live guest room.
+  assert.notEqual(firstFreeGuestRoom([order[0].number]).number, order[0].number);
 });
 
 test('standard levels have eleven rooms and Level 7 has ten', () => {

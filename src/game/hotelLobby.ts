@@ -68,6 +68,13 @@ export const LOBBY_AMENITY_DOORS = [
     sub: 'BACK OF HOUSE · STAFF ONLY',
     accent: '#8aa4b8',
   },
+  {
+    id: 'lobby:resort-wing',
+    z: LOBBY_EAST_DOOR_Z['lobby:resort-wing'],
+    label: 'RESORT AMENITIES',
+    sub: 'FITNESS · SPA · SALON · LAUNDRY',
+    accent: '#8fb79a',
+  },
 ] as const;
 
 /** Lobby restroom footprint (south-east corner). */

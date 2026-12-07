@@ -72,6 +72,13 @@ export const LOBBY_DOORS = Object.freeze([
     z: LOBBY_EAST_DOOR_Z['lobby:offices'],
   },
   {
+    id: 'lobby:resort-wing',
+    label: 'Resort Amenities',
+    kind: 'amenity',
+    side: 'east',
+    z: LOBBY_EAST_DOOR_Z['lobby:resort-wing'],
+  },
+  {
     id: 'lobby:restrooms',
     label: 'Public Restrooms',
     kind: 'amenity',

@@ -42,8 +42,13 @@ export interface AmenityInterior {
   entrancePos: { x: number; z: number };
   /** Interior the entrance doors return to. */
   exitTo: 'lobby' | 'casino';
-  /** Walking past this z (inside the doorway strip) leaves the interior. */
+  /** Walking past this line (inside the doorway strip) leaves the interior. */
   exitLine: number;
+  /**
+   * Wall the entrance sits on. Defaults to 'south' for the lobby's east-wall
+   * interiors; the resort amenity wing opens on its west wall.
+   */
+  exitSide?: 'south' | 'west' | 'east';
   /** Half-width of the exit threshold around `entrancePos.x`. */
   exitHalfWidth: number;
   seats: AmenitySeat[];

@@ -8,6 +8,8 @@ export type WorldLocation =
   | 'food_court'
   | 'restrooms'
   | 'offices'
+  | 'resort-wing'
+  | 'entertainment-wing'
   | 'boutique'
   | 'world'
   | 'airport'
