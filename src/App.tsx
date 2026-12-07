@@ -3140,6 +3140,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
             size: selectedCatalog.size,
             colors: selectedCatalog.colors,
             color: selectedItem.color,
+            finish: selectedItem.finish ?? null,
             isWall: selectedCatalog.layer === 'wall',
             lamp: isLightFixture(selectedItem.catalogId)
               ? {

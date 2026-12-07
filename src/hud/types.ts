@@ -146,6 +146,7 @@ export interface BuildController {
     size: [number, number];
     colors: BuildSwatch[];
     color: string;
+    finish: string | null;
     isWall: boolean;
     lamp?: {
       on: boolean;

@@ -204,6 +204,9 @@ piece. New assets are added by shipping a catalog record and bumping its
 
 ## 8. Verification
 
+A requirement-by-requirement audit, including the checks that were *not* run,
+lives in [CREATOR-ASSET-LIBRARY-AUDIT.md](CREATOR-ASSET-LIBRARY-AUDIT.md).
+
 Run with the repo's own commands:
 
 ```bash
@@ -238,13 +241,15 @@ What is verified:
 | Subject | File | Verified |
 | --- | --- | --- |
 | Creator catalog in the build sheet | `artifacts/creator/03-catalog-desktop.png` | Rendered and inspected |
-| Asset details, themes, mobile layouts, finished room | — | Not captured: the cloud browser's compositor stopped returning frames during this session |
+| Asset details with the applied finish selected | `artifacts/creator/06-asset-details.png` | Rendered and inspected |
+| Furnished suite (walk mode, saved) | `artifacts/creator/07-customized-room.png` | Rendered and inspected |
+| Compact layout at 390 × 844 | `artifacts/creator/08-mobile-portrait.png` | Rendered and inspected |
+| Compact details after picking an asset | `artifacts/creator/09-mobile-details.png` | Rendered and inspected |
 
 The catalog capture was taken with the 3D canvas hidden (the WebGL scene was
-starving the screenshot pipeline in this VM); it shows the real panel, not a
-mock. The details pane, themes and the finished room were exercised in the live
-app but could not be captured reliably and are therefore **not** claimed as
-visual verification.
+starving the screenshot pipeline in this VM); the rest show the live scene. The
+390 px layout is a real compact rendering, not a device-emulation mock, but no
+physical Android device was used.
 
 ### Not verified
 
@@ -272,6 +277,13 @@ visual verification.
 - **Live sync** covers registered suites. Guest rooms keep their existing
   in-memory guest-layout channel; worlds keep their server-authoritative build
   studio and revision snapshots.
+- **Narrow windows** below 540 px use the compact creator layout even on a
+  desktop browser. The header tab strip still scrolls horizontally rather than
+  wrapping, so `Themes` can start off-screen on a 390 px screen.
+- **Move, rotate, duplicate, delete and grouping** share the pre-existing builder
+  handlers and are covered by the server suite, but were not re-clicked in the
+  final browser pass (undo/redo, placement, finishes, variations, search, themes
+  and the compact layout were).
 - **Asset management UI** covers retirement, restoration and search. Adding a
   brand-new model still requires shipping a catalog record (the admin API stores
   metadata overrides, not new geometry).

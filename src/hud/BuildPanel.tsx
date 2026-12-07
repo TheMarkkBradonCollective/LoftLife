@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Check,
   ChevronDown,
@@ -38,7 +38,19 @@ interface BuildPanelProps {
  * selection tools and Done.
  */
 export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, touch }) => {
-  const portraitPhone = presentation === 'mobile-portrait';
+  // A phone reports mobile-portrait. A narrow desktop window does not, so the
+  // panel also switches to the compact layout on width alone: at 390px the
+  // desktop two-column studio has no room for its grid.
+  const [narrow, setNarrow] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 540px)').matches
+  );
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 540px)');
+    const sync = () => setNarrow(query.matches);
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
+  const portraitPhone = presentation === 'mobile-portrait' || narrow;
   const multiSelected = build.selectedUids.length > 1;
 
   return (
