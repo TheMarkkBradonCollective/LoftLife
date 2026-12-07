@@ -225,8 +225,12 @@ Live, signed in as a test account on the running dev server:
 
 Limitations of this pass:
 
-- Hunger and thirst are intentionally static at 100 %; there is no depletion,
-  penalty or consumption system yet.
+- Hunger and thirst deplete with real time and exertion (about 90 minutes for
+a full hunger bar, 70 for thirst at rest; walking +15 %, sprinting +50 %) and
+are restored by the dining anchors that exist in the world: the garden terrace
+counters (meal), the lobby/sky bars (drink) and the rooftop pool bar (drink).
+Depletion never damages health. The vitals are per-session; persisting them to
+the account across sessions is still to do.
 - The vehicle HUD cannot be seen with data because no player vehicle exists; only
   the "hidden while walking" half is observable today. Transit rides are the
   first real source and are wired but were not exercised with a live bus in this

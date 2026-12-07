@@ -121,7 +121,7 @@ export const DEFAULT_WORLD_ACCESS: WorldAccessState = {
     eyebrow: 'TheCity',
     title: 'THE CITY IS UNDER DEVELOPMENT',
     message: "We're building something bigger. The city will return in a future LoftLife release.",
-    hotelLabel: 'Niagara Loft Casino',
+    hotelLabel: 'LoftLife Meridian',
     hotelHref: '#hotel',
   },
 };

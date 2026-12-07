@@ -105,6 +105,8 @@ export interface RooftopAnchor {
   x: number;
   z: number;
   range?: number;
+  /** A real serving point: using it restores hunger (meal) or thirst (drink). */
+  serves?: 'meal' | 'drink' | 'both';
 }
 
 export interface RooftopHandles {

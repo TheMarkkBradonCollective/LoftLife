@@ -5,11 +5,14 @@
  * `usePlayerVitals`. There is no second copy of health or stamina anywhere: the
  * HUD is a projection of this store.
  *
- * Hunger and thirst are carried here too but pinned at full by the shared
- * policy until the survival systems land (see shared/player-vitals.mjs).
+ * Hunger and thirst use the same store: the movement loop drains them and the
+ * dining anchors in the world (garden terrace, sky bar, pool bar) restore them
+ * through `serve`. See shared/player-vitals.mjs for the rates.
  */
 import { useSyncExternalStore } from 'react';
-import { applyVitals, createPlayerVitals, nextVitals, vitalsForDisplay } from '../../shared/player-vitals.mjs';
+import { applyVitals, createPlayerVitals, nextVitals, servedVitals, vitalsForDisplay } from '../../shared/player-vitals.mjs';
+
+export type DiningServing = 'meal' | 'drink' | 'both';
 
 export interface PlayerVitals {
   health: number;
@@ -43,13 +46,34 @@ export const playerVitals = {
   get(): PlayerVitals {
     return state;
   },
-  /** One movement-loop step. Cheap enough to run every frame. */
+  /**
+   * One movement-loop step. Hunger and thirst move by a fraction of a point per
+   * frame, so the state advances every frame but subscribers are only notified
+   * when the whole-number values the HUD draws actually change.
+   */
   tick(input: VitalsTickInput) {
-    publish(nextVitals(state, input));
+    const next = nextVitals(state, input) as PlayerVitals;
+    if (next === state) return;
+    const before = vitalsForDisplay(state) as VitalsDisplay;
+    const after = vitalsForDisplay(next) as VitalsDisplay;
+    state = next;
+    if (
+      before.health.value === after.health.value &&
+      before.stamina.value === after.stamina.value &&
+      before.hunger.value === after.hunger.value &&
+      before.thirst.value === after.thirst.value
+    ) {
+      return;
+    }
+    for (const listener of listeners) listener();
   },
-  /** Authoritative deltas for future damage/heal/food systems. */
+  /** Authoritative deltas for damage, healing and future systems. */
   apply(delta: Partial<Pick<PlayerVitals, 'health' | 'stamina' | 'hunger' | 'thirst'>>) {
     publish(applyVitals(state, delta));
+  },
+  /** Eat or drink at a real dining anchor. */
+  serve(kind: DiningServing) {
+    publish(servedVitals(state, kind) as PlayerVitals);
   },
   /** Everyone starts at 100 when they enter a world or change character. */
   reset() {

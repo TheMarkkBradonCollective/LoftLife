@@ -51,9 +51,9 @@ const ROWS: VitalsRow[] = [
 /**
  * Player vitals: four thin bars in one compact rectangular panel.
  *
- * Values are projections of the live player vitals store, so health and
- * stamina move with the real player state. Hunger and thirst show the same
- * 100 % every player has until the survival systems are switched on.
+ * Values are projections of the live player vitals store, so all four bars
+ * move with the real player state: stamina follows sprinting, hunger and thirst
+ * follow time and exertion, and dining anchors restore them.
  */
 export const VitalsHud: React.FC<VitalsHudProps> = ({ display, compact = false, accent }) => (
   <section

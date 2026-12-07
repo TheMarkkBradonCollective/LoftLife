@@ -2,8 +2,9 @@
  * Programmatic hotel + airport invariants.
  *
  * `npm run check:hotel` prints the floor-by-floor suite table and fails if the
- * hotel stops being 7 floors / 11 door slots / exactly 65 suites, or if the
- * terminal layout loses a space, a gate, a counter or a carousel.
+ * LoftLife Meridian stops being nine levels with six residential floors / 11
+ * door slots / exactly 65 suites, or if the terminal layout loses a space, a
+ * gate, a counter or a carousel.
  */
 import assert from 'node:assert/strict';
 import {
@@ -46,8 +47,8 @@ function check(label, fn) {
   }
 }
 
-console.log('LoftLife Grand Hotel');
-console.log(`  floors: ${HOTEL_FLOOR_COUNT} (floor ${HOTEL_LOBBY_FLOOR} is the lobby)`);
+console.log('LoftLife Meridian');
+console.log(`  levels: ${HOTEL_FLOOR_COUNT} (level ${HOTEL_LOBBY_FLOOR} is the arrival hall)`);
 for (const floor of [HOTEL_LOBBY_FLOOR, ...HOTEL_FLOORS]) {
   if (floor === HOTEL_LOBBY_FLOOR) {
     console.log(`  floor ${floor}: main lobby (reception, concierge, lounges, café, elevators)`);
@@ -55,7 +56,7 @@ for (const floor of [HOTEL_LOBBY_FLOOR, ...HOTEL_FLOORS]) {
   }
   const end = roomNumberForSlot(floor, ROOM_SLOTS_PER_FLOOR - 1);
   console.log(
-    `  floor ${floor}: ${roomsOnFloor(floor)} ${floor === 2 ? 'guest rooms' : 'resident suites'} · ${roomRangeLabelSafe(floor)}` +
+    `  level ${floor}: ${roomsOnFloor(floor)} resident suites · ${roomRangeLabelSafe(floor)}` +
       (end ? '' : ' · east end = housekeeping')
   );
 }
@@ -66,10 +67,10 @@ function roomRangeLabelSafe(floor) {
   return rooms.length ? `${rooms[0]} – ${rooms[rooms.length - 1]}` : 'none';
 }
 
-check('hotel has exactly 7 floors and 65 rooms', () => {
-  assert.equal(HOTEL_FLOOR_COUNT, 7);
+check('the Meridian has nine levels, six residential floors and 65 suites', () => {
+  assert.equal(HOTEL_FLOOR_COUNT, 9);
   assert.equal(HOTEL_TOTAL_ROOMS, 65);
-  assert.deepEqual(HOTEL_FLOORS, [2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(HOTEL_FLOORS, [3, 4, 5, 6, 7, 8]);
 });
 
 check('every residential floor has 11 door slots', () => {
@@ -79,12 +80,12 @@ check('every residential floor has 11 door slots', () => {
   }
 });
 
-check('all 65 room numbers are unique and inside floors 2–7', () => {
+check('all 65 room numbers are unique and inside floors 3–8', () => {
   const slots = hotelRoomSlots();
   assert.equal(slots.length, 65);
   assert.equal(new Set(slots.map((slot) => slot.number)).size, 65);
   for (const slot of slots) {
-    assert.match(slot.number, /^[2-7](0[1-9]|1[01])$/);
+    assert.match(slot.number, /^[3-8](0[1-9]|1[01])$/);
     assert.equal(Number(slot.number.slice(0, 1)), slot.floor);
   }
 });
@@ -93,7 +94,7 @@ check('allocation hands out a different suite and skips owned rooms', () => {
   assert.equal(roomForAllocationIndex(1).number, '402');
   assert.equal(roomForAllocationIndex(2).number, '301');
   assert.equal(roomForAllocationIndex(54).number, '710');
-  assert.equal(roomForAllocationIndex(55).number, 'PH1');
+  assert.equal(roomForAllocationIndex(55).number, '801');
   assert.equal(firstFreeRoomNumber([]).number, '402');
   assert.equal(firstFreeRoomNumber(['402']).number, '301');
   assert.equal(firstFreeRoomNumber(['402', '301', '302']).number, '303');

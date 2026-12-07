@@ -165,6 +165,8 @@ interface AnchorSpec {
   x: number;
   z: number;
   range?: number;
+  /** A real serving point: using it restores hunger (meal) or thirst (drink). */
+  serves?: 'meal' | 'drink' | 'both';
 }
 
 /* ─────────────────────────── furniture ─────────────────────────── */
@@ -680,6 +682,7 @@ function furnishDining(ctx: FurnishContext, room: Rect) {
     x: room.x + room.w / 2,
     z: room.z + 1.6,
     range: 4,
+    serves: 'meal',
   });
 }
 
@@ -766,6 +769,7 @@ function furnishBar(ctx: FurnishContext, room: Rect, name: string) {
     x: cx,
     z: cz + 0.9,
     range: 3,
+    serves: 'drink',
   });
 }
 
@@ -1795,7 +1799,7 @@ export function buildMeridianRooftop(): RooftopHandles {
       facingYaw: Math.PI,
     });
   }
-  anchors.push({ id: 'roof-bar', label: 'Skyline Pool Bar', hint: 'Order a drink by the pool', x: 18.5, z: -8, range: 3 });
+  anchors.push({ id: 'roof-bar', label: 'Skyline Pool Bar', hint: 'Order a drink by the pool', x: 18.5, z: -8, range: 3, serves: 'drink' });
 
   // Changing rooms, restrooms, maintenance and the garden.
   const serviceRooms = level.spaces.filter((space: { id: string }) =>

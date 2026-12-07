@@ -36,7 +36,7 @@ Other scripts:
 | `npm run db:seed` | Apply the catalog migration + generated seed to Neon (`--apply`, needs `DATABASE_URL`) |
 | `npm run windows:start` | Run the Windows desktop shell against `LOFTLIFE_APP_URL` (see [desktop/windows](desktop/windows/README.md)) |
 | `npm run windows:build` | Build the Windows NSIS installer with electron-builder (on Windows) |
-| `npm test` | The integration/acceptance suite: HTTP API, permissions, CUBITS/TG-Banking/cash, economy, parties, voice signalling, transit seats, character animation, city crowd, vehicle/character libraries, Cloudflare-issued identity, two-client city movement, 64-player capacity, the shipping Worker/Durable Object path, the catalog/preview pipeline, multi-storey build persistence, and the nine-level building/architecture gate |
+| `npm test` | The integration/acceptance suite: HTTP API, permissions, MARKS/TG-Banking/cash, economy, parties, voice signalling, transit seats, character animation, city crowd, vehicle/character libraries, Cloudflare-issued identity, two-client city movement, 64-player capacity, the shipping Worker/Durable Object path, the catalog/preview pipeline, multi-storey build persistence, and the nine-level Meridian building/architecture gate |
 | `npm run plans:render` | Regenerate the black-and-white architectural drawing set (`docs/architecture/`) from the shared building data |
 | `npm run lint` | `tsc --noEmit` |
 
@@ -164,16 +164,19 @@ known gaps, priorities and long-term roadmap. The more implementation-specific s
   and staff-only asset retirement/administration. See
   [docs/CREATOR-ASSET-LIBRARY.md](docs/CREATOR-ASSET-LIBRARY.md).
 - Character studio: skin tones, 6 hairstyles, 4 tops, accessories, hair/outfit colours.
-- Nine-level Niagara Loft Resort: grand lobby with a double-height atrium and four amenity
-doors, a casino/entertainment floor, six residential suite galleries (301–811), and a rooftop
-  pool deck with cabanas and a poolside bar. A Level 1 resort wing (fitness, spa, salon,
-  laundry, community room, housekeeping and offices), a Level 2 entertainment wing (arcade,
-  theatre, VIP rooms, sky lounge, bar, karaoke) and a functional stairwell chain alongside the
-  brass elevator. Keycard door terminals, numbered suite doors, resident NPC suites and
-  greetings. Architectural package:
-[docs/BUILDING-9-LEVEL.md](docs/BUILDING-9-LEVEL.md) and the black-and-white drawing set in
-[docs/architecture/](docs/architecture/README.md). Interactive building map, live player marker,
-  floor search, permission-aware routing and HUD minimap: [docs/MAPS-NAVIGATION.md](docs/MAPS-NAVIGATION.md).
+- **LoftLife Meridian**: the nine-level city resort that replaced the earlier casino hotel —
+  a double-height arrival hall with reception, concierge, lounge, lobby bar, shops, garden terrace
+  cafeteria, spa and back of house; a gaming hall with sky bar, VIP salons and a full
+  entertainment hall (arcade, theatre, bowling, live stage); six residential gallery levels with
+  **65 suites (301–311, 401–411, 501–511, 601–611, 701–710, 801–811)**, each floor with its own
+  annexe (winter garden, sky lounge, atrium reading gallery, south terrace, housekeeping,
+  pool-view lounge); and a rooftop resort with a 24 × 16 m pool, decks, cabanas, pool bar and
+  sky garden. Five vertical cores (two lifts, three stairs), keycard door terminals, numbered
+  suite doors and resident greetings. The 3D interiors, the architectural drawings, the suite
+  plans and the map all read the same module (`shared/resort-architecture.mjs`). See
+  [docs/MERIDIAN-BUILDING.md](docs/MERIDIAN-BUILDING.md), the black-and-white drawing set in
+  [docs/architecture/](docs/architecture/README.md) and the interactive map in
+  [docs/MAPS-NAVIGATION.md](docs/MAPS-NAVIGATION.md).
 - Main City: a 725-block, 13-district world on the A–Z × 1st–30th grid — an eight-lane M Street
   boulevard, avenue/street/residential hierarchy, civic plaza, Central Park, entertainment and
   retail promenades, luxury waterfront, industrial yards and a three-block airport campus.
@@ -187,12 +190,13 @@ doors, a casino/entertainment floor, six residential suite galleries (301–811)
 **Online (added in this build)**
 - Accounts, sessions, rate limiting; first account on a fresh database becomes admin.
 - Persistent character, wardrobe ownership, suite decoration, inventory, wallet.
-- Economy: **CUBITS** digital wallet, **TG-Banking** account + payment card, physical cash, ATMs
-  at Hotel Plaza and Market Hall, and a server-priced general store accepting wallet, card or cash.
-- Legacy **YUANZI (元子)** and **TONGBAO (通宝)** wallets, append-only ledger, idempotent purchases
-  and a daily reward remain intact. No exchange rate or automatic conversion is applied.
-- Furniture/wardrobe shop: **1,971 world assets** + 6 wardrobe pieces at shared-catalog prices, with
-  transparent previews, search, category filters and a live per-item 3D inspector.
+- Economy: **one MARKS (₥) currency** — digital wallet, TG-Banking account + payment card,
+  physical cash (still MARKS), ATMs and a server-priced general store accepting wallet, card or
+  cash. Every price, purchase and balance change is server-authoritative and the append-only
+  ledger is the audit trail. Legacy ledger tags are read-only; there is no exchange rate. See
+  [docs/ECONOMY.md](docs/ECONOMY.md).
+- Furniture/wardrobe shop: **1,971 world assets** + 53 wardrobe pieces at shared-catalog prices,
+  with transparent previews, search, category filters and a live per-item 3D inspector.
 - Player-owned worlds: create, decorate, publish, five access modes
   (public / private / invite-only / friends-only / collaborative), collaborator build rights.
 - Friends, friend requests, blocking, player search, city chat, direct messages, proximity chat
@@ -228,8 +232,9 @@ doors, a casino/entertainment floor, six residential suite galleries (301–811)
   Toggle-to-Talk, mute, whisper/normal/shout), a street minimap with heading, floor and zoom, and
   a vehicle cluster that stays hidden until a real vehicle exists. Every element is anchored,
   scalable and account-synced through a live-preview customizer with five presets and per-element
-  accents. Hunger and thirst are pinned at 100 % until the survival module lands. See
-  [docs/PLAYER-HUD.md](docs/PLAYER-HUD.md).
+  accents. Hunger and thirst are live: they drain with time and exertion and are restored by
+  real dining anchors (garden terrace counters, sky bar, rooftop pool bar), with no simulated
+  values in between. See [docs/PLAYER-HUD.md](docs/PLAYER-HUD.md).
 - **Avatar zoom**: `Z` (or the camera button) eases the camera toward the avatar and back to the
   exact previous distance and angle in both isometric and third-person views.
 - Wardrobe studio locks unowned clothing with its server price; the 3D viewport is lazy-loaded so

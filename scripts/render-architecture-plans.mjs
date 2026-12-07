@@ -1052,8 +1052,8 @@ function readme() {
   const lines = [];
   lines.push('# LoftLife — Architectural Drawing Set');
   lines.push('');
-  lines.push('Original black-and-white architectural drawings for the **Niagara Loft Resort & Casino**,');
-  lines.push('generated directly from `shared/hotel-architecture.mjs` — the same data the in-game');
+  lines.push('Original black-and-white architectural drawings for the **LoftLife Meridian**,');
+  lines.push('generated directly from `shared/resort-architecture.mjs` — the same data the in-game');
   lines.push('building directory and the automated tests read. Every floor in this set is the floor');
   lines.push('that exists in the game: the plate sizes, core positions, suite numbers and door slots');
   lines.push('are the runtime values, not an illustration.');

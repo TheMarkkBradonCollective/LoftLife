@@ -38,16 +38,16 @@ Every record is addressed by a string that survives renames:
 
 | Record | Shape | Example |
 | --- | --- | --- |
-| Building | `building:<slug>` | `building:niagara-loft` |
-| Floor | `<buildingId>/floor:<n>` | `building:niagara-loft/floor:5` |
-| Space / room | `<buildingId>/floor:<n>/space:<spaceId>` | `building:niagara-loft/floor:1/space:lobby-reception` |
-| Suite | `<buildingId>/suite:<number>` | `building:niagara-loft/suite:508` |
-| Core | `<buildingId>/floor:<n>/core:<coreId>` | `building:niagara-loft/floor:9/core:elevator-main` |
+| Building | `building:<slug>` | `building:meridian` |
+| Floor | `<buildingId>/floor:<n>` | `building:meridian/floor:5` |
+| Space / room | `<buildingId>/floor:<n>/space:<spaceId>` | `building:meridian/floor:1/space:reception` |
+| Suite | `<buildingId>/suite:<number>` | `building:meridian/suite:508` |
+| Core | `<buildingId>/floor:<n>/core:<coreId>` | `building:meridian/floor:9/core:lift-arrival` |
 | Scene | `<floorId>/scene:<location>` or `<suiteId>/scene` | `…/floor:5/scene:hallway` |
 | Nav node (internal) | `walk:<n>:<spaceId>`, `core:<n>:<coreId>`, `stair:<n>` | `walk:5:suite-508` |
 | Search / route target | Any id above, or `floor:<n>`, `suite:<number>` | `suite:508` |
 
-Room **ids** come from the architecture (`lobby-entrance`, `suite-508`,
+Room **ids** come from the architecture (`arrival-hall`, `suite-508`,
 `roof-pool`). Display names may change without breaking a route, a shared
 destination or a saved location. Client-side map clicks may pass the short form
 (`suite:508`, `floor:9`); `mapLocationById()` resolves both forms.

@@ -81,7 +81,7 @@ export const CITY_TRAVEL_DESTINATIONS: CityTravelDestination[] = [
   },
   {
     id: 'city-hotel',
-    label: 'Niagara Loft Casino',
+    label: 'LoftLife Meridian',
     kind: 'city',
     location: 'lobby',
     blurb: "LoftLife's nine-level flagship resort, from the grand lobby to the rooftop pool.",

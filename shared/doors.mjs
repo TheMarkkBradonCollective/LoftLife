@@ -45,14 +45,14 @@ export const DOOR_KINDS = Object.freeze({
 export const LOBBY_DOORS = Object.freeze([
   {
     id: 'lobby:casino',
-    label: 'Niagara Loft Casino',
+    label: 'Meridian Gaming Hall',
     kind: 'amenity',
     side: 'east',
     z: LOBBY_EAST_DOOR_Z['lobby:casino'],
   },
   {
     id: 'lobby:food-court',
-    label: 'The Falls Food Court',
+    label: 'Garden Terrace Cafeteria',
     kind: 'amenity',
     side: 'east',
     z: LOBBY_EAST_DOOR_Z['lobby:food-court'],
@@ -66,21 +66,21 @@ export const LOBBY_DOORS = Object.freeze([
   },
   {
     id: 'lobby:offices',
-    label: 'Casino Offices',
+    label: 'Back of House Offices',
     kind: 'amenity',
     side: 'east',
     z: LOBBY_EAST_DOOR_Z['lobby:offices'],
   },
   {
     id: 'lobby:resort-wing',
-    label: 'Resort Amenities',
+    label: 'Spa & Wellness',
     kind: 'amenity',
     side: 'east',
     z: LOBBY_EAST_DOOR_Z['lobby:resort-wing'],
   },
   {
     id: 'lobby:restrooms',
-    label: 'Public Restrooms',
+    label: 'Lobby Restrooms',
     kind: 'amenity',
     side: 'east',
     z: LOBBY_RESTROOM_DOOR_Z,

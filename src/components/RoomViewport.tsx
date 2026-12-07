@@ -2488,6 +2488,18 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     }
 
     /**
+     * Use an anchor: show its hint and, at a real serving point, apply a meal
+     * or drink to the live vitals store. The garden terrace counters, the sky
+     * bar and the rooftop pool bar are the places hunger and thirst recover.
+     */
+    function useAnchor(anchor: { serves?: 'meal' | 'drink' | 'both'; hint: string }) {
+      releaseCursorForModal();
+      sfx.playClick();
+      propsRef.current.onWalkHint?.(anchor.hint);
+      if (anchor.serves) playerVitals.serve(anchor.serves);
+    }
+
+    /**
      * Contextual anchors: mirrors, closets, counters, cafés, check-in desks,
      * fitting rooms and merchandise. Each one is plain registry data with a
      * range and an action, so clicking it uses the same walk-then-run pipeline
@@ -2536,11 +2548,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       if (amenity) {
         const interior = amenities[amenity];
         for (const anchor of interior.anchors) {
-          add(anchor.id, anchor.label, anchor.x, anchor.z, () => {
-            releaseCursorForModal();
-            sfx.playClick();
-            propsRef.current.onWalkHint?.(anchor.hint);
-          }, anchor.range);
+          add(anchor.id, anchor.label, anchor.x, anchor.z, () => useAnchor(anchor), anchor.range);
         }
         // The amenity doorway is a portal, not a door rig: clicking it must
         // leave the room the same way walking through the threshold does.
@@ -3015,10 +3023,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         if (anchor) {
           return {
             label: actionLabel(anchor.label),
-            execute: () => {
-              sfx.playClick();
-              propsRef.current.onWalkHint?.(anchor.hint);
-            },
+            execute: () => useAnchor(anchor),
           };
         }
         return null;
@@ -3109,11 +3114,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           if (Math.hypot(av.x - anchor.x, av.z - anchor.z) < (anchor.range ?? 2.6)) {
             return {
               label: actionLabel(anchor.label),
-              execute: () => {
-                releaseCursorForModal();
-                sfx.playClick();
-                propsRef.current.onWalkHint?.(anchor.hint);
-              },
+              execute: () => useAnchor(anchor),
             };
           }
         }

@@ -65,11 +65,11 @@ test('all 65 suites are on the correct floor with a corridor door', () => {
 
 test('floors expose the same room names as the level directory', () => {
   const lobby = mapFloor(1);
-  for (const name of ['Reception & Check-in', 'Grand Entrance', 'Elevator Lobby', 'Public Restrooms']) {
+  for (const name of ['Reception & Check-in', 'Arrival Hall & Atrium', 'Arrival Lift Lobby', 'Lobby Restrooms']) {
     assert.ok(lobby.spaces.some((space) => space.name === name), `lobby has ${name}`);
   }
   const roof = mapFloor(9);
-  assert.ok(roof.spaces.some((space) => /Resort Pool/.test(space.name)));
+  assert.ok(roof.spaces.some((space) => /Sky Pool/.test(space.name)));
   const gallery = mapFloor(5);
   assert.ok(gallery.spaces.some((space) => space.spaceId === 'suite-508'));
   assert.equal(gallery.spaces.filter((space) => space.kind === 'suite').length, 11);
@@ -77,13 +77,13 @@ test('floors expose the same room names as the level directory', () => {
 });
 
 test('lifts and stairs connect the correct floors', () => {
-  const main = mapFloor(1).cores.find((core) => core.coreId === 'elevator-main');
+  const main = mapFloor(1).cores.find((core) => core.coreId === 'lift-arrival');
   assert.deepEqual(main.serves.sort((a, b) => a - b), [1, 2, 9]);
   for (const level of HOTEL_FLOORS) {
-    const gallery = mapFloor(level).cores.find((core) => core.coreId === 'elevator-gallery');
+    const gallery = mapFloor(level).cores.find((core) => core.coreId === 'lift-gallery');
     assert.deepEqual(gallery.serves.sort((a, b) => a - b), [...HOTEL_FLOORS]);
   }
-  const lobbyToRoof = planMapRouteBetween(1, 'lobby-entrance', 'floor:9');
+  const lobbyToRoof = planMapRouteBetween(1, 'arrival-hall', 'floor:9');
   assert.equal(lobbyToRoof.ok, true, lobbyToRoof.reason ?? '');
   assert.ok(lobbyToRoof.usesElevator || lobbyToRoof.usesStairs);
   assert.ok(lobbyToRoof.pointsByLevel[9]?.length > 0);
@@ -166,9 +166,15 @@ test('coordinate conversion follows each interior, including suites and wings', 
   assert.equal(suite.kind, 'suite');
   assert.deepEqual(scenePoint(suite, { x: 1.5, z: -2 }), { x: 1.5, z: -2 });
   assert.deepEqual(sceneLocalPoint(suite, { x: 1.5, z: -2 }), { x: 1.5, z: -2 });
+  // Every Meridian interior is modelled in building coordinates on its plate,
+  // so the spa pavilion needs no offset and its plan is the real room bounds.
   const wing = mapSceneForLocation('resort-wing', { floor: 1 });
-  assert.deepEqual(scenePoint(wing, { x: 0, z: 0 }), { x: 44.4, z: -3.2 });
-  assert.deepEqual(sceneLocalPoint(wing, { x: 44.4, z: -3.2 }), { x: 0, z: 0 });
+  assert.equal(wing.kind, 'interior');
+  assert.deepEqual(wing.offset, { x: 0, z: 0 });
+  assert.deepEqual(scenePoint(wing, { x: -46, z: 4 }), { x: -46, z: 4 });
+  assert.deepEqual(sceneLocalPoint(wing, { x: -46, z: 4 }), { x: -46, z: 4 });
+  assert.deepEqual(wing.bounds, { x: -50, z: -6, w: 16, d: 24 });
+  assert.ok(wing.spaces.every((space) => space.spaceId.startsWith('spa-')));
 });
 
 test('search finds every floor type and identifies the right level', () => {
@@ -187,14 +193,14 @@ test('search finds every floor type and identifies the right level', () => {
   expect('Cafeteria', 1, /Cafeteria|Food/);
   expect('Casino', 2, /Casino|Gaming/);
   expect('Rooftop pool', 9, /Pool/);
-  expect('Elevators', 1, /Elevator/);
+  expect('Elevators', 1, /Lift/);
   expect('Shops', 1, /Boutique|Gift|Clothing/);
   expect('Suite 811', 8, /Suite 811/);
   assert.equal(searchMapLocations('zzzz-none').length, 0);
 });
 
 test('same-floor routes stay on walkable spaces', () => {
-  const route = planMapRouteBetween(1, 'lobby-entrance', `${MAP_BUILDING_ID}/floor:1/space:lobby-reception`);
+  const route = planMapRouteBetween(1, 'arrival-hall', `${MAP_BUILDING_ID}/floor:1/space:reception`);
   assert.equal(route.ok, true, route.reason ?? '');
   assert.ok(route.pointsByLevel[1].length >= 2);
   const routeRoof = planMapRouteBetween(9, 'roof-arrival', `${MAP_BUILDING_ID}/floor:9/space:roof-pool`);
@@ -252,7 +258,7 @@ test('a route leaving a suite is clipped to the suite door on the suite plan', (
   assert.deepEqual(suite.door, { x: -7, z: 5 });
   const route = planMapRoute({
     from: { location: 'room', floor: 8, room: '811', pose: { x: 1, z: 2 } },
-    targetId: 'building:niagara-loft/floor:1/space:lobby-reception',
+    targetId: 'building:meridian/floor:1/space:reception',
     permissions: { suiteNumber: '811', allowedSuites: ['811'] },
   });
   const clipped = sceneRoute(route, suite, { x: 1, z: 2 });
