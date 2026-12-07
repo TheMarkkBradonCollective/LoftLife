@@ -116,6 +116,10 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
   }, [query, category, filter, collection]);
 
   const details = build.placingDetails ?? build.selectedDetails;
+  // The swatch the player actually applied, so choosing a finish or colour is
+  // visible in the pane instead of only on the ghost.
+  const activeFinish = build.placing?.finish ?? build.selected?.finish ?? null;
+  const activeColor = build.placing?.color ?? build.selected?.color ?? null;
   const selectedUidCount = build.selectedUids.length;
   const detailItem = details ? CREATOR_CATALOG.find((entry) => entry.id === details.id) : null;
   const previewUrl = detailItem ? creatorPreviewFor(detailItem) : null;
@@ -420,8 +424,14 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
                           type="button"
                           title={`${finish.label} · ${finish.sheen}`}
                           aria-label={`Apply ${finish.label} ${role} finish`}
+                          aria-pressed={activeFinish === finish.id}
                           onClick={() => build.onSetFinish(finish.id)}
-                          className="ll-focus h-6 w-6 rounded-full border border-white/25 transition-transform hover:scale-110"
+                          className={cx(
+                            'll-focus h-6 w-6 rounded-full border transition-transform hover:scale-110',
+                            activeFinish === finish.id
+                              ? 'border-white ring-2 ring-white/70 ring-offset-2 ring-offset-[#151222]'
+                              : 'border-white/25'
+                          )}
                           style={{ backgroundColor: finish.hex }}
                         />
                       ))}
@@ -444,8 +454,14 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
                     type="button"
                     title={color.label}
                     aria-label={`Recolour ${color.label}`}
+                    aria-pressed={activeColor === color.hex}
                     onClick={() => build.onRecolor(color.hex)}
-                    className="ll-focus h-6 w-6 rounded-full border border-white/25 transition-transform hover:scale-110"
+                    className={cx(
+                      'll-focus h-6 w-6 rounded-full border transition-transform hover:scale-110',
+                      activeColor === color.hex
+                        ? 'border-white ring-2 ring-white/70 ring-offset-2 ring-offset-[#151222]'
+                        : 'border-white/25'
+                    )}
                     style={{ backgroundColor: color.hex }}
                   />
                 ))}
