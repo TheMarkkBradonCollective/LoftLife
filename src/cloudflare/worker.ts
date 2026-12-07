@@ -300,6 +300,13 @@ const SCHEMA_STATEMENTS = [
   `ALTER TABLE ll_wallets ADD COLUMN IF NOT EXISTS yuanzi BIGINT NOT NULL DEFAULT 0`,
   `ALTER TABLE ll_wallets ADD COLUMN IF NOT EXISTS tongbao BIGINT NOT NULL DEFAULT 0`,
   `ALTER TABLE ll_wallets ADD COLUMN IF NOT EXISTS cubits BIGINT NOT NULL DEFAULT 0`,
+  // These columns must exist before the conversion below writes them. On a
+  // database created before MARKS, ll_ledger has no status/failure_code yet, so
+  // running the INSERT first threw "column status does not exist" and aborted
+  // the whole schema bootstrap (every Neon-backed route then answered 500).
+  `ALTER TABLE ll_ledger ADD COLUMN IF NOT EXISTS account TEXT NOT NULL DEFAULT 'wallet'`,
+  `ALTER TABLE ll_ledger ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'completed'`,
+  `ALTER TABLE ll_ledger ADD COLUMN IF NOT EXISTS failure_code TEXT`,
   // One-time conversion of every pre-MARKS balance, recorded per currency.
   `INSERT INTO ll_ledger (id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at)
      SELECT 'led_mig_' || substr(md5(w.user_id || c.tag),1,20), w.user_id, 'marks', 'wallet', c.amount,
@@ -310,9 +317,6 @@ const SCHEMA_STATEMENTS = [
      WHERE c.amount > 0
        AND NOT EXISTS (SELECT 1 FROM ll_ledger l WHERE l.idempotency_key = 'migrate:' || w.user_id || ':' || c.tag)`,
   `UPDATE ll_wallets SET marks = marks + yuanzi + tongbao + cubits, yuanzi = 0, tongbao = 0, cubits = 0 WHERE yuanzi + tongbao + cubits > 0`,
-  `ALTER TABLE ll_ledger ADD COLUMN IF NOT EXISTS account TEXT NOT NULL DEFAULT 'wallet'`,
-  `ALTER TABLE ll_ledger ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'completed'`,
-  `ALTER TABLE ll_ledger ADD COLUMN IF NOT EXISTS failure_code TEXT`,
   `ALTER TABLE ll_ledger DROP CONSTRAINT IF EXISTS ll_ledger_currency_check`,
   `ALTER TABLE ll_ledger ADD CONSTRAINT ll_ledger_currency_check CHECK (currency IN ('marks','cash','yuanzi','tongbao','cubits'))`,
   `ALTER TABLE ll_ledger DROP CONSTRAINT IF EXISTS ll_ledger_status_check`,
