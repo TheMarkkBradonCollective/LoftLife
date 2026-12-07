@@ -23,6 +23,10 @@ inside a world now comes from `src/hud/`, with pure decisions in
 | Settings spread across the shell | One light central game menu with Map, World, Social, Friends, Messages, Inventory, Character, Emotes, Settings, Leave world |
 | Old green-glow control skin | Neutral charcoal/frosted HUD with white icons; green only for the brand dot, selected marker and live status |
 
+> The player status bars, voice chip, minimap, vehicle cluster and the
+> customization panel are a separate module layered on top of this presentation:
+> see [docs/PLAYER-HUD.md](PLAYER-HUD.md).
+
 ## 2. Architecture
 
 ```

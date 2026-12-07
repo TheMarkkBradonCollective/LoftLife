@@ -5,6 +5,12 @@ import { createCharacterCreatorAvatar as createAvatarRig } from '../game/charact
 import { createAvatarRig as createLightweightAvatarRig, type AvatarRig } from '../game/avatar';
 import { sfx } from '../game/audio';
 import {
+  applyGraphicsRuntimeLimits,
+  resolveGraphicsProfile,
+  type GraphicsProfile,
+} from '../../shared/graphics-profile.mjs';
+import { playerVitals } from '../game/vitals';
+import {
   DEFAULT_AVATAR,
   getCatalogItem,
   GRID_SIZE,
@@ -43,6 +49,7 @@ import { createInteriorLighting, seedEmissiveFixtures } from '../game/interiorLi
 import { createWindowPortals } from '../game/windowPortal';
 import { createMirrorBudget } from '../game/mirrors';
 import { lightZoneId } from '../../shared/light-fixtures.mjs';
+import { isSameScene } from '../../shared/presence.mjs';
 import { kenneyAssetVersion, subscribeKenneyAssets } from '../game/assets/kenneyRuntime';
 import { findCityVenueAt } from '../game/venueInterior';
 import type { VenueId } from '../game/venues';
@@ -144,7 +151,6 @@ import {
 } from '../game/worldBuilder';
 import { CITY_CAPTURE_SHOTS, parseCaptureShotId } from '../game/cityCaptureSpawns';
 import { createCityPostFX, type CityPostFX } from '../game/cityPostProcessing';
-import { resolveCityRenderTier } from '../game/cityRenderTier';
 import { applyCityEnvironment, type CityEnvironment } from '../game/cityEnvironment';
 import { onCityAssetsIdle } from '../game/cityPbr';
 import { CITY_ENVIRONMENT } from '../game/cityArtDirection';
@@ -273,6 +279,10 @@ interface RemoteRigEntry {
   phase: number;
   location: string;
   zone: string;
+  floor: number;
+  room: string | null;
+  /** Hidden by default; only the deliberately selected player shows a name. */
+  nameTag: THREE.Sprite;
 }
 
 interface NestedZone {
@@ -346,6 +356,9 @@ function createNameTag(text: string): THREE.Sprite {
   );
   sprite.scale.set(1.5, 0.375, 1);
   sprite.position.y = 2.05;
+  // Nameplates are hidden by default: clicking a character reveals identity
+  // through the player card, not permanent floating labels.
+  sprite.visible = false;
   return sprite;
 }
 
@@ -395,6 +408,12 @@ interface RoomViewportProps {
   isTouch?: boolean;
   /** Platform graphics preference; applied when the renderer is created. */
   graphicsQuality?: 'low' | 'medium' | 'high';
+  /**
+   * Fully resolved graphics profile (tier, pixel ratio, shadows, effects,
+   * distance, frame cap). Built by App from the account settings and the
+   * device capability; software GL is still degraded here at creation.
+   */
+  graphicsProfile?: GraphicsProfile;
   /** Mobile/tablet: cap pixel ratio and shadows for the smaller GPU budget. */
   lowPowerGraphics?: boolean;
   /** Dev capture: `shot` query value for scripted camera spawn. */
@@ -402,6 +421,9 @@ interface RoomViewportProps {
   /** Dev capture: `quality` query, so screenshots can force a tier. */
   devGraphicsQuality?: string | null;
   remotePlayers?: RemotePlayer[];
+  /** Character click opens the player card; the selected player's tag shows. */
+  selectedRemoteConnId?: string | null;
+  onSelectRemotePlayer?: (connId: string) => void;
   playerPoseRef?: React.MutableRefObject<{
     x: number;
     y?: number;
@@ -608,12 +630,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   closeZoom = false,
   followCharacter = true,
   graphicsQuality = 'high',
+  graphicsProfile,
   modalOpen = false,
   isTouch = false,
   lowPowerGraphics = false,
   devCaptureSpawn = null,
   devGraphicsQuality = null,
   remotePlayers = [],
+  selectedRemoteConnId = null,
+  onSelectRemotePlayer,
   playerPoseRef,
   transitLines = [],
   transitVehicles = [],
@@ -749,6 +774,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     modalOpen,
     isTouch,
     remotePlayers,
+    selectedRemoteConnId,
+    onSelectRemotePlayer,
     playerPoseRef,
     transitLines,
     transitVehicles,
@@ -839,6 +866,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     modalOpen,
     isTouch,
     remotePlayers,
+    selectedRemoteConnId,
+    onSelectRemotePlayer,
     playerPoseRef,
     transitLines,
     transitVehicles,
@@ -1038,10 +1067,26 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       }
     })();
 
+    // Resolve the concrete renderer budget before the context is created:
+    // antialias and the pixel ratio are fixed for the life of the context.
+    const profile: GraphicsProfile = applyGraphicsRuntimeLimits(
+      graphicsProfile ??
+        resolveGraphicsProfile(
+          { quality: graphicsQuality },
+          {
+            lowPower: lowPowerGraphics,
+            deviceClass: lowPowerGraphics ? 'mobile' : 'desktop',
+            softwareGl: isSoftwareGl,
+            devicePixelRatio: typeof window !== 'undefined' ? window.devicePixelRatio : 1,
+          }
+        ),
+      { softwareGl: isSoftwareGl }
+    );
+
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !isSoftwareGl && !lowPowerGraphics,
+        antialias: profile.antialias,
         powerPreference: 'high-performance',
       });
     } catch {
@@ -1060,21 +1105,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     const captureCity =
       captureParams?.get('dev') === 'capture-city' || captureParams?.get('dev') === 'capture-interior';
     const pinnedTier = captureParams?.get('tier') || captureParams?.get('quality') || devGraphicsQuality;
-    const renderTier = resolveCityRenderTier({
-      graphicsQuality,
-      lowPower: lowPowerGraphics,
-      softwareGl: isSoftwareGl,
-      capture: captureCity,
-      tier:
-        captureCity && (pinnedTier === 'low' || pinnedTier === 'medium' || pinnedTier === 'high')
-          ? pinnedTier
-          : null,
-    });
-    const qualityCap = renderTier === 'low' ? 1 : renderTier === 'medium' ? 1.5 : 2;
-    renderer.setPixelRatio(
-      isSoftwareGl || renderTier === 'low' ? 1 : Math.min(window.devicePixelRatio, qualityCap)
-    );
-    renderer.shadowMap.enabled = renderTier !== 'low';
+    // Capture stills keep their diagnostic behaviour; live play uses the
+    // resolved profile (which already includes the device ceiling).
+    const renderTier: GraphicsProfile['tier'] = captureCity
+      ? pinnedTier === 'low' || pinnedTier === 'medium' || pinnedTier === 'high'
+        ? pinnedTier
+        : 'high'
+      : profile.tier;
+    renderer.setPixelRatio(profile.pixelRatio);
+    renderer.shadowMap.enabled = profile.shadows;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     renderer.domElement.style.display = 'block';
@@ -1095,11 +1134,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
 
-    const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const maxAnisotropy = Math.min(profile.anisotropy, renderer.capabilities.getMaxAnisotropy());
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#dfe8f2');
-    scene.fog = new THREE.Fog('#dfe8f2', 32, 72);
+    scene.fog = new THREE.Fog('#dfe8f2', profile.fogNear, profile.fogFar);
 
     const cityEnv = applyCityEnvironment(renderer, scene, renderTier);
 
@@ -1107,7 +1146,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       36,
       mount.clientWidth / mount.clientHeight,
       0.1,
-      900
+      profile.cameraFar
     );
     camera.position.set(14.5, 12.0, 14.5);
 
@@ -1123,11 +1162,14 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     controls.maxAzimuthAngle = Infinity;
     controls.update();
 
-    const postFX = createCityPostFX(renderer, scene, camera, renderTier, {
-      // SSAO at 1400² is too slow on llvmpipe to finish a capture. Materials,
-      // shadows, bloom and the HDRI still run at the high tier.
-      ssao: !isSoftwareGl,
-    });
+    // Effects off is a real direct-render path; captures keep the full chain.
+    const usePostFX = captureCity ? renderTier !== 'low' : profile.effects !== 'off';
+    const postFX = usePostFX
+      ? createCityPostFX(renderer, scene, camera, renderTier, {
+          // SSAO at 1400² is too slow on llvmpipe to finish a capture.
+          ssao: !isSoftwareGl && (captureCity || profile.effects === 'full'),
+        })
+      : null;
 
     const hemiLight = new THREE.HemisphereLight(0xdceeff, 0x9c826b, 0.78);
     scene.add(hemiLight);
@@ -1135,7 +1177,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     const keyLight = new THREE.DirectionalLight(0xfff4e0, 1.9);
     keyLight.position.set(-12, 16, 8);
     keyLight.castShadow = true;
-    const shadowRes = isSoftwareGl ? 1024 : renderTier === 'high' ? 2048 : 1024;
+    const shadowRes = Math.max(512, profile.shadowMapSize || 0);
     keyLight.shadow.mapSize.set(shadowRes, shadowRes);
     keyLight.shadow.camera.near = 1;
     keyLight.shadow.camera.far = 70;
@@ -1151,7 +1193,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
     const fillLight = new THREE.DirectionalLight(0xbcd6ff, 0.52);
     fillLight.position.set(10, 8, -9);
-    scene.add(fillLight);
+    // Simple lighting keeps the key + hemisphere only, which is the cheapest
+    // way to hold a stable frame rate without flattening the scene.
+    if (profile.lighting === 'full' || captureCity) scene.add(fillLight);
 
     // 1. Hotel Suite Container (14x14m room + furniture + resident NPC)
     const roomContainer = new THREE.Group();
@@ -3975,6 +4019,26 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
       if (dist > 6) return;
 
+      // A character is selectable before the free-look lock: clicking a remote
+      // avatar opens its player card instead of grabbing the pointer.
+      updateNDC(e.clientX, e.clientY);
+      raycaster.setFromCamera(pointerNDC, camera);
+      const remoteRoots = [...handles.remoteRigs.values()]
+        .filter((entry) => entry.rig.root.visible)
+        .map((entry) => entry.rig.root);
+      if (remoteRoots.length > 0) {
+        const remoteHit = raycaster.intersectObjects(remoteRoots, true)[0];
+        if (remoteHit) {
+          let node: THREE.Object3D | null = remoteHit.object;
+          while (node && !node.userData.remoteConnId) node = node.parent;
+          const connId = node?.userData.remoteConnId as string | undefined;
+          if (connId) {
+            propsRef.current.onSelectRemotePlayer?.(connId);
+            return;
+          }
+        }
+      }
+
       // In Play View a click on an interactable is an interaction; clicking
       // empty space still requests Pointer Lock for free mouse-look. Phones
       // skip the lock entirely: a tap is always an interaction.
@@ -4598,6 +4662,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     const clock = new THREE.Clock();
     let frameId = 0;
     let disposed = false;
+    // Frame-rate preference: skip rAF ticks without consuming clock delta, so
+    // movement speed and animations stay correct at any cap.
+    const minFrameMs = profile.frameCap > 0 ? 1000 / profile.frameCap - 0.5 : 0;
+    let lastFrameAt = 0;
 
     function afterDraw(cb: () => void) {
       const gl = renderer.getContext() as WebGL2RenderingContext;
@@ -4713,8 +4781,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       transitGroup.visible = inCity;
     }
 
-    function tick() {
+    function tick(now?: number) {
       if (disposed) return;
+      if (minFrameMs > 0 && typeof now === 'number') {
+        if (now - lastFrameAt < minFrameMs) {
+          frameId = requestAnimationFrame(tick);
+          return;
+        }
+        lastFrameAt = now;
+      }
       const delta = Math.min(clock.getDelta(), 0.08);
       const elapsed = clock.getElapsedTime();
 
@@ -5433,6 +5508,16 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         }
       }
 
+      // Health/stamina HUD is fed by the same movement step that moves the
+      // avatar: sprinting costs stamina, walking and standing recover it.
+      playerVitals.tick({
+        deltaSeconds: delta,
+        sprinting,
+        moving: isMoving,
+        inVehicle: Boolean(ride),
+        suspended: Boolean(propsRef.current.modalOpen),
+      });
+
       // Share player coords for live City Map & Street HUD
       if (propsRef.current.playerPoseRef) {
         propsRef.current.playerPoseRef.current.x = av.x;
@@ -5974,6 +6059,30 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         speed: actualMoveSpeed,
       });
 
+      // Co-presence: a repeated hallway or suite coordinate is not the same
+      // room. The same rule drives the HUD list, voice and the server relay.
+      const selfScene = {
+        location: currentLoc,
+        floor:
+          currentLoc === 'hallway'
+            ? propsRef.current.hallwayFloor
+            : currentLoc === 'rooftop'
+              ? 9
+              : currentLoc === 'casino' || currentLoc === 'entertainment-wing'
+                ? 2
+                : currentLoc === 'resident_room'
+                  ? propsRef.current.activeResident?.floor ?? propsRef.current.playerSuiteFloor
+                  : currentLoc === 'room'
+                    ? propsRef.current.playerSuiteFloor
+                    : 1,
+        room:
+          currentLoc === 'room'
+            ? propsRef.current.playerSuiteNumber ?? null
+            : currentLoc === 'resident_room'
+              ? propsRef.current.activeResident?.roomNumber ?? null
+              : null,
+      };
+
       // Remote players: interpolate toward their last server position.
       for (const entry of handles.remoteRigs.values()) {
         _vec3.set(entry.target.x, entry.target.y, entry.target.z);
@@ -5985,9 +6094,16 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         const sameInterior =
           entry.location === currentLoc ||
           ((currentLoc === 'room' || currentLoc === 'resident_room') &&
-            (entry.location === 'room' || entry.location === 'resident_room'));
+            (entry.location === 'room' || entry.location === 'resident_room')) ||
+          (currentLoc === 'world' && entry.location === 'transit');
+        const sameScene =
+          isSameScene(selfScene, entry) || (currentLoc === 'world' && entry.location === 'transit');
         entry.rig.root.visible =
-          sameInterior && (!handles.nestedCam || entry.zone === interiorZone);
+          sameInterior && sameScene && (!handles.nestedCam || entry.zone === interiorZone);
+        entry.nameTag.visible =
+          entry.rig.root.visible &&
+          Boolean(propsRef.current.selectedRemoteConnId) &&
+          propsRef.current.selectedRemoteConnId === (entry.rig.root.userData.remoteConnId as string);
         entry.rig.root.rotation.y +=
           shortestAngleDiff(entry.rig.root.rotation.y, entry.target.yaw) *
           (1 - Math.exp(-10 * delta));
@@ -6752,7 +6868,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       let entry = h.remoteRigs.get(connId);
       if (!entry) {
         const rig = createLightweightAvatarRig(player.avatar ?? DEFAULT_AVATAR);
-        rig.root.add(createNameTag(player.name || player.handle));
+        const nameTag = createNameTag(player.name || player.handle);
+        rig.root.add(nameTag);
+        rig.root.userData.remoteConnId = connId;
         rig.root.position.set(player.x, player.y, player.z);
         h.scene.add(rig.root);
         entry = {
@@ -6764,6 +6882,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           phase: Math.random() * 6,
           location: player.location,
           zone: player.zone ?? zoneForLocation(player.location),
+          floor: player.floor ?? 1,
+          room: player.room ?? null,
+          nameTag,
         };
         h.remoteRigs.set(connId, entry);
       } else if (entry.signature !== signature) {
@@ -6778,6 +6899,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       entry.target = { x: player.x, y: player.y, z: player.z, yaw: player.yaw };
       entry.location = player.location;
       entry.zone = player.zone ?? zoneForLocation(player.location);
+      entry.floor = player.floor ?? 1;
+      entry.room = player.room ?? null;
       entry.moving = moved;
       entry.emote = (player.emote === 'walk'
         ? (moved ? 'walk' : 'idle')

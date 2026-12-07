@@ -6,6 +6,17 @@
  * privacy, notification visibility, interface sound, graphics, camera and accessibility.
  */
 
+import {
+  EFFECT_MODES,
+  FRAME_RATE_MODES,
+  GRAPHICS_QUALITIES,
+  LIGHTING_MODES,
+  RENDER_DISTANCES,
+  RESOLUTION_SCALES,
+  SHADOW_MODES,
+  TEXTURE_MODES,
+} from './graphics-profile.mjs';
+
 export const SETTINGS_VERSION = 1;
 
 export const DEFAULT_SETTINGS = {
@@ -28,7 +39,16 @@ export const DEFAULT_SETTINGS = {
     muted: false,
   },
   graphics: {
-    quality: 'high',
+    // `auto` resolves to the device ceiling in shared/graphics-profile.mjs;
+    // every other option is only applied when the device supports it.
+    quality: 'auto',
+    resolution: 'auto',
+    shadows: 'auto',
+    lighting: 'auto',
+    textures: 'auto',
+    renderDistance: 'auto',
+    effects: 'auto',
+    frameRate: 'auto',
   },
   camera: {
     mobileMode: 'auto',
@@ -77,7 +97,14 @@ export function sanitizeSettings(input) {
       muted: bool(audio.muted, false),
     },
     graphics: {
-      quality: pick(graphics.quality, ['low', 'medium', 'high'], 'high'),
+      quality: pick(graphics.quality, GRAPHICS_QUALITIES, 'auto'),
+      resolution: pick(graphics.resolution, RESOLUTION_SCALES, 'auto'),
+      shadows: pick(graphics.shadows, SHADOW_MODES, 'auto'),
+      lighting: pick(graphics.lighting, LIGHTING_MODES, 'auto'),
+      textures: pick(graphics.textures, TEXTURE_MODES, 'auto'),
+      renderDistance: pick(graphics.renderDistance, RENDER_DISTANCES, 'auto'),
+      effects: pick(graphics.effects, EFFECT_MODES, 'auto'),
+      frameRate: pick(graphics.frameRate, FRAME_RATE_MODES, 'auto'),
     },
     camera: {
       mobileMode: pick(camera.mobileMode, ['auto', 'isometric', 'third-person'], 'auto'),

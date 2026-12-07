@@ -993,7 +993,9 @@ test('platform settings persist and privacy rules are enforced', async () => {
   const defaults = await api('GET', '/api/settings', { token: owner.token });
   assert.equal(defaults.status, 200);
   assert.equal(defaults.json.settings.privacy.messages, 'everyone');
-  assert.equal(defaults.json.settings.graphics.quality, 'high');
+  assert.equal(defaults.json.settings.graphics.quality, 'auto');
+  assert.equal(defaults.json.settings.graphics.effects, 'auto');
+  assert.equal(defaults.json.settings.graphics.frameRate, 'auto');
   assert.equal(defaults.json.settings.camera.mobileMode, 'auto');
 
   const saved = await api('PUT', '/api/settings', {

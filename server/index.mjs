@@ -116,7 +116,7 @@ import {
   restoreBuild,
   undoBuild,
 } from './worldBuild.mjs';
-import { readControls, saveControls } from './preferences.mjs';
+import { readControls, readHudLayout, saveControls, saveHudLayout } from './preferences.mjs';
 
 const PORT = Number(process.env.PORT || process.env.LOFTLIFE_PORT || 8787);
 const ROOT = process.cwd();
@@ -319,6 +319,19 @@ export function createApp() {
     requireAuth,
     writeLimiter,
     handler((req, res) => res.json(saveControls(req.user.id, req.body ?? {})))
+  );
+
+  app.get(
+    '/api/preferences/hud',
+    requireAuth,
+    handler((req, res) => res.json(readHudLayout(req.user.id)))
+  );
+
+  app.put(
+    '/api/preferences/hud',
+    requireAuth,
+    writeLimiter,
+    handler((req, res) => res.json(saveHudLayout(req.user.id, req.body ?? {})))
   );
 
   app.get(

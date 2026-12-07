@@ -34,6 +34,8 @@ Other scripts:
 | `npm run assets:gallery` | Rebuild the searchable `public/asset-gallery.html` preview gallery |
 | `npm run assets:upload` | Upload previews, GLBs, textures and manifests to R2 under `catalog/v1/` (needs `CATALOG_R2_BUCKET` + `CLOUDFLARE_API_TOKEN`; `-- --dry-run` lists what it would send) |
 | `npm run db:seed` | Apply the catalog migration + generated seed to Neon (`--apply`, needs `DATABASE_URL`) |
+| `npm run windows:start` | Run the Windows desktop shell against `LOFTLIFE_APP_URL` (see [desktop/windows](desktop/windows/README.md)) |
+| `npm run windows:build` | Build the Windows NSIS installer with electron-builder (on Windows) |
 | `npm test` | The integration/acceptance suite: HTTP API, permissions, CUBITS/TG-Banking/cash, economy, parties, voice signalling, transit seats, character animation, city crowd, vehicle/character libraries, Cloudflare-issued identity, two-client city movement, 64-player capacity, the shipping Worker/Durable Object path, the catalog/preview pipeline, multi-storey build persistence, and the nine-level building/architecture gate |
 | `npm run plans:render` | Regenerate the black-and-white architectural drawing set (`docs/architecture/`) from the shared building data |
 | `npm run lint` | `tsc --noEmit` |
@@ -170,7 +172,8 @@ doors, a casino/entertainment floor, six residential suite galleries (301–811)
   brass elevator. Keycard door terminals, numbered suite doors, resident NPC suites and
   greetings. Architectural package:
 [docs/BUILDING-9-LEVEL.md](docs/BUILDING-9-LEVEL.md) and the black-and-white drawing set in
-[docs/architecture/](docs/architecture/README.md).
+[docs/architecture/](docs/architecture/README.md). Interactive building map, live player marker,
+  floor search, permission-aware routing and HUD minimap: [docs/MAPS-NAVIGATION.md](docs/MAPS-NAVIGATION.md).
 - Main City: a 725-block, 13-district world on the A–Z × 1st–30th grid — an eight-lane M Street
   boulevard, avenue/street/residential hierarchy, civic plaza, Central Park, entertainment and
   retail promenades, luxury waterfront, industrial yards and a three-block airport campus.
@@ -194,8 +197,13 @@ doors, a casino/entertainment floor, six residential suite galleries (301–811)
   (public / private / invite-only / friends-only / collaborative), collaborator build rights.
 - Friends, friend requests, blocking, player search, city chat, direct messages, proximity chat
   with whisper (4 m) / say (14 m) / shout (35 m) ranges.
-- Live multiplayer: server-authoritative presence, 10 Hz movement broadcast, city instances that
-  open automatically when full, and "join friend" travel between instances.
+- Live multiplayer: server-authoritative presence, 10 Hz movement broadcast, one canonical
+  `city:main` instance, and "join friend" travel between instances. Presence is scene-aware: floor
+  and suite number are broadcast, so different floors and different suites never merge.
+- Live appearance sync: saving an outfit/hair change re-broadcasts the authoritative profile to
+  everyone in the instance without a reconnect. Overhead names are hidden by default; clicking or
+  tapping a character opens a player card with profile, avatar preview, friend, message, join,
+  mute/volume, report and block actions.
 - **Parties**: create, invite, accept, kick, leave, cross-instance party chat, and "join leader".
 - **Proximity voice**: opt-in WebRTC mesh, server-relayed SDP/ICE, audible only inside the
   whisper/talk/shout distance bands, with volume following distance. Voice Range (`R` cycles
@@ -215,6 +223,13 @@ doors, a casino/entertainment floor, six residential suite galleries (301–811)
   while it or the social sheet is open. Contextual actions, HUD states and safe-area layout are
   described in [docs/HUD-REDESIGN.md](docs/HUD-REDESIGN.md); runtime detection and device
   testing are in [docs/DEVICE-COMPATIBILITY.md](docs/DEVICE-COMPATIBILITY.md).
+- **Player status HUD**: thin health/stamina/hunger/thirst bars fed by the real sprint and
+  health state, a top-right voice chip that opens its panel downward (Open Mic, Push-to-Talk,
+  Toggle-to-Talk, mute, whisper/normal/shout), a street minimap with heading, floor and zoom, and
+  a vehicle cluster that stays hidden until a real vehicle exists. Every element is anchored,
+  scalable and account-synced through a live-preview customizer with five presets and per-element
+  accents. Hunger and thirst are pinned at 100 % until the survival module lands. See
+  [docs/PLAYER-HUD.md](docs/PLAYER-HUD.md).
 - **Avatar zoom**: `Z` (or the camera button) eases the camera toward the avatar and back to the
   exact previous distance and angle in both isometric and third-person views.
 - Wardrobe studio locks unowned clothing with its server price; the 3D viewport is lazy-loaded so
@@ -280,7 +295,8 @@ scripts/           render-catalog-previews.mjs, import-kenney-library.mjs,
                    render-kenney-previews.mjs, export-catalog-sql.mjs, lib/ (PNG codec, CPU
                    renderer, headless DOM shim)
 migrations/        Postgres/Neon schema, incl. 0009 catalog metadata + generated seed
-docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, HUD-REDESIGN.md
+docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, HUD-REDESIGN.md,
+                   PLAYER-HUD.md
 ```
 
 ## Documentation
@@ -297,8 +313,13 @@ docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, 
   hosting and costs, and the path to Unity.
 - [docs/HUD-REDESIGN.md](docs/HUD-REDESIGN.md) — HUD systems, states, the six device layouts,
   screenshots and the verification report.
+- [docs/PLAYER-HUD.md](docs/PLAYER-HUD.md) — player status, voice, minimap and vehicle HUD:
+  data sources, module interfaces, account storage, customization, mobile layout and verification.
 - [docs/DEVICE-COMPATIBILITY.md](docs/DEVICE-COMPATIBILITY.md) — runtime/input matrix, HUD rules,
   mobile renderer budget and the device test report.
+- [docs/PLATFORM-COMPATIBILITY.md](docs/PLATFORM-COMPATIBILITY.md) — the platform module: supported
+  platforms, Windows app, Android/PWA, responsive rules, graphics profiles, performance, audio,
+  accessibility, testing procedures and results.
 - [docs/BUILDING-MULTIFLOOR.md](docs/BUILDING-MULTIFLOOR.md) — storey model, editor controls,
   stairs and movement, persistence/Worker parity, wall joining and limits.
 - [plan.md](plan.md) — living status table: shipped, blocked storage, clothing expansion next.
@@ -313,3 +334,6 @@ docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, 
 - [docs/ROADMAP.md](docs/ROADMAP.md) — phased plan with current status.
 - [docs/MULTIPLAYER-VALIDATION.md](docs/MULTIPLAYER-VALIDATION.md) — multiplayer and
   production validation: what the automated checks prove, what still needs a deployed run.
+- [docs/MULTIPLAYER-SOCIAL-OVERHAUL.md](docs/MULTIPLAYER-SOCIAL-OVERHAUL.md) — the presence,
+  scene, appearance-sync, voice-boundary, player-card and social-system design, with the test record
+  and remaining limitations.

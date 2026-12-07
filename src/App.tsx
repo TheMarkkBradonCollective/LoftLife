@@ -3,6 +3,9 @@ import { AuthGate } from './components/AuthGate';
 import { AvatarModal } from './components/AvatarModal';
 import { CityMapModal } from './components/CityMapModal';
 import { BuildingDirectoryModal } from './components/BuildingDirectoryModal';
+import { BuildingMapModal, type MapRouteView, type MapTarget } from './components/BuildingMapModal';
+import type { MapScene } from './hud/buildingMapDraw';
+import { mapSceneForLocation, planMapRoute, sceneRoute } from '../shared/building-map.mjs';
 import { ElevatorPanelModal } from './components/ElevatorPanelModal';
 import { HotelDoorTerminalModal } from './components/HotelDoorTerminalModal';
 import { HotelDoorbellModal, type DoorbellRequest } from './components/HotelDoorbellModal';
@@ -29,11 +32,17 @@ import { InventoryModal } from './components/InventoryModal';
 import { WorldsModal } from './components/WorldsModal';
 import { WorldStudio } from './components/WorldStudio';
 import { GameInterface } from './hud/GameInterface';
+import { HudCustomizer } from './hud/HudCustomizer';
+import { useHudLayout } from './hud/useHudLayout';
+import { playerVitals, usePlayerVitals } from './game/vitals';
+import type { HudElementId } from './hud/hudLayoutTypes';
 import { MediaPanel, type MediaPanelTarget } from './hud/MediaPanel';
 import { GameMenu } from './hud/GameMenu';
 import { AdminDashboard } from './components/AdminDashboard';
 import { FirstLoginPassword } from './components/FirstLoginPassword';
 import { SocialPanel } from './hud/SocialPanel';
+import { PlayerCard } from './hud/PlayerCard';
+import { isSameScene } from '../shared/presence.mjs';
 import type { BuildAssetDetails, BuildController, SocialIntent } from './hud/types';
 import {
   CREATOR_THEME_PRESETS,
@@ -75,6 +84,7 @@ import { wallAxis } from '../shared/room-walls.mjs';
 import { MAX_LEVELS, joinWallRun, normalizeFloors } from '../shared/building.mjs';
 import { useSession } from './session';
 import { useSettings } from './platform/settings';
+import { resolveGraphicsProfile } from '../shared/graphics-profile.mjs';
 import type { GameEntry } from './platform/types';
 import { sfx } from './game/audio';
 import { RoomFade } from './brand/RoomFade';
@@ -405,6 +415,22 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   // used: a narrow desktop window stays a desktop, and a mobile PWA is still a
   // mobile browser rather than the Android APK.
   const device = useDeviceEnvironment();
+  // One resolved renderer budget for every platform: the account's graphics
+  // preferences clamped to what this device can actually sustain.
+  const graphicsProfile = useMemo(
+    () =>
+      resolveGraphicsProfile(settings.graphics, {
+        deviceClass: device.deviceClass,
+        lowPower: device.lowPowerGraphics,
+        cores: typeof navigator !== 'undefined' ? navigator.hardwareConcurrency ?? null : null,
+        memory:
+          typeof navigator !== 'undefined'
+            ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? null
+            : null,
+        devicePixelRatio: typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1,
+      }),
+    [settings.graphics, device.deviceClass, device.lowPowerGraphics]
+  );
   const gameplayAllowed = device.gameplayAllowed;
   const touchDevice = device.controls === 'touch';
   // Only phones and tablets derive the camera from orientation. A hybrid
@@ -504,6 +530,17 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     online: session.status === 'online',
     userId: session.user?.id ?? null,
   });
+  // HUD layout lives on the account (local cache while signed out).
+  const hud = useHudLayout({
+    online: session.status === 'online',
+    userId: session.user?.id ?? null,
+  });
+  const vitals = usePlayerVitals();
+
+  // Every player starts at full vitals when the session/account changes.
+  useEffect(() => {
+    playerVitals.reset();
+  }, [session.user?.id, session.status]);
 
   // Walk & Emote state
   const [activeEmote, setActiveEmote] = useState<EmoteType>('idle');
@@ -562,6 +599,12 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   );
   const [cityMapOpen, setCityMapOpen] = useState(false);
   const [buildingMapOpen, setBuildingMapOpen] = useState(false);
+  const [buildingDirectoryOpen, setBuildingDirectoryOpen] = useState(false);
+  const [mapTarget, setMapTarget] = useState<MapTarget | null>(null);
+  const [shareDestination, setShareDestination] = useState(false);
+  // HUD customization floats beside the live HUD, so it never hides the preview.
+  const [hudCustomizerOpen, setHudCustomizerOpen] = useState(false);
+  const [hudArrange, setHudArrange] = useState(false);
   const [cityStreet, setCityStreet] = useState('M St & 15th St');
   // Z toggles the camera distance only: close avatar view vs wide room view.
   const [closeZoom, setCloseZoom] = useState(false);
@@ -968,6 +1011,56 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     return 1;
   }, [activeResident?.floor, hallwayFloor, location, playerSuiteFloor]);
 
+  // One floor number drives the map, minimap and building directory.
+  const currentMapLevel = useMemo(() => {
+    if (location === 'lobby' || location === 'food_court' || location === 'boutique' || location === 'offices' || location === 'restrooms' || location === 'resort-wing') return 1;
+    if (location === 'casino' || location === 'entertainment-wing') return ENTERTAINMENT_FLOOR;
+    if (location === 'rooftop') return ROOFTOP_FLOOR;
+    if (location === 'hallway') return hallwayFloor;
+    return activeResident?.floor ?? playerSuiteFloor;
+  }, [activeResident?.floor, hallwayFloor, location, playerSuiteFloor]);
+
+  const currentMapRoom = useMemo(() => {
+    if (location === 'room') return playerSuiteNumber;
+    if (location === 'resident_room') return activeResident?.roomNumber ?? null;
+    return null;
+  }, [activeResident?.roomNumber, location, playerSuiteNumber]);
+
+  // The full map and the minimap both draw this scene, so they cannot disagree.
+  const buildingScene = useMemo(
+    () => mapSceneForLocation(location, { floor: currentMapLevel, room: currentMapRoom }) as unknown as MapScene | null,
+    [currentMapLevel, currentMapRoom, location]
+  );
+
+  const mapPermissions = useMemo(
+    () => ({
+      suiteNumber: playerSuiteNumber,
+      guestRoomNumber: session.status === 'guest' ? session.guestRoomNumber : null,
+      allowedSuites: playerSuiteNumber ? [playerSuiteNumber] : [],
+      unlockedRooms,
+      staff: ['admin', 'founder', 'moderator', 'staff'].includes(String(session.user?.role ?? '')),
+    }),
+    [playerSuiteNumber, session.status, session.guestRoomNumber, session.user?.role, unlockedRooms]
+  );
+
+  const mapRoute = useMemo(() => {
+    if (!mapTarget) return null;
+    const pose = playerPoseRef.current;
+    const planned = planMapRoute({
+      from: {
+        location,
+        floor: currentMapLevel,
+        room: currentMapRoom,
+        pose: { x: pose.x, z: pose.z },
+      },
+      targetId: mapTarget.id,
+      permissions: mapPermissions,
+    });
+    // Inside a suite the visible walk ends at the suite door; the route then
+    // continues on the floor plan it actually crosses.
+    return sceneRoute(planned, buildingScene, { x: pose.x, z: pose.z }) as unknown as MapRouteView;
+  }, [mapTarget, location, currentMapLevel, currentMapRoom, mapPermissions, buildingScene]);
+
   // Stream position/emote to the realtime gateway while online.
   useEffect(() => {
     if (session.status !== 'online' && session.status !== 'guest') return;
@@ -994,6 +1087,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         yaw: pose.yaw,
         location,
         floor: presenceFloor,
+        // Group navigation: only a destination the player chose to share is
+        // published. It is a stable map id, never a raw position.
+        destination: shareDestination && mapTarget ? mapTarget.id : null,
         zone: pose.zone,
         // Hotel suites share the same local coordinates, so occupancy and
         // co-presence need the suite number as well as the location.
@@ -1004,7 +1100,19 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           : null,
         emote: locomotion,
       });
-      session.setVoiceAnchor({ x: pose.x, z: pose.z, location, zone: pose.zone });
+      session.setVoiceAnchor({
+        x: pose.x,
+        z: pose.z,
+        location,
+        zone: pose.zone,
+        floor: presenceFloor,
+        room:
+          location === 'resident_room'
+            ? activeResident?.roomNumber ?? null
+            : location === 'room'
+              ? playerSuiteNumber ?? null
+              : null,
+      });
     }, 100);
     return () => window.clearInterval(timer);
   }, [
@@ -1016,6 +1124,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     activeEmote,
     activeResident?.roomNumber,
     playerSuiteNumber,
+    shareDestination,
+    mapTarget,
   ]);
 
   const showHint = useCallback((text: string | null) => {
@@ -2641,6 +2751,29 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const ridingLabel = ridingState
     ? session.transitVehicles.find((vehicle) => vehicle.id === ridingState.vehicleId)?.label
     : undefined;
+
+  // The vehicle HUD reads the live server vehicle, not a local guess. It only
+  // reaches the HUD while the player is actually riding (see VehicleHud).
+  const vehicleHudState = useMemo(() => {
+    if (!ridingState) return { riding: false, vehicle: null };
+    const vehicle = session.transitVehicles.find((entry) => entry.id === ridingState.vehicleId);
+    if (!vehicle) return { riding: true, vehicle: null };
+    const line = session.transitLines.find((entry) => entry.id === vehicle.lineId);
+    return {
+      riding: true,
+      vehicle: {
+        id: vehicle.id,
+        kind: ridingState.kind ?? vehicle.kind,
+        label: vehicle.label,
+        lineLabel: line?.label ?? null,
+        destinationLabel: vehicle.destinationLabel ?? null,
+        seats: vehicle.seats,
+        riders: vehicle.riders,
+        x: vehicle.x,
+        z: vehicle.z,
+      },
+    };
+  }, [ridingState, session.transitVehicles, session.transitLines]);
   const activeJourney = session.travel?.journey ?? null;
 
   const handleBoardTransit = useCallback(
@@ -3066,6 +3199,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     avatarModalOpen ||
     cityMapOpen ||
     buildingMapOpen ||
+    buildingDirectoryOpen ||
+    hudCustomizerOpen ||
     doorTerminalOpen ||
     doorbellRequest !== null ||
     elevatorModalOpen ||
@@ -3128,6 +3263,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       }
       if (cityMapOpen) {
         setCityMapOpen(false);
+        return true;
+      }
+      if (buildingDirectoryOpen) {
+        setBuildingDirectoryOpen(false);
         return true;
       }
       if (buildingMapOpen) {
@@ -3328,6 +3467,16 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
   // Only show players who are actually in this scene (and, for player worlds,
   // in the same world instance).
+  const sceneRoom = useMemo(
+    () =>
+      location === 'resident_room'
+        ? activeResident?.roomNumber ?? null
+        : location === 'room'
+          ? playerSuiteNumber ?? null
+          : null,
+    [activeResident?.roomNumber, location, playerSuiteNumber]
+  );
+
   const remoteInThisScene = useMemo(() => {
     if (session.status !== 'online' && session.status !== 'guest') return [];
     if (activeWorld) {
@@ -3335,16 +3484,35 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     } else if (session.instance?.kind === 'world') {
       return [];
     }
+    const self = { location, floor: presenceFloor, room: sceneRoom };
     return session.remotePlayers.filter(
       (player) =>
-        (player.location === location && (player.floor ?? 1) === presenceFloor) ||
+        isSameScene(self, player) ||
         // Riders on the bus are still in the city scene.
         (location === 'world' && player.location === 'transit')
     );
-  }, [session.status, session.remotePlayers, session.instance, activeWorld, location, presenceFloor]);
+  }, [
+    session.status,
+    session.remotePlayers,
+    session.instance,
+    activeWorld,
+    location,
+    presenceFloor,
+    sceneRoom,
+  ]);
+
+  // Deliberate character selection replaces permanent overhead nameplates.
+  const [selectedRemoteConn, setSelectedRemoteConn] = useState<string | null>(null);
+  const selectedRemotePlayer = useMemo(
+    () => remoteInThisScene.find((player) => player.connId === selectedRemoteConn) ?? null,
+    [remoteInThisScene, selectedRemoteConn]
+  );
+  useEffect(() => {
+    if (selectedRemoteConn && !selectedRemotePlayer) setSelectedRemoteConn(null);
+  }, [selectedRemoteConn, selectedRemotePlayer]);
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden select-none">
+    <div className="relative h-full w-full overflow-hidden">
       <RoomFade
         token={`${location}:${hallwayFloor}:${activeResident?.roomNumber ?? ''}:${activeWorld?.id ?? ''}`}
         title={locationTitle}
@@ -3395,6 +3563,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         followCharacter={followCharacter}
         modalOpen={anyModalOpen || session.chatOpen}
         remotePlayers={remoteInThisScene}
+        selectedRemoteConnId={selectedRemoteConn}
+        onSelectRemotePlayer={setSelectedRemoteConn}
         playerPoseRef={playerPoseRef}
         transitLines={session.transitLines}
         transitVehicles={session.transitVehicles}
@@ -3439,7 +3609,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         doorStates={effectiveDoorStates}
         onDoorAction={handleDoorAction}
         onOpenDoorPanel={(id, position) => { setDoorPanelId(id); setDoorPanelPosition(position ?? null); }}
-        graphicsQuality={settings.graphics.quality}
+        graphicsQuality={graphicsProfile.tier}
+        graphicsProfile={graphicsProfile}
         mediaWorldId={activeWorld?.id ?? null}
         mediaDevices={session.mediaDevices}
         personalVolume={personalVolume}
@@ -3499,6 +3670,15 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         conflict={Boolean(conflict)}
         partyInvite={session.partyInvites.length > 0}
         voice={session.voice}
+        vitals={vitals}
+        vehicle={vehicleHudState}
+        hud={hud.layout}
+        hudEditing={hudCustomizerOpen && hudArrange}
+        onHudElementOffset={(id: HudElementId, offset) => hud.setElement(id, { offset })}
+        previewInset={hudCustomizerOpen && device.desktop ? 364 : 0}
+        floorLabel={locationSub}
+        indoor={location !== 'world' && location !== 'airport'}
+        onOpenBuildingMap={() => setBuildingMapOpen(true)}
         layout={controls.touch}
         camera={{
           viewMode,
@@ -3525,6 +3705,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         }}
         onMicRelease={session.releaseMicrophone}
         onMicModeChange={session.setMicMode}
+        onToggleVoiceMute={session.setVoiceMuted}
         onOpenVoiceSettings={() => {
           sfx.playClick();
           setRoomSettingsOpen(true);
@@ -3540,7 +3721,15 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         currentStreet={cityStreet}
         locationLabel={locationTitle}
         playerPoseRef={playerPoseRef}
-        onOpenCityMap={() => setCityMapOpen(true)}
+        onOpenCityMap={() => {
+          if (buildingScene) setBuildingMapOpen(true);
+          else setCityMapOpen(true);
+        }}
+        buildingScene={buildingScene}
+        buildingRoute={mapRoute}
+        buildingTarget={mapTarget}
+        remotePlayers={session.remotePlayers}
+        suiteNumber={playerSuiteNumber}
       />
 
       {/* One consistent game menu: map, world, inventory, character, social,
@@ -3590,12 +3779,19 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         debug={hudDebug}
         onSetTouch={controls.setTouch}
         onResetTouch={controls.resetTouch}
+        hudPreset={hud.layout.preset}
+        onHudPreset={hud.setPreset}
+        onOpenHudCustomizer={() => setHudCustomizerOpen(true)}
+        onResetHudLayout={hud.reset}
         onSetView={handleSetView}
         onToggleZoom={toggleCloseZoom}
         onToggleFollow={toggleFollowCharacter}
         onLeaveWorld={handleLeaveWorldConfirmed}
         onEditRoom={() => handleModeSwitch('edit')}
-        onOpenCityMap={() => setCityMapOpen(true)}
+        onOpenCityMap={() => {
+          if (buildingScene) setBuildingMapOpen(true);
+          else setCityMapOpen(true);
+        }}
         onOpenBuildingMap={() => setBuildingMapOpen(true)}
         onOpenRoomSettings={() => setRoomSettingsOpen(true)}
         onOpenAvatar={() => { setAvatarStudioMode('studio'); setAvatarModalOpen(true); }}
@@ -3624,7 +3820,31 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onRequestFullscreen={toggleFullscreen}
         onRetrySync={retryOnlineSave}
       />
+      <HudCustomizer
+        open={hudCustomizerOpen}
+        layout={hud.layout}
+        syncing={hud.syncing}
+        syncError={hud.syncError}
+        online={session.status === 'online'}
+        arrange={hudArrange}
+        onArrange={setHudArrange}
+        onClose={() => {
+          setHudArrange(false);
+          setHudCustomizerOpen(false);
+          hud.saveNow();
+        }}
+        onPreset={hud.setPreset}
+        onElement={hud.setElement}
+        onGlobals={hud.setGlobals}
+        onReset={hud.reset}
+        onSave={hud.saveNow}
+      />
       {adminOpen && <AdminDashboard onClose={() => setAdminOpen(false)} />}
+
+      {/* Clicking a character opens this card instead of a permanent nameplate. */}
+      {selectedRemotePlayer && (
+        <PlayerCard player={selectedRemotePlayer} onClose={() => setSelectedRemoteConn(null)} />
+      )}
 
 
       {/* Social sheet: chat, people, friends, party, shop and worlds. */}
@@ -3849,34 +4069,56 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onClose={() => setCityMapOpen(false)}
       />
 
-      {/* Building directory: every level, every space, every suite plan. */}
+      {/* Interactive building map: floors, search, live position and routes. */}
+      {buildingScene && (
+        <BuildingMapModal
+          open={buildingMapOpen}
+          scene={buildingScene}
+          currentLevel={currentMapLevel}
+          currentLocation={location}
+          playerPoseRef={playerPoseRef}
+          suiteNumber={playerSuiteNumber}
+          permissions={mapPermissions}
+          remotePlayers={session.remotePlayers}
+          target={mapTarget}
+          route={mapRoute}
+          shareDestination={shareDestination}
+          onToggleShareDestination={() => setShareDestination((value) => !value)}
+          onNavigate={(next) => {
+            setMapTarget(next);
+            showHint(`Route set: ${next.name}`);
+          }}
+          onCancelNavigation={() => {
+            setMapTarget(null);
+            setShareDestination(false);
+            showHint('Route cancelled');
+          }}
+          onTravelToLevel={(level) => {
+            setBuildingMapOpen(false);
+            handleArriveFloor(level === 1 ? 'L' : level);
+          }}
+          onOpenDirectory={() => {
+            setBuildingMapOpen(false);
+            setBuildingDirectoryOpen(true);
+          }}
+          onClose={() => setBuildingMapOpen(false)}
+        />
+      )}
+
+      {/* Architectural plan reference: white drawings and suite plans. */}
       <BuildingDirectoryModal
-        open={buildingMapOpen}
-        currentLevel={
-          location === 'lobby' ||
-          location === 'food_court' ||
-          location === 'boutique' ||
-          location === 'offices' ||
-          location === 'restrooms'
-            ? 1
-            : location === 'casino'
-              ? ENTERTAINMENT_FLOOR
-              : location === 'rooftop'
-                ? ROOFTOP_FLOOR
-                : location === 'hallway'
-                  ? hallwayFloor
-                  : (activeResident?.floor ?? playerSuiteFloor)
-        }
+        open={buildingDirectoryOpen}
+        currentLevel={currentMapLevel}
         currentLocation={location}
         suiteNumber={playerSuiteNumber}
-        onClose={() => setBuildingMapOpen(false)}
+        onClose={() => setBuildingDirectoryOpen(false)}
         onTravelToLevel={(level) => {
-          setBuildingMapOpen(false);
+          setBuildingDirectoryOpen(false);
           handleArriveFloor(level === 1 ? 'L' : level);
         }}
         onTravelToRoom={(roomNumber) => {
           if (roomNumber !== playerSuiteNumber) return;
-          setBuildingMapOpen(false);
+          setBuildingDirectoryOpen(false);
           handleChangeLocation('room');
         }}
       />

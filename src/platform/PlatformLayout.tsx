@@ -126,7 +126,7 @@ export function PlatformLayout({
   };
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[var(--ll-night)] text-slate-100">
+    <div className="relative h-full w-full overflow-hidden bg-[var(--ll-night)] text-slate-100">
       <div
         className="pointer-events-none absolute inset-0"
         style={{
