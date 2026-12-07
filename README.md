@@ -154,8 +154,13 @@ known gaps, priorities and long-term roadmap. The more implementation-specific s
   art-style and themed-collection filters. **Up to four stacked storeys** with per-storey finishes, real slabs,
   walls and rooftop railings, stairs that move the avatar between floors, and storey-local
   collision (see [docs/BUILDING-MULTIFLOOR.md](docs/BUILDING-MULTIFLOOR.md)).
-  Recolour/rotate/move/duplicate/delete, undo, 5 floor finishes, 6 wall paints, 3 lighting moods,
-  3 starter layouts.
+  Recolour/rotate/move/duplicate/delete, undo/redo, 5 floor finishes, 6 wall paints, 3 lighting moods,
+  3 starter layouts. **Creator Asset Library**: 13 curated shelves, 33 asset families that swap
+  variations in place, 38 named material finishes, an asset browser with search, interaction/style
+  filters, lazy previews and a details pane, multi-select, grouping, align, scale, precision
+  quarter-tile placement, free 15° rotation, six editable room themes, live multiplayer room sync
+  and staff-only asset retirement/administration. See
+  [docs/CREATOR-ASSET-LIBRARY.md](docs/CREATOR-ASSET-LIBRARY.md).
 - Character studio: skin tones, 6 hairstyles, 4 tops, accessories, hair/outfit colours.
 - Nine-level Niagara Loft Resort: grand lobby with a double-height atrium and four amenity
 doors, a casino/entertainment floor, six residential suite galleries (301–811), and a rooftop
@@ -280,6 +285,9 @@ docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, 
 
 ## Documentation
 
+- [docs/CREATOR-ASSET-LIBRARY.md](docs/CREATOR-ASSET-LIBRARY.md) — the creator system: shelves,
+  variation families, material finishes, placement tools, room themes, server-validated
+  customization, live room sync, admin asset management, verification and limitations.
 - [docs/INTERACTIONS.md](docs/INTERACTIONS.md) — the universal click-to-interact standard:
   controls, interaction registry, approach/occupancy rules, seating, doors and how to add an object.
 - [docs/CITY-MASTERPLAN.md](docs/CITY-MASTERPLAN.md) — the city's districts, street hierarchy,
