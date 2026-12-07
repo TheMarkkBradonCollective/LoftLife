@@ -292,7 +292,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     session.status === 'guest'
       ? floorForRoom(session.guestRoomNumber ?? '') || PLAYER_SUITE_FLOOR
       : session.suite?.floor ?? PLAYER_SUITE_FLOOR;
-  const { settings } = useSettings();
+  const { settings, update: updateSettings } = useSettings();
 
   // Server-owned state wins when signed in; localStorage stays the offline path.
   // Read once on mount — later edits flow through state and the save effects below.
@@ -2925,10 +2925,21 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   /** The menu asks for a specific camera; the existing toggle preserves state. */
   const handleSetView = useCallback(
     (next: ViewMode) => {
-      if (!device.desktop || !gameplayAllowed || next === viewMode) return;
+      if (!gameplayAllowed || next === viewMode) return;
+      // On touch, an explicit choice overrides the portrait/landscape default
+      // and is stored as the mobile camera preference so it survives rotation.
+      if (mobileRuntime) {
+        updateSettings((current) => ({
+          ...current,
+          camera: {
+            ...current.camera,
+            mobileMode: next === 'play' ? 'third-person' : 'isometric',
+          },
+        }));
+      }
       handleTogglePlayView();
     },
-    [device.desktop, gameplayAllowed, viewMode, handleTogglePlayView]
+    [mobileRuntime, gameplayAllowed, viewMode, handleTogglePlayView, updateSettings]
   );
 
   const toggleFullscreen = useCallback(() => {
@@ -3684,7 +3695,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           viewMode,
           closeZoom,
           followCharacter,
-          canChangeView: device.desktop,
+          canChangeView: gameplayAllowed,
           onSetView: handleSetView,
           onToggleZoom: toggleCloseZoom,
           onToggleFollow: toggleFollowCharacter,
@@ -3736,7 +3747,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           emotes, settings, controls and leaving the session. */}
       <GameMenu
         open={menuOpen}
-        canChangeView={device.desktop}
+        canChangeView={gameplayAllowed}
         onClose={() => setMenuOpen(false)}
         location={location}
         world={activeWorld}
