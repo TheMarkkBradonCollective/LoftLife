@@ -1148,6 +1148,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const result = await api.characterMakeover(avatar, key);
     setProfile(result.profile);
     setWallet(result.wallet);
+    // The saved profile already carries the new body, so the gateway accepts
+    // this look and everyone sees the makeover without a reconnect.
+    realtimeRef.current?.updateAppearance(result.profile.avatar);
     return result;
   }, []);
 
