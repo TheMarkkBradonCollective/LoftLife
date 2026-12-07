@@ -20,6 +20,7 @@ import {
   doorIdsForLocation,
   doorInteractionPoints,
   doorStateOrDefault,
+  playerWithinDoorRange,
 } from '../../shared/doors.mjs';
 
 /**
@@ -315,6 +316,27 @@ test('door ids for a space include every physical door', () => {
     assert.ok(lobby.includes(id), id);
   }
   assert.deepEqual(doorIdsForLocation('room', 4, '402'), ['suite-entry:402', 'suite-bath:402']);
+});
+
+test('the ensuite stand point matches the built suite doorway', () => {
+  // SUITE_BATHROOM spans z -6.72..-3.15 and its doorway is cut into the
+  // z = -3.15 wall, so the leaf's real interaction point is (5.05, -2.2).
+  // These points are what the gateway uses to accept or refuse a door action;
+  // pointing them at the far wall made the bathroom door unusable.
+  assert.deepEqual(doorInteractionPoints('suite-bath:402'), [
+    { location: 'room', x: 5.05, z: -2.2, range: 2.4 },
+    { location: 'resident_room', x: 5.05, z: -2.2, range: 2.4 },
+  ]);
+
+  const atTheDoor = { userId: 'u1', location: 'room', x: 5.2, z: -2.0 };
+  assert.equal(playerWithinDoorRange(atTheDoor, 'suite-bath:402'), true);
+  const acrossTheSuite = { ...atTheDoor, z: 2.0 };
+  assert.equal(playerWithinDoorRange(acrossTheSuite, 'suite-bath:402'), false);
+  // The old far-wall point must no longer pass.
+  assert.equal(
+    playerWithinDoorRange({ ...atTheDoor, z: -5.77 }, 'suite-bath:402'),
+    false
+  );
 });
 
 test('a missing authority record still yields a usable, locked-by-default door', () => {
