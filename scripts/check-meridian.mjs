@@ -5,10 +5,9 @@
  * approved envelope, one plan per suite, a lift bank serving every level, a
  * physical door slot for every suite, and a stand point for every lobby door.
  *
- * This is the first half of M1.3 in docs/MASTER-ROADMAP.md. The envelope
- * equality against the *city parcel* (M1.2) is deliberately not asserted here
- * yet: G1 is approved but the parcel has not been executed, so asserting it
- * would only fail. It is added when the parcel lands.
+ * This is M1.3 in docs/MASTER-ROADMAP.md, including the M1.2 envelope
+ * equality: the city parcel (shared/meridian-parcel.mjs) must hold the plan's
+ * envelope at exactly its size, and the parcel study must still choose it.
  *
  * Run with `npm run check:meridian`; it is part of `npm run verify`.
  */
@@ -33,6 +32,8 @@ import {
   hallwaySlotForRoom,
 } from '../shared/hotel-door-geometry.mjs';
 import { HOTEL_FLOORS, HOTEL_FLOOR_COUNT, MAX_GUEST_ROOMS } from '../shared/hotel-layout.mjs';
+import { BUILDING_HEIGHT, MERIDIAN_PARCEL_ID } from '../shared/resort-architecture.mjs';
+import { MERIDIAN_SITE, buildingRectToWorld, parcelStudy } from '../shared/meridian-parcel.mjs';
 
 const problems = [];
 const note = (message) => problems.push(message);
@@ -184,6 +185,34 @@ for (const [id, door] of lobbyDoors) {
 const restrooms = LOBBY_DOOR_GEOMETRY['lobby:restrooms'];
 if (restrooms && !(restrooms.stand.x < restrooms.x)) {
   note('lobby restroom stand point is on the room side of its leaf');
+}
+
+/* ── envelope equality (M1.2) ───────────────────────────────────────────── */
+// The city exterior stands on the approved parcel at exactly the plan's size:
+// the world envelope must equal BUILDING_BOUNDS within 0.5 m, every plate must
+// map inside it, and the parcel must still be the study's choice.
+
+{
+  const env = MERIDIAN_SITE.envelope;
+  if (MERIDIAN_SITE.id !== MERIDIAN_PARCEL_ID) note(`city parcel ${MERIDIAN_SITE.id} is not ${MERIDIAN_PARCEL_ID}`);
+  if (Math.abs(env.w - BUILDING_BOUNDS.w) > 0.5 || Math.abs(env.d - BUILDING_BOUNDS.d) > 0.5) {
+    note(`city envelope ${env.w} × ${env.d} m differs from the plan's ${BUILDING_BOUNDS.w} × ${BUILDING_BOUNDS.d} m`);
+  }
+  if (Math.abs(MERIDIAN_SITE.height - BUILDING_HEIGHT) > 0.5) note('city envelope height differs from the plan');
+  const planInWorld = buildingRectToWorld(BUILDING_BOUNDS);
+  for (const key of ['x', 'z', 'w', 'd']) {
+    if (Math.abs(planInWorld[key] - env[key]) > 0.5) note(`plan envelope maps to a different city envelope (${key})`);
+  }
+  for (const level of LEVELS) {
+    for (const plate of levelPlates(level)) {
+      const w = buildingRectToWorld(plate);
+      if (w.x < env.x - 0.01 || w.z < env.z - 0.01 || w.x + w.w > env.x + env.w + 0.01 || w.z + w.d > env.z + env.d + 0.01) {
+        note(`level ${level.number} plate leaves the city envelope`);
+      }
+    }
+  }
+  const best = parcelStudy()[0];
+  if (!best || best.id !== MERIDIAN_PARCEL_ID) note(`parcel study prefers ${best?.id}, not ${MERIDIAN_PARCEL_ID}`);
 }
 
 /* ── report ─────────────────────────────────────────────────────────────── */

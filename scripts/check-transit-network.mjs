@@ -11,6 +11,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { legPoints } from '../shared/transit-lines.mjs';
+import { inMeridianPrecinct } from '../shared/meridian-parcel.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'loftlife-transit-'));
 const bundle = (entry, name) => {
@@ -56,6 +58,26 @@ for (const line of lines) {
     stopKeys.add(key);
     check(Number.isFinite(stop.x) && Number.isFinite(stop.z), `${key} has no coordinates`);
   }
+}
+// The streets inside the Meridian precinct are retired: no bus leg and no
+// stop may run through the building.
+for (const line of buses) {
+  line.stops.forEach((stop, index) => {
+    // Boarding pads may stand on the precinct's own kerb; the bus stays in the street.
+    check(!inMeridianPrecinct(stop.laneX, stop.laneZ, -0.5), `${line.id}:${stop.id} dwells inside the Meridian precinct`);
+    const next = line.stops[(index + 1) % line.stops.length];
+    const points = legPoints(stop, next);
+    for (let k = 1; k < points.length; k += 1) {
+      for (let f = 0; f <= 1; f += 0.02) {
+        const x = points[k - 1].x + (points[k].x - points[k - 1].x) * f;
+        const z = points[k - 1].z + (points[k].z - points[k - 1].z) * f;
+        if (inMeridianPrecinct(x, z, -0.5)) {
+          problems.push(`${line.id}: ${stop.id} → ${next.id} drives through the Meridian precinct`);
+          return;
+        }
+      }
+    }
+  });
 }
 transit.resetTransit();
 const fleet = transit.ensureFleet('check-city');

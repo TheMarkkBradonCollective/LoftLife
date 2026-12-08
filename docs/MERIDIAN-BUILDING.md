@@ -84,6 +84,18 @@ re-planned interior at the city scale. Neither is done. This is decision gate G1
 `entertainment-wing` locations remain valid map aliases that draw subsets of the same
 floors; their doors open rooms rather than teleporting.
 
+## Interior finish
+
+`src/game/resort/meridianFinish.ts` dresses every plan room from its id and name
+(`themeFor`): themed floor, lit fascia and bronze portal on the side that opens onto
+circulation, stocked back wall, pendants or chandeliers that fade with the ceiling in
+the aerial view, and set pieces for the gaming hall, high-limit salon, club, music
+venue, arena, VIP salons, food hall, dock, library and winter garden. Concourses get a
+travertine runner and hanging end signs. Each residential floor's annex and rear room
+hold that floor's amenity (L3 winter garden, L4 library, L5 fitness, L6 sky terrace,
+L7 kitchen, L8 club lounge). Suite types are distinguished by
+`src/game/suiteStyles.ts`. The rooftop and the exterior have an evening lighting pass.
+
 ## Spawn
 
 A player who logs in is resolved to their suite or their designated guest room, the

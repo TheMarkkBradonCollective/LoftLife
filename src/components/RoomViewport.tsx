@@ -581,9 +581,17 @@ function syncOutdoorExposure(
   // sky environment instead of the interior lighting rig.
   const outdoor = (location === 'world' || location === 'rooftop') && !venueInterior;
   h.cityEnv.setOutdoor(outdoor);
+  // The Meridian's public floors are wide pale limestone plates under the
+  // full interior rig; a lower exposure keeps their warm stone readable.
+  const meridianPlate =
+    location === 'lobby' || location === 'marketplace' || location === 'casino' || location === 'hallway';
   h.renderer.toneMappingExposure = outdoor
-    ? CITY_ENVIRONMENT.outdoorExposure
-    : CITY_ENVIRONMENT.indoorExposure;
+    ? location === 'rooftop'
+      ? CITY_ENVIRONMENT.outdoorExposure * 0.82
+      : CITY_ENVIRONMENT.outdoorExposure
+    : meridianPlate
+      ? CITY_ENVIRONMENT.indoorExposure * 0.78
+      : CITY_ENVIRONMENT.indoorExposure;
 }
 
 export const RoomViewport: React.FC<RoomViewportProps> = ({
@@ -1362,6 +1370,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       ...roomHandles.ceilings.map((object) => ({ object, kind: 'ceiling' as const, height: 3.42 })),
       ...lobbyHandles.ceilings.map((object) => ({ object, kind: 'ceiling' as const, height: 4.97 })),
       ...hallwayHandles.ceilings.map((object) => ({ object, kind: 'ceiling' as const, height: 3.36 })),
+      ...AMENITY_IDS.flatMap((id) =>
+        (amenities[id].ceilings ?? []).map((entry) => ({ object: entry.object, kind: 'ceiling' as const, height: entry.height }))
+      ),
     ]);
     // Suite doors live on the west wall; their prompts are on the room side.
     const roomDoorStand = suiteDoorRoomStandPoint();
@@ -1430,7 +1441,16 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     let rippleLife = 0;
 
     let lastTravelAt = 0;
-    const drawFrame = () => (postFX ? postFX.render() : renderer.render(scene, camera));
+    // QA-only still camera (?dev=qa-doorway): a scripted capture can frame a
+    // view the chase camera cannot reach, such as looking up an atrium.
+    let qaCamera: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
+    const drawFrame = () => {
+      if (qaCamera) {
+        camera.position.copy(qaCamera.pos);
+        camera.lookAt(qaCamera.target);
+      }
+      return postFX ? postFX.render() : renderer.render(scene, camera);
+    };
 
     const handles = {
       capturePrompt:
@@ -1581,6 +1601,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     if ((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV) {
       (window as unknown as Record<string, unknown>).__loftlife = {
         camera: () => camera.position.toArray(),
+        scene: () => scene,
         target: () => controls.target.toArray(),
         distance: () => camera.position.distanceTo(controls.target),
         cutaway: () => ({ ...handles.wallCut }),
@@ -1915,6 +1936,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     const qaWindow = window as Window & { __loftlife_qa_view?: Record<string, unknown> };
     if (captureParams?.get('dev') === 'qa-doorway') {
       qaWindow.__loftlife_qa_view = {
+        setCamera(view: { pos: [number, number, number]; target: [number, number, number] } | null) {
+          qaCamera = view
+            ? { pos: new THREE.Vector3(...view.pos), target: new THREE.Vector3(...view.target) }
+            : null;
+        },
         get location() {
           return propsRef.current.location;
         },
@@ -1934,7 +1960,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           const av = handles.avatarState;
           av.x = x;
           av.z = z;
-          if (typeof yaw === 'number') av.yaw = yaw;
+          if (typeof yaw === 'number') {
+            av.yaw = yaw;
+            // Keep the first-person camera behind the avatar, as arrivals do.
+            handles.playCam.yaw = yaw + Math.PI;
+          }
           av.path = [];
           av.pendingPortal = null;
           av.pendingHallDoor = null;
@@ -2974,6 +3004,23 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         return null;
       }
 
+      // Every modelled lift bank answers, on every floor that has one: the
+      // lobby's six banks, the B1 marketplace and the Level 2 floor included.
+      const liftPrompt = (
+        banks: readonly { pos: { x: number; z: number } }[] | undefined,
+        range: number
+      ) => {
+        if (!banks?.some((bank) => Math.hypot(av.x - bank.pos.x, av.z - bank.pos.z) < range)) return null;
+        return {
+          label: actionLabel('Ride Elevator'),
+          execute: () => {
+            releaseCursorForModal();
+            sfx.playElevatorDing();
+            propsRef.current.onOpenElevator();
+          },
+        };
+      };
+
       // Stair landings are checked before the location-specific branches.
       // Every interior used to return from its own branch first, which made
       // the lobby, hallway and rooftop flights unusable even though the unit
@@ -2981,7 +3028,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       for (const point of stairPointsAt(loc)) {
         if (Math.hypot(av.x - point.x, av.z - point.z) < 1.9) {
           return {
-            label: actionLabel(`Take stairs ${point.direction}`),
+            label: actionLabel(
+              (point as { kind?: string }).kind === 'escalator'
+                ? `Ride escalator ${point.direction}`
+                : `Take stairs ${point.direction}`
+            ),
             execute: () => {
               sfx.playToggle(true);
               propsRef.current.onUseStairs?.(point.direction);
@@ -3015,18 +3066,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       // 2b. Rooftop pool deck: the lift is the only vertical route, so it must
       // always answer from the arrival mat.
       if (loc === 'rooftop') {
-        if (
-          Math.hypot(av.x - rooftopHandles.elevatorPos.x, av.z - rooftopHandles.elevatorPos.z) < 2.4
-        ) {
-          return {
-            label: actionLabel('Ride Elevator'),
-            execute: () => {
-              releaseCursorForModal();
-              sfx.playElevatorDing();
-              propsRef.current.onOpenElevator();
-            },
-          };
-        }
+        const roofLift = liftPrompt(
+          [{ pos: rooftopHandles.elevatorPos }, ...rooftopHandles.elevators],
+          2.4
+        );
+        if (roofLift) return roofLift;
         const anchor = rooftopHandles.anchors.find(
           (entry) => Math.hypot(av.x - entry.x, av.z - entry.z) < (entry.range ?? 2.2)
         );
@@ -3041,18 +3085,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
       // 3. Inside Main Hotel Lobby
       if (loc === 'lobby') {
-        if (
-          Math.hypot(av.x - lobbyHandles.elevatorPos.x, av.z - lobbyHandles.elevatorPos.z) < 2.05
-        ) {
-          return {
-            label: actionLabel('Ride Elevator'),
-            execute: () => {
-              releaseCursorForModal();
-              sfx.playElevatorDing();
-              propsRef.current.onOpenElevator();
-            },
-          };
-        }
+        const lobbyLift = liftPrompt(
+          [{ pos: lobbyHandles.elevatorPos }, ...lobbyHandles.elevators],
+          2.2
+        );
+        if (lobbyLift) return lobbyLift;
         if (
           Math.hypot(av.x - lobbyHandles.streetDoorPos.x, av.z - lobbyHandles.streetDoorPos.z) <
           1.95
@@ -3120,6 +3157,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       const amenityLoc = amenityIdFor(loc);
       if (amenityLoc) {
         const amenity = amenities[amenityLoc];
+        const amenityLift = liftPrompt(amenity.elevators, 2.4);
+        if (amenityLift) return amenityLift;
         for (const anchor of amenity.anchors) {
           if (Math.hypot(av.x - anchor.x, av.z - anchor.z) < (anchor.range ?? 2.6)) {
             return {
@@ -3382,6 +3421,19 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       }
       if (Math.hypot(av.x - mainWorld.loftDoorEntryPos.x, av.z - mainWorld.loftDoorEntryPos.z) < 2.5) {
         if (propsRef.current.guestMode) {
+          // The Meridian has a walkable lobby, so a checked-in guest goes in
+          // through the front doors like everyone else and rides up to their
+          // suite. A guest whose stay has not been opened yet still checks in
+          // straight to the room, as the guest rollout intended.
+          if (propsRef.current.mainDoorUnlocked) {
+            return {
+              label: actionLabel('Enter Main Lobby'),
+              execute: () => {
+                sfx.playToggle(true);
+                propsRef.current.onChangeLocation('lobby');
+              },
+            };
+          }
           return { label: actionLabel('Enter Private Guest Room'), execute: () => { releaseCursorForModal(); sfx.playClick(); propsRef.current.onEnterGuestRoom(); } };
         }
         return {
@@ -5347,30 +5399,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           av.pendingPortal = null;
           sfx.playToggle(true);
           propsRef.current.onChangeLocation('world');
-        } else if (currentLoc === 'lobby' && av.z < -21.9 && av.x > -10.4 && av.x < -1.6) {
-          av.portalCooldown = 1.6;
-          av.path = [];
-          av.pendingPortal = null;
-          av.z = -21.6;
-          releaseCursorForModal();
-          sfx.playElevatorDing();
-          propsRef.current.onOpenElevator();
-        } else if (currentLoc === 'rooftop' && av.z < -12.4 && Math.abs(av.x) < 1.5) {
-          av.portalCooldown = 1.6;
-          av.path = [];
-          av.pendingPortal = null;
-          av.z = -12.0;
-          releaseCursorForModal();
-          sfx.playElevatorDing();
-          propsRef.current.onOpenElevator();
-        } else if (currentLoc === 'hallway' && av.x < -11.45 && Math.abs(av.z) < 0.78) {
-          av.portalCooldown = 1.6;
-          av.path = [];
-          av.pendingPortal = null;
-          av.x = -11.0;
-          releaseCursorForModal();
-          sfx.playElevatorDing();
-          propsRef.current.onOpenElevator();
+        // Lift banks open their panel from the E prompt only. The old walk-in
+        // trigger zones belonged to the small pre-Meridian floors; on the
+        // Meridian plates they covered whole galleries and popped the panel
+        // whenever a player stepped near a bank.
         } else if (currentLoc === 'hallway') {
           for (const d of hallwayHandles.doors) {
                           const doorState = doorRecord(d.doorId);
@@ -5464,7 +5496,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           if (boutiqueCeiling) boutiqueCeiling.visible = false;
         }
         const amenityCeilingId = amenityIdFor(currentLoc);
-        if (amenityCeilingId) {
+        if (amenityCeilingId && !amenities[amenityCeilingId].ceilings) {
           const amenityCeiling = amenities[amenityCeilingId].group.getObjectByName('ceiling');
           if (amenityCeiling) amenityCeiling.visible = false;
         }
@@ -5979,14 +6011,23 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         interiorOcclusion.update({
           camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
           player: subject,
-          bounds: { minX: -24, maxX: 24, minZ: -16, maxZ: 16 },
+          // The whole Meridian Level 1 plate (x -106..106, z -58..54).
+          bounds: { minX: -108, maxX: 108, minZ: -60, maxZ: 56 },
           delta,
         });
       } else if (inHallway) {
         interiorOcclusion.update({
           camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
           player: subject,
-          bounds: { minX: -12, maxX: 12, minZ: -4.2, maxZ: 4.2 },
+          // The full residential gallery, wing to wing, not the old 24 m hall.
+          bounds: { minX: -110, maxX: 110, minZ: -80, maxZ: 80 },
+          delta,
+        });
+      } else if (amenityIdFor(currentLoc) && amenities[amenityIdFor(currentLoc)!].bounds) {
+        interiorOcclusion.update({
+          camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+          player: subject,
+          bounds: amenities[amenityIdFor(currentLoc)!].bounds!,
           delta,
         });
       } else {
@@ -6482,6 +6523,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         const focus = new THREE.Vector3(spawnX, 0.9, spawnZ);
         if (scripted) {
           h.captureCameraLock = true;
+          // A wide establishing shot sits well beyond the play orbit; let the
+          // controls and fog reach it so the frame is what the shot asks for.
+          h.controls.maxDistance = 480;
+          fog.near = 260;
+          fog.far = 900;
           h.cameraAnim.pos.set(scripted.x, scripted.y, scripted.z);
           if (scripted.focus) {
             h.cameraAnim.target.set(scripted.focus.x, scripted.focus.y, scripted.focus.z);
@@ -6518,15 +6564,20 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       propsRef.current.onCityStreetChange?.(getCityLocationLabel(spawnX, spawnZ));
       propsRef.current.onEmoteChange('idle');
     } else if (location === 'lobby') {
-      if (prev.loc === 'hallway') {
-        // Came down from a residential lift into the atrium lift lobby.
+      if (
+        prev.loc === 'hallway' ||
+        prev.loc === 'casino' ||
+        prev.loc === 'rooftop' ||
+        prev.loc === 'entertainment-wing'
+      ) {
+        // Came down by lift or stair into the atrium lift lobby.
         h.avatarState.x = -6;
         h.avatarState.z = -17.5;
         h.avatarState.yaw = 0;
         h.playCam.yaw = Math.PI;
       } else if (prev.loc === 'marketplace') {
-        // Escalator arrival from the marketplace.
-        h.avatarState.x = -20;
+        // Escalator arrival from the marketplace, beside the west flight.
+        h.avatarState.x = -17.6;
         h.avatarState.z = 23.5;
         h.avatarState.yaw = Math.PI;
         h.playCam.yaw = 0;
@@ -6539,8 +6590,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       }
       h.avatarState.y = 0;
       frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 16, vm === 'isometric', h.camera.aspect);
-      fog.near = 28;
-      fog.far = 90;
+      // The Meridian lobby is a 212 m plate with a triple-height atrium: keep
+      // the fog well beyond the framed view so the hall does not wash out.
+      fog.near = 70;
+      fog.far = 240;
       const d = 24;
       h.keyLight.shadow.camera.left = -d;
       h.keyLight.shadow.camera.right = d;
@@ -6615,9 +6668,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.avatarState.y = 0;
       h.playCam.yaw = 0;
       frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, AMENITY_FRAME[amenityIdFor(location)!].half, vm === 'isometric', h.camera.aspect);
-      fog.near = 18;
-      fog.far = 72;
-      const amenityCeiling = amenity.group.getObjectByName('ceiling');
+      // Full-plate floors (B1, Level 2) frame far wider than a pavilion.
+      fog.near = Math.max(18, AMENITY_FRAME[amenityIdFor(location)!].half * 0.9);
+      fog.far = Math.max(72, AMENITY_FRAME[amenityIdFor(location)!].half * 3);
+      const amenityCeiling = amenity.ceilings ? null : amenity.group.getObjectByName('ceiling');
       if (amenityCeiling) amenityCeiling.visible = false;
       const da = 24;
       h.keyLight.shadow.camera.left = -da;
@@ -6636,8 +6690,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.avatarState.y = 0;
       h.playCam.yaw = Math.PI;
       frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 20, vm === 'isometric', h.camera.aspect);
-      fog.near = 26;
-      fog.far = 110;
+      fog.near = 55;
+      fog.far = 220;
       const dr = 26;
       h.keyLight.shadow.camera.left = -dr;
       h.keyLight.shadow.camera.right = dr;

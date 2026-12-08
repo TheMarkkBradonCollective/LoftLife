@@ -4,7 +4,7 @@
  */
 export const CITY_LANDMARKS = Object.freeze({
   plaza: { x: 42.956, z: 21.347, arrival: { x: 42.956, z: 25.547 } },
-  hotel: { x: 672.476, z: 502.075, arrival: { x: 672.476, z: 504.275 } },
+  hotel: { x: 613.913, z: 432.231, arrival: { x: 613.913, z: 428.031 } },
   airport: {
     x: 616.78,
     z: 622.03,

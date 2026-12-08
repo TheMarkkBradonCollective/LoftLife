@@ -136,7 +136,7 @@ without teleporting through geometry; the plan and the exterior report the same 
 | # | Item | Done when | Current truth |
 | --- | --- | --- | --- |
 | M2.1 | Suite scene consumes `roomPlanFor(number)` | `src/game/roomBuilder.ts` builds entry, bathroom, wardrobe, sleeping, living and window from the plan, at the plan's dimensions, for every suite number | **Partial.** The builder constructs one fixed shell; `roomPlanFor` is consumed by maps and the directory, not by the 3D room |
-| M2.2 | Every suite type renders | `SUITE_TYPES` (standard, corner, accessible, penthouse) each have their plan built and are reachable in play | **Not implemented** as distinct 3D interiors |
+| M2.2 | Every suite type renders | `SUITE_TYPES` (standard, corner, accessible, penthouse) each have their plan built and are reachable in play | **Partial.** Six plan suite types (`SUITE_TYPES`) now get distinct feature wall, ceiling, curtains, rug and pendant sets (`src/game/suiteStyles.ts`); room layouts are still one shell |
 | M2.3 | Rear gallery link | The four residential gallery plates are walkable end to end; the test in `server/test/door-interaction-regression.test.mjs` is un-marked and passes | **Verified** (8 Dec 2026; marker removed, test gates the build) |
 | M2.4 | Restroom stand point | The shared restroom door stand point sits on the hall side; its test is un-marked and passes | **Verified** (8 Dec 2026; marker removed, test gates the build) |
 | M2.5 | Duplicate amenity scenes removed | One lobby, one marketplace, one casino, one rooftop scene instance; no orphaned duplicate builder | **Partial**; verify and delete orphans found |
@@ -162,11 +162,11 @@ floors never merge; the map's floor matches the built floor.
 
 | Level | What "done" means | Current truth |
 | --- | --- | --- |
-| **B1 Marketplace** | Shops have tenancy, a browse/buy flow in Yuanzi and Tongbao, at least three distinct storefronts with real stock, and a directory that matches | **Partial.** 50 spaces built; `ShopModal` and the currency ledger work; most marketplace anchors are prompt-only and tenancy is not modelled |
+| **B1 Marketplace** | Shops have tenancy, a browse/buy flow in Yuanzi and Tongbao, at least three distinct storefronts with real stock, and a directory that matches | **Partial.** 50 spaces built; `ShopModal` and the currency ledger work; most marketplace anchors are prompt-only and tenancy is not modelled. **Finish (8 Dec 2026, PR #121):** every shop has a themed floor, lit fascia, bronze portal, stocked back wall and an opening onto its concourse; food hall stalls, arcade, loading dock and a metro departures board are dressed |
 | **L1 Grand Lobby** | Concierge/check-in, directory, keycard terminal, lobby bar and restroom all work; the lobby is a destination, never the spawn | **Partial.** Geometry and several interactions exist; no check-in flow, little to do |
-| **L2 Casino & entertainment** | Playable blackjack, arcade and bowling in M5; sky bar and nightclub have at least one real interaction | **Not implemented** as gameplay |
-| **L3–L8 Residences** | Galleries connected (M2.3), 281 suites planned and enterable, suite ownership and guest doors correct | **Partial** |
-| **L9 Rooftop** | Pool, bar and view deck with real interactions; lift and stairs arrive there | **Implemented, not verified** |
+| **L2 Casino & entertainment** | Playable blackjack, arcade and bowling in M5; sky bar and nightclub have at least one real interaction | **Not implemented** as gameplay. **Finish (8 Dec 2026, PR #121):** gaming hall with felt tables, slot banks and a high-limit salon (social chips only), nightclub dance floors and DJ booth, music stage, competition arena and VIP salons are built and prompt-interactive |
+| **L3–L8 Residences** | Galleries connected (M2.3), 281 suites planned and enterable, suite ownership and guest doors correct | **Partial.** Galleries have a travertine runner, coves and sconces; each floor has its own amenity (winter garden, library, fitness, sky terrace, kitchen, club lounge) |
+| **L9 Rooftop** | Pool, bar and view deck with real interactions; lift and stairs arrive there | **Implemented, not verified.** Teak decks, cabanas with daybeds, sky garden, fire-pit terrace, festoon lights, event truss and lit fascias added 8 Dec 2026 |
 
 **Exit for M4:** every level has at least one real, server-authoritative interaction and one reason
 to return; the interaction coverage matrix in `docs/INTERACTIONS.md` is completed.

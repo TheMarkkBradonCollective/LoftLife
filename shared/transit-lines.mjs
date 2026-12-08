@@ -67,7 +67,12 @@ const LINE_SPECS = [
       curbStop('air-o15', 'O St & 15th St', 14, 14, 'u', 1, 1),
       curbStop('air-o20', 'O St & 20th St', 14, 19, 'u', 1, 1),
       curbStop('air-w20', 'W St & 20th St', 22, 19, 'u', 1, -1),
-      curbStop('air-w28', 'W St & 28th St', 22, 27, 'z', -1, 1),
+      // The streets inside the Meridian precinct (S–Z × 26th–30th) are
+      // retired, so the express serves the forecourt on 26th St and runs round
+      // the precinct on Z St and 30th St to reach the terminal.
+      curbStop('air-meridian', 'The Meridian · 26th St', 22, 25, 'z', 1, -1),
+      curbStop('air-z26', 'Z St & 26th St', 25, 25, 'u', -1, 1),
+      curbStop('air-x30', 'X St & 30th St', 23, 29, 'z', -1, -1),
       airportTerminalStop(
         buildAirportCampus(
           U,
@@ -76,6 +81,7 @@ const LINE_SPECS = [
           Z.map((_, index) => halfWidthZ(index))
         )
       ),
+      curbStop('air-r30', 'R St & 30th St', 17, 29, 'z', 1, 1),
     ],
   },
   {

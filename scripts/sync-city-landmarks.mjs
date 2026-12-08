@@ -35,7 +35,8 @@ try {
 }
 
 const loftDoor = CITY_LAYOUT.loftDoorPos;
-const hotelArrival = { x: loftDoor.x, z: loftDoor.z + 2.2 };
+// The porch faces north: arrivals stand in the forecourt, clear of the portal props.
+const hotelArrival = { x: loftDoor.x, z: loftDoor.z - 4.2 };
 const plaza = CITY_LAYOUT.loftCenter;
 const plazaArrival = { x: plaza.x, z: plaza.z + 4.2 };
 

@@ -86,12 +86,16 @@ test('the origin reads as M Street and 15th Street', () => {
   assert.match(label, /M St & 15th St/);
 });
 
-test('the hotel block names the hotel and a nearby numbered street', () => {
-  const { hotelCenter } = layout.CITY_LAYOUT;
-  const label = layout.getCityLocationLabel(hotelCenter.x, hotelCenter.z);
-  assert.match(label, /Meridian/);
-  assert.match(label, /28th St|29th St/);
-  assert.match(label, /W St|X St/);
+test('the hotel precinct names the hotel and its forecourt address', () => {
+  // The Meridian stands on the S–Z × 26th–30th precinct with its streets
+  // retired; anywhere on the site reads as the building at its arrival address.
+  const { hotelCenter, loftDoorPos } = layout.CITY_LAYOUT;
+  for (const point of [hotelCenter, { x: loftDoorPos.x, z: loftDoorPos.z - 6 }]) {
+    const label = layout.getCityLocationLabel(point.x, point.z);
+    assert.match(label, /Meridian/);
+    assert.match(label, /26th St/);
+    assert.match(label, /W St/);
+  }
 });
 
 test('the minimap shelters use the rideable sidewalk pads', () => {

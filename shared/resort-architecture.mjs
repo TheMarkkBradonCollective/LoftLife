@@ -65,6 +65,14 @@ export const ROOFTOP_HEIGHT = 5.4;
 export const BUILDING_BOUNDS = Object.freeze({ x: -106, z: -72, w: 212, d: 144 });
 export const BUILDING_HEIGHT = BASEMENT_HEIGHT + LOBBY_HEIGHT + ENTERTAINMENT_HEIGHT + SUITE_HEIGHT * 6 + ROOFTOP_HEIGHT;
 
+/**
+ * The approved city parcel (G1). Chosen by the parcel-fit study in
+ * scripts/meridian-parcel-study.mjs; shared/meridian-parcel.mjs places the
+ * envelope on it and every exterior, map and arrival coordinate derives from
+ * that placement.
+ */
+export const MERIDIAN_PARCEL_ID = 'precinct-S-Z-26-30';
+
 /** Residential Atrium Gallery spine (shared with shared/hotel-door-geometry.mjs). */
 export const GALLERY = Object.freeze({ x: -12, z: -4.2, w: 24, d: 8.4 });
 

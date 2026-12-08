@@ -1,0 +1,1084 @@
+import * as THREE from 'three';
+import { M, block, flat, oliveTree, planterBed, sofa } from './meridianAtrium';
+
+/**
+ * LoftLife Meridian — finishing kit.
+ *
+ * The plan builder (resortBuilding.ts) lays out every level from
+ * shared/resort-architecture.mjs: plates, walls, openings and the furniture
+ * that carries seats and prompts. This module adds the finish the atrium set
+ * as the standard: travertine, bronze and walnut, lit shopfronts with their
+ * names over the door, floor finishes that say what each room is from the
+ * aerial camera, and the set pieces of the venues (club, music hall, arena,
+ * casino salons, food hall, dock, metro).
+ *
+ * Anything hung near a ceiling goes into `upper`, which the builder registers
+ * with the interior occlusion so the aerial camera sees through it while the
+ * first-person camera sees the full room.
+ */
+
+export type Rect = { x: number; z: number; w: number; d: number };
+export type Side = 'north' | 'south' | 'east' | 'west';
+export type Opening = { side: Side; at: number; width: number };
+type Blocker = { x: number; z: number; hw: number; hd: number };
+type Seat = { id: string; label: string; x: number; z: number; y?: number; yaw: number; kind: 'sofa' | 'chair' | 'lounger' | 'bench' };
+type Anchor = {
+  id: string;
+  label: string;
+  hint: string;
+  x: number;
+  z: number;
+  range?: number;
+  serves?: 'meal' | 'drink' | 'both';
+  opens?: 'clothing' | 'furniture';
+};
+export interface FinishSink {
+  blockers: Blocker[];
+  seats: Seat[];
+  anchors: Anchor[];
+}
+export interface PlanRoom {
+  id: string;
+  name: string;
+  kind: string;
+  rect: Rect;
+}
+
+export type Theme =
+  | 'fashion' | 'beauty' | 'market' | 'home' | 'dining' | 'foodhall' | 'bar' | 'arcade'
+  | 'casino' | 'highlimit' | 'vip' | 'club' | 'dj' | 'music' | 'arena' | 'lounge'
+  | 'spa' | 'gym' | 'library' | 'garden' | 'event' | 'kitchen' | 'dock' | 'office'
+  | 'restroom' | 'store' | 'service';
+
+/** What a plan room is, read from its id and name. */
+export function themeFor(space: { id: string; name: string; kind: string }): Theme {
+  const n = `${space.id} ${space.name}`.toLowerCase();
+  if (space.kind === 'service') {
+    if (n.includes('kitchen') || n.includes('bakery')) return 'kitchen';
+    if (n.includes('loading')) return 'dock';
+    if (n.includes('restroom') || n.includes('locker')) return 'restroom';
+    if (n.includes('office') || n.includes('operations') || n.includes('management') || n.includes('security') || n.includes('cashier') || n.includes('cage')) return 'office';
+    if (n.includes('stock') || n.includes('storage') || n.includes('larder') || n.includes('store')) return 'store';
+    return 'service';
+  }
+  if (n.includes('nightclub')) return 'club';
+  if (n.includes('dj stage')) return 'dj';
+  if (n.includes('music')) return 'music';
+  if (n.includes('competition') || n.includes('arena')) return 'arena';
+  if (n.includes('vip') || n.includes('private salon') || n.includes('private-room') || n.includes('private dining')) return 'vip';
+  if (n.includes('high-limit')) return 'highlimit';
+  if (n.includes('gaming hall') || n.includes('poker')) return 'casino';
+  if (n.includes('food hall') || n.includes('food-hall')) return 'foodhall';
+  if (n.includes('bar') && !n.includes('barber')) return 'bar';
+  if (n.includes('arcade') || n.includes('game lounge')) return 'arcade';
+  if (n.includes('café') || n.includes('cafe') || n.includes('dining') || n.includes('restaurant') || n.includes('grill') || n.includes('kitchen')) return 'dining';
+  if (n.includes('spa') || n.includes('treatment') || n.includes('wellness') || n.includes('sauna')) return 'spa';
+  if (n.includes('salon') || n.includes('barber') || n.includes('makeup') || n.includes('nail') || n.includes('beauty') || n.includes('fragrance') || n.includes('style studio')) return 'beauty';
+  if (n.includes('furniture') || n.includes('living') || n.includes('lighting') || n.includes('interior design') || n.includes('home')) return 'home';
+  if (
+    n.includes('atelier') || n.includes('denim') || n.includes('footwear') || n.includes('shoe') || n.includes('accessories') ||
+    n.includes('tailoring') || n.includes('preview') || n.includes('boutique') || n.includes('fashion') || n.includes('edit') ||
+    n.includes('evening') || n.includes('resortwear') || n.includes('clothing') || n.includes('showroom') || n.includes('display') ||
+    n.includes('prow showcase') || n.includes('design studio')
+  ) return 'fashion';
+  if (n.includes('convenience') || n.includes('sundries') || n.includes('news') || n.includes('goods') || n.includes('specialty') || n.includes('vendor') || n.includes('gift') || n.includes('provisions')) return 'market';
+  if (n.includes('fitness') || n.includes('gym')) return 'gym';
+  if (n.includes('library') || n.includes('study') || n.includes('reading')) return 'library';
+  if (n.includes('garden') || n.includes('terrace')) return 'garden';
+  if (n.includes('event') || n.includes('assembly') || n.includes('gathering')) return 'event';
+  return 'lounge';
+}
+
+const RETAIL: Theme[] = ['fashion', 'beauty', 'market', 'home', 'dining', 'foodhall', 'bar', 'arcade', 'spa', 'library'];
+
+/* ─────────────────────────── textures ─────────────────────────── */
+
+const texCache = new Map<string, THREE.Texture | null>();
+function canvasTexture(key: string, w: number, h: number, draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void, repeat?: [number, number]) {
+  if (texCache.has(key)) return texCache.get(key)!;
+  let texture: THREE.Texture | null = null;
+  if (typeof document !== 'undefined') {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      draw(ctx, w, h);
+      texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = 4;
+      if (repeat) {
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(repeat[0], repeat[1]);
+      }
+    }
+  }
+  texCache.set(key, texture);
+  return texture;
+}
+
+function carpet(key: string, base: string, line: string, motif: string) {
+  return canvasTexture(`carpet-${key}`, 128, 128, (c, w, h) => {
+    c.fillStyle = base;
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = line;
+    c.lineWidth = 3;
+    c.strokeRect(4, 4, w - 8, h - 8);
+    c.fillStyle = motif;
+    c.beginPath();
+    c.moveTo(w / 2, 22);
+    c.lineTo(w - 22, h / 2);
+    c.lineTo(w / 2, h - 22);
+    c.lineTo(22, h / 2);
+    c.closePath();
+    c.fill();
+    c.fillStyle = line;
+    c.beginPath();
+    c.arc(w / 2, h / 2, 9, 0, Math.PI * 2);
+    c.fill();
+  });
+}
+
+function planks(key: string, a: string, b: string, seam: string) {
+  return canvasTexture(`planks-${key}`, 128, 128, (c, w, h) => {
+    for (let i = 0; i < 8; i += 1) {
+      c.fillStyle = i % 2 ? a : b;
+      c.fillRect(0, i * 16, w, 16);
+      c.fillStyle = seam;
+      c.fillRect(0, i * 16, w, 1.5);
+      c.fillRect(((i * 37) % 96) + 16, i * 16, 1.5, 16);
+    }
+  });
+}
+
+function tiles(key: string, a: string, b: string, grout: string, n = 4) {
+  return canvasTexture(`tiles-${key}`, 128, 128, (c, w, h) => {
+    const s = w / n;
+    for (let i = 0; i < n; i += 1) {
+      for (let j = 0; j < n; j += 1) {
+        c.fillStyle = (i + j) % 2 ? a : b;
+        c.fillRect(i * s, j * s, s, s);
+      }
+    }
+    c.strokeStyle = grout;
+    c.lineWidth = 1.5;
+    for (let i = 0; i <= n; i += 1) {
+      c.beginPath();
+      c.moveTo(i * s, 0);
+      c.lineTo(i * s, h);
+      c.moveTo(0, i * s);
+      c.lineTo(w, i * s);
+      c.stroke();
+    }
+  });
+}
+
+const GOODS_PALETTES: Record<string, string[]> = {
+  fashion: ['#e8dccb', '#2c2a2e', '#a3473b', '#c9a46a', '#6d7f8f', '#f1ece4', '#5b4a3c', '#b98a86'],
+  beauty: ['#f3d6d0', '#d9a7a0', '#efe6dc', '#c8a06a', '#b98a86', '#ffffff', '#8c5a6a'],
+  market: ['#d1493f', '#f2c14e', '#3a7d44', '#2f6fa8', '#f6efe2', '#e07b39', '#6b4e9b'],
+  home: ['#c9b89a', '#7a5a3c', '#e9e1d2', '#4e5d4a', '#b07a4a', '#2f3135'],
+  bar: ['#c98b3a', '#7fa36a', '#a8c4d8', '#d8c07a', '#9a3b2e', '#e8e0c8'],
+  library: ['#6b2e2a', '#2f4a3f', '#a07a3c', '#1f3550', '#7a6a52', '#c0a878', '#3a2a22'],
+  foodhall: ['#f4e3c1', '#c0392b', '#e67e22', '#27ae60', '#f1c40f'],
+  dining: ['#f4e3c1', '#c98b3a', '#7a5a3c'],
+  arcade: ['#ff4fa3', '#36d1ff', '#ffe14d', '#7c4dff', '#4dff88'],
+  spa: ['#e9e1d2', '#c8d6c4', '#d8cdbb', '#a8b8a0'],
+};
+
+/** A lit shelf of merchandise, drawn once per theme. */
+function goodsTexture(theme: string) {
+  const colors = GOODS_PALETTES[theme] ?? GOODS_PALETTES.market;
+  return canvasTexture(`goods-${theme}`, 256, 128, (c, w, h) => {
+    c.fillStyle = theme === 'arcade' ? '#120f1f' : theme === 'bar' ? '#2a1d14' : '#efe4d0';
+    c.fillRect(0, 0, w, h);
+    let seed = theme.length * 97;
+    const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    if (theme === 'fashion') {
+      c.fillStyle = '#9a7340';
+      c.fillRect(8, 18, w - 16, 3);
+      for (let x = 14; x < w - 14; x += 13) {
+        c.fillStyle = colors[Math.floor(rnd() * colors.length)];
+        const len = 50 + rnd() * 40;
+        c.fillRect(x, 22, 10, len);
+      }
+      c.fillStyle = '#d9ccb5';
+      c.fillRect(0, h - 14, w, 14);
+      return;
+    }
+    const rows = 3;
+    for (let r = 0; r < rows; r += 1) {
+      const y = 12 + r * 38;
+      c.fillStyle = theme === 'bar' ? '#d8954f' : '#9a7340';
+      c.fillRect(0, y + 30, w, 4);
+      for (let x = 6; x < w - 8; ) {
+        const iw = theme === 'library' ? 5 + rnd() * 5 : theme === 'bar' || theme === 'beauty' ? 7 + rnd() * 5 : 10 + rnd() * 14;
+        const ih = theme === 'library' ? 20 + rnd() * 9 : 12 + rnd() * 16;
+        c.fillStyle = colors[Math.floor(rnd() * colors.length)];
+        c.fillRect(x, y + 30 - ih, iw, ih);
+        x += iw + (theme === 'library' ? 1 : 4);
+      }
+    }
+  });
+}
+
+function signTex(text: string, sub?: string, palette: 'walnut' | 'neon' | 'stone' = 'walnut') {
+  return canvasTexture(`sign-${palette}-${text}-${sub ?? ''}`, 512, 96, (c, w, h) => {
+    c.fillStyle = palette === 'neon' ? '#140f1c' : palette === 'stone' ? '#d8cbb2' : '#2a2119';
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = palette === 'neon' ? '#ff5fb0' : '#b8894a';
+    c.lineWidth = 4;
+    c.strokeRect(6, 6, w - 12, h - 12);
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    let size = sub ? 34 : 40;
+    c.font = `600 ${size}px Georgia, 'Times New Roman', serif`;
+    while (c.measureText(text.toUpperCase()).width > w - 40 && size > 14) {
+      size -= 2;
+      c.font = `600 ${size}px Georgia, 'Times New Roman', serif`;
+    }
+    c.fillStyle = palette === 'neon' ? '#ffd6ef' : palette === 'stone' ? '#3a2a1c' : '#e9c98a';
+    c.fillText(text.toUpperCase(), w / 2, sub ? h / 2 - 12 : h / 2 + 2);
+    if (sub) {
+      c.font = `500 18px Georgia, serif`;
+      c.fillStyle = palette === 'neon' ? '#8fe3ff' : '#cdb48a';
+      c.fillText(sub, w / 2, h / 2 + 24);
+    }
+  });
+}
+
+/* ─────────────────────────── materials ─────────────────────────── */
+
+function std(color: number, options: THREE.MeshStandardMaterialParameters = {}) {
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...options });
+}
+function glow(color: number, emissive: number, intensity = 1) {
+  return new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: intensity, roughness: 0.5 });
+}
+
+export const F = {
+  felt: std(0x1f5a44, { roughness: 0.9 }),
+  feltRed: std(0x6e1e28, { roughness: 0.9 }),
+  velvet: std(0x5a1f2e, { roughness: 0.85 }),
+  velvetNavy: std(0x1f2a44, { roughness: 0.85 }),
+  leather: M.leather,
+  leatherDark: std(0x3a2418, { roughness: 0.55 }),
+  steel: std(0xb8bcc0, { roughness: 0.32, metalness: 0.75 }),
+  concrete: std(0x8d8a84, { roughness: 0.95 }),
+  charcoal: std(0x24262b, { roughness: 0.6 }),
+  black: std(0x111114, { roughness: 0.35 }),
+  hazard: std(0xd8a21c, { roughness: 0.7 }),
+  shutter: std(0x9aa0a6, { roughness: 0.6, metalness: 0.4 }),
+  pallet: std(0xa98252, { roughness: 0.9 }),
+  crate: std(0xc2a074, { roughness: 0.9 }),
+  marbleWhite: std(0xe8e2d8, { roughness: 0.35 }),
+  mirror: std(0xcfd8dc, { roughness: 0.08, metalness: 0.9 }),
+  cove: glow(0xffe2b0, 0xffb764, 1.1),
+  pink: glow(0xffc2dc, 0xff4fa3, 1.4),
+  cyan: glow(0xbfefff, 0x36c8ff, 1.4),
+  violet: glow(0xd6c2ff, 0x7c4dff, 1.3),
+  amber: glow(0xffe2b0, 0xffa640, 1.3),
+  screen: glow(0x10202c, 0x2f83b8, 0.9),
+  bulb: glow(0xfff1cf, 0xffc97a, 1.5),
+};
+
+const floorCache = new Map<Theme, THREE.Material>();
+function floorMat(theme: Theme): THREE.Material | null {
+  if (floorCache.has(theme)) return floorCache.get(theme)!;
+  let mat: THREE.Material | null = null;
+  const tex = (t: THREE.Texture | null, color = 0xffffff, rough = 0.7) => std(color, { map: t ?? undefined, roughness: rough });
+  switch (theme) {
+    case 'fashion': mat = tex(planks('oak', '#c9a77a', '#bf9c6e', '#8c6a44'), 0xffffff, 0.55); break;
+    case 'home': mat = tex(planks('walnut', '#8a6644', '#7d5b3b', '#4e3320'), 0xffffff, 0.55); break;
+    case 'beauty': mat = tex(tiles('blush', '#e6d3c8', '#dcc6b9', '#c8ab9a'), 0xffffff, 0.4); break;
+    case 'market': mat = tex(tiles('terrazzo', '#c9b596', '#bfa98a', '#9a8466'), 0xffffff, 0.5); break;
+    case 'dining': case 'foodhall': mat = tex(tiles('travertine', '#c2ab8a', '#b39c7c', '#8a7860', 2), 0xffffff, 0.5); break;
+    case 'bar': mat = tex(planks('bar', '#5a3c26', '#4e3320', '#2a1a10'), 0xffffff, 0.45); break;
+    case 'arcade': mat = tex(carpet('arcade', '#1a1430', '#36d1ff', '#3a1f5c')); break;
+    case 'casino': mat = tex(carpet('casino', '#5a1a24', '#c99a4a', '#7a2a30')); break;
+    case 'highlimit': mat = tex(carpet('highlimit', '#123528', '#c99a4a', '#1d4a38')); break;
+    case 'vip': mat = tex(carpet('vip', '#3a1a34', '#c99a4a', '#4e2446')); break;
+    case 'club': case 'dj': mat = std(0x101015, { roughness: 0.25, metalness: 0.2 }); break;
+    case 'music': mat = tex(planks('stage', '#3a2a1e', '#33251a', '#1a120c')); break;
+    case 'arena': mat = std(0x22252b, { roughness: 0.6 }); break;
+    case 'lounge': mat = tex(carpet('lounge', '#6f5a4a', '#b8894a', '#7d6654')); break;
+    case 'library': mat = tex(carpet('library', '#2f4a3f', '#b8894a', '#365646')); break;
+    case 'garden': mat = tex(planks('teak', '#9a6b44', '#8a5c34', '#5a3a20'), 0xffffff, 0.8); break;
+    case 'spa': mat = tex(tiles('spa', '#ddd3c2', '#d4c9b6', '#b8ab94', 2), 0xffffff, 0.45); break;
+    case 'gym': mat = std(0x3a3d42, { roughness: 0.92 }); break;
+    case 'event': mat = tex(planks('event', '#b08a5c', '#a57f52', '#7a5a3c')); break;
+    case 'kitchen': case 'restroom': mat = tex(tiles('white', '#e4e0d8', '#dcd7cd', '#b8b2a6', 8), 0xffffff, 0.35); break;
+    case 'dock': case 'store': case 'service': mat = F.concrete; break;
+    case 'office': mat = tex(carpet('office', '#5e636b', '#70757d', '#666b73')); break;
+  }
+  if (mat && (mat as THREE.MeshStandardMaterial).map) {
+    const map = (mat as THREE.MeshStandardMaterial).map!;
+    map.wrapS = THREE.RepeatWrapping;
+    map.wrapT = THREE.RepeatWrapping;
+  }
+  floorCache.set(theme, mat!);
+  return mat;
+}
+
+const goodsMatCache = new Map<string, THREE.Material>();
+function goodsMat(theme: string, lit = true) {
+  const key = `${theme}-${lit}`;
+  if (goodsMatCache.has(key)) return goodsMatCache.get(key)!;
+  const map = goodsTexture(theme);
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: map ?? undefined,
+    emissive: lit ? 0xffffff : 0x000000,
+    emissiveMap: lit && map ? map : undefined,
+    emissiveIntensity: lit ? 0.42 : 0,
+    roughness: 0.6,
+  });
+  goodsMatCache.set(key, mat);
+  return mat;
+}
+
+function signMat(text: string, sub?: string, palette: 'walnut' | 'neon' | 'stone' = 'walnut') {
+  const map = signTex(text, sub, palette);
+  if (!map) return M.bronzeDark;
+  return new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: palette === 'neon' ? 0.9 : 0.5, roughness: 0.5 });
+}
+
+/* ─────────────────────────── geometry helpers ─────────────────────────── */
+
+const planeGeo = new THREE.PlaneGeometry(1, 1);
+
+/** A vertical plane of size w × h, centred at (x, y, z), facing yaw ry. */
+export function panel(parent: THREE.Object3D, mat: THREE.Material, w: number, h: number, x: number, y: number, z: number, ry: number) {
+  const mesh = new THREE.Mesh(planeGeo, mat);
+  mesh.scale.set(w, h, 1);
+  mesh.position.set(x, y, z);
+  mesh.rotation.y = ry;
+  parent.add(mesh);
+  return mesh;
+}
+
+/** A floor finish with its texture repeated at roughly `tile` metres. */
+export function floorFinish(parent: THREE.Object3D, theme: Theme, rect: Rect, inset = 0.14, tile = 2) {
+  const base = floorMat(theme);
+  if (!base) return null;
+  const w = rect.w - inset * 2;
+  const d = rect.d - inset * 2;
+  if (w <= 0.4 || d <= 0.4) return null;
+  let mat = base;
+  const map = (base as THREE.MeshStandardMaterial).map;
+  if (map) {
+    const own = (base as THREE.MeshStandardMaterial).clone();
+    own.map = map.clone();
+    own.map.needsUpdate = true;
+    own.map.repeat.set(Math.max(1, w / tile), Math.max(1, d / tile));
+    mat = own;
+  }
+  return flat(parent, mat, w, d, rect.x + rect.w / 2, 0.012, rect.z + rect.d / 2);
+}
+
+/** Where a side of a room is, its length and the yaw that faces out of the room. */
+function sideFrame(rect: Rect, side: Side) {
+  switch (side) {
+    case 'north': return { along: 'x' as const, line: rect.z, from: rect.x, to: rect.x + rect.w, out: -1, ry: Math.PI };
+    case 'south': return { along: 'x' as const, line: rect.z + rect.d, from: rect.x, to: rect.x + rect.w, out: 1, ry: 0 };
+    case 'west': return { along: 'z' as const, line: rect.x, from: rect.z, to: rect.z + rect.d, out: -1, ry: -Math.PI / 2 };
+    case 'east': return { along: 'z' as const, line: rect.x + rect.w, from: rect.z, to: rect.z + rect.d, out: 1, ry: Math.PI / 2 };
+  }
+}
+
+function onFace(rect: Rect, side: Side, t: number, offset: number) {
+  const f = sideFrame(rect, side);
+  const n = f.line + f.out * offset;
+  return f.along === 'x' ? { x: t, z: n, ry: f.ry } : { x: n, z: t, ry: f.ry };
+}
+
+const opposite: Record<Side, Side> = { north: 'south', south: 'north', east: 'west', west: 'east' };
+
+/* ─────────────────────────── shopfront ─────────────────────────── */
+
+/**
+ * The street face of a room on its circulation side: a lit fascia with the
+ * room's name, a bronze portal round the opening, lit display windows either
+ * side and a warm cove line along the top of the wall.
+ */
+export function shopfront(parent: THREE.Object3D, room: PlanRoom, front: Opening, wallHeight: number, theme: Theme) {
+  const f = sideFrame(room.rect, front.side);
+  const len = f.to - f.from;
+  const faceOff = 0.125;
+  const neon = ['club', 'dj', 'arcade', 'arena', 'music'].includes(theme);
+  // Fascia sign.
+  const fw = Math.min(len - 0.6, Math.max(3.2, front.width + 2.6));
+  const fy = Math.min(wallHeight - 0.55, 3.25);
+  const fc = Math.min(Math.max(front.at, f.from + fw / 2 + 0.2), f.to - fw / 2 - 0.2);
+  const sp = onFace(room.rect, front.side, fc, faceOff + 0.02);
+  panel(parent, signMat(room.name, undefined, neon ? 'neon' : 'walnut'), fw, 0.62, sp.x, fy, sp.z, sp.ry);
+  // Bronze portal.
+  const jambs = [front.at - front.width / 2 - 0.07, front.at + front.width / 2 + 0.07];
+  for (const t of jambs) {
+    const p = onFace(room.rect, front.side, t, faceOff);
+    const b = block(parent, M.bronze, f.along === 'x' ? 0.14 : 0.1, 2.42, f.along === 'x' ? 0.1 : 0.14, p.x, 0, p.z);
+    b.castShadow = false;
+  }
+  {
+    const p = onFace(room.rect, front.side, front.at, faceOff);
+    block(parent, M.bronze, f.along === 'x' ? front.width + 0.28 : 0.1, 0.14, f.along === 'x' ? 0.1 : front.width + 0.28, p.x, 2.32, p.z);
+  }
+  // Display windows.
+  if (RETAIL.includes(theme)) {
+    const segs: [number, number][] = [
+      [f.from + 0.5, front.at - front.width / 2 - 0.55],
+      [front.at + front.width / 2 + 0.55, f.to - 0.5],
+    ];
+    for (const [a, b] of segs) {
+      const w = Math.min(b - a, 7);
+      if (w < 1.3) continue;
+      const c = (a + b) / 2;
+      const p = onFace(room.rect, front.side, c, faceOff + 0.01);
+      panel(parent, goodsMat(theme === 'foodhall' || theme === 'dining' ? 'dining' : theme), w, 1.9, p.x, 1.25, p.z, p.ry);
+      block(parent, M.bronze, f.along === 'x' ? w + 0.1 : 0.08, 0.08, f.along === 'x' ? 0.08 : w + 0.1, p.x, 0.26, p.z);
+      block(parent, M.bronze, f.along === 'x' ? w + 0.1 : 0.08, 0.06, f.along === 'x' ? 0.08 : w + 0.1, p.x, 2.2, p.z);
+    }
+  } else if (neon) {
+    for (const t of [f.from + 0.4, f.to - 0.4]) {
+      const p = onFace(room.rect, front.side, t, faceOff + 0.01);
+      block(parent, theme === 'arcade' || theme === 'arena' ? F.cyan : F.pink, 0.1, Math.min(wallHeight - 0.4, 3.6), 0.1, p.x, 0.1, p.z);
+    }
+  }
+  // Cove line along the top of the face.
+  {
+    const p = onFace(room.rect, front.side, (f.from + f.to) / 2, faceOff + 0.02);
+    const cy = Math.min(wallHeight - 0.12, 3.9);
+    block(parent, neon ? (theme === 'club' || theme === 'dj' ? F.pink : F.cyan) : F.cove, f.along === 'x' ? len - 0.2 : 0.05, 0.06, f.along === 'x' ? 0.05 : len - 0.2, p.x, cy, p.z);
+  }
+}
+
+/** A stocked wall: lit merchandise on the inner face of one side of a room. */
+function stockedWall(parent: THREE.Object3D, room: PlanRoom, side: Side, theme: string, height = 2.2, y = 1.35) {
+  const f = sideFrame(room.rect, side);
+  const len = f.to - f.from;
+  const w = Math.min(len - 1.4, 12);
+  if (w < 1.2) return;
+  const p = onFace(room.rect, side, (f.from + f.to) / 2, -0.125);
+  panel(parent, goodsMat(theme, true), w, height, p.x, y, p.z, p.ry + Math.PI);
+}
+
+/* ─────────────────────────── set pieces ─────────────────────────── */
+
+export function chandelier(upper: THREE.Object3D, x: number, y: number, z: number, radius = 1.6) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.05, 6, 32), M.bronze);
+  ring.rotation.x = Math.PI / 2;
+  g.add(ring);
+  const inner = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.62, 0.04, 6, 24), F.cove);
+  inner.rotation.x = Math.PI / 2;
+  inner.position.y = -0.18;
+  g.add(inner);
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.2, 4), M.bronzeDark);
+  rod.position.y = 0.6;
+  g.add(rod);
+  upper.add(g);
+  return g;
+}
+
+export function pendant(upper: THREE.Object3D, x: number, y: number, z: number) {
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.42, 0.34, 12, 1, true), M.bronze);
+  shade.position.set(x, y, z);
+  upper.add(shade);
+  const bulb = new THREE.Mesh(new THREE.CircleGeometry(0.36, 12), F.bulb);
+  bulb.rotation.x = Math.PI / 2;
+  bulb.position.set(x, y - 0.16, z);
+  upper.add(bulb);
+}
+
+function stool(parent: THREE.Object3D, x: number, z: number, mat: THREE.Material = F.leatherDark) {
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.16, 0.62, 8), M.bronze);
+  leg.position.set(x, 0.31, z);
+  parent.add(leg);
+  const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 12), mat);
+  seat.position.set(x, 0.66, z);
+  parent.add(seat);
+}
+
+function feltTable(parent: THREE.Object3D, x: number, z: number, ry: number, felt: THREE.Material) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = ry;
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 0.08, 28, 1, false, 0, Math.PI), felt);
+  top.position.y = 0.82;
+  g.add(top);
+  const rail = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.08, 8, 28, Math.PI), F.leatherDark);
+  rail.rotation.x = Math.PI / 2;
+  rail.position.y = 0.86;
+  g.add(rail);
+  block(g, M.walnut, 2.5, 0.12, 0.3, 0, 0.76, -0.05);
+  block(g, M.walnut, 0.5, 0.76, 0.5, 0, 0, 0.35);
+  for (let i = 0; i < 5; i += 1) {
+    const a = Math.PI * (0.12 + i * 0.19);
+    stool(g, Math.cos(a) * 1.75, Math.sin(a) * 1.75);
+  }
+  parent.add(g);
+  return g;
+}
+
+function slotBank(parent: THREE.Object3D, x: number, z: number, count: number, ry: number) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = ry;
+  for (let i = 0; i < count; i += 1) {
+    const sx = (i - (count - 1) / 2) * 0.82;
+    block(g, F.charcoal, 0.74, 1.3, 0.62, sx, 0, 0);
+    block(g, F.screen, 0.6, 0.5, 0.04, sx, 1.0, 0.32);
+    block(g, i % 2 ? F.pink : F.amber, 0.74, 0.3, 0.6, sx, 1.62, 0);
+    block(g, M.bronze, 0.62, 0.08, 0.3, sx, 0.82, 0.38);
+  }
+  block(g, M.bronze, count * 0.82, 0.08, 0.66, 0, 1.92, 0);
+  parent.add(g);
+  return g;
+}
+
+/* ─────────────────────────── room finishing ─────────────────────────── */
+
+export interface FinishOptions {
+  /** The opening onto circulation, when the room has one. */
+  front: Opening | null;
+  wallHeight: number;
+  ceilingHeight: number;
+}
+
+/**
+ * Finish one plan room. Returns true when the room was fully furnished here,
+ * so the generic furnisher should skip it.
+ */
+export function finishRoom(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions): boolean {
+  const theme = themeFor(room);
+  const r = room.rect;
+  floorFinish(parent, theme, r);
+  const publicRoom = room.kind !== 'service' && room.kind !== 'circulation' && room.kind !== 'suite' && room.kind !== 'core';
+  if (publicRoom && options.front) shopfront(parent, room, options.front, options.wallHeight, theme);
+  const back: Side = options.front ? opposite[options.front.side] : 'north';
+  if (['fashion', 'beauty', 'market', 'home', 'library'].includes(theme) && r.w >= 5 && r.d >= 5) stockedWall(parent, room, back, theme);
+  const cx = r.x + r.w / 2;
+  const cz = r.z + r.d / 2;
+  const id = room.id;
+  const big = r.w * r.d > 140;
+  if (big && publicRoom && !['club', 'dj', 'arena', 'music', 'garden'].includes(theme)) {
+    const lightY = Math.min(options.ceilingHeight - 0.9, 4.2);
+    const nx = Math.max(1, Math.round(r.w / 9));
+    const nz = Math.max(1, Math.round(r.d / 9));
+    for (let i = 0; i < nx; i += 1) {
+      for (let j = 0; j < nz; j += 1) {
+        const px = r.x + (r.w / nx) * (i + 0.5);
+        const pz = r.z + (r.d / nz) * (j + 0.5);
+        if (theme === 'casino' || theme === 'highlimit' || theme === 'vip') chandelier(upper, px, lightY, pz, 1.4);
+        else pendant(upper, px, lightY, pz);
+      }
+    }
+  }
+  switch (theme) {
+    case 'club': return furnishClub(parent, upper, room, sink, options, false);
+    case 'dj': return furnishClub(parent, upper, room, sink, options, true);
+    case 'music': return furnishMusic(parent, upper, room, sink, options);
+    case 'arena': return furnishArena(parent, room, sink, options);
+    case 'vip': return furnishVip(parent, upper, room, sink, options);
+    case 'casino': return furnishGaming(parent, room, sink, options, false);
+    case 'highlimit': return furnishGaming(parent, room, sink, options, true);
+    case 'foodhall': return furnishFoodHall(parent, room, sink, options);
+    case 'dock': return furnishDock(parent, room, sink);
+    case 'kitchen': return furnishKitchen(parent, room, sink);
+    case 'library': return furnishLibrary(parent, room, sink, options);
+    case 'garden': return furnishGarden(parent, room, sink);
+    default:
+      void cx; void cz; void id;
+      return false;
+  }
+}
+
+function frontInfo(room: PlanRoom, options: FinishOptions) {
+  const side = options.front?.side ?? 'south';
+  const f = sideFrame(room.rect, opposite[side]);
+  // Unit vector from the front wall towards the back wall.
+  const inward = side === 'north' ? { x: 0, z: 1 } : side === 'south' ? { x: 0, z: -1 } : side === 'west' ? { x: 1, z: 0 } : { x: -1, z: 0 };
+  return { side, back: f, inward };
+}
+
+/** Point in the room by (u along the back wall 0..1, v from back wall in metres). */
+function roomPoint(room: PlanRoom, options: FinishOptions, u: number, v: number) {
+  const r = room.rect;
+  const { side } = frontInfo(room, options);
+  switch (side) {
+    case 'south': return { x: r.x + r.w * u, z: r.z + v, face: 0 };
+    case 'north': return { x: r.x + r.w * (1 - u), z: r.z + r.d - v, face: Math.PI };
+    case 'east': return { x: r.x + v, z: r.z + r.d * (1 - u), face: Math.PI / 2 };
+    case 'west': return { x: r.x + r.w - v, z: r.z + r.d * u, face: -Math.PI / 2 };
+  }
+}
+
+function roomDepth(room: PlanRoom, options: FinishOptions) {
+  const side = options.front?.side ?? 'south';
+  return side === 'north' || side === 'south' ? room.rect.d : room.rect.w;
+}
+function roomWidth(room: PlanRoom, options: FinishOptions) {
+  const side = options.front?.side ?? 'south';
+  return side === 'north' || side === 'south' ? room.rect.w : room.rect.d;
+}
+
+function addBlockerRot(sink: FinishSink, x: number, z: number, w: number, d: number, face: number) {
+  const turned = Math.abs(Math.sin(face)) > 0.5;
+  sink.blockers.push({ x, z, hw: (turned ? d : w) / 2, hd: (turned ? w : d) / 2 });
+}
+
+function furnishClub(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions, stageOnly: boolean) {
+  const W = roomWidth(room, options);
+  const D = roomDepth(room, options);
+  const centre = roomPoint(room, options, 0.5, D * 0.52);
+  const floorW = Math.min(W - 4, 14);
+  const floorD = Math.min(D - 7, 10);
+  const tex = canvasTexture('dancefloor', 128, 128, (c, w, h) => {
+    const cols = ['#ff4fa3', '#36c8ff', '#7c4dff', '#ffd24d', '#1a1a24'];
+    for (let i = 0; i < 4; i += 1) for (let j = 0; j < 4; j += 1) {
+      c.fillStyle = cols[(i * 3 + j * 2) % cols.length];
+      c.fillRect(i * 32 + 1, j * 32 + 1, 30, 30);
+    }
+  });
+  const dance = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tex ?? undefined, emissive: 0xffffff, emissiveMap: tex ?? undefined, emissiveIntensity: 0.75, roughness: 0.3 });
+  if (tex) {
+    const own = tex.clone();
+    own.wrapS = own.wrapT = THREE.RepeatWrapping;
+    own.repeat.set(floorW / 2.4, floorD / 2.4);
+    own.needsUpdate = true;
+    dance.map = own;
+    dance.emissiveMap = own;
+  }
+  const turned = Math.abs(Math.sin(centre.face)) > 0.5;
+  flat(parent, dance, turned ? floorD : floorW, turned ? floorW : floorD, centre.x, 0.02, centre.z);
+  // DJ booth against the back wall.
+  const booth = roomPoint(room, options, 0.5, 1.6);
+  const g = new THREE.Group();
+  g.position.set(booth.x, 0, booth.z);
+  g.rotation.y = booth.face;
+  block(g, F.black, Math.min(W - 2, stageOnly ? W - 1.5 : 8), 0.5, 3.2, 0, 0, -0.4);
+  block(g, F.charcoal, 3.4, 1.1, 1.0, 0, 0.5, 0.2);
+  block(g, F.pink, 3.4, 0.08, 0.04, 0, 1.2, 0.72);
+  block(g, F.cyan, 3.4, 0.06, 0.04, 0, 0.9, 0.72);
+  for (const sx of [-0.9, 0.9]) {
+    const deck = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.05, 20), F.black);
+    deck.position.set(sx, 1.64, 0.2);
+    g.add(deck);
+  }
+  block(g, F.screen, Math.min(W - 3, 9), 2.6, 0.08, 0, 1.6, -1.9);
+  for (const sx of [-1, 1]) block(g, F.black, 1.0, 2.4, 0.9, sx * Math.min(W / 2 - 1.2, 5.5), 0.5, -0.6);
+  parent.add(g);
+  addBlockerRot(sink, booth.x, booth.z, Math.min(W - 2, 8), 3.4, booth.face);
+  // LED pillars and booth seating along the side walls.
+  if (!stageOnly) {
+    for (const u of [0.04, 0.96]) {
+      for (let k = 0; k < 3; k += 1) {
+        const p = roomPoint(room, options, u, 4.5 + k * ((D - 7) / 2.5));
+        const s = sofaLong(parent, p.x, p.z, p.face + (u < 0.5 ? -Math.PI / 2 : Math.PI / 2), F.velvetNavy);
+        void s;
+        addBlockerRot(sink, p.x, p.z, 0.9, 2.4, p.face);
+        sink.seats.push({ id: `${room.id}-booth-${u}-${k}`, label: 'Club Booth', x: p.x, z: p.z, yaw: p.face + (u < 0.5 ? -Math.PI / 2 : Math.PI / 2), kind: 'sofa' });
+      }
+    }
+  }
+  // Truss with coloured lamps over the floor.
+  const trussY = Math.min(options.ceilingHeight - 1.0, 5.6);
+  const t = new THREE.Group();
+  t.position.set(centre.x, trussY, centre.z);
+  t.rotation.y = centre.face;
+  block(t, F.steel, floorW, 0.12, 0.12, 0, 0, -floorD / 2);
+  block(t, F.steel, floorW, 0.12, 0.12, 0, 0, floorD / 2);
+  for (let i = 0; i < 6; i += 1) {
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.3, 8), [F.pink, F.cyan, F.violet][i % 3]);
+    lamp.position.set(-floorW / 2 + (floorW / 5) * i, -0.2, (i % 2 ? 1 : -1) * floorD / 2);
+    t.add(lamp);
+  }
+  upper.add(t);
+  sink.anchors.push({ id: `${room.id}-dance`, label: stageOnly ? 'DJ Stage' : 'Dance Floor', hint: stageOnly ? 'Take the decks for a set' : 'Dance to the resident DJ', x: centre.x, z: centre.z, range: 4 });
+  return true;
+}
+
+function sofaLong(parent: THREE.Object3D, x: number, z: number, ry: number, mat: THREE.Material) {
+  return sofa(parent, x, z, ry, mat, 2.4);
+}
+
+function furnishMusic(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions) {
+  const W = roomWidth(room, options);
+  const D = roomDepth(room, options);
+  const stage = roomPoint(room, options, 0.5, 2.6);
+  const g = new THREE.Group();
+  g.position.set(stage.x, 0, stage.z);
+  g.rotation.y = stage.face;
+  const sw = Math.min(W - 3, 16);
+  block(g, M.walnut, sw, 0.9, 5, 0, 0, 0);
+  block(g, M.bronze, sw + 0.1, 0.06, 0.1, 0, 0.9, 2.5);
+  block(g, F.velvet, sw, Math.min(options.ceilingHeight - 1.5, 4.6), 0.12, 0, 0.9, -2.45);
+  for (const sx of [-1, 1]) {
+    block(g, F.black, 1.2, 2.6, 1.0, sx * (sw / 2 + 0.9), 0, 1.6);
+    block(g, F.charcoal, 1.0, 0.7, 0.9, sx * (sw / 2 - 1.2), 0.9, 1.6);
+  }
+  // Drum riser, amps and a grand piano silhouette.
+  block(g, F.charcoal, 3, 0.4, 2.2, 0, 0.9, -1.2);
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.5, 16), M.bronze);
+  drum.position.set(0, 1.55, -1.2);
+  g.add(drum);
+  const piano = block(g, F.black, 1.6, 1.0, 2.0, -sw / 2 + 2.2, 0.9, -0.4);
+  void piano;
+  parent.add(g);
+  addBlockerRot(sink, stage.x, stage.z, sw + 2.8, 5.2, stage.face);
+  // Standing tables on the floor and a rail.
+  for (let k = 0; k < 4; k += 1) {
+    const p = roomPoint(room, options, 0.2 + k * 0.2, D * 0.62);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.28, 1.05, 8), M.bronze);
+    leg.position.set(p.x, 0.52, p.z);
+    parent.add(leg);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.05, 16), M.walnut);
+    top.position.set(p.x, 1.07, p.z);
+    parent.add(top);
+    sink.blockers.push({ x: p.x, z: p.z, hw: 0.45, hd: 0.45 });
+  }
+  const trussY = Math.min(options.ceilingHeight - 1.0, 5.8);
+  const t = new THREE.Group();
+  t.position.set(stage.x, trussY, stage.z);
+  t.rotation.y = stage.face;
+  block(t, F.steel, sw, 0.14, 0.14, 0, 0, 2.6);
+  for (let i = 0; i < 7; i += 1) {
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.3, 8), i % 2 ? F.amber : F.violet);
+    lamp.position.set(-sw / 2 + (sw / 6) * i, -0.22, 2.6);
+    t.add(lamp);
+  }
+  upper.add(t);
+  sink.anchors.push({ id: `${room.id}-stage`, label: room.name, hint: 'Catch tonight’s live set', x: stage.x + Math.sin(stage.face) * 4.2, z: stage.z + Math.cos(stage.face) * 4.2, range: 4 });
+  return true;
+}
+
+function furnishArena(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions) {
+  const W = roomWidth(room, options);
+  const D = roomDepth(room, options);
+  // Big screen on the back wall.
+  const screenTex = canvasTexture('arena-screen', 256, 128, (c, w, h) => {
+    const grad = c.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#1a2a6c');
+    grad.addColorStop(1, '#7c1f5c');
+    c.fillStyle = grad;
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = '#ffffff';
+    c.font = '700 26px sans-serif';
+    c.textAlign = 'center';
+    c.fillText('MERIDIAN CUP', w / 2, 52);
+    c.font = '500 16px sans-serif';
+    c.fillStyle = '#8fe3ff';
+    c.fillText('ROUND OF 16 · LIVE', w / 2, 82);
+  });
+  const screenMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: screenTex ?? undefined, emissive: 0xffffff, emissiveMap: screenTex ?? undefined, emissiveIntensity: 0.85 });
+  const sp = roomPoint(room, options, 0.5, 0.14);
+  panel(parent, screenMat, Math.min(W - 4, 12), 4.2, sp.x, 3.0, sp.z, sp.face);
+  // Stage with two team desks.
+  const st = roomPoint(room, options, 0.5, 4);
+  const g = new THREE.Group();
+  g.position.set(st.x, 0, st.z);
+  g.rotation.y = st.face;
+  block(g, F.charcoal, Math.min(W - 6, 12), 0.6, 4.4, 0, 0, 0);
+  block(g, F.cyan, Math.min(W - 6, 12), 0.05, 0.05, 0, 0.6, 2.2);
+  for (const sx of [-1, 1]) {
+    block(g, F.black, 4.2, 0.8, 0.9, sx * 3, 0.6, 0.6);
+    block(g, sx < 0 ? F.cyan : F.pink, 4.2, 0.12, 0.04, sx * 3, 1.3, 1.06);
+    for (let k = 0; k < 3; k += 1) block(g, F.screen, 0.7, 0.42, 0.04, sx * 3 + (k - 1) * 1.3, 1.62, 0.3);
+  }
+  parent.add(g);
+  addBlockerRot(sink, st.x, st.z, Math.min(W - 6, 12), 4.6, st.face);
+  // Tiered seating facing the stage.
+  for (let row = 0; row < 3; row += 1) {
+    const v = D - 2.2 - row * 1.4;
+    if (v < 9) break;
+    const p = roomPoint(room, options, 0.5, v);
+    const tier = new THREE.Group();
+    tier.position.set(p.x, 0, p.z);
+    tier.rotation.y = p.face;
+    const tw = Math.min(W - 3, 16);
+    block(tier, F.charcoal, tw, 0.25 + (2 - row) * 0.3, 1.3, 0, 0, 0);
+    block(tier, F.velvetNavy, tw - 0.4, 0.4, 0.5, 0, 0.25 + (2 - row) * 0.3, 0.1);
+    parent.add(tier);
+    addBlockerRot(sink, p.x, p.z, tw, 1.3, p.face);
+    sink.seats.push({ id: `${room.id}-tier-${row}`, label: 'Arena Seat', x: p.x, z: p.z, y: 0.7 + (2 - row) * 0.3, yaw: p.face + Math.PI, kind: 'bench' });
+  }
+  sink.anchors.push({ id: `${room.id}-arena`, label: room.name, hint: 'Watch the match or join the next bracket', x: st.x + Math.sin(st.face) * 3.4, z: st.z + Math.cos(st.face) * 3.4, range: 4 });
+  return true;
+}
+
+function furnishVip(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions) {
+  const r = room.rect;
+  const cx = r.x + r.w / 2;
+  const cz = r.z + r.d / 2;
+  flat(parent, M.rug, Math.min(r.w - 3, 9), Math.min(r.d - 3, 6), cx, 0.02, cz);
+  const dining = room.name.toLowerCase().includes('dining');
+  if (dining) {
+    block(parent, M.walnut, 5, 0.76, 1.4, cx, 0, cz);
+    sink.blockers.push({ x: cx, z: cz, hw: 2.6, hd: 0.8 });
+    for (let i = 0; i < 4; i += 1) {
+      for (const side of [-1, 1]) {
+        const x = cx - 1.8 + i * 1.2;
+        const z = cz + side * 1.1;
+        block(parent, F.velvet, 0.5, 0.46, 0.5, x, 0, z);
+        block(parent, F.velvet, 0.5, 0.6, 0.1, x, 0.46, z + side * 0.22);
+        sink.seats.push({ id: `${room.id}-chair-${i}-${side}`, label: 'Dining Chair', x, z, yaw: side > 0 ? 0 : Math.PI, kind: 'chair' });
+      }
+    }
+  } else {
+    for (const [dx, dz, ry] of [[0, -2.2, 0], [0, 2.2, Math.PI], [-3.4, 0, Math.PI / 2], [3.4, 0, -Math.PI / 2]] as const) {
+      if (Math.abs(dx) + 1.6 > r.w / 2 || Math.abs(dz) + 1.2 > r.d / 2) continue;
+      sofa(parent, cx + dx, cz + dz, ry, F.velvet, 2.4);
+      addBlockerRot(sink, cx + dx, cz + dz, 2.4, 1.0, ry);
+      sink.seats.push({ id: `${room.id}-sofa-${dx}-${dz}`, label: 'Salon Sofa', x: cx + dx, z: cz + dz, yaw: ry, kind: 'sofa' });
+    }
+    block(parent, F.marbleWhite, 1.6, 0.4, 1.0, cx, 0, cz);
+    sink.blockers.push({ x: cx, z: cz, hw: 0.85, hd: 0.55 });
+  }
+  // Bar cabinet on the back wall.
+  const back = roomPoint(room, options, 0.5, 0.45);
+  const cab = new THREE.Group();
+  cab.position.set(back.x, 0, back.z);
+  cab.rotation.y = back.face;
+  block(cab, M.walnut, 3.2, 1.0, 0.6, 0, 0, 0);
+  panel(cab, goodsMat('bar'), 3.0, 1.2, 0, 1.75, -0.28, 0);
+  block(cab, F.cove, 3.2, 0.04, 0.04, 0, 2.4, -0.2);
+  parent.add(cab);
+  addBlockerRot(sink, back.x, back.z, 3.2, 0.7, back.face);
+  chandelier(upper, cx, Math.min(options.ceilingHeight - 0.9, 4.6), cz, 1.3);
+  sink.anchors.push({ id: `${room.id}-salon`, label: room.name, hint: dining ? 'Reserve the private table' : 'Book the salon for your party', x: cx, z: cz + Math.min(r.d / 2 - 1.2, 3.4), range: 3.4, serves: 'drink' });
+  return true;
+}
+
+function furnishGaming(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions, highLimit: boolean) {
+  const r = room.rect;
+  const felt = highLimit ? F.feltRed : F.felt;
+  const pitchX = highLimit ? 7.5 : 7;
+  const pitchZ = highLimit ? 6.5 : 6.2;
+  const cols = Math.max(1, Math.floor((r.w - 6) / pitchX));
+  const rows = Math.max(1, Math.floor((r.d - 2) / pitchZ));
+  const x0 = r.x + (r.w - (cols - 1) * pitchX) / 2;
+  const z0 = r.z + (r.d - (rows - 1) * pitchZ) / 2;
+  let n = 0;
+  for (let i = 0; i < cols; i += 1) {
+    for (let j = 0; j < rows; j += 1) {
+      const x = x0 + i * pitchX;
+      const z = z0 + j * pitchZ;
+      const poker = (i + j) % 3 === 0;
+      feltTable(parent, x, z, 0, felt);
+      sink.blockers.push({ x, z: z + 0.2, hw: 1.5, hd: 1.0 });
+      sink.anchors.push({
+        id: `${room.id}-table-${i}-${j}`,
+        label: poker ? 'Poker Table' : highLimit ? 'High-Limit Table' : 'Gaming Table',
+        hint: 'Social chips only: take a seat at the table',
+        x,
+        z: z + 2.1,
+        range: 2.4,
+      });
+      n += 1;
+    }
+  }
+  // Slot banks at both ends of the hall.
+  if (!highLimit && r.w > 30) {
+    for (const end of [-1, 1]) {
+      const x = end < 0 ? r.x + 1.4 : r.x + r.w - 1.4;
+      for (let k = 0; k < Math.floor((r.d - 4) / 5.2); k += 1) {
+        const z = r.z + 3 + k * 5.2;
+        slotBank(parent, x, z, 4, end < 0 ? Math.PI / 2 : -Math.PI / 2);
+        sink.blockers.push({ x, z, hw: 0.45, hd: 1.7 });
+        if (k % 2 === 0) sink.seats.push({ id: `${room.id}-slot-${end}-${k}`, label: 'Slot Stool', x: x - end * 0.95, z, yaw: end < 0 ? Math.PI / 2 : -Math.PI / 2, kind: 'chair' });
+      }
+    }
+    sink.anchors.push({ id: `${room.id}-slots`, label: 'Social Slots', hint: 'Spin the social slots (no cash value)', x: r.x + 3.2, z: r.z + r.d / 2, range: 3 });
+  } else if (highLimit) {
+    // Velvet ropes at the salon entrance.
+    if (options.front) {
+      const f = options.front;
+      for (const d of [-1, 1]) {
+        const p = onFace(room.rect, f.side, f.at + d * (f.width / 2 + 0.5), -0.6);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.12, 1.0, 10), M.bronze);
+        post.position.set(p.x, 0.5, p.z);
+        parent.add(post);
+      }
+    }
+  }
+  void n;
+  return true;
+}
+
+function furnishFoodHall(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions) {
+  const W = roomWidth(room, options);
+  const D = roomDepth(room, options);
+  const stalls = ['Noodle Bar', 'Wood-Fired', 'Patisserie', 'Market Grill', 'Raw Bar'];
+  const count = Math.max(2, Math.min(stalls.length, Math.floor(W / 5)));
+  for (let k = 0; k < count; k += 1) {
+    const p = roomPoint(room, options, (k + 0.5) / count, 1.0);
+    const g = new THREE.Group();
+    g.position.set(p.x, 0, p.z);
+    g.rotation.y = p.face;
+    const sw = W / count - 0.8;
+    block(g, M.walnut, sw, 1.02, 0.8, 0, 0, 0.4);
+    block(g, F.marbleWhite, sw + 0.1, 0.06, 0.9, 0, 1.02, 0.4);
+    panel(g, signMat(stalls[k], 'Order at the counter', 'stone'), Math.min(sw - 0.4, 3.4), 0.64, 0, 2.7, -0.3, 0);
+    block(g, F.cove, sw, 0.04, 0.04, 0, 2.3, -0.2);
+    parent.add(g);
+    addBlockerRot(sink, p.x + Math.sin(p.face) * 0.4, p.z + Math.cos(p.face) * 0.4, sw, 0.9, p.face);
+    sink.anchors.push({ id: `${room.id}-stall-${k}`, label: stalls[k], hint: 'Order from the food hall counter', x: p.x + Math.sin(p.face) * 1.8, z: p.z + Math.cos(p.face) * 1.8, range: 2.6, serves: 'meal' });
+  }
+  // Communal tables.
+  const rows = Math.max(1, Math.floor((D - 5) / 3.2));
+  for (let j = 0; j < rows; j += 1) {
+    for (const u of W > 14 ? [0.3, 0.7] : [0.5]) {
+      const p = roomPoint(room, options, u, 4.4 + j * 3.2);
+      const tw = Math.min(W * 0.32, 5);
+      const g = new THREE.Group();
+      g.position.set(p.x, 0, p.z);
+      g.rotation.y = p.face;
+      block(g, M.walnut, tw, 0.06, 0.9, 0, 0.74, 0);
+      block(g, M.bronze, tw - 0.4, 0.72, 0.08, 0, 0, 0);
+      block(g, M.walnut, tw, 0.06, 0.32, 0, 0.44, -0.75);
+      block(g, M.walnut, tw, 0.06, 0.32, 0, 0.44, 0.75);
+      parent.add(g);
+      addBlockerRot(sink, p.x, p.z, tw, 1.0, p.face);
+      sink.seats.push({ id: `${room.id}-bench-${j}-${u}`, label: 'Food Hall Bench', x: p.x + Math.sin(p.face) * 0.75, z: p.z + Math.cos(p.face) * 0.75, yaw: p.face + Math.PI, kind: 'bench' });
+    }
+  }
+  return true;
+}
+
+function furnishDock(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink) {
+  const r = room.rect;
+  // Roller shutters on the north wall (the service road side) with bumpers.
+  const doors = Math.max(1, Math.floor(r.w / 6));
+  for (let k = 0; k < doors; k += 1) {
+    const x = r.x + (r.w / doors) * (k + 0.5);
+    const z = r.z + 0.14;
+    block(parent, F.shutter, 3.6, 3.6, 0.06, x, 0, z);
+    for (let s = 0; s < 6; s += 1) block(parent, F.charcoal, 3.6, 0.03, 0.08, x, 0.5 + s * 0.55, z + 0.02);
+    for (const dx of [-2.1, 2.1]) block(parent, F.black, 0.3, 0.6, 0.3, x + dx, 0.4, z + 0.2);
+    flat(parent, F.hazard, 3.8, 0.18, x, 0.02, z + 1.4);
+    sink.blockers.push({ x, z: z + 0.1, hw: 1.9, hd: 0.2 });
+  }
+  // Pallets of goods.
+  for (let k = 0; k < 4; k += 1) {
+    const x = r.x + 2 + (k % 2) * 3;
+    const z = r.z + 4.5 + Math.floor(k / 2) * 3;
+    block(parent, F.pallet, 1.2, 0.15, 1.0, x, 0, z);
+    block(parent, F.crate, 1.1, 0.9 - (k % 2) * 0.3, 0.9, x, 0.15, z);
+    sink.blockers.push({ x, z, hw: 0.65, hd: 0.55 });
+  }
+  flat(parent, F.hazard, 0.14, r.d - 1, r.x + r.w - 3, 0.02, r.z + r.d / 2);
+  sink.anchors.push({ id: `${room.id}-dock`, label: 'Loading Dock', hint: 'Deliveries for the marketplace arrive here', x: r.x + r.w / 2, z: r.z + r.d - 2, range: 3.4 });
+  return true;
+}
+
+function furnishKitchen(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink) {
+  const r = room.rect;
+  const len = r.w - 1.4;
+  block(parent, F.steel, len, 0.92, 0.7, r.x + r.w / 2, 0, r.z + 0.55);
+  block(parent, F.steel, len, 0.5, 0.9, r.x + r.w / 2, 2.2, r.z + 0.6);
+  sink.blockers.push({ x: r.x + r.w / 2, z: r.z + 0.55, hw: len / 2, hd: 0.4 });
+  if (r.d > 5) {
+    block(parent, F.steel, len * 0.6, 0.92, 1.0, r.x + r.w / 2, 0, r.z + r.d / 2 + 0.5);
+    sink.blockers.push({ x: r.x + r.w / 2, z: r.z + r.d / 2 + 0.5, hw: len * 0.3, hd: 0.55 });
+  }
+  return false;
+}
+
+function furnishLibrary(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions) {
+  const r = room.rect;
+  for (const side of ['north', 'east', 'west'] as Side[]) {
+    if (options.front?.side === side) continue;
+    stockedWall(parent, room, side, 'library', 2.6, 1.4);
+  }
+  const cx = r.x + r.w / 2;
+  const cz = r.z + r.d / 2;
+  flat(parent, M.rug, Math.min(r.w - 3, 8), Math.min(r.d - 3, 5), cx, 0.02, cz);
+  block(parent, M.walnut, 3.2, 0.76, 1.3, cx, 0, cz);
+  sink.blockers.push({ x: cx, z: cz, hw: 1.7, hd: 0.75 });
+  for (const dx of [-1.1, 0, 1.1]) {
+    for (const side of [-1, 1]) {
+      block(parent, F.leatherDark, 0.5, 0.46, 0.5, cx + dx, 0, cz + side * 1.05);
+      sink.seats.push({ id: `${room.id}-read-${dx}-${side}`, label: 'Reading Chair', x: cx + dx, z: cz + side * 1.05, yaw: side > 0 ? 0 : Math.PI, kind: 'chair' });
+    }
+  }
+  for (const dx of [-1, 1]) {
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 0.26, 10), F.amber);
+    lamp.position.set(cx + dx, 1.0, cz);
+    parent.add(lamp);
+  }
+  sink.anchors.push({ id: `${room.id}-library`, label: room.name, hint: 'Borrow a book and settle in', x: cx, z: cz + 1.8, range: 3 });
+  return true;
+}
+
+function furnishGarden(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink) {
+  const r = room.rect;
+  const cx = r.x + r.w / 2;
+  const cz = r.z + r.d / 2;
+  for (const [u, v] of [[0.16, 0.22], [0.84, 0.22], [0.16, 0.78], [0.84, 0.78]] as const) {
+    const x = r.x + r.w * u;
+    const z = r.z + r.d * v;
+    planterBed(parent, 2.4, 2.4, x, z);
+    const tree = oliveTree(0.8);
+    tree.position.set(x, 0.85, z);
+    parent.add(tree);
+    sink.blockers.push({ x, z, hw: 1.3, hd: 1.3 });
+  }
+  for (const dx of [-2, 2]) {
+    sofa(parent, cx + dx, cz, dx < 0 ? Math.PI / 2 : -Math.PI / 2, M.linen, 2.2);
+    sink.blockers.push({ x: cx + dx, z: cz, hw: 0.5, hd: 1.15 });
+    sink.seats.push({ id: `${room.id}-garden-${dx}`, label: 'Garden Sofa', x: cx + dx, z: cz, yaw: dx < 0 ? Math.PI / 2 : -Math.PI / 2, kind: 'sofa' });
+  }
+  block(parent, M.limestone, 1.4, 0.38, 1.4, cx, 0, cz);
+  const fire = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.06, 16), F.amber);
+  fire.position.set(cx, 0.42, cz);
+  parent.add(fire);
+  sink.blockers.push({ x: cx, z: cz, hw: 0.75, hd: 0.75 });
+  sink.anchors.push({ id: `${room.id}-garden`, label: room.name, hint: 'Sit among the olive trees', x: cx, z: cz + 1.6, range: 3 });
+  return true;
+}
+
+/* ─────────────────────────── concourses ─────────────────────────── */
+
+/**
+ * A public concourse: a travertine runner with bronze edges, pendants on its
+ * centre line and a hanging name sign at each end.
+ */
+export function finishConcourse(parent: THREE.Object3D, upper: THREE.Object3D, hall: PlanRoom, ceilingHeight: number) {
+  const r = hall.rect;
+  if (r.w < 6 && r.d < 6) return;
+  const alongX = r.w >= r.d;
+  const len = alongX ? r.w : r.d;
+  const wid = alongX ? r.d : r.w;
+  const cx = r.x + r.w / 2;
+  const cz = r.z + r.d / 2;
+  const rw = Math.max(2.4, Math.min(wid - 3, 5));
+  flat(parent, M.travertine, alongX ? len - 1 : rw, alongX ? rw : len - 1, cx, 0.008, cz);
+  for (const s of [-1, 1]) {
+    const off = s * (rw / 2 + 0.08);
+    flat(parent, M.bronze, alongX ? len - 1 : 0.12, alongX ? 0.12 : len - 1, cx + (alongX ? 0 : off), 0.011, cz + (alongX ? off : 0));
+  }
+  const y = Math.min(ceilingHeight - 0.9, 4.0);
+  const n = Math.max(1, Math.floor(len / 10));
+  for (let i = 0; i < n; i += 1) {
+    const t = -len / 2 + (len / n) * (i + 0.5);
+    pendant(upper, cx + (alongX ? t : 0), y, cz + (alongX ? 0 : t));
+  }
+  if (len > 14) {
+    const sy = Math.min(ceilingHeight - 1.1, 3.4);
+    const mat = signMat(hall.name, 'The Meridian');
+    for (const end of [-1, 1]) {
+      const t = end * (len / 2 - 2.5);
+      const x = cx + (alongX ? t : 0);
+      const z = cz + (alongX ? 0 : t);
+      const ry = alongX ? (end < 0 ? Math.PI / 2 : -Math.PI / 2) : end < 0 ? 0 : Math.PI;
+      const g = new THREE.Group();
+      g.position.set(x, sy, z);
+      g.rotation.y = ry;
+      panel(g, mat, Math.min(wid - 1.5, 4), 0.6, 0, 0, 0.02, 0);
+      panel(g, mat, Math.min(wid - 1.5, 4), 0.6, 0, 0, -0.02, Math.PI);
+      upper.add(g);
+    }
+  }
+}

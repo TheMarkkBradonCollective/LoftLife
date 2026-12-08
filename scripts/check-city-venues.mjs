@@ -208,12 +208,60 @@ for (const key of ['24,27', '23,28', '24,28']) {
   const [col, row] = key.split(',').map(Number);
   const former = blockAt(col, row);
   if (!former) note(`former airport block ${key} is missing`);
-  else if (former.kind !== 'building' || former.district !== 'transport') {
+  // These blocks once held the airport. They stay ordinary transport city
+  // fabric, except where the approved Meridian parcel (G1) now covers them.
+  else if (former.district !== 'transport' || !(former.kind === 'building' || former.kind === 'loft_hotel')) {
     note(`former airport block ${key} is ${former?.kind} in ${former?.district}`);
   }
 }
 const airportDistrict = CITY_DISTRICTS.find((d) => d.id === 'transport');
 if (!airportDistrict || airportDistrict.bounds.col0 > 21) note('transport district does not keep the hotel approach');
+
+// ── The Meridian precinct (G1 / M1) ──────────────────────────────────────
+// The whole 212 × 144 m building stands on its approved parcel: every block of
+// the precinct is the hotel site, the envelope sits inside it clear of the
+// airport campus, and the arrival doors face the forecourt.
+{
+  const mp = CITY_LAYOUT.meridianPrecinct;
+  const env = CITY_LAYOUT.meridianEnvelope;
+  if (!mp || !env) note('the Meridian precinct or envelope is missing from the layout');
+  else {
+    if (env.w !== 212 || env.d !== 144) note(`Meridian envelope is ${env.w} × ${env.d} m, not 212 × 144 m`);
+    const corners = [
+      [env.x, env.z],
+      [env.x + env.w, env.z],
+      [env.x, env.z + env.d],
+      [env.x + env.w, env.z + env.d],
+    ];
+    for (const [x, z] of corners) {
+      const u = x - 0.42 * z;
+      if (!(u >= mp.uMin - 0.05 && u <= mp.uMax + 0.05 && z >= mp.zMin - 0.05 && z <= mp.zMax + 0.05)) {
+        note(`Meridian envelope corner (${x.toFixed(1)}, ${z.toFixed(1)}) is outside its precinct`);
+      }
+    }
+    if (env.z + env.d > campus.z0) note('Meridian envelope reaches into the airport campus');
+    const hotelBlocks = CITY_LAYOUT.blocks.filter((b) => b.kind === 'loft_hotel');
+    for (const b of hotelBlocks) {
+      if (b.uMin < mp.uMin - 0.01 || b.uMax > mp.uMax + 0.01 || b.zMin < mp.zMin - 0.01 || b.zMax > mp.zMax + 0.01) {
+        note(`hotel block ${b.col},${b.row} lies outside the Meridian precinct`);
+      }
+    }
+    for (const b of CITY_LAYOUT.blocks) {
+      if (b.kind === 'loft_hotel') continue;
+      const inside = b.uMin > mp.uMin - 0.01 && b.uMax < mp.uMax + 0.01 && b.zMin > mp.zMin - 0.01 && b.zMax < mp.zMax + 0.01;
+      if (inside) note(`block ${b.col},${b.row} (${b.kind}) sits inside the Meridian precinct`);
+    }
+    const door = CITY_LAYOUT.loftDoorPos;
+    if (!(Math.abs(door.z - (env.z + 18 + 0.2)) < 0.5 && door.x > env.x && door.x < env.x + env.w)) {
+      note('Meridian arrival doors are not on the arrival hall face');
+    }
+    for (const sig of CITY_LAYOUT.signalIntersections) {
+      if (sig.u > mp.uMin + 1 && sig.u < mp.uMax - 1 && sig.z > mp.zMin + 1 && sig.z < mp.zMax - 1) {
+        note(`signal ${sig.col},${sig.row} stands on a retired street inside the precinct`);
+      }
+    }
+  }
+}
 
 // ── Security of the world edge ────────────────────────────────────────────
 if (!(CITY_LAYOUT.waterfront.uEdge > CITY_LAYOUT.bounds.uMax)) {

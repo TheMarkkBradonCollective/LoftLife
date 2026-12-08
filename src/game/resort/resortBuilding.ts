@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { createDoorRig, doorsBlockPoint, type DoorRig } from '../doorRig';
 import { buildInteriorCeiling } from '../interiorOcclusion';
+import { MERIDIAN_ATRIUM, MERIDIAN_DRESSED_HALLS, MERIDIAN_OPEN_LOBBY_ROOMS, buildMeridianAtrium, isolateMaterials, oliveTree as atriumOlive, planterBed as atriumPlanterBed, ringSlabGeometry, sign as atriumSign, sofa as atriumSofa } from './meridianAtrium';
+import { F as FINISH, finishConcourse, finishRoom, floorFinish, shopfront, themeFor, type FinishSink } from './meridianFinish';
 import { createWallCutaway, type WallCutState } from '../wallCutaway';
 import {
   CORES,
@@ -52,10 +54,10 @@ import type { ActiveResident } from '../types';
 type Rect = { x: number; z: number; w: number; d: number };
 
 const PALETTE = {
-  marble: 0xefe9dd,
-  marbleDark: 0xdfd5c2,
-  limestone: 0xd8cdba,
-  terrazzo: 0xe8e2d6,
+  marble: 0xc9bca4,
+  marbleDark: 0xa39279,
+  limestone: 0xb9a688,
+  terrazzo: 0xbfb19a,
   oak: 0xa97b4b,
   walnut: 0x53361f,
   teak: 0x8a5c34,
@@ -79,10 +81,10 @@ function material(color: number, options: THREE.MeshStandardMaterialParameters =
 }
 
 const MAT = {
-  floor: material(PALETTE.marble, { roughness: 0.3, metalness: 0.04 }),
+  floor: material(PALETTE.marble, { roughness: 0.56, metalness: 0.02 }),
   floorWarm: material(PALETTE.terrazzo, { roughness: 0.5 }),
   deck: material(PALETTE.limestone, { roughness: 0.72 }),
-  wall: material(0xe9e2d5, { roughness: 0.82 }),
+  wall: material(0xc4ae8c, { roughness: 0.82 }),
   wallDark: material(0x33373d, { roughness: 0.66 }),
   walnut: material(PALETTE.walnut, { roughness: 0.46 }),
   oak: material(PALETTE.oak, { roughness: 0.55 }),
@@ -579,23 +581,28 @@ function roomWalls(
  * room gets a real, walkable opening without hand-authored door tables.
  */
 function circulationOpening(room: Rect, circulation: Rect[]): { side: 'north' | 'south' | 'east' | 'west'; at: number; width: number } | null {
+  // The nearest concourse edge wins. Plan rooms often stand a metre or two
+  // back from their concourse (a walkable apron), so a gap of up to 2.4 m
+  // still gets the opening; without it those shops were sealed boxes.
+  let best: { side: 'north' | 'south' | 'east' | 'west'; at: number; width: number; gap: number } | null = null;
+  const consider = (side: 'north' | 'south' | 'east' | 'west', gap: number, at: number, overlap: number) => {
+    if (overlap <= 1.6 || gap < -0.3 || gap > 2.4) return;
+    if (best && best.gap <= gap) return;
+    best = { side, at, width: Math.min(3.2, overlap - 0.4), gap };
+  };
   for (const hall of circulation) {
     const overlapX = Math.min(room.x + room.w, hall.x + hall.w) - Math.max(room.x, hall.x);
     const overlapZ = Math.min(room.z + room.d, hall.z + hall.d) - Math.max(room.z, hall.z);
-    if (overlapX > 1.6 && Math.abs(hall.z + hall.d - room.z) < 0.3) {
-      return { side: 'north', at: (Math.max(room.x, hall.x) + Math.min(room.x + room.w, hall.x + hall.w)) / 2, width: Math.min(3.2, overlapX - 0.4) };
-    }
-    if (overlapX > 1.6 && Math.abs(hall.z - (room.z + room.d)) < 0.3) {
-      return { side: 'south', at: (Math.max(room.x, hall.x) + Math.min(room.x + room.w, hall.x + hall.w)) / 2, width: Math.min(3.2, overlapX - 0.4) };
-    }
-    if (overlapZ > 1.6 && Math.abs(hall.x + hall.w - room.x) < 0.3) {
-      return { side: 'west', at: (Math.max(room.z, hall.z) + Math.min(room.z + room.d, hall.z + hall.d)) / 2, width: Math.min(3.2, overlapZ - 0.4) };
-    }
-    if (overlapZ > 1.6 && Math.abs(hall.x - (room.x + room.w)) < 0.3) {
-      return { side: 'east', at: (Math.max(room.z, hall.z) + Math.min(room.z + room.d, hall.z + hall.d)) / 2, width: Math.min(3.2, overlapZ - 0.4) };
-    }
+    const midX = (Math.max(room.x, hall.x) + Math.min(room.x + room.w, hall.x + hall.w)) / 2;
+    const midZ = (Math.max(room.z, hall.z) + Math.min(room.z + room.d, hall.z + hall.d)) / 2;
+    consider('north', room.z - (hall.z + hall.d), midX, overlapX);
+    consider('south', hall.z - (room.z + room.d), midX, overlapX);
+    consider('west', room.x - (hall.x + hall.w), midZ, overlapZ);
+    consider('east', hall.x - (room.x + room.w), midZ, overlapZ);
   }
-  return null;
+  if (!best) return null;
+  const { side, at, width } = best;
+  return { side, at, width };
 }
 
 function seededRandom(seed: number) {
@@ -697,20 +704,33 @@ function furnishDining(ctx: FurnishContext, room: Rect) {
   });
 }
 
-function furnishShops(ctx: FurnishContext, room: Rect, name: string) {
-  const counterMesh = counter(Math.min(5.4, room.w - 2));
-  place(ctx.group, counterMesh, room.x + room.w / 2, 0, room.z + 1.4);
-  ctx.blockers.push({ x: room.x + room.w / 2, z: room.z + 1.4, hw: Math.min(2.7, (room.w - 2) / 2), hd: 0.45 });
-  if (room.w > 4) {
-    place(ctx.group, shelving(Math.min(5, room.w - 3)), room.x + room.w / 2, 0, room.z + room.d - 1.2, Math.PI);
-    ctx.blockers.push({ x: room.x + room.w / 2, z: room.z + room.d - 1.2, hw: Math.min(2.5, (room.w - 3) / 2), hd: 0.35 });
+function furnishShops(ctx: FurnishContext, room: Rect, name: string, front?: Opening | null) {
+  // The till stands against the back wall, away from the shop door, with a
+  // display table in the middle of the floor.
+  const side = front?.side ?? 'south';
+  const alongX = side === 'north' || side === 'south';
+  const len = Math.min(5.4, (alongX ? room.w : room.d) - 2);
+  const cx = room.x + room.w / 2;
+  const cz = room.z + room.d / 2;
+  const back =
+    side === 'south' ? { x: cx, z: room.z + 1.4, ry: 0, fx: 0, fz: 1 } :
+    side === 'north' ? { x: cx, z: room.z + room.d - 1.4, ry: Math.PI, fx: 0, fz: -1 } :
+    side === 'west' ? { x: room.x + room.w - 1.4, z: cz, ry: -Math.PI / 2, fx: -1, fz: 0 } :
+    { x: room.x + 1.4, z: cz, ry: Math.PI / 2, fx: 1, fz: 0 };
+  place(ctx.group, counter(len), back.x, 0, back.z, back.ry);
+  ctx.blockers.push(alongX ? { x: back.x, z: back.z, hw: len / 2, hd: 0.45 } : { x: back.x, z: back.z, hw: 0.45, hd: len / 2 });
+  if ((alongX ? room.d : room.w) > 9 && (alongX ? room.w : room.d) > 5) {
+    const tx = cx + back.fx * 1.2;
+    const tz = cz + back.fz * 1.2;
+    place(ctx.group, diningTable(2.0, 1.0, MAT.walnut), tx, 0, tz, alongX ? 0 : Math.PI / 2);
+    ctx.blockers.push(alongX ? { x: tx, z: tz, hw: 1.05, hd: 0.55 } : { x: tx, z: tz, hw: 0.55, hd: 1.05 });
   }
   ctx.anchors.push({
-    id: `shop-${Math.round(room.x)}`,
+    id: `shop-${Math.round(room.x)}-${Math.round(room.z)}`,
     label: name,
     hint: 'Browse the collection',
-    x: room.x + room.w / 2,
-    z: room.z + 2.6,
+    x: back.x + back.fx * 1.3,
+    z: back.z + back.fz * 1.3,
     range: 3,
   });
 }
@@ -920,7 +940,7 @@ function furnishPoolBar(ctx: FurnishContext, room: Rect) {
   furnishBar(ctx, room, 'Skyline Pool Bar');
 }
 
-function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string; name: string; kind: string }) {
+function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string; name: string; kind: string }, front?: Opening | null) {
   const label = space.name.toLowerCase();
   const tiny = room.w < 4 || room.d < 3.2;
   if (label.includes('arrival hall')) {
@@ -934,7 +954,7 @@ function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string; name:
   if (label.includes('bar') && !label.includes('restroom')) return furnishBar(ctx, room, space.name);
   if (label.includes('cafeteria') || label.includes('dining') || label.includes('grill')) return furnishDining(ctx, room);
   if (label.includes('boutique') || label.includes('gift') || label.includes('provisions') || label.includes('jeweller') || label.includes('florist')) {
-    return furnishShops(ctx, room, space.name);
+    return furnishShops(ctx, room, space.name, front);
   }
   if (
     label.includes('showroom') || label.includes('atelier') || label.includes('retail') ||
@@ -946,7 +966,7 @@ function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string; name:
     label.includes('living') || label.includes('furniture') || label.includes('lighting') ||
     label.includes('sundries') || label.includes('convenience') || label.includes('goods')
   ) {
-    return furnishShops(ctx, room, space.name);
+    return furnishShops(ctx, room, space.name, front);
   }
   if (label.includes('gaming hall') || label.includes('high-limit') || label.includes('poker')) return furnishCasino(ctx, room);
   if (label.includes('slot')) return furnishSlots(ctx, room);
@@ -1154,6 +1174,20 @@ function buildPerimeter(
         const b = Math.min(to, oTo);
         if (b - a > 0.05) neighbourCuts.push([a, b]);
       }
+      // Plates overlap at their seams so a body can cross them. An edge that
+      // runs through the inside of an overlapping plate is interior too;
+      // walling it would split one floor into rooms joined by gaps.
+      for (const other of plates) {
+        if (other === plate) continue;
+        const lo = horizontal ? other.z : other.x;
+        const hi = horizontal ? other.z + other.d : other.x + other.w;
+        if (!(line > lo + 0.05 && line < hi - 0.05)) continue;
+        const oFrom = horizontal ? other.x : other.z;
+        const oTo = horizontal ? other.x + other.w : other.z + other.d;
+        const a = Math.max(from, oFrom);
+        const b = Math.min(to, oTo);
+        if (b - a > 0.05) neighbourCuts.push([a, b]);
+      }
       const doorCuts: [number, number][] = openings
         .filter((opening) => opening.side === side)
         .map((opening) => [opening.at - opening.width / 2, opening.at + opening.width / 2]);
@@ -1181,6 +1215,16 @@ function plateCeiling(group: THREE.Group, plate: Rect, height: number, lights: n
     centerZ: plate.z + plate.d / 2,
   });
   ceiling.name = 'ceiling';
+  // Warm lit plaster: the slab glows faintly so first-person ceilings read
+  // as lit plaster instead of a grey lid.
+  ceiling.traverse((child) => {
+    const mesh = child as THREE.Mesh;
+    if (!mesh.isMesh || mesh.geometry.type !== 'PlaneGeometry') return;
+    const mat = mesh.material as THREE.MeshStandardMaterial;
+    if (mat.emissiveIntensity > 0.5) return;
+    mat.emissive = new THREE.Color(0x8a6a44);
+    mat.emissiveIntensity = 0.32;
+  });
   group.add(ceiling);
   return ceiling;
 }
@@ -1210,6 +1254,10 @@ function buildPlanInterior(options: {
   openings?: Opening[];
   furnish?: boolean;
   floorRay?: boolean;
+  /** Concourses dressed by a dedicated builder instead of the generic benches. */
+  dressedHalls?: Set<string>;
+  /** Height of the walls round rooms inside the plate (defaults to full height). */
+  roomWallHeight?: number;
 }) {
   const group = new THREE.Group();
   const blockers: Blocker[] = [];
@@ -1225,8 +1273,18 @@ function buildPlanInterior(options: {
   };
   for (const g of Object.values(wallGroups)) group.add(g);
 
+  // Pendants, chandeliers and hanging signs: faded with the ceilings for the
+  // aerial camera, seen in full from the floor.
+  const upper = new THREE.Group();
+  upper.name = 'finish-upper';
+  group.add(upper);
+  const sink: FinishSink = { blockers, seats, anchors };
+  const wallHeight = options.roomWallHeight ?? options.height - 0.2;
   const circulation = options.rooms.filter((room) => room.kind === 'circulation').map((room) => room.rect);
   for (const room of options.rooms) {
+    if (room.kind === 'circulation' && options.furnish !== false && !options.dressedHalls?.has(room.id)) {
+      finishConcourse(group, upper, room, options.height);
+    }
     // Public halls are usually open to the atrium, but a hall that carries its
     // own storefront (`door`) gets real walls with a real opening and leaf, so
     // the door on the plan is a door in the building.
@@ -1236,15 +1294,18 @@ function buildPlanInterior(options: {
     if (room.door && !openings.some((entry) => entry.side === room.door!.wall)) {
       openings.push({ side: room.door.wall, at: room.door.at, width: room.door.width });
     }
-    roomWalls(group, blockers, room.rect, options.height - 0.2, openings);
+    roomWalls(group, blockers, room.rect, wallHeight, openings);
     if (options.furnish !== false) {
-      furnishRoom({ group, blockers, seats, anchors, rnd }, room.rect, room);
+      const front = opening ?? (room.door ? { side: room.door.wall, at: room.door.at, width: room.door.width } : null);
+      const handled = room.kind !== 'circulation' && finishRoom(group, upper, room, sink, { front, wallHeight, ceilingHeight: options.height });
+      if (!handled) furnishRoom({ group, blockers, seats, anchors, rnd }, room.rect, room, front);
     }
   }
 
   // Furniture for the public concourses: benches and planters, no walls.
   for (const hall of options.rooms.filter((room) => room.kind === 'circulation')) {
     if (hall.rect.w < 8 || hall.rect.d < 8) continue;
+    if (options.dressedHalls?.has(hall.id)) continue;
     const count = Math.min(6, Math.max(1, Math.floor(Math.max(hall.rect.w, hall.rect.d) / 22)));
     for (let i = 0; i < count; i += 1) {
       const alongX = hall.rect.w >= hall.rect.d;
@@ -1261,10 +1322,11 @@ function buildPlanInterior(options: {
   }
 
   buildPerimeter(group, blockers, options.plates, options.height, options.openings ?? [], wallGroups);
-  const ceilings = options.plates.map((plate) =>
+  const ceilings: THREE.Object3D[] = options.plates.map((plate) =>
     plateCeiling(group, plate, options.height - 0.12, options.ceilingLights ?? 6)
   );
-  return { group, blockers, seats, anchors, floorRay, ceilings, wallGroups };
+  isolateMaterials(upper);
+  return { group, blockers, seats, anchors, floorRay, ceilings, upper, wallGroups };
 }
 
 /* ─────────────────────────── vertical circulation ─────────────────────── */
@@ -1392,7 +1454,12 @@ export function buildMeridianLobby(): HotelLobbyHandles {
 
   const built = buildPlanInterior({
     plates,
-    rooms,
+    // Reception, concierge and the lounge are open desks in the hall.
+    rooms: rooms.filter((room) => !MERIDIAN_OPEN_LOBBY_ROOMS.has(room.id)),
+    dressedHalls: MERIDIAN_DRESSED_HALLS,
+    // Shops and service rooms on the 9.6 m floor are pavilions with an open
+    // clerestory above, so the hall reads as one volume from any camera.
+    roomWallHeight: 4.4,
     height: level.height,
     floor: MAT.floor,
     ceilingLights: 24,
@@ -1408,7 +1475,46 @@ export function buildMeridianLobby(): HotelLobbyHandles {
   });
   const group = built.group;
 
-  // Fixed atrium chandeliers over the triple-height hall.
+  // The Meridian Atrium: the central plate's ceiling is cut open over the
+  // void, and the atrium dresses the floor, galleries and skylight above it.
+  {
+    const a = MERIDIAN_ATRIUM;
+    const centralIndex = plates.findIndex(
+      (plate) => plate.x <= a.x && plate.z <= a.z && plate.x + plate.w >= a.x + a.w && plate.z + plate.d >= a.z + a.d
+    );
+    if (centralIndex >= 0) {
+      const plate = plates[centralIndex];
+      const previous = built.ceilings[centralIndex];
+      previous.parent?.remove(previous);
+      const holed = new THREE.Group();
+      holed.name = 'ceiling';
+      const slab = new THREE.Mesh(
+        ringSlabGeometry(
+          { x0: plate.x, z0: plate.z, x1: plate.x + plate.w, z1: plate.z + plate.d },
+          { x0: a.x, z0: a.z, x1: a.x + a.w, z1: a.z + a.d }
+        ),
+        new THREE.MeshStandardMaterial({ color: 0xd8c9ae, roughness: 0.92, side: THREE.DoubleSide })
+      );
+      slab.rotation.x = Math.PI / 2;
+      slab.position.y = level.height - 0.12;
+      holed.add(slab);
+      group.add(holed);
+      built.ceilings[centralIndex] = holed;
+    }
+    const atrium = buildMeridianAtrium();
+    group.add(atrium.ground, atrium.upper);
+    built.ceilings.push(atrium.upper, built.upper);
+    built.blockers.push(...atrium.blockers);
+    built.seats.push(...atrium.seats);
+    built.anchors.push(...atrium.anchors);
+  }
+
+  // Fixed atrium chandeliers over the triple-height hall. They hang inside
+  // the volume, so they fade with the ceilings for the isometric camera.
+  const chandeliers = new THREE.Group();
+  chandeliers.name = 'atrium-chandeliers';
+  group.add(chandeliers);
+  built.ceilings.push(chandeliers);
   for (const [x, z] of [
     [-8, -4],
     [8, -4],
@@ -1429,8 +1535,9 @@ export function buildMeridianLobby(): HotelLobbyHandles {
       bulb.position.set(Math.cos(angle) * 2.2, 0.08, Math.sin(angle) * 2.2);
       chandelier.add(bulb);
     }
-    group.add(chandelier);
+    chandeliers.add(chandelier);
   }
+  isolateMaterials(chandeliers);
 
   // Lift banks on the plan's cores.
   const elevators: ElevatorBank[] = [];
@@ -1481,6 +1588,28 @@ export function buildMeridianLobby(): HotelLobbyHandles {
     interactiveDoors.push(rig);
   }
   void LOBBY_DOOR_GEOMETRY;
+
+  // The marketplace door sits in a short wall stub; a limestone portal with
+  // piers either side and a lit lintel makes it read as the way down to B1.
+  {
+    const pier = (x0: number, x1: number) => {
+      const mesh = box(x1 - x0, 4.4, 0.6, MAT.stone);
+      mesh.position.set((x0 + x1) / 2, 2.2, 28);
+      group.add(mesh);
+      const cap = box(x1 - x0 + 0.08, 0.08, 0.68, MAT.brass);
+      cap.position.set((x0 + x1) / 2, 4.44, 28);
+      group.add(cap);
+      built.blockers.push({ x: (x0 + x1) / 2, z: 28, hw: (x1 - x0) / 2, hd: 0.3 });
+    };
+    pier(-19.5, -17.2);
+    pier(-14.8, -13.5);
+    const lintel = box(6.0, 1.4, 0.6, MAT.stone);
+    lintel.position.set(-16.5, 3.7, 28);
+    group.add(lintel);
+    for (const [z, ry] of [[27.68, Math.PI], [28.32, 0]] as const) {
+      atriumSign(group, [{ text: 'MARKETPLACE', size: 92, color: '#e9c98f' }, { text: 'B1 · Shops · Food Hall · Metro', size: 40, color: '#d9ccb5', weight: '400' }], 4.2, 0.95, -16.4, 3.72, z, ry);
+    }
+  }
 
   for (const esc of Object.values(ESCALATORS) as { id: string; x: number; z: number; w: number; d: number }[]) {
     const arcade = buildEscalator({ x: esc.x + esc.w / 2, z: esc.z + esc.d / 2, w: esc.w, d: esc.d, direction: -1 });
@@ -1621,6 +1750,46 @@ function buildMarketplace(): AmenityInterior {
     gate.position.set(-10 + i * 4, 0.55, 62);
     group.add(gate);
     built.blockers.push({ x: -10 + i * 4, z: 62, hw: 0.6, hd: 0.3 });
+    // Glass paddles and a green go-light on each gate.
+    for (const side of [-1, 1]) {
+      const paddle = box(0.7, 0.8, 0.04, MAT.glass);
+      paddle.position.set(-10 + i * 4 + side * 0.9, 0.85, 62);
+      group.add(paddle);
+    }
+    const go = box(0.5, 0.05, 0.2, FINISH.cyan);
+    go.position.set(-10 + i * 4, 1.12, 62);
+    group.add(go);
+  }
+  // LoftLine departures board hung over the gate line, and the line's name.
+  {
+    const frame = box(12.4, 1.9, 0.3, MAT.bronze);
+    frame.position.set(0, 3.6, 59);
+    group.add(frame);
+    for (const [z, ry] of [[58.83, Math.PI], [59.17, 0]] as const) {
+      atriumSign(
+        group,
+        [
+          { text: 'LOFTLINE METRO · DEPARTURES', size: 56, color: '#e9c98f' },
+          { text: 'L1  City Centre        2 min', size: 40, color: '#f2e6c8', weight: '400' },
+          { text: 'L2  Harbour & Beach    6 min', size: 40, color: '#f2e6c8', weight: '400' },
+          { text: 'L3  Airport Express   11 min', size: 40, color: '#f2e6c8', weight: '400' },
+        ],
+        12,
+        1.7,
+        0,
+        3.6,
+        z,
+        ry
+      );
+    }
+    for (const x of [-5.8, 5.8]) {
+      const rod = box(0.05, 1.6, 0.05, MAT.bronze);
+      rod.position.set(x, 5.3, 59);
+      group.add(rod);
+    }
+    const band = box(40, 0.05, 0.3, FINISH.amber);
+    band.position.set(0, 0.03, 60.4);
+    group.add(band);
   }
   built.anchors.push({
     id: 'market-metro-gates',
@@ -1648,10 +1817,25 @@ function buildMarketplace(): AmenityInterior {
     range: 3.4,
   });
 
+  // Every lift core reaches B1: model the banks so the marketplace has working
+  // lifts as well as the escalators.
+  const elevators: ElevatorBank[] = [];
+  for (const def of Object.values(CORES) as { id: string; kind: string; x: number; z: number; w: number; d: number; serves: number[] }[]) {
+    if (def.kind !== 'elevator' || !def.serves.includes(0)) continue;
+    const cx = def.x + def.w / 2;
+    const cz = def.z + def.d / 2;
+    if (!plates.some((plate) => insideRect(plate, cx, cz))) continue;
+    const bank = buildLiftBank({ x: cx, z: cz, ry: Math.PI, cars: 2, label: def.id });
+    group.add(bank.group);
+    elevators.push({ id: def.id, group: bank.group, doors: bank.doors, pos: { x: cx, z: cz } });
+    built.blockers.push({ x: cx, z: cz, hw: bank.width / 2, hd: 1 });
+  }
+
   return {
     group,
     groundRaycastPlane: built.floorRay as THREE.Mesh,
     entrancePos: { x: 20, z: 16 },
+    elevators,
     exitTo: 'lobby',
     exitLine: 18.5,
     exitSide: 'south',
@@ -1667,6 +1851,19 @@ function buildMarketplace(): AmenityInterior {
     update: () => {},
     isWalkable: makeWalkable(plates, built.blockers),
     setWallCutaway: cutawayControl(group, built.wallGroups, {}),
+    ...amenityOcclusion(built, plates, level.height),
+  };
+}
+
+/** Ceilings and hung fixtures for the interior occlusion, with the floor's footprint. */
+function amenityOcclusion(built: { ceilings: THREE.Object3D[]; upper: THREE.Object3D }, plates: Rect[], height: number) {
+  const b = boundsOf(plates);
+  return {
+    ceilings: [
+      ...built.ceilings.map((object) => ({ object, height: height - 0.12 })),
+      { object: built.upper, height: Math.min(3.4, height - 1.2) },
+    ],
+    bounds: { minX: b.x - 1, maxX: b.x + b.w + 1, minZ: b.z - 1, maxZ: b.z + b.d + 1 },
   };
 }
 
@@ -1806,6 +2003,7 @@ export function buildMeridianAmenity(location: AmenityKey): AmenityInterior {
     update: () => {},
     isWalkable: makeWalkable(config.plates, built.blockers),
     setWallCutaway: cutawayControl(group, built.wallGroups, {}),
+    ...amenityOcclusion(built, config.plates, level.height),
   };
 }
 
@@ -1821,7 +2019,7 @@ export function buildMeridianGallery(): HotelHallwayHandles {
     RESIDENTIAL_PLATES.rearAnnex,
   ];
   const built = buildGround(group, plates, MAT.floorWarm, true);
-  const ceilings = plates.map((plate) => plateCeiling(group, plate, 3.44, Math.max(2, Math.round(plate.w / 30))));
+  const ceilings: THREE.Object3D[] = plates.map((plate) => plateCeiling(group, plate, 3.44, Math.max(2, Math.round(plate.w / 30))));
   const wallGroups: Record<string, THREE.Group> = {
     north: new THREE.Group(),
     south: new THREE.Group(),
@@ -1876,12 +2074,14 @@ export function buildMeridianGallery(): HotelHallwayHandles {
       wallGroups,
     });
   }
-  wallRun(group, blockers, { axis: 'x', at: -44, from: -34, to: -25.6, height: 3.5, openings: [{ at: -30, width: 2.6 }], side: 'south', wallGroups });
+  // The rear lift bank stands on the gallery's centre line, so the way into
+  // the rear room runs past its east side.
+  wallRun(group, blockers, { axis: 'x', at: -44, from: -34, to: -25.6, height: 3.5, openings: [{ at: -26.9, width: 2.2 }], side: 'south', wallGroups });
 
   // Residents' lounge and the rear room open off the galleries.
   for (const [rect, openingSide, at] of [
     [RESIDENTIAL_PLATES.annex, 'south', RESIDENTIAL_PLATES.annex.x + RESIDENTIAL_PLATES.annex.w / 2] as const,
-    [RESIDENTIAL_PLATES.rearAnnex, 'south', -30] as const,
+    [RESIDENTIAL_PLATES.rearAnnex, 'south', -26.9] as const,
   ]) {
     roomWalls(group, blockers, rect, 3.3, [{ side: openingSide, at, width: 4 }]);
   }
@@ -1931,6 +2131,80 @@ export function buildMeridianGallery(): HotelHallwayHandles {
     place(group, planter(0.9), -32.8, 0, z);
     blockers.push({ x: -32.8, z, hw: 0.4, hd: 0.4 });
   }
+
+  // Gallery finish: a walnut-edged travertine runner down the spine and the
+  // Garden Gallery, warm cove lines under the ceiling and bronze sconces
+  // between the suite doors (one instanced draw for all of them).
+  const galleryUpper = new THREE.Group();
+  galleryUpper.name = 'gallery-upper';
+  group.add(galleryUpper);
+  finishConcourse(group, galleryUpper, { id: 'gallery-spine', name: 'Residential Gallery', kind: 'circulation', rect: RESIDENTIAL_PLATES.spine as Rect }, 3.6);
+  finishConcourse(group, galleryUpper, { id: 'gallery-rear', name: 'Garden Gallery', kind: 'circulation', rect: RESIDENTIAL_PLATES.rear as Rect }, 3.6);
+  for (const z of [-4.07, 4.07]) {
+    const cove = box(176, 0.05, 0.04, FINISH.cove);
+    cove.castShadow = false;
+    cove.position.set(0, 3.3, z);
+    group.add(cove);
+  }
+  {
+    const sconcePositions: { x: number; z: number; ry: number }[] = [];
+    for (const [side, z] of [['north', -4.06], ['south', 4.06]] as const) {
+      const doorXs = (side === 'north' ? northDoors : southDoors).map((slot) => slot.x);
+      for (let x = -86; x <= 86; x += 4) {
+        if (doorXs.some((dx) => Math.abs(dx - x) < 1.3)) continue;
+        if (Math.abs(x) < 14 && side === 'north') continue;
+        sconcePositions.push({ x, z, ry: side === 'north' ? 0 : Math.PI });
+      }
+    }
+    const sconces = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.34, 0.08), FINISH.amber, sconcePositions.length);
+    const m4 = new THREE.Matrix4();
+    sconcePositions.forEach((p, i) => {
+      m4.makeTranslation(p.x, 2.05, p.z);
+      sconces.setMatrixAt(i, m4);
+    });
+    sconces.instanceMatrix.needsUpdate = true;
+    group.add(sconces);
+  }
+
+  // Each residential floor has its own amenity in the annex and the rear room
+  // (winter garden, library, fitness, sky terrace, residents' kitchen, club
+  // lounge). One set per floor is built; setFloorState shows the right one.
+  const amenityFloors = new Map<number, { group: THREE.Group; blockers: Blocker[] }>();
+  for (let floor = 3; floor <= 8; floor += 1) {
+    const level = levelByNumber(floor);
+    if (!level) continue;
+    const floorGroup = new THREE.Group();
+    floorGroup.name = `gallery-amenity-${floor}`;
+    floorGroup.visible = false;
+    const floorBlockers: Blocker[] = [];
+    const floorSeats: SeatSpec[] = [];
+    const floorAnchors: AnchorSpec[] = [];
+    const sinkF: FinishSink = { blockers: floorBlockers, seats: floorSeats, anchors: floorAnchors };
+    const spaces = (levelSpaces(level) as unknown as PlanSpace[]).filter((space) => space.kind === 'amenity' || space.kind === 'outdoor' || space.kind === 'service');
+    for (const [plate, front] of [
+      [RESIDENTIAL_PLATES.annex as Rect, { side: 'south' as const, at: RESIDENTIAL_PLATES.annex.x + RESIDENTIAL_PLATES.annex.w / 2, width: 4 }],
+      [RESIDENTIAL_PLATES.rearAnnex as Rect, { side: 'south' as const, at: -26.9, width: 4 }],
+    ] as const) {
+      const space = spaces.find((entry) => insideRect(plate, entry.rect.x + entry.rect.w / 2, entry.rect.z + entry.rect.d / 2));
+      if (!space) continue;
+      const room = { id: `${space.id}`, name: space.name, kind: space.kind === 'outdoor' ? 'amenity' : space.kind, rect: plate };
+      const handled = finishRoom(floorGroup, galleryUpper, room, sinkF, { front, wallHeight: 3.3, ceilingHeight: 3.6 });
+      if (!handled) furnishRoom({ group: floorGroup, blockers: floorBlockers, seats: floorSeats, anchors: floorAnchors, rnd: seededRandom(floor) }, plate, space, front);
+    }
+    group.add(floorGroup);
+    amenityFloors.set(floor, { group: floorGroup, blockers: floorBlockers });
+  }
+  let activeAmenity: { group: THREE.Group; blockers: Blocker[] } | null = null;
+  const showAmenityFloor = (floor: number) => {
+    const next = amenityFloors.get(floor) ?? null;
+    if (next === activeAmenity) return;
+    if (activeAmenity) activeAmenity.group.visible = false;
+    activeAmenity = next;
+    if (activeAmenity) activeAmenity.group.visible = true;
+  };
+  showAmenityFloor(4);
+  isolateMaterials(galleryUpper);
+  ceilings.push(galleryUpper);
 
   // One door rig per slot; identities are rewritten by setFloorState.
   const doors: HallwayDoorSlot[] = slotList.map((slot) => {
@@ -1997,6 +2271,7 @@ export function buildMeridianGallery(): HotelHallwayHandles {
     playerSuiteFloor: number,
     _anisotropy?: number
   ) {
+    showAmenityFloor(floor);
     doors.forEach((door) => {
       const roomNumber = roomNumberForSlot(floor, door.index);
       const isHousekeeping = roomNumber === null;
@@ -2056,6 +2331,9 @@ export function buildMeridianGallery(): HotelHallwayHandles {
     for (const blocker of blockers) {
       if (Math.abs(x - blocker.x) < blocker.hw + radius && Math.abs(z - blocker.z) < blocker.hd + radius) return false;
     }
+    for (const blocker of activeAmenity?.blockers ?? []) {
+      if (Math.abs(x - blocker.x) < blocker.hw + radius && Math.abs(z - blocker.z) < blocker.hd + radius) return false;
+    }
     return true;
   };
 
@@ -2102,11 +2380,34 @@ export function buildMeridianRooftop(): RooftopHandles {
   const plates = levelPlates(level) as Rect[];
   const group = new THREE.Group();
   const blockers: Blocker[] = [];
-  const floorRay = buildGround(group, plates, MAT.deck, true);
-
   // The pool basin: a real hole in the central deck, water, steps and coping.
+  // The central plate is decked and slabbed around the basin (below), so the
+  // ground pass covers only the other plates; otherwise the full floor and
+  // slab would lid the pool and the 36 × 20 m water would never show.
   const pool = { x: -18, z: -6, w: 36, d: 20, depth: 1.4 };
   const central = plates[0];
+  buildGround(group, plates.slice(1), MAT.deck, false);
+  const bounds = boundsOf(plates);
+  const floorRay = new THREE.Mesh(
+    new THREE.PlaneGeometry(bounds.w, bounds.d),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  floorRay.rotation.x = -Math.PI / 2;
+  floorRay.position.set(bounds.x + bounds.w / 2, 0.012, bounds.z + bounds.d / 2);
+  group.add(floorRay);
+  {
+    // Structural slab around the basin.
+    for (const r of [
+      { x: central.x, z: central.z, w: central.w, d: pool.z - central.z },
+      { x: central.x, z: pool.z + pool.d, w: central.w, d: central.z + central.d - (pool.z + pool.d) },
+      { x: central.x, z: pool.z, w: pool.x - central.x, d: pool.d },
+      { x: pool.x + pool.w, z: pool.z, w: central.x + central.w - (pool.x + pool.w), d: pool.d },
+    ]) {
+      const slab = box(r.w, 0.4, r.d, MAT.charcoal);
+      slab.position.set(r.x + r.w / 2, -0.21, r.z + r.d / 2);
+      group.add(slab);
+    }
+  }
   const deck = new THREE.Shape();
   deck.moveTo(central.x, central.z);
   deck.lineTo(central.x + central.w, central.z);
@@ -2141,9 +2442,32 @@ export function buildMeridianRooftop(): RooftopHandles {
   water.rotation.x = -Math.PI / 2;
   water.position.set(pool.x + pool.w / 2, -0.18, pool.z + pool.d / 2);
   group.add(water);
-  const coping = box(pool.w + 0.9, 0.12, pool.d + 0.9, material(0xf1e9da, { roughness: 0.5 }));
-  coping.position.set(pool.x + pool.w / 2, 0.06, pool.z + pool.d / 2);
-  group.add(coping);
+  // The Meridian arc: a bronze half-ring spanning the sky pool, the
+  // building's signature on the skyline (the city exterior draws the same arc).
+  {
+    const arcR = pool.w / 2 + 1.2;
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(arcR, 0.32, 10, 72, Math.PI), MAT.bronze);
+    arc.scale.set(1, 4.9 / arcR, 1);
+    arc.position.set(pool.x + pool.w / 2, 0.1, pool.z + pool.d / 2);
+    arc.castShadow = true;
+    group.add(arc);
+    for (const side of [-1, 1]) {
+      blockers.push({ x: pool.x + pool.w / 2 + side * arcR, z: pool.z + pool.d / 2, hw: 0.45, hd: 0.45 });
+    }
+  }
+  // Coping is a rim, not a lid: four strips round the basin edge.
+  const copingMat = material(0xe6dcc8, { roughness: 0.5 });
+  const rim = 0.45;
+  for (const [w, d, x, z] of [
+    [pool.w + rim * 2, rim, pool.x + pool.w / 2, pool.z - rim / 2],
+    [pool.w + rim * 2, rim, pool.x + pool.w / 2, pool.z + pool.d + rim / 2],
+    [rim, pool.d, pool.x - rim / 2, pool.z + pool.d / 2],
+    [rim, pool.d, pool.x + pool.w + rim / 2, pool.z + pool.d / 2],
+  ] as const) {
+    const coping = box(w, 0.12, d, copingMat);
+    coping.position.set(x, 0.06, z);
+    group.add(coping);
+  }
   blockers.push({ x: pool.x + pool.w / 2, z: pool.z + pool.d / 2, hw: pool.w / 2, hd: pool.d / 2 });
   // Shallow steps at the north-west corner.
   for (let i = 0; i < 3; i += 1) {
@@ -2166,10 +2490,29 @@ export function buildMeridianRooftop(): RooftopHandles {
         group.add(post);
       }
     }
+    // Linen drapes at the back and sides, a daybed under the canopy.
+    const drape = box(3.0, 2.3, 0.05, MAT.fabricLinen);
+    drape.position.set(x, 1.3, z + 1.2);
+    group.add(drape);
+    for (const sx of [-1.4, 1.4]) {
+      const side = box(0.05, 2.3, 0.9, MAT.fabricLinen);
+      side.position.set(x + sx, 1.3, z + 0.7);
+      group.add(side);
+    }
+    const daybed = box(2.4, 0.42, 1.6, MAT.walnut);
+    daybed.position.set(x, 0.21, z + 0.2);
+    group.add(daybed);
+    const mattress = box(2.3, 0.18, 1.5, i % 2 ? MAT.fabricSage : MAT.fabricBlush);
+    mattress.position.set(x, 0.51, z + 0.2);
+    group.add(mattress);
     blockers.push({ x, z, hw: 1.5, hd: 1.3 });
   }
 
   const seats: RooftopSeat[] = [];
+  for (let i = 0; i < 6; i += 1) {
+    const x = -28 + i * 3.8;
+    seats.push({ id: `roof-cabana-${i}`, label: 'Cabana Daybed', seatPos: { x, y: 0.62, z: 22.8 }, approachPos: { x, z: 20.9 }, facingYaw: Math.PI });
+  }
   const anchors: RooftopAnchor[] = [];
   const addLounger = (x: number, z: number, yaw: number) => {
     place(group, lounger(), x, 0, z, yaw);
@@ -2205,6 +2548,16 @@ export function buildMeridianRooftop(): RooftopHandles {
     const openings: Opening[] = [opening];
     if (room.door) openings.push({ side: room.door.wall, at: room.door.at, width: room.door.width });
     roomWalls(group, blockers, room.rect, 3.0, openings);
+    // Finish: floor, name fascia, bronze portal and lit windows on its deck face.
+    floorFinish(group, themeFor(room), room.rect);
+    if (room.kind === 'amenity') shopfront(group, room, opening, 3.0, themeFor(room));
+  }
+  // Teak on the sun decks, cabanas, viewing terrace and event deck.
+  for (const room of rooms) {
+    // The west and east sun decks overlap the changing rooms and the bar in
+    // the plan, so they keep their limestone.
+    if (!['roof-cabanas', 'roof-viewing-terrace', 'roof-event-deck'].includes(room.id)) continue;
+    floorFinish(group, 'garden', room.rect, 0.3, 2.4);
   }
 
   // Skyline pool bar.
@@ -2241,11 +2594,99 @@ export function buildMeridianRooftop(): RooftopHandles {
   anchors.push({ id: 'roof-social-lounge', label: 'Social Lounge', hint: 'Settle in for the evening', x: 78, z: 8, range: 3.4, serves: 'drink' });
   anchors.push({ id: 'roof-event-deck', label: 'Event Deck', hint: 'Host a rooftop gathering', x: -26, z: -43, range: 4 });
 
-  // Roof gardens and planting.
-  for (let i = 0; i < 10; i += 1) {
-    const x = -2 + i * 4.4;
-    place(group, planter(1.4), x, 0, -44);
-    blockers.push({ x, z: -44, hw: 0.6, hd: 0.6 });
+  // Sky Garden: limestone planter beds with olive trees round a gravel walk,
+  // benches facing the beds.
+  {
+    const gravel = material(0xb9ab92, { roughness: 1 });
+    const walk = new THREE.Mesh(new THREE.PlaneGeometry(27, 4), gravel);
+    walk.rotation.x = -Math.PI / 2;
+    walk.position.set(8, 0.03, -43);
+    group.add(walk);
+    // Beds stop at x 21: the plant room takes the garden's east end.
+    for (const [x, z, w, d] of [[0, -50, 9, 4.4], [13, -50, 9, 4.4], [0, -36.4, 9, 3.6], [13, -36.4, 9, 3.6]] as const) {
+      atriumPlanterBed(group, w, d, x, z);
+      blockers.push({ x, z, hw: w / 2 + 0.1, hd: d / 2 + 0.1 });
+      if (d > 4) {
+        const tree = atriumOlive(0.9);
+        tree.position.set(x, 0.85, z);
+        group.add(tree);
+      }
+    }
+    for (const x of [-2.5, 6.5, 18.5]) {
+      const bench = box(2.4, 0.14, 0.6, MAT.oak);
+      bench.position.set(x, 0.45, -43);
+      group.add(bench);
+      const legs = box(2.0, 0.38, 0.4, MAT.bronze);
+      legs.position.set(x, 0.2, -43);
+      group.add(legs);
+      blockers.push({ x, z: -43, hw: 1.2, hd: 0.35 });
+      seats.push({ id: `roof-garden-bench-${x}`, label: 'Garden Bench', seatPos: { x, y: 0.5, z: -43 }, approachPos: { x, z: -41.8 }, facingYaw: 0 });
+    }
+    anchors.push({ id: 'roof-garden', label: 'Sky Garden', hint: 'Walk the olive garden above the city', x: 8, z: -41, range: 4 });
+  }
+
+  // Viewing terrace: two fire pits with lounge sofas.
+  for (const [x, z] of [[-56, 2], [-44, 14]] as const) {
+    const pit = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.1, 0.42, 20), MAT.stone);
+    pit.position.set(x, 0.21, z);
+    group.add(pit);
+    const flame = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.05, 20), FINISH.amber);
+    flame.position.set(x, 0.45, z);
+    group.add(flame);
+    blockers.push({ x, z, hw: 1.1, hd: 1.1 });
+    for (const [dx, dz, ry] of [[0, -2.6, 0], [0, 2.6, Math.PI]] as const) {
+      atriumSofa(group, x + dx, z + dz, ry, MAT.fabricLinen, 2.6);
+      blockers.push({ x: x + dx, z: z + dz, hw: 1.3, hd: 0.5 });
+      seats.push({ id: `roof-firepit-${x}-${dz}`, label: 'Fire Pit Sofa', seatPos: { x: x + dx, y: 0.46, z: z + dz }, approachPos: { x: x + dx, z: z + dz * 0.6 }, facingYaw: ry });
+    }
+  }
+  anchors.push({ id: 'roof-viewing-terrace', label: 'Viewing Terrace', hint: 'Warm up by the fire and watch the skyline', x: -50, z: 8, range: 4 });
+
+  // Festoon lights over the cabanas, the viewing terrace and the event deck:
+  // one instanced draw for every bulb.
+  {
+    const bulbs: [number, number, number][] = [];
+    const run = (x0: number, z0: number, x1: number, z1: number, y: number, sag: number) => {
+      const n = Math.max(4, Math.round(Math.hypot(x1 - x0, z1 - z0) / 1.2));
+      for (let i = 0; i <= n; i += 1) {
+        const t = i / n;
+        bulbs.push([x0 + (x1 - x0) * t, y - Math.sin(Math.PI * t) * sag, z0 + (z1 - z0) * t]);
+      }
+    };
+    for (let k = 0; k < 4; k += 1) run(-31, 20.5 + k * 2.4, -9, 20.5 + k * 2.4, 3.4, 0.4);
+    for (let k = 0; k < 4; k += 1) run(-62, -2 + k * 6, -38, -2 + k * 6, 3.6, 0.5);
+    for (let k = 0; k < 5; k += 1) run(-44, -50 + k * 4, -8, -50 + k * 4, 4.4, 0.6);
+    const festoon = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 6, 5), FINISH.bulb, bulbs.length);
+    const m4 = new THREE.Matrix4();
+    bulbs.forEach((b, i) => {
+      m4.makeTranslation(b[0], b[1], b[2]);
+      festoon.setMatrixAt(i, m4);
+    });
+    festoon.instanceMatrix.needsUpdate = true;
+    group.add(festoon);
+    for (const [x, z] of [[-31, 20.5], [-9, 20.5], [-31, 27.7], [-9, 27.7], [-62, -2], [-38, -2], [-62, 16], [-38, 16], [-44, -50], [-8, -50], [-44, -34], [-8, -34]] as const) {
+      const pole = box(0.08, 4.4, 0.08, MAT.bronze);
+      pole.position.set(x, 2.2, z);
+      group.add(pole);
+    }
+  }
+
+  // Bollard uplights round the balustrade.
+  {
+    const spots: [number, number, number][] = [];
+    for (const plate of plates) {
+      for (let x = plate.x + 2; x < plate.x + plate.w - 1; x += 6) {
+        spots.push([x, 0.3, plate.z + 0.6], [x, 0.3, plate.z + plate.d - 0.6]);
+      }
+    }
+    const bollards = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.11, 0.6, 8), FINISH.amber, spots.length);
+    const m4 = new THREE.Matrix4();
+    spots.forEach((p, i) => {
+      m4.makeTranslation(p[0], p[1], p[2]);
+      bollards.setMatrixAt(i, m4);
+    });
+    bollards.instanceMatrix.needsUpdate = true;
+    group.add(bollards);
   }
   for (let i = 0; i < 5; i += 1) {
     place(group, planter(1.2), -88 + i * 6, 0, -6 + i * 5);
@@ -2261,6 +2702,21 @@ export function buildMeridianRooftop(): RooftopHandles {
     const light = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.4, 10), MAT.bulb);
     light.position.set(-35 + i * 6, 4.2, -52);
     group.add(light);
+  }
+  // Truss portal over the event stage and the deck's name.
+  for (const x of [-35, -17]) {
+    const leg = box(0.3, 4.6, 0.3, FINISH.steel);
+    leg.position.set(x, 2.3, -53.6);
+    group.add(leg);
+  }
+  {
+    const top = box(18.3, 0.3, 0.3, FINISH.steel);
+    top.position.set(-26, 4.6, -53.6);
+    group.add(top);
+    const backdrop = box(17.4, 3.2, 0.08, FINISH.velvetNavy);
+    backdrop.position.set(-26, 2.2, -53.9);
+    group.add(backdrop);
+    shopfront(group, { id: 'roof-event-sign', name: 'Event Deck', kind: 'amenity', rect: { x: -35, z: -60, w: 18, d: 6.3 } }, { side: 'south', at: -26, width: 6 }, 4.4, 'event');
   }
 
   // Perimeter glass balustrade around the real outline.

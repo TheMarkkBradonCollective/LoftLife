@@ -3,6 +3,7 @@ import { CITY_VENUES } from './venues';
 
 export type CityCaptureShotId =
   | 'hotel'
+  | 'meridian_plaza'
   | 'mstreet'
   | 'airport'
   | 'store'
@@ -22,20 +23,37 @@ export const CITY_CAPTURE_SHOTS: Record<
   }
 > = {
   hotel: {
-    // Stand on the civic plaza opposite the arrival portal so the whole
-    // three-wing composition is in frame.
+    // Stand in the forecourt and frame the whole 212 m arrival front from
+    // above the plaza across 26th Street, looking south at the porch.
     x: CITY_LAYOUT.loftDoorPos.x,
-    z: CITY_LAYOUT.loftDoorPos.z - 13,
-    label: 'The Meridian plaza',
+    z: CITY_LAYOUT.loftDoorPos.z - 14,
+    label: 'The Meridian from the plaza',
     file: 'city-shot-hotel.png',
     camera: {
-      x: CITY_LAYOUT.loftDoorPos.x - 118,
-      y: 78,
-      z: CITY_LAYOUT.loftDoorPos.z - 150,
+      x: CITY_LAYOUT.loftDoorPos.x - 150,
+      y: 74,
+      z: CITY_LAYOUT.loftDoorPos.z - 175,
       focus: {
-        x: CITY_LAYOUT.loftDoorPos.x + 6,
-        y: 18,
-        z: CITY_LAYOUT.loftDoorPos.z + 8,
+        x: CITY_LAYOUT.hotelCenter.x,
+        y: 16,
+        z: CITY_LAYOUT.hotelCenter.z,
+      },
+    },
+  },
+  meridian_plaza: {
+    // Eye level in the forecourt, facing the porch and the doors.
+    x: CITY_LAYOUT.loftDoorPos.x,
+    z: CITY_LAYOUT.loftDoorPos.z - 12,
+    label: 'Meridian forecourt',
+    file: 'city-shot-meridian-plaza.png',
+    camera: {
+      x: CITY_LAYOUT.loftDoorPos.x - 14,
+      y: 3.2,
+      z: CITY_LAYOUT.loftDoorPos.z - 46,
+      focus: {
+        x: CITY_LAYOUT.loftDoorPos.x,
+        y: 14,
+        z: CITY_LAYOUT.loftDoorPos.z,
       },
     },
   },
