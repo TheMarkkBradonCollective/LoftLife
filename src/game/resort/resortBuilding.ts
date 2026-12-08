@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createDoorRig, doorsBlockPoint, type DoorRig } from '../doorRig';
 import { buildInteriorCeiling } from '../interiorOcclusion';
+import { MERIDIAN_ATRIUM, MERIDIAN_DRESSED_HALLS, MERIDIAN_OPEN_LOBBY_ROOMS, buildMeridianAtrium, ringSlabGeometry } from './meridianAtrium';
 import { createWallCutaway, type WallCutState } from '../wallCutaway';
 import {
   CORES,
@@ -1210,6 +1211,8 @@ function buildPlanInterior(options: {
   openings?: Opening[];
   furnish?: boolean;
   floorRay?: boolean;
+  /** Concourses dressed by a dedicated builder instead of the generic benches. */
+  dressedHalls?: Set<string>;
 }) {
   const group = new THREE.Group();
   const blockers: Blocker[] = [];
@@ -1245,6 +1248,7 @@ function buildPlanInterior(options: {
   // Furniture for the public concourses: benches and planters, no walls.
   for (const hall of options.rooms.filter((room) => room.kind === 'circulation')) {
     if (hall.rect.w < 8 || hall.rect.d < 8) continue;
+    if (options.dressedHalls?.has(hall.id)) continue;
     const count = Math.min(6, Math.max(1, Math.floor(Math.max(hall.rect.w, hall.rect.d) / 22)));
     for (let i = 0; i < count; i += 1) {
       const alongX = hall.rect.w >= hall.rect.d;
@@ -1392,7 +1396,9 @@ export function buildMeridianLobby(): HotelLobbyHandles {
 
   const built = buildPlanInterior({
     plates,
-    rooms,
+    // Reception, concierge and the lounge are open desks in the hall.
+    rooms: rooms.filter((room) => !MERIDIAN_OPEN_LOBBY_ROOMS.has(room.id)),
+    dressedHalls: MERIDIAN_DRESSED_HALLS,
     height: level.height,
     floor: MAT.floor,
     ceilingLights: 24,
@@ -1408,7 +1414,46 @@ export function buildMeridianLobby(): HotelLobbyHandles {
   });
   const group = built.group;
 
-  // Fixed atrium chandeliers over the triple-height hall.
+  // The Meridian Atrium: the central plate's ceiling is cut open over the
+  // void, and the atrium dresses the floor, galleries and skylight above it.
+  {
+    const a = MERIDIAN_ATRIUM;
+    const centralIndex = plates.findIndex(
+      (plate) => plate.x <= a.x && plate.z <= a.z && plate.x + plate.w >= a.x + a.w && plate.z + plate.d >= a.z + a.d
+    );
+    if (centralIndex >= 0) {
+      const plate = plates[centralIndex];
+      const previous = built.ceilings[centralIndex];
+      previous.parent?.remove(previous);
+      const holed = new THREE.Group();
+      holed.name = 'ceiling';
+      const slab = new THREE.Mesh(
+        ringSlabGeometry(
+          { x0: plate.x, z0: plate.z, x1: plate.x + plate.w, z1: plate.z + plate.d },
+          { x0: a.x, z0: a.z, x1: a.x + a.w, z1: a.z + a.d }
+        ),
+        new THREE.MeshStandardMaterial({ color: 0xd8c9ae, roughness: 0.92, side: THREE.DoubleSide })
+      );
+      slab.rotation.x = Math.PI / 2;
+      slab.position.y = level.height - 0.12;
+      holed.add(slab);
+      group.add(holed);
+      built.ceilings[centralIndex] = holed;
+    }
+    const atrium = buildMeridianAtrium();
+    group.add(atrium.ground, atrium.upper);
+    built.ceilings.push(atrium.upper);
+    built.blockers.push(...atrium.blockers);
+    built.seats.push(...atrium.seats);
+    built.anchors.push(...atrium.anchors);
+  }
+
+  // Fixed atrium chandeliers over the triple-height hall. They hang inside
+  // the volume, so they fade with the ceilings for the isometric camera.
+  const chandeliers = new THREE.Group();
+  chandeliers.name = 'atrium-chandeliers';
+  group.add(chandeliers);
+  built.ceilings.push(chandeliers);
   for (const [x, z] of [
     [-8, -4],
     [8, -4],
@@ -1429,7 +1474,7 @@ export function buildMeridianLobby(): HotelLobbyHandles {
       bulb.position.set(Math.cos(angle) * 2.2, 0.08, Math.sin(angle) * 2.2);
       chandelier.add(bulb);
     }
-    group.add(chandelier);
+    chandeliers.add(chandelier);
   }
 
   // Lift banks on the plan's cores.
