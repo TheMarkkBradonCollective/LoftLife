@@ -1942,7 +1942,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           const av = handles.avatarState;
           av.x = x;
           av.z = z;
-          if (typeof yaw === 'number') av.yaw = yaw;
+          if (typeof yaw === 'number') {
+            av.yaw = yaw;
+            // Keep the first-person camera behind the avatar, as arrivals do.
+            handles.playCam.yaw = yaw + Math.PI;
+          }
           av.path = [];
           av.pendingPortal = null;
           av.pendingHallDoor = null;
