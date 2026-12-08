@@ -29682,63 +29682,76 @@
       "itemId": "world_patio_umbrella",
       "name": "Blue Patio Umbrella",
       "category": "outdoor",
-      "modelKind": "patio_umbrella",
+      "modelKind": "rooftop_umbrella",
       "modelParams": {},
-      "signature": "301597e862b08c08045c",
+      "signature": "9a4815ad1f5cc9c12a71",
       "kitVersion": 1,
-      "triangles": 972,
+      "triangles": 1168,
       "bounds": {
         "min": [
-          -1.45,
+          -1.304,
           0,
-          -1.45
+          -1.304
         ],
         "max": [
-          1.45,
-          2.68,
-          1.45
+          1.304,
+          2.505,
+          1.303
         ]
       },
-      "renderedAt": "2026-12-01T09:37:05.468Z",
+      "renderedAt": "2026-12-08T15:13:40.090Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#7fb3d5",
+          "color": "#5f8bc8",
           "path": "/catalog-previews/world_patio_umbrella.png",
-          "sha256": "571be46e46471ad37b239ae18d10d9561c72afef88c0bbdc61389bbfe06b0a9b",
-          "coverage": 0.1072,
+          "sha256": "58e9862decebaaf2041be4f766a5defbcced568b386da0c5102ff00c64d41d1f",
+          "coverage": 0.1019,
           "bounds": {
-            "minX": 98,
+            "minX": 100,
             "minY": 110,
-            "maxX": 413,
-            "maxY": 407
+            "maxX": 411,
+            "maxY": 412
           }
         },
         {
           "colorIndex": 1,
-          "color": "#3d6fa8",
+          "color": "#e4dccb",
           "path": "/catalog-previews/world_patio_umbrella-1.png",
-          "sha256": "cf36297e877ffa1c3a2f467eb330d001ac992c1001b8c74f2859266ce6e94418",
-          "coverage": 0.1072,
+          "sha256": "20e9f6d8080b3c49b7c5910275155ff894a8d31a0f61ba16e0a15721a5b21d55",
+          "coverage": 0.1019,
           "bounds": {
-            "minX": 98,
+            "minX": 100,
             "minY": 110,
-            "maxX": 413,
-            "maxY": 407
+            "maxX": 411,
+            "maxY": 412
           }
         },
         {
           "colorIndex": 2,
-          "color": "#ece7dd",
+          "color": "#97ab8a",
           "path": "/catalog-previews/world_patio_umbrella-2.png",
-          "sha256": "812aafbbeae778a329ef9e0a31c0aa2aaea582002233e42b7052a9af73b2849b",
-          "coverage": 0.1072,
+          "sha256": "66ef2c180fdb53d8a051f23584f41f3f867ba95f4240995a21b72bfa441e439c",
+          "coverage": 0.1019,
           "bounds": {
-            "minX": 98,
+            "minX": 100,
             "minY": 110,
-            "maxX": 413,
-            "maxY": 407
+            "maxX": 411,
+            "maxY": 412
+          }
+        },
+        {
+          "colorIndex": 3,
+          "color": "#ee8fb0",
+          "path": "/catalog-previews/world_patio_umbrella-3.png",
+          "sha256": "2fe6c5dc02db3059ce46277db0b039a2e595348927ab8fb238a646ed21ec2f06",
+          "coverage": 0.1019,
+          "bounds": {
+            "minX": 100,
+            "minY": 110,
+            "maxX": 411,
+            "maxY": 412
           }
         }
       ]
@@ -29838,76 +29851,63 @@
       "itemId": "world_trough_planter",
       "name": "Concrete Trough Planter",
       "category": "outdoor",
-      "modelKind": "trough_planter",
+      "modelKind": "rooftop_agave_trough",
       "modelParams": {},
-      "signature": "3917e49cae697e15f7d6",
+      "signature": "119a826c3c32feb08dc7",
       "kitVersion": 1,
-      "triangles": 108,
+      "triangles": 1496,
       "bounds": {
         "min": [
-          -0.6,
+          -0.575,
           0,
-          -0.275
+          -0.329
         ],
         "max": [
-          0.6,
-          1.077,
-          0.275
+          0.575,
+          0.968,
+          0.287
         ]
       },
-      "renderedAt": "2026-12-01T09:37:06.964Z",
+      "renderedAt": "2026-12-08T15:13:17.888Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#e2ddd2",
+          "color": "#cfcac2",
           "path": "/catalog-previews/world_trough_planter.png",
-          "sha256": "b5e5e210e6fb849c647396013eda8bdf95a475b4fdb1ed02e664f300dc7c613e",
-          "coverage": 0.3503,
+          "sha256": "314639f5defa7ac181a6e787c2cefd1d76e3aac86bc54157f0a3301e9769b8fb",
+          "coverage": 0.3507,
           "bounds": {
-            "minX": 50,
-            "minY": 101,
-            "maxX": 461,
-            "maxY": 475
+            "minX": 49,
+            "minY": 99,
+            "maxX": 451,
+            "maxY": 458
           }
         },
         {
           "colorIndex": 1,
           "color": "#c8c1b3",
           "path": "/catalog-previews/world_trough_planter-1.png",
-          "sha256": "b5e5e210e6fb849c647396013eda8bdf95a475b4fdb1ed02e664f300dc7c613e",
-          "coverage": 0.3503,
+          "sha256": "8798a94ace40219950709669b3cf9f5930a4432e3405fd47614ab9562faf89f7",
+          "coverage": 0.3507,
           "bounds": {
-            "minX": 50,
-            "minY": 101,
-            "maxX": 461,
-            "maxY": 475
+            "minX": 49,
+            "minY": 99,
+            "maxX": 451,
+            "maxY": 458
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8d949b",
+          "color": "#4a4c51",
           "path": "/catalog-previews/world_trough_planter-2.png",
-          "sha256": "b5e5e210e6fb849c647396013eda8bdf95a475b4fdb1ed02e664f300dc7c613e",
-          "coverage": 0.3503,
+          "sha256": "8eb8600948f8954a5f30158a3122b9a719338223925543d0614b0034d9d1e165",
+          "coverage": 0.3507,
           "bounds": {
-            "minX": 50,
-            "minY": 101,
-            "maxX": 461,
-            "maxY": 475
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#cdbb9e",
-          "path": "/catalog-previews/world_trough_planter-3.png",
-          "sha256": "b5e5e210e6fb849c647396013eda8bdf95a475b4fdb1ed02e664f300dc7c613e",
-          "coverage": 0.3503,
-          "bounds": {
-            "minX": 50,
-            "minY": 101,
-            "maxX": 461,
-            "maxY": 475
+            "minX": 49,
+            "minY": 99,
+            "maxX": 451,
+            "maxY": 458
           }
         }
       ]
@@ -29916,79 +29916,63 @@
       "itemId": "world_potted_ficus",
       "name": "Terracotta Potted Ficus",
       "category": "outdoor",
-      "modelKind": "houseplant",
-      "modelParams": {
-        "variant": "fig",
-        "scale": 1.1
-      },
-      "signature": "9e989de1e69eecb3e6bc",
+      "modelKind": "rooftop_ficus",
+      "modelParams": {},
+      "signature": "a186a616f2c9ae2ec5d7",
       "kitVersion": 1,
-      "triangles": 1868,
+      "triangles": 5298,
       "bounds": {
         "min": [
-          -0.559,
+          -0.257,
           0,
-          -0.464
+          -0.307
         ],
         "max": [
-          0.519,
-          1.77,
-          0.544
+          0.255,
+          1.361,
+          0.301
         ]
       },
-      "renderedAt": "2026-12-01T09:37:07.332Z",
+      "renderedAt": "2026-12-08T15:13:28.437Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#a0573c",
+          "color": "#c0663f",
           "path": "/catalog-previews/world_potted_ficus.png",
-          "sha256": "9a6eac03c8ef9b290f99faec5f2978b2be6ad0bddbe70beeb0fe5241b8f762ac",
-          "coverage": 0.126,
+          "sha256": "4c802d388b7d409e556310cf0abd8ce469a841c1974a1256396c354c94a388f3",
+          "coverage": 0.1606,
           "bounds": {
-            "minX": 153,
-            "minY": 61,
-            "maxX": 365,
-            "maxY": 436
+            "minX": 167,
+            "minY": 80,
+            "maxX": 361,
+            "maxY": 451
           }
         },
         {
           "colorIndex": 1,
-          "color": "#8a4a33",
+          "color": "#ecebe8",
           "path": "/catalog-previews/world_potted_ficus-1.png",
-          "sha256": "9a6eac03c8ef9b290f99faec5f2978b2be6ad0bddbe70beeb0fe5241b8f762ac",
-          "coverage": 0.126,
+          "sha256": "d289e97e1f0fce871439681778946f3f5e86becf71cfa3cbe6aa22124133499a",
+          "coverage": 0.1606,
           "bounds": {
-            "minX": 153,
-            "minY": 61,
-            "maxX": 365,
-            "maxY": 436
+            "minX": 167,
+            "minY": 80,
+            "maxX": 361,
+            "maxY": 451
           }
         },
         {
           "colorIndex": 2,
-          "color": "#ded6c8",
+          "color": "#1f2024",
           "path": "/catalog-previews/world_potted_ficus-2.png",
-          "sha256": "9a6eac03c8ef9b290f99faec5f2978b2be6ad0bddbe70beeb0fe5241b8f762ac",
-          "coverage": 0.126,
+          "sha256": "93908e22bb16eefc6383f9ddff731239d6160e7e12487e24c9a5a70bd05c7f66",
+          "coverage": 0.1606,
           "bounds": {
-            "minX": 153,
-            "minY": 61,
-            "maxX": 365,
-            "maxY": 436
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#c9a987",
-          "path": "/catalog-previews/world_potted_ficus-3.png",
-          "sha256": "9a6eac03c8ef9b290f99faec5f2978b2be6ad0bddbe70beeb0fe5241b8f762ac",
-          "coverage": 0.126,
-          "bounds": {
-            "minX": 153,
-            "minY": 61,
-            "maxX": 365,
-            "maxY": 436
+            "minX": 167,
+            "minY": 80,
+            "maxX": 361,
+            "maxY": 451
           }
         }
       ]
@@ -29997,76 +29981,63 @@
       "itemId": "world_fire_pit",
       "name": "Round Fire Pit",
       "category": "outdoor",
-      "modelKind": "fire_pit",
+      "modelKind": "rooftop_fire_pit",
       "modelParams": {},
-      "signature": "5703e4a95f8bc72913f3",
+      "signature": "131adbee0af4c9bdcd36",
       "kitVersion": 1,
-      "triangles": 1560,
+      "triangles": 2658,
       "bounds": {
         "min": [
-          -0.6,
+          -0.5,
           0,
-          -0.64
+          -0.508
         ],
         "max": [
-          0.65,
-          1,
-          0.64
+          0.508,
+          0.87,
+          0.5
         ]
       },
-      "renderedAt": "2026-12-01T09:37:07.791Z",
+      "renderedAt": "2026-12-08T15:13:45.437Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#23262b",
+          "color": "#2a2b2f",
           "path": "/catalog-previews/world_fire_pit.png",
-          "sha256": "2d28ba738f90a338ad6e76727099830318d509da132162eb53c6a4379a458144",
-          "coverage": 0.2024,
+          "sha256": "c4e0264984a7c0d30bc46120c9af4ba368a09fe3fef91e56a5c6124930f23066",
+          "coverage": 0.2607,
           "bounds": {
             "minX": 97,
-            "minY": 131,
+            "minY": 130,
             "maxX": 414,
-            "maxY": 411
+            "maxY": 427
           }
         },
         {
           "colorIndex": 1,
-          "color": "#3a3e45",
+          "color": "#8a4a2a",
           "path": "/catalog-previews/world_fire_pit-1.png",
-          "sha256": "2d28ba738f90a338ad6e76727099830318d509da132162eb53c6a4379a458144",
-          "coverage": 0.2024,
+          "sha256": "951963b8049efa9ed7057e12898f53fa8da9ee480af1698953f0b10c831f53e3",
+          "coverage": 0.2607,
           "bounds": {
             "minX": 97,
-            "minY": 131,
+            "minY": 130,
             "maxX": 414,
-            "maxY": 411
+            "maxY": 427
           }
         },
         {
           "colorIndex": 2,
-          "color": "#b3b8c0",
+          "color": "#4a4c51",
           "path": "/catalog-previews/world_fire_pit-2.png",
-          "sha256": "2d28ba738f90a338ad6e76727099830318d509da132162eb53c6a4379a458144",
-          "coverage": 0.2024,
+          "sha256": "994216a933bdba9fa35e4209dc275d1113a1dcc8c07af0dac07fa83bccf8b467",
+          "coverage": 0.2607,
           "bounds": {
             "minX": 97,
-            "minY": 131,
+            "minY": 130,
             "maxX": 414,
-            "maxY": 411
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#e8e4da",
-          "path": "/catalog-previews/world_fire_pit-3.png",
-          "sha256": "2d28ba738f90a338ad6e76727099830318d509da132162eb53c6a4379a458144",
-          "coverage": 0.2024,
-          "bounds": {
-            "minX": 97,
-            "minY": 131,
-            "maxX": 414,
-            "maxY": 411
+            "maxY": 427
           }
         }
       ]
@@ -30075,78 +30046,63 @@
       "itemId": "world_patio_grill",
       "name": "Outdoor Grill",
       "category": "outdoor",
-      "modelKind": "outdoor_kitchen",
-      "modelParams": {
-        "variant": "grill"
-      },
-      "signature": "b6b5846a6753d0a46ed3",
+      "modelKind": "rooftop_grill",
+      "modelParams": {},
+      "signature": "c54866e07dd67b923a95",
       "kitVersion": 1,
-      "triangles": 344,
+      "triangles": 2396,
       "bounds": {
         "min": [
-          -0.45,
-          -0.03,
-          -0.31
+          -0.485,
+          0,
+          -0.32
         ],
         "max": [
-          0.85,
-          1.35,
-          0.325
+          0.795,
+          1.14,
+          0.384
         ]
       },
-      "renderedAt": "2026-12-01T09:37:08.356Z",
+      "renderedAt": "2026-12-08T15:13:34.744Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#23262b",
+          "color": "#232427",
           "path": "/catalog-previews/world_patio_grill.png",
-          "sha256": "b71acdaf2999d54c9de7f2d7c9c19ab0b6f4a52978a985f1f0429d74ed4bd366",
-          "coverage": 0.3193,
+          "sha256": "3debe87bc986a5699749075d6b96ff10e85d12410de92f39958f57c2505c909c",
+          "coverage": 0.445,
           "bounds": {
-            "minX": 69,
-            "minY": 68,
-            "maxX": 432,
-            "maxY": 466
+            "minX": 42,
+            "minY": 63,
+            "maxX": 452,
+            "maxY": 464
           }
         },
         {
           "colorIndex": 1,
-          "color": "#3a3e45",
+          "color": "#9fa3a8",
           "path": "/catalog-previews/world_patio_grill-1.png",
-          "sha256": "feb740ff92c6e92898fa72eb3dd1afc882489f957f87b7641e77f2e591954cfc",
-          "coverage": 0.3193,
+          "sha256": "4f6591e57d1be57fb17a2078b861c36681c0b72700da826751ece2a467316ea8",
+          "coverage": 0.445,
           "bounds": {
-            "minX": 69,
-            "minY": 68,
-            "maxX": 432,
-            "maxY": 466
+            "minX": 42,
+            "minY": 63,
+            "maxX": 452,
+            "maxY": 464
           }
         },
         {
           "colorIndex": 2,
-          "color": "#b3b8c0",
+          "color": "#26344a",
           "path": "/catalog-previews/world_patio_grill-2.png",
-          "sha256": "96df8dac74eb7a3e368017228cb19e9873987db41b7d2484d9867cb11a0679bc",
-          "coverage": 0.3193,
+          "sha256": "cdc7410d6d456975bfce248ababd80eb521734700b78a5caa542befa76f56aa8",
+          "coverage": 0.445,
           "bounds": {
-            "minX": 69,
-            "minY": 68,
-            "maxX": 432,
-            "maxY": 466
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#e8e4da",
-          "path": "/catalog-previews/world_patio_grill-3.png",
-          "sha256": "14153fd15639239844a52ccb42da871a14aa6104d1418d804751a37e054cfcb9",
-          "coverage": 0.3193,
-          "bounds": {
-            "minX": 69,
-            "minY": 68,
-            "maxX": 432,
-            "maxY": 466
+            "minX": 42,
+            "minY": 63,
+            "maxX": 452,
+            "maxY": 464
           }
         }
       ]
@@ -30314,76 +30270,63 @@
       "itemId": "world_patio_string_lights",
       "name": "String Light Pole",
       "category": "outdoor",
-      "modelKind": "string_lights",
+      "modelKind": "rooftop_festoon_pole",
       "modelParams": {},
-      "signature": "cc7070b560d29273c88c",
+      "signature": "aa6353fcdc152e18ec89",
       "kitVersion": 1,
-      "triangles": 1596,
+      "triangles": 2828,
       "bounds": {
         "min": [
-          -0.185,
+          -1.46,
           0,
-          -0.185
+          -0.11
         ],
         "max": [
-          0.185,
-          2.8,
-          3.62
+          1.396,
+          2.535,
+          0.109
         ]
       },
-      "renderedAt": "2026-12-01T09:37:09.724Z",
+      "renderedAt": "2026-12-08T15:13:50.158Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#23262b",
+          "color": "#2a2b2f",
           "path": "/catalog-previews/world_patio_string_lights.png",
-          "sha256": "e17e20f68872e18029a094ced0cb31aced6c68148fb4f7ef60bd29a89d0d7e80",
-          "coverage": 0.0206,
+          "sha256": "db082df6dbff71ab7e62c0dfa24b2756b436604464c6306c6ab84c92db03317f",
+          "coverage": 0.025,
           "bounds": {
-            "minX": 126,
-            "minY": 44,
-            "maxX": 374,
-            "maxY": 366
+            "minX": 65,
+            "minY": 80,
+            "maxX": 439,
+            "maxY": 475
           }
         },
         {
           "colorIndex": 1,
-          "color": "#3a3e45",
+          "color": "#8a4a2a",
           "path": "/catalog-previews/world_patio_string_lights-1.png",
-          "sha256": "e17e20f68872e18029a094ced0cb31aced6c68148fb4f7ef60bd29a89d0d7e80",
-          "coverage": 0.0206,
+          "sha256": "0cfe7435101bca9d8a529dbfdb0a4af6cc3c000bcae862a8942f91465b08f56e",
+          "coverage": 0.025,
           "bounds": {
-            "minX": 126,
-            "minY": 44,
-            "maxX": 374,
-            "maxY": 366
+            "minX": 65,
+            "minY": 80,
+            "maxX": 439,
+            "maxY": 475
           }
         },
         {
           "colorIndex": 2,
-          "color": "#b3b8c0",
+          "color": "#4a4c51",
           "path": "/catalog-previews/world_patio_string_lights-2.png",
-          "sha256": "e17e20f68872e18029a094ced0cb31aced6c68148fb4f7ef60bd29a89d0d7e80",
-          "coverage": 0.0206,
+          "sha256": "f9fd20a2ca52a5d3eb6a1a6eea413fa925f6846cc6aa4fdfff2679ea0ea97c1d",
+          "coverage": 0.025,
           "bounds": {
-            "minX": 126,
-            "minY": 44,
-            "maxX": 374,
-            "maxY": 366
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#e8e4da",
-          "path": "/catalog-previews/world_patio_string_lights-3.png",
-          "sha256": "e17e20f68872e18029a094ced0cb31aced6c68148fb4f7ef60bd29a89d0d7e80",
-          "coverage": 0.0206,
-          "bounds": {
-            "minX": 126,
-            "minY": 44,
-            "maxX": 374,
-            "maxY": 366
+            "minX": 65,
+            "minY": 80,
+            "maxX": 439,
+            "maxY": 475
           }
         }
       ]
@@ -42564,5 +42507,5 @@
   "size": 512,
   "generatedBy": "scripts/render-catalog-previews.mjs",
   "kitVersion": 1,
-  "updatedAt": "2026-12-08T15:07:52.323Z"
+  "updatedAt": "2026-12-08T15:13:50.158Z"
 }

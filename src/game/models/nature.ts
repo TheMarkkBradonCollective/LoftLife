@@ -671,3 +671,6 @@ export function buildNatureGrass(params: Params, opts: KitOptions) {
   flush(group, a, b, stalk, plume);
   return group;
 }
+
+/** Foliage toolkit shared with other leafy builders (rooftop planters, potted trees). */
+export { rng, range, cluster, shadeBuckets, flushShades, flush, limb, barkMat, Bucket, leafCard, leafMat, UP };

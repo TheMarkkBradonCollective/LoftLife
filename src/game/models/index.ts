@@ -126,6 +126,14 @@ import {
   buildWindowBay,
 } from './exteriors';
 import {
+  buildRooftopAgaveTrough,
+  buildRooftopFicus,
+  buildRooftopGrill,
+  buildRooftopUmbrella,
+  buildRooftopFirePit,
+  buildRooftopFestoonPole,
+} from './rooftop';
+import {
   buildArchedFloorMirror,
   buildFoldedBlanketStack,
   buildOakPlatformBed,
@@ -416,6 +424,12 @@ export const MODEL_BUILDERS: Record<string, Builder> = {
   ext_rail_upstand: buildRailUpstand,
   ext_tank_pedestal: buildTankPedestal,
   ext_window_bay: buildWindowBay,
+  rooftop_agave_trough: buildRooftopAgaveTrough,
+  rooftop_ficus: buildRooftopFicus,
+  rooftop_grill: buildRooftopGrill,
+  rooftop_umbrella: buildRooftopUmbrella,
+  rooftop_fire_pit: buildRooftopFirePit,
+  rooftop_festoon_pole: buildRooftopFestoonPole,
 
   // Indoor plants and objects
   houseplant: buildHouseplant,
