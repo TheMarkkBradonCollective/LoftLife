@@ -214,6 +214,29 @@ function planterBed(parent: THREE.Object3D, w: number, d: number, x: number, z: 
   }
 }
 
+/**
+ * The interior occlusion fades a registered object by writing its materials'
+ * opacity. Shared materials would fade the floor-level pieces too, so anything
+ * registered for fading gets its own material instances.
+ */
+export function isolateMaterials(root: THREE.Object3D) {
+  const copies = new Map<THREE.Material, THREE.Material>();
+  root.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const swap = (material: THREE.Material) => {
+      let copy = copies.get(material);
+      if (!copy) {
+        copy = material.clone();
+        copies.set(material, copy);
+      }
+      return copy;
+    };
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material);
+  });
+  return root;
+}
+
 export function buildMeridianAtrium() {
   const ground = new THREE.Group();
   ground.name = 'meridian-atrium';
@@ -491,5 +514,6 @@ export function buildMeridianAtrium() {
     rafter([cx + ix, y, acz - iz], [cx + ix, y, acz + iz]);
   }
 
+  isolateMaterials(upper);
   return { ground, upper, blockers, seats, anchors };
 }

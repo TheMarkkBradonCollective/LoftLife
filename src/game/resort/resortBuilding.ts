@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createDoorRig, doorsBlockPoint, type DoorRig } from '../doorRig';
 import { buildInteriorCeiling } from '../interiorOcclusion';
-import { MERIDIAN_ATRIUM, MERIDIAN_DRESSED_HALLS, MERIDIAN_OPEN_LOBBY_ROOMS, buildMeridianAtrium, ringSlabGeometry } from './meridianAtrium';
+import { MERIDIAN_ATRIUM, MERIDIAN_DRESSED_HALLS, MERIDIAN_OPEN_LOBBY_ROOMS, buildMeridianAtrium, isolateMaterials, ringSlabGeometry } from './meridianAtrium';
 import { createWallCutaway, type WallCutState } from '../wallCutaway';
 import {
   CORES,
@@ -1227,6 +1227,8 @@ function buildPlanInterior(options: {
   floorRay?: boolean;
   /** Concourses dressed by a dedicated builder instead of the generic benches. */
   dressedHalls?: Set<string>;
+  /** Height of the walls round rooms inside the plate (defaults to full height). */
+  roomWallHeight?: number;
 }) {
   const group = new THREE.Group();
   const blockers: Blocker[] = [];
@@ -1253,7 +1255,7 @@ function buildPlanInterior(options: {
     if (room.door && !openings.some((entry) => entry.side === room.door!.wall)) {
       openings.push({ side: room.door.wall, at: room.door.at, width: room.door.width });
     }
-    roomWalls(group, blockers, room.rect, options.height - 0.2, openings);
+    roomWalls(group, blockers, room.rect, options.roomWallHeight ?? options.height - 0.2, openings);
     if (options.furnish !== false) {
       furnishRoom({ group, blockers, seats, anchors, rnd }, room.rect, room);
     }
@@ -1413,6 +1415,9 @@ export function buildMeridianLobby(): HotelLobbyHandles {
     // Reception, concierge and the lounge are open desks in the hall.
     rooms: rooms.filter((room) => !MERIDIAN_OPEN_LOBBY_ROOMS.has(room.id)),
     dressedHalls: MERIDIAN_DRESSED_HALLS,
+    // Shops and service rooms on the 9.6 m floor are pavilions with an open
+    // clerestory above, so the hall reads as one volume from any camera.
+    roomWallHeight: 4.4,
     height: level.height,
     floor: MAT.floor,
     ceilingLights: 24,
@@ -1490,6 +1495,7 @@ export function buildMeridianLobby(): HotelLobbyHandles {
     }
     chandeliers.add(chandelier);
   }
+  isolateMaterials(chandeliers);
 
   // Lift banks on the plan's cores.
   const elevators: ElevatorBank[] = [];
