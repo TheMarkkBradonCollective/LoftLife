@@ -645,7 +645,7 @@ export function makeoverChanges(current, next) {
 
 /** The wardrobe-only slice of an avatar, used for saved outfits. */
 export function outfitFromAvatar(avatar) {
-  const outfit = Object.fromEntries(OUTFIT_FIELDS.map((field) => [field, avatar?.[field]]));
+  const outfit = Object.fromEntries(OUTFIT_FIELDS.map((field) => [field, avatar?.[field] ?? DEFAULT_AVATAR[field]]));
   const creator = creatorOutfitSlice(avatar?.creator);
   // An authored character's clothes live on its creator look, so an outfit has
   // to carry that wardrobe slice or wearing it would change nothing.
