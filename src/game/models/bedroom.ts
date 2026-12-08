@@ -241,39 +241,48 @@ export function buildTwoDoorWardrobe(params: Params, opts: KitOptions) {
 }
 
 export function buildOpenNightstand(params: Params, opts: KitOptions) {
+  // Sheet 03: a solid box on a shallow recessed plinth: one drawer on top,
+  // an open shelf cubby below. Black has a bar handle, oak a finger-pull lip.
   const group = new THREE.Group();
   const width = num(params.width, 0.56);
   const depth = num(params.depth, 0.42);
   const height = num(params.height, 0.55);
-  const finish = makeMat(opts.color, { roughness: 0.5 });
-  const finishShade = shade(opts.color, -0.09);
-  const interior = shade(opts.color, -0.16);
-  const handleColor = num(params.handle, 1) ? makeMat(0x5b5f66, { roughness: 0.3, metalness: 0.7 }) : null;
+  const finish = makeMat(opts.color, { roughness: 0.55 });
+  const finishShade = shade(opts.color, -0.06);
+  const interior = shade(opts.color, -0.13);
+  const withHandle = Boolean(num(params.handle, 1));
+  const handleMat = makeMat(withHandle ? 0x0f1012 : 0x000000, { roughness: 0.35, metalness: 0.5 });
+  const t = 0.03;
+  const plinth = 0.035;
+  const front = depth / 2;
 
-  // Slim feet, side panels, back panel, bottom, shelf and top.
+  // Recessed plinth, then the carcass: sides, top, bottom and back.
+  place(group, box(width - 0.06, plinth, depth - 0.06, finishShade), 0, plinth / 2, -0.01);
   for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      place(group, cyl(0.016, 0.02, 0.07, finishShade, 8), sx * (width / 2 - 0.05), 0.035, sz * (depth / 2 - 0.05));
-    }
-    place(group, box(0.028, height - 0.07, depth, finish), sx * (width / 2 - 0.014), height / 2 + 0.035, 0);
+    place(group, panel(t, height - plinth, depth, 0.006, finish, 0.004), sx * (width / 2 - t / 2), plinth + (height - plinth) / 2, 0);
   }
-  place(group, box(width, height - 0.07, 0.024, finish), 0, height / 2 + 0.035, -depth / 2 + 0.012);
-  place(group, box(width, 0.06, depth, finish), 0, 0.075, 0);
-  place(group, box(width - 0.056, 0.02, depth - 0.024, finish), 0, height * 0.55, 0.008);
-  place(group, panel(width + 0.008, 0.022, depth + 0.008, 0.006, finish, 0.004), 0, height + 0.039, 0);
+  place(group, panel(width, t, depth, 0.006, finish, 0.004), 0, height - t / 2, 0);
+  place(group, box(width - 2 * t, t, depth - 0.01, finish), 0, plinth + t / 2, 0);
+  place(group, box(width - 2 * t, height - plinth - 2 * t, 0.012, interior), 0, plinth + (height - plinth) / 2, -front + 0.02);
 
-  // Darker interior so the open cubby reads as depth.
-  place(group, box(width - 0.06, height * 0.4, 0.012, interior), 0, height * 0.32, -depth / 2 + 0.026);
-  place(group, box(width - 0.06, 0.008, depth - 0.06, interior), 0, 0.11, 0);
-
-  // Drawer above the open shelf.
-  place(group, panel(width - 0.02, 0.165, 0.028, 0.006, finish, 0.005), 0, height - 0.115, depth / 2 + 0.004);
-  if (handleColor) {
-    place(group, box(0.15, 0.014, 0.016, handleColor), 0, height - 0.115, depth / 2 + 0.028);
+  // Drawer: about the top third, flush with the carcass front.
+  const drawerH = (height - plinth) * 0.36;
+  const drawerY = height - t - drawerH / 2 - 0.004;
+  place(group, box(width - 2 * t, 0.02, depth - 0.04, finish), 0, drawerY - drawerH / 2 - 0.006, 0.0);
+  place(group, panel(width - 2 * t - 0.008, drawerH - 0.008, 0.024, 0.005, finish, 0.004), 0, drawerY, front - 0.012);
+  if (withHandle) {
+    place(group, box(0.16, 0.016, 0.018, handleMat), 0, drawerY + 0.005, front + 0.012);
+    for (const sx of [-1, 1]) place(group, box(0.012, 0.016, 0.02, handleMat), sx * 0.074, drawerY + 0.005, front + 0.002);
   } else {
-    place(group, box(0.18, 0.01, 0.008, finishShade), 0, height - 0.062, depth / 2 + 0.016);
+    place(group, box(0.2, 0.012, 0.01, interior), 0, drawerY + drawerH / 2 - 0.016, front + 0.002);
   }
 
+  // Open cubby below the drawer, dark inside so it reads as depth.
+  const cubbyTop = drawerY - drawerH / 2 - 0.016;
+  const cubbyBottom = plinth + t;
+  place(group, box(width - 2 * t - 0.002, 0.006, depth - 0.05, interior), 0, cubbyBottom + 0.003, 0);
+  place(group, box(0.006, cubbyTop - cubbyBottom, depth - 0.05, interior), -(width / 2 - t - 0.003), (cubbyTop + cubbyBottom) / 2, 0);
+  place(group, box(0.006, cubbyTop - cubbyBottom, depth - 0.05, interior), width / 2 - t - 0.003, (cubbyTop + cubbyBottom) / 2, 0);
   return group;
 }
 
@@ -360,20 +369,25 @@ export function buildRectangularWallMirror(params: Params, opts: KitOptions) {
 }
 
 export function buildPanelLegDesk(params: Params, opts: KitOptions) {
+  // Sheet 03: slim white writing desk, thin top, full-depth panel legs and a
+  // recessed apron panel running between them under the top.
   const group = new THREE.Group();
-  const width = num(params.width, 1.44);
-  const depth = num(params.depth, 0.64);
+  const width = num(params.width, 1.3);
+  const depth = num(params.depth, 0.6);
   const height = num(params.height ?? params.topHeight, 0.75);
   const white = makeMat(opts.color, { roughness: 0.45 });
+  const whiteShade = shade(opts.color, -0.04);
+  const topT = 0.035;
+  const legT = 0.036;
 
-  // Crisp white top, slightly proud of the leg panels.
-  place(group, panel(width, 0.046, depth, 0.016, white, 0.008, 10), 0, height - 0.023, 0);
-
-  // Two slab ends, slightly inset from the top edges.
+  place(group, panel(width, topT, depth, 0.008, white, 0.006, 8), 0, height - topT / 2, 0);
   for (const sx of [-1, 1]) {
-    place(group, panel(0.045, height - 0.05, depth - 0.05, 0.008, white, 0.006, 8), sx * (width / 2 - 0.0475), (height - 0.05) / 2, 0);
+    place(group, panel(legT, height - topT, depth - 0.02, 0.005, white, 0.004, 6), sx * (width / 2 - 0.02 - legT / 2), (height - topT) / 2, 0);
   }
-
+  // Apron set back from the front edge, and a slim back rail.
+  const inner = width - 2 * (0.02 + legT);
+  place(group, box(inner, 0.12, 0.02, whiteShade), 0, height - topT - 0.06, depth / 2 - 0.06);
+  place(group, box(inner, 0.08, 0.02, whiteShade), 0, height - topT - 0.04, -depth / 2 + 0.03);
   return group;
 }
 
@@ -411,52 +425,54 @@ export function buildShellDiningChair(params: Params, opts: KitOptions) {
 }
 
 export function buildWovenLaundryBasket(params: Params, opts: KitOptions) {
+  // Sheet 03: brown wicker basket, basket-weave rows, cream liner folded out
+  // over the rim, two wicker loop handles rising above the rim.
   const group = new THREE.Group();
-  const height = num(params.height, 0.52);
+  const height = num(params.height, 0.5);
   const topRadius = num(params.radius, 0.25);
-  const bottomRadius = topRadius * 0.82;
-  const weave = makeMat(opts.color, { roughness: 0.92 });
-  const weaveShade = makeMat(new THREE.Color(opts.color).offsetHSL(0, 0.04, -0.07), { roughness: 0.95 });
-  const rope = makeMat(0xeee5d4, { roughness: 0.9 });
-  const canvas = makeMat(0xf4f1ea, { roughness: 0.95 });
+  const bottomRadius = topRadius * 0.84;
+  const base = new THREE.Color(opts.color).offsetHSL(0.0, 0.08, -0.12);
+  const weave = makeMat(base, { roughness: 0.95 });
+  const weaveLight = makeMat(base.clone().offsetHSL(0, 0, 0.07), { roughness: 0.95 });
+  const weaveDark = makeMat(base.clone().offsetHSL(0, 0, -0.08), { roughness: 0.95 });
+  const liner = makeMat(0xf0e9dc, { roughness: 0.95 });
+  const y0 = 0.015;
+  const radiusAt = (y: number) => bottomRadius + ((topRadius - bottomRadius) * (y - y0)) / height;
 
-  // Tapered woven body.
-  place(group, cyl(topRadius, bottomRadius, height, weave, 32), 0, height / 2 + 0.02, 0);
-  place(group, cyl(bottomRadius, bottomRadius, 0.02, weaveShade, 32), 0, 0.02, 0);
-
-  // Fine horizontal weave ridges, nearly flush with the body.
-  for (let index = 0; index < 17; index += 1) {
-    const y = 0.04 + index * (height / 18);
-    const radius = bottomRadius + ((topRadius - bottomRadius) * y) / height;
-    place(group, torus(radius + 0.001, 0.004, weaveShade, 32), 0, y, 0, Math.PI / 2);
+  place(group, new THREE.Mesh(new THREE.CylinderGeometry(topRadius - 0.006, bottomRadius - 0.006, height, 32, 1, true), weaveDark), 0, y0 + height / 2, 0);
+  place(group, cyl(bottomRadius, bottomRadius * 0.96, 0.03, weaveDark, 32), 0, 0.015, 0);
+  // Staggered woven blocks: alternating light and mid strands per row.
+  const rows = 14;
+  const cols = 26;
+  const rowH = height / rows;
+  for (let r = 0; r < rows; r++) {
+    const y = y0 + rowH * (r + 0.5);
+    const rad = radiusAt(y);
+    for (let c = 0; c < cols; c++) {
+      const a = ((c + (r % 2) * 0.5) / cols) * Math.PI * 2;
+      const strand = box((2 * Math.PI * rad) / cols - 0.004, rowH - 0.006, 0.014, (r + c) % 2 ? weave : weaveLight);
+      strand.position.set(Math.sin(a) * rad, y, Math.cos(a) * rad);
+      strand.rotation.y = a;
+      group.add(strand);
+    }
   }
-
-  // Vertical ribs that follow the taper of the basket wall.
-  const tilt = Math.atan((topRadius - bottomRadius) / height);
-  const ribLength = Math.hypot(height - 0.02, topRadius - bottomRadius);
-  for (let index = 0; index < 30; index += 1) {
-    const angle = (index / 30) * Math.PI * 2;
-    const midRadius = (topRadius + bottomRadius) / 2;
-    const rib = box(0.016, ribLength, 0.012, weaveShade);
-    rib.position.set(Math.sin(angle) * midRadius, height / 2 + 0.02, Math.cos(angle) * midRadius);
-    rib.rotation.y = angle;
-    rib.rotation.order = 'YXZ';
-    rib.rotation.x = tilt;
-    group.add(rib);
-  }
-
-  // Rope rim and the white canvas liner folded over the top.
-  place(group, torus(topRadius - 0.002, 0.016, rope, 32), 0, height + 0.02, 0, Math.PI / 2);
-  place(group, cyl(topRadius - 0.024, topRadius - 0.04, 0.08, canvas, 32), 0, height - 0.005, 0);
-  place(group, torus(topRadius - 0.026, 0.015, canvas, 32), 0, height + 0.006, 0, Math.PI / 2);
-
-  // Small rope handles looped through the rim on both sides.
+  // Rolled rim, then the liner: inside wall plus a cuff folded over the outside.
+  place(group, torus(topRadius + 0.004, 0.016, weaveDark, 36), 0, y0 + height, 0, Math.PI / 2);
+  const linerWall = new THREE.Mesh(new THREE.CylinderGeometry(topRadius - 0.012, bottomRadius - 0.02, height * 0.9, 32, 1, true), liner);
+  linerWall.material.side = THREE.DoubleSide;
+  place(group, linerWall, 0, y0 + height - height * 0.45 + 0.01, 0);
+  place(group, cyl(bottomRadius - 0.02, bottomRadius - 0.02, 0.01, makeMat(0xd9d0c0, { roughness: 0.95 }), 32), 0, y0 + height * 0.12, 0);
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(topRadius + 0.024, topRadius + 0.022, 0.07, 36, 1, true), liner);
+  cuff.material.side = THREE.DoubleSide;
+  place(group, cuff, 0, y0 + height - 0.022, 0);
+  place(group, torus(topRadius + 0.006, 0.02, liner, 36), 0, y0 + height + 0.014, 0, Math.PI / 2);
+  // Wicker loop handles.
   for (const sx of [-1, 1]) {
-    const handle = torus(0.046, 0.011, rope, 18);
-    handle.rotation.y = Math.PI / 2;
-    place(group, handle, sx * (topRadius - 0.004), height + 0.018, 0);
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.013, 8, 20, Math.PI), weave);
+    loop.rotation.y = Math.PI / 2;
+    loop.position.set(sx * (topRadius + 0.004), y0 + height + 0.01, 0);
+    group.add(loop);
   }
-
   return group;
 }
 
@@ -500,31 +516,47 @@ export function buildThrowPillow(params: Params, opts: KitOptions) {
 }
 
 export function buildFoldedBlanketStack(params: Params, opts: KitOptions) {
+  // Sheet 03: two thick folded grey blankets, the top one with a lavender
+  // band wrapping its right-hand end.
   const group = new THREE.Group();
   const width = num(params.width, 0.56);
-  const depth = num(params.depth, 0.42);
+  const depth = num(params.depth, 0.4);
   const fabric = makeMat(opts.color, { roughness: 0.96 });
   const fabricShade = shade(opts.color, -0.05);
-  const lavender = makeMat(0xc9b6e2, { roughness: 0.94 });
+  const lavender = makeMat(0xb7a2e0, { roughness: 0.94 });
+  const thick = 0.1;
 
   const layers = [
-    { y: 0.045, w: width, d: depth, rot: -0.02, mat: fabricShade },
-    { y: 0.118, w: width - 0.01, d: depth - 0.01, rot: 0.03, mat: fabric },
-    { y: 0.19, w: width - 0.02, d: depth - 0.015, rot: -0.01, mat: fabricShade },
+    { y: thick / 2, w: width, d: depth, rot: 0.02, mat: fabricShade },
+    { y: thick * 1.5 + 0.004, w: width - 0.02, d: depth - 0.02, rot: -0.03, mat: fabric },
   ];
   for (const layer of layers) {
-    const slab = planSlab(layer.w, layer.d, 0.075, 0.016, layer.mat, 0.02, 6);
+    const slab = planSlab(layer.w, layer.d, thick, 0.03, layer.mat, 0.03, 8);
     slab.rotation.y = layer.rot;
     place(group, slab, 0, layer.y, 0);
-    // Rounded folded edge along the front of each layer.
-    place(group, cyl(0.037, 0.037, layer.w - 0.02, layer.mat, 12), 0, layer.y + 0.005, layer.d / 2 - 0.045, 0, 0, Math.PI / 2);
+    // Rolled folded edge along the front and a fold line through the middle.
+    const roll = cyl(thick / 2, thick / 2, layer.w - 0.05, layer.mat, 16);
+    roll.rotation.set(0, layer.rot, Math.PI / 2);
+    roll.position.set(0, layer.y, layer.d / 2 - thick / 2 + 0.004);
+    group.add(roll);
+    const seam = box(layer.w - 0.06, 0.006, 0.01, fabricShade);
+    seam.rotation.y = layer.rot;
+    seam.position.set(0, layer.y, layer.d / 2 + 0.002);
+    group.add(seam);
   }
-
-  // Lavender band across the folded edge of the top blanket.
-  const band = planSlab(width - 0.03, 0.13, 0.08, 0.012, lavender, 0.018, 6);
-  band.rotation.y = -0.01;
-  place(group, band, 0, 0.192, depth / 2 - 0.09);
-  place(group, box(width - 0.06, 0.055, 0.012, lavender), 0, 0.19, depth / 2 - 0.026);
-
+  // Lavender band: wraps the top blanket's right end over the top and sides.
+  const top = layers[1];
+  const bandW = 0.14;
+  const band = planSlab(bandW, top.d + 0.008, thick + 0.008, 0.02, lavender, 0.03, 8);
+  const pivot = new THREE.Group();
+  pivot.rotation.y = top.rot;
+  pivot.position.set(0, top.y, 0);
+  band.position.set(top.w / 2 - bandW / 2 + 0.002, 0, 0);
+  pivot.add(band);
+  const bandRoll = cyl(thick / 2 + 0.004, thick / 2 + 0.004, bandW, lavender, 16);
+  bandRoll.rotation.z = Math.PI / 2;
+  bandRoll.position.set(top.w / 2 - bandW / 2 + 0.002, 0, top.d / 2 - thick / 2 + 0.004);
+  pivot.add(bandRoll);
+  group.add(pivot);
   return group;
 }

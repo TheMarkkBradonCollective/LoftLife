@@ -28619,46 +28619,46 @@
       },
       "signature": "f6813e22a538136be235",
       "kitVersion": 1,
-      "triangles": 1080,
+      "triangles": 1832,
       "bounds": {
         "min": [
-          -0.288,
+          -0.284,
           0,
-          -0.214
+          -0.21
         ],
         "max": [
-          0.288,
-          0.604,
-          0.246
+          0.284,
+          0.554,
+          0.231
         ]
       },
-      "renderedAt": "2026-11-30T21:43:37.304Z",
+      "renderedAt": "2026-12-08T14:56:38.366Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#24262b",
           "path": "/catalog-previews/essentials_nightstand_black.png",
-          "sha256": "51b97c7749f5123c6c1f45b952bcaacc2c25b94cd0ba2e09cd9c95459370c615",
-          "coverage": 0.5318,
+          "sha256": "c882bd227870e53508fa1ef2fd65a17605a60de5aa1754c35b4198a7197782f6",
+          "coverage": 0.5872,
           "bounds": {
-            "minX": 52,
+            "minX": 43,
             "minY": 37,
-            "maxX": 449,
-            "maxY": 461
+            "maxX": 462,
+            "maxY": 462
           }
         },
         {
           "colorIndex": 1,
           "color": "#3b3f45",
           "path": "/catalog-previews/essentials_nightstand_black-1.png",
-          "sha256": "c93ee581dc836b4f61ee4c8e9365a3140c201c9404bfeff1186ba92896df6c9c",
-          "coverage": 0.5318,
+          "sha256": "8965cde00a4570928be8cecd2a7df5462409e18a77196a2d95f78a0dc71c9949",
+          "coverage": 0.5872,
           "bounds": {
-            "minX": 52,
+            "minX": 43,
             "minY": 37,
-            "maxX": 449,
-            "maxY": 461
+            "maxX": 462,
+            "maxY": 462
           }
         }
       ]
@@ -28673,59 +28673,59 @@
       },
       "signature": "95cea0b1766d7cc0c3e1",
       "kitVersion": 1,
-      "triangles": 1080,
+      "triangles": 1808,
       "bounds": {
         "min": [
-          -0.288,
+          -0.284,
           0,
-          -0.214
+          -0.21
         ],
         "max": [
-          0.288,
-          0.604,
-          0.23
+          0.284,
+          0.554,
+          0.217
         ]
       },
-      "renderedAt": "2026-11-30T21:43:37.932Z",
+      "renderedAt": "2026-12-08T14:56:38.969Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#c9a273",
           "path": "/catalog-previews/essentials_nightstand_oak.png",
-          "sha256": "7b4319739ceb244ae3eb6a48e6806392f6f874dfcf879fe68c50ffa7511e8f5c",
-          "coverage": 0.5364,
+          "sha256": "859da9603ae9fe716012f52511c297ff19ab879530d02d61bd29ef8c67937fc7",
+          "coverage": 0.593,
           "bounds": {
-            "minX": 54,
+            "minX": 44,
             "minY": 37,
-            "maxX": 453,
-            "maxY": 463
+            "maxX": 465,
+            "maxY": 465
           }
         },
         {
           "colorIndex": 1,
           "color": "#7a5638",
           "path": "/catalog-previews/essentials_nightstand_oak-1.png",
-          "sha256": "52dc8d37ebf58c5bcabf2056c89391a63050ade7f4b6ac5e33cb05670a345eab",
-          "coverage": 0.5364,
+          "sha256": "a38cd95a88d88ecda500f11c4c70f85b485e427d54dcb9b50bd63ee4202a9556",
+          "coverage": 0.593,
           "bounds": {
-            "minX": 54,
+            "minX": 44,
             "minY": 37,
-            "maxX": 453,
-            "maxY": 463
+            "maxX": 465,
+            "maxY": 465
           }
         },
         {
           "colorIndex": 2,
           "color": "#dcc9ab",
           "path": "/catalog-previews/essentials_nightstand_oak-2.png",
-          "sha256": "ad316077207f6d0eb6e52953420598fa03e297ef4b8a1c5b1921c11c0834ba7e",
-          "coverage": 0.5364,
+          "sha256": "6b64a330d3f42889848d84ce2ffe59e7766ace761cb57231733f121d2107b25e",
+          "coverage": 0.593,
           "bounds": {
-            "minX": 54,
+            "minX": 44,
             "minY": 37,
-            "maxX": 453,
-            "maxY": 463
+            "maxX": 465,
+            "maxY": 465
           }
         }
       ]
@@ -28842,46 +28842,46 @@
       "modelParams": {},
       "signature": "d515388870ec08ecfe27",
       "kitVersion": 1,
-      "triangles": 1380,
+      "triangles": 1116,
       "bounds": {
         "min": [
-          -0.726,
-          -0.006,
-          -0.32
+          -0.656,
+          -0.004,
+          -0.3
         ],
         "max": [
-          0.728,
+          0.656,
           0.756,
-          0.32
+          0.3
         ]
       },
-      "renderedAt": "2026-11-30T21:43:38.849Z",
+      "renderedAt": "2026-12-08T14:56:44.697Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#f4f2ee",
           "path": "/catalog-previews/essentials_desk.png",
-          "sha256": "cc6ae56b657fe00fde9f12943db7b885e47f2558850c8fdd7f5ae7dc7b4c9002",
-          "coverage": 0.2394,
+          "sha256": "a2ad65a5b31b9158e25386534fc244309bc1812cf3c31feb969df036d34df777",
+          "coverage": 0.2851,
           "bounds": {
             "minX": 36,
-            "minY": 99,
+            "minY": 88,
             "maxX": 475,
-            "maxY": 409
+            "maxY": 421
           }
         },
         {
           "colorIndex": 1,
           "color": "#d8d0c4",
           "path": "/catalog-previews/essentials_desk-1.png",
-          "sha256": "cad2a3ace828c9dace3dc804fcbca6d03564be8ef4cfe206354ba48fc03a60d8",
-          "coverage": 0.2394,
+          "sha256": "cff8cdb380a7588b78156f80b96be3a1e99bca3d44205256b06d5a40d77a845d",
+          "coverage": 0.2851,
           "bounds": {
             "minX": 36,
-            "minY": 99,
+            "minY": 88,
             "maxX": 475,
-            "maxY": 409
+            "maxY": 421
           }
         }
       ]
@@ -28946,46 +28946,46 @@
       "modelParams": {},
       "signature": "21f890ecae2535f36edd",
       "kitVersion": 1,
-      "triangles": 11048,
+      "triangles": 6616,
       "bounds": {
         "min": [
-          -0.303,
-          0.01,
-          -0.264
+          -0.274,
+          0,
+          -0.274
         ],
         "max": [
-          0.303,
-          0.583,
-          0.255
+          0.276,
+          0.59,
+          0.274
         ]
       },
-      "renderedAt": "2026-11-30T21:43:39.684Z",
+      "renderedAt": "2026-12-08T14:56:52.240Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#b69872",
           "path": "/catalog-previews/essentials_laundry_basket.png",
-          "sha256": "d846310e8b4f6f85f3b8ce4828794bf23cb3581c350755c43bedd67ee7ca6ef2",
-          "coverage": 0.348,
+          "sha256": "3589c91dcaecd69e2fc4807315e8d10376b66d49dc46dcb003300a2af9b51a87",
+          "coverage": 0.3528,
           "bounds": {
-            "minX": 110,
-            "minY": 79,
-            "maxX": 401,
-            "maxY": 444
+            "minX": 105,
+            "minY": 76,
+            "maxX": 406,
+            "maxY": 445
           }
         },
         {
           "colorIndex": 1,
           "color": "#cdbb9e",
           "path": "/catalog-previews/essentials_laundry_basket-1.png",
-          "sha256": "95701e88849c12f239289b30590499f53c03bd4af93b4371e941cd026558d0d1",
-          "coverage": 0.348,
+          "sha256": "8176093cf1b624a2b97389e062ea7bfe61f65ec9aeb7065bb6cc80e91dc91d53",
+          "coverage": 0.3528,
           "bounds": {
-            "minX": 110,
-            "minY": 79,
-            "maxX": 401,
-            "maxY": 444
+            "minX": 105,
+            "minY": 76,
+            "maxX": 406,
+            "maxY": 445
           }
         }
       ]
@@ -29197,59 +29197,59 @@
       "modelParams": {},
       "signature": "4494981462f2e940bf55",
       "kitVersion": 1,
-      "triangles": 1484,
+      "triangles": 1500,
       "bounds": {
         "min": [
-          -0.29,
-          0.007,
-          -0.22
+          -0.303,
+          0,
+          -0.223
         ],
         "max": [
-          0.293,
-          0.232,
-          0.223
+          0.303,
+          0.208,
+          0.224
         ]
       },
-      "renderedAt": "2026-11-30T21:43:41.322Z",
+      "renderedAt": "2026-12-08T14:56:56.338Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#8f9194",
           "path": "/catalog-previews/essentials_blanket.png",
-          "sha256": "513fbc5912a8c3211c49d351d62b39a7337d266c18ebe27f0b8c8bedbb5ba994",
-          "coverage": 0.2976,
+          "sha256": "05e3288a2511d3c3357152f285ef931af796f910e1922de5d7b405bd8aaeab9a",
+          "coverage": 0.2642,
           "bounds": {
-            "minX": 42,
-            "minY": 137,
-            "maxX": 469,
-            "maxY": 379
+            "minX": 47,
+            "minY": 144,
+            "maxX": 464,
+            "maxY": 369
           }
         },
         {
           "colorIndex": 1,
           "color": "#c6bdae",
           "path": "/catalog-previews/essentials_blanket-1.png",
-          "sha256": "77a35c9bd85454e687a0ee5efd800b5aca03a103cfc1b3f08444dc0c56671055",
-          "coverage": 0.2976,
+          "sha256": "4f00a6afdf862152751259c02d921f68e82b9e997eba27e507cb8555c4f7ff08",
+          "coverage": 0.2642,
           "bounds": {
-            "minX": 42,
-            "minY": 137,
-            "maxX": 469,
-            "maxY": 379
+            "minX": 47,
+            "minY": 144,
+            "maxX": 464,
+            "maxY": 369
           }
         },
         {
           "colorIndex": 2,
           "color": "#5f6873",
           "path": "/catalog-previews/essentials_blanket-2.png",
-          "sha256": "93d69a96fb3e1fcb593e24ab4176a5c51a5ad6ac8c62cae9478f87ed7d0594db",
-          "coverage": 0.2976,
+          "sha256": "f822de06191fadd2cdc97294a18deba94e58b0986b23ee47b4911a19fd63efa6",
+          "coverage": 0.2642,
           "bounds": {
-            "minX": 42,
-            "minY": 137,
-            "maxX": 469,
-            "maxY": 379
+            "minX": 47,
+            "minY": 144,
+            "maxX": 464,
+            "maxY": 369
           }
         }
       ]
@@ -42808,5 +42808,5 @@
   "size": 512,
   "generatedBy": "scripts/render-catalog-previews.mjs",
   "kitVersion": 1,
-  "updatedAt": "2026-12-08T14:46:05.499Z"
+  "updatedAt": "2026-12-08T14:56:56.338Z"
 }
