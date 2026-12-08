@@ -316,6 +316,8 @@ interface SessionValue {
     zone?: string;
     /** Hotel suite number; seats are only shared inside the same suite. */
     room?: string | null;
+    /** Networked Meridian shell; presence is fenced by this id. */
+    shell?: string | null;
     /** Stable map destination id, sent only while the player shares a route. */
     destination?: string | null;
     emote: string;
@@ -363,6 +365,7 @@ interface SessionValue {
     zone?: string;
     floor?: number;
     room?: string | null;
+    shell?: string | null;
   }) => void;
   enableVoice: () => Promise<VoiceStatus>;
   disableVoice: () => void;

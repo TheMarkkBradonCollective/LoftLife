@@ -36,6 +36,8 @@ export interface RemotePlayer {
   zone?: string;
   /** Hotel suite number while inside one; suites share local coordinates. */
   room?: string | null;
+  /** Networked Meridian shell; only players in the same shell are co-present. */
+  shell?: string | null;
   /** Opt-in map destination shared with nearby players for group navigation. */
   destination?: string | null;
   voice?: boolean;
@@ -325,6 +327,7 @@ export class RealtimeClient {
     floor: number;
     zone: string;
     room: string | null;
+    shell: string | null;
     destination: string | null;
     voice: boolean;
     voiceMode: 'whisper' | 'say' | 'shout';
@@ -338,6 +341,7 @@ export class RealtimeClient {
     floor: 1,
     zone: 'city',
     room: null,
+    shell: null,
     destination: null,
     voice: false,
     voiceMode: 'say',
@@ -621,6 +625,17 @@ export class RealtimeClient {
   setPose(next: Partial<RealtimeClient['pose']>) {
     this.pose = { ...this.pose, ...next };
     this.hasPose = true;
+  }
+
+  /**
+   * Explicit network-location transition. The gateway validates access and
+   * capacity and can refuse it; a refusal keeps the previous shell.
+   */
+  enterShell(shellId: string | null) {
+    if (this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.pose = { ...this.pose, shell: shellId };
+    this.socket.send(JSON.stringify({ t: 'shell', shell: shellId }));
+    return true;
   }
 
   /**

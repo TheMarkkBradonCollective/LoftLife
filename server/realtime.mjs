@@ -52,6 +52,13 @@ import { worldAccessDeniedMessage, worldAccessPayload } from '../shared/world-ac
 import { accessForPlayer, recordWorldAccess } from './worldAccess.mjs';
 import { normalizeAnimation } from '../shared/animation.mjs';
 import { LOCAL_CHAT_RANGES, isSameScene } from '../shared/presence.mjs';
+import {
+  resolveShellEntry,
+  shellById,
+  shellCanEnter,
+  shellOccupancy,
+  shellSummary,
+} from '../shared/meridian-shells.mjs';
 import { publicAgeStatusFor } from './ageStatus.mjs';
 import {
   DOORBELL_REASON_TEXT,
@@ -218,6 +225,9 @@ function playerView(player) {
     floor: player.floor ?? 1,
     zone: player.zone || '',
     room: player.room ?? null,
+    // The networked Meridian location. Clients show and hear only players in
+    // the same shell; the city uses no shell and keeps the old scene rule.
+    shell: player.shell ?? null,
     destination: player.destination ?? null,
     voice: Boolean(player.voice),
     voiceMode: player.voiceMode ?? 'say',
@@ -320,6 +330,7 @@ function joinInstance(player, instance) {
     return false;
   }
   player.instanceId = instance.id;
+  player.shell = player.shell ?? null;
   // Every instance has its own coordinate space (city blocks vs. room grid),
   // so the next pose re-establishes the position instead of being measured
   // against the old instance.
@@ -338,6 +349,7 @@ function joinInstance(player, instance) {
     vehicles: vehiclesFor(instance.id),
     guestLayouts: guestLayouts.list(),
     doors: listDoorStates(player),
+    shells: shellOccupancy([...instance.members.values()]),
     worldAccess: worldAccessPayload(accessForPlayer(player)),
   });
   broadcast(
@@ -353,6 +365,7 @@ function leaveInstance(player) {
   if (!instance) return;
   releasePlayer(player);
   releaseJourney(player);
+  clearSuiteVisits(player.userId);
   instance.members.delete(player.connId);
   broadcast(instance, { t: 'leave', connId: player.connId, userId: player.userId }, player.connId);
   if (instance.members.size === 0 && instance.kind === 'world') {
@@ -680,6 +693,154 @@ function clamp(value, limit) {
   return Math.max(-limit, Math.min(limit, value));
 }
 
+/* ----------------------- Meridian networked shells ----------------------- */
+
+/**
+ * Suite visits granted by a doorbell. A grant is the only way into someone
+ * else's private suite shell, and it dies with the visitor's connection.
+ * @type {Map<string, Set<string>>}
+ */
+const grantedSuiteVisits = new Map();
+
+/** @param {string|null} userId @param {string} roomNumber */
+export function grantSuiteVisit(userId, roomNumber) {
+  if (!userId || !roomNumber) return;
+  const key = String(userId);
+  const rooms = grantedSuiteVisits.get(key) ?? new Set();
+  rooms.add(String(roomNumber));
+  grantedSuiteVisits.set(key, rooms);
+}
+
+/** @param {string|null} userId */
+export function clearSuiteVisits(userId) {
+  if (userId) grantedSuiteVisits.delete(String(userId));
+}
+
+/** Authoritative actor for shell permissions. Never taken from the client. */
+function shellActorFor(player) {
+  if (!player?.userId) return null;
+  let suiteNumber = null;
+  try {
+    suiteNumber = db.prepare('SELECT number FROM suites WHERE owner_id = ?').get(player.userId)?.number ?? null;
+  } catch {
+    suiteNumber = null;
+  }
+  if (player.shellRole === undefined) {
+    player.shellRole = player.isGuest
+      ? 'guest'
+      : db.prepare('SELECT role FROM users WHERE id = ?').get(player.userId)?.role ?? 'player';
+  }
+  return {
+    userId: player.userId,
+    role: player.shellRole,
+    isGuest: Boolean(player.isGuest),
+    suiteNumber,
+    guestRoomNumber: player.guestRoom ?? null,
+    visitingRooms: grantedSuiteVisits.get(String(player.userId)) ?? [],
+  };
+}
+
+/** Rejections are throttled: a pose stream repeats the same request 10× a second. */
+function rejectShell(player, code, shellId, message) {
+  const at = now();
+  if (player.lastShellRejectedId === shellId && at - Number(player.lastShellRejectedAt ?? 0) < 1500) return;
+  player.lastShellRejectedId = shellId;
+  player.lastShellRejectedAt = at;
+  send(player.ws, {
+    // The ordinary error channel already reaches the player as a hint, so a
+    // refused transition is explained without a second UI path.
+    t: 'error',
+    code,
+    shell: shellId,
+    message: message ?? 'You cannot enter that room.',
+  });
+}
+
+/**
+ * The one shell transition on the gateway. Access, capacity and lifecycle are
+ * resolved by the shared registry; this function only commits the result. A
+ * refused transition leaves the player in their previous shell, so a full or
+ * forbidden room can never put them in an invalid location.
+ *
+ * @param {object} player
+ * @param {unknown} raw
+ * @param {object|null} instance
+ * @returns {boolean} true when the player changed shell
+ */
+function applyShell(player, raw, instance) {
+  if (raw === undefined || !instance) return false;
+  if (raw === null || raw === '') {
+    if (!player.shell) return false;
+    const previous = player.shell;
+    player.shell = null;
+    broadcast(instance, { t: 'shell', connId: player.connId, userId: player.userId, shell: null, from: previous }, player.connId);
+    return true;
+  }
+  if (typeof raw !== 'string') return false;
+  const shellId = raw.trim();
+  if (!shellId || shellId === player.shell) return false;
+  if (shellId.length > 64) return false;
+  const shell = shellById(shellId);
+  if (!shell) {
+    rejectShell(player, 'shell_not_found', shellId, 'That room is not part of Meridian.');
+    return false;
+  }
+  const actor = shellActorFor(player);
+  if (!shellCanEnter(shell, actor)) {
+    rejectShell(player, 'shell_forbidden', shellId, `${shell.name} is not open to you.`);
+    return false;
+  }
+  const result = resolveShellEntry({
+    shellId,
+    actor,
+    players: uniquePlayers(instance),
+    userId: player.userId,
+    connId: player.connId,
+  });
+  if (!result.ok) {
+    rejectShell(player, result.code ?? 'shell_blocked', shellId, result.message);
+    return false;
+  }
+  const previous = player.shell ?? null;
+  player.shell = shellId;
+  player.lastShellRejectedId = '';
+  player.lastShellRejectedAt = 0;
+  send(player.ws, {
+    t: 'shell_state',
+    shell: shellId,
+    name: shell.name,
+    count: result.count,
+    capacity: result.capacity,
+    exits: shell.exits.map((exit) => exit.to),
+  });
+  broadcast(
+    instance,
+    {
+      t: 'shell',
+      connId: player.connId,
+      userId: player.userId,
+      shell: shellId,
+      name: shell.name,
+      count: result.count,
+      capacity: result.capacity,
+      from: previous,
+    },
+    player.connId
+  );
+  return true;
+}
+
+/** Occupancy of every shell a player could ask for, for the directory. */
+export function instanceShellOccupancy(instanceId) {
+  const instance = instances.get(instanceId);
+  return instance ? shellOccupancy([...instance.members.values()]) : {};
+}
+
+/** Registry summary used by the health/presence endpoints. */
+export function meridianShellSummary() {
+  return shellSummary();
+}
+
 function handlePose(player, msg) {
   // While riding transit or travelling the server owns the position; client
   // poses are ignored so a modified client cannot steer a vehicle.
@@ -703,13 +864,18 @@ function handlePose(player, msg) {
       }
     }
   }
+  const instance = instances.get(player.instanceId) ?? null;
+  // A shell change is a real network-location transition: the gateway validates
+  // access and capacity, commits the new location, and tells the room.
+  const shellChanged = applyShell(player, msg.shell, instance);
   let nextX = clamp(Number(msg.x), MAX_CITY_COORD);
   let nextZ = clamp(Number(msg.z), MAX_CITY_COORD);
   const location = String(msg.location ?? 'world');
   // Portal transitions jump between separate coordinate spaces, so distance
   // across them is meaningless. Snap on a location change instead of treating
   // the jump as impossible movement and leaving the server pose stale.
-  const locationChanged = ALLOWED_LOCATIONS.has(location) && location !== player.location;
+  const locationChanged =
+    (ALLOWED_LOCATIONS.has(location) && location !== player.location) || shellChanged;
   if (!player.positioned || locationChanged || now() - player.joinedAt < SPAWN_GRACE_MS) {
     // The client owns its spawn. World poses must not land inside the hotel
     // door. Room, lobby and airport coordinates are local and stay as sent.
@@ -991,6 +1157,8 @@ function handleHotel(player, msg) {
       });
       return;
     }
+    // The accepted doorbell is the visitor's key to that suite shell.
+    grantSuiteVisit(request.visitorId, request.roomNumber);
     send(visitor.ws, {
       t: 'hotel',
       action: 'granted',
@@ -1358,6 +1526,11 @@ export function attachRealtime(httpServer) {
       player.lastSeen = now();
 
       switch (msg.t) {
+        case 'shell': {
+          applyShell(player, msg.shell, instances.get(player.instanceId));
+          player.lastSeen = now();
+          return;
+        }
         case 'pose': {
           player.poseCount += 1;
           if (now() - player.poseWindowStart > 1000) {
@@ -1505,6 +1678,11 @@ export function presenceSnapshot() {
     online: perInstance.reduce((total, instance) => total + instance.count, 0),
     instances: perInstance,
     cityCapacity: cityCapacity(),
+    // Meridian occupancy: every shell with at least one occupant, plus the
+    // registry summary. Counts come from live instance members, so a closed
+    // socket can never leave a ghost count behind.
+    meridian: meridianShellSummary(),
+    shells: instanceShellOccupancy(CITY_INSTANCE),
   };
 }
 

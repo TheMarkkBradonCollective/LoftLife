@@ -46,6 +46,12 @@ import {
 } from '../../shared/doorbell-rules.mjs';
 import { handleEdgeMedia, type EdgeMediaPlayer } from './media';
 import { LOCAL_CHAT_RANGES, isSameScene } from '../../shared/presence.mjs';
+import {
+  resolveShellEntry,
+  shellById,
+  shellCanEnter,
+  shellOccupancy,
+} from '../../shared/meridian-shells.mjs';
 
 interface Env {
   DATABASE_URL?: string;
@@ -56,9 +62,10 @@ type Sql = { query(query: string, params?: unknown[]): Promise<unknown[]> };
 type Player = {
   connId: string; userId: string; handle: string; name: string; avatar: unknown; isGuest?: boolean;
   instanceId: string; x: number; y: number; z: number; yaw: number;
-  emote: string; location: string; floor?: number; zone?: string; room?: string | null; destination?: string | null; lastSeen: number; lastChatAt: number; lastPoseAt?: number;
+  emote: string; location: string; floor?: number; zone?: string; room?: string | null; destination?: string | null; shell?: string | null; lastSeen: number; lastChatAt: number; lastPoseAt?: number;
   avatarSignature?: string; lastAppearanceAt?: number;
   positioned?: boolean; teleportStrikes?: number; sessionExpiresAt?: number; joinedAt?: number;
+  lastShellRejectedId?: string; lastShellRejectedAt?: number;
   voice?: boolean; voiceMode?: 'whisper' | 'say' | 'shout'; voiceBudget?: number[];
   worldAccessNotified?: boolean;
   connectedAt?: number; departed?: boolean; guestRoom?: string;
@@ -132,7 +139,7 @@ function publicPlayer(p: Player) {
     connId: p.connId, userId: p.userId, handle: p.handle,
     name: p.isGuest ? `Guest User - ${p.name}` : p.name, displayName: p.name, isGuest: Boolean(p.isGuest),
     avatar: p.avatar, x: p.x, y: p.y, z: p.z, yaw: p.yaw,
-    emote: p.emote, location: p.location, floor: p.floor ?? 1, zone: p.zone || '', room: p.room ?? null, destination: p.destination ?? null, riding: p.riding ?? null,
+    emote: p.emote, location: p.location, floor: p.floor ?? 1, zone: p.zone || '', room: p.room ?? null, destination: p.destination ?? null, shell: p.shell ?? null, riding: p.riding ?? null,
     voice: Boolean(p.voice), voiceMode: p.voiceMode ?? 'say',
   };
 }
@@ -664,6 +671,10 @@ export class LoftLifeRealtime {
     player.lastSeen = Date.now();
     ws.serializeAttachment(player);
     switch (message.t) {
+      case 'shell': {
+        await this.applyShell(ws, player, message.shell);
+        return;
+      }
       case 'appearance':
         await this.appearance(ws, player, message);
         return;
@@ -738,7 +749,11 @@ export class LoftLifeRealtime {
             ? message.voiceMode
             : (player.voiceMode ?? 'say'),
         };
-        if (!player.positioned || now - Number(player.joinedAt ?? 0) < SPAWN_GRACE_MS) {
+        // A shell change is a real network-location transition. Access and
+        // capacity are resolved by the shared registry before the new shell is
+        // committed; a refused room leaves the player where they were.
+        const shellChanged = await this.applyShell(ws, next, message.shell);
+        if (!next.positioned || shellChanged || now - Number(next.joinedAt ?? 0) < SPAWN_GRACE_MS) {
           // The client owns its spawn point (TheCity arrival is at the airport,
           // far from the origin); placement only has to be inside the map.
           next.positioned = true;
@@ -831,6 +846,109 @@ export class LoftLifeRealtime {
     }
   }
 
+  /** Suite visits granted by an accepted doorbell, per visitor. */
+  private suiteGrants = new Map<string, Set<string>>();
+
+  private grantSuiteVisit(userId: string, roomNumber: string) {
+    if (!userId || !roomNumber) return;
+    const rooms = this.suiteGrants.get(userId) ?? new Set<string>();
+    rooms.add(String(roomNumber));
+    this.suiteGrants.set(userId, rooms);
+  }
+
+  /** Authoritative actor for shell permissions, read from the database. */
+  private async shellActor(player: Player) {
+    let suiteNumber: string | null = null;
+    try {
+      const rows = await this.database().query('SELECT number FROM ll_suites WHERE owner_id=$1 LIMIT 1', [player.userId]) as Array<{ number: string }>;
+      suiteNumber = rows[0]?.number ?? null;
+    } catch {
+      suiteNumber = null;
+    }
+    return {
+      userId: player.userId,
+      role: player.role ?? (player.isGuest ? 'guest' : 'player'),
+      isGuest: Boolean(player.isGuest),
+      suiteNumber,
+      guestRoomNumber: player.guestRoom ?? null,
+      visitingRooms: this.suiteGrants.get(player.userId) ?? [],
+    };
+  }
+
+  /**
+   * The one shell transition on the Durable Object, shared rules with the Node
+   * gateway. A refused room leaves the player in their current shell.
+   */
+  private async applyShell(ws: HibernatableWebSocket, player: Player, raw: unknown): Promise<boolean> {
+    if (raw === undefined) return false;
+    if (raw === null || raw === '') {
+      if (!player.shell) return false;
+      const previous = player.shell;
+      player.shell = null;
+      ws.serializeAttachment(player);
+      this.broadcast(player.instanceId, { t: 'shell', connId: player.connId, userId: player.userId, shell: null, from: previous }, ws);
+      return true;
+    }
+    if (typeof raw !== 'string') return false;
+    const shellId = raw.trim();
+    if (!shellId || shellId === player.shell) return false;
+    if (shellId.length > 64) return false;
+    const shell = shellById(shellId);
+    if (!shell) {
+      this.rejectShell(ws, player, 'shell_not_found', shellId, 'That room is not part of Meridian.');
+      return false;
+    }
+    const actor = await this.shellActor(player);
+    if (!shellCanEnter(shell, actor)) {
+      this.rejectShell(ws, player, 'shell_forbidden', shellId, `${shell.name} is not open to you.`);
+      return false;
+    }
+    const result = resolveShellEntry({
+      shellId,
+      actor,
+      players: this.players(player.instanceId),
+      userId: player.userId,
+      connId: player.connId,
+    });
+    if (!result.ok) {
+      this.rejectShell(ws, player, result.code ?? 'shell_blocked', shellId, result.message ?? 'You cannot enter that room.');
+      return false;
+    }
+    const previous = player.shell ?? null;
+    player.shell = shellId;
+    player.lastShellRejectedId = '';
+    player.lastShellRejectedAt = 0;
+    ws.serializeAttachment(player);
+    send(ws, {
+      t: 'shell_state',
+      shell: shellId,
+      name: shell.name,
+      count: result.count,
+      capacity: result.capacity,
+      exits: shell.exits.map((exit) => exit.to),
+    });
+    this.broadcast(player.instanceId, {
+      t: 'shell',
+      connId: player.connId,
+      userId: player.userId,
+      shell: shellId,
+      name: shell.name,
+      count: result.count,
+      capacity: result.capacity,
+      from: previous,
+    }, ws);
+    return true;
+  }
+
+  private rejectShell(ws: HibernatableWebSocket, player: Player, code: string, shellId: string, message: string) {
+    const at = Date.now();
+    if (player.lastShellRejectedId === shellId && at - Number(player.lastShellRejectedAt ?? 0) < 1500) return;
+    player.lastShellRejectedId = shellId;
+    player.lastShellRejectedAt = at;
+    ws.serializeAttachment(player);
+    send(ws, { t: 'error', code, shell: shellId, message });
+  }
+
   private async join(ws: HibernatableWebSocket, instanceId: string, token: string, place: unknown, guestAvatar?: unknown) {
     const secret = this.env.LOFTLIFE_SESSION_SECRET ?? '';
     if (secret.length < 32 || !token) {
@@ -881,7 +999,7 @@ export class LoftLifeRealtime {
       ws.serializeAttachment(player);
       await this.replaceDuplicateConnections(ws, player);
       const guestDoors = await this.doorSnapshot(player);
-      send(ws, { t: 'ready', instance: { id: instanceId, kind: 'city', worldId: null, capacity: MAX_PLAYERS, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers.map(publicPlayer), guestLayouts: this.guestLayouts.list(), doors: guestDoors });
+      send(ws, { t: 'ready', instance: { id: instanceId, kind: 'city', worldId: null, capacity: MAX_PLAYERS, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers.map(publicPlayer), guestLayouts: this.guestLayouts.list(), doors: guestDoors, shells: shellOccupancy(existingPlayers) });
       this.broadcast(instanceId, { t: 'join', player: publicPlayer(player) }, ws);
       this.broadcastSnapshot(instanceId, true);
       this.scheduleSweep();
@@ -978,7 +1096,7 @@ export class LoftLifeRealtime {
     const players = this.players(instanceId);
     const existingPlayers = players.filter((entry) => entry.connId !== player.connId);
     const doors = await this.doorSnapshot(player);
-    send(ws, { t: 'ready', instance: { id: instanceId, kind: instanceId.startsWith('world:') ? 'world' : 'city', worldId: instanceId.startsWith('world:') ? instanceId.slice(6) : null, capacity, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers.map(publicPlayer), guestLayouts: this.guestLayouts.list(), doors });
+    send(ws, { t: 'ready', instance: { id: instanceId, kind: instanceId.startsWith('world:') ? 'world' : 'city', worldId: instanceId.startsWith('world:') ? instanceId.slice(6) : null, capacity, count: existingPlayers.length + 1 }, you: publicPlayer(player), players: existingPlayers.map(publicPlayer), guestLayouts: this.guestLayouts.list(), doors, shells: shellOccupancy(existingPlayers) });
     try {
       await this.updatePartyPresence(account.id, instanceId);
     } catch (error) {
@@ -1129,6 +1247,8 @@ export class LoftLifeRealtime {
         });
         return;
       }
+      // The accepted doorbell is the visitor's key to that suite shell.
+      this.grantSuiteVisit(request.visitorId, request.roomNumber);
       send(visitor, { t: 'hotel', action: 'granted', requestId, room });
       send(ws, { t: 'hotel', action: 'resolved', requestId, accepted: true });
       return;
@@ -1259,6 +1379,8 @@ export class LoftLifeRealtime {
       return Boolean(other?.userId === player.userId && other.instanceId === player.instanceId && !other.departed);
     });
     if (!player.isGuest && !stillConnected) await this.updatePartyPresence(player.userId, null, player.instanceId);
+    // A doorbell grant dies with the visitor's last connection.
+    if (!stillConnected) this.suiteGrants.delete(player.userId);
     this.broadcast(player.instanceId, { t: 'leave', connId: player.connId }, ws);
     this.broadcastSnapshot(player.instanceId, true);
     if (player.instanceId.startsWith('world:')) await this.syncWorldStatus(player.instanceId.slice(6), player.connId);

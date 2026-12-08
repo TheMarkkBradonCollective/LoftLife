@@ -1,0 +1,1179 @@
+/**
+ * LoftLife Meridian — independent networked location shells.
+ *
+ * Every independently enterable space in the building is one shell: a shop, a
+ * restaurant, a lounge, a gaming salon, a corridor, a lift lobby, a gallery, a
+ * residential suite, a roof deck, a cabana, a pool. A shell is a *networked
+ * location inside the one city instance*, not a separate server: the gateway
+ * keeps one player registry per instance and fences presence by `shell`, the
+ * same way it already fences suites by room number.
+ *
+ * The shells are derived from `shared/resort-architecture.mjs`, never authored
+ * twice. That module stays the master floor plan: building envelope, level
+ * plates, room rectangles, cores, shared walls and vertical alignment. This
+ * module adds the layer the building was missing:
+ *
+ *   id          a stable, unique location id (`meridian.l4.suite-402`)
+ *   capacity    a per-shell player limit, configurable below
+ *   access      who may enter (public / residents / guest / staff / owner)
+ *   transitions the shells this shell connects to, plus its vertical links
+ *   scripts     the gameplay logic the shell may run
+ *   design      the independent room-design key (see meridian-room-design.mjs)
+ *
+ * A shell never changes the plan. A room can be redesigned, replaced or
+ * expanded inside its own rectangle; the rectangle, its level, its shared walls
+ * and its neighbours come from the master plan and are validated here.
+ *
+ * Coordinates are level-local metres, exactly as in the architecture module:
+ * +X east, +Z south, rectangle `{ x, z, w, d }` at the north-west corner.
+ */
+
+import {
+  CORES,
+  LEVEL_ENTERTAINMENT,
+  LEVEL_LOBBY,
+  LEVEL_RESIDENTIAL_FIRST,
+  LEVEL_RESIDENTIAL_LAST,
+  LEVEL_ROOFTOP,
+  LEVEL_BASEMENT,
+  LEVELS,
+  levelByNumber,
+  levelPlates,
+  roomPlanFor,
+} from './resort-architecture.mjs';
+import { HOTEL_FLOORS, floorForRoom } from './hotel-layout.mjs';
+
+export const SHELL_PREFIX = 'meridian';
+export const MAX_SHELL_ID_LENGTH = 64;
+export const MAX_SHELL_CAPACITY = 160;
+export const MIN_SHELL_CAPACITY = 2;
+
+/**
+ * @typedef {{ to: string, via: 'door'|'concourse'|'gallery'|'lift'|'stair'|'escalator', vertical: boolean }} ShellExit
+ * @typedef {{
+ *   id: string, key: string, name: string, level: number, floor: number, label: string,
+ *   kind: string, category: string, role: string, spaceId: string, parentSpaceId: string,
+ *   roomNumber: string|null, private: boolean, access: { mode: string, private: boolean },
+ *   capacity: number, rect: { x: number, z: number, w: number, d: number },
+ *   centre: { x: number, z: number }, area: number, note: string|null,
+ *   door: object|null, designKey: string, scripts: string[], interactions: string[],
+ *   exits: ShellExit[]
+ * }} ShellRecord
+ */
+
+/** Level tag used in shell ids. `0` (the marketplace) is `b1`. */
+export function levelTag(level) {
+  const n = Number(level);
+  return n === LEVEL_BASEMENT ? 'b1' : `l${n}`;
+}
+
+/** @param {number} level */
+export function levelFromTag(tag) {
+  const value = String(tag ?? '').toLowerCase();
+  if (value === 'b1') return LEVEL_BASEMENT;
+  const match = /^l([1-9])$/.exec(value);
+  return match ? Number(match[1]) : null;
+}
+
+/**
+ * What a shell is for. The category selects the default capacity, the script
+ * set and the design palette; it is not a security boundary.
+ */
+export const SHELL_CATEGORIES = Object.freeze([
+  'circulation',
+  'retail',
+  'dining',
+  'nightlife',
+  'gaming',
+  'arcade',
+  'event',
+  'wellness',
+  'pool',
+  'outdoor',
+  'lounge',
+  'service',
+  'residential',
+]);
+
+/** How a shell is entered. */
+export const SHELL_ACCESS_MODES = Object.freeze(['public', 'residents', 'guest', 'staff', 'owner']);
+
+/**
+ * Base capacity per category. The final capacity is the smaller of this and
+ * what the room's own floor area can hold at roughly one person per 1.8 m²,
+ * then clamped. Overrides below win for a named shell.
+ */
+export const SHELL_CAPACITY_BASE = Object.freeze({
+  circulation: 60,
+  retail: 30,
+  dining: 40,
+  nightlife: 100,
+  gaming: 80,
+  arcade: 50,
+  event: 120,
+  wellness: 24,
+  pool: 80,
+  outdoor: 60,
+  lounge: 36,
+  service: 10,
+  residential: 8,
+});
+
+/** Named per-shell capacity overrides. This is the capacity configuration. */
+export const SHELL_CAPACITY_OVERRIDES = Object.freeze({
+  'meridian.b1.market-promenade': 90,
+  'meridian.b1.market-metro-hall': 60,
+  'meridian.b1.market-arcade': 60,
+  'meridian.l1.arrival-hall': 120,
+  'meridian.l1.atrium-hall': 90,
+  'meridian.l1.retail-hall': 70,
+  'meridian.l1.dining-hall': 70,
+  'meridian.l1.gathering-hall': 140,
+  'meridian.l2.gaming-hall': 100,
+  'meridian.l2.nightclub': 120,
+  'meridian.l2.music-venue': 110,
+  'meridian.l2.ent-event-space': 120,
+  'meridian.l2.competition-arena': 80,
+  'meridian.l9.roof-pool': 80,
+  'meridian.l9.roof-arrival': 60,
+  'meridian.l9.roof-garden': 80,
+  'meridian.l9.roof-event-deck': 100,
+});
+
+/** Space ids that are circulation even though their slug mentions a room. */
+const CIRCULATION_IDS = new Set([
+  'market-promenade',
+  'market-cross-west',
+  'market-cross-east',
+  'home-promenade',
+  'market-rear-link',
+  'market-dock-corridor',
+  'market-metro-hall',
+  'arrival-porch',
+  'arrival-hall',
+  'atrium-hall',
+  'lift-lobby',
+  'retail-hall',
+  'retail-cross',
+  'dining-hall',
+  'dining-cross',
+  'rear-concourse',
+  'back-of-house',
+  'spa-lobby',
+  'casino-promenade',
+  'casino-cross',
+  'casino-entry',
+  'ent-promenade',
+  'ent-cross',
+  'roof-arrival',
+]);
+
+const CATEGORY_RULES = Object.freeze([
+  [/nightclub|dj-stage|music-venue|nightlife|ent-bar|social-bar/, 'nightlife'],
+  [/gaming|casino|player-club|high-limit|private-room|vip-lounge|cashier|cage/, 'gaming'],
+  [/arcade|competition-arena|game-lounge/, 'arcade'],
+  [/event|gathering-hall|assembly/, 'event'],
+  [/pool|cabana|sun-deck|changing|pool-deck/, 'pool'],
+  [/spa|wellness|gym|sauna|treatment|relaxation/, 'wellness'],
+  [/food|dining|restaurant|cafe|kitchen|bar|lounge|club-dining/, 'dining'],
+  [/library|study|winter-garden|club-lounge|larder|residents-kitchen/, 'lounge'],
+  [/garden|terrace|viewing|deck/, 'outdoor'],
+  [
+    /reception|concierge|guest-services|information|luggage|security|management|operations|staff|storage|maintenance|restroom|locker|housekeeping|office|plant|dock|service/,
+    'service',
+  ],
+  [
+    /retail|fashion|beauty|market|boutique|shop|showroom|atelier|salon|barber|makeup|nail|fragrance|convenience|vendor|metro-news|sundries|gift|preview|tailoring|footwear|accessories|denim/,
+    'retail',
+  ],
+  [/lift|promenade|concourse|gallery|corridor|arrival|porch|atrium|spine|stairs/, 'circulation'],
+]);
+
+const SCRIPT_LIBRARY = Object.freeze({
+  circulation: {
+    scripts: Object.freeze(['circulation.navigate']),
+    interactions: Object.freeze(['walk', 'use-lift', 'use-stair']),
+  },
+  retail: {
+    scripts: Object.freeze(['shop.catalog', 'shop.purchase', 'shop.fitting']),
+    interactions: Object.freeze(['browse', 'purchase', 'try-on']),
+  },
+  dining: {
+    scripts: Object.freeze(['dining.menu', 'dining.seat', 'dining.serve']),
+    interactions: Object.freeze(['view-menu', 'sit', 'order']),
+  },
+  nightlife: {
+    scripts: Object.freeze(['nightlife.entry', 'nightlife.dance', 'nightlife.dj']),
+    interactions: Object.freeze(['dance', 'request-track', 'sit']),
+  },
+  gaming: {
+    scripts: Object.freeze(['gaming.table', 'gaming.players-club', 'gaming.high-limit']),
+    interactions: Object.freeze(['join-table', 'sit', 'view-rules']),
+  },
+  arcade: {
+    scripts: Object.freeze(['arcade.cabinet', 'arcade.match', 'arcade.scoreboard']),
+    interactions: Object.freeze(['play', 'watch', 'join-match']),
+  },
+  event: {
+    scripts: Object.freeze(['event.schedule', 'event.join', 'event.host']),
+    interactions: Object.freeze(['view-schedule', 'join', 'host']),
+  },
+  wellness: {
+    scripts: Object.freeze(['spa.treatment', 'spa.relax', 'fitness.session']),
+    interactions: Object.freeze(['book', 'relax', 'exercise']),
+  },
+  pool: {
+    scripts: Object.freeze(['pool.swim', 'pool.cabana', 'pool.bar']),
+    interactions: Object.freeze(['swim', 'reserve-cabana', 'order']),
+  },
+  outdoor: {
+    scripts: Object.freeze(['outdoor.rest', 'outdoor.view']),
+    interactions: Object.freeze(['sit', 'enjoy-view']),
+  },
+  lounge: {
+    scripts: Object.freeze(['lounge.seat', 'lounge.social']),
+    interactions: Object.freeze(['sit', 'chat']),
+  },
+  service: {
+    scripts: Object.freeze(['service.request']),
+    interactions: Object.freeze(['request']),
+  },
+  residential: {
+    scripts: Object.freeze(['suite.ownership', 'suite.furniture', 'suite.doorbell']),
+    interactions: Object.freeze(['enter', 'customize', 'lock']),
+  },
+});
+
+/** Named script assignments where the category default is too coarse. */
+const SCRIPT_OVERRIDES = Object.freeze({
+  'meridian.l1.reception': {
+    scripts: Object.freeze(['frontdesk.check-in', 'frontdesk.keys', 'frontdesk.reservations']),
+    interactions: Object.freeze(['check-in', 'collect-key', 'view-reservation']),
+  },
+  'meridian.l1.concierge': {
+    scripts: Object.freeze(['concierge.journeys', 'concierge.bookings']),
+    interactions: Object.freeze(['ask-concierge', 'book', 'plan-journey']),
+  },
+  'meridian.l1.information': {
+    scripts: Object.freeze(['frontdesk.directory']),
+    interactions: Object.freeze(['view-directory']),
+  },
+  'meridian.l1.guest-services': {
+    scripts: Object.freeze(['frontdesk.services']),
+    interactions: Object.freeze(['request-service']),
+  },
+  'meridian.l1.lobby-bar': {
+    scripts: Object.freeze(['dining.menu', 'dining.seat', 'bar.serve']),
+    interactions: Object.freeze(['view-menu', 'sit', 'order']),
+  },
+  'meridian.b1.market-arcade': {
+    scripts: Object.freeze(['arcade.cabinet', 'arcade.match', 'arcade.scoreboard']),
+    interactions: Object.freeze(['play', 'watch', 'join-match']),
+  },
+});
+
+/** @param {number} value @param {number} min @param {number} max */
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+/** @param {string} value */
+function slug(value) {
+  return String(value)
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+}
+
+/** @param {{x:number,z:number,w:number,d:number}} a @param {{x:number,z:number,w:number,d:number}} b */
+function rectGap(a, b) {
+  const dx = Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w), 0);
+  const dz = Math.max(b.z - (a.z + a.d), a.z - (b.z + b.d), 0);
+  return Math.hypot(dx, dz);
+}
+
+/** @param {{x:number,z:number,w:number,d:number}} a @param {{x:number,z:number,w:number,d:number}} b */
+function rectOverlap(a, b) {
+  return (
+    a.x + a.w > b.x + 0.05 &&
+    b.x + b.w > a.x + 0.05 &&
+    a.z + a.d > b.z + 0.05 &&
+    b.z + b.d > a.z + 0.05
+  );
+}
+
+/** @param {{x:number,z:number,w:number,d:number}} outer @param {{x:number,z:number,w:number,d:number}} inner @param {number} [tolerance] */
+function rectContains(outer, inner, tolerance = 0.02) {
+  return (
+    inner.x >= outer.x - tolerance &&
+    inner.z >= outer.z - tolerance &&
+    inner.x + inner.w <= outer.x + outer.w + tolerance &&
+    inner.z + inner.d <= outer.z + outer.d + tolerance
+  );
+}
+
+/**
+ * A room may span two adjoining slabs (a promenade crossing a wing seam). The
+ * architecture module samples the same way; a shell must sit on real floor even
+ * when no single plate contains all of it.
+ * @param {Array<{x:number,z:number,w:number,d:number}>} plates
+ * @param {{x:number,z:number,w:number,d:number}} rect
+ */
+function coveredByPlates(plates, rect) {
+  if (plates.some((plate) => rectContains(plate, rect))) return true;
+  const step = 2;
+  const nx = Math.max(1, Math.ceil(rect.w / step));
+  const nz = Math.max(1, Math.ceil(rect.d / step));
+  for (let i = 0; i <= nx; i += 1) {
+    for (let j = 0; j <= nz; j += 1) {
+      const x = rect.x + (rect.w * i) / nx;
+      const z = rect.z + (rect.d * j) / nz;
+      const onSlab = plates.some(
+        (plate) =>
+          x >= plate.x - 0.05 &&
+          x <= plate.x + plate.w + 0.05 &&
+          z >= plate.z - 0.05 &&
+          z <= plate.z + plate.d + 0.05
+      );
+      if (!onSlab) return false;
+    }
+  }
+  return true;
+}
+
+/** @param {{x:number,z:number,w:number,d:number}} rect */
+function rectCentre(rect) {
+  return { x: rect.x + rect.w / 2, z: rect.z + rect.d / 2 };
+}
+
+/**
+ * Category for a plan space. Suites are residential; the rest is read from the
+ * stable space id so a renamed label never changes a shell's rules.
+ * @param {{ id: string, kind: string }} space
+ * @param {number} level
+ */
+export function categoryForSpace(space, level) {
+  if (space.kind === 'suite') return 'residential';
+  if (space.kind === 'outdoor') return /pool|cabana|sun-deck|changing/.test(space.id) ? 'pool' : 'outdoor';
+  if (space.kind === 'service') return 'service';
+  if (CIRCULATION_IDS.has(space.id) || /gallery-\d+-(spine|rear|lift|stairs)/.test(space.id)) {
+    return 'circulation';
+  }
+  if (space.kind === 'circulation') return 'circulation';
+  const id = space.id;
+  for (const [pattern, category] of CATEGORY_RULES) {
+    if (pattern.test(id)) return category;
+  }
+  if (level === LEVEL_BASEMENT || level === LEVEL_LOBBY) return 'retail';
+  return 'lounge';
+}
+
+/** Spaces whose plan kind is circulation but which are staff-only. */
+const STAFF_ONLY_SPACES = new Set([
+  'back-of-house',
+  'rear-concourse',
+  'market-dock-corridor',
+  'market-maintenance',
+  'ent-offices',
+]);
+
+/** Default access for a category, refined per space below. */
+function accessForSpace(space, level, category) {
+  if (STAFF_ONLY_SPACES.has(space.id)) return { mode: 'staff', private: true };
+  if (space.kind === 'suite') return { mode: 'owner', private: true };
+  if (category === 'service' || space.kind === 'service') {
+    return { mode: 'staff', private: true };
+  }
+  if (level >= LEVEL_RESIDENTIAL_FIRST && level <= LEVEL_RESIDENTIAL_LAST) {
+    // A residential gallery or amenity is for residents, and for a guest who
+    // is staying on that floor. Suites stay owner-only above.
+    if (category === 'circulation') return { mode: 'residents', private: false };
+    return { mode: 'residents', private: false };
+  }
+  return { mode: 'public', private: false };
+}
+
+/** @param {string} category @param {number} area @param {string} shellId */
+function capacityFor(category, area, shellId) {
+  const override = SHELL_CAPACITY_OVERRIDES[shellId];
+  if (Number.isFinite(override)) return clamp(Math.floor(override), MIN_SHELL_CAPACITY, MAX_SHELL_CAPACITY);
+  const base = SHELL_CAPACITY_BASE[category] ?? 24;
+  const byArea = Math.max(MIN_SHELL_CAPACITY, Math.floor(area / 1.8));
+  return clamp(Math.min(base, byArea), MIN_SHELL_CAPACITY, MAX_SHELL_CAPACITY);
+}
+
+/** Arrival shell for a level: the room a lift or the street lets you into. */
+const ARRIVAL_SPACE = Object.freeze({
+  0: 'market-promenade',
+  1: 'arrival-hall',
+  2: 'casino-entry',
+  9: 'roof-arrival',
+});
+
+/**
+ * Build one shell record. Exported for the tests; normal callers use SHELLS.
+ * @param {{ space: object, level: number, rect: object, id: string, parentSpaceId?: string, suffix?: string }} input
+ * @returns {ShellRecord}
+ */
+function makeShell({ space, level, rect, id, parentSpaceId, suffix }) {
+  const category = categoryForSpace(space, level);
+  const name = suffix ? `${space.name} ${suffix}` : space.name;
+  const area = Math.max(1, rect.w * rect.d);
+  const effectiveArea = space.kind === 'suite' ? 14 * 14 : area;
+  const access = accessForSpace(space, level, category);
+  const script = SCRIPT_OVERRIDES[id] ?? SCRIPT_LIBRARY[category] ?? SCRIPT_LIBRARY.lounge;
+  const roomNumber = space.kind === 'suite' ? String(space.id).replace(/^suite-/, '') : null;
+  return {
+    id,
+    key: id.slice(SHELL_PREFIX.length + 1),
+    name,
+    level,
+    floor: level,
+    label: level === LEVEL_BASEMENT ? 'B1' : `L${level}`,
+    kind: space.kind,
+    category,
+    role: roomNumber ? 'suite' : space.kind === 'circulation' ? 'circulation' : 'room',
+    spaceId: space.id,
+    parentSpaceId: parentSpaceId ?? space.id,
+    roomNumber,
+    private: access.private,
+    access,
+    capacity: capacityFor(category, effectiveArea, id),
+    rect: { ...rect },
+    centre: rectCentre(rect),
+    area: Math.round(area * 10) / 10,
+    note: space.note ?? null,
+    door: space.door ?? null,
+    designKey: id.replace(/^meridian\./, ''),
+    scripts: [...script.scripts],
+    interactions: [...script.interactions],
+    /** Filled after every shell exists, so exits can name their targets. */
+    exits: [],
+  };
+}
+
+/** @type {ShellRecord[]} */
+const rawShells = [];
+
+for (const level of LEVELS) {
+  for (const space of level.spaces ?? []) {
+    if (space.kind === 'void' || space.kind === 'core') continue;
+    if (space.kind === 'suite') {
+      const id = `${SHELL_PREFIX}.${levelTag(level.number)}.${slug(space.id)}`;
+      rawShells.push(makeShell({ space, level: level.number, rect: space.rect, id }));
+      continue;
+    }
+    if (space.id === 'roof-cabanas') {
+      // The plan has one cabana block. Split it into four private cabanas that
+      // tile the block exactly, so each has its own network location without
+      // moving or resizing the master-plan space.
+      const bays = 4;
+      const bayWidth = space.rect.w / bays;
+      for (let index = 0; index < bays; index += 1) {
+        const rect = {
+          x: space.rect.x + bayWidth * index,
+          z: space.rect.z,
+          w: bayWidth,
+          d: space.rect.d,
+        };
+        const id = `${SHELL_PREFIX}.${levelTag(level.number)}.${slug(space.id)}-${index + 1}`;
+        rawShells.push(
+          makeShell({
+            space: { ...space, name: 'Private Cabana' },
+            level: level.number,
+            rect,
+            id,
+            parentSpaceId: space.id,
+            suffix: `#${index + 1}`,
+          })
+        );
+      }
+      continue;
+    }
+    const id = `${SHELL_PREFIX}.${levelTag(level.number)}.${slug(space.id)}`;
+    rawShells.push(makeShell({ space, level: level.number, rect: space.rect, id }));
+  }
+}
+
+/** All shells, plan order (level, then space order, then cabana bay). */
+export const SHELLS = Object.freeze(rawShells);
+
+const BY_ID = new Map(SHELLS.map((shell) => [shell.id, shell]));
+
+/* * @param {string} id
+ * @returns {ShellRecord|null}
+ */
+export function shellById(id) {
+  return BY_ID.get(String(id ?? '')) ?? null;
+}
+
+/** @param {string} id */
+export function hasShell(id) {
+  return BY_ID.has(String(id ?? ''));
+}
+
+/** @param {number} level */
+export function shellsForLevel(level) {
+  return SHELLS.filter((shell) => shell.level === Number(level));
+}
+
+/** @param {string} category */
+export function shellsForCategory(category) {
+  return SHELLS.filter((shell) => shell.category === category);
+}
+
+/** Suites of one residential floor. */
+export function suiteShellsForFloor(floor) {
+  return shellsForLevel(floor).filter((shell) => shell.roomNumber);
+}
+
+/** @param {string} roomNumber @returns {ShellRecord|null} */
+export function suiteShellForRoom(roomNumber) {
+  const number = String(roomNumber ?? '').trim();
+  if (!/^\d{3}$/.test(number)) return null;
+  const shell = shellById(`${SHELL_PREFIX}.${levelTag(floorForRoom(number))}.suite-${number}`);
+  return shell && shell.roomNumber === number ? shell : null;
+}
+
+/**
+ * Arrival shell of a level, used for lift, stair and street arrivals and as the
+ * fallback whenever a claimed shell cannot be resolved.
+ * @param {number} level
+ * @returns {ShellRecord|null}
+ */
+export function arrivalShellForLevel(level) {
+  const n = Number(level);
+  if (n >= LEVEL_RESIDENTIAL_FIRST && n <= LEVEL_RESIDENTIAL_LAST) {
+    return shellById(`${SHELL_PREFIX}.${levelTag(n)}.gallery-${n}-spine`);
+  }
+  const spaceId = ARRIVAL_SPACE[n];
+  return spaceId ? shellById(`${SHELL_PREFIX}.${levelTag(n)}.${slug(spaceId)}`) ?? null : null;
+}
+
+/* ───────────────────────────── transitions ───────────────────────────── */
+
+const CORES_BY_ID = CORES;
+
+/** Circulation shells of a level, in plan order. */
+function circulationShells(level) {
+  return shellsForLevel(level).filter(
+    (shell) => shell.category === 'circulation' && shell.role === 'circulation'
+  );
+}
+
+/** Nearest circulation shell for a room, and the measured gap. */
+function nearestCirculation(shell) {
+  let best = null;
+  let bestGap = Infinity;
+  for (const candidate of circulationShells(shell.level)) {
+    if (candidate.id === shell.id) continue;
+    const gap = rectGap(shell.rect, candidate.rect);
+    if (gap < bestGap) {
+      best = candidate;
+      bestGap = gap;
+    }
+  }
+  return best ? { shell: best, gap: bestGap } : null;
+}
+
+/** True when a suite's plan wing opens onto the rear gallery. */
+function suiteUsesRearGallery(roomNumber) {
+  const plan = roomPlanFor(roomNumber);
+  return plan ? plan.wing === 'rear' : false;
+}
+
+/** @param {string} shellId */
+function exitsFor(shell) {
+  /** @type {{ to: string, via: 'door'|'concourse'|'gallery'|'lift'|'stair'|'escalator', vertical: boolean }[]} */
+  const exits = [];
+  const add = (to, via, vertical = false) => {
+    if (!to || to === shell.id) return;
+    if (!BY_ID.has(to)) return;
+    if (exits.some((entry) => entry.to === to)) return;
+    exits.push({ to, via, vertical });
+  };
+
+  if (shell.roomNumber) {
+    const galleryId =
+      shell.level >= LEVEL_RESIDENTIAL_FIRST &&
+      shell.level <= LEVEL_RESIDENTIAL_LAST &&
+      suiteUsesRearGallery(shell.roomNumber)
+        ? `${SHELL_PREFIX}.${levelTag(shell.level)}.gallery-${shell.level}-rear`
+        : `${SHELL_PREFIX}.${levelTag(shell.level)}.gallery-${shell.level}-spine`;
+    add(galleryId, 'door');
+    // The suite door is the only physical exit; the gallery carries the building.
+    return exits;
+  }
+
+  if (shell.category === 'circulation') {
+    const level = shell.level;
+    for (const candidate of circulationShells(level)) {
+      if (candidate.id === shell.id) continue;
+      const gap = rectGap(shell.rect, candidate.rect);
+      if (gap <= 16 || rectOverlap(shell.rect, candidate.rect)) add(candidate.id, 'concourse');
+    }
+    // A lift lobby or gallery within reach of a core carries that core's stops.
+    for (const core of Object.values(CORES_BY_ID)) {
+      if (!core.serves.includes(level)) continue;
+      const coreRect = { x: core.x, z: core.z, w: core.w, d: core.d };
+      if (rectGap(shell.rect, coreRect) > 2.5 && !rectOverlap(shell.rect, coreRect)) continue;
+      for (const destination of core.serves) {
+        if (destination === level) continue;
+        const arrival = arrivalShellForLevel(destination);
+        if (arrival) add(arrival.id, core.kind === 'stair' ? 'stair' : 'lift', true);
+      }
+    }
+    // The marketplace and the lobby are also joined by the escalator pair.
+    if (level === LEVEL_BASEMENT) add(arrivalShellForLevel(LEVEL_LOBBY)?.id, 'escalator', true);
+    if (level === LEVEL_LOBBY) add(arrivalShellForLevel(LEVEL_BASEMENT)?.id, 'escalator', true);
+    // The arrival room is the interchange: a lift or stair bank lands here and
+    // its panel selects any floor of the building, including floors served by
+    // two banks in sequence. Every other circulation shell reaches the arrival
+    // directly, so the vertical graph is complete and a plan change cannot
+    // strand a level.
+    if (arrivalShellForLevel(level)?.id === shell.id) {
+      for (const destination of LEVELS.map((entry) => entry.number)) {
+        if (destination === level) continue;
+        const arrival = arrivalShellForLevel(destination);
+        if (arrival) add(arrival.id, 'lift', true);
+      }
+    }
+    return exits;
+  }
+
+  const nearest = nearestCirculation(shell);
+  if (nearest) add(nearest.shell.id, 'door');
+  // A room always keeps a way back to its level's arrival, so a plan change can
+  // never strand a player behind a room that has no corridor in reach.
+  add(arrivalShellForLevel(shell.level)?.id, 'concourse');
+  return exits;
+}
+
+for (const shell of SHELLS) {
+  shell.exits = exitsFor(shell);
+}
+
+const BY_ID_AFTER_EXITS = new Map(SHELLS.map((shell) => [shell.id, shell]));
+BY_ID.clear();
+for (const [id, shell] of BY_ID_AFTER_EXITS) BY_ID.set(id, shell);
+
+/** Reverse exit index: a door or concourse works in both directions. */
+const INCOMING = new Map();
+for (const shell of SHELLS) {
+  for (const exit of shell.exits) {
+    if (!INCOMING.has(exit.to)) INCOMING.set(exit.to, []);
+    INCOMING.get(exit.to).push(shell.id);
+  }
+}
+
+/**
+ * Does shell A connect directly to shell B? True when B is an exit of A or A is
+ * an exit of B (connections are two-way).
+ * @param {string} fromId
+ * @param {string} toId
+ */
+export function shellsConnected(fromId, toId) {
+  const from = shellById(fromId);
+  const to = shellById(toId);
+  if (!from || !to) return false;
+  if (from.id === to.id) return true;
+  return (
+    from.exits.some((exit) => exit.to === to.id) ||
+    to.exits.some((exit) => exit.to === from.id)
+  );
+}
+
+/** Named doors that open directly into a Meridian venue shell. */
+export const DOOR_SHELLS = Object.freeze({
+  'lobby:casino': 'meridian.l2.casino-entry',
+  'lobby:food-court': 'meridian.l1.food-hall',
+  'lobby:boutique': 'meridian.l1.retail-hall',
+  'lobby:resort-wing': 'meridian.l1.spa-lobby',
+  'lobby:marketplace': 'meridian.b1.market-metro-hall',
+  'lobby:restrooms': 'meridian.l1.lobby-restrooms',
+  'lobby:offices': 'meridian.l1.back-of-house',
+});
+
+/**
+ * Resolve the shell (and its gallery) for a door id.
+ * Suite doors open into the suite shell; lobby portals open into their venue.
+ * @param {string} doorId
+ * @returns {{ shell: ShellRecord, from: ShellRecord|null } | null}
+ */
+export function shellForDoor(doorId) {
+  const id = String(doorId ?? '');
+  if (id.startsWith('suite-entry:')) {
+    const room = id.slice('suite-entry:'.length);
+    const shell = suiteShellForRoom(room);
+    if (!shell) return null;
+    const gallery = shellById(
+      `${SHELL_PREFIX}.${levelTag(shell.level)}.gallery-${shell.level}-${
+        suiteUsesRearGallery(room) ? 'rear' : 'spine'
+      }`
+    );
+    return { shell, from: gallery ?? null };
+  }
+  const target = DOOR_SHELLS[id];
+  if (!target) return null;
+  const shell = shellById(target);
+  return shell ? { shell, from: null } : null;
+}
+
+/* ───────────────────────────── access & capacity ───────────────────────────── */
+
+const STAFF_ROLES = new Set(['admin', 'founder', 'moderator', 'staff']);
+
+/**
+ * @typedef {{
+ *   userId?: string|null,
+ *   role?: string|null,
+ *   isGuest?: boolean,
+ *   suiteNumber?: string|null,
+ *   guestRoomNumber?: string|null,
+ *   visitingRooms?: Iterable<string>,
+ * }} ShellActor
+ */
+
+/** @param {ShellActor|null|undefined} actor */
+export function isShellStaff(actor) {
+  return Boolean(actor && STAFF_ROLES.has(String(actor.role ?? '').toLowerCase()));
+}
+
+/**
+ * May this actor enter this shell? Permissions are enforced by the authority;
+ * the client may call this to hide a door it could not use.
+ *
+ * @param {{ access: { mode: string }, level?: number, roomNumber?: string|null, floor?: number }} shell
+ * @param {ShellActor|null|undefined} actor
+ */
+export function shellCanEnter(shell, actor) {
+  if (!shell) return false;
+  if (isShellStaff(actor)) return true;
+  const mode = String(shell.access?.mode ?? 'public');
+  const suiteNumber = String(actor?.suiteNumber ?? '');
+  if (mode === 'public') return true;
+  if (mode === 'staff') return false;
+  if (mode === 'owner') {
+    const room = String(shell.roomNumber ?? '');
+    if (!room) return false;
+    if (suiteNumber && suiteNumber === room) return true;
+    for (const visiting of actor?.visitingRooms ?? []) {
+      if (String(visiting) === room) return true;
+    }
+    return false;
+  }
+  if (mode === 'residents') {
+    if (!actor?.isGuest) return Boolean(actor?.userId);
+    const guestRoom = String(actor?.guestRoomNumber ?? '');
+    return Boolean(guestRoom) && floorForRoom(guestRoom) === Number(shell.level);
+  }
+  if (mode === 'guest') {
+    return Boolean(actor?.isGuest);
+  }
+  return false;
+}
+
+/**
+ * One authoritative entry decision, shared by the Node gateway, the Cloudflare
+ * Durable Object and the tests. Never throws.
+ *
+ * @param {{
+ *   shellId: string,
+ *   actor?: ShellActor|null,
+ *   players?: Array<{ shell?: string|null, userId?: string|null, connId?: string|null }>,
+ *   userId?: string|null,
+ *   connId?: string|null,
+ * }} input
+ * @returns {{ ok: boolean, shell: object|null, code?: string, message?: string, count: number, capacity: number }}
+ */
+export function resolveShellEntry(input) {
+  const shell = shellById(input?.shellId);
+  if (!shell) {
+    return {
+      ok: false,
+      shell: null,
+      code: 'shell_not_found',
+      message: 'That room is not part of Meridian.',
+      count: 0,
+      capacity: 0,
+    };
+  }
+  const players = Array.isArray(input.players) ? input.players : [];
+  const count = shellOccupants(players, shell.id);
+  const inside = isInsideShell(players, shell.id, input.userId, input.connId);
+  if (!shellCanEnter(shell, input.actor)) {
+    return {
+      ok: false,
+      shell,
+      code: 'shell_forbidden',
+      message: 'You do not have access to that room.',
+      count,
+      capacity: shell.capacity,
+    };
+  }
+  if (!inside && count >= shell.capacity) {
+    return {
+      ok: false,
+      shell,
+      code: 'shell_full',
+      message: `${shell.name} is full. Try again shortly.`,
+      count,
+      capacity: shell.capacity,
+    };
+  }
+  return { ok: true, shell, count: inside ? count : count + 1, capacity: shell.capacity };
+}
+
+/** @param {Array<{shell?: string|null}>} players @param {string} shellId */
+export function shellOccupants(players, shellId) {
+  const id = String(shellId ?? '');
+  if (!id) return 0;
+  const seen = new Set();
+  let anonymous = 0;
+  for (const player of players ?? []) {
+    if (!player || String(player.shell ?? '') !== id) continue;
+    const key = player.userId ?? player.connId ?? '';
+    if (!key) {
+      anonymous += 1;
+      continue;
+    }
+    seen.add(String(key));
+  }
+  return seen.size + anonymous;
+}
+
+/** @param {Array<{shell?: string|null, userId?: string|null, connId?: string|null}>} players */
+function isInsideShell(players, shellId, userId, connId) {
+  const id = String(shellId ?? '');
+  for (const player of players ?? []) {
+    if (!player || String(player.shell ?? '') !== id) continue;
+    if (connId && player.connId === connId) return true;
+    if (userId && player.userId === userId) return true;
+  }
+  return false;
+}
+
+/**
+ * Occupied shells only: `{ 'meridian.l1.arrival-hall': 4 }`. Presence endpoints
+ * and the shell directory use this so a room never reports a stale count.
+ * @param {Array<{shell?: string|null}>} players
+ */
+export function shellOccupancy(players) {
+  /** @type {Record<string, number>} */
+  const counts = {};
+  const seen = new Map();
+  for (const player of players ?? []) {
+    const id = String(player?.shell ?? '');
+    if (!id) continue;
+    if (!seen.has(id)) seen.set(id, new Set());
+    const bucket = seen.get(id);
+    const key = player.userId ?? player.connId ?? `anon:${counts[id] ?? 0}:${seen.size}`;
+    bucket.add(String(key));
+    counts[id] = bucket.size;
+  }
+  return counts;
+}
+
+/* ───────────────────────────── spatial lookup ───────────────────────────── */
+
+/**
+ * Does this shell sit on real building floor? Suites are the exception: the
+ * plan draws their door marker on the gallery wall and the tested 14 × 14 m
+ * suite plan is the room behind it (see roomPlanFor). A suite is valid when
+ * that plan exists; every other shell must be covered by its level plates.
+ * @param {object} shell
+ */
+export function shellSitsOnPlan(shell) {
+  if (!shell) return false;
+  if (shell.roomNumber) return Boolean(roomPlanFor(shell.roomNumber));
+  const level = levelByNumber(shell.level);
+  return level ? coveredByPlates(levelPlates(level), shell.rect) : false;
+}
+
+/**
+ * The shell a point sits in on a level. The smallest containing shell wins, so
+ * a shop inside the arrival hall reads as the shop. A player already inside a
+ * shell keeps it while they are within `slack` of its edge (door threshold
+ * hysteresis), so walking through a doorway does not flicker presence.
+ *
+ * @param {number} level
+ * @param {number} x
+ * @param {number} z
+ * @param {{ current?: string|null, slack?: number }} [options]
+ * @returns {ShellRecord|null}
+ */
+export function shellAt(level, x, z, options = {}) {
+  const px = Number(x);
+  const pz = Number(z);
+  if (!Number.isFinite(px) || !Number.isFinite(pz)) return arrivalShellForLevel(level);
+  const slack = Number.isFinite(options.slack) ? Math.max(0, Number(options.slack)) : 0.35;
+  const current = options.current ? shellById(options.current) : null;
+  if (
+    current &&
+    current.level === Number(level) &&
+    px >= current.rect.x - slack &&
+    pz >= current.rect.z - slack &&
+    px <= current.rect.x + current.rect.w + slack &&
+    pz <= current.rect.z + current.rect.d + slack
+  ) {
+    return current;
+  }
+  let best = null;
+  for (const shell of shellsForLevel(level)) {
+    const r = shell.rect;
+    if (px < r.x || pz < r.z || px > r.x + r.w || pz > r.z + r.d) continue;
+    if (!best || shell.area < best.area) best = shell;
+  }
+  return best ?? arrivalShellForLevel(level);
+}
+
+/**
+ * The level a player's current scene represents. Kept next to the shells so
+ * the client, the gateway and the tests cannot disagree about B1.
+ * @param {string} location
+ * @param {{ hallwayFloor?: number, suiteFloor?: number, guestFloor?: number }} [context]
+ */
+export function levelForLocation(location, context = {}) {
+  const value = String(location ?? '');
+  if (value === 'marketplace') return LEVEL_BASEMENT;
+  if (value === 'lobby' || value === 'food_court' || value === 'boutique' || value === 'offices' || value === 'restrooms' || value === 'resort-wing') {
+    return LEVEL_LOBBY;
+  }
+  if (value === 'casino' || value === 'entertainment-wing') return LEVEL_ENTERTAINMENT;
+  if (value === 'rooftop') return LEVEL_ROOFTOP;
+  if (value === 'hallway') return Number(context.hallwayFloor ?? LEVEL_RESIDENTIAL_FIRST);
+  if (value === 'room' || value === 'resident_room') {
+    return Number(context.suiteFloor ?? context.guestFloor ?? LEVEL_RESIDENTIAL_FIRST);
+  }
+  return LEVEL_LOBBY;
+}
+
+/** Shell ids that share a wall with this shell on the same level. */
+export function shellNeighbours(shellId) {
+  const shell = shellById(shellId);
+  if (!shell) return [];
+  return shellsForLevel(shell.level).filter(
+    (candidate) => candidate.id !== shell.id && rectOverlap(shell.rect, candidate.rect)
+  );
+}
+
+/* ───────────────────────────── master plan ───────────────────────────── */
+
+/**
+ * The master architectural floor plan, summarised for consumers that only need
+ * the envelope and the level stack. The rectangles themselves stay in
+ * `shared/resort-architecture.mjs`.
+ */
+export const MASTER_PLAN = Object.freeze({
+  name: 'LoftLife Meridian',
+  envelope: Object.freeze({ x: -106, z: -72, w: 212, d: 144 }),
+  levels: Object.freeze(
+    LEVELS.map((level) => ({
+      number: level.number,
+      label: levelLabel(level.number),
+      name: level.name,
+      use: level.use,
+      height: level.height,
+      plates: Object.freeze(levelPlates(level)),
+      shells: shellsForLevel(level.number).length,
+      arrival: arrivalShellForLevel(level.number)?.id ?? null,
+    }))
+  ),
+  cores: Object.freeze(
+    Object.values(CORES).map((core) => ({
+      id: core.id,
+      name: core.name,
+      kind: core.kind,
+      serves: Object.freeze([...core.serves]),
+      rect: Object.freeze({ x: core.x, z: core.z, w: core.w, d: core.d }),
+    }))
+  ),
+});
+
+/** @param {number} level */
+function levelLabel(level) {
+  return level === LEVEL_BASEMENT ? 'B1' : `L${level}`;
+}
+
+/** Per-level counts, for the directory and the delivery report. */
+export function shellSummary() {
+  const byLevel = {};
+  const byCategory = {};
+  let capacity = 0;
+  for (const shell of SHELLS) {
+    byLevel[shell.label] = (byLevel[shell.label] ?? 0) + 1;
+    byCategory[shell.category] = (byCategory[shell.category] ?? 0) + 1;
+    capacity += shell.capacity;
+  }
+  return {
+    building: MASTER_PLAN.name,
+    shells: SHELLS.length,
+    suites: SHELLS.filter((shell) => shell.roomNumber).length,
+    byLevel,
+    byCategory,
+    totalCapacity: capacity,
+  };
+}
+
+/* ───────────────────────────── validation ───────────────────────────── */
+
+const SHELL_ID_RE = /^meridian\.(b1|l[1-9])\.[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Acceptance gate for the shell layer. An empty list means every enterable
+ * plan space has exactly one shell, every shell sits inside the master plan,
+ * every shell has a route to its level's arrival and no shell can be entered
+ * by accident.
+ *
+ * @returns {string[]}
+ */
+export function validateShellRegistry() {
+  const problems = [];
+  const seen = new Set();
+
+  for (const shell of SHELLS) {
+    if (seen.has(shell.id)) problems.push(`${shell.id}: duplicate shell id`);
+    seen.add(shell.id);
+    if (shell.id.length > MAX_SHELL_ID_LENGTH) problems.push(`${shell.id}: id is too long`);
+    if (!SHELL_ID_RE.test(shell.id)) problems.push(`${shell.id}: malformed shell id`);
+    if (!Number.isInteger(shell.capacity) || shell.capacity < MIN_SHELL_CAPACITY || shell.capacity > MAX_SHELL_CAPACITY) {
+      problems.push(`${shell.id}: capacity ${shell.capacity} is outside the allowed range`);
+    }
+    if (!SHELL_CATEGORIES.includes(shell.category)) problems.push(`${shell.id}: unknown category ${shell.category}`);
+    if (!SHELL_ACCESS_MODES.includes(shell.access.mode)) problems.push(`${shell.id}: unknown access mode`);
+    const level = levelByNumber(shell.level);
+    if (!level) {
+      problems.push(`${shell.id}: unknown level ${shell.level}`);
+      continue;
+    }
+    const plates = levelPlates(level);
+    // A suite's plan rect is its door marker on the gallery wall, so the plate
+    // test belongs to the tested 14 × 14 suite plan, not to that marker.
+    if (!shell.roomNumber && !coveredByPlates(plates, shell.rect)) {
+      problems.push(`${shell.id}: outside the level ${shell.level} floor plates`);
+    }
+    if (!shellSitsOnPlan(shell)) problems.push(`${shell.id}: is not on a real floor`);
+    if (shell.exits.length === 0) problems.push(`${shell.id}: no exit`);
+    for (const exit of shell.exits) {
+      const target = shellById(exit.to);
+      if (!target) problems.push(`${shell.id}: exit to missing shell ${exit.to}`);
+      else if (!shellsConnected(shell.id, target.id)) problems.push(`${shell.id}: one-way exit to ${exit.to}`);
+    }
+    if (shell.private && shell.access.mode === 'public') {
+      problems.push(`${shell.id}: private shell is public`);
+    }
+    if (shell.roomNumber && shell.level !== floorForRoom(shell.roomNumber)) {
+      problems.push(`${shell.id}: suite ${shell.roomNumber} is on the wrong level`);
+    }
+  }
+
+  // Every enterable plan space must be represented by at least one shell.
+  for (const level of LEVELS) {
+    for (const space of level.spaces ?? []) {
+      if (space.kind === 'void' || space.kind === 'core') continue;
+      const covered = SHELLS.some(
+        (shell) => shell.level === level.number && shell.parentSpaceId === space.id
+      );
+      if (!covered) problems.push(`${space.id}: enterable space has no shell`);
+    }
+    const arrival = arrivalShellForLevel(level.number);
+    if (!arrival) problems.push(`level ${level.number}: no arrival shell`);
+    else if (arrival.level !== level.number) problems.push(`level ${level.number}: arrival is on another level`);
+  }
+
+  // Every shell must reach every level's arrival through exits.
+  const arrivalIds = new Set(
+    LEVELS.map((level) => arrivalShellForLevel(level.number)?.id).filter(Boolean)
+  );
+  for (const shell of SHELLS) {
+    for (const target of arrivalIds) {
+      if (!routeBetween(shell.id, target)) {
+        problems.push(`${shell.id}: cannot reach ${target}`);
+        break;
+      }
+    }
+  }
+
+  // Residential suites: 281 shells, all unique, all owner-only.
+  const suites = SHELLS.filter((shell) => shell.roomNumber);
+  const expectedSuites = HOTEL_FLOORS.reduce((sum, floor) => {
+    return sum + shellsForLevel(floor).filter((shell) => shell.roomNumber).length;
+  }, 0);
+  if (suites.length !== expectedSuites) problems.push('suite shells do not match the suite count');
+  if (suites.length < 200) problems.push('suite shell coverage is below the building');
+  for (const shell of suites) {
+    if (shell.access.mode !== 'owner' || !shell.private) problems.push(`${shell.id}: suite is not owner-only`);
+  }
+
+  // Capacity configuration must only name real shells.
+  for (const id of Object.keys(SHELL_CAPACITY_OVERRIDES)) {
+    if (!hasShell(id)) problems.push(`capacity override names missing shell ${id}`);
+  }
+
+  return problems;
+}
+
+/**
+ * Breadth-first route over exits (doors, concourses, lifts, stairs, escalators).
+ * @param {string} fromId
+ * @param {string} toId
+ * @returns {string[]|null} the shell ids in order, or null when unreachable
+ */
+export function routeBetween(fromId, toId) {
+  const start = shellById(fromId);
+  const goal = shellById(toId);
+  if (!start || !goal) return null;
+  if (start.id === goal.id) return [start.id];
+  const queue = [[start.id]];
+  const visited = new Set([start.id]);
+  while (queue.length) {
+    const path = queue.shift();
+    const current = shellById(path[path.length - 1]);
+    if (!current) continue;
+    const neighbours = [...current.exits.map((exit) => exit.to), ...(INCOMING.get(current.id) ?? [])];
+    for (const neighbour of neighbours) {
+      if (visited.has(neighbour)) continue;
+      const next = [...path, neighbour];
+      if (neighbour === goal.id) return next;
+      visited.add(neighbour);
+      queue.push(next);
+    }
+  }
+  return null;
+}
+
+/**
+ * Public projection of a shell for the client directory. No ownership or
+ * private geometry leaks: a suite publishes its number and level only.
+ * @param {object} shell
+ * @param {{ occupancy?: number, actor?: ShellActor|null }} [options]
+ */
+export function shellView(shell, options = {}) {
+  if (!shell) return null;
+  const count = Number.isFinite(options.occupancy) ? Number(options.occupancy) : 0;
+  return {
+    id: shell.id,
+    name: shell.name,
+    label: shell.label,
+    level: shell.level,
+    category: shell.category,
+    role: shell.role,
+    capacity: shell.capacity,
+    occupancy: count,
+    access: shell.access.mode,
+    private: shell.private,
+    roomNumber: shell.roomNumber,
+    scripts: [...shell.scripts],
+    interactions: [...shell.interactions],
+    exits: shell.exits.map((exit) => ({ to: exit.to, via: exit.via, vertical: exit.vertical })),
+  };
+}
+
+/** Every shell as a public view. Used by the directory and the tests. */
+export function shellDirectory(options = {}) {
+  const occupancy = options.occupancy ?? {};
+  return SHELLS.map((shell) =>
+    shellView(shell, { occupancy: occupancy[shell.id] ?? 0, actor: options.actor ?? null })
+  );
+}

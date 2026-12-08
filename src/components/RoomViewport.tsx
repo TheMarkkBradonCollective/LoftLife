@@ -366,6 +366,8 @@ interface RoomViewportProps {
   location: WorldLocation;
   guestMode: boolean;
   hallwayFloor: number;
+  /** The networked Meridian location the local player is in. */
+  shellId?: string | null;
   playerSuiteNumber: string;
   playerSuiteFloor: number;
   unlockedRooms: string[];
@@ -609,6 +611,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   location,
   guestMode,
   hallwayFloor,
+  shellId = null,
   playerSuiteNumber,
   playerSuiteFloor,
   unlockedRooms,
@@ -757,6 +760,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     cityUnderDevelopmentMessage,
     guestMode,
     hallwayFloor,
+    shellId,
     playerSuiteNumber,
     playerSuiteFloor,
     unlockedRooms,
@@ -850,6 +854,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     cityUnderDevelopmentMessage,
     guestMode,
     hallwayFloor,
+    shellId,
     playerSuiteNumber,
     playerSuiteFloor,
     unlockedRooms,
@@ -6170,6 +6175,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             : currentLoc === 'resident_room'
               ? propsRef.current.activeResident?.roomNumber ?? null
               : null,
+        // Remote bodies are shown only in the same networked shell.
+        shell: propsRef.current.shellId ?? null,
       };
 
       // Remote players: interpolate toward their last server position.

@@ -96,6 +96,17 @@ hold that floor's amenity (L3 winter garden, L4 library, L5 fitness, L6 sky terr
 L7 kitchen, L8 club lounge). Suite types are distinguished by
 `src/game/suiteStyles.ts`. The rooftop and the exterior have an evening lighting pass.
 
+## Networked shells
+
+Every independently enterable space is also its own networked location: 483 shells (50 B1, 53
+L1, 29 L2, 55 per residential floor, 21 L9), each with a unique id (`meridian.l4.suite-402`), a
+configurable capacity, an access mode, its own scripts and exits, and an independent room design.
+Shells are scenes inside the one `city:main` instance, not separate servers; presence, chat and
+voice are fenced by the shell id. The master plan in this document still owns every rectangle,
+plate, core and shared wall. `npm run check:meridian-shells` validates the plan, the registry and
+the designs, and writes the complete registry to [meridian-shells.json](./meridian-shells.json).
+See [MERIDIAN-SHELLS.md](./MERIDIAN-SHELLS.md).
+
 ## Spawn
 
 A player who logs in is resolved to their suite or their designated guest room, the

@@ -45,6 +45,7 @@ import { FirstLoginPassword } from './components/FirstLoginPassword';
 import { SocialPanel } from './hud/SocialPanel';
 import { PlayerCard } from './hud/PlayerCard';
 import { isSameScene } from '../shared/presence.mjs';
+import { levelForLocation, shellAt, suiteShellForRoom } from '../shared/meridian-shells.mjs';
 import type { BuildAssetDetails, BuildController, SocialIntent } from './hud/types';
 import {
   CREATOR_THEME_PRESETS,
@@ -1004,6 +1005,21 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     setSyncPaused(false);
   }, [session.status]);
 
+  // The independently networked Meridian location this player is in. It is
+  // published with the 10 Hz pose stream; the gateway validates access and
+  // capacity and can refuse a transition, so the previous shell is kept.
+  const [shellId, setShellId] = useState<string | null>(null);
+  const shellIdRef = useRef<string | null>(null);
+  const shellLevel = useMemo(
+    () =>
+      levelForLocation(location, {
+        hallwayFloor,
+        suiteFloor: playerSuiteFloor,
+        guestFloor: activeResident?.floor,
+      }),
+    [location, hallwayFloor, playerSuiteFloor, activeResident?.floor]
+  );
+
   // Level used for presence. Hallway coordinates repeat on every residential
   // floor, so without this two players on different floors were drawn into the
   // same corridor.
@@ -1083,6 +1099,23 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         if (speed > 0.4) locomotion = speed > 6 ? 'run' : 'walk';
       }
       previous = { x: pose.x, z: pose.z, at };
+      // Resolve the shell from the live pose. A suite is addressed by its room
+      // number; every other room by its plan rectangle on this level.
+      const sceneRoom =
+        location === 'resident_room'
+          ? activeResident?.roomNumber ?? null
+          : location === 'room'
+            ? playerSuiteNumber ?? null
+            : null;
+      const sceneShell = sceneRoom
+        ? suiteShellForRoom(sceneRoom)?.id ?? null
+        : location === 'world' || location === 'airport' || location === 'clothing_store'
+          ? null
+          : shellAt(shellLevel, pose.x, pose.z, { current: shellIdRef.current })?.id ?? null;
+      if (sceneShell !== shellIdRef.current) {
+        shellIdRef.current = sceneShell;
+        setShellId(sceneShell);
+      }
       session.setPose({
         x: pose.x,
         // Seated avatars sit slightly above the floor; streaming the real height
@@ -1092,6 +1125,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         yaw: pose.yaw,
         location,
         floor: presenceFloor,
+        shell: sceneShell,
         // Group navigation: only a destination the player chose to share is
         // published. It is a stable map id, never a raw position.
         destination: shareDestination && mapTarget ? mapTarget.id : null,
@@ -1117,6 +1151,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
             : location === 'room'
               ? playerSuiteNumber ?? null
               : null,
+        // Voice is fenced by the same shell as visibility.
+        shell: sceneShell,
       });
     }, 100);
     return () => window.clearInterval(timer);
@@ -1126,6 +1162,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     session.setVoiceAnchor,
     location,
     presenceFloor,
+    shellLevel,
+    playerSuiteNumber,
+    activeResident?.roomNumber,
     activeEmote,
     activeResident?.roomNumber,
     playerSuiteNumber,
@@ -3541,7 +3580,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     } else if (session.instance?.kind === 'world') {
       return [];
     }
-    const self = { location, floor: presenceFloor, room: sceneRoom };
+    const self = { location, floor: presenceFloor, room: sceneRoom, shell: shellId };
     return session.remotePlayers.filter(
       (player) =>
         isSameScene(self, player) ||
@@ -3556,6 +3595,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     location,
     presenceFloor,
     sceneRoom,
+    shellId,
   ]);
 
   // Deliberate character selection replaces permanent overhead nameplates.
@@ -3582,6 +3622,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       >
       <RoomViewport
         location={location}
+        shellId={shellId}
         devCaptureSpawn={devCaptureCity ? devCaptureShot : null}
         devGraphicsQuality={devCaptureQuality}
         guestMode={session.status === 'guest'}
