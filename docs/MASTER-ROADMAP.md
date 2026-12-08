@@ -217,6 +217,11 @@ controls and a recorded two-client session each.
 | M8.4 | Capacity and queue | A documented policy for the 64-player city limit (queue vs shard) — an owner product decision before it is built | **Open decision**, not a blocker for M1–M5 |
 | M8.5 | Live two-client acceptance | Guest session create/revoke, presence, chat, suite doors, lift and an activity, against the deployed Worker, Neon and Durable Object | **Not implemented** |
 
+**Fixed 8 Dec 2026 (found by the CI gate):** a restricted account joined the shared transport
+instance with the default `location: 'world'`, so a join snapshot taken before its first refused
+pose could show it standing inside the closed city. `joinHotelTransport` now joins such an account
+as a lobby guest, and `server/test/world-access.test.mjs` asserts the join payload directly.
+
 ### M9 — Character systems (protected)
 
 | # | Item | Done when | Current truth |

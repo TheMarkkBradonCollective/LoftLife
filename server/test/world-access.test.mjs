@@ -208,6 +208,11 @@ test('gateway: a public socket stays connected but cannot report a world pose', 
   client.send({ t: 'hello', token: player.token, place: { kind: 'city' } });
   const ready = await client.waitFor((m) => m.t === 'ready');
   assert.equal(ready.worldAccess.allowed, false, 'the transport reports the gate');
+  assert.equal(
+    ready.you.location,
+    'lobby',
+    'a restricted account joins as a hotel guest, never as a street presence'
+  );
 
   client.send({ t: 'pose', x: 120, y: 0, z: 90, yaw: 0, location: 'world' });
   const refusal = await client.waitFor((m) => m.t === 'world_access');

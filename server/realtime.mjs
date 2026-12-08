@@ -133,7 +133,16 @@ function cityInstance() {
  */
 function joinHotelTransport(player) {
   const access = accessForPlayer(player);
-  if (access.allowed) recordWorldAccess(player, access, 'gateway.join');
+  if (access.allowed) {
+    recordWorldAccess(player, access, 'gateway.join');
+  } else {
+    // The shared transport instance carries hotel and city presence. A player
+    // who may not enter TheCity must join it as a hotel guest, not as a street
+    // presence: the default pose is 'world', and a join snapshot taken before
+    // the first refused pose must never show them standing in the closed city.
+    // The first world pose is still refused and explained by handlePose.
+    player.location = 'lobby';
+  }
   joinInstance(player, cityInstance());
   return access;
 }
