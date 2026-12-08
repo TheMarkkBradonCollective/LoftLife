@@ -39364,76 +39364,76 @@
       "itemId": "world_door_white",
       "name": "White Interior Door",
       "category": "structure",
-      "modelKind": "entry_door",
+      "modelKind": "interior_door",
       "modelParams": {},
-      "signature": "b7a26be472f5f7c11921",
+      "signature": "e44d057b2bf06e272edb",
       "kitVersion": 1,
-      "triangles": 88,
+      "triangles": 2824,
       "bounds": {
         "min": [
-          -0.62,
+          -0.535,
           0,
-          -0.08
+          -0.07
         ],
         "max": [
-          0.62,
-          2.36,
-          0.29
+          0.535,
+          2.155,
+          0.095
         ]
       },
-      "renderedAt": "2026-12-01T09:38:05.447Z",
+      "renderedAt": "2026-12-08T15:16:03.435Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#ece7dd",
           "path": "/catalog-previews/world_door_white.png",
-          "sha256": "ef795eace496796de03b8c87391d1b3f7c39d94eb4c6700eb8fe435b7f2d10aa",
-          "coverage": 0.3381,
+          "sha256": "e2eed45be9f735326671163c8f7c3307f7a679af841e3d8dd5da91eca47a89d2",
+          "coverage": 0.3239,
           "bounds": {
-            "minX": 142,
+            "minX": 154,
             "minY": 36,
-            "maxX": 354,
-            "maxY": 468
+            "maxX": 355,
+            "maxY": 474
           }
         },
         {
           "colorIndex": 1,
           "color": "#24262b",
           "path": "/catalog-previews/world_door_white-1.png",
-          "sha256": "76343fa2f163269eda5227eaf26092602b2039b5477cde67014edab8abd7821e",
-          "coverage": 0.3381,
+          "sha256": "db8a85df2e2ee79e44208548a21bf927966c9c75d19f49ae58f392008433271a",
+          "coverage": 0.3239,
           "bounds": {
-            "minX": 142,
+            "minX": 154,
             "minY": 36,
-            "maxX": 354,
-            "maxY": 468
+            "maxX": 355,
+            "maxY": 474
           }
         },
         {
           "colorIndex": 2,
           "color": "#c6bfb2",
           "path": "/catalog-previews/world_door_white-2.png",
-          "sha256": "d0d8e49ff8e622deb759cd75f631f1e6489d400a608d4300f2d491b0c19ab219",
-          "coverage": 0.3381,
+          "sha256": "1cc92d56e9fff421d517519522c8ebd7aea39d3f2ea9f410f7e80eae1240d984",
+          "coverage": 0.3239,
           "bounds": {
-            "minX": 142,
+            "minX": 154,
             "minY": 36,
-            "maxX": 354,
-            "maxY": 468
+            "maxX": 355,
+            "maxY": 474
           }
         },
         {
           "colorIndex": 3,
           "color": "#7c9a82",
           "path": "/catalog-previews/world_door_white-3.png",
-          "sha256": "776e6211637af9ef7a75613db0d93517f3fba3a03c3d25cc15241977ad800771",
-          "coverage": 0.3381,
+          "sha256": "5bd5d51a23139049abfe23e034592f093076fc0574419dec16f09d16b8192cdc",
+          "coverage": 0.3239,
           "bounds": {
-            "minX": 142,
+            "minX": 154,
             "minY": 36,
-            "maxX": 354,
-            "maxY": 468
+            "maxX": 355,
+            "maxY": 474
           }
         }
       ]
@@ -39442,76 +39442,63 @@
       "itemId": "world_door_black",
       "name": "Black Interior Door",
       "category": "structure",
-      "modelKind": "entry_door",
+      "modelKind": "interior_door",
       "modelParams": {},
-      "signature": "b7a26be472f5f7c11921",
+      "signature": "e44d057b2bf06e272edb",
       "kitVersion": 1,
-      "triangles": 88,
+      "triangles": 2824,
       "bounds": {
         "min": [
-          -0.62,
+          -0.535,
           0,
-          -0.08
+          -0.07
         ],
         "max": [
-          0.62,
-          2.36,
-          0.29
+          0.535,
+          2.155,
+          0.095
         ]
       },
-      "renderedAt": "2026-12-01T09:38:06.228Z",
+      "renderedAt": "2026-12-08T15:16:09.401Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#ece7dd",
+          "color": "#232427",
           "path": "/catalog-previews/world_door_black.png",
-          "sha256": "ef795eace496796de03b8c87391d1b3f7c39d94eb4c6700eb8fe435b7f2d10aa",
-          "coverage": 0.3381,
+          "sha256": "b048c51b8947dafd9f1ff4009961ba6dabc3671b8848061d9ae665409c0d6698",
+          "coverage": 0.3239,
           "bounds": {
-            "minX": 142,
+            "minX": 154,
             "minY": 36,
-            "maxX": 354,
-            "maxY": 468
+            "maxX": 355,
+            "maxY": 474
           }
         },
         {
           "colorIndex": 1,
-          "color": "#24262b",
+          "color": "#3e4046",
           "path": "/catalog-previews/world_door_black-1.png",
-          "sha256": "76343fa2f163269eda5227eaf26092602b2039b5477cde67014edab8abd7821e",
-          "coverage": 0.3381,
+          "sha256": "33fb495c0a9dafc0de887bae964489ec67bac713181f9d9b02961665e397bafb",
+          "coverage": 0.3239,
           "bounds": {
-            "minX": 142,
+            "minX": 154,
             "minY": 36,
-            "maxX": 354,
-            "maxY": 468
+            "maxX": 355,
+            "maxY": 474
           }
         },
         {
           "colorIndex": 2,
-          "color": "#c6bfb2",
+          "color": "#ecebe8",
           "path": "/catalog-previews/world_door_black-2.png",
-          "sha256": "d0d8e49ff8e622deb759cd75f631f1e6489d400a608d4300f2d491b0c19ab219",
-          "coverage": 0.3381,
+          "sha256": "e8aa51bc4a5d0bd9d7880832c7d859101a74012e648872873d9cd59044a89cc3",
+          "coverage": 0.3239,
           "bounds": {
-            "minX": 142,
+            "minX": 154,
             "minY": 36,
-            "maxX": 354,
-            "maxY": 468
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#7c9a82",
-          "path": "/catalog-previews/world_door_black-3.png",
-          "sha256": "776e6211637af9ef7a75613db0d93517f3fba3a03c3d25cc15241977ad800771",
-          "coverage": 0.3381,
-          "bounds": {
-            "minX": 142,
-            "minY": 36,
-            "maxX": 354,
-            "maxY": 468
+            "maxX": 355,
+            "maxY": 474
           }
         }
       ]
@@ -39762,79 +39749,65 @@
       "itemId": "world_stair_timber",
       "name": "Timber Stair with Handrail",
       "category": "structure",
-      "modelKind": "stair_kit",
+      "modelKind": "open_stair",
       "modelParams": {
-        "variant": "stair",
         "steps": 4
       },
-      "signature": "e8e9adb6bd0fb8d2e827",
+      "signature": "6f63c192fd512e482d7f",
       "kitVersion": 1,
-      "triangles": 336,
+      "triangles": 1720,
       "bounds": {
         "min": [
-          -0.645,
-          0,
-          -1.15
+          -0.556,
+          -0.006,
+          -0.615
         ],
         "max": [
-          0.645,
-          1.802,
-          0.205
+          0.556,
+          1.757,
+          0.614
         ]
       },
-      "renderedAt": "2026-12-01T09:38:08.490Z",
+      "renderedAt": "2026-12-08T15:16:20.482Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#b07a44",
+          "color": "#c48f58",
           "path": "/catalog-previews/world_stair_timber.png",
-          "sha256": "060223d383050ebef1ae90a7bad3328455aee452e007b87687714f5186736d46",
-          "coverage": 0.2535,
+          "sha256": "f4797e7eb6c84df325f804466415835f91ca69dd171fcada9721fbafb18a384a",
+          "coverage": 0.1953,
           "bounds": {
-            "minX": 81,
-            "minY": 39,
-            "maxX": 430,
-            "maxY": 471
+            "minX": 97,
+            "minY": 46,
+            "maxX": 414,
+            "maxY": 475
           }
         },
         {
           "colorIndex": 1,
-          "color": "#8f8b80",
+          "color": "#7a5638",
           "path": "/catalog-previews/world_stair_timber-1.png",
-          "sha256": "060223d383050ebef1ae90a7bad3328455aee452e007b87687714f5186736d46",
-          "coverage": 0.2535,
+          "sha256": "5cb71aa659ef4d32cbded0936ec1196b8d759111ab7c81ff01fd0918aa1bbc94",
+          "coverage": 0.1953,
           "bounds": {
-            "minX": 81,
-            "minY": 39,
-            "maxX": 430,
-            "maxY": 471
+            "minX": 97,
+            "minY": 46,
+            "maxX": 414,
+            "maxY": 475
           }
         },
         {
           "colorIndex": 2,
-          "color": "#7a5a3c",
+          "color": "#d9bf98",
           "path": "/catalog-previews/world_stair_timber-2.png",
-          "sha256": "060223d383050ebef1ae90a7bad3328455aee452e007b87687714f5186736d46",
-          "coverage": 0.2535,
+          "sha256": "5c01fcb148cf3cda042a9fd43e17bb700f1641ede21cd359307fa528c36ca1d2",
+          "coverage": 0.1953,
           "bounds": {
-            "minX": 81,
-            "minY": 39,
-            "maxX": 430,
-            "maxY": 471
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#d5c5ab",
-          "path": "/catalog-previews/world_stair_timber-3.png",
-          "sha256": "060223d383050ebef1ae90a7bad3328455aee452e007b87687714f5186736d46",
-          "coverage": 0.2535,
-          "bounds": {
-            "minX": 81,
-            "minY": 39,
-            "maxX": 430,
-            "maxY": 471
+            "minX": 97,
+            "minY": 46,
+            "maxX": 414,
+            "maxY": 475
           }
         }
       ]
@@ -39843,79 +39816,63 @@
       "itemId": "world_stair_deck",
       "name": "Timber Deck Steps",
       "category": "structure",
-      "modelKind": "stair_kit",
-      "modelParams": {
-        "variant": "deck",
-        "steps": 3
-      },
-      "signature": "7f616ffa1f7a93f3d27c",
+      "modelKind": "timber_base_rail",
+      "modelParams": {},
+      "signature": "6311a5d7b2ac5041e08e",
       "kitVersion": 1,
-      "triangles": 120,
+      "triangles": 1356,
       "bounds": {
         "min": [
-          -0.75,
+          -0.851,
           0,
-          -1.035
+          -0.43
         ],
         "max": [
-          0.75,
-          1.67,
-          0.18
+          0.851,
+          1.12,
+          0.508
         ]
       },
-      "renderedAt": "2026-12-01T09:38:08.916Z",
+      "renderedAt": "2026-12-08T15:16:14.907Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#b07a44",
+          "color": "#c48f58",
           "path": "/catalog-previews/world_stair_deck.png",
-          "sha256": "b1f2ab76bb9e71697dedd6e8fecba8346b4e445d5c4f429371fcf54d9e61989f",
-          "coverage": 0.237,
+          "sha256": "891f71bbfe7ddabd45dde64d80875e6ef5a3e2bd8e7e5162e8b8ff8693ddf323",
+          "coverage": 0.2272,
           "bounds": {
-            "minX": 60,
-            "minY": 57,
-            "maxX": 425,
-            "maxY": 469
+            "minX": 37,
+            "minY": 81,
+            "maxX": 474,
+            "maxY": 434
           }
         },
         {
           "colorIndex": 1,
-          "color": "#8f8b80",
+          "color": "#7a5638",
           "path": "/catalog-previews/world_stair_deck-1.png",
-          "sha256": "b1f2ab76bb9e71697dedd6e8fecba8346b4e445d5c4f429371fcf54d9e61989f",
-          "coverage": 0.237,
+          "sha256": "f815c3dcb515bd56a32bb480b4a6d171b065998b9108846271eaa6e0523c870d",
+          "coverage": 0.2272,
           "bounds": {
-            "minX": 60,
-            "minY": 57,
-            "maxX": 425,
-            "maxY": 469
+            "minX": 37,
+            "minY": 81,
+            "maxX": 474,
+            "maxY": 434
           }
         },
         {
           "colorIndex": 2,
-          "color": "#7a5a3c",
+          "color": "#d9bf98",
           "path": "/catalog-previews/world_stair_deck-2.png",
-          "sha256": "b1f2ab76bb9e71697dedd6e8fecba8346b4e445d5c4f429371fcf54d9e61989f",
-          "coverage": 0.237,
+          "sha256": "89e2492ee94f0375fabe1e150aef95723f8cae9e4f61c515258de3fd037f0c47",
+          "coverage": 0.2272,
           "bounds": {
-            "minX": 60,
-            "minY": 57,
-            "maxX": 425,
-            "maxY": 469
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#d5c5ab",
-          "path": "/catalog-previews/world_stair_deck-3.png",
-          "sha256": "b1f2ab76bb9e71697dedd6e8fecba8346b4e445d5c4f429371fcf54d9e61989f",
-          "coverage": 0.237,
-          "bounds": {
-            "minX": 60,
-            "minY": 57,
-            "maxX": 425,
-            "maxY": 469
+            "minX": 37,
+            "minY": 81,
+            "maxX": 474,
+            "maxY": 434
           }
         }
       ]
@@ -42507,5 +42464,5 @@
   "size": 512,
   "generatedBy": "scripts/render-catalog-previews.mjs",
   "kitVersion": 1,
-  "updatedAt": "2026-12-08T15:13:50.158Z"
+  "updatedAt": "2026-12-08T15:16:20.482Z"
 }

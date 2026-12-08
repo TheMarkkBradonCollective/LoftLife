@@ -133,6 +133,7 @@ import {
   buildRooftopFirePit,
   buildRooftopFestoonPole,
 } from './rooftop';
+import { buildInteriorDoor, buildOpenStair, buildTimberBaseRail } from './interiorKit';
 import {
   buildArchedFloorMirror,
   buildFoldedBlanketStack,
@@ -430,6 +431,9 @@ export const MODEL_BUILDERS: Record<string, Builder> = {
   rooftop_umbrella: buildRooftopUmbrella,
   rooftop_fire_pit: buildRooftopFirePit,
   rooftop_festoon_pole: buildRooftopFestoonPole,
+  interior_door: buildInteriorDoor,
+  open_stair: buildOpenStair,
+  timber_base_rail: buildTimberBaseRail,
 
   // Indoor plants and objects
   houseplant: buildHouseplant,
@@ -576,6 +580,7 @@ export function previewAngleFor(item: Pick<FurnitureCatalogItem, 'category' | 'm
     kind === 'bath_shelf_bottles' ||
     kind === 'kitchen_chimney_hood' ||
     kind === 'ext_window_bay' ||
+    kind === 'interior_door' ||
     kind === 'ext_shop_block' ||
     kind === 'ext_shutter_bay' ||
     kind === 'ext_door_bay' ||
