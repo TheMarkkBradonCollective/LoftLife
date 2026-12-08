@@ -5719,8 +5719,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           // carry a metre of slack past the plate edge; the arm stops 0.5 m
           // inside the wall so the player is never framed from outside it.
           const b = amenities[amenityIdFor(currentLoc)!].bounds!;
-          const lo = { x: b.minX + 1.5, z: b.minZ + 1.5 };
-          const hi = { x: b.maxX - 1.5, z: b.maxZ - 1.5 };
+          const lo = { x: b.minX + 1.2, z: b.minZ + 1.2 };
+          const hi = { x: b.maxX - 1.2, z: b.maxZ - 1.2 };
           if (desiredX < lo.x && targetX > lo.x) hitScale = Math.min(hitScale, (targetX - lo.x) / (targetX - desiredX));
           if (desiredX > hi.x && targetX < hi.x) hitScale = Math.min(hitScale, (hi.x - targetX) / (desiredX - targetX));
           if (desiredZ < lo.z && targetZ > lo.z) hitScale = Math.min(hitScale, (targetZ - lo.z) / (targetZ - desiredZ));
