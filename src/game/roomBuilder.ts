@@ -10,6 +10,7 @@ import { createFloorTexture } from './textures';
 import type { FloorStyleId, LightingMood, WallStyleId } from './types';
 
 export { SUITE_DOOR_Z } from '../../shared/hotel-door-geometry.mjs';
+import { roomPlanFor } from '../../shared/resort-architecture.mjs';
 import { SUITE_DOOR_Z } from '../../shared/hotel-door-geometry.mjs'; // West wall doorway center Z (opening 4.5..5.5)
 
 export interface RoomEnvironmentHandles {
@@ -44,6 +45,27 @@ export interface RoomEnvironmentHandles {
   setRoomBadge: (suiteNumber: string, maxAnisotropy: number) => void;
 }
 
+/**
+ * Suite characters from the plan (SUITE_TYPES in resort-architecture.mjs).
+ * The player's own floor and wall finishes stay theirs; the palette sets the
+ * built joinery — skirting and trim, window frames and wardrobe fronts — so a
+ * Garden Deluxe, a Loft Studio and a Sky Penthouse read differently.
+ */
+const SUITE_PALETTES: Record<string, { trim: number; frame: number; joinery: number; wood: number; accent: string }> = {
+  'linen-oak': { trim: 0xefe6d6, frame: 0x8a6a46, joinery: 0xd9c4a0, wood: 0x9a7650, accent: '#d9c4a0' },
+  'sage-walnut': { trim: 0xc9d3bf, frame: 0x4f3727, joinery: 0x8fa287, wood: 0x5a3e2b, accent: '#a9c29a' },
+  'brass-ivory': { trim: 0xf6f0e2, frame: 0xb08d4a, joinery: 0xefe4c8, wood: 0x8c6b3f, accent: '#d8b45a' },
+  'terracotta-oak': { trim: 0xe7c9ad, frame: 0x8f5a3a, joinery: 0xc98a62, wood: 0x9a6b44, accent: '#d9825a' },
+  'charcoal-brass': { trim: 0x3b3e44, frame: 0xb08d4a, joinery: 0x2e3136, wood: 0x3a2f27, accent: '#d4af5a' },
+  'stone-bronze': { trim: 0xd8d0c4, frame: 0x6e5235, joinery: 0xbfb4a3, wood: 0x6b4f33, accent: '#b8895a' },
+};
+
+/** The plan's suite type for a suite number, or null for non-hotel rooms. */
+export function suiteStyleFor(suiteNumber: string): { id: string; name: string; palette: string } | null {
+  const plan = roomPlanFor(suiteNumber) as { type?: { id: string; name: string; palette: string } } | null;
+  return plan?.type ?? null;
+}
+
 function createSuitePlaqueTexture(suiteNumber: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -60,7 +82,13 @@ function createSuitePlaqueTexture(suiteNumber: string): THREE.CanvasTexture {
   ctx.fillText('SUITE', 128, 44);
   ctx.fillStyle = '#f2fff5';
   ctx.font = 'bold 54px sans-serif';
-  ctx.fillText(suiteNumber, 128, 102);
+  ctx.fillText(suiteNumber, 128, 96);
+  const style = suiteStyleFor(suiteNumber);
+  if (style) {
+    ctx.fillStyle = SUITE_PALETTES[style.palette]?.accent ?? '#e7c98f';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText(style.name.toUpperCase(), 128, 118);
+  }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -716,6 +744,13 @@ export function buildRoomArchitecture(
     plaqueMat.needsUpdate = true;
     if (plaqueTex) plaqueTex.dispose();
     plaqueTex = nextTex;
+    const style = suiteStyleFor(suiteNumber);
+    const palette = style ? SUITE_PALETTES[style.palette] : undefined;
+    trimMat.color.setHex(palette?.trim ?? 0xe6e0d5);
+    windowFrameMat.color.setHex(palette?.frame ?? 0x23262e);
+    fixtureTrim.color.setHex(palette?.joinery ?? 0xc7a879);
+    fixtureWood.color.setHex(palette?.wood ?? 0x76543a);
+    roomGroup.userData.suiteStyle = style?.id ?? null;
   }
 
   // Built-in personal-room fixtures: wardrobe and bathroom vanity/mirror.
