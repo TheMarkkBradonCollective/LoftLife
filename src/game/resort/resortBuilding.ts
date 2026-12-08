@@ -1648,10 +1648,25 @@ function buildMarketplace(): AmenityInterior {
     range: 3.4,
   });
 
+  // Every lift core reaches B1: model the banks so the marketplace has working
+  // lifts as well as the escalators.
+  const elevators: ElevatorBank[] = [];
+  for (const def of Object.values(CORES) as { id: string; kind: string; x: number; z: number; w: number; d: number; serves: number[] }[]) {
+    if (def.kind !== 'elevator' || !def.serves.includes(0)) continue;
+    const cx = def.x + def.w / 2;
+    const cz = def.z + def.d / 2;
+    if (!plates.some((plate) => insideRect(plate, cx, cz))) continue;
+    const bank = buildLiftBank({ x: cx, z: cz, ry: Math.PI, cars: 2, label: def.id });
+    group.add(bank.group);
+    elevators.push({ id: def.id, group: bank.group, doors: bank.doors, pos: { x: cx, z: cz } });
+    built.blockers.push({ x: cx, z: cz, hw: bank.width / 2, hd: 1 });
+  }
+
   return {
     group,
     groundRaycastPlane: built.floorRay as THREE.Mesh,
     entrancePos: { x: 20, z: 16 },
+    elevators,
     exitTo: 'lobby',
     exitLine: 18.5,
     exitSide: 'south',

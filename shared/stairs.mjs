@@ -19,15 +19,18 @@
 import { roomRangeLabel } from './hotel-layout.mjs';
 
 /** @typedef {'up'|'down'} StairDirection */
+/** @typedef {'stairs'|'escalator'} StairKind  (absent means stairs) */
 
 export const STAIR_POINTS = Object.freeze({
+  // B1 <-> L1 is served by the two marketplace escalators (ESCALATORS in
+  // resort-architecture.mjs); the rest of the chain is stairwells.
   marketplace: Object.freeze([
-    { x: -20, z: 16.4, direction: 'up' },
-    { x: 20, z: 16.4, direction: 'up' },
+    { x: -20, z: 16.4, direction: 'up', kind: 'escalator' },
+    { x: 20, z: 16.4, direction: 'up', kind: 'escalator' },
   ]),
   lobby: Object.freeze([
-    { x: -20.2, z: 21.6, direction: 'down' },
-    { x: 20.2, z: 21.6, direction: 'down' },
+    { x: -20.2, z: 21.6, direction: 'down', kind: 'escalator' },
+    { x: 20.2, z: 21.6, direction: 'down', kind: 'escalator' },
     { x: 24.6, z: -25.4, direction: 'up' },
   ]),
   casino: Object.freeze([
@@ -44,7 +47,7 @@ export const STAIR_POINTS = Object.freeze({
 /**
  * Landing points in the current interior.
  * @param {string} location
- * @returns {{x:number,z:number,direction:StairDirection}[]}
+ * @returns {{x:number,z:number,direction:StairDirection,kind?:StairKind}[]}
  */
 export function stairPointsAt(location) {
   return STAIR_POINTS[location] ?? [];

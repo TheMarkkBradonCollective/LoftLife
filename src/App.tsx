@@ -1660,6 +1660,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
               ? ROOFTOP_FLOOR
               : hallwayFloor;
       const destination = stairDestination(location, currentBuildingFloor, direction);
+      // B1 <-> Lobby is the marketplace escalator pair.
+      const escalator =
+        (location === 'marketplace' && direction === 'up') || (location === 'lobby' && direction === 'down');
       if (!destination) {
         showHint('That stair flight is closed. Use the other landing or the elevator.');
         return;
@@ -1667,7 +1670,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       const startedAt = Date.now();
       setElevatorTransition({
         label: destination.label,
-        detail: `Stairwell · ${direction === 'up' ? 'Up' : 'Down'} from Level ${currentBuildingFloor}`,
+        detail: `${escalator ? 'Escalator' : 'Stairwell'} · ${direction === 'up' ? 'Up' : 'Down'} from ${
+          currentBuildingFloor === 0 ? 'B1' : `Level ${currentBuildingFloor}`
+        }`,
         startedAt,
         arriveAt: startedAt + 700,
       });
@@ -1678,7 +1683,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       } else {
         handleChangeLocation(destination.location as WorldLocation);
       }
-      showHint(`Stairwell · Arrived at ${destination.label}`);
+      showHint(`${escalator ? 'Escalator' : 'Stairwell'} · Arrived at ${destination.label}`);
     },
     [gameplayAllowed, hallwayFloor, handleChangeLocation, location, showHint]
   );
@@ -4227,7 +4232,13 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       <ElevatorPanelModal
         open={elevatorModalOpen}
         currentLocation={location}
-        currentFloor={hallwayFloor}
+        currentFloor={
+          location === 'casino' || location === 'entertainment-wing'
+            ? ENTERTAINMENT_FLOOR
+            : location === 'rooftop'
+              ? ROOFTOP_FLOOR
+              : hallwayFloor
+        }
         playerSuiteFloor={playerSuiteFloor}
         playerSuiteNumber={playerSuiteNumber}
         playerName={avatarConfig.name}

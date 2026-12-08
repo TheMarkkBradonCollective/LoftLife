@@ -2974,6 +2974,23 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         return null;
       }
 
+      // Every modelled lift bank answers, on every floor that has one: the
+      // lobby's six banks, the B1 marketplace and the Level 2 floor included.
+      const liftPrompt = (
+        banks: readonly { pos: { x: number; z: number } }[] | undefined,
+        range: number
+      ) => {
+        if (!banks?.some((bank) => Math.hypot(av.x - bank.pos.x, av.z - bank.pos.z) < range)) return null;
+        return {
+          label: actionLabel('Ride Elevator'),
+          execute: () => {
+            releaseCursorForModal();
+            sfx.playElevatorDing();
+            propsRef.current.onOpenElevator();
+          },
+        };
+      };
+
       // Stair landings are checked before the location-specific branches.
       // Every interior used to return from its own branch first, which made
       // the lobby, hallway and rooftop flights unusable even though the unit
@@ -2981,7 +2998,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       for (const point of stairPointsAt(loc)) {
         if (Math.hypot(av.x - point.x, av.z - point.z) < 1.9) {
           return {
-            label: actionLabel(`Take stairs ${point.direction}`),
+            label: actionLabel(
+              (point as { kind?: string }).kind === 'escalator'
+                ? `Ride escalator ${point.direction}`
+                : `Take stairs ${point.direction}`
+            ),
             execute: () => {
               sfx.playToggle(true);
               propsRef.current.onUseStairs?.(point.direction);
@@ -3015,18 +3036,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       // 2b. Rooftop pool deck: the lift is the only vertical route, so it must
       // always answer from the arrival mat.
       if (loc === 'rooftop') {
-        if (
-          Math.hypot(av.x - rooftopHandles.elevatorPos.x, av.z - rooftopHandles.elevatorPos.z) < 2.4
-        ) {
-          return {
-            label: actionLabel('Ride Elevator'),
-            execute: () => {
-              releaseCursorForModal();
-              sfx.playElevatorDing();
-              propsRef.current.onOpenElevator();
-            },
-          };
-        }
+        const roofLift = liftPrompt(
+          [{ pos: rooftopHandles.elevatorPos }, ...rooftopHandles.elevators],
+          2.4
+        );
+        if (roofLift) return roofLift;
         const anchor = rooftopHandles.anchors.find(
           (entry) => Math.hypot(av.x - entry.x, av.z - entry.z) < (entry.range ?? 2.2)
         );
@@ -3041,18 +3055,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
       // 3. Inside Main Hotel Lobby
       if (loc === 'lobby') {
-        if (
-          Math.hypot(av.x - lobbyHandles.elevatorPos.x, av.z - lobbyHandles.elevatorPos.z) < 2.05
-        ) {
-          return {
-            label: actionLabel('Ride Elevator'),
-            execute: () => {
-              releaseCursorForModal();
-              sfx.playElevatorDing();
-              propsRef.current.onOpenElevator();
-            },
-          };
-        }
+        const lobbyLift = liftPrompt(
+          [{ pos: lobbyHandles.elevatorPos }, ...lobbyHandles.elevators],
+          2.2
+        );
+        if (lobbyLift) return lobbyLift;
         if (
           Math.hypot(av.x - lobbyHandles.streetDoorPos.x, av.z - lobbyHandles.streetDoorPos.z) <
           1.95
@@ -3120,6 +3127,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       const amenityLoc = amenityIdFor(loc);
       if (amenityLoc) {
         const amenity = amenities[amenityLoc];
+        const amenityLift = liftPrompt(amenity.elevators, 2.4);
+        if (amenityLift) return amenityLift;
         for (const anchor of amenity.anchors) {
           if (Math.hypot(av.x - anchor.x, av.z - anchor.z) < (anchor.range ?? 2.6)) {
             return {
@@ -6523,8 +6532,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       propsRef.current.onCityStreetChange?.(getCityLocationLabel(spawnX, spawnZ));
       propsRef.current.onEmoteChange('idle');
     } else if (location === 'lobby') {
-      if (prev.loc === 'hallway') {
-        // Came down from a residential lift into the atrium lift lobby.
+      if (
+        prev.loc === 'hallway' ||
+        prev.loc === 'casino' ||
+        prev.loc === 'rooftop' ||
+        prev.loc === 'entertainment-wing'
+      ) {
+        // Came down by lift or stair into the atrium lift lobby.
         h.avatarState.x = -6;
         h.avatarState.z = -17.5;
         h.avatarState.yaw = 0;
