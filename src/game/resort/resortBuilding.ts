@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { createDoorRig, doorsBlockPoint, type DoorRig } from '../doorRig';
 import { buildInteriorCeiling } from '../interiorOcclusion';
-import { MERIDIAN_ATRIUM, MERIDIAN_DRESSED_HALLS, MERIDIAN_OPEN_LOBBY_ROOMS, buildMeridianAtrium, isolateMaterials, ringSlabGeometry } from './meridianAtrium';
-import { F as FINISH, finishConcourse, finishRoom, type FinishSink } from './meridianFinish';
+import { MERIDIAN_ATRIUM, MERIDIAN_DRESSED_HALLS, MERIDIAN_OPEN_LOBBY_ROOMS, buildMeridianAtrium, isolateMaterials, oliveTree as atriumOlive, planterBed as atriumPlanterBed, ringSlabGeometry, sign as atriumSign, sofa as atriumSofa } from './meridianAtrium';
+import { F as FINISH, finishConcourse, finishRoom, floorFinish, shopfront, themeFor, type FinishSink } from './meridianFinish';
 import { createWallCutaway, type WallCutState } from '../wallCutaway';
 import {
   CORES,
@@ -1589,6 +1589,28 @@ export function buildMeridianLobby(): HotelLobbyHandles {
   }
   void LOBBY_DOOR_GEOMETRY;
 
+  // The marketplace door sits in a short wall stub; a limestone portal with
+  // piers either side and a lit lintel makes it read as the way down to B1.
+  {
+    const pier = (x0: number, x1: number) => {
+      const mesh = box(x1 - x0, 4.4, 0.6, MAT.stone);
+      mesh.position.set((x0 + x1) / 2, 2.2, 28);
+      group.add(mesh);
+      const cap = box(x1 - x0 + 0.08, 0.08, 0.68, MAT.brass);
+      cap.position.set((x0 + x1) / 2, 4.44, 28);
+      group.add(cap);
+      built.blockers.push({ x: (x0 + x1) / 2, z: 28, hw: (x1 - x0) / 2, hd: 0.3 });
+    };
+    pier(-19.5, -17.2);
+    pier(-14.8, -13.5);
+    const lintel = box(6.0, 1.4, 0.6, MAT.stone);
+    lintel.position.set(-16.5, 3.7, 28);
+    group.add(lintel);
+    for (const [z, ry] of [[27.68, Math.PI], [28.32, 0]] as const) {
+      atriumSign(group, [{ text: 'MARKETPLACE', size: 92, color: '#e9c98f' }, { text: 'B1 · Shops · Food Hall · Metro', size: 40, color: '#d9ccb5', weight: '400' }], 4.2, 0.95, -16.4, 3.72, z, ry);
+    }
+  }
+
   for (const esc of Object.values(ESCALATORS) as { id: string; x: number; z: number; w: number; d: number }[]) {
     const arcade = buildEscalator({ x: esc.x + esc.w / 2, z: esc.z + esc.d / 2, w: esc.w, d: esc.d, direction: -1 });
     group.add(arcade);
@@ -1728,6 +1750,46 @@ function buildMarketplace(): AmenityInterior {
     gate.position.set(-10 + i * 4, 0.55, 62);
     group.add(gate);
     built.blockers.push({ x: -10 + i * 4, z: 62, hw: 0.6, hd: 0.3 });
+    // Glass paddles and a green go-light on each gate.
+    for (const side of [-1, 1]) {
+      const paddle = box(0.7, 0.8, 0.04, MAT.glass);
+      paddle.position.set(-10 + i * 4 + side * 0.9, 0.85, 62);
+      group.add(paddle);
+    }
+    const go = box(0.5, 0.05, 0.2, FINISH.cyan);
+    go.position.set(-10 + i * 4, 1.12, 62);
+    group.add(go);
+  }
+  // LoftLine departures board hung over the gate line, and the line's name.
+  {
+    const frame = box(12.4, 1.9, 0.3, MAT.bronze);
+    frame.position.set(0, 3.6, 59);
+    group.add(frame);
+    for (const [z, ry] of [[58.83, Math.PI], [59.17, 0]] as const) {
+      atriumSign(
+        group,
+        [
+          { text: 'LOFTLINE METRO · DEPARTURES', size: 56, color: '#e9c98f' },
+          { text: 'L1  City Centre        2 min', size: 40, color: '#f2e6c8', weight: '400' },
+          { text: 'L2  Harbour & Beach    6 min', size: 40, color: '#f2e6c8', weight: '400' },
+          { text: 'L3  Airport Express   11 min', size: 40, color: '#f2e6c8', weight: '400' },
+        ],
+        12,
+        1.7,
+        0,
+        3.6,
+        z,
+        ry
+      );
+    }
+    for (const x of [-5.8, 5.8]) {
+      const rod = box(0.05, 1.6, 0.05, MAT.bronze);
+      rod.position.set(x, 5.3, 59);
+      group.add(rod);
+    }
+    const band = box(40, 0.05, 0.3, FINISH.amber);
+    band.position.set(0, 0.03, 60.4);
+    group.add(band);
   }
   built.anchors.push({
     id: 'market-metro-gates',
@@ -2428,10 +2490,29 @@ export function buildMeridianRooftop(): RooftopHandles {
         group.add(post);
       }
     }
+    // Linen drapes at the back and sides, a daybed under the canopy.
+    const drape = box(3.0, 2.3, 0.05, MAT.fabricLinen);
+    drape.position.set(x, 1.3, z + 1.2);
+    group.add(drape);
+    for (const sx of [-1.4, 1.4]) {
+      const side = box(0.05, 2.3, 0.9, MAT.fabricLinen);
+      side.position.set(x + sx, 1.3, z + 0.7);
+      group.add(side);
+    }
+    const daybed = box(2.4, 0.42, 1.6, MAT.walnut);
+    daybed.position.set(x, 0.21, z + 0.2);
+    group.add(daybed);
+    const mattress = box(2.3, 0.18, 1.5, i % 2 ? MAT.fabricSage : MAT.fabricBlush);
+    mattress.position.set(x, 0.51, z + 0.2);
+    group.add(mattress);
     blockers.push({ x, z, hw: 1.5, hd: 1.3 });
   }
 
   const seats: RooftopSeat[] = [];
+  for (let i = 0; i < 6; i += 1) {
+    const x = -28 + i * 3.8;
+    seats.push({ id: `roof-cabana-${i}`, label: 'Cabana Daybed', seatPos: { x, y: 0.62, z: 22.8 }, approachPos: { x, z: 20.9 }, facingYaw: Math.PI });
+  }
   const anchors: RooftopAnchor[] = [];
   const addLounger = (x: number, z: number, yaw: number) => {
     place(group, lounger(), x, 0, z, yaw);
@@ -2467,6 +2548,16 @@ export function buildMeridianRooftop(): RooftopHandles {
     const openings: Opening[] = [opening];
     if (room.door) openings.push({ side: room.door.wall, at: room.door.at, width: room.door.width });
     roomWalls(group, blockers, room.rect, 3.0, openings);
+    // Finish: floor, name fascia, bronze portal and lit windows on its deck face.
+    floorFinish(group, themeFor(room), room.rect);
+    if (room.kind === 'amenity') shopfront(group, room, opening, 3.0, themeFor(room));
+  }
+  // Teak on the sun decks, cabanas, viewing terrace and event deck.
+  for (const room of rooms) {
+    // The west and east sun decks overlap the changing rooms and the bar in
+    // the plan, so they keep their limestone.
+    if (!['roof-cabanas', 'roof-viewing-terrace', 'roof-event-deck'].includes(room.id)) continue;
+    floorFinish(group, 'garden', room.rect, 0.3, 2.4);
   }
 
   // Skyline pool bar.
@@ -2503,11 +2594,99 @@ export function buildMeridianRooftop(): RooftopHandles {
   anchors.push({ id: 'roof-social-lounge', label: 'Social Lounge', hint: 'Settle in for the evening', x: 78, z: 8, range: 3.4, serves: 'drink' });
   anchors.push({ id: 'roof-event-deck', label: 'Event Deck', hint: 'Host a rooftop gathering', x: -26, z: -43, range: 4 });
 
-  // Roof gardens and planting.
-  for (let i = 0; i < 10; i += 1) {
-    const x = -2 + i * 4.4;
-    place(group, planter(1.4), x, 0, -44);
-    blockers.push({ x, z: -44, hw: 0.6, hd: 0.6 });
+  // Sky Garden: limestone planter beds with olive trees round a gravel walk,
+  // benches facing the beds.
+  {
+    const gravel = material(0xb9ab92, { roughness: 1 });
+    const walk = new THREE.Mesh(new THREE.PlaneGeometry(27, 4), gravel);
+    walk.rotation.x = -Math.PI / 2;
+    walk.position.set(8, 0.03, -43);
+    group.add(walk);
+    // Beds stop at x 21: the plant room takes the garden's east end.
+    for (const [x, z, w, d] of [[0, -50, 9, 4.4], [13, -50, 9, 4.4], [0, -36.4, 9, 3.6], [13, -36.4, 9, 3.6]] as const) {
+      atriumPlanterBed(group, w, d, x, z);
+      blockers.push({ x, z, hw: w / 2 + 0.1, hd: d / 2 + 0.1 });
+      if (d > 4) {
+        const tree = atriumOlive(0.9);
+        tree.position.set(x, 0.85, z);
+        group.add(tree);
+      }
+    }
+    for (const x of [-2.5, 6.5, 18.5]) {
+      const bench = box(2.4, 0.14, 0.6, MAT.oak);
+      bench.position.set(x, 0.45, -43);
+      group.add(bench);
+      const legs = box(2.0, 0.38, 0.4, MAT.bronze);
+      legs.position.set(x, 0.2, -43);
+      group.add(legs);
+      blockers.push({ x, z: -43, hw: 1.2, hd: 0.35 });
+      seats.push({ id: `roof-garden-bench-${x}`, label: 'Garden Bench', seatPos: { x, y: 0.5, z: -43 }, approachPos: { x, z: -41.8 }, facingYaw: 0 });
+    }
+    anchors.push({ id: 'roof-garden', label: 'Sky Garden', hint: 'Walk the olive garden above the city', x: 8, z: -41, range: 4 });
+  }
+
+  // Viewing terrace: two fire pits with lounge sofas.
+  for (const [x, z] of [[-56, 2], [-44, 14]] as const) {
+    const pit = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.1, 0.42, 20), MAT.stone);
+    pit.position.set(x, 0.21, z);
+    group.add(pit);
+    const flame = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.05, 20), FINISH.amber);
+    flame.position.set(x, 0.45, z);
+    group.add(flame);
+    blockers.push({ x, z, hw: 1.1, hd: 1.1 });
+    for (const [dx, dz, ry] of [[0, -2.6, 0], [0, 2.6, Math.PI]] as const) {
+      atriumSofa(group, x + dx, z + dz, ry, MAT.fabricLinen, 2.6);
+      blockers.push({ x: x + dx, z: z + dz, hw: 1.3, hd: 0.5 });
+      seats.push({ id: `roof-firepit-${x}-${dz}`, label: 'Fire Pit Sofa', seatPos: { x: x + dx, y: 0.46, z: z + dz }, approachPos: { x: x + dx, z: z + dz * 0.6 }, facingYaw: ry });
+    }
+  }
+  anchors.push({ id: 'roof-viewing-terrace', label: 'Viewing Terrace', hint: 'Warm up by the fire and watch the skyline', x: -50, z: 8, range: 4 });
+
+  // Festoon lights over the cabanas, the viewing terrace and the event deck:
+  // one instanced draw for every bulb.
+  {
+    const bulbs: [number, number, number][] = [];
+    const run = (x0: number, z0: number, x1: number, z1: number, y: number, sag: number) => {
+      const n = Math.max(4, Math.round(Math.hypot(x1 - x0, z1 - z0) / 1.2));
+      for (let i = 0; i <= n; i += 1) {
+        const t = i / n;
+        bulbs.push([x0 + (x1 - x0) * t, y - Math.sin(Math.PI * t) * sag, z0 + (z1 - z0) * t]);
+      }
+    };
+    for (let k = 0; k < 4; k += 1) run(-31, 20.5 + k * 2.4, -9, 20.5 + k * 2.4, 3.4, 0.4);
+    for (let k = 0; k < 4; k += 1) run(-62, -2 + k * 6, -38, -2 + k * 6, 3.6, 0.5);
+    for (let k = 0; k < 5; k += 1) run(-44, -50 + k * 4, -8, -50 + k * 4, 4.4, 0.6);
+    const festoon = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 6, 5), FINISH.bulb, bulbs.length);
+    const m4 = new THREE.Matrix4();
+    bulbs.forEach((b, i) => {
+      m4.makeTranslation(b[0], b[1], b[2]);
+      festoon.setMatrixAt(i, m4);
+    });
+    festoon.instanceMatrix.needsUpdate = true;
+    group.add(festoon);
+    for (const [x, z] of [[-31, 20.5], [-9, 20.5], [-31, 27.7], [-9, 27.7], [-62, -2], [-38, -2], [-62, 16], [-38, 16], [-44, -50], [-8, -50], [-44, -34], [-8, -34]] as const) {
+      const pole = box(0.08, 4.4, 0.08, MAT.bronze);
+      pole.position.set(x, 2.2, z);
+      group.add(pole);
+    }
+  }
+
+  // Bollard uplights round the balustrade.
+  {
+    const spots: [number, number, number][] = [];
+    for (const plate of plates) {
+      for (let x = plate.x + 2; x < plate.x + plate.w - 1; x += 6) {
+        spots.push([x, 0.3, plate.z + 0.6], [x, 0.3, plate.z + plate.d - 0.6]);
+      }
+    }
+    const bollards = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.11, 0.6, 8), FINISH.amber, spots.length);
+    const m4 = new THREE.Matrix4();
+    spots.forEach((p, i) => {
+      m4.makeTranslation(p[0], p[1], p[2]);
+      bollards.setMatrixAt(i, m4);
+    });
+    bollards.instanceMatrix.needsUpdate = true;
+    group.add(bollards);
   }
   for (let i = 0; i < 5; i += 1) {
     place(group, planter(1.2), -88 + i * 6, 0, -6 + i * 5);
@@ -2523,6 +2702,21 @@ export function buildMeridianRooftop(): RooftopHandles {
     const light = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.4, 10), MAT.bulb);
     light.position.set(-35 + i * 6, 4.2, -52);
     group.add(light);
+  }
+  // Truss portal over the event stage and the deck's name.
+  for (const x of [-35, -17]) {
+    const leg = box(0.3, 4.6, 0.3, FINISH.steel);
+    leg.position.set(x, 2.3, -53.6);
+    group.add(leg);
+  }
+  {
+    const top = box(18.3, 0.3, 0.3, FINISH.steel);
+    top.position.set(-26, 4.6, -53.6);
+    group.add(top);
+    const backdrop = box(17.4, 3.2, 0.08, FINISH.velvetNavy);
+    backdrop.position.set(-26, 2.2, -53.9);
+    group.add(backdrop);
+    shopfront(group, { id: 'roof-event-sign', name: 'Event Deck', kind: 'amenity', rect: { x: -35, z: -60, w: 18, d: 6.3 } }, { side: 'south', at: -26, width: 6 }, 4.4, 'event');
   }
 
   // Perimeter glass balustrade around the real outline.
