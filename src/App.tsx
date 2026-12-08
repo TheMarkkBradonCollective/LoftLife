@@ -7,6 +7,7 @@ import { BuildingMapModal, type MapRouteView, type MapTarget } from './component
 import type { MapScene } from './hud/buildingMapDraw';
 import { mapSceneForLocation, planMapRoute, sceneRoute } from '../shared/building-map.mjs';
 import { ElevatorPanelModal } from './components/ElevatorPanelModal';
+import { CheckOutDialog } from './components/CheckOutDialog';
 import { HotelDoorTerminalModal } from './components/HotelDoorTerminalModal';
 import { HotelDoorbellModal, type DoorbellRequest } from './components/HotelDoorbellModal';
 import { DoorActionsModal } from './components/DoorActionsModal';
@@ -369,6 +370,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     roomNumber: string;
   } | null>(null);
   const [elevatorModalOpen, setElevatorModalOpen] = useState(false);
+  const [checkOutOpen, setCheckOutOpen] = useState(false);
   const [doorPanelId, setDoorPanelId] = useState<string | null>(null);
   const [doorPanelPosition, setDoorPanelPosition] = useState<{ x: number; y: number } | null>(null);
   // Doors the player acted on while the realtime socket could not carry the
@@ -1888,6 +1890,29 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   }, []);
 
   /** Return from a player world to the hotel suite. */
+  /**
+   * Check out: the same clean exit the platform uses when you leave the game.
+   * Hosted by the platform, that is its `onExitPlatform` (guest visits end,
+   * accounts stay signed in and return to the dashboard). Standalone, a guest
+   * visit ends here and an account leaves TheCity without being signed out.
+   */
+  const handleCheckOutConfirmed = useCallback(async () => {
+    if (activeWorld?.canEdit && session.status === 'online') {
+      try {
+        await api.saveWorldState(activeWorld.id, { items, surfaces, mood });
+      } catch {
+        /* The saved copy is unchanged; leaving still proceeds. */
+      }
+    }
+    setCheckOutOpen(false);
+    if (onExitPlatform) {
+      onExitPlatform();
+      return;
+    }
+    if (session.status === 'guest') await session.endGuest();
+    else session.exitCity();
+  }, [activeWorld, session, items, surfaces, mood, onExitPlatform]);
+
   const handleLeaveWorld = useCallback(() => {
     setActiveWorld(null);
     // While a conflict is unresolved the device suite is the truth on screen.
@@ -3634,6 +3659,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onOpenBathroomMirror={() => { setAvatarStudioMode('mirror'); setAvatarModalOpen(true); }}
         onOpenSalon={() => { setAvatarStudioMode('salon'); setAvatarModalOpen(true); }}
         onOpenElevator={() => setElevatorModalOpen(true)}
+        onCheckOut={() => setCheckOutOpen(true)}
         onUnlockRoomDoor={handleUnlockRoomDoor}
         onUnlockHallwayDoor={handleUnlockHallwayDoor}
         onEnterSuiteFromHallway={handleEnterSuiteFromHallway}
@@ -3819,6 +3845,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onToggleZoom={toggleCloseZoom}
         onToggleFollow={toggleFollowCharacter}
         onLeaveWorld={handleLeaveWorldConfirmed}
+        onCheckOut={() => { setMenuOpen(false); setCheckOutOpen(true); }}
         onEditRoom={() => handleModeSwitch('edit')}
         onOpenCityMap={() => {
           if (buildingScene) setBuildingMapOpen(true);
@@ -4231,6 +4258,14 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       />
       <ShopModal open={clothingStoreOpen} onClose={() => setClothingStoreOpen(false)} initialTab="clothing" readOnly={session.status === 'guest'} />
       <ShopModal open={furnitureShopOpen} onClose={() => setFurnitureShopOpen(false)} initialTab="furniture" readOnly={session.status === 'guest'} />
+
+      {/* Reception and pause-menu check-out */}
+      <CheckOutDialog
+        open={checkOutOpen}
+        guest={session.status === 'guest'}
+        onClose={() => setCheckOutOpen(false)}
+        onConfirm={handleCheckOutConfirmed}
+      />
 
       {/* Hotel Brass Elevator Floor Selector */}
       <ElevatorPanelModal
