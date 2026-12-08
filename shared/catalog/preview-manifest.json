@@ -33646,78 +33646,65 @@
       "itemId": "world_shop_modern_grey",
       "name": "Modern Glass Shopfront",
       "category": "buildings",
-      "modelKind": "storefront_module",
+      "modelKind": "ext_shop_block",
       "modelParams": {
         "variant": "modern_grey"
       },
-      "signature": "0d63eb67b2a9fee48461",
+      "signature": "4066cad7a448de52f645",
       "kitVersion": 1,
-      "triangles": 282,
+      "triangles": 1448,
       "bounds": {
         "min": [
-          -2.13,
+          -2.03,
           0,
-          -0.28
+          -0.93
         ],
         "max": [
-          2.13,
-          3.5,
-          0.35
+          2.03,
+          3.82,
+          0.929
         ]
       },
-      "renderedAt": "2026-12-01T09:37:29.519Z",
+      "renderedAt": "2026-12-08T15:05:47.183Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#e2ddd2",
+          "color": "#e3ddd5",
           "path": "/catalog-previews/world_shop_modern_grey.png",
-          "sha256": "190ff13bb3182b34c21e869de0584c61eca04a08207b0a7602748efea44503b3",
-          "coverage": 0.6187,
+          "sha256": "816cc993ab54bb0e1e0438e474f325499c3e94752b0d914ef0aa1c0e5344a8bc",
+          "coverage": 0.6676,
           "bounds": {
             "minX": 36,
-            "minY": 49,
-            "maxX": 472,
-            "maxY": 461
+            "minY": 38,
+            "maxX": 475,
+            "maxY": 473
           }
         },
         {
           "colorIndex": 1,
           "color": "#c8c1b3",
           "path": "/catalog-previews/world_shop_modern_grey-1.png",
-          "sha256": "190ff13bb3182b34c21e869de0584c61eca04a08207b0a7602748efea44503b3",
-          "coverage": 0.6187,
+          "sha256": "ae7c4a0cee308b58b9f9d7e98411248c1735125a9a579d3036d20767e3b9302e",
+          "coverage": 0.6676,
           "bounds": {
             "minX": 36,
-            "minY": 49,
-            "maxX": 472,
-            "maxY": 461
+            "minY": 38,
+            "maxX": 475,
+            "maxY": 473
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8d949b",
-          "path": "/catalog-previews/world_shop_modern_grey-2.png",
-          "sha256": "190ff13bb3182b34c21e869de0584c61eca04a08207b0a7602748efea44503b3",
-          "coverage": 0.6187,
-          "bounds": {
-            "minX": 36,
-            "minY": 49,
-            "maxX": 472,
-            "maxY": 461
-          }
-        },
-        {
-          "colorIndex": 3,
           "color": "#cdbb9e",
-          "path": "/catalog-previews/world_shop_modern_grey-3.png",
-          "sha256": "190ff13bb3182b34c21e869de0584c61eca04a08207b0a7602748efea44503b3",
-          "coverage": 0.6187,
+          "path": "/catalog-previews/world_shop_modern_grey-2.png",
+          "sha256": "6aa3ed0b431b1b96df9f8ac566905d4e791c22e53621ae4cf5059716ac92303a",
+          "coverage": 0.6676,
           "bounds": {
             "minX": 36,
-            "minY": 49,
-            "maxX": 472,
-            "maxY": 461
+            "minY": 38,
+            "maxX": 475,
+            "maxY": 473
           }
         }
       ]
@@ -33726,78 +33713,78 @@
       "itemId": "world_shop_brick_awning",
       "name": "Brick Shop with Awning",
       "category": "buildings",
-      "modelKind": "storefront_module",
+      "modelKind": "ext_shop_block",
       "modelParams": {
         "variant": "brick_awning"
       },
-      "signature": "71edd19907471b12f9b9",
+      "signature": "1a427dd4c42e2c7fad39",
       "kitVersion": 1,
-      "triangles": 426,
+      "triangles": 2404,
       "bounds": {
         "min": [
-          -2.13,
+          -2.03,
           0,
-          -0.28
+          -0.93
         ],
         "max": [
-          2.13,
-          3.5,
-          1.208
+          2.03,
+          3.8,
+          1.91
         ]
       },
-      "renderedAt": "2026-12-01T09:37:30.658Z",
+      "renderedAt": "2026-12-08T15:05:49.665Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#a0573c",
           "path": "/catalog-previews/world_shop_brick_awning.png",
-          "sha256": "9364cf4c2016fea6fedadcf5c00150efece775cb5eeaee173e00f483853bc98d",
-          "coverage": 0.528,
+          "sha256": "9940b121d0dbe35e67eeb2739c1f201c0c21cb94d91ad4998bed6da8be94158c",
+          "coverage": 0.5611,
           "bounds": {
             "minX": 36,
-            "minY": 57,
-            "maxX": 448,
-            "maxY": 437
+            "minY": 48,
+            "maxX": 449,
+            "maxY": 446
           }
         },
         {
           "colorIndex": 1,
           "color": "#8a4a33",
           "path": "/catalog-previews/world_shop_brick_awning-1.png",
-          "sha256": "9364cf4c2016fea6fedadcf5c00150efece775cb5eeaee173e00f483853bc98d",
-          "coverage": 0.528,
+          "sha256": "d4a4fca8391045867b3226de064fc4b541fcbbbe56e5cbe50d5dadaaea3cce26",
+          "coverage": 0.5611,
           "bounds": {
             "minX": 36,
-            "minY": 57,
-            "maxX": 448,
-            "maxY": 437
+            "minY": 48,
+            "maxX": 449,
+            "maxY": 446
           }
         },
         {
           "colorIndex": 2,
           "color": "#ded6c8",
           "path": "/catalog-previews/world_shop_brick_awning-2.png",
-          "sha256": "9364cf4c2016fea6fedadcf5c00150efece775cb5eeaee173e00f483853bc98d",
-          "coverage": 0.528,
+          "sha256": "eef96fdfcff7ef00bd8b626fd2ac22610b19bd0a682cd06a3f60b01125e8c5c6",
+          "coverage": 0.5611,
           "bounds": {
             "minX": 36,
-            "minY": 57,
-            "maxX": 448,
-            "maxY": 437
+            "minY": 48,
+            "maxX": 449,
+            "maxY": 446
           }
         },
         {
           "colorIndex": 3,
           "color": "#c9a987",
           "path": "/catalog-previews/world_shop_brick_awning-3.png",
-          "sha256": "9364cf4c2016fea6fedadcf5c00150efece775cb5eeaee173e00f483853bc98d",
-          "coverage": 0.528,
+          "sha256": "25b9f677edcf8fd649a090c347fa1f10f69897dd4eac3946a363cc1a2b30da79",
+          "coverage": 0.5611,
           "bounds": {
             "minX": 36,
-            "minY": 57,
-            "maxX": 448,
-            "maxY": 437
+            "minY": 48,
+            "maxX": 449,
+            "maxY": 446
           }
         }
       ]
@@ -33806,78 +33793,65 @@
       "itemId": "world_shop_grey_door",
       "name": "Grey Shopfront with Door",
       "category": "buildings",
-      "modelKind": "storefront_module",
+      "modelKind": "ext_shop_block",
       "modelParams": {
         "variant": "grey_door"
       },
-      "signature": "344662a20b2a03c286a1",
+      "signature": "d9f027d2fb66b29df4e6",
       "kitVersion": 1,
-      "triangles": 258,
+      "triangles": 1540,
       "bounds": {
         "min": [
-          -2.13,
+          -2.03,
           0,
-          -0.28
+          -0.93
         ],
         "max": [
-          2.13,
-          3.5,
-          0.35
+          2.03,
+          3.78,
+          1.11
         ]
       },
-      "renderedAt": "2026-12-01T09:37:31.777Z",
+      "renderedAt": "2026-12-08T15:05:50.958Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#e2ddd2",
+          "color": "#ecebe7",
           "path": "/catalog-previews/world_shop_grey_door.png",
-          "sha256": "3c4c65e1088728bdd5290986d0613367ae988316e75ca1f431e7131d56575b21",
-          "coverage": 0.6187,
+          "sha256": "a9f0539f6f4bc702c59a70816e411dbceb4d03464ee1beab35bde5e77bff6a7f",
+          "coverage": 0.6406,
           "bounds": {
             "minX": 36,
-            "minY": 49,
-            "maxX": 472,
-            "maxY": 461
+            "minY": 41,
+            "maxX": 468,
+            "maxY": 466
           }
         },
         {
           "colorIndex": 1,
-          "color": "#c8c1b3",
+          "color": "#e3ddd5",
           "path": "/catalog-previews/world_shop_grey_door-1.png",
-          "sha256": "3c4c65e1088728bdd5290986d0613367ae988316e75ca1f431e7131d56575b21",
-          "coverage": 0.6187,
+          "sha256": "fff7f001ecd18f0f20e9be0838cd3436ce6b592a1a6f0e17c63480a6b70c2898",
+          "coverage": 0.6406,
           "bounds": {
             "minX": 36,
-            "minY": 49,
-            "maxX": 472,
-            "maxY": 461
+            "minY": 41,
+            "maxX": 468,
+            "maxY": 466
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8d949b",
+          "color": "#c8c1b3",
           "path": "/catalog-previews/world_shop_grey_door-2.png",
-          "sha256": "3c4c65e1088728bdd5290986d0613367ae988316e75ca1f431e7131d56575b21",
-          "coverage": 0.6187,
+          "sha256": "b039531fc24985652ad02b9740eb5428157a982c20115f6cd448db3bd8c59b03",
+          "coverage": 0.6406,
           "bounds": {
             "minX": 36,
-            "minY": 49,
-            "maxX": 472,
-            "maxY": 461
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#cdbb9e",
-          "path": "/catalog-previews/world_shop_grey_door-3.png",
-          "sha256": "3c4c65e1088728bdd5290986d0613367ae988316e75ca1f431e7131d56575b21",
-          "coverage": 0.6187,
-          "bounds": {
-            "minX": 36,
-            "minY": 49,
-            "maxX": 472,
-            "maxY": 461
+            "minY": 41,
+            "maxX": 468,
+            "maxY": 466
           }
         }
       ]
@@ -33886,39 +33860,38 @@
       "itemId": "world_shop_brick_two_storey",
       "name": "Two-Storey Brick Shopfront",
       "category": "buildings",
-      "modelKind": "storefront_module",
+      "modelKind": "ext_shop_block",
       "modelParams": {
-        "variant": "brick_two_storey",
-        "height": 6.6
+        "variant": "brick_two_storey"
       },
-      "signature": "7b4c5556e4fc36ff54da",
+      "signature": "c6bd9206060818b99be9",
       "kitVersion": 1,
-      "triangles": 600,
+      "triangles": 2624,
       "bounds": {
         "min": [
-          -2.13,
+          -2.03,
           0,
-          -0.28
+          -0.93
         ],
         "max": [
-          2.13,
-          6.6,
-          0.35
+          2.03,
+          4.3,
+          1
         ]
       },
-      "renderedAt": "2026-12-01T09:37:32.451Z",
+      "renderedAt": "2026-12-08T15:05:52.616Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#a0573c",
           "path": "/catalog-previews/world_shop_brick_two_storey.png",
-          "sha256": "b4010e68362368135278c048b89140f03239b3f514e2cfa68d6b25bfd0bd1492",
-          "coverage": 0.4087,
+          "sha256": "7cb4975dd215a78b826477554e4e4ae2d0149600fe50371bc5492610daf03ec0",
+          "coverage": 0.6128,
           "bounds": {
-            "minX": 124,
+            "minX": 55,
             "minY": 36,
-            "maxX": 385,
+            "maxX": 454,
             "maxY": 474
           }
         },
@@ -33926,12 +33899,12 @@
           "colorIndex": 1,
           "color": "#8a4a33",
           "path": "/catalog-previews/world_shop_brick_two_storey-1.png",
-          "sha256": "b4010e68362368135278c048b89140f03239b3f514e2cfa68d6b25bfd0bd1492",
-          "coverage": 0.4087,
+          "sha256": "4f73dfef4db413300cf4e1075a6d3b9d55521652f10482b3355e546eec691af2",
+          "coverage": 0.6128,
           "bounds": {
-            "minX": 124,
+            "minX": 55,
             "minY": 36,
-            "maxX": 385,
+            "maxX": 454,
             "maxY": 474
           }
         },
@@ -33939,12 +33912,12 @@
           "colorIndex": 2,
           "color": "#ded6c8",
           "path": "/catalog-previews/world_shop_brick_two_storey-2.png",
-          "sha256": "b4010e68362368135278c048b89140f03239b3f514e2cfa68d6b25bfd0bd1492",
-          "coverage": 0.4087,
+          "sha256": "fdaa3adc52fa09cd098b61d40b11c94f903d06f3c69e4d9f278c88aac361cb62",
+          "coverage": 0.6128,
           "bounds": {
-            "minX": 124,
+            "minX": 55,
             "minY": 36,
-            "maxX": 385,
+            "maxX": 454,
             "maxY": 474
           }
         },
@@ -33952,12 +33925,12 @@
           "colorIndex": 3,
           "color": "#c9a987",
           "path": "/catalog-previews/world_shop_brick_two_storey-3.png",
-          "sha256": "b4010e68362368135278c048b89140f03239b3f514e2cfa68d6b25bfd0bd1492",
-          "coverage": 0.4087,
+          "sha256": "043d55ed225d124b308ea6f0dc97c63c2dfbdebce9de25e53184257cd8ede7f3",
+          "coverage": 0.6128,
           "bounds": {
-            "minX": 124,
+            "minX": 55,
             "minY": 36,
-            "maxX": 385,
+            "maxX": 454,
             "maxY": 474
           }
         }
@@ -33967,78 +33940,65 @@
       "itemId": "world_shop_wide_window",
       "name": "Wide Window Shopfront",
       "category": "buildings",
-      "modelKind": "storefront_module",
+      "modelKind": "ext_shop_block",
       "modelParams": {
         "variant": "wide_window"
       },
-      "signature": "dedc6bbfa515db451576",
+      "signature": "5f2e3df0695cf3c7bcd1",
       "kitVersion": 1,
-      "triangles": 158,
+      "triangles": 1364,
       "bounds": {
         "min": [
-          -2.13,
+          -2.03,
           0,
-          -0.28
+          -0.73
         ],
         "max": [
-          2.13,
-          3.5,
-          0.318
+          2.03,
+          2.8,
+          0.82
         ]
       },
-      "renderedAt": "2026-12-01T09:37:33.342Z",
+      "renderedAt": "2026-12-08T15:05:54.347Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#e2ddd2",
+          "color": "#b8aea4",
           "path": "/catalog-previews/world_shop_wide_window.png",
-          "sha256": "fbbe65ef79fd7daa8548e8236c31bcd1e3f0d8249f09fb5260ab001b1c3387f5",
-          "coverage": 0.6222,
+          "sha256": "89cdd855ab56b0584ba7b5080f2527a7853fe41a29e1b047bfafc5a68f7f170f",
+          "coverage": 0.502,
           "bounds": {
             "minX": 36,
-            "minY": 48,
-            "maxX": 474,
-            "maxY": 462
+            "minY": 85,
+            "maxX": 471,
+            "maxY": 424
           }
         },
         {
           "colorIndex": 1,
-          "color": "#c8c1b3",
+          "color": "#e3ddd5",
           "path": "/catalog-previews/world_shop_wide_window-1.png",
-          "sha256": "fbbe65ef79fd7daa8548e8236c31bcd1e3f0d8249f09fb5260ab001b1c3387f5",
-          "coverage": 0.6222,
+          "sha256": "94af090c7b5485b7ed2aad0f055be8925d9dd10a4fa25c4f63e51370f93fed88",
+          "coverage": 0.502,
           "bounds": {
             "minX": 36,
-            "minY": 48,
-            "maxX": 474,
-            "maxY": 462
+            "minY": 85,
+            "maxX": 471,
+            "maxY": 424
           }
         },
         {
           "colorIndex": 2,
           "color": "#8d949b",
           "path": "/catalog-previews/world_shop_wide_window-2.png",
-          "sha256": "fbbe65ef79fd7daa8548e8236c31bcd1e3f0d8249f09fb5260ab001b1c3387f5",
-          "coverage": 0.6222,
+          "sha256": "8004a507baff0a33cb215a457daf52f99e9d0466d9a7e2c8c1a6722f1b86115f",
+          "coverage": 0.502,
           "bounds": {
             "minX": 36,
-            "minY": 48,
-            "maxX": 474,
-            "maxY": 462
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#cdbb9e",
-          "path": "/catalog-previews/world_shop_wide_window-3.png",
-          "sha256": "fbbe65ef79fd7daa8548e8236c31bcd1e3f0d8249f09fb5260ab001b1c3387f5",
-          "coverage": 0.6222,
-          "bounds": {
-            "minX": 36,
-            "minY": 48,
-            "maxX": 474,
-            "maxY": 462
+            "minY": 85,
+            "maxX": 471,
+            "maxY": 424
           }
         }
       ]
@@ -34047,78 +34007,65 @@
       "itemId": "world_shop_concrete_door",
       "name": "Concrete Frontage with Recessed Door",
       "category": "buildings",
-      "modelKind": "storefront_module",
+      "modelKind": "ext_shop_block",
       "modelParams": {
         "variant": "concrete_door"
       },
-      "signature": "80dae254d2b8e19132d8",
+      "signature": "7647e53c285ddf16a790",
       "kitVersion": 1,
-      "triangles": 234,
+      "triangles": 1424,
       "bounds": {
         "min": [
-          -2.13,
+          -2.03,
           0,
-          -0.28
+          -0.73
         ],
         "max": [
-          2.13,
-          3.5,
-          0.808
+          2.03,
+          2.78,
+          0.9
         ]
       },
-      "renderedAt": "2026-12-01T09:37:34.348Z",
+      "renderedAt": "2026-12-08T15:05:57.529Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#e2ddd2",
+          "color": "#b8aea4",
           "path": "/catalog-previews/world_shop_concrete_door.png",
-          "sha256": "1cba52384a1da3c1c9c2a4c562b34e6275e58d44104605145b3a103e4b7b3a5b",
-          "coverage": 0.5677,
+          "sha256": "c35f6dbcb01ab6dcb814d8fed9d5b1bab4c83708bc901e0f463b67ef4f8eaaba",
+          "coverage": 0.4912,
           "bounds": {
             "minX": 36,
-            "minY": 53,
-            "maxX": 457,
-            "maxY": 447
+            "minY": 86,
+            "maxX": 468,
+            "maxY": 421
           }
         },
         {
           "colorIndex": 1,
-          "color": "#c8c1b3",
+          "color": "#e3ddd5",
           "path": "/catalog-previews/world_shop_concrete_door-1.png",
-          "sha256": "1cba52384a1da3c1c9c2a4c562b34e6275e58d44104605145b3a103e4b7b3a5b",
-          "coverage": 0.5677,
+          "sha256": "e406ab5b9ba1aaf07abee471a2d92bfd1c91ec871d0fd1e437e2ed1c87fa881d",
+          "coverage": 0.4912,
           "bounds": {
             "minX": 36,
-            "minY": 53,
-            "maxX": 457,
-            "maxY": 447
+            "minY": 86,
+            "maxX": 468,
+            "maxY": 421
           }
         },
         {
           "colorIndex": 2,
           "color": "#8d949b",
           "path": "/catalog-previews/world_shop_concrete_door-2.png",
-          "sha256": "1cba52384a1da3c1c9c2a4c562b34e6275e58d44104605145b3a103e4b7b3a5b",
-          "coverage": 0.5677,
+          "sha256": "40b1140c4b08c614026943f0bb7e222c92c47d78ac0dbc58ed0eff71b6051735",
+          "coverage": 0.4912,
           "bounds": {
             "minX": 36,
-            "minY": 53,
-            "maxX": 457,
-            "maxY": 447
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#cdbb9e",
-          "path": "/catalog-previews/world_shop_concrete_door-3.png",
-          "sha256": "1cba52384a1da3c1c9c2a4c562b34e6275e58d44104605145b3a103e4b7b3a5b",
-          "coverage": 0.5677,
-          "bounds": {
-            "minX": 36,
-            "minY": 53,
-            "maxX": 457,
-            "maxY": 447
+            "minY": 86,
+            "maxX": 468,
+            "maxY": 421
           }
         }
       ]
@@ -34127,79 +34074,66 @@
       "itemId": "world_shop_narrow",
       "name": "Narrow Shopfront",
       "category": "buildings",
-      "modelKind": "storefront_module",
+      "modelKind": "ext_shop_block",
       "modelParams": {
         "variant": "narrow_shop",
         "width": 3
       },
-      "signature": "4169def2c353ef5445c7",
+      "signature": "1e2884888e34e7afab61",
       "kitVersion": 1,
-      "triangles": 270,
+      "triangles": 1520,
       "bounds": {
         "min": [
           -1.53,
           0,
-          -0.28
+          -0.73
         ],
         "max": [
           1.53,
-          3.5,
-          0.35
+          2.8,
+          0.729
         ]
       },
-      "renderedAt": "2026-12-01T09:37:35.241Z",
+      "renderedAt": "2026-12-08T15:05:58.325Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#e2ddd2",
+          "color": "#b8aea4",
           "path": "/catalog-previews/world_shop_narrow.png",
-          "sha256": "e55533e4e110f86c9d1c67916d39f35ac7522487bea46ebaf9949bb488dfbfba",
-          "coverage": 0.537,
+          "sha256": "824b6f3f95611852e78ad85d13a3856ccf6cdb7c0ebcf968040f3a530b69d564",
+          "coverage": 0.6422,
           "bounds": {
-            "minX": 79,
-            "minY": 36,
-            "maxX": 429,
-            "maxY": 474
+            "minX": 36,
+            "minY": 43,
+            "maxX": 475,
+            "maxY": 467
           }
         },
         {
           "colorIndex": 1,
-          "color": "#c8c1b3",
+          "color": "#e3ddd5",
           "path": "/catalog-previews/world_shop_narrow-1.png",
-          "sha256": "e55533e4e110f86c9d1c67916d39f35ac7522487bea46ebaf9949bb488dfbfba",
-          "coverage": 0.537,
+          "sha256": "b2f09e265139e85786d7726dab8b4f50078425e304cae30a6f59c8106f3801f4",
+          "coverage": 0.6422,
           "bounds": {
-            "minX": 79,
-            "minY": 36,
-            "maxX": 429,
-            "maxY": 474
+            "minX": 36,
+            "minY": 43,
+            "maxX": 475,
+            "maxY": 467
           }
         },
         {
           "colorIndex": 2,
           "color": "#8d949b",
           "path": "/catalog-previews/world_shop_narrow-2.png",
-          "sha256": "e55533e4e110f86c9d1c67916d39f35ac7522487bea46ebaf9949bb488dfbfba",
-          "coverage": 0.537,
+          "sha256": "9c76e474ee6a97a599c2d267bc0473060ee62f3438cd712fa3967f995d4d6fb5",
+          "coverage": 0.6422,
           "bounds": {
-            "minX": 79,
-            "minY": 36,
-            "maxX": 429,
-            "maxY": 474
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#cdbb9e",
-          "path": "/catalog-previews/world_shop_narrow-3.png",
-          "sha256": "e55533e4e110f86c9d1c67916d39f35ac7522487bea46ebaf9949bb488dfbfba",
-          "coverage": 0.537,
-          "bounds": {
-            "minX": 79,
-            "minY": 36,
-            "maxX": 429,
-            "maxY": 474
+            "minX": 36,
+            "minY": 43,
+            "maxX": 475,
+            "maxY": 467
           }
         }
       ]
@@ -34208,78 +34142,65 @@
       "itemId": "world_shop_glass_front",
       "name": "Full Glass Frontage",
       "category": "buildings",
-      "modelKind": "storefront_module",
+      "modelKind": "ext_shop_block",
       "modelParams": {
         "variant": "glass_front"
       },
-      "signature": "f13a3bdd29bde2fd02c4",
+      "signature": "ce1a570c7c16327b1c9f",
       "kitVersion": 1,
-      "triangles": 258,
+      "triangles": 1456,
       "bounds": {
         "min": [
-          -2.13,
+          -2.03,
           0,
-          -0.28
+          -0.73
         ],
         "max": [
-          2.13,
-          3.5,
-          0.35
+          2.03,
+          2.8,
+          0.729
         ]
       },
-      "renderedAt": "2026-12-01T09:37:36.467Z",
+      "renderedAt": "2026-12-08T15:05:58.940Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#e2ddd2",
+          "color": "#b8aea4",
           "path": "/catalog-previews/world_shop_glass_front.png",
-          "sha256": "c704f3552a3c46c31fbc723f089cac93dad8647cd6b7cd8fc4b8fcb5a728c342",
-          "coverage": 0.6175,
+          "sha256": "8ac0026e1aa558821cf323385361587134f787899540f8c254c56c0e99b8e537",
+          "coverage": 0.5099,
           "bounds": {
             "minX": 36,
-            "minY": 49,
-            "maxX": 472,
-            "maxY": 461
+            "minY": 84,
+            "maxX": 475,
+            "maxY": 426
           }
         },
         {
           "colorIndex": 1,
-          "color": "#c8c1b3",
+          "color": "#e3ddd5",
           "path": "/catalog-previews/world_shop_glass_front-1.png",
-          "sha256": "c704f3552a3c46c31fbc723f089cac93dad8647cd6b7cd8fc4b8fcb5a728c342",
-          "coverage": 0.6175,
+          "sha256": "963b97c15dcdd339f484ac65df7bafef9bd1f5dc7dc32a00ae6ab9f364ea8f23",
+          "coverage": 0.5099,
           "bounds": {
             "minX": 36,
-            "minY": 49,
-            "maxX": 472,
-            "maxY": 461
+            "minY": 84,
+            "maxX": 475,
+            "maxY": 426
           }
         },
         {
           "colorIndex": 2,
           "color": "#8d949b",
           "path": "/catalog-previews/world_shop_glass_front-2.png",
-          "sha256": "c704f3552a3c46c31fbc723f089cac93dad8647cd6b7cd8fc4b8fcb5a728c342",
-          "coverage": 0.6175,
+          "sha256": "c8226432da4d9cebdbdd44904f01ddc388282b042cfff9aae39b71d1b228be43",
+          "coverage": 0.5099,
           "bounds": {
             "minX": 36,
-            "minY": 49,
-            "maxX": 472,
-            "maxY": 461
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#cdbb9e",
-          "path": "/catalog-previews/world_shop_glass_front-3.png",
-          "sha256": "c704f3552a3c46c31fbc723f089cac93dad8647cd6b7cd8fc4b8fcb5a728c342",
-          "coverage": 0.6175,
-          "bounds": {
-            "minX": 36,
-            "minY": 49,
-            "maxX": 472,
-            "maxY": 461
+            "minY": 84,
+            "maxX": 475,
+            "maxY": 426
           }
         }
       ]
@@ -34288,76 +34209,63 @@
       "itemId": "world_roof_parapet",
       "name": "Parapet Roof",
       "category": "buildings",
-      "modelKind": "parapet_roof",
+      "modelKind": "ext_roof",
       "modelParams": {},
-      "signature": "1a2b5cc0733088de55f6",
+      "signature": "85c0a55aa7ddf40952ee",
       "kitVersion": 1,
-      "triangles": 176,
+      "triangles": 1584,
       "bounds": {
         "min": [
-          -2.06,
-          -0.2,
-          -2.03
+          -2.03,
+          0,
+          -1.53
         ],
         "max": [
-          2.06,
-          0.8,
-          2.03
+          2.03,
+          0.84,
+          1.529
         ]
       },
-      "renderedAt": "2026-12-01T09:37:36.905Z",
+      "renderedAt": "2026-12-08T15:06:04.362Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#e2ddd2",
+          "color": "#e3ddd5",
           "path": "/catalog-previews/world_roof_parapet.png",
-          "sha256": "1ccce7e57216bc9f0d4461944ada54c3664ecb1e3fc831fb106dad66b0b8aa9d",
-          "coverage": 0.2151,
+          "sha256": "24983af8fe8e50676730727d5e26a73ccb7b8a2ea4fc7024e427a0b192261065",
+          "coverage": 0.19,
           "bounds": {
-            "minX": 36,
-            "minY": 165,
-            "maxX": 475,
-            "maxY": 358
+            "minX": 37,
+            "minY": 178,
+            "maxX": 474,
+            "maxY": 352
           }
         },
         {
           "colorIndex": 1,
           "color": "#c8c1b3",
           "path": "/catalog-previews/world_roof_parapet-1.png",
-          "sha256": "1ccce7e57216bc9f0d4461944ada54c3664ecb1e3fc831fb106dad66b0b8aa9d",
-          "coverage": 0.2151,
+          "sha256": "ecb2ec9255a6cab845000e1cdc0b5be258486dd4317949e6a032c2a7df7433ff",
+          "coverage": 0.19,
           "bounds": {
-            "minX": 36,
-            "minY": 165,
-            "maxX": 475,
-            "maxY": 358
+            "minX": 37,
+            "minY": 178,
+            "maxX": 474,
+            "maxY": 352
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8d949b",
-          "path": "/catalog-previews/world_roof_parapet-2.png",
-          "sha256": "1ccce7e57216bc9f0d4461944ada54c3664ecb1e3fc831fb106dad66b0b8aa9d",
-          "coverage": 0.2151,
-          "bounds": {
-            "minX": 36,
-            "minY": 165,
-            "maxX": 475,
-            "maxY": 358
-          }
-        },
-        {
-          "colorIndex": 3,
           "color": "#cdbb9e",
-          "path": "/catalog-previews/world_roof_parapet-3.png",
-          "sha256": "1ccce7e57216bc9f0d4461944ada54c3664ecb1e3fc831fb106dad66b0b8aa9d",
-          "coverage": 0.2151,
+          "path": "/catalog-previews/world_roof_parapet-2.png",
+          "sha256": "5f273ea840b44e3bdcd468e4d22594083590ac713c69bfe55141c3aad5968021",
+          "coverage": 0.19,
           "bounds": {
-            "minX": 36,
-            "minY": 165,
-            "maxX": 475,
-            "maxY": 358
+            "minX": 37,
+            "minY": 178,
+            "maxX": 474,
+            "maxY": 352
           }
         }
       ]
@@ -34366,78 +34274,65 @@
       "itemId": "world_roof_flat_slab",
       "name": "Flat Roof Slab",
       "category": "buildings",
-      "modelKind": "parapet_roof",
+      "modelKind": "ext_roof",
       "modelParams": {
         "variant": "slab"
       },
-      "signature": "4022bd63f8a28b49d67e",
+      "signature": "df371c5069aafd2879f1",
       "kitVersion": 1,
-      "triangles": 72,
+      "triangles": 612,
       "bounds": {
         "min": [
-          -2.05,
-          -0.22,
-          -2
+          -2.02,
+          0,
+          -1.52
         ],
         "max": [
-          2.05,
-          0.365,
-          2.02
+          2.02,
+          0.415,
+          1.518
         ]
       },
-      "renderedAt": "2026-12-01T09:37:37.199Z",
+      "renderedAt": "2026-12-08T15:06:04.639Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#e2ddd2",
+          "color": "#e3ddd5",
           "path": "/catalog-previews/world_roof_flat_slab.png",
-          "sha256": "c8e02bfcc73825e152e01fed8bf5496cf240111c606f5341c40066af828a1692",
-          "coverage": 0.1829,
+          "sha256": "0286bd642a7fd2d06b29867842bd90f9efb4df926378da2a34a73c4dab614c74",
+          "coverage": 0.1621,
           "bounds": {
-            "minX": 39,
-            "minY": 171,
+            "minX": 36,
+            "minY": 177,
             "maxX": 475,
-            "maxY": 343
+            "maxY": 334
           }
         },
         {
           "colorIndex": 1,
           "color": "#c8c1b3",
           "path": "/catalog-previews/world_roof_flat_slab-1.png",
-          "sha256": "c8e02bfcc73825e152e01fed8bf5496cf240111c606f5341c40066af828a1692",
-          "coverage": 0.1829,
+          "sha256": "c993055c0db9121ce018fba6250450f9176a59ce0b44fff1a785b7a23ed55a41",
+          "coverage": 0.1621,
           "bounds": {
-            "minX": 39,
-            "minY": 171,
+            "minX": 36,
+            "minY": 177,
             "maxX": 475,
-            "maxY": 343
+            "maxY": 334
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8d949b",
-          "path": "/catalog-previews/world_roof_flat_slab-2.png",
-          "sha256": "c8e02bfcc73825e152e01fed8bf5496cf240111c606f5341c40066af828a1692",
-          "coverage": 0.1829,
-          "bounds": {
-            "minX": 39,
-            "minY": 171,
-            "maxX": 475,
-            "maxY": 343
-          }
-        },
-        {
-          "colorIndex": 3,
           "color": "#cdbb9e",
-          "path": "/catalog-previews/world_roof_flat_slab-3.png",
-          "sha256": "c8e02bfcc73825e152e01fed8bf5496cf240111c606f5341c40066af828a1692",
-          "coverage": 0.1829,
+          "path": "/catalog-previews/world_roof_flat_slab-2.png",
+          "sha256": "ed5790153394048503d046b81255b53d75f672aaaad5c6614d445f31c3f4d012",
+          "coverage": 0.1621,
           "bounds": {
-            "minX": 39,
-            "minY": 171,
+            "minX": 36,
+            "minY": 177,
             "maxX": 475,
-            "maxY": 343
+            "maxY": 334
           }
         }
       ]
@@ -34446,89 +34341,63 @@
       "itemId": "world_awning_purple",
       "name": "Purple Angled Awning",
       "category": "buildings",
-      "modelKind": "awning",
+      "modelKind": "ext_awning",
       "modelParams": {},
-      "signature": "66b4189af25fe680e69e",
+      "signature": "16ffa63acff8c09ce4a4",
       "kitVersion": 1,
-      "triangles": 72,
+      "triangles": 68,
       "bounds": {
         "min": [
-          -1.7,
-          2.41,
-          0.011
+          -1.51,
+          2.51,
+          -0.56
         ],
         "max": [
-          1.7,
-          3.371,
-          1.158
+          1.51,
+          3.161,
+          0.61
         ]
       },
-      "renderedAt": "2026-12-01T09:37:37.516Z",
+      "renderedAt": "2026-12-08T15:06:09.926Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#ff2f9a",
+          "color": "#b59ae0",
           "path": "/catalog-previews/world_awning_purple.png",
-          "sha256": "5bf2fcebdd5c746f23d88957cdfd1a283102550e93bf1a4420d8591ef37914dd",
-          "coverage": 0.1517,
+          "sha256": "9aa09f17e19a27d00f971ac0a3d52f7dfae8c2cf7bd7a106f148bd576dc68001",
+          "coverage": 0.1843,
           "bounds": {
             "minX": 36,
-            "minY": 169,
+            "minY": 180,
             "maxX": 475,
-            "maxY": 332
+            "maxY": 331
           }
         },
         {
           "colorIndex": 1,
-          "color": "#a855f7",
+          "color": "#ee8fb0",
           "path": "/catalog-previews/world_awning_purple-1.png",
-          "sha256": "db5fb6645dc4ed5b09954d8d7d2f8af8228239b63db577c53bd6ed4d15d0dcd1",
-          "coverage": 0.1517,
+          "sha256": "aa53db0f326e24da01ae52207e4523b781e6485796acf6aeb10e7184997ddf58",
+          "coverage": 0.1843,
           "bounds": {
             "minX": 36,
-            "minY": 169,
+            "minY": 180,
             "maxX": 475,
-            "maxY": 332
+            "maxY": 331
           }
         },
         {
           "colorIndex": 2,
-          "color": "#22c8e6",
+          "color": "#8fb6d6",
           "path": "/catalog-previews/world_awning_purple-2.png",
-          "sha256": "6903008b983ced9441cb464a8c7e0512762d2fef78c034a0c5a420b0611c9a0b",
-          "coverage": 0.1517,
+          "sha256": "5e135d9484019bb59ee098ac7ba2a0e29bcae35781a071cfcb9d7188e8e59205",
+          "coverage": 0.1843,
           "bounds": {
             "minX": 36,
-            "minY": 169,
+            "minY": 180,
             "maxX": 475,
-            "maxY": 332
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#f0a13c",
-          "path": "/catalog-previews/world_awning_purple-3.png",
-          "sha256": "2dcc25bbddcfd9155dacc2c72f315988ab743e2450dbb149bfc4df9b54020237",
-          "coverage": 0.1517,
-          "bounds": {
-            "minX": 36,
-            "minY": 169,
-            "maxX": 475,
-            "maxY": 332
-          }
-        },
-        {
-          "colorIndex": 4,
-          "color": "#ece7dd",
-          "path": "/catalog-previews/world_awning_purple-4.png",
-          "sha256": "9203698977f9f797ea58dfed37af8a9fc98c7484496f4a006f5ac42c62cb93e2",
-          "coverage": 0.1517,
-          "bounds": {
-            "minX": 36,
-            "minY": 169,
-            "maxX": 475,
-            "maxY": 332
+            "maxY": 331
           }
         }
       ]
@@ -34537,76 +34406,63 @@
       "itemId": "world_awning_black",
       "name": "Black Angled Awning",
       "category": "buildings",
-      "modelKind": "awning",
+      "modelKind": "ext_awning",
       "modelParams": {},
-      "signature": "66b4189af25fe680e69e",
+      "signature": "16ffa63acff8c09ce4a4",
       "kitVersion": 1,
-      "triangles": 72,
+      "triangles": 68,
       "bounds": {
         "min": [
-          -1.7,
-          2.41,
-          0.011
+          -1.51,
+          2.51,
+          -0.56
         ],
         "max": [
-          1.7,
-          3.371,
-          1.158
+          1.51,
+          3.161,
+          0.61
         ]
       },
-      "renderedAt": "2026-12-01T09:37:37.753Z",
+      "renderedAt": "2026-12-08T15:06:10.093Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#ece7dd",
+          "color": "#1d1e21",
           "path": "/catalog-previews/world_awning_black.png",
-          "sha256": "9203698977f9f797ea58dfed37af8a9fc98c7484496f4a006f5ac42c62cb93e2",
-          "coverage": 0.1517,
+          "sha256": "38a87a4a5c3df1c424df1ef41f382d703f737796bed0ca6170f10b45c1c5febb",
+          "coverage": 0.1843,
           "bounds": {
             "minX": 36,
-            "minY": 169,
+            "minY": 180,
             "maxX": 475,
-            "maxY": 332
+            "maxY": 331
           }
         },
         {
           "colorIndex": 1,
-          "color": "#24262b",
+          "color": "#3e4046",
           "path": "/catalog-previews/world_awning_black-1.png",
-          "sha256": "abb2a15a0f2135b56e4d9e82fa67ad0cca68140494f16bc97cce4c59238e1339",
-          "coverage": 0.1517,
+          "sha256": "858c64de50a6c39a3bc94f16ef03e952da116b0446795c79ea06c506cc952846",
+          "coverage": 0.1843,
           "bounds": {
             "minX": 36,
-            "minY": 169,
+            "minY": 180,
             "maxX": 475,
-            "maxY": 332
+            "maxY": 331
           }
         },
         {
           "colorIndex": 2,
-          "color": "#c6bfb2",
+          "color": "#2f5a3a",
           "path": "/catalog-previews/world_awning_black-2.png",
-          "sha256": "e1ee669d78f8c97a044f2c56c80a02b65fabc5da44d6d46d4f64f3ae04741fb5",
-          "coverage": 0.1517,
+          "sha256": "1461c5c4005e09dad030e07fc54b5383723a1cf0b01926fed0dfea87582fb712",
+          "coverage": 0.1843,
           "bounds": {
             "minX": 36,
-            "minY": 169,
+            "minY": 180,
             "maxX": 475,
-            "maxY": 332
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#7c9a82",
-          "path": "/catalog-previews/world_awning_black-3.png",
-          "sha256": "a7e27f49dda3a0fef5be33fb5e5b7a2844e5eb930246b85563c8c736fd3dfd8b",
-          "coverage": 0.1517,
-          "bounds": {
-            "minX": 36,
-            "minY": 169,
-            "maxX": 475,
-            "maxY": 332
+            "maxY": 331
           }
         }
       ]
@@ -34615,76 +34471,65 @@
       "itemId": "world_shutter_grey",
       "name": "Grey Roller Shutter",
       "category": "buildings",
-      "modelKind": "roller_shutter",
-      "modelParams": {},
-      "signature": "f82d8d8d7e1b0d9c6233",
+      "modelKind": "ext_shutter_bay",
+      "modelParams": {
+        "tone": "grey"
+      },
+      "signature": "beb014d62b94db18d865",
       "kitVersion": 1,
-      "triangles": 216,
+      "triangles": 1300,
       "bounds": {
         "min": [
-          -1.65,
-          -0.1,
-          -0.11
+          -1.53,
+          0,
+          -0.38
         ],
         "max": [
-          1.65,
-          2.7,
-          0.11
+          1.53,
+          2.57,
+          0.379
         ]
       },
-      "renderedAt": "2026-12-01T09:37:38.633Z",
+      "renderedAt": "2026-12-08T15:06:18.335Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#e2ddd2",
+          "color": "#b8aea4",
           "path": "/catalog-previews/world_shutter_grey.png",
-          "sha256": "d7bf9a11b887b654ddf910caaedab3b6e6d6085d462165ed5f7f391c9d3b343b",
-          "coverage": 0.6213,
+          "sha256": "f4c7513c0da9fb8623076eb090e82598b386edb6606fa4f91230aabd339836f9",
+          "coverage": 0.6205,
           "bounds": {
             "minX": 36,
-            "minY": 39,
+            "minY": 49,
             "maxX": 475,
-            "maxY": 471
+            "maxY": 461
           }
         },
         {
           "colorIndex": 1,
-          "color": "#c8c1b3",
+          "color": "#e3ddd5",
           "path": "/catalog-previews/world_shutter_grey-1.png",
-          "sha256": "e303fb47f1003edfb38b8c3b19fe857e1dc932a366cfbbcce43800d692378479",
-          "coverage": 0.6213,
+          "sha256": "01016b7e00c01dbd7ac021b92515bf40931fa6e31a671bec36aafe96700ff474",
+          "coverage": 0.6205,
           "bounds": {
             "minX": 36,
-            "minY": 39,
+            "minY": 49,
             "maxX": 475,
-            "maxY": 471
+            "maxY": 461
           }
         },
         {
           "colorIndex": 2,
           "color": "#8d949b",
           "path": "/catalog-previews/world_shutter_grey-2.png",
-          "sha256": "9be3500e0c74fc27b133684c90b5ee5af217a29e8b0a7f8ac1ddf29f9055ca9e",
-          "coverage": 0.6213,
+          "sha256": "bf24d140c1a423e21f3ff8b092896b026467930d80b1308eda7ab47982d661f7",
+          "coverage": 0.6205,
           "bounds": {
             "minX": 36,
-            "minY": 39,
+            "minY": 49,
             "maxX": 475,
-            "maxY": 471
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#cdbb9e",
-          "path": "/catalog-previews/world_shutter_grey-3.png",
-          "sha256": "92c626c3611fc7d0397c1176feb570941874fd9b7b5c6b3e23e596d879f65be7",
-          "coverage": 0.6213,
-          "bounds": {
-            "minX": 36,
-            "minY": 39,
-            "maxX": 475,
-            "maxY": 471
+            "maxY": 461
           }
         }
       ]
@@ -34693,76 +34538,65 @@
       "itemId": "world_shutter_black",
       "name": "Black Roller Shutter",
       "category": "buildings",
-      "modelKind": "roller_shutter",
-      "modelParams": {},
-      "signature": "f82d8d8d7e1b0d9c6233",
+      "modelKind": "ext_shutter_bay",
+      "modelParams": {
+        "tone": "black"
+      },
+      "signature": "3b32787a91e3764bc925",
       "kitVersion": 1,
-      "triangles": 216,
+      "triangles": 1300,
       "bounds": {
         "min": [
-          -1.65,
-          -0.1,
-          -0.11
+          -1.53,
+          0,
+          -0.38
         ],
         "max": [
-          1.65,
-          2.7,
-          0.11
+          1.53,
+          2.57,
+          0.379
         ]
       },
-      "renderedAt": "2026-12-01T09:37:39.385Z",
+      "renderedAt": "2026-12-08T15:06:19.351Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#ece7dd",
+          "color": "#2f3034",
           "path": "/catalog-previews/world_shutter_black.png",
-          "sha256": "8524043853e1c26f33ad3f12bb7b74cfd27a82fb18106c0020deed87b8c4a5d8",
-          "coverage": 0.6213,
+          "sha256": "82d88d76d09eeadf18855c166796142d776f9af3ac52e230cd2c69a61bc98bac",
+          "coverage": 0.6205,
           "bounds": {
             "minX": 36,
-            "minY": 39,
+            "minY": 49,
             "maxX": 475,
-            "maxY": 471
+            "maxY": 461
           }
         },
         {
           "colorIndex": 1,
-          "color": "#24262b",
+          "color": "#4a4c51",
           "path": "/catalog-previews/world_shutter_black-1.png",
-          "sha256": "36384e6ee245b83ccb259082102d272cc747f3c43c753f375900aaf93cedadee",
-          "coverage": 0.6213,
+          "sha256": "7aa43d8050952a064e4b2cd086f65ac5bacf7a60a616681bba7a22eabc85f9c3",
+          "coverage": 0.6205,
           "bounds": {
             "minX": 36,
-            "minY": 39,
+            "minY": 49,
             "maxX": 475,
-            "maxY": 471
+            "maxY": 461
           }
         },
         {
           "colorIndex": 2,
-          "color": "#c6bfb2",
+          "color": "#b8aea4",
           "path": "/catalog-previews/world_shutter_black-2.png",
-          "sha256": "18da8fafb80b16274c22565b3525203953172e095344a37fdee893f877d11fa5",
-          "coverage": 0.6213,
+          "sha256": "63b4df6b602c7ef90a59654d0e442b6848ce8155fc4399afdd012c48f6f202d8",
+          "coverage": 0.6205,
           "bounds": {
             "minX": 36,
-            "minY": 39,
+            "minY": 49,
             "maxX": 475,
-            "maxY": 471
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#7c9a82",
-          "path": "/catalog-previews/world_shutter_black-3.png",
-          "sha256": "a9fd3e3815852e105b7b32d497e41a802229ad805003e29ffd98d3c34b04abd2",
-          "coverage": 0.6213,
-          "bounds": {
-            "minX": 36,
-            "minY": 39,
-            "maxX": 475,
-            "maxY": 471
+            "maxY": 461
           }
         }
       ]
@@ -34771,76 +34605,63 @@
       "itemId": "world_entry_door_black",
       "name": "Black Entry Door",
       "category": "buildings",
-      "modelKind": "entry_door",
+      "modelKind": "ext_door_bay",
       "modelParams": {},
-      "signature": "b7a26be472f5f7c11921",
+      "signature": "7f13141a89859d50c633",
       "kitVersion": 1,
-      "triangles": 88,
+      "triangles": 140,
       "bounds": {
         "min": [
-          -0.62,
+          -0.53,
           0,
-          -0.08
+          -0.245
         ],
         "max": [
-          0.62,
-          2.36,
-          0.29
+          0.53,
+          2.6,
+          0.325
         ]
       },
-      "renderedAt": "2026-12-01T09:37:39.953Z",
+      "renderedAt": "2026-12-08T15:06:30.153Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#ece7dd",
+          "color": "#2f3034",
           "path": "/catalog-previews/world_entry_door_black.png",
-          "sha256": "ef795eace496796de03b8c87391d1b3f7c39d94eb4c6700eb8fe435b7f2d10aa",
-          "coverage": 0.3381,
+          "sha256": "19c6cd586a7da08fc049b38ca57c89c7fe59f49da465b23ab7160189543a2617",
+          "coverage": 0.2868,
           "bounds": {
-            "minX": 142,
-            "minY": 36,
-            "maxX": 354,
-            "maxY": 468
+            "minX": 160,
+            "minY": 37,
+            "maxX": 351,
+            "maxY": 475
           }
         },
         {
           "colorIndex": 1,
-          "color": "#24262b",
+          "color": "#4a4c51",
           "path": "/catalog-previews/world_entry_door_black-1.png",
-          "sha256": "76343fa2f163269eda5227eaf26092602b2039b5477cde67014edab8abd7821e",
-          "coverage": 0.3381,
+          "sha256": "2544d81e44a9154e511e9cc396f6e4c84fdfdda4c9bef0b9998e97ff78b878f5",
+          "coverage": 0.2868,
           "bounds": {
-            "minX": 142,
-            "minY": 36,
-            "maxX": 354,
-            "maxY": 468
+            "minX": 160,
+            "minY": 37,
+            "maxX": 351,
+            "maxY": 475
           }
         },
         {
           "colorIndex": 2,
-          "color": "#c6bfb2",
+          "color": "#b8aea4",
           "path": "/catalog-previews/world_entry_door_black-2.png",
-          "sha256": "d0d8e49ff8e622deb759cd75f631f1e6489d400a608d4300f2d491b0c19ab219",
-          "coverage": 0.3381,
+          "sha256": "585638db041be1829bb76eac1a5a1db81ddd02c535ba59e5afea394c6ae9f2de",
+          "coverage": 0.2868,
           "bounds": {
-            "minX": 142,
-            "minY": 36,
-            "maxX": 354,
-            "maxY": 468
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#7c9a82",
-          "path": "/catalog-previews/world_entry_door_black-3.png",
-          "sha256": "776e6211637af9ef7a75613db0d93517f3fba3a03c3d25cc15241977ad800771",
-          "coverage": 0.3381,
-          "bounds": {
-            "minX": 142,
-            "minY": 36,
-            "maxX": 354,
-            "maxY": 468
+            "minX": 160,
+            "minY": 37,
+            "maxX": 351,
+            "maxY": 475
           }
         }
       ]
@@ -34849,76 +34670,63 @@
       "itemId": "world_rooftop_rail",
       "name": "Rooftop Terrace Rail",
       "category": "buildings",
-      "modelKind": "rooftop_rail",
+      "modelKind": "ext_rail_upstand",
       "modelParams": {},
-      "signature": "0c559c047b08ade29551",
+      "signature": "a150118c6bb1fc4004b2",
       "kitVersion": 1,
-      "triangles": 108,
+      "triangles": 888,
       "bounds": {
         "min": [
-          -1.82,
-          -0.005,
-          -0.15
+          -1.3,
+          0,
+          -0.35
         ],
         "max": [
-          1.82,
-          1.225,
-          0.15
+          1.3,
+          1.188,
+          0.348
         ]
       },
-      "renderedAt": "2026-12-01T09:37:40.136Z",
+      "renderedAt": "2026-12-08T15:06:41.325Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#23262b",
+          "color": "#b8aea4",
           "path": "/catalog-previews/world_rooftop_rail.png",
-          "sha256": "5f01647deae109c840a5bc1e1f1d2b5fd91c9bd75daf5ff6b45740d6b33fa873",
-          "coverage": 0.1416,
+          "sha256": "cee789a2dd80012023228638a2989b9e44eb2dbccd8da88bf664d95c5e2def0e",
+          "coverage": 0.2466,
           "bounds": {
-            "minX": 38,
-            "minY": 159,
-            "maxX": 473,
-            "maxY": 355
+            "minX": 37,
+            "minY": 117,
+            "maxX": 474,
+            "maxY": 396
           }
         },
         {
           "colorIndex": 1,
-          "color": "#3a3e45",
+          "color": "#e3ddd5",
           "path": "/catalog-previews/world_rooftop_rail-1.png",
-          "sha256": "5f01647deae109c840a5bc1e1f1d2b5fd91c9bd75daf5ff6b45740d6b33fa873",
-          "coverage": 0.1416,
+          "sha256": "d6a9cf1cbedcc50b6bf51ce44f7c81e10fff4a20e8137e00736964cda19a1e80",
+          "coverage": 0.2466,
           "bounds": {
-            "minX": 38,
-            "minY": 159,
-            "maxX": 473,
-            "maxY": 355
+            "minX": 37,
+            "minY": 117,
+            "maxX": 474,
+            "maxY": 396
           }
         },
         {
           "colorIndex": 2,
-          "color": "#b3b8c0",
+          "color": "#8d949b",
           "path": "/catalog-previews/world_rooftop_rail-2.png",
-          "sha256": "5f01647deae109c840a5bc1e1f1d2b5fd91c9bd75daf5ff6b45740d6b33fa873",
-          "coverage": 0.1416,
+          "sha256": "a84a107a368834d3c6665fd5bf2dc84279ef2c23069ff7f3d26afb2168f2712e",
+          "coverage": 0.2466,
           "bounds": {
-            "minX": 38,
-            "minY": 159,
-            "maxX": 473,
-            "maxY": 355
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#e8e4da",
-          "path": "/catalog-previews/world_rooftop_rail-3.png",
-          "sha256": "5f01647deae109c840a5bc1e1f1d2b5fd91c9bd75daf5ff6b45740d6b33fa873",
-          "coverage": 0.1416,
-          "bounds": {
-            "minX": 38,
-            "minY": 159,
-            "maxX": 473,
-            "maxY": 355
+            "minX": 37,
+            "minY": 117,
+            "maxX": 474,
+            "maxY": 396
           }
         }
       ]
@@ -34927,76 +34735,63 @@
       "itemId": "world_water_tank",
       "name": "Rooftop Water Tank",
       "category": "buildings",
-      "modelKind": "water_tank",
+      "modelKind": "ext_tank_pedestal",
       "modelParams": {},
-      "signature": "d92686200df4f952e49e",
+      "signature": "a3090248d3bcbcfe7772",
       "kitVersion": 1,
-      "triangles": 360,
+      "triangles": 1660,
       "bounds": {
         "min": [
-          -0.765,
-          -0.05,
-          -0.741
+          -0.64,
+          0,
+          -0.64
         ],
         "max": [
-          0.765,
-          2.2,
-          0.772
+          0.64,
+          2.005,
+          0.64
         ]
       },
-      "renderedAt": "2026-12-01T09:37:40.455Z",
+      "renderedAt": "2026-12-08T15:06:54.647Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#23262b",
+          "color": "#e3ddd5",
           "path": "/catalog-previews/world_water_tank.png",
-          "sha256": "37e205e1846ffff676c3be982a97aad38fc35a4044511fa39c374209374456eb",
-          "coverage": 0.2651,
+          "sha256": "53f1dd6561c5e3f6f406b2343bcb7f32d3103a46469267623f7882b855bb860e",
+          "coverage": 0.3259,
           "bounds": {
-            "minX": 135,
-            "minY": 87,
-            "maxX": 376,
-            "maxY": 451
+            "minX": 134,
+            "minY": 70,
+            "maxX": 377,
+            "maxY": 463
           }
         },
         {
           "colorIndex": 1,
-          "color": "#3a3e45",
+          "color": "#c8c1b3",
           "path": "/catalog-previews/world_water_tank-1.png",
-          "sha256": "37e205e1846ffff676c3be982a97aad38fc35a4044511fa39c374209374456eb",
-          "coverage": 0.2651,
+          "sha256": "8cb2b672fcae8b5fe19bed3a57a46847e5900cba140f3fe2cf60f73cdd481620",
+          "coverage": 0.3259,
           "bounds": {
-            "minX": 135,
-            "minY": 87,
-            "maxX": 376,
-            "maxY": 451
+            "minX": 134,
+            "minY": 70,
+            "maxX": 377,
+            "maxY": 463
           }
         },
         {
           "colorIndex": 2,
-          "color": "#b3b8c0",
+          "color": "#cdbb9e",
           "path": "/catalog-previews/world_water_tank-2.png",
-          "sha256": "37e205e1846ffff676c3be982a97aad38fc35a4044511fa39c374209374456eb",
-          "coverage": 0.2651,
+          "sha256": "605611f9fb7a6f339fde7a82fecfdb982ddf359678759b1a1a4aa4e8a01afc22",
+          "coverage": 0.3259,
           "bounds": {
-            "minX": 135,
-            "minY": 87,
-            "maxX": 376,
-            "maxY": 451
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#e8e4da",
-          "path": "/catalog-previews/world_water_tank-3.png",
-          "sha256": "37e205e1846ffff676c3be982a97aad38fc35a4044511fa39c374209374456eb",
-          "coverage": 0.2651,
-          "bounds": {
-            "minX": 135,
-            "minY": 87,
-            "maxX": 376,
-            "maxY": 451
+            "minX": 134,
+            "minY": 70,
+            "maxX": 377,
+            "maxY": 463
           }
         }
       ]
@@ -35005,79 +34800,66 @@
       "itemId": "world_window_panel",
       "name": "Large Framed Window",
       "category": "buildings",
-      "modelKind": "window",
+      "modelKind": "ext_window_bay",
       "modelParams": {
         "width": 2.2,
-        "height": 2.4
+        "height": 2
       },
-      "signature": "08e738ce7022165cd558",
+      "signature": "1c8d848c7f717f15bf08",
       "kitVersion": 1,
-      "triangles": 84,
+      "triangles": 140,
       "bounds": {
         "min": [
-          -1.22,
-          -0.11,
-          -0.09
+          -1.1,
+          0,
+          0
         ],
         "max": [
-          1.22,
-          2.465,
-          0.17
+          1.1,
+          2,
+          0.38
         ]
       },
-      "renderedAt": "2026-12-01T09:37:41.345Z",
+      "renderedAt": "2026-12-08T15:07:04.949Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#ece7dd",
+          "color": "#b8aea4",
           "path": "/catalog-previews/world_window_panel.png",
-          "sha256": "b1a7e4a72ab77d0258579028d4dca73b72696112f0961d7da6863e8148437063",
-          "coverage": 0.1279,
+          "sha256": "6c8ad7663bc51a3bd87028ce9235c8801d375030d3b052a6697c1c5c29bba933",
+          "coverage": 0.6506,
           "bounds": {
-            "minX": 71,
-            "minY": 37,
-            "maxX": 441,
-            "maxY": 475
+            "minX": 41,
+            "minY": 36,
+            "maxX": 464,
+            "maxY": 472
           }
         },
         {
           "colorIndex": 1,
-          "color": "#24262b",
+          "color": "#e3ddd5",
           "path": "/catalog-previews/world_window_panel-1.png",
-          "sha256": "b1a7e4a72ab77d0258579028d4dca73b72696112f0961d7da6863e8148437063",
-          "coverage": 0.1279,
+          "sha256": "0cf05b46875afa5b927b0a827152bb6387ddc045236f3e4bd1c8c734ae8f9a7f",
+          "coverage": 0.6506,
           "bounds": {
-            "minX": 71,
-            "minY": 37,
-            "maxX": 441,
-            "maxY": 475
+            "minX": 41,
+            "minY": 36,
+            "maxX": 464,
+            "maxY": 472
           }
         },
         {
           "colorIndex": 2,
-          "color": "#c6bfb2",
+          "color": "#8d949b",
           "path": "/catalog-previews/world_window_panel-2.png",
-          "sha256": "b1a7e4a72ab77d0258579028d4dca73b72696112f0961d7da6863e8148437063",
-          "coverage": 0.1279,
+          "sha256": "bf3c174f92b240a4347d10389e388289bd4e332e94aa3c3f308e11685b688ac7",
+          "coverage": 0.6506,
           "bounds": {
-            "minX": 71,
-            "minY": 37,
-            "maxX": 441,
-            "maxY": 475
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#7c9a82",
-          "path": "/catalog-previews/world_window_panel-3.png",
-          "sha256": "b1a7e4a72ab77d0258579028d4dca73b72696112f0961d7da6863e8148437063",
-          "coverage": 0.1279,
-          "bounds": {
-            "minX": 71,
-            "minY": 37,
-            "maxX": 441,
-            "maxY": 475
+            "minX": 41,
+            "minY": 36,
+            "maxX": 464,
+            "maxY": 472
           }
         }
       ]
@@ -35331,72 +35113,72 @@
       },
       "signature": "cc37d4fb0f2d67429ccc",
       "kitVersion": 1,
-      "triangles": 228,
+      "triangles": 5700,
       "bounds": {
         "min": [
-          -0.99,
+          -0.775,
           0,
-          -0.342
+          -0.314
         ],
         "max": [
-          0.99,
-          0.942,
-          0.37
+          0.775,
+          0.879,
+          0.249
         ]
       },
-      "renderedAt": "2026-12-01T09:37:42.054Z",
+      "renderedAt": "2026-12-08T15:07:09.683Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#b07a44",
           "path": "/catalog-previews/world_bench_timber.png",
-          "sha256": "42959a9be2115189e172172f7069dc56bf219c652001d159a83aa84c52984353",
-          "coverage": 0.19,
+          "sha256": "6b75c994ef17258cb9b21d607fcd8452ffa5c30ef919d2b3a131579a69e7db98",
+          "coverage": 0.2152,
           "bounds": {
-            "minX": 58,
-            "minY": 113,
-            "maxX": 442,
-            "maxY": 388
+            "minX": 38,
+            "minY": 91,
+            "maxX": 473,
+            "maxY": 422
           }
         },
         {
           "colorIndex": 1,
           "color": "#8f8b80",
           "path": "/catalog-previews/world_bench_timber-1.png",
-          "sha256": "947f070031456714969a3c7c265efb7bce0cdf47f580d163283da6d06d2867f0",
-          "coverage": 0.19,
+          "sha256": "06cc549b591f6c587118d1db487517ced15e4907534fc2ec17a64308789144e2",
+          "coverage": 0.2152,
           "bounds": {
-            "minX": 58,
-            "minY": 113,
-            "maxX": 442,
-            "maxY": 388
+            "minX": 38,
+            "minY": 91,
+            "maxX": 473,
+            "maxY": 422
           }
         },
         {
           "colorIndex": 2,
           "color": "#7a5a3c",
           "path": "/catalog-previews/world_bench_timber-2.png",
-          "sha256": "a66b3473b916b1c5619fa97497f65cfaeacef684de4971dd474a51ef6f317c17",
-          "coverage": 0.19,
+          "sha256": "cbfbcad4005afcfa0b5bf1920e83a349898ddc55e7c87a6398da69161a531073",
+          "coverage": 0.2152,
           "bounds": {
-            "minX": 58,
-            "minY": 113,
-            "maxX": 442,
-            "maxY": 388
+            "minX": 38,
+            "minY": 91,
+            "maxX": 473,
+            "maxY": 422
           }
         },
         {
           "colorIndex": 3,
           "color": "#d5c5ab",
           "path": "/catalog-previews/world_bench_timber-3.png",
-          "sha256": "990eb21dc765995e7c587af6a1e0b1aff2b3be3e22d0f458d2a4bb045c0852f2",
-          "coverage": 0.19,
+          "sha256": "feacc1621351c7e7fc704b2c1e7592e838a027b8d72ba83cd14b708e0c9173be",
+          "coverage": 0.2152,
           "bounds": {
-            "minX": 58,
-            "minY": 113,
-            "maxX": 442,
-            "maxY": 388
+            "minX": 38,
+            "minY": 91,
+            "maxX": 473,
+            "maxY": 422
           }
         }
       ]
@@ -35411,72 +35193,72 @@
       },
       "signature": "6bbbe80237b1119764cb",
       "kitVersion": 1,
-      "triangles": 228,
+      "triangles": 4800,
       "bounds": {
         "min": [
-          -0.99,
+          -0.775,
           0,
-          -0.342
+          -0.314
         ],
         "max": [
-          0.99,
-          0.942,
-          0.37
+          0.775,
+          0.907,
+          0.249
         ]
       },
-      "renderedAt": "2026-12-01T09:37:42.417Z",
+      "renderedAt": "2026-12-08T15:07:10.077Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#23262b",
           "path": "/catalog-previews/world_bench_metal.png",
-          "sha256": "63b64834da254b48e4336b417e775938af607cc65249ad3d08763810bef4a0e0",
-          "coverage": 0.19,
+          "sha256": "4eabf27a81b991dee7cebf1c8e18253ad577ac61ab3ae2af95862a2f9c8cf8d2",
+          "coverage": 0.2526,
           "bounds": {
-            "minX": 58,
-            "minY": 113,
-            "maxX": 442,
-            "maxY": 388
+            "minX": 38,
+            "minY": 92,
+            "maxX": 473,
+            "maxY": 426
           }
         },
         {
           "colorIndex": 1,
           "color": "#3a3e45",
           "path": "/catalog-previews/world_bench_metal-1.png",
-          "sha256": "63b64834da254b48e4336b417e775938af607cc65249ad3d08763810bef4a0e0",
-          "coverage": 0.19,
+          "sha256": "4eabf27a81b991dee7cebf1c8e18253ad577ac61ab3ae2af95862a2f9c8cf8d2",
+          "coverage": 0.2526,
           "bounds": {
-            "minX": 58,
-            "minY": 113,
-            "maxX": 442,
-            "maxY": 388
+            "minX": 38,
+            "minY": 92,
+            "maxX": 473,
+            "maxY": 426
           }
         },
         {
           "colorIndex": 2,
           "color": "#b3b8c0",
           "path": "/catalog-previews/world_bench_metal-2.png",
-          "sha256": "63b64834da254b48e4336b417e775938af607cc65249ad3d08763810bef4a0e0",
-          "coverage": 0.19,
+          "sha256": "4eabf27a81b991dee7cebf1c8e18253ad577ac61ab3ae2af95862a2f9c8cf8d2",
+          "coverage": 0.2526,
           "bounds": {
-            "minX": 58,
-            "minY": 113,
-            "maxX": 442,
-            "maxY": 388
+            "minX": 38,
+            "minY": 92,
+            "maxX": 473,
+            "maxY": 426
           }
         },
         {
           "colorIndex": 3,
           "color": "#e8e4da",
           "path": "/catalog-previews/world_bench_metal-3.png",
-          "sha256": "63b64834da254b48e4336b417e775938af607cc65249ad3d08763810bef4a0e0",
-          "coverage": 0.19,
+          "sha256": "4eabf27a81b991dee7cebf1c8e18253ad577ac61ab3ae2af95862a2f9c8cf8d2",
+          "coverage": 0.2526,
           "bounds": {
-            "minX": 58,
-            "minY": 113,
-            "maxX": 442,
-            "maxY": 388
+            "minX": 38,
+            "minY": 92,
+            "maxX": 473,
+            "maxY": 426
           }
         }
       ]
@@ -35491,72 +35273,72 @@
       },
       "signature": "677bfc37d813ed9876ef",
       "kitVersion": 1,
-      "triangles": 524,
+      "triangles": 788,
       "bounds": {
         "min": [
-          -0.24,
+          -0.262,
           0,
           -0.262
         ],
         "max": [
-          0.265,
-          0.82,
-          0.25
+          0.262,
+          0.91,
+          0.265
         ]
       },
-      "renderedAt": "2026-12-01T09:37:42.782Z",
+      "renderedAt": "2026-12-08T15:07:16.029Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#23262b",
           "path": "/catalog-previews/world_bin_round.png",
-          "sha256": "fba788a3f9d3a909f351734845fd3d6c6753794d50a871d8a54ce16c267a63d4",
-          "coverage": 0.2981,
+          "sha256": "fcf00306f92b0944187260c1acdc97ec4c7a05ec67d69eac61420b108f2f4522",
+          "coverage": 0.2847,
           "bounds": {
-            "minX": 140,
-            "minY": 58,
-            "maxX": 371,
-            "maxY": 456
+            "minX": 150,
+            "minY": 67,
+            "maxX": 360,
+            "maxY": 461
           }
         },
         {
           "colorIndex": 1,
           "color": "#3a3e45",
           "path": "/catalog-previews/world_bin_round-1.png",
-          "sha256": "fba788a3f9d3a909f351734845fd3d6c6753794d50a871d8a54ce16c267a63d4",
-          "coverage": 0.2981,
+          "sha256": "fcf00306f92b0944187260c1acdc97ec4c7a05ec67d69eac61420b108f2f4522",
+          "coverage": 0.2847,
           "bounds": {
-            "minX": 140,
-            "minY": 58,
-            "maxX": 371,
-            "maxY": 456
+            "minX": 150,
+            "minY": 67,
+            "maxX": 360,
+            "maxY": 461
           }
         },
         {
           "colorIndex": 2,
           "color": "#b3b8c0",
           "path": "/catalog-previews/world_bin_round-2.png",
-          "sha256": "fba788a3f9d3a909f351734845fd3d6c6753794d50a871d8a54ce16c267a63d4",
-          "coverage": 0.2981,
+          "sha256": "fcf00306f92b0944187260c1acdc97ec4c7a05ec67d69eac61420b108f2f4522",
+          "coverage": 0.2847,
           "bounds": {
-            "minX": 140,
-            "minY": 58,
-            "maxX": 371,
-            "maxY": 456
+            "minX": 150,
+            "minY": 67,
+            "maxX": 360,
+            "maxY": 461
           }
         },
         {
           "colorIndex": 3,
           "color": "#e8e4da",
           "path": "/catalog-previews/world_bin_round-3.png",
-          "sha256": "fba788a3f9d3a909f351734845fd3d6c6753794d50a871d8a54ce16c267a63d4",
-          "coverage": 0.2981,
+          "sha256": "fcf00306f92b0944187260c1acdc97ec4c7a05ec67d69eac61420b108f2f4522",
+          "coverage": 0.2847,
           "bounds": {
-            "minX": 140,
-            "minY": 58,
-            "maxX": 371,
-            "maxY": 456
+            "minX": 150,
+            "minY": 67,
+            "maxX": 360,
+            "maxY": 461
           }
         }
       ]
@@ -35571,72 +35353,72 @@
       },
       "signature": "f70b09739187ae6b3345",
       "kitVersion": 1,
-      "triangles": 48,
+      "triangles": 1788,
       "bounds": {
         "min": [
           -0.25,
           0,
-          -0.19
+          -0.22
         ],
         "max": [
           0.25,
-          0.97,
-          0.19
+          0.88,
+          0.239
         ]
       },
-      "renderedAt": "2026-12-01T09:37:43.268Z",
+      "renderedAt": "2026-12-08T15:07:17.284Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#23262b",
           "path": "/catalog-previews/world_bin_square.png",
-          "sha256": "65e85b1e41aac655d279a454d6c81d7f2ab512a221c99b7835e4cb05f7b989a1",
-          "coverage": 0.304,
+          "sha256": "288db8772928d5d914900d55bb709f83f8a2b95181ce93ad7e840431fa01892c",
+          "coverage": 0.3699,
           "bounds": {
-            "minX": 131,
-            "minY": 78,
-            "maxX": 380,
-            "maxY": 472
+            "minX": 119,
+            "minY": 41,
+            "maxX": 387,
+            "maxY": 469
           }
         },
         {
           "colorIndex": 1,
           "color": "#3a3e45",
           "path": "/catalog-previews/world_bin_square-1.png",
-          "sha256": "65e85b1e41aac655d279a454d6c81d7f2ab512a221c99b7835e4cb05f7b989a1",
-          "coverage": 0.304,
+          "sha256": "288db8772928d5d914900d55bb709f83f8a2b95181ce93ad7e840431fa01892c",
+          "coverage": 0.3699,
           "bounds": {
-            "minX": 131,
-            "minY": 78,
-            "maxX": 380,
-            "maxY": 472
+            "minX": 119,
+            "minY": 41,
+            "maxX": 387,
+            "maxY": 469
           }
         },
         {
           "colorIndex": 2,
           "color": "#b3b8c0",
           "path": "/catalog-previews/world_bin_square-2.png",
-          "sha256": "65e85b1e41aac655d279a454d6c81d7f2ab512a221c99b7835e4cb05f7b989a1",
-          "coverage": 0.304,
+          "sha256": "288db8772928d5d914900d55bb709f83f8a2b95181ce93ad7e840431fa01892c",
+          "coverage": 0.3699,
           "bounds": {
-            "minX": 131,
-            "minY": 78,
-            "maxX": 380,
-            "maxY": 472
+            "minX": 119,
+            "minY": 41,
+            "maxX": 387,
+            "maxY": 469
           }
         },
         {
           "colorIndex": 3,
           "color": "#e8e4da",
           "path": "/catalog-previews/world_bin_square-3.png",
-          "sha256": "65e85b1e41aac655d279a454d6c81d7f2ab512a221c99b7835e4cb05f7b989a1",
-          "coverage": 0.304,
+          "sha256": "288db8772928d5d914900d55bb709f83f8a2b95181ce93ad7e840431fa01892c",
+          "coverage": 0.3699,
           "bounds": {
-            "minX": 131,
-            "minY": 78,
-            "maxX": 380,
-            "maxY": 472
+            "minX": 119,
+            "minY": 41,
+            "maxX": 387,
+            "maxY": 469
           }
         }
       ]
@@ -35649,71 +35431,58 @@
       "modelParams": {},
       "signature": "743d99e920e77fb57870",
       "kitVersion": 1,
-      "triangles": 968,
+      "triangles": 1500,
       "bounds": {
         "min": [
-          -0.265,
+          -0.27,
           0,
-          -0.203
+          -0.222
         ],
         "max": [
-          0.265,
-          1.035,
-          0.25
+          0.27,
+          0.98,
+          0.258
         ]
       },
-      "renderedAt": "2026-12-01T09:37:43.581Z",
+      "renderedAt": "2026-12-08T15:07:23.792Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#c23f3a",
+          "color": "#e8789f",
           "path": "/catalog-previews/world_hydrant.png",
-          "sha256": "835f28405a6942a768c4424b0f501e5a0dda4b4b277b38d38f112251f02f7d08",
-          "coverage": 0.1789,
+          "sha256": "a638d3b45fd137ac25a9ecd5c08199b2f336a19477c38e7dcb208ae261945f70",
+          "coverage": 0.1934,
           "bounds": {
-            "minX": 156,
-            "minY": 68,
-            "maxX": 349,
+            "minX": 150,
+            "minY": 71,
+            "maxX": 355,
             "maxY": 460
           }
         },
         {
           "colorIndex": 1,
-          "color": "#d8b23c",
+          "color": "#c23f3a",
           "path": "/catalog-previews/world_hydrant-1.png",
-          "sha256": "078801f77f03ecf0015deab9c89c0f081f1ceed9fed934106e6fcc4e592e505e",
-          "coverage": 0.1789,
+          "sha256": "d0f973878d50ce8481b4359e93dbc08e78392b96f3b5142ef7cead2fe40d4062",
+          "coverage": 0.1934,
           "bounds": {
-            "minX": 156,
-            "minY": 68,
-            "maxX": 349,
+            "minX": 150,
+            "minY": 71,
+            "maxX": 355,
             "maxY": 460
           }
         },
         {
           "colorIndex": 2,
-          "color": "#1f5c9e",
+          "color": "#e3b23c",
           "path": "/catalog-previews/world_hydrant-2.png",
-          "sha256": "d35ce9603627f5da69c2048b52f504735f2fcaba5de22e6f862a051ce9088598",
-          "coverage": 0.1789,
+          "sha256": "7bfae8451938e14e3c37142b1a9cd634f070e42ead83f0101522151c9a1540f4",
+          "coverage": 0.1934,
           "bounds": {
-            "minX": 156,
-            "minY": 68,
-            "maxX": 349,
-            "maxY": 460
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#e8e4da",
-          "path": "/catalog-previews/world_hydrant-3.png",
-          "sha256": "2b3679f558e57d4c4c2a4a9a8e687adf017db40982bfdb375871825bed8f5d3b",
-          "coverage": 0.1789,
-          "bounds": {
-            "minX": 156,
-            "minY": 68,
-            "maxX": 349,
+            "minX": 150,
+            "minY": 71,
+            "maxX": 355,
             "maxY": 460
           }
         }
@@ -35727,72 +35496,72 @@
       "modelParams": {},
       "signature": "3f8e58e7c6aeaf762f90",
       "kitVersion": 1,
-      "triangles": 204,
+      "triangles": 592,
       "bounds": {
         "min": [
-          -1.95,
+          -1.9,
           0,
-          -0.82
+          -0.85
         ],
         "max": [
-          1.95,
-          2.6,
-          0.89
+          1.9,
+          2.46,
+          0.855
         ]
       },
-      "renderedAt": "2026-12-01T09:37:44.218Z",
+      "renderedAt": "2026-12-08T15:07:30.631Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#23262b",
           "path": "/catalog-previews/world_bus_shelter.png",
-          "sha256": "602bccfd98b5c12d7765c00c5d565b97dc93b2d423ee5b3bbe1a3edb4f4e583c",
-          "coverage": 0.187,
+          "sha256": "6384a3b6508154d1c2a1a7a0ab345d911da46623e75eafac12a721a8f5c66770",
+          "coverage": 0.1798,
           "bounds": {
-            "minX": 38,
-            "minY": 70,
+            "minX": 36,
+            "minY": 75,
             "maxX": 475,
-            "maxY": 433
+            "maxY": 430
           }
         },
         {
           "colorIndex": 1,
           "color": "#3a3e45",
           "path": "/catalog-previews/world_bus_shelter-1.png",
-          "sha256": "602bccfd98b5c12d7765c00c5d565b97dc93b2d423ee5b3bbe1a3edb4f4e583c",
-          "coverage": 0.187,
+          "sha256": "6384a3b6508154d1c2a1a7a0ab345d911da46623e75eafac12a721a8f5c66770",
+          "coverage": 0.1798,
           "bounds": {
-            "minX": 38,
-            "minY": 70,
+            "minX": 36,
+            "minY": 75,
             "maxX": 475,
-            "maxY": 433
+            "maxY": 430
           }
         },
         {
           "colorIndex": 2,
           "color": "#b3b8c0",
           "path": "/catalog-previews/world_bus_shelter-2.png",
-          "sha256": "602bccfd98b5c12d7765c00c5d565b97dc93b2d423ee5b3bbe1a3edb4f4e583c",
-          "coverage": 0.187,
+          "sha256": "6384a3b6508154d1c2a1a7a0ab345d911da46623e75eafac12a721a8f5c66770",
+          "coverage": 0.1798,
           "bounds": {
-            "minX": 38,
-            "minY": 70,
+            "minX": 36,
+            "minY": 75,
             "maxX": 475,
-            "maxY": 433
+            "maxY": 430
           }
         },
         {
           "colorIndex": 3,
           "color": "#e8e4da",
           "path": "/catalog-previews/world_bus_shelter-3.png",
-          "sha256": "602bccfd98b5c12d7765c00c5d565b97dc93b2d423ee5b3bbe1a3edb4f4e583c",
-          "coverage": 0.187,
+          "sha256": "6384a3b6508154d1c2a1a7a0ab345d911da46623e75eafac12a721a8f5c66770",
+          "coverage": 0.1798,
           "bounds": {
-            "minX": 38,
-            "minY": 70,
+            "minX": 36,
+            "minY": 75,
             "maxX": 475,
-            "maxY": 433
+            "maxY": 430
           }
         }
       ]
@@ -35805,71 +35574,58 @@
       "modelParams": {},
       "signature": "efc3d94c298ce25bf218",
       "kitVersion": 1,
-      "triangles": 156,
+      "triangles": 1132,
       "bounds": {
         "min": [
-          -0.31,
+          -0.26,
           0,
-          -0.25
+          -0.27
         ],
         "max": [
-          0.31,
-          0.986,
-          0.29
+          0.26,
+          1.17,
+          0.304
         ]
       },
-      "renderedAt": "2026-12-01T09:37:44.771Z",
+      "renderedAt": "2026-12-08T15:07:40.749Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#c23f3a",
+          "color": "#2b62c4",
           "path": "/catalog-previews/world_mailbox.png",
-          "sha256": "3b62a13fa9ca0dc5602098036c0d58786cd5688ee1d4deab6151ce1f6519d908",
-          "coverage": 0.3691,
+          "sha256": "8dc1c2cd0bee22da4a51eda6579b3106c2bb58546d611991deb63ebd4c9daf28",
+          "coverage": 0.2812,
           "bounds": {
-            "minX": 105,
-            "minY": 64,
-            "maxX": 398,
+            "minX": 134,
+            "minY": 49,
+            "maxX": 371,
             "maxY": 471
           }
         },
         {
           "colorIndex": 1,
-          "color": "#d8b23c",
+          "color": "#b8312f",
           "path": "/catalog-previews/world_mailbox-1.png",
-          "sha256": "3b62a13fa9ca0dc5602098036c0d58786cd5688ee1d4deab6151ce1f6519d908",
-          "coverage": 0.3691,
+          "sha256": "5b3bb60e40695d98a38450d3b6f9e7553d8cf792d565ef1177d45c548fc1031a",
+          "coverage": 0.2812,
           "bounds": {
-            "minX": 105,
-            "minY": 64,
-            "maxX": 398,
+            "minX": 134,
+            "minY": 49,
+            "maxX": 371,
             "maxY": 471
           }
         },
         {
           "colorIndex": 2,
-          "color": "#1f5c9e",
+          "color": "#2f5a3a",
           "path": "/catalog-previews/world_mailbox-2.png",
-          "sha256": "3b62a13fa9ca0dc5602098036c0d58786cd5688ee1d4deab6151ce1f6519d908",
-          "coverage": 0.3691,
+          "sha256": "48783608c336b9e135bc79a77e16ab92e1617d09cbe0dc80589a8c2f0f66de5b",
+          "coverage": 0.2812,
           "bounds": {
-            "minX": 105,
-            "minY": 64,
-            "maxX": 398,
-            "maxY": 471
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#e8e4da",
-          "path": "/catalog-previews/world_mailbox-3.png",
-          "sha256": "3b62a13fa9ca0dc5602098036c0d58786cd5688ee1d4deab6151ce1f6519d908",
-          "coverage": 0.3691,
-          "bounds": {
-            "minX": 105,
-            "minY": 64,
-            "maxX": 398,
+            "minX": 134,
+            "minY": 49,
+            "maxX": 371,
             "maxY": 471
           }
         }
@@ -36203,72 +35959,72 @@
       "modelParams": {},
       "signature": "295697ca2551b75c273d",
       "kitVersion": 1,
-      "triangles": 480,
+      "triangles": 1280,
       "bounds": {
         "min": [
-          -0.42,
+          -0.383,
           0,
-          -0.1
+          -0.083
         ],
         "max": [
-          0.42,
-          0.842,
-          0.1
+          0.383,
+          0.82,
+          0.083
         ]
       },
-      "renderedAt": "2026-12-01T09:37:45.787Z",
+      "renderedAt": "2026-12-08T15:07:47.919Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#23262b",
           "path": "/catalog-previews/world_bike_rack.png",
-          "sha256": "b4a56e7eeadc208119f89437181171304301ea059509c7892832637ab94a5782",
-          "coverage": 0.1045,
+          "sha256": "bcc971199d9d2623c0abde7a2ea22058f5f948968e10295f59aff73ce94a4e3f",
+          "coverage": 0.1266,
           "bounds": {
-            "minX": 96,
-            "minY": 75,
-            "maxX": 415,
-            "maxY": 470
+            "minX": 104,
+            "minY": 62,
+            "maxX": 407,
+            "maxY": 471
           }
         },
         {
           "colorIndex": 1,
           "color": "#3a3e45",
           "path": "/catalog-previews/world_bike_rack-1.png",
-          "sha256": "b4a56e7eeadc208119f89437181171304301ea059509c7892832637ab94a5782",
-          "coverage": 0.1045,
+          "sha256": "bcc971199d9d2623c0abde7a2ea22058f5f948968e10295f59aff73ce94a4e3f",
+          "coverage": 0.1266,
           "bounds": {
-            "minX": 96,
-            "minY": 75,
-            "maxX": 415,
-            "maxY": 470
+            "minX": 104,
+            "minY": 62,
+            "maxX": 407,
+            "maxY": 471
           }
         },
         {
           "colorIndex": 2,
           "color": "#b3b8c0",
           "path": "/catalog-previews/world_bike_rack-2.png",
-          "sha256": "b4a56e7eeadc208119f89437181171304301ea059509c7892832637ab94a5782",
-          "coverage": 0.1045,
+          "sha256": "bcc971199d9d2623c0abde7a2ea22058f5f948968e10295f59aff73ce94a4e3f",
+          "coverage": 0.1266,
           "bounds": {
-            "minX": 96,
-            "minY": 75,
-            "maxX": 415,
-            "maxY": 470
+            "minX": 104,
+            "minY": 62,
+            "maxX": 407,
+            "maxY": 471
           }
         },
         {
           "colorIndex": 3,
           "color": "#e8e4da",
           "path": "/catalog-previews/world_bike_rack-3.png",
-          "sha256": "b4a56e7eeadc208119f89437181171304301ea059509c7892832637ab94a5782",
-          "coverage": 0.1045,
+          "sha256": "bcc971199d9d2623c0abde7a2ea22058f5f948968e10295f59aff73ce94a4e3f",
+          "coverage": 0.1266,
           "bounds": {
-            "minX": 96,
-            "minY": 75,
-            "maxX": 415,
-            "maxY": 470
+            "minX": 104,
+            "minY": 62,
+            "maxX": 407,
+            "maxY": 471
           }
         }
       ]
@@ -36281,72 +36037,72 @@
       "modelParams": {},
       "signature": "b23fedca19a2b9dfe339",
       "kitVersion": 1,
-      "triangles": 334,
+      "triangles": 728,
       "bounds": {
         "min": [
-          -0.078,
+          -0.109,
           0,
-          -0.075
+          -0.109
         ],
         "max": [
-          0.078,
-          1.01,
-          0.085
+          0.109,
+          0.967,
+          0.109
         ]
       },
-      "renderedAt": "2026-12-01T09:37:45.967Z",
+      "renderedAt": "2026-12-08T15:07:52.323Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#23262b",
           "path": "/catalog-previews/world_bollard.png",
-          "sha256": "5b9f19f94ddfe564a2ed388a5dfd8295d82f8f01cbb3c5025b54d938ef582b9d",
-          "coverage": 0.0945,
+          "sha256": "e824718f49b63eba0fec7a53d5d807f23521d3966e5c344e2a5fd830f352168e",
+          "coverage": 0.1179,
           "bounds": {
-            "minX": 222,
-            "minY": 49,
-            "maxX": 288,
-            "maxY": 471
+            "minX": 207,
+            "minY": 54,
+            "maxX": 304,
+            "maxY": 470
           }
         },
         {
           "colorIndex": 1,
           "color": "#3a3e45",
           "path": "/catalog-previews/world_bollard-1.png",
-          "sha256": "5b9f19f94ddfe564a2ed388a5dfd8295d82f8f01cbb3c5025b54d938ef582b9d",
-          "coverage": 0.0945,
+          "sha256": "e824718f49b63eba0fec7a53d5d807f23521d3966e5c344e2a5fd830f352168e",
+          "coverage": 0.1179,
           "bounds": {
-            "minX": 222,
-            "minY": 49,
-            "maxX": 288,
-            "maxY": 471
+            "minX": 207,
+            "minY": 54,
+            "maxX": 304,
+            "maxY": 470
           }
         },
         {
           "colorIndex": 2,
           "color": "#b3b8c0",
           "path": "/catalog-previews/world_bollard-2.png",
-          "sha256": "5b9f19f94ddfe564a2ed388a5dfd8295d82f8f01cbb3c5025b54d938ef582b9d",
-          "coverage": 0.0945,
+          "sha256": "e824718f49b63eba0fec7a53d5d807f23521d3966e5c344e2a5fd830f352168e",
+          "coverage": 0.1179,
           "bounds": {
-            "minX": 222,
-            "minY": 49,
-            "maxX": 288,
-            "maxY": 471
+            "minX": 207,
+            "minY": 54,
+            "maxX": 304,
+            "maxY": 470
           }
         },
         {
           "colorIndex": 3,
           "color": "#e8e4da",
           "path": "/catalog-previews/world_bollard-3.png",
-          "sha256": "5b9f19f94ddfe564a2ed388a5dfd8295d82f8f01cbb3c5025b54d938ef582b9d",
-          "coverage": 0.0945,
+          "sha256": "e824718f49b63eba0fec7a53d5d807f23521d3966e5c344e2a5fd830f352168e",
+          "coverage": 0.1179,
           "bounds": {
-            "minX": 222,
-            "minY": 49,
-            "maxX": 288,
-            "maxY": 471
+            "minX": 207,
+            "minY": 54,
+            "maxX": 304,
+            "maxY": 470
           }
         }
       ]
@@ -42808,5 +42564,5 @@
   "size": 512,
   "generatedBy": "scripts/render-catalog-previews.mjs",
   "kitVersion": 1,
-  "updatedAt": "2026-12-08T14:56:56.338Z"
+  "updatedAt": "2026-12-08T15:07:52.323Z"
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { box, cyl, makeMat, palette, place, sphere, torus, type KitOptions } from './helpers';
 
 /**
@@ -20,6 +21,13 @@ const CONCRETE = 0xc9c4ba;
 
 function metal(colour = METAL_DARK, rough = 0.38) {
   return makeMat(colour, { roughness: rough, metalness: 0.65 });
+}
+
+/** Softly rounded box for the street props (2 segments keeps city counts low). */
+function rbox(w: number, h: number, d: number, r: number, mat: THREE.Material) {
+  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2, h / 2, d / 2) * 0.999), mat);
+  m.castShadow = true;
+  return m;
 }
 
 function glassMat() {
@@ -374,107 +382,164 @@ export function buildTrafficLight(params: Params, opts: KitOptions) {
 }
 
 export function buildParkBench(params: Params, opts: KitOptions) {
+  // Sheet 08: black cast end frames with armrests; timber variant has seat and
+  // back slats, metal variant a solid black seat pan and back panel.
   const group = new THREE.Group();
   const variant = str(params.variant, 'timber');
-  const frame = metal(0x2c2f35, 0.4);
-  const length = num(params.length, 1.8);
-  const slat = variant === 'metal' ? makeMat(0x3a3d44, { roughness: 0.55, metalness: 0.35 }) : makeMat(opts.color, { roughness: 0.85 });
-  for (let i = 0; i < 4; i++) {
-    place(group, box(length, 0.05, 0.11, slat), 0, 0.45, -0.18 + i * 0.115);
+  const back = bool(params.back, true);
+  const frame = metal(0x1f2125, 0.45);
+  const length = num(params.length, 1.6);
+  const seatY = 0.44;
+  const isMetal = variant === 'metal';
+  const slat = isMetal ? makeMat(0x2c2e33, { roughness: 0.5, metalness: 0.4 }) : makeMat(opts.color, { roughness: 0.8 });
+  const inner = length - 0.16;
+  if (isMetal) {
+    place(group, rbox(inner, 0.05, 0.46, 0.02, slat), 0, seatY, 0.02);
+    if (back) place(group, rbox(inner, 0.34, 0.045, 0.02, slat), 0, seatY + 0.3, -0.22, -0.2, 0, 0);
+  } else {
+    for (let i = 0; i < 3; i++) place(group, rbox(inner, 0.045, 0.13, 0.012, slat), 0, seatY, -0.14 + i * 0.145);
+    if (back) for (let i = 0; i < 2; i++) place(group, rbox(inner, 0.12, 0.04, 0.012, slat), 0, seatY + 0.2 + i * 0.15, -0.21 - i * 0.03, -0.2, 0, 0);
   }
-  if (bool(params.back, true)) {
-    for (let i = 0; i < 3; i++) {
-      place(group, box(length, 0.12, 0.04, slat), 0, 0.6 + i * 0.14, -0.26, 0.14, 0, 0);
-    }
-  }
+  // End frames: front leg, raked back leg/back support, seat rail and armrest.
   for (const sx of [-1, 1]) {
-    place(group, box(0.05, 0.4, 0.06, frame), sx * (length / 2 - 0.18), 0.2, 0.18);
-    place(group, box(0.05, 0.4, 0.06, frame), sx * (length / 2 - 0.18), 0.2, -0.2);
-    place(group, box(0.06, 0.05, 0.5, frame), sx * (length / 2 - 0.18), 0.42, 0);
-    if (bool(params.back, true)) {
-      place(group, box(0.06, 0.6, 0.06, frame), sx * (length / 2 - 0.18), 0.62, -0.27, 0.14, 0, 0);
-      place(group, box(0.05, 0.05, 0.34, frame), sx * (length / 2 - 0.18), 0.62, 0.2);
-    }
+    const x = sx * (length / 2 - 0.06);
+    place(group, rbox(0.06, seatY, 0.06, 0.012, frame), x, seatY / 2, 0.2);
+    place(group, rbox(0.06, seatY, 0.06, 0.012, frame), x, seatY / 2, -0.2);
+    place(group, rbox(0.06, 0.06, 0.5, 0.012, frame), x, seatY - 0.04, 0);
+    place(group, rbox(0.06, 0.04, 0.48, 0.012, frame), x, 0.02, 0);
+    if (back) place(group, rbox(0.06, 0.48, 0.06, 0.012, frame), x, seatY + 0.2, -0.24, -0.2, 0, 0);
+    // Armrest on a short post.
+    place(group, rbox(0.07, 0.05, 0.42, 0.018, frame), x, seatY + 0.24, 0.0);
+    place(group, rbox(0.05, 0.22, 0.05, 0.012, frame), x, seatY + 0.11, 0.17);
   }
-  for (const sx of [-1, 1]) place(group, box(0.05, 0.05, length * 0.9, frame), sx * 0.18, 0.56, 0, 0, Math.PI / 2, 0);
   return group;
 }
 
 export function buildLitterBin(params: Params, opts: KitOptions) {
+  // Sheet 08: black round bin with a domed lid and front mouth; square bin is a
+  // rounded black box with a hooded slot.
   const group = new THREE.Group();
   const variant = str(params.variant, 'round');
-  const body = makeMat(0x2b2e33, { roughness: 0.6, metalness: 0.2 });
-  const lip = makeMat(0x1c1e22, { roughness: 0.45, metalness: 0.3 });
+  const body = makeMat(0x212327, { roughness: 0.5, metalness: 0.35 });
+  const band = makeMat(0x393c42, { roughness: 0.4, metalness: 0.5 });
+  const hole = makeMat(0x060607, { roughness: 0.9 });
   if (variant === 'square') {
-    place(group, box(0.46, 0.72, 0.34, body), 0, 0.36, 0);
-    place(group, box(0.5, 0.06, 0.38, lip), 0, 0.75, 0);
-    place(group, box(0.3, 0.1, 0.03, makeMat(0x131417, { roughness: 0.8 })), 0, 0.92, 0.17);
-    place(group, box(0.34, 0.04, 0.02, lip), 0, 0.92, 0.18);
+    place(group, rbox(0.46, 0.8, 0.4, 0.04, body), 0, 0.42, 0);
+    place(group, rbox(0.48, 0.05, 0.42, 0.015, band), 0, 0.025, 0);
+    place(group, rbox(0.5, 0.08, 0.44, 0.03, band), 0, 0.84, 0);
+    place(group, rbox(0.3, 0.09, 0.02, 0.01, hole), 0, 0.7, 0.2);
+    place(group, rbox(0.36, 0.03, 0.06, 0.01, band), 0, 0.765, 0.21);
+    // Fine perforation rows on the front.
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) place(group, box(0.02, 0.02, 0.004, hole), -0.125 + c * 0.05, 0.22 + r * 0.08, 0.201);
   } else {
-    place(group, cyl(0.24, 0.22, 0.74, body, 20), 0, 0.37, 0);
-    place(group, torus(0.24, 0.025, lip, 22), 0, 0.75, 0, Math.PI / 2);
-    place(group, cyl(0.2, 0.2, 0.06, makeMat(0x121316, { roughness: 0.85 }), 20), 0, 0.79, 0);
-    place(group, box(0.3, 0.1, 0.06, body), 0, 0.62, 0.22);
+    place(group, cyl(0.25, 0.23, 0.78, body, 28), 0, 0.41, 0);
+    place(group, cyl(0.25, 0.25, 0.03, band, 28), 0, 0.015, 0);
+    place(group, cyl(0.262, 0.262, 0.08, band, 28), 0, 0.8, 0);
+    place(group, new THREE.Mesh(new THREE.SphereGeometry(0.25, 28, 8, 0, Math.PI * 2, 0, Math.PI / 2), body), 0, 0.84, 0).scale.y = 0.28;
+    // Front mouth cut into the top band.
+    const mouth = new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.265, 0.1, 16, 1, true, -0.55, 1.1), hole);
+    mouth.material.side = THREE.DoubleSide;
+    place(group, mouth, 0, 0.72, 0);
   }
   return group;
 }
 
 export function buildFireHydrant(params: Params, opts: KitOptions) {
+  // Sheet 08: classic pink hydrant: flanged foot, barrel, bolted collar,
+  // domed bonnet with a pentagon nut, two side outlets and a big front outlet.
   const group = new THREE.Group();
-  const red = makeMat(opts.color, { roughness: 0.55, metalness: 0.15 });
-  const dark = makeMat(new THREE.Color(opts.color).offsetHSL(0, 0, -0.16), { roughness: 0.5, metalness: 0.2 });
-  const cap = makeMat(0xc9c3b4, { roughness: 0.4, metalness: 0.6 });
-  place(group, cyl(0.2, 0.22, 0.08, dark, 16), 0, 0.04, 0);
-  place(group, cyl(0.13, 0.15, 0.62, red, 18), 0, 0.39, 0);
-  place(group, cyl(0.16, 0.16, 0.06, red, 18), 0, 0.7, 0);
-  place(group, cyl(0.15, 0.13, 0.14, red, 18), 0, 0.8, 0);
-  place(group, new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), red), 0, 0.86, 0);
-  place(group, cyl(0.045, 0.045, 0.09, cap, 12), 0, 0.99, 0);
-  for (const sx of [-1, 1]) {
-    place(group, cyl(0.07, 0.07, 0.14, red, 14), sx * 0.16, 0.5, 0, 0, 0, Math.PI / 2);
-    place(group, cyl(0.075, 0.075, 0.05, cap, 14), sx * 0.24, 0.5, 0, 0, 0, Math.PI / 2);
+  const paint = makeMat(opts.color, { roughness: 0.45, metalness: 0.1 });
+  const dark = makeMat(new THREE.Color(opts.color).offsetHSL(0, -0.05, -0.12), { roughness: 0.5, metalness: 0.1 });
+  const bolt = makeMat(new THREE.Color(opts.color).offsetHSL(0, -0.1, 0.12), { roughness: 0.4, metalness: 0.2 });
+  place(group, cyl(0.21, 0.23, 0.06, dark, 24), 0, 0.03, 0);
+  place(group, cyl(0.17, 0.2, 0.06, paint, 24), 0, 0.09, 0);
+  place(group, cyl(0.14, 0.15, 0.56, paint, 24), 0, 0.4, 0);
+  place(group, cyl(0.18, 0.18, 0.06, dark, 24), 0, 0.7, 0);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    place(group, cyl(0.014, 0.014, 0.03, bolt, 8), Math.cos(a) * 0.165, 0.745, Math.sin(a) * 0.165);
   }
-  place(group, cyl(0.08, 0.08, 0.12, red, 14), 0, 0.46, 0.16, Math.PI / 2, 0, 0);
-  place(group, cyl(0.085, 0.085, 0.04, cap, 14), 0, 0.46, 0.23, Math.PI / 2, 0, 0);
+  place(group, cyl(0.16, 0.15, 0.08, paint, 24), 0, 0.77, 0);
+  place(group, new THREE.Mesh(new THREE.SphereGeometry(0.155, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), paint), 0, 0.81, 0).scale.y = 0.75;
+  place(group, cyl(0.04, 0.05, 0.06, dark, 5), 0, 0.95, 0);
+  for (const sx of [-1, 1]) {
+    place(group, cyl(0.065, 0.07, 0.11, paint, 18), sx * 0.18, 0.52, 0, 0, 0, Math.PI / 2);
+    place(group, cyl(0.075, 0.075, 0.04, dark, 6), sx * 0.25, 0.52, 0, 0, 0, Math.PI / 2);
+  }
+  place(group, cyl(0.085, 0.09, 0.1, paint, 18), 0, 0.46, 0.17, Math.PI / 2, 0, 0);
+  place(group, cyl(0.095, 0.095, 0.045, dark, 6), 0, 0.46, 0.235, Math.PI / 2, 0, 0);
   return group;
 }
 
 export function buildBusShelter(params: Params, opts: KitOptions) {
+  // Sheet 08: black-framed glass shelter: glazed back in three panes, glazed
+  // ends, gently curved roof with a deep fascia, timber bench inside.
   const group = new THREE.Group();
-  const frame = metal(0x2b2e34, 0.4);
+  const frame = metal(0x1f2125, 0.4);
   const glass = glassMat();
-  const roof = makeMat(0x2f3238, { roughness: 0.5, metalness: 0.3 });
-  const wood = makeMat(0xa8794c, { roughness: 0.85 });
+  const roof = makeMat(0x2a2c31, { roughness: 0.45, metalness: 0.35 });
+  const wood = makeMat(0xa0693c, { roughness: 0.8 });
   const width = num(params.width, 3.6);
   const depth = num(params.depth, 1.4);
-  const height = num(params.height, 2.5);
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) place(group, box(0.07, height, 0.07, frame), sx * (width / 2 - 0.05), height / 2, sz * (depth / 2 - 0.05));
-    place(group, box(0.05, height - 0.4, 0.05, frame), sx * (width / 2 - 0.05), (height - 0.4) / 2 + 0.2, -depth / 2 + 0.06);
-    place(group, box(0.03, height - 0.75, depth - 0.12, glass), sx * (width / 2 - 0.02), (height - 0.4) / 2 + 0.1, 0);
+  const height = num(params.height, 2.4);
+  const post = 0.07;
+  const backZ = -depth / 2 + 0.06;
+  // Posts: four corners plus two mullions in the back wall.
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) place(group, box(post, height, post, frame), sx * (width / 2 - 0.05), height / 2, sz * (depth / 2 - 0.05));
+  for (const fx of [-1 / 6, 1 / 6]) place(group, box(0.05, height - 0.1, 0.05, frame), fx * width, (height - 0.1) / 2, backZ);
+  // Glass: back panes and the two ends, held between top and bottom rails.
+  const paneH = height - 0.32;
+  place(group, box(width - 0.1, paneH, 0.02, glass), 0, 0.16 + paneH / 2, backZ);
+  for (const sx of [-1, 1]) place(group, box(0.02, paneH, depth - 0.12, glass), sx * (width / 2 - 0.05), 0.16 + paneH / 2, 0);
+  for (const y of [0.14, height - 0.14]) {
+    place(group, box(width - 0.06, 0.04, 0.05, frame), 0, y, backZ);
+    for (const sx of [-1, 1]) place(group, box(0.05, 0.04, depth - 0.06, frame), sx * (width / 2 - 0.05), y, 0);
   }
-  place(group, box(width, 0.03, depth - 0.12, glass), 0, height - 0.45, 0);
-  place(group, box(width + 0.24, 0.1, depth + 0.24, roof), 0, height + 0.05, 0);
-  place(group, box(width + 0.3, 0.05, 0.1, roof), 0, height - 0.05, depth / 2 + 0.14);
-  place(group, box(width - 0.2, 0.06, 0.42, wood), 0, 0.46, -depth / 2 + 0.34);
-  for (const sx of [-1, 1]) place(group, box(0.06, 0.44, 0.34, frame), sx * (width / 2 - 0.35), 0.22, -depth / 2 + 0.34);
-  place(group, box(width - 0.1, 0.07, 0.05, frame), 0, 0.52, -depth / 2 + 0.34);
-  place(group, box(1.3, 0.9, 0.04, makeMat(0xdfe6ea, { roughness: 0.35, opacity: 0.5 })), width / 2 - 0.8, 1.45, -depth / 2 + 0.08);
-  place(group, box(1.4, 0.07, 0.06, frame), width / 2 - 0.8, 1.02, -depth / 2 + 0.06);
+  // Curved roof: a shallow arc across the depth plus a front fascia.
+  const roofR = 3.2;
+  const span = depth + 0.3;
+  const theta = 2 * Math.asin(span / 2 / roofR);
+  const roofGeo = new THREE.CylinderGeometry(roofR, roofR, width + 0.2, 32, 1, true, -theta / 2, theta);
+  // Arc axis along X, crown pointing up.
+  roofGeo.rotateZ(Math.PI / 2);
+  roofGeo.rotateX(-Math.PI / 2);
+  const roofMesh = new THREE.Mesh(roofGeo, roof);
+  roofMesh.material.side = THREE.DoubleSide;
+  roofMesh.position.set(0, height + 0.06 - roofR, 0);
+  group.add(roofMesh);
+  place(group, box(width + 0.2, 0.06, span, roof), 0, height + 0.02, 0);
+  place(group, box(width + 0.2, 0.12, 0.05, roof), 0, height, span / 2 - 0.02);
+  // Bench.
+  place(group, rbox(width - 0.6, 0.05, 0.36, 0.012, wood), 0, 0.45, backZ + 0.24);
+  for (const sx of [-1, 1]) place(group, box(0.05, 0.43, 0.3, frame), sx * (width / 2 - 0.5), 0.215, backZ + 0.24);
   return group;
 }
 
 export function buildMailbox(params: Params, opts: KitOptions) {
+  // Sheet 08: blue collection box, arched top seen from the front, pull-down
+  // chute door with a handle, raised on four short legs.
   const group = new THREE.Group();
-  const blue = makeMat(0x1f5c9e, { roughness: 0.45, metalness: 0.25 });
-  const dark = makeMat(0x173f6d, { roughness: 0.45 });
-  place(group, box(0.62, 0.2, 0.5, dark), 0, 0.1, 0);
-  place(group, box(0.58, 0.5, 0.46, blue), 0, 0.45, 0);
-  place(group, new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.48, 18, 1, false, 0, Math.PI), blue), 0, 0.7, 0, Math.PI / 2, 0, Math.PI / 2);
-  place(group, box(0.4, 0.03, 0.4, dark), 0, 0.7, 0.0);
-  place(group, box(0.34, 0.06, 0.04, makeMat(0x0e2a49, { roughness: 0.6 })), 0, 0.52, 0.24);
-  for (const sx of [-1, 1]) place(group, box(0.07, 0.24, 0.07, dark), sx * 0.2, 0.12, -0.16);
-  place(group, box(0.05, 0.12, 0.05, makeMat(0xc9c3b4, { roughness: 0.5 })), 0, 0.86, 0);
+  const blue = makeMat(opts.color, { roughness: 0.4, metalness: 0.25 });
+  const dark = makeMat(new THREE.Color(opts.color).offsetHSL(0, 0, -0.12), { roughness: 0.45, metalness: 0.25 });
+  const chrome = metal(0xc7cbd1, 0.25);
+  const w = 0.5, d = 0.52, legH = 0.26, bodyH = 0.62;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    place(group, box(0.05, legH, 0.05, dark), sx * (w / 2 - 0.04), legH / 2, sz * (d / 2 - 0.04));
+    place(group, box(0.09, 0.015, 0.09, dark), sx * (w / 2 - 0.04), 0.008, sz * (d / 2 - 0.04));
+  }
+  place(group, box(w + 0.02, 0.04, d + 0.02, dark), 0, legH + 0.02, 0);
+  place(group, rbox(w, bodyH, d, 0.02, blue), 0, legH + 0.04 + bodyH / 2, 0);
+  // Arched top: half cylinder running front to back.
+  const archGeo = new THREE.CylinderGeometry(w / 2, w / 2, d, 28, 1, false, -Math.PI / 2, Math.PI);
+  archGeo.rotateX(-Math.PI / 2);
+  const arch = new THREE.Mesh(archGeo, blue);
+  arch.castShadow = true;
+  place(group, arch, 0, legH + 0.04 + bodyH, 0);
+  // Front chute door and handle, a side seam.
+  const topY = legH + 0.04 + bodyH;
+  place(group, rbox(w - 0.1, 0.2, 0.02, 0.01, dark), 0, topY - 0.08, d / 2 + 0.005);
+  place(group, rbox(0.16, 0.03, 0.04, 0.012, chrome), 0, topY - 0.15, d / 2 + 0.025);
+  place(group, box(w - 0.12, 0.012, 0.01, dark), 0, legH + 0.24, d / 2 + 0.006);
   return group;
 }
 
@@ -499,30 +564,36 @@ export function buildStreetSign(params: Params, opts: KitOptions) {
 }
 
 export function buildBikeRack(params: Params, opts: KitOptions) {
+  // Sheet 08: thick black inverted-U hoop with round foot plates.
   const group = new THREE.Group();
-  const metalMat = metal(0x33363c, 0.35);
-  const radius = 0.32;
-  const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-radius, 0, 0),
-    new THREE.Vector3(-radius, 0.62, 0),
-    new THREE.Vector3(-0.12, 0.82, 0),
-    new THREE.Vector3(0.12, 0.82, 0),
-    new THREE.Vector3(radius, 0.62, 0),
-    new THREE.Vector3(radius, 0, 0),
-  ]);
-  group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.035, 8, false), metalMat));
-  for (const sx of [-1, 1]) place(group, cyl(0.09, 0.1, 0.03, metalMat, 12), sx * radius, 0.015, 0);
+  const metalMat = metal(0x1f2125, 0.35);
+  const half = 0.3;
+  const h = 0.82;
+  const r = 0.16;
+  const path = new THREE.CurvePath<THREE.Vector3>();
+  path.add(new THREE.LineCurve3(new THREE.Vector3(-half, 0, 0), new THREE.Vector3(-half, h - r, 0)));
+  path.add(new THREE.QuadraticBezierCurve3(new THREE.Vector3(-half, h - r, 0), new THREE.Vector3(-half, h, 0), new THREE.Vector3(-half + r, h, 0)));
+  path.add(new THREE.LineCurve3(new THREE.Vector3(-half + r, h, 0), new THREE.Vector3(half - r, h, 0)));
+  path.add(new THREE.QuadraticBezierCurve3(new THREE.Vector3(half - r, h, 0), new THREE.Vector3(half, h, 0), new THREE.Vector3(half, h - r, 0)));
+  path.add(new THREE.LineCurve3(new THREE.Vector3(half, h - r, 0), new THREE.Vector3(half, 0, 0)));
+  const hoop = new THREE.Mesh(new THREE.TubeGeometry(path as unknown as THREE.Curve<THREE.Vector3>, 48, 0.04, 12, false), metalMat);
+  hoop.castShadow = true;
+  group.add(hoop);
+  for (const sx of [-1, 1]) place(group, cyl(0.08, 0.09, 0.025, metalMat, 16), sx * half, 0.0125, 0);
   return group;
 }
 
 export function buildBollard(params: Params, opts: KitOptions) {
+  // Sheet 08: polished steel post with two dark bands and a domed cap.
   const group = new THREE.Group();
-  const metalMat = metal(0x6d7178, 0.32);
+  const steel = metal(0x9fa4ab, 0.25);
+  const bandMat = makeMat(0x2a2c31, { roughness: 0.5, metalness: 0.4 });
   const height = num(params.height, 0.95);
-  place(group, cyl(0.06, 0.08, height, metalMat, 14), 0, height / 2, 0);
-  place(group, cyl(0.075, 0.075, 0.05, metalMat, 14), 0, height - 0.03, 0);
-  place(group, new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), metalMat), 0, height, 0);
-  place(group, box(0.03, 0.03, 0.03, makeMat(0x2a2d32, { roughness: 0.5 })), 0, height - 0.18, 0.07);
+  const r = 0.085;
+  place(group, cyl(r + 0.02, r + 0.03, 0.03, bandMat, 20), 0, 0.015, 0);
+  place(group, cyl(r, r, height - 0.06, steel, 24), 0, 0.03 + (height - 0.06) / 2, 0);
+  for (const y of [height - 0.2, height - 0.3]) place(group, cyl(r + 0.004, r + 0.004, 0.035, bandMat, 24), 0, y, 0);
+  place(group, new THREE.Mesh(new THREE.SphereGeometry(r, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), steel), 0, height - 0.03, 0).scale.y = 0.55;
   return group;
 }
 

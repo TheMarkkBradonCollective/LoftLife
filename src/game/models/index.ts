@@ -116,6 +116,16 @@ import {
   buildNatureGrass,
 } from './nature';
 import {
+  buildShopBlock,
+  buildRoofModule,
+  buildAwningBox,
+  buildShutterBay,
+  buildDoorBay,
+  buildRailUpstand,
+  buildTankPedestal,
+  buildWindowBay,
+} from './exteriors';
+import {
   buildArchedFloorMirror,
   buildFoldedBlanketStack,
   buildOakPlatformBed,
@@ -398,6 +408,14 @@ export const MODEL_BUILDERS: Record<string, Builder> = {
   nature_stepping_stone: buildNatureSteppingStone,
   nature_herb_planter: buildNatureHerbPlanter,
   nature_grass: buildNatureGrass,
+  ext_shop_block: buildShopBlock,
+  ext_roof: buildRoofModule,
+  ext_awning: buildAwningBox,
+  ext_shutter_bay: buildShutterBay,
+  ext_door_bay: buildDoorBay,
+  ext_rail_upstand: buildRailUpstand,
+  ext_tank_pedestal: buildTankPedestal,
+  ext_window_bay: buildWindowBay,
 
   // Indoor plants and objects
   houseplant: buildHouseplant,
@@ -542,7 +560,12 @@ export function previewAngleFor(item: Pick<FurnitureCatalogItem, 'category' | 'm
     kind === 'bath_wall_mirror' ||
     kind === 'bath_towel_rail' ||
     kind === 'bath_shelf_bottles' ||
-    kind === 'kitchen_chimney_hood'
+    kind === 'kitchen_chimney_hood' ||
+    kind === 'ext_window_bay' ||
+    kind === 'ext_shop_block' ||
+    kind === 'ext_shutter_bay' ||
+    kind === 'ext_door_bay' ||
+    kind === 'ext_awning'
   ) {
     return { yaw: -24, pitch: 12 };
   }
