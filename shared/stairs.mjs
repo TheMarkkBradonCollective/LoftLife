@@ -24,13 +24,15 @@ import { roomRangeLabel } from './hotel-layout.mjs';
 export const STAIR_POINTS = Object.freeze({
   // B1 <-> L1 is served by the two marketplace escalators (ESCALATORS in
   // resort-architecture.mjs); the rest of the chain is stairwells.
+  // Landings stand at the open foot or head of each flight, clear of the
+  // escalator body (x ±18..22, z 14..24), so a player can always reach them.
   marketplace: Object.freeze([
-    { x: -20, z: 16.4, direction: 'up', kind: 'escalator' },
-    { x: 20, z: 16.4, direction: 'up', kind: 'escalator' },
+    { x: -20, z: 25.4, direction: 'up', kind: 'escalator' },
+    { x: 20, z: 25.4, direction: 'up', kind: 'escalator' },
   ]),
   lobby: Object.freeze([
-    { x: -20.2, z: 21.6, direction: 'down', kind: 'escalator' },
-    { x: 20.2, z: 21.6, direction: 'down', kind: 'escalator' },
+    { x: -17.6, z: 22.0, direction: 'down', kind: 'escalator' },
+    { x: 17.6, z: 22.0, direction: 'down', kind: 'escalator' },
     { x: 24.6, z: -25.4, direction: 'up' },
   ]),
   casino: Object.freeze([

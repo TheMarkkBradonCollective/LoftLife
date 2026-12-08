@@ -581,9 +581,17 @@ function syncOutdoorExposure(
   // sky environment instead of the interior lighting rig.
   const outdoor = (location === 'world' || location === 'rooftop') && !venueInterior;
   h.cityEnv.setOutdoor(outdoor);
+  // The Meridian's public floors are wide pale limestone plates under the
+  // full interior rig; a lower exposure keeps their warm stone readable.
+  const meridianPlate =
+    location === 'lobby' || location === 'marketplace' || location === 'casino' || location === 'hallway';
   h.renderer.toneMappingExposure = outdoor
-    ? CITY_ENVIRONMENT.outdoorExposure
-    : CITY_ENVIRONMENT.indoorExposure;
+    ? location === 'rooftop'
+      ? CITY_ENVIRONMENT.outdoorExposure * 0.82
+      : CITY_ENVIRONMENT.outdoorExposure
+    : meridianPlate
+      ? CITY_ENVIRONMENT.indoorExposure * 0.78
+      : CITY_ENVIRONMENT.indoorExposure;
 }
 
 export const RoomViewport: React.FC<RoomViewportProps> = ({
@@ -6544,8 +6552,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         h.avatarState.yaw = 0;
         h.playCam.yaw = Math.PI;
       } else if (prev.loc === 'marketplace') {
-        // Escalator arrival from the marketplace.
-        h.avatarState.x = -20;
+        // Escalator arrival from the marketplace, beside the west flight.
+        h.avatarState.x = -17.6;
         h.avatarState.z = 23.5;
         h.avatarState.yaw = Math.PI;
         h.playCam.yaw = 0;
@@ -6558,8 +6566,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       }
       h.avatarState.y = 0;
       frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 16, vm === 'isometric', h.camera.aspect);
-      fog.near = 28;
-      fog.far = 90;
+      // The Meridian lobby is a 212 m plate with a triple-height atrium: keep
+      // the fog well beyond the framed view so the hall does not wash out.
+      fog.near = 70;
+      fog.far = 240;
       const d = 24;
       h.keyLight.shadow.camera.left = -d;
       h.keyLight.shadow.camera.right = d;
@@ -6634,8 +6644,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.avatarState.y = 0;
       h.playCam.yaw = 0;
       frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, AMENITY_FRAME[amenityIdFor(location)!].half, vm === 'isometric', h.camera.aspect);
-      fog.near = 18;
-      fog.far = 72;
+      // Full-plate floors (B1, Level 2) frame far wider than a pavilion.
+      fog.near = Math.max(18, AMENITY_FRAME[amenityIdFor(location)!].half * 0.9);
+      fog.far = Math.max(72, AMENITY_FRAME[amenityIdFor(location)!].half * 3);
       const amenityCeiling = amenity.group.getObjectByName('ceiling');
       if (amenityCeiling) amenityCeiling.visible = false;
       const da = 24;
@@ -6655,8 +6666,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.avatarState.y = 0;
       h.playCam.yaw = Math.PI;
       frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 20, vm === 'isometric', h.camera.aspect);
-      fog.near = 26;
-      fog.far = 110;
+      fog.near = 55;
+      fog.far = 220;
       const dr = 26;
       h.keyLight.shadow.camera.left = -dr;
       h.keyLight.shadow.camera.right = dr;

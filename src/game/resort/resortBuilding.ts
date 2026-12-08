@@ -52,10 +52,10 @@ import type { ActiveResident } from '../types';
 type Rect = { x: number; z: number; w: number; d: number };
 
 const PALETTE = {
-  marble: 0xefe9dd,
-  marbleDark: 0xdfd5c2,
-  limestone: 0xd8cdba,
-  terrazzo: 0xe8e2d6,
+  marble: 0xc9bca4,
+  marbleDark: 0xa39279,
+  limestone: 0xb9a688,
+  terrazzo: 0xbfb19a,
   oak: 0xa97b4b,
   walnut: 0x53361f,
   teak: 0x8a5c34,
@@ -79,10 +79,10 @@ function material(color: number, options: THREE.MeshStandardMaterialParameters =
 }
 
 const MAT = {
-  floor: material(PALETTE.marble, { roughness: 0.3, metalness: 0.04 }),
+  floor: material(PALETTE.marble, { roughness: 0.56, metalness: 0.02 }),
   floorWarm: material(PALETTE.terrazzo, { roughness: 0.5 }),
   deck: material(PALETTE.limestone, { roughness: 0.72 }),
-  wall: material(0xe9e2d5, { roughness: 0.82 }),
+  wall: material(0xc2b49c, { roughness: 0.82 }),
   wallDark: material(0x33373d, { roughness: 0.66 }),
   walnut: material(PALETTE.walnut, { roughness: 0.46 }),
   oak: material(PALETTE.oak, { roughness: 0.55 }),
@@ -2117,11 +2117,34 @@ export function buildMeridianRooftop(): RooftopHandles {
   const plates = levelPlates(level) as Rect[];
   const group = new THREE.Group();
   const blockers: Blocker[] = [];
-  const floorRay = buildGround(group, plates, MAT.deck, true);
-
   // The pool basin: a real hole in the central deck, water, steps and coping.
+  // The central plate is decked and slabbed around the basin (below), so the
+  // ground pass covers only the other plates; otherwise the full floor and
+  // slab would lid the pool and the 36 × 20 m water would never show.
   const pool = { x: -18, z: -6, w: 36, d: 20, depth: 1.4 };
   const central = plates[0];
+  buildGround(group, plates.slice(1), MAT.deck, false);
+  const bounds = boundsOf(plates);
+  const floorRay = new THREE.Mesh(
+    new THREE.PlaneGeometry(bounds.w, bounds.d),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  floorRay.rotation.x = -Math.PI / 2;
+  floorRay.position.set(bounds.x + bounds.w / 2, 0.012, bounds.z + bounds.d / 2);
+  group.add(floorRay);
+  {
+    // Structural slab around the basin.
+    for (const r of [
+      { x: central.x, z: central.z, w: central.w, d: pool.z - central.z },
+      { x: central.x, z: pool.z + pool.d, w: central.w, d: central.z + central.d - (pool.z + pool.d) },
+      { x: central.x, z: pool.z, w: pool.x - central.x, d: pool.d },
+      { x: pool.x + pool.w, z: pool.z, w: central.x + central.w - (pool.x + pool.w), d: pool.d },
+    ]) {
+      const slab = box(r.w, 0.4, r.d, MAT.charcoal);
+      slab.position.set(r.x + r.w / 2, -0.21, r.z + r.d / 2);
+      group.add(slab);
+    }
+  }
   const deck = new THREE.Shape();
   deck.moveTo(central.x, central.z);
   deck.lineTo(central.x + central.w, central.z);
@@ -2156,9 +2179,32 @@ export function buildMeridianRooftop(): RooftopHandles {
   water.rotation.x = -Math.PI / 2;
   water.position.set(pool.x + pool.w / 2, -0.18, pool.z + pool.d / 2);
   group.add(water);
-  const coping = box(pool.w + 0.9, 0.12, pool.d + 0.9, material(0xf1e9da, { roughness: 0.5 }));
-  coping.position.set(pool.x + pool.w / 2, 0.06, pool.z + pool.d / 2);
-  group.add(coping);
+  // The Meridian arc: a bronze half-ring spanning the sky pool, the
+  // building's signature on the skyline (the city exterior draws the same arc).
+  {
+    const arcR = pool.w / 2 + 1.2;
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(arcR, 0.32, 10, 72, Math.PI), MAT.bronze);
+    arc.scale.set(1, 4.9 / arcR, 1);
+    arc.position.set(pool.x + pool.w / 2, 0.1, pool.z + pool.d / 2);
+    arc.castShadow = true;
+    group.add(arc);
+    for (const side of [-1, 1]) {
+      blockers.push({ x: pool.x + pool.w / 2 + side * arcR, z: pool.z + pool.d / 2, hw: 0.45, hd: 0.45 });
+    }
+  }
+  // Coping is a rim, not a lid: four strips round the basin edge.
+  const copingMat = material(0xe6dcc8, { roughness: 0.5 });
+  const rim = 0.45;
+  for (const [w, d, x, z] of [
+    [pool.w + rim * 2, rim, pool.x + pool.w / 2, pool.z - rim / 2],
+    [pool.w + rim * 2, rim, pool.x + pool.w / 2, pool.z + pool.d + rim / 2],
+    [rim, pool.d, pool.x - rim / 2, pool.z + pool.d / 2],
+    [rim, pool.d, pool.x + pool.w + rim / 2, pool.z + pool.d / 2],
+  ] as const) {
+    const coping = box(w, 0.12, d, copingMat);
+    coping.position.set(x, 0.06, z);
+    group.add(coping);
+  }
   blockers.push({ x: pool.x + pool.w / 2, z: pool.z + pool.d / 2, hw: pool.w / 2, hd: pool.d / 2 });
   // Shallow steps at the north-west corner.
   for (let i = 0; i < 3; i += 1) {
