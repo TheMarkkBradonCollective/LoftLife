@@ -1,3 +1,4 @@
+import { formatCurrency, priceCurrency } from '../../shared/finance.mjs';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
@@ -331,7 +332,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
                 </span>
                 {details.price !== null && (
                   <span className="rounded bg-[var(--ll-lamp)]/20 px-1.5 py-0.5 text-xs font-semibold text-[#c5ffbc]">
-                    ₥ {details.price}
+                    {formatCurrency(details.price, priceCurrency({ price: details.price }))}
                   </span>
                 )}
               </div>

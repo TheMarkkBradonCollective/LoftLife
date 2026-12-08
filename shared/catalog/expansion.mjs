@@ -1,13 +1,15 @@
 /**
  * LoftLife expanded asset catalog — the single source of truth.
  *
- * Plain ESM with no imports so it can be read by the browser bundle, the Node
- * API (prices, ownership validation), the preview renderer and the tests. Every
+ * Plain ESM so it can be read by the browser bundle, the Node API (prices,
+ * ownership validation), the preview renderer and the tests. Every
  * entry names a real model kind from src/game/models plus its parameters, so
  * the 3D model, its rendered preview and its shop record all come from one
  * record. Ids are permanent; changing geometry bumps `version` and marks the
  * preview for regeneration.
  */
+
+import { priceCurrency } from '../finance.mjs';
 
 export const PREVIEW_SIZE = 512;
 export const PREVIEW_DIR = 'catalog-previews';
@@ -316,7 +318,6 @@ const CARPET = [
 ];
 
 const BASE = {
-  currency: 'marks',
   availability: 'available',
   ownership: 'purchase',
   version: 1,
@@ -336,6 +337,9 @@ function mk(entry) {
     colors,
     defaultColor: entry.defaultColor ?? colors[0].hex,
     price: entry.price ?? 100,
+    // Authored records name the real currency; anything untagged follows the
+    // shared denomination policy so no catalogue row can quote a retired unit.
+    currency: entry.currency ?? priceCurrency({ price: entry.price ?? 100 }),
     previewBase: `${PREVIEW_DIR}/${entry.id}`,
     sizes: entry.sizes ?? null,
     order: counter,
@@ -3500,7 +3504,7 @@ export function validateCatalogEntries() {
       problems.push(`${at}: invalid size`);
     }
     if (!Number.isInteger(item.price) || item.price <= 0) problems.push(`${at}: invalid price`);
-    if (!['marks', 'yuanzi', 'tongbao'].includes(item.currency)) problems.push(`${at}: invalid currency`);
+    if (!['yuanzi', 'tongbao'].includes(item.currency)) problems.push(`${at}: invalid currency`);
     if (!Array.isArray(item.colors) || item.colors.length === 0) problems.push(`${at}: no colour variants`);
     if (!item.defaultColor) problems.push(`${at}: no default colour`);
     if (!['floor', 'rug', 'wall'].includes(item.layer)) problems.push(`${at}: invalid layer`);

@@ -8,6 +8,7 @@
  * the resulting layout, revision and plot list.
  */
 import { db, newId, now, tx, audit } from './db.mjs';
+import { recordPulse } from './identity.mjs';
 import { badRequest, conflict, forbidden, notFound } from './errors.mjs';
 import {
   DEFAULT_FOUNDATION_ID,
@@ -225,6 +226,12 @@ export function applyBuildOperation(userId, worldId, op) {
     return outcome;
   });
 
+  // PULSE for validated building activity; capped and deduplicated server-side.
+  try {
+    recordPulse(userId, 'build', worldId);
+  } catch {
+    // Building already committed; reputation must not fail the operation.
+  }
   return { state: buildStateFor(userId, worldId), summary: result.summary };
 }
 

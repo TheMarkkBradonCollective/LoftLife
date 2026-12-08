@@ -1,19 +1,24 @@
 /**
- * LoftLife economy: MARKS, the wallet, TG-Banking, the ledger, ownership and
- * the shops.
+ * LoftLife economy: Yuanzi (paper money), Tongbao (coins), the wallet,
+ * TG-Banking, the append-only ledger, ownership and the shops.
  *
  * Rules this module enforces (the client can never override them):
- *   - MARKS is the only currency. Prices come from this server-side catalogue,
- *     never from a request body.
+ *   - Yuanzi and Tongbao are separate balances and never convert into each
+ *     other. There is no exchange rate in this module.
+ *   - Prices come from this server-side catalogue, never from a request body,
+ *     and each price names the currency it is paid in.
  *   - Every balance change is one append-only ledger row written inside an
  *     IMMEDIATE transaction, so a crash can never leave a half-charge.
- *   - Purchases require an idempotency key: a retried request returns the first
- *     outcome instead of charging twice or duplicating ownership.
+ *   - Purchases and payments require an idempotency key: a retried request
+ *     returns the first outcome instead of charging twice or duplicating
+ *     ownership. Player-to-player payments debit and credit in one transaction.
  *   - A balance can never go negative, and a failed purchase is recorded as a
  *     zero-delta 'failed' row so the player can see what happened without being
  *     charged.
  *   - Refunds, grants and corrections are staff-only, compensating ledger rows,
  *     and every one is written to the audit log.
+ *   - Retired MARKS rows and balances are never written again. They stay
+ *     readable for audit.
  */
 import { db, newId, now, tx, audit } from './db.mjs';
 import { ApiError, badRequest, conflict, notFound } from './errors.mjs';
@@ -28,22 +33,28 @@ import {
 import {
   ATM_IDS,
   ATM_LOCATIONS,
-  CASH,
+  BANK_LIMITS,
   DAILY_REWARD,
   GENERAL_STORE,
   GENERAL_STORE_SHOP,
-  MARKS,
+  TONGBAO,
   TG_BANK,
   WALLET_CURRENCIES,
   WELCOME_BALANCES,
+  YUANZI,
+  currencyLabel,
+  currencyMeta,
   describeTransaction,
   isPaymentMethod,
-  marksPrice,
+  isWalletCurrency,
+  normalizePaymentMethod,
   reasonFamily,
+  shopPrice,
 } from '../shared/finance.mjs';
+import { recordPulse } from './identity.mjs';
 
 export const CURRENCIES = WALLET_CURRENCIES;
-export { MARKS, CASH };
+export { YUANZI, TONGBAO };
 
 /** All base furniture ids shipped in src/game/catalog.ts, with server prices. */
 const BASE_FURNITURE_PRICES = {
@@ -128,10 +139,11 @@ const BASE_FURNITURE_PRICES = {
 };
 
 /**
- * Every placeable LoftLife item with its MARKS price. Construction, business,
- * nightlife, specialty, event, outdoor and vehicle catalogues come from the
- * shared records so the client, the shop and room validation can never disagree
- * about what exists or what it costs.
+ * Every placeable LoftLife item with its server list price. Construction,
+ * business, nightlife, specialty, event, outdoor and vehicle catalogues come
+ * from the shared records so the client, the shop and room validation can never
+ * disagree about what exists or what it costs. The currency is the
+ * denomination the shared price policy picks for that number.
  */
 export const FURNITURE_PRICES = Object.freeze({
   ...BASE_FURNITURE_PRICES,
@@ -150,7 +162,7 @@ export const FURNITURE_SHOP = Object.freeze(
     return {
       id,
       kind: 'furniture',
-      ...marksPrice({ price }),
+      ...shopPrice({ price }),
       label: entry?.name ?? titleFromId(id),
       category: entry?.category ?? 'furniture',
       subcategory: entry?.subcategory,
@@ -209,46 +221,68 @@ export function itemLabel(id) {
 
 /* -------------------------------- wallet -------------------------------- */
 
-const EMPTY_WALLET = Object.freeze({ marks: 0, cash: 0 });
+/** `{ yuanzi, tongbao, retained }` — the two spendable balances, plus audit. */
+const EMPTY_WALLET = Object.freeze({
+  yuanzi: 0,
+  tongbao: 0,
+  retained: Object.freeze({ marks: 0, cash: 0 }),
+});
 
 function walletRow(userId) {
   return db
-    .prepare('SELECT marks, cash FROM wallets WHERE user_id = ?')
+    .prepare('SELECT yuanzi, tongbao, marks, cash FROM wallets WHERE user_id = ?')
     .get(userId);
 }
 
-/** The player's wallet. MARKS is the balance; cash is physical MARKS. */
+/**
+ * The player's wallet. Yuanzi banknotes and Tongbao coins are independent
+ * balances. `retained` reports the frozen MARKS balance kept for audit; it is
+ * never spendable and never converted here.
+ */
 export function getWallet(userId) {
   const row = walletRow(userId);
-  return row ? { marks: Number(row.marks ?? 0), cash: Number(row.cash ?? 0) } : { ...EMPTY_WALLET };
+  if (!row) return { ...EMPTY_WALLET };
+  return {
+    yuanzi: Number(row.yuanzi ?? 0),
+    tongbao: Number(row.tongbao ?? 0),
+    retained: {
+      marks: Number(row.marks ?? 0),
+      cash: Number(row.cash ?? 0),
+    },
+  };
 }
 
 function readBalance(userId, currency) {
-  if (!WALLET_CURRENCIES.includes(currency)) throw badRequest(`Unknown currency: ${currency}`);
+  if (!isWalletCurrency(currency)) throw badRequest(`Unknown currency: ${currency}`);
   const row = walletRow(userId);
   if (!row) throw notFound('Wallet not found');
   return Number(row[currency] ?? 0);
 }
 
+function walletColumn(currency) {
+  if (!isWalletCurrency(currency)) throw badRequest(`Unknown currency: ${currency}`);
+  return currency;
+}
+
 /**
- * Append a ledger entry and move the balance. MUST be called inside tx().
+ * Append a ledger entry and move a wallet balance. MUST be called inside tx().
  *
- * `cash` is physical MARKS (account 'cash'); everything else is the wallet.
  * Idempotency keys are globally unique: replaying one returns the original row
  * with `duplicate: true` and never moves money again.
  */
 export function applyLedger({
   userId,
-  currency = MARKS,
+  currency = YUANZI,
   delta,
   reason,
   ref = null,
   idempotencyKey = null,
-  account = currency === CASH ? 'cash' : 'wallet',
+  account = 'wallet',
   status = 'completed',
 }) {
-  if (!WALLET_CURRENCIES.includes(currency)) throw badRequest(`Unknown currency: ${currency}`);
+  const column = walletColumn(currency);
   if (!Number.isInteger(delta) || delta === 0) throw badRequest('delta must be a non-zero integer');
+  if (!['wallet', 'bank', 'cash'].includes(account)) throw badRequest('Unknown account');
 
   if (idempotencyKey) {
     const prior = db.prepare('SELECT * FROM ledger WHERE idempotency_key = ?').get(idempotencyKey);
@@ -261,14 +295,14 @@ export function applyLedger({
   const current = readBalance(userId, currency);
   const next = current + delta;
   if (next < 0) {
-    throw new ApiError(402, 'insufficient_funds', `Not enough ${currency === CASH ? 'cash' : 'MARKS'}`, {
+    throw new ApiError(402, 'insufficient_funds', `Not enough ${currencyLabel(currency)}`, {
       currency,
       required: Math.abs(delta),
       available: current,
     });
   }
 
-  db.prepare(`UPDATE wallets SET ${currency} = ? WHERE user_id = ?`).run(next, userId);
+  db.prepare(`UPDATE wallets SET ${column} = ? WHERE user_id = ?`).run(next, userId);
   const id = newId('led');
   db.prepare(
     `INSERT INTO ledger
@@ -290,21 +324,22 @@ export function recordFailedTransaction({
   ref = null,
   idempotencyKey = null,
   failureCode = 'rejected',
-  currency = MARKS,
+  currency = YUANZI,
 }) {
   try {
+    const safeCurrency = isWalletCurrency(currency) ? currency : YUANZI;
     const key = idempotencyKey ? `${idempotencyKey}:failed` : null;
     if (key) {
       const prior = db.prepare('SELECT * FROM ledger WHERE idempotency_key = ?').get(key);
       if (prior) return { entry: prior, duplicate: true };
     }
-    const balance = readBalance(userId, WALLET_CURRENCIES.includes(currency) ? currency : MARKS);
+    const balance = readBalance(userId, safeCurrency);
     const id = newId('led');
     db.prepare(
       `INSERT INTO ledger
          (id, user_id, currency, account, delta, balance_after, reason, ref, idempotency_key, status, failure_code, created_at)
        VALUES (?, ?, ?, 'wallet', 0, ?, ?, ?, ?, 'failed', ?, ?)`
-    ).run(id, userId, currency, balance, reason, ref, key, failureCode, now());
+    ).run(id, userId, safeCurrency, balance, reason, ref, key, failureCode, now());
     return { entry: db.prepare('SELECT * FROM ledger WHERE id = ?').get(id), duplicate: false };
   } catch {
     // A failure record must never mask the purchase error the player needs.
@@ -314,8 +349,21 @@ export function recordFailedTransaction({
 
 /* ----------------------------- TG-Banking ------------------------------- */
 
-export function applyBankLedger({ userId, delta, reason, ref = null, idempotencyKey = null }) {
+function bankColumn(currency) {
+  if (!isWalletCurrency(currency)) throw badRequest(`Unknown currency: ${currency}`);
+  return `${currency}_balance`;
+}
+
+export function applyBankLedger({
+  userId,
+  currency = YUANZI,
+  delta,
+  reason,
+  ref = null,
+  idempotencyKey = null,
+}) {
   if (!Number.isInteger(delta) || delta === 0) throw badRequest('delta must be a non-zero integer');
+  const column = bankColumn(currency);
   const account = ensureBankAccount(userId);
   if (idempotencyKey) {
     const prior = db.prepare('SELECT * FROM ledger WHERE idempotency_key = ?').get(idempotencyKey);
@@ -324,15 +372,16 @@ export function applyBankLedger({ userId, delta, reason, ref = null, idempotency
       return { entry: prior, duplicate: true };
     }
   }
-  const next = account.balance + delta;
+  const current = Number(account.balances[currency] ?? 0);
+  const next = current + delta;
   if (next < 0) {
-    throw new ApiError(402, 'insufficient_funds', 'Not enough MARKS in the TG-Banking account', {
-      currency: MARKS,
+    throw new ApiError(402, 'insufficient_funds', `Not enough ${currencyLabel(currency)} in TG-Banking`, {
+      currency,
       required: Math.abs(delta),
-      available: account.balance,
+      available: current,
     });
   }
-  db.prepare('UPDATE bank_accounts SET balance = ?, updated_at = ? WHERE user_id = ?').run(
+  db.prepare(`UPDATE bank_accounts SET ${column} = ?, updated_at = ? WHERE user_id = ?`).run(
     next,
     now(),
     userId
@@ -341,7 +390,7 @@ export function applyBankLedger({ userId, delta, reason, ref = null, idempotency
   db.prepare(
     `INSERT INTO ledger (id, user_id, currency, account, delta, balance_after, reason, ref, idempotency_key, status, created_at)
      VALUES (?, ?, ?, 'bank', ?, ?, ?, ?, ?, 'completed', ?)`
-  ).run(id, userId, MARKS, delta, next, reason, ref, idempotencyKey, now());
+  ).run(id, userId, currency, delta, next, reason, ref, idempotencyKey, now());
   return { entry: db.prepare('SELECT * FROM ledger WHERE id = ?').get(id), duplicate: false };
 }
 
@@ -349,12 +398,18 @@ function accountView(row) {
   if (!row) return null;
   return {
     accountNumber: row.account_number,
-    balance: Number(row.balance),
     cardLast4: row.card_last4,
     cardStatus: row.card_status,
     cardBrand: TG_BANK.cardBrand,
     createdAt: Number(row.created_at),
     updatedAt: Number(row.updated_at),
+    /** The two live balances. */
+    balances: {
+      yuanzi: Number(row.yuanzi_balance ?? 0),
+      tongbao: Number(row.tongbao_balance ?? 0),
+    },
+    /** Frozen retired MARKS balance, kept only for audit. */
+    retainedMarks: Number(row.balance ?? 0),
   };
 }
 
@@ -365,8 +420,9 @@ export function ensureBankAccount(userId) {
   const suffix = String(Math.floor(1000 + Math.random() * 9000));
   const accountNumber = `${TG_BANK.accountPrefix}-${newId('acct').slice(-8).toUpperCase()}`;
   db.prepare(
-    `INSERT INTO bank_accounts (user_id, account_number, card_last4, card_status, balance, created_at, updated_at)
-     VALUES (?, ?, ?, ?, 0, ?, ?)`
+    `INSERT INTO bank_accounts
+       (user_id, account_number, card_last4, card_status, balance, yuanzi_balance, tongbao_balance, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 0, 0, 0, ?, ?)`
   ).run(userId, accountNumber, suffix, TG_BANK.cardStatus, at, at);
   audit(userId, 'bank.account.open', accountNumber);
   return accountView(db.prepare('SELECT * FROM bank_accounts WHERE user_id = ?').get(userId));
@@ -383,12 +439,13 @@ export function listBankPayments(userId, limit = 40) {
       id: row.id,
       kind: row.kind,
       method: row.method,
-      amount: row.amount,
-      currency: MARKS,
+      amount: Number(row.amount),
+      currency: row.currency,
+      currencyLabel: currencyLabel(row.currency),
       merchant: row.merchant,
       ref: row.ref,
       atmId: row.atm_id,
-      createdAt: row.created_at,
+      createdAt: Number(row.created_at),
     }));
 }
 
@@ -405,24 +462,38 @@ export function getBankOverview(userId) {
     wallet: getWallet(userId),
     payments: listBankPayments(userId),
     atms: ATM_LOCATIONS,
-    limits: { minAmount: 1, maxAmount: 100000, dailyLimit: 250000 },
+    currencies: WALLET_CURRENCIES.map((currency) => currencyMeta(currency)),
+    limits: { ...BANK_LIMITS },
   };
 }
 
-function paymentRecord(userId, { kind, method, amount, merchant, ref, atmId, idempotencyKey }) {
+function paymentRecord(userId, { kind, method, amount, currency, merchant, ref, atmId, idempotencyKey }) {
   const id = newId('pay');
   const at = now();
   db.prepare(
     `INSERT INTO bank_payments
        (id, user_id, kind, method, amount, currency, merchant, ref, atm_id, idempotency_key, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(id, userId, kind, method, amount, MARKS, merchant ?? null, ref ?? null, atmId ?? null, idempotencyKey, at);
+  ).run(
+    id,
+    userId,
+    kind,
+    method,
+    amount,
+    currency,
+    merchant ?? null,
+    ref ?? null,
+    atmId ?? null,
+    idempotencyKey,
+    at
+  );
   return {
     id,
     kind,
     method,
     amount,
-    currency: MARKS,
+    currency,
+    currencyLabel: currencyLabel(currency),
     merchant: merchant ?? null,
     ref: ref ?? null,
     atmId: atmId ?? null,
@@ -437,19 +508,22 @@ function existingPayment(userId, idempotencyKey) {
   return prior;
 }
 
-/** Server-validated wallet <-> bank transfers, plus cash at an ATM. */
+/**
+ * Server-validated wallet <-> bank transfers for one currency. Both currencies
+ * are physical, so a deposit or withdrawal happens at a TG-Bank ATM.
+ */
 export function bankTransfer(userId, body = {}) {
   const kind = body.kind === 'withdrawal' ? 'withdrawal' : 'deposit';
+  const currency = String(body.currency ?? YUANZI);
+  if (!isWalletCurrency(currency)) {
+    throw badRequest(`Choose ${WALLET_CURRENCIES.join(' or ')}`);
+  }
   const amount = Number(body.amount);
-  if (!Number.isInteger(amount) || amount < 1 || amount > 100000) {
-    throw badRequest('Amount must be an integer between 1 and 100000');
+  if (!Number.isInteger(amount) || amount < BANK_LIMITS.minAmount || amount > BANK_LIMITS.maxAmount) {
+    throw badRequest(`Amount must be an integer between ${BANK_LIMITS.minAmount} and ${BANK_LIMITS.maxAmount}`);
   }
-  const method = kind === 'deposit' ? body.source : body.target;
-  if (method !== 'wallet' && method !== 'cash') {
-    throw badRequest('Use wallet or cash for a bank transfer');
-  }
-  if (method === 'cash' && !ATM_IDS.includes(String(body.atmId ?? ''))) {
-    throw badRequest('Cash deposits and withdrawals require a valid TG-Bank ATM');
+  if (!ATM_IDS.includes(String(body.atmId ?? ''))) {
+    throw badRequest('Deposits and withdrawals of physical currency require a valid TG-Bank ATM');
   }
   const idempotencyKey = String(body.idempotencyKey ?? '');
   if (idempotencyKey.length < 8 || idempotencyKey.length > 160) {
@@ -465,63 +539,154 @@ export function bankTransfer(userId, body = {}) {
           id: prior.id,
           kind: prior.kind,
           method: prior.method,
-          amount: prior.amount,
-          currency: MARKS,
+          amount: Number(prior.amount),
+          currency: prior.currency,
           merchant: prior.merchant,
           ref: prior.ref,
           atmId: prior.atm_id,
-          createdAt: prior.created_at,
+          createdAt: Number(prior.created_at),
         },
         ...getBankOverview(userId),
       };
     }
     ensureBankAccount(userId);
-    const cash = method === 'cash';
-    const walletCurrency = cash ? CASH : MARKS;
-    if (kind === 'deposit') {
+    const deposit = kind === 'deposit';
+    const reason = deposit ? 'wallet_to_bank' : 'bank_to_wallet';
+    if (deposit) {
       applyLedger({
         userId,
-        currency: walletCurrency,
+        currency,
         delta: -amount,
-        reason: cash ? 'cash_deposit' : 'wallet_to_bank',
-        ref: body.atmId ?? 'tg-banking',
+        reason,
+        ref: body.atmId,
         idempotencyKey: `${idempotencyKey}:wallet`,
       });
       applyBankLedger({
         userId,
+        currency,
         delta: amount,
-        reason: cash ? 'cash_deposit' : 'wallet_to_bank',
-        ref: body.atmId ?? 'tg-banking',
+        reason,
+        ref: body.atmId,
         idempotencyKey: `${idempotencyKey}:bank`,
       });
     } else {
       applyBankLedger({
         userId,
+        currency,
         delta: -amount,
-        reason: cash ? 'cash_withdrawal' : 'bank_to_wallet',
-        ref: body.atmId ?? 'tg-banking',
+        reason,
+        ref: body.atmId,
         idempotencyKey: `${idempotencyKey}:bank`,
       });
       applyLedger({
         userId,
-        currency: walletCurrency,
+        currency,
         delta: amount,
-        reason: cash ? 'cash_withdrawal' : 'bank_to_wallet',
-        ref: body.atmId ?? 'tg-banking',
+        reason,
+        ref: body.atmId,
         idempotencyKey: `${idempotencyKey}:wallet`,
       });
     }
     const receipt = paymentRecord(userId, {
       kind,
-      method,
+      method: 'wallet',
       amount,
+      currency,
       merchant: 'tg_banking',
-      ref: cash ? body.atmId : 'online',
+      ref: body.atmId,
       atmId: body.atmId ?? null,
       idempotencyKey,
     });
-    audit(userId, `bank.${kind}`, `${amount} ${cash ? 'cash' : MARKS} · ${body.atmId ?? 'online'}`);
+    audit(userId, `bank.${kind}`, `${amount} ${currency} · ${body.atmId}`);
     return { duplicate: false, receipt, ...getBankOverview(userId) };
+  });
+}
+
+/**
+ * Player-to-player payment in one currency.
+ *
+ * The debit and the credit are written in the same IMMEDIATE transaction, so
+ * either both balances move or neither does. The idempotency key covers the
+ * pair, so a retried request returns the original receipt instead of paying
+ * twice. Blocked pairs and self-payments are refused.
+ */
+export function transferToPlayer(userId, body = {}) {
+  const currency = String(body.currency ?? YUANZI);
+  if (!isWalletCurrency(currency)) {
+    throw badRequest(`Payments are made in ${WALLET_CURRENCIES.join(' or ')}`);
+  }
+  const amount = Number(body.amount);
+  if (!Number.isInteger(amount) || amount < BANK_LIMITS.minAmount || amount > BANK_LIMITS.maxAmount) {
+    throw badRequest(`Amount must be an integer between ${BANK_LIMITS.minAmount} and ${BANK_LIMITS.maxAmount}`);
+  }
+  const handle = String(body.handle ?? '').trim().toLowerCase();
+  if (!handle) throw badRequest('Choose a player to pay');
+  const target = db.prepare('SELECT id, handle FROM users WHERE handle = ?').get(handle);
+  if (!target) throw notFound('No player with that handle');
+  if (target.id === userId) throw badRequest('You cannot pay yourself');
+  const blocked = db
+    .prepare(
+      `SELECT 1 AS hit FROM blocks
+       WHERE (user_id = ? AND blocked_id = ?) OR (user_id = ? AND blocked_id = ?) LIMIT 1`
+    )
+    .get(userId, target.id, target.id, userId);
+  if (blocked) throw conflict('This player cannot receive payments from you');
+  const idempotencyKey = String(body.idempotencyKey ?? '');
+  if (idempotencyKey.length < 8 || idempotencyKey.length > 160) {
+    throw badRequest('A valid idempotencyKey is required');
+  }
+  const note = String(body.note ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120);
+
+  return tx(() => {
+    const prior = db.prepare('SELECT * FROM ledger WHERE idempotency_key = ?').get(`${idempotencyKey}:out`);
+    if (prior) {
+      if (prior.user_id !== userId) throw conflict('That idempotency key has already been used');
+      return {
+        duplicate: true,
+        amount: Math.abs(Number(prior.delta)),
+        currency,
+        to: { handle: target.handle },
+        wallet: getWallet(userId),
+        ledgerId: prior.id,
+      };
+    }
+    const sender = db.prepare('SELECT handle FROM users WHERE id = ?').get(userId);
+    const out = applyLedger({
+      userId,
+      currency,
+      delta: -amount,
+      reason: 'player_transfer_out',
+      ref: `${target.handle}${note ? ` · ${note}` : ''}`.slice(0, 160),
+      idempotencyKey: `${idempotencyKey}:out`,
+    });
+    applyLedger({
+      userId: target.id,
+      currency,
+      delta: amount,
+      reason: 'player_transfer_in',
+      ref: `${sender?.handle ?? 'player'}${note ? ` · ${note}` : ''}`.slice(0, 160),
+      idempotencyKey: `${idempotencyKey}:in`,
+    });
+    const receipt = paymentRecord(userId, {
+      kind: 'payment',
+      method: 'wallet',
+      amount,
+      currency,
+      merchant: `player:${target.handle}`,
+      ref: note || null,
+      idempotencyKey,
+    });
+    audit(userId, 'economy.player_payment', `${amount} ${currency} → ${target.handle}`);
+    return {
+      duplicate: false,
+      receipt,
+      amount,
+      currency,
+      note,
+      to: { handle: target.handle },
+      wallet: getWallet(userId),
+      ledgerId: out.entry?.id ?? null,
+    };
   });
 }
 
@@ -549,7 +714,8 @@ export function transactionHistory(userId, limit = 50) {
     const status = refunded.has(row.id) ? 'refunded' : (row.status ?? 'completed');
     return {
       id: row.id,
-      currency: row.currency ?? MARKS,
+      currency: row.currency ?? YUANZI,
+      currencyLabel: currencyLabel(row.currency ?? YUANZI),
       account: row.account ?? 'wallet',
       delta: Number(row.delta),
       balanceAfter: Number(row.balance_after),
@@ -571,6 +737,7 @@ function inventoryView(row) {
   const clothing = CLOTHING_BY_ID.get(row.catalog_id);
   const furniture = FURNITURE_BY_ID.get(row.catalog_id);
   const entry = clothing ?? furniture;
+  const currency = isWalletCurrency(row.currency) ? row.currency : null;
   return {
     id: row.id,
     kind: row.kind,
@@ -578,7 +745,7 @@ function inventoryView(row) {
     qty: Number(row.qty),
     variant: row.variant ?? null,
     pricePaid: row.price_paid === null || row.price_paid === undefined ? null : Number(row.price_paid),
-    currency: MARKS,
+    currency: currency ?? entry?.currency ?? YUANZI,
     acquiredAt: Number(row.acquired_at),
     name: entry?.label ?? titleFromId(row.catalog_id),
     category: clothing?.slot ?? entry?.category ?? row.kind,
@@ -592,7 +759,7 @@ function inventoryView(row) {
 export function listInventory(userId) {
   return db
     .prepare(
-      `SELECT id, kind, catalog_id, qty, variant, price_paid, acquired_at, ledger_id
+      `SELECT id, kind, catalog_id, qty, variant, price_paid, currency, acquired_at, ledger_id
        FROM inventory WHERE user_id = ? ORDER BY acquired_at DESC`
     )
     .all(userId)
@@ -606,7 +773,12 @@ export function ownsItem(userId, kind, catalogId) {
   return Boolean(row && row.qty > 0);
 }
 
-function grantInventory(userId, kind, catalogId, { qty = 1, variant = null, pricePaid = null, ledgerId = null } = {}) {
+function grantInventory(
+  userId,
+  kind,
+  catalogId,
+  { qty = 1, variant = null, pricePaid = null, currency = null, ledgerId = null } = {}
+) {
   const existing = db
     .prepare('SELECT id FROM inventory WHERE user_id = ? AND kind = ? AND catalog_id = ?')
     .get(userId, kind, catalogId);
@@ -627,7 +799,7 @@ function grantInventory(userId, kind, catalogId, { qty = 1, variant = null, pric
     qty,
     variant,
     pricePaid,
-    pricePaid === null ? null : MARKS,
+    pricePaid === null ? null : currency ?? YUANZI,
     ledgerId,
     now()
   );
@@ -675,8 +847,9 @@ function currentlyWorn(userId, catalogId) {
 /* -------------------------------- shops -------------------------------- */
 
 function purchaseGeneral(userId, item, { paymentMethod, idempotencyKey }) {
-  if (!isPaymentMethod(paymentMethod)) {
-    throw badRequest('Use wallet, card or cash at the TG Market');
+  const method = normalizePaymentMethod(paymentMethod);
+  if (!method) {
+    throw badRequest('Use your wallet or TG-Bank card at the Market');
   }
   return tx(() => {
     const prior = existingPayment(userId, idempotencyKey);
@@ -688,21 +861,22 @@ function purchaseGeneral(userId, item, { paymentMethod, idempotencyKey }) {
           id: prior.id,
           kind: prior.kind,
           method: prior.method,
-          amount: prior.amount,
-          currency: MARKS,
+          amount: Number(prior.amount),
+          currency: prior.currency,
           merchant: prior.merchant,
           ref: prior.ref,
           atmId: prior.atm_id,
-          createdAt: prior.created_at,
+          createdAt: Number(prior.created_at),
         },
         wallet: getWallet(userId),
         bank: ensureBankAccount(userId),
         inventory: listInventory(userId),
       };
     }
-    if (paymentMethod === 'card') {
+    if (method === 'card') {
       applyBankLedger({
         userId,
+        currency: item.currency,
         delta: -item.price,
         reason: 'purchase:general',
         ref: item.id,
@@ -711,22 +885,23 @@ function purchaseGeneral(userId, item, { paymentMethod, idempotencyKey }) {
     } else {
       applyLedger({
         userId,
-        currency: paymentMethod === 'cash' ? CASH : MARKS,
+        currency: item.currency,
         delta: -item.price,
         reason: 'purchase:general',
         ref: item.id,
-        idempotencyKey: `${idempotencyKey}:${paymentMethod}`,
+        idempotencyKey: `${idempotencyKey}:wallet`,
       });
     }
     const receipt = paymentRecord(userId, {
       kind: 'payment',
-      method: paymentMethod,
+      method,
       amount: item.price,
+      currency: item.currency,
       merchant: item.merchant,
       ref: item.id,
       idempotencyKey,
     });
-    audit(userId, 'economy.general_purchase', `${item.id} · ${paymentMethod}`);
+    audit(userId, 'economy.general_purchase', `${item.id} · ${item.price} ${item.currency} · ${method}`);
     return {
       item,
       duplicate: false,
@@ -763,11 +938,11 @@ export function purchase(userId, input = {}) {
         idempotencyKey: input.idempotencyKey,
       });
     }
-    if (input.paymentMethod && input.paymentMethod !== 'wallet') {
-      throw badRequest('This merchant accepts MARKS from your wallet only');
+    if (input.paymentMethod && normalizePaymentMethod(input.paymentMethod) !== 'wallet') {
+      throw badRequest('This merchant accepts the wallet in the item currency only');
     }
 
-    return tx(() => {
+    const result = tx(() => {
       // A replayed request returns the original outcome instead of charging
       // twice or failing on the ownership check below.
       const prior = db
@@ -776,7 +951,13 @@ export function purchase(userId, input = {}) {
       if (prior) {
         if (prior.user_id !== userId) throw conflict('That idempotency key has already been used');
         return {
-          item: { id: item.id, kind: item.kind, price: item.price, currency: MARKS, label: item.label },
+          item: {
+            id: item.id,
+            kind: item.kind,
+            price: item.price,
+            currency: item.currency,
+            label: item.label,
+          },
           duplicate: true,
           wallet: getWallet(userId),
           inventory: listInventory(userId),
@@ -801,19 +982,28 @@ export function purchase(userId, input = {}) {
         grantInventory(userId, item.kind, item.id, {
           qty: 1,
           pricePaid: item.price,
+          currency: item.currency,
           ledgerId: entry.id,
         });
-        audit(userId, 'economy.purchase', `${item.kind}:${item.id} · ${item.price} MARKS`);
+        audit(userId, 'economy.purchase', `${item.kind}:${item.id} · ${item.price} ${item.currency}`);
       }
 
       return {
-        item: { id: item.id, kind: item.kind, price: item.price, currency: MARKS, label: item.label },
+        item: {
+          id: item.id,
+          kind: item.kind,
+          price: item.price,
+          currency: item.currency,
+          label: item.label,
+        },
         duplicate,
         wallet: getWallet(userId),
         inventory: listInventory(userId),
         ledgerId: entry.id,
       };
     });
+    if (!result.duplicate) recordPulse(userId, 'purchase', result.ledgerId);
+    return result;
   } catch (error) {
     if (error instanceof ApiError && ![401, 403].includes(error.status)) {
       recordFailedTransaction({
@@ -821,6 +1011,7 @@ export function purchase(userId, input = {}) {
         ref: String(input.catalogId ?? ''),
         idempotencyKey: typeof input.idempotencyKey === 'string' ? input.idempotencyKey : null,
         failureCode: error.code ?? 'rejected',
+        currency: item?.currency ?? YUANZI,
       });
     }
     throw error;
@@ -831,7 +1022,7 @@ export function purchase(userId, input = {}) {
 
 const DAILY_COOLDOWN_MS = 20 * 60 * 60 * 1000;
 
-/** Daily activity reward: one MARKS claim per rolling 20 hours. */
+/** Daily activity reward: one claim of each currency per rolling 20 hours. */
 export function claimDaily(userId) {
   return tx(() => {
     const last = db
@@ -845,18 +1036,28 @@ export function claimDaily(userId) {
         availableAt: last.created_at + DAILY_COOLDOWN_MS,
       });
     }
-    const { entry } = applyLedger({
+    const period = Math.floor(now() / DAILY_COOLDOWN_MS);
+    const awarded = {};
+    for (const [currency, amount] of Object.entries(DAILY_REWARD)) {
+      const { entry } = applyLedger({
+        userId,
+        currency,
+        delta: amount,
+        reason: 'daily_reward',
+        idempotencyKey: `daily:${currency}:${userId}:${period}`,
+      });
+      awarded[currency] = { amount, ledgerId: entry.id };
+    }
+    audit(
       userId,
-      currency: MARKS,
-      delta: DAILY_REWARD.marks,
-      reason: 'daily_reward',
-      idempotencyKey: `daily:${userId}:${Math.floor(now() / DAILY_COOLDOWN_MS)}`,
-    });
-    audit(userId, 'economy.daily_reward', `${DAILY_REWARD.marks} MARKS`);
+      'economy.daily_reward',
+      Object.entries(DAILY_REWARD)
+        .map(([currency, amount]) => `${amount} ${currency}`)
+        .join(' + ')
+    );
     return {
       wallet: getWallet(userId),
-      awarded: DAILY_REWARD.marks,
-      ledgerId: entry.id,
+      awarded,
       nextClaimAt: now() + DAILY_COOLDOWN_MS,
     };
   });
@@ -881,6 +1082,9 @@ export function refundPurchase({ userId, ledgerId, actorId, reason = 'authorised
       throw badRequest('Only completed purchases can be refunded');
     }
     if (Number(original.delta) >= 0) throw badRequest('That transaction did not charge the player');
+    if (!isWalletCurrency(original.currency)) {
+      throw badRequest('That transaction used a retired currency and cannot be refunded into the current economy');
+    }
     const already = db
       .prepare("SELECT id FROM ledger WHERE user_id = ? AND reason LIKE 'refund:%' AND ref = ?")
       .get(userId, original.id);
@@ -899,7 +1103,7 @@ export function refundPurchase({ userId, ledgerId, actorId, reason = 'authorised
     const amount = Math.abs(Number(original.delta));
     const { entry } = applyLedger({
       userId,
-      currency: original.currency === CASH ? CASH : MARKS,
+      currency: original.currency,
       delta: amount,
       reason: `refund:${itemKind}`,
       ref: original.id,
@@ -908,11 +1112,12 @@ export function refundPurchase({ userId, ledgerId, actorId, reason = 'authorised
     audit(
       actorId,
       'economy.refund',
-      `user ${userId} · ${amount} MARKS · ${catalogId || 'general'} · ${reason}`.slice(0, 400)
+      `user ${userId} · ${amount} ${original.currency} · ${catalogId || 'general'} · ${reason}`.slice(0, 400)
     );
     return {
       refund: entry.id,
       amount,
+      currency: original.currency,
       userId,
       item: catalogId || null,
       wallet: getWallet(userId),
@@ -923,15 +1128,17 @@ export function refundPurchase({ userId, ledgerId, actorId, reason = 'authorised
 
 const MAX_ADJUSTMENT = 1_000_000;
 
-/** Staff correction or promotional MARKS grant. Always audited. */
-export function adjustMarks({
+/** Staff correction or promotional grant in one currency. Always audited. */
+export function adjustCurrency({
   userId,
   actorId,
+  currency = YUANZI,
   delta,
   reason,
   kind = 'admin_adjustment',
   idempotencyKey = null,
 }) {
+  if (!isWalletCurrency(currency)) throw badRequest(`Choose ${WALLET_CURRENCIES.join(' or ')}`);
   const amount = Number(delta);
   if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > MAX_ADJUSTMENT) {
     throw badRequest(`Adjustment must be a non-zero integer within ±${MAX_ADJUSTMENT}`);
@@ -945,17 +1152,18 @@ export function adjustMarks({
   const result = tx(() => {
     const applied = applyLedger({
       userId,
-      currency: MARKS,
+      currency,
       delta: amount,
       reason: kind,
       ref: actorId ? `staff:${actorId}` : null,
       idempotencyKey: idempotencyKey ? `admin:${idempotencyKey}` : null,
     });
-    audit(actorId, `economy.${kind}`, `user ${userId} · ${amount >= 0 ? '+' : ''}${amount} MARKS · ${note}`);
+    audit(actorId, `economy.${kind}`, `user ${userId} · ${amount >= 0 ? '+' : ''}${amount} ${currency} · ${note}`);
     return applied;
   });
   return {
     userId,
+    currency,
     adjusted: amount,
     walletBefore,
     wallet: getWallet(userId),
@@ -975,8 +1183,8 @@ export function grantItem({ userId, actorId, catalogId, qty = 1, reason }) {
     grantInventory(userId, item.kind, item.id, { qty: count, pricePaid: 0 });
     const id = newId('promo');
     db.prepare(
-      `INSERT INTO promo_grants (id, user_id, actor_id, kind, catalog_id, item_kind, qty, marks, reason, created_at)
-       VALUES (?, ?, ?, 'item', ?, ?, ?, 0, ?, ?)`
+      `INSERT INTO promo_grants (id, user_id, actor_id, kind, catalog_id, item_kind, qty, currency, amount, marks, reason, created_at)
+       VALUES (?, ?, ?, 'item', ?, ?, ?, NULL, 0, 0, ?, ?)`
     ).run(id, userId, actorId ?? null, item.id, item.kind, count, note, now());
     audit(actorId, 'economy.promo_item', `user ${userId} · ${item.kind}:${item.id} ×${count} · ${note}`);
     return { grantId: id, item: item.id, kind: item.kind, qty: count, userId, inventory: listInventory(userId) };
@@ -990,11 +1198,12 @@ export function adminEconomySnapshot(userId) {
   return {
     user: { id: user.id, handle: user.handle, email: user.email },
     wallet: getWallet(userId),
+    bank: ensureBankAccount(userId),
     inventory: listInventory(userId),
     history: transactionHistory(userId, 60),
     promos: db
       .prepare(
-        `SELECT id, kind, catalog_id, item_kind, qty, marks, reason, created_at
+        `SELECT id, kind, catalog_id, item_kind, qty, currency, amount, marks, reason, created_at
          FROM promo_grants WHERE user_id = ? ORDER BY created_at DESC LIMIT 40`
       )
       .all(userId)
@@ -1004,17 +1213,20 @@ export function adminEconomySnapshot(userId) {
         catalogId: row.catalog_id,
         itemKind: row.item_kind,
         qty: row.qty,
-        marks: row.marks,
+        currency: row.currency,
+        amount: Number(row.amount ?? 0),
+        marks: Number(row.marks ?? 0),
         reason: row.reason,
         createdAt: row.created_at,
       })),
   };
 }
 
-/** Promotional MARKS are recorded both as a grant row and a ledger entry. */
-export function grantMarks({ userId, actorId, marks, reason }) {
-  const amount = Number(marks);
-  if (!Number.isInteger(amount) || amount <= 0 || amount > MAX_ADJUSTMENT) {
+/** Promotional grants are recorded both as a grant row and a ledger entry. */
+export function grantCurrency({ userId, actorId, currency = YUANZI, amount, reason }) {
+  if (!isWalletCurrency(currency)) throw badRequest(`Choose ${WALLET_CURRENCIES.join(' or ')}`);
+  const value = Number(amount);
+  if (!Number.isInteger(value) || value <= 0 || value > MAX_ADJUSTMENT) {
     throw badRequest(`Grant must be a positive integer up to ${MAX_ADJUSTMENT}`);
   }
   const note = String(reason ?? '').trim().slice(0, 280);
@@ -1023,18 +1235,25 @@ export function grantMarks({ userId, actorId, marks, reason }) {
     const grantId = newId('promo');
     const applied = applyLedger({
       userId,
-      currency: MARKS,
-      delta: amount,
+      currency,
+      delta: value,
       reason: 'promo_grant',
       ref: grantId,
       idempotencyKey: `promo:${grantId}`,
     });
     db.prepare(
-      `INSERT INTO promo_grants (id, user_id, actor_id, kind, catalog_id, item_kind, qty, marks, reason, created_at)
-       VALUES (?, ?, ?, 'marks', NULL, NULL, 1, ?, ?, ?)`
-    ).run(grantId, userId, actorId ?? null, amount, note, now());
-    audit(actorId, 'economy.promo_marks', `user ${userId} · +${amount} MARKS · ${note}`);
-    return { grantId, marks: amount, userId, wallet: getWallet(userId), ledgerId: applied.entry?.id ?? null };
+      `INSERT INTO promo_grants (id, user_id, actor_id, kind, catalog_id, item_kind, qty, currency, amount, marks, reason, created_at)
+       VALUES (?, ?, ?, 'currency', NULL, NULL, 1, ?, ?, 0, ?, ?)`
+    ).run(grantId, userId, actorId ?? null, currency, value, note, now());
+    audit(actorId, 'economy.promo_currency', `user ${userId} · +${value} ${currency} · ${note}`);
+    return {
+      grantId,
+      currency,
+      amount: value,
+      userId,
+      wallet: getWallet(userId),
+      ledgerId: applied.entry?.id ?? null,
+    };
   });
 }
 

@@ -21,7 +21,7 @@ Status legend: **Done** (implemented and verified) · **Partial** (real function
 | 5 | Social: friends, messaging, presence, synchronised interaction | **Done** — friends, DMs, city/world/party chat, proximity text, proximity voice, presence, movement sync |
 | 6 | Building, ownership, permissions, collaboration, publishing | **Partial** — create/decorate/publish/5 access modes/collaborators. Advanced piece-level construction and custom assets not started |
 | 7 | Main City, transportation, vehicles, interactive locations | **Partial** — city and two rideable LoftLine routes with server-assigned seats; the ambient traffic and crowd modules are not wired into the rendered city |
-| 8 | Economy: MARKS, TG-Banking, cash, wallets, transactions, shops | **Partial** — MARKS wallet, immutable ledger, TG-Bank account/card, ATM cash, general-store payments and daily reward. No earned income loop from activities, no player trading, no legacy-currency conversion policy |
+| 8 | Economy: Yuanzi & Tongbao, TG-Banking, wallets, transactions, shops | **Partial** — two separate currency balances, immutable ledger, TG-Bank accounts/cards per currency, ATM deposits/withdrawals, general-store payments, player-to-player payments and daily rewards. No earned income loop from activities; legacy MARKS/cubit balances stay frozen pending an approved conversion decision |
 | 9 | Cross-platform (browser / Windows / Android, Unity 6) | **Partial** — the web client is responsive with dedicated touch controls; the protocol is documented for a Unity client, which is not started |
 | 10 | Testing and launch preparation | **Partial** — the acceptance suite (542 tests at the last baseline) covers API, permissions, economy, parties, voice, transit, city presence/capacity and the Worker path. Live two-client guest validation against Neon/Durable Objects, migration verification and load testing remain open |
 
@@ -31,7 +31,7 @@ These affect money or player trust, so they are proposed rather than implemented
 
 1. **Earning rates and prices.** The current starting balance and prices are placeholders chosen
    for a sensible first session. Real balance tuning needs playtesting data.
-2. **Any exchange between MARKS and a legacy balance.** None exists. Legacy ledger rows are
+2. **Any exchange between Yuanzi/Tongbao and a legacy balance.** None exists. Legacy ledger rows are
    preserved read-only until a conversion policy is explicitly approved; do not invent one
    casually — a wrong rate either trivialises a currency or gates progress.
 3. **Real-money purchase or monetisation rules.** Not implemented, not designed. This needs an

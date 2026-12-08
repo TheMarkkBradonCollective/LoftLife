@@ -39,10 +39,11 @@ import { normalizeHudLayout } from '../../shared/hud-layout.mjs';
 import {
   DAILY_REWARD,
   GENERAL_STORE_SHOP,
-  MARKS,
-  MARKS_BRAND,
   TG_BANK,
+  WALLET_CURRENCIES,
   WELCOME_BALANCES,
+  currencyMeta,
+  shopPrice,
 } from '../../shared/finance.mjs';
 import {
   ACCESSORIES,
@@ -196,14 +197,16 @@ async function provisionGameAccount(sql: Sql, account: AccountRow, avatarInput?:
     [account.id, account.display_name || account.handle, JSON.stringify(avatar), '', at]
   );
   const createdWallet = await sql.query(
-    'INSERT INTO ll_wallets (user_id, marks, cash) VALUES ($1,$2,$3) ON CONFLICT (user_id) DO NOTHING RETURNING user_id',
-    [account.id, WELCOME_BALANCES.marks, WELCOME_BALANCES.cash]
+    'INSERT INTO ll_wallets (user_id, yuanzi, tongbao) VALUES ($1,$2,$3) ON CONFLICT (user_id) DO NOTHING RETURNING user_id',
+    [account.id, Number(WELCOME_BALANCES.yuanzi ?? 0), Number(WELCOME_BALANCES.tongbao ?? 0)]
   ) as Array<{ user_id: string }>;
   if (createdWallet.length) {
+    // Yuanzi and Tongbao are credited independently, each with its own ledger
+    // row and idempotency key. Nothing converts between them.
     for (const [currency, amount] of Object.entries(WELCOME_BALANCES)) {
       await sql.query(
         'INSERT INTO ll_ledger (id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,NULL,$8,\'completed\',$9) ON CONFLICT DO NOTHING',
-        [crypto.randomUUID(), account.id, currency, currency === 'cash' ? 'cash' : 'wallet', amount, amount, 'welcome', `welcome:${account.id}:${currency}`, at]
+        [crypto.randomUUID(), account.id, currency, 'wallet', amount, amount, 'welcome', `welcome:${account.id}:${currency}`, at]
       );
     }
   }
@@ -307,16 +310,58 @@ const SCHEMA_STATEMENTS = [
   `ALTER TABLE ll_ledger ADD COLUMN IF NOT EXISTS account TEXT NOT NULL DEFAULT 'wallet'`,
   `ALTER TABLE ll_ledger ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'completed'`,
   `ALTER TABLE ll_ledger ADD COLUMN IF NOT EXISTS failure_code TEXT`,
-  // One-time conversion of every pre-MARKS balance, recorded per currency.
-  `INSERT INTO ll_ledger (id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at)
-     SELECT 'led_mig_' || substr(md5(w.user_id || c.tag),1,20), w.user_id, 'marks', 'wallet', c.amount,
-            SUM(c.amount) OVER (PARTITION BY w.user_id ORDER BY c.ord), 'currency_migrate', c.tag,
-            'migrate:' || w.user_id || ':' || c.tag, 'completed', (extract(epoch FROM now())*1000)::bigint
-     FROM ll_wallets w
-     CROSS JOIN LATERAL (VALUES ('yuanzi', w.yuanzi, 1), ('tongbao', w.tongbao, 2), ('cubits', w.cubits, 3)) AS c(tag, amount, ord)
-     WHERE c.amount > 0
-       AND NOT EXISTS (SELECT 1 FROM ll_ledger l WHERE l.idempotency_key = 'migrate:' || w.user_id || ':' || c.tag)`,
-  `UPDATE ll_wallets SET marks = marks + yuanzi + tongbao + cubits, yuanzi = 0, tongbao = 0, cubits = 0 WHERE yuanzi + tongbao + cubits > 0`,
+  // Two-currency revival (migrations/0018). The retired 0015 fold is NOT re-run:
+  // doing so on every bootstrap would fold the restored Yuanzi/Tongbao balances
+  // straight back into the frozen MARKS column. Instead the recorded 0015
+  // conversions are reversed exactly once, at their own 1:1 factor and only up
+  // to the MARKS the account still holds, with an append-only ledger row each.
+  `WITH recorded AS (
+     SELECT l.user_id, l.ref AS currency, SUM(l.delta)::bigint AS amount
+     FROM ll_ledger l
+     WHERE l.reason = 'currency_migrate' AND l.status = 'completed'
+       AND l.ref IN ('yuanzi','tongbao') AND l.delta > 0
+       AND NOT EXISTS (
+         SELECT 1 FROM ll_ledger r
+         WHERE r.idempotency_key = 'restore:' || l.user_id || ':' || l.ref
+       )
+     GROUP BY l.user_id, l.ref
+   ),
+   ordered AS (
+     SELECT r.user_id, r.currency, r.amount, COALESCE(w.marks,0) AS marks_balance,
+            SUM(r.amount) OVER (
+              PARTITION BY r.user_id
+              ORDER BY CASE r.currency WHEN 'yuanzi' THEN 1 ELSE 2 END
+              ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+            ) AS running
+     FROM recorded r JOIN ll_wallets w ON w.user_id = r.user_id
+   ),
+   planned AS (
+     SELECT user_id, currency,
+            GREATEST(0, LEAST(amount, marks_balance - (running - amount)))::bigint AS restore
+     FROM ordered
+   ),
+   grants AS (
+     INSERT INTO ll_ledger (id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at)
+     SELECT 'led_restore_' || substr(md5(p.user_id || p.currency),1,20), p.user_id, p.currency, 'wallet', p.restore,
+            CASE p.currency WHEN 'yuanzi' THEN COALESCE(w.yuanzi,0) + p.restore ELSE COALESCE(w.tongbao,0) + p.restore END,
+            'currency_restore', p.currency, 'restore:' || p.user_id || ':' || p.currency, 'completed',
+            (extract(epoch FROM now())*1000)::bigint
+     FROM planned p JOIN ll_wallets w ON w.user_id = p.user_id
+     WHERE p.restore > 0
+     RETURNING user_id, currency, delta
+   )
+   UPDATE ll_wallets w
+   SET yuanzi = w.yuanzi + COALESCE(g.yuanzi, 0),
+       tongbao = w.tongbao + COALESCE(g.tongbao, 0),
+       marks = GREATEST(0, w.marks - COALESCE(g.total, 0))
+   FROM (
+     SELECT user_id,
+            SUM(delta) FILTER (WHERE currency = 'yuanzi') AS yuanzi,
+            SUM(delta) FILTER (WHERE currency = 'tongbao') AS tongbao,
+            SUM(delta) AS total
+     FROM grants GROUP BY user_id
+   ) g
+   WHERE g.user_id = w.user_id`,
   `ALTER TABLE ll_ledger DROP CONSTRAINT IF EXISTS ll_ledger_currency_check`,
   `ALTER TABLE ll_ledger ADD CONSTRAINT ll_ledger_currency_check CHECK (currency IN ('marks','cash','yuanzi','tongbao','cubits'))`,
   `ALTER TABLE ll_ledger DROP CONSTRAINT IF EXISTS ll_ledger_status_check`,
@@ -330,14 +375,20 @@ const SCHEMA_STATEMENTS = [
      id TEXT PRIMARY KEY,
      user_id TEXT NOT NULL REFERENCES ll_accounts(id) ON DELETE CASCADE,
      actor_id TEXT REFERENCES ll_accounts(id) ON DELETE SET NULL,
-     kind TEXT NOT NULL CHECK (kind IN ('marks','item')),
+     kind TEXT NOT NULL CHECK (kind IN ('currency','item','marks')),
      catalog_id TEXT,
      item_kind TEXT,
      qty BIGINT NOT NULL DEFAULT 1,
+     currency TEXT,
+     amount BIGINT NOT NULL DEFAULT 0 CHECK (amount >= 0),
      marks BIGINT NOT NULL DEFAULT 0,
      reason TEXT NOT NULL,
      created_at BIGINT NOT NULL
    )`,
+  `ALTER TABLE ll_promo_grants ADD COLUMN IF NOT EXISTS currency TEXT`,
+  `ALTER TABLE ll_promo_grants ADD COLUMN IF NOT EXISTS amount BIGINT NOT NULL DEFAULT 0`,
+  `ALTER TABLE ll_promo_grants DROP CONSTRAINT IF EXISTS ll_promo_grants_kind_check`,
+  `ALTER TABLE ll_promo_grants ADD CONSTRAINT ll_promo_grants_kind_check CHECK (kind IN ('currency','item','marks'))`,
   `CREATE INDEX IF NOT EXISTS ll_promo_grants_user ON ll_promo_grants(user_id, created_at DESC)`,
   `CREATE TABLE IF NOT EXISTS ll_bank_accounts (
      user_id TEXT PRIMARY KEY REFERENCES ll_accounts(id) ON DELETE CASCADE,
@@ -345,16 +396,20 @@ const SCHEMA_STATEMENTS = [
      card_last4 TEXT NOT NULL,
      card_status TEXT NOT NULL DEFAULT 'active',
      balance BIGINT NOT NULL DEFAULT 0 CHECK (balance >= 0),
+     yuanzi_balance BIGINT NOT NULL DEFAULT 0 CHECK (yuanzi_balance >= 0),
+     tongbao_balance BIGINT NOT NULL DEFAULT 0 CHECK (tongbao_balance >= 0),
      created_at BIGINT NOT NULL,
      updated_at BIGINT NOT NULL
    )`,
+  `ALTER TABLE ll_bank_accounts ADD COLUMN IF NOT EXISTS yuanzi_balance BIGINT NOT NULL DEFAULT 0 CHECK (yuanzi_balance >= 0)`,
+  `ALTER TABLE ll_bank_accounts ADD COLUMN IF NOT EXISTS tongbao_balance BIGINT NOT NULL DEFAULT 0 CHECK (tongbao_balance >= 0)`,
   `CREATE TABLE IF NOT EXISTS ll_bank_payments (
      id TEXT PRIMARY KEY,
      user_id TEXT NOT NULL REFERENCES ll_accounts(id) ON DELETE CASCADE,
      kind TEXT NOT NULL CHECK (kind IN ('deposit','withdrawal','payment')),
      method TEXT NOT NULL CHECK (method IN ('wallet','card','cash')),
      amount BIGINT NOT NULL CHECK (amount > 0),
-     currency TEXT NOT NULL DEFAULT 'marks' CHECK (currency IN ('marks','cubits')),
+     currency TEXT NOT NULL DEFAULT 'yuanzi' CHECK (currency IN ('yuanzi','tongbao','marks','cubits')),
      merchant TEXT,
      ref TEXT,
      atm_id TEXT,
@@ -362,6 +417,10 @@ const SCHEMA_STATEMENTS = [
      created_at BIGINT NOT NULL
    )`,
   `CREATE INDEX IF NOT EXISTS ll_bank_payments_user ON ll_bank_payments(user_id, created_at DESC)`,
+  // The bank payment currency check now accepts both active currencies plus the
+  // historical tags; it has to be replaced after the table exists.
+  `ALTER TABLE ll_bank_payments DROP CONSTRAINT IF EXISTS ll_bank_payments_currency_check`,
+  `ALTER TABLE ll_bank_payments ADD CONSTRAINT ll_bank_payments_currency_check CHECK (currency IN ('yuanzi','tongbao','marks','cubits'))`,
   `CREATE OR REPLACE FUNCTION ll_reject_financial_mutation() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'financial history is append-only'; END; $$ LANGUAGE plpgsql`,
   `DROP TRIGGER IF EXISTS ll_ledger_immutable ON ll_ledger`,
   `CREATE TRIGGER ll_ledger_immutable BEFORE UPDATE OR DELETE ON ll_ledger FOR EACH ROW EXECUTE FUNCTION ll_reject_financial_mutation()`,
@@ -783,6 +842,17 @@ function parseJsonField(value: unknown, fallback: unknown) {
   if (typeof value !== 'string') return fallback;
   try { return JSON.parse(value); } catch { return fallback; }
 }
+/** The two spendable balances, plus the frozen retired MARKS balance. */
+function walletView(row?: Record<string, unknown>) {
+  return {
+    yuanzi: Number(row?.yuanzi ?? 0),
+    tongbao: Number(row?.tongbao ?? 0),
+    retained: {
+      marks: Number(row?.marks ?? 0),
+      cash: Number(row?.cash ?? 0),
+    },
+  };
+}
 function profileView(account: AccountRow, row?: Record<string, unknown>) {
   return {
     userId: account.id,
@@ -829,6 +899,8 @@ const FURNITURE_PRICES: Record<string, number> = {
   wall_shelf:50, floor_mirror:110, neon_sign:90,
   ...Object.fromEntries(Object.entries(EXPANSION_PRICES).map(([id, entry]) => [id, entry.price])),
 };
+/** The paid foundation service is charged in the currency the catalogue names. */
+const MAKEOVER_CURRENCY = String(CHARACTER_MAKEOVER.currency ?? 'yuanzi');
 const FLOOR_STYLES = ['oak_parquet','walnut_herringbone','terrazzo','concrete','boucle_carpet'];
 const WALL_STYLES = ['warm_chalk','sage_plaster','terracotta','slate_blue','charcoal_loft','soft_blush'];
 const MOODS = ['morning','golden','night'];
@@ -889,26 +961,29 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
   }
   if (path === '/api/shop' && request.method === 'GET') {
     return json({
-      currency: MARKS,
-      brand: MARKS_BRAND,
-      furniture: Object.entries(FURNITURE_PRICES).map(([id, price]) => ({ id, kind:'furniture', price, currency:MARKS })),
+      currencies: WALLET_CURRENCIES.map((currency) => currencyMeta(currency)),
+      furniture: Object.entries(FURNITURE_PRICES).map(([id, price]) => ({
+        id,
+        kind: 'furniture',
+        ...shopPrice({ price }),
+      })),
       clothing: CLOTHING_SHOP,
       general: GENERAL_STORE_SHOP,
       clothingCategories: CLOTHING_CATEGORIES,
-      dailyReward: DAILY_REWARD.marks,
+      dailyReward: { ...DAILY_REWARD },
     });
   }
   if (path === '/api/auth/me' && request.method === 'GET' && sql && account) {
     const [profiles,wallets,inventory,suites,outfits] = await Promise.all([
       sql.query('SELECT * FROM ll_profiles WHERE user_id=$1 LIMIT 1',[account.id]),
-      sql.query('SELECT marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]),
+      sql.query('SELECT yuanzi,tongbao,marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]),
       sql.query('SELECT kind,catalog_id,qty,acquired_at FROM ll_inventory WHERE user_id=$1 ORDER BY acquired_at DESC',[account.id]),
       sql.query('SELECT * FROM ll_suites WHERE owner_id=$1 LIMIT 1',[account.id]),
       sql.query('SELECT id,name,config_json,created_at FROM ll_outfits WHERE user_id=$1 ORDER BY created_at DESC',[account.id]),
     ]) as [Array<Record<string,unknown>>,Array<Record<string,unknown>>,Array<Record<string,unknown>>,Array<Record<string,unknown>>,Array<Record<string,unknown>>];
     return json({
       user: publicAccount(account), profile: profileView(account,profiles[0]),
-      wallet: wallets[0] ?? {marks:0,cash:0},
+      wallet: walletView(wallets[0]),
       inventory: inventory.map(row=>({kind:row.kind,catalogId:row.catalog_id,qty:Number(row.qty),acquiredAt:Number(row.acquired_at)})),
       outfits: outfits.map(row=>({id:row.id,name:row.name,config:parseJsonField(row.config_json,{}),createdAt:Number(row.created_at)})),
       suite: suiteView(suites[0]), mustChangePassword: Boolean(account.must_change_password),
@@ -952,7 +1027,8 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
     const next = safeAvatar(body.avatar, current.name || account.handle);
     const foundation = makeoverChanges(current, next);
     if (foundation.length === 0) {
-      return json({profile:profileView(account,{...rows[0],avatar_json:JSON.stringify(next)}),wallet:(await sql.query('SELECT marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>)[0] ?? {marks:0,cash:0},charged:0,duplicate:false,changed:[]});
+      const walletRows = await sql.query('SELECT yuanzi,tongbao,marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>;
+      return json({profile:profileView(account,{...rows[0],avatar_json:JSON.stringify(next)}),wallet:walletView(walletRows[0]),charged:0,duplicate:false,changed:[]});
     }
     const missing = await missingWardrobe(sql, account.id, next);
     if (missing.length > 0) return fail(`You do not own: ${missing.join(', ')}.`,403,'forbidden',{missing});
@@ -964,13 +1040,13 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
       `WITH lock AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtextextended($1,0))),
        prior AS MATERIALIZED (SELECT id,user_id FROM ll_ledger WHERE idempotency_key=$1 AND EXISTS(SELECT 1 FROM lock)),
        debit AS (
-         UPDATE ll_wallets SET marks=marks-$4
-         WHERE user_id=$2 AND NOT EXISTS(SELECT 1 FROM prior) AND marks >= $4
-         RETURNING marks
+         UPDATE ll_wallets SET ${MAKEOVER_CURRENCY}=${MAKEOVER_CURRENCY}-$4
+         WHERE user_id=$2 AND NOT EXISTS(SELECT 1 FROM prior) AND ${MAKEOVER_CURRENCY} >= $4
+         RETURNING ${MAKEOVER_CURRENCY} AS balance
        ),
        ledger AS (
          INSERT INTO ll_ledger(id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at)
-         SELECT $5,$2,'marks','wallet',-$4,debit.marks,'character_makeover',$6,$1,'completed',$7 FROM debit RETURNING id
+         SELECT $5,$2,'${MAKEOVER_CURRENCY}','wallet',-$4,debit.balance,'character_makeover',$6,$1,'completed',$7 FROM debit RETURNING id
        ),
        updated AS (
          UPDATE ll_profiles SET avatar_json=$3,updated_at=$7 WHERE user_id=$2
@@ -984,14 +1060,15 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
     const outcome = result[0] ?? {};
     if (outcome.prior_id && outcome.prior_user_id !== account.id) return fail('That idempotency key has already been used.',409,'conflict');
     if (!outcome.prior_id && !outcome.ledger_id) {
-      const balances = await sql.query('SELECT marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>;
-      return fail('Not enough MARKS for a Character Makeover.',402,'insufficient_funds',{currency:MARKS,required:CHARACTER_MAKEOVER.price,available:Number(balances[0]?.marks ?? 0)});
+      const balances = await sql.query('SELECT yuanzi,tongbao FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>;
+      const available = Number(balances[0]?.[MAKEOVER_CURRENCY] ?? 0);
+      return fail(`Not enough ${MAKEOVER_CURRENCY === 'tongbao' ? 'Tongbao' : 'Yuanzi'} for a Character Makeover.`,402,'insufficient_funds',{currency:MAKEOVER_CURRENCY,required:CHARACTER_MAKEOVER.price,available});
     }
     const [saved, walletRows] = await Promise.all([
       sql.query('SELECT * FROM ll_profiles WHERE user_id=$1 LIMIT 1',[account.id]),
-      sql.query('SELECT marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]),
+      sql.query('SELECT yuanzi,tongbao,marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]),
     ]) as [Array<Record<string,unknown>>,Array<Record<string,unknown>>];
-    return json({profile:profileView(account,saved[0]),wallet:walletRows[0] ?? {marks:0,cash:0},charged:outcome.prior_id?0:CHARACTER_MAKEOVER.price,duplicate:Boolean(outcome.prior_id),changed:foundation});
+    return json({profile:profileView(account,saved[0]),wallet:walletView(walletRows[0]),charged:outcome.prior_id?0:CHARACTER_MAKEOVER.price,duplicate:Boolean(outcome.prior_id),changed:foundation});
   }
   if (path === '/api/outfits' && sql && account) {
     if (request.method === 'GET') {
@@ -1080,8 +1157,8 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
     return json(rows.map(row=>({kind:row.kind,catalogId:row.catalog_id,qty:Number(row.qty),acquiredAt:Number(row.acquired_at)})));
   }
   if (path === '/api/economy/wallet' && request.method === 'GET' && sql && account) {
-    const rows = await sql.query('SELECT marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>;
-    return json(rows[0] ?? {marks:0,cash:0});
+    const rows = await sql.query('SELECT yuanzi,tongbao,marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>;
+    return json(walletView(rows[0]));
   }
   if (path === '/api/suite' && request.method === 'GET' && sql && account) {
     const rows = await sql.query('SELECT * FROM ll_suites WHERE owner_id=$1 LIMIT 1',[account.id]) as Array<Record<string,unknown>>;
@@ -1249,6 +1326,13 @@ export default {
         return env.REALTIME.get(id).fetch(new Request('https://loftlife-internal/internal/party/presence-snapshot'));
       }
 
+      // Identity verification review lives with the game authority that owns the
+      // player record and its append-only verification history, so it is proxied
+      // rather than answered by the admin console's Neon tables.
+      if (url.pathname.startsWith('/api/admin/console/verification')) {
+        return await proxyToGame(request, env, url);
+      }
+
       if (url.pathname.startsWith('/api/admin/console')) {
         const auth = await currentAccount(request, env);
         const sql = auth?.sql ?? await database(env);
@@ -1309,6 +1393,8 @@ export default {
       if (
         url.pathname === '/api/economy/purchase' ||
         url.pathname === '/api/economy/daily' ||
+        url.pathname === '/api/economy/wallet' ||
+        url.pathname === '/api/economy/history' ||
         url.pathname === '/api/bank' ||
         url.pathname.startsWith('/api/bank/')
       ) {

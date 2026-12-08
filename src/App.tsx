@@ -4011,7 +4011,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           setAvatarConfig(result.profile.avatar);
           showHint(
             result.charged > 0
-              ? `Character Makeover complete · ₥ ${result.charged} spent`
+              ? `Character Makeover complete · 元 ${result.charged} spent`
               : 'Character appearance is already up to date'
           );
         }}

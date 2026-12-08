@@ -1,6 +1,6 @@
 /** Types for the shared catalog data module (plain ESM, consumed by browser and Node). */
 
-export type CatalogCurrency = 'marks';
+export type CatalogCurrency = 'yuanzi' | 'tongbao';
 export type CatalogLayer = 'floor' | 'rug' | 'wall';
 
 export interface ExpansionItem {

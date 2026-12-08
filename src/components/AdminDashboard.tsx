@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Activity, AlertTriangle, Building2, Check, ChevronRight, Coins, Crown, FileText, Gavel, Gift, KeyRound,
-  Loader2, Megaphone, MessageSquare, Package, RefreshCw, Search, Shield, ShieldCheck, Undo2,
+  Activity, AlertTriangle, BadgeCheck, Building2, Check, ChevronRight, Coins, Crown, FileText, Gavel, Gift,
+  KeyRound, Loader2, Megaphone, MessageSquare, Package, RefreshCw, Search, Shield, ShieldCheck, Undo2,
   UserCog, Users, X,
 } from 'lucide-react';
 import {
@@ -11,12 +11,19 @@ import {
   type AdminSupportDetail, type AdminSupportRequest, type LoftStaffRole,
 } from '../net/api';
 import { Dialog, HudIconButton } from '../hud/primitives';
+import { CurrencyChip, TongbaoCoin, YuanziNote } from './CurrencyArt';
 
 type Tab =
   | 'overview' | 'staff' | 'players' | 'buildings' | 'rooms' | 'moderation' | 'appeals' | 'support'
-  | 'announcements' | 'economy' | 'audit' | 'permissions' | 'assets';
+  | 'announcements' | 'economy' | 'verification' | 'audit' | 'permissions' | 'assets';
 type EconomyPlayer = Awaited<ReturnType<typeof api.adminEconomyPlayers>>[number];
 type EconomySnapshot = Awaited<ReturnType<typeof api.adminEconomyPlayer>>;
+type EconomyHistoryEntry = EconomySnapshot['history'][number] & { currency?: string; currencyLabel?: string };
+type VerifyRequest = Awaited<ReturnType<typeof api.adminVerificationQueue>>['requests'][number];
+type AdminBankBalances = { accountNumber?: string; balances?: { yuanzi: number; tongbao: number }; retainedMarks?: number };
+/** The server includes the player's TG-Bank snapshot; the shared type predates it. */
+const bankOf = (snapshot: EconomySnapshot | null): AdminBankBalances =>
+  ((snapshot as (EconomySnapshot & { bank?: AdminBankBalances }) | null)?.bank ?? {});
 
 const ROLE_LABEL: Record<string, string> = {
   founder: 'Founder', director: 'Director', management: 'Management',
@@ -75,6 +82,12 @@ export const AdminDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
   const [adjustReason, setAdjustReason] = useState('');
   const [grantItem, setGrantItem] = useState('');
   const [grantQty, setGrantQty] = useState('1');
+  const [adjustCurrency, setAdjustCurrency] = useState<'yuanzi' | 'tongbao'>('yuanzi');
+  const [grantCurrency, setGrantCurrency] = useState<'yuanzi' | 'tongbao'>('yuanzi');
+  const [grantAmount, setGrantAmount] = useState('');
+  const [verificationStatus, setVerificationStatus] = useState<'pending' | 'verified' | 'rejected'>('pending');
+  const [verification, setVerification] = useState<VerifyRequest[] | null>(null);
+  const [verificationNotes, setVerificationNotes] = useState<Record<string, string>>({});
 
   const can = useCallback(
     (permission: string) => Boolean(data?.actor.permissions.includes(permission)),
@@ -107,10 +120,11 @@ export const AdminDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
       if (key === 'buildings') setBuildings(await api.adminBuildings(''));
       if (key === 'assets') setAssetConsole(await api.adminAssets(assetQuery, assetStatus));
       if (key === 'economy' && !economyPlayers.length) setEconomyPlayers(await api.adminEconomyPlayers(''));
+      if (key === 'verification') setVerification((await api.adminVerificationQueue(verificationStatus)).requests);
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : 'That section could not be loaded.');
     }
-  }, [supportStatus, assetQuery, assetStatus, economyPlayers.length]);
+  }, [supportStatus, assetQuery, assetStatus, economyPlayers.length, verificationStatus]);
   useEffect(() => { void lazy(tab); }, [tab, lazy]);
 
   const openPlayer = useCallback(async (id: string) => {
@@ -136,6 +150,27 @@ export const AdminDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
     catch (cause) { setError(cause instanceof ApiError ? cause.message : 'Could not load that request.'); }
   };
 
+  const loadVerification = useCallback(async (status = verificationStatus) => {
+    setError('');
+    try { setVerification((await api.adminVerificationQueue(status)).requests); }
+    catch (cause) { setError(cause instanceof ApiError ? cause.message : 'Could not load verification requests.'); }
+  }, [verificationStatus]);
+
+  const decideVerification = async (request: VerifyRequest, decision: 'verified' | 'rejected') => {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await api.adminReviewVerification(request.userId, decision, verificationNotes[request.userId] ?? '');
+      setVerification((await api.adminVerificationQueue(verificationStatus)).requests);
+      setNotice(
+        decision === 'verified'
+          ? `@${request.handle} is now VERIFIED.`
+          : `Verification declined for @${request.handle}.`
+      );
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.message : 'That verification decision could not be recorded.');
+    } finally { setBusy(false); }
+  };
+
   const tabs = useMemo(() => ([
     { id: 'overview' as Tab, label: 'Overview', icon: <Activity size={16}/>, show: true },
     { id: 'staff' as Tab, label: 'Staff & roles', icon: <UserCog size={16}/>, show: can('view_staff_directory') },
@@ -147,6 +182,7 @@ export const AdminDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
     { id: 'support' as Tab, label: 'Support', icon: <MessageSquare size={16}/>, show: can('access_support_tools') },
     { id: 'announcements' as Tab, label: 'Announcements', icon: <Megaphone size={16}/>, show: can('manage_announcements') },
     { id: 'economy' as Tab, label: 'Economy', icon: <Coins size={16}/>, show: can('manage_economy') },
+    { id: 'verification' as Tab, label: 'Verification', icon: <BadgeCheck size={16}/>, show: can('verify_players') },
     { id: 'audit' as Tab, label: 'Audit logs', icon: <FileText size={16}/>, show: can('view_audit_logs') },
     { id: 'permissions' as Tab, label: 'Permissions', icon: <ShieldCheck size={16}/>, show: can('view_staff_directory') },
     { id: 'assets' as Tab, label: 'Asset library', icon: <Package size={16}/>, show: can('manage_approved_assets') },
@@ -344,18 +380,73 @@ export const AdminDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
               </div>}
 
               {tab === 'economy' && <div className="space-y-4">
-                <div><h2 className="text-xl font-bold">MARKS economy</h2><p className="mt-1 text-sm text-slate-400">Inspect wallets and transactions. Adjustments and refunds require the economy permission and are audited.</p></div>
+                <div><h2 className="text-xl font-bold">Yuanzi &amp; Tongbao economy</h2><p className="mt-1 text-sm text-slate-400">Two physical currencies held in separate balances. Yuanzi is paper money; Tongbao is coins. Nothing converts one into the other, and MARKS is retired — any retained MARKS shown here is a frozen audit balance, never spendable.</p></div>
                 <form onSubmit={(event) => { event.preventDefault(); void api.adminEconomyPlayers(economyQuery).then(setEconomyPlayers).catch((cause: unknown) => setError(cause instanceof ApiError ? cause.message : 'Could not load wallets.')); }} className="flex gap-2"><div className="relative flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={16}/><input value={economyQuery} onChange={(event) => setEconomyQuery(event.target.value)} placeholder="Search a handle or email" className="w-full rounded-lg border border-white/10 bg-white/[.03] py-2.5 pl-9 pr-3 text-sm outline-none"/></div><button className="rounded-lg border border-white/10 px-4 text-sm">Search</button></form>
-                <div className="flex flex-wrap gap-2">{economyPlayers.map((player) => <button key={player.id} onClick={() => void api.adminEconomyPlayer(player.id).then(setEconomyPlayer).catch(() => setError('Could not load that wallet.'))} className={`rounded-lg border px-3 py-2 text-left text-xs ${economyPlayer?.user.id === player.id ? 'border-[var(--ll-lamp)]/50 bg-[var(--ll-lamp)]/10' : 'border-white/10 text-slate-300 hover:bg-white/5'}`}><span className="block font-semibold">@{player.handle}</span><span className="block text-xs text-slate-500">₥ {player.marks.toLocaleString()}</span></button>)}{!economyPlayers.length && <p className="text-sm text-slate-500">No accounts found.</p>}</div>
+                <div className="flex flex-wrap gap-2">{economyPlayers.map((player) => <button key={player.id} onClick={() => void api.adminEconomyPlayer(player.id).then(setEconomyPlayer).catch(() => setError('Could not load that wallet.'))} className={`rounded-lg border px-3 py-2 text-left text-xs ${economyPlayer?.user.id === player.id ? 'border-[var(--ll-lamp)]/50 bg-[var(--ll-lamp)]/10' : 'border-white/10 text-slate-300 hover:bg-white/5'}`}><span className="block font-semibold">@{player.handle}</span><span className="mt-1 flex gap-1"><CurrencyChip currency="yuanzi" amount={player.yuanzi}/><CurrencyChip currency="tongbao" amount={player.tongbao}/></span>{player.retained_marks > 0 && <span className="mt-1 block text-xs text-slate-500">MARKS retained (audit) {player.retained_marks.toLocaleString()}</span>}</button>)}{!economyPlayers.length && <p className="text-sm text-slate-500">No accounts found.</p>}</div>
+
                 {economyPlayer && <div className="space-y-3">
-                  <article className="rounded-xl border border-white/10 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">@{economyPlayer.user.handle}</p><p className="font-mono-tabular text-lg font-bold text-[var(--ll-lamp)]">₥ {economyPlayer.wallet.marks.toLocaleString()}</p></div>
-                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                      <form onSubmit={(event) => { event.preventDefault(); const delta = Math.trunc(Number(adjustAmount)); if (!Number.isFinite(delta) || delta === 0) { setError('Enter a non-zero whole amount.'); return; } if (!adjustReason.trim()) { setError('A reason is required.'); return; } if (window.confirm(`Adjust @${economyPlayer.user.handle}'s wallet by ${delta}?`)) void run(async () => { await api.adminEconomyAdjust({ userId: economyPlayer.user.id, delta, reason: adjustReason.trim() }); setEconomyPlayer(await api.adminEconomyPlayer(economyPlayer.user.id)); }, 'Wallet adjusted.'); }} className="space-y-2 rounded-lg border border-white/10 p-3"><p className="text-xs font-semibold">Correct balance</p><input value={adjustAmount} onChange={(event) => setAdjustAmount(event.target.value)} inputMode="numeric" placeholder="Amount (+/-)" className="w-full rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2 text-xs"/><input value={adjustReason} onChange={(event) => setAdjustReason(event.target.value)} placeholder="Reason (required)" className="w-full rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2 text-xs"/><button disabled={busy} className="flex items-center gap-1.5 rounded-lg bg-[var(--ll-lamp)]/15 px-3 py-2 text-xs font-semibold text-[var(--ll-ok-on-night)] disabled:opacity-40"><Coins size={13}/> Apply</button></form>
-                      <form onSubmit={(event) => { event.preventDefault(); if (!grantItem.trim()) { setError('Enter a catalog id to grant.'); return; } if (!adjustReason.trim()) { setError('A reason is required.'); return; } void run(async () => { await api.adminEconomyGrant({ userId: economyPlayer.user.id, catalogId: grantItem.trim(), qty: Math.max(1, Math.trunc(Number(grantQty) || 1)), reason: adjustReason.trim() }); setEconomyPlayer(await api.adminEconomyPlayer(economyPlayer.user.id)); }, 'Item granted.'); }} className="space-y-2 rounded-lg border border-white/10 p-3"><p className="text-xs font-semibold">Grant item</p><input value={grantItem} onChange={(event) => setGrantItem(event.target.value)} placeholder="Catalog id" className="w-full rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2 text-xs"/><input value={grantQty} onChange={(event) => setGrantQty(event.target.value)} inputMode="numeric" placeholder="Quantity" className="w-full rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2 text-xs"/><button disabled={busy} className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-200 disabled:opacity-40"><Gift size={13}/> Grant</button></form>
+                  <article className="rounded-xl border border-white/10 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div><p className="text-sm font-semibold">@{economyPlayer.user.handle}</p><p className="mt-1 text-xs text-slate-500">{economyPlayer.user.email ?? 'email hidden'} · {bankOf(economyPlayer).accountNumber ?? 'TG-Bank account'}</p></div>
+                      <div className="flex items-center gap-2"><YuanziNote amount={economyPlayer.wallet.yuanzi} compact/><div className="flex items-center rounded-lg border border-[#b47a45]/35 bg-[#2a1c10]/60 px-2 py-1"><TongbaoCoin amount={economyPlayer.wallet.tongbao} compact/></div></div>
                     </div>
+                    <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
+                      <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[.02] px-2.5 py-2"><span className="text-slate-500">Wallet</span><span className="flex gap-1"><CurrencyChip currency="yuanzi" amount={economyPlayer.wallet.yuanzi}/><CurrencyChip currency="tongbao" amount={economyPlayer.wallet.tongbao}/></span></div>
+                      <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[.02] px-2.5 py-2"><span className="text-slate-500">TG-Bank</span><span className="flex gap-1"><CurrencyChip currency="yuanzi" amount={bankOf(economyPlayer).balances?.yuanzi ?? 0}/><CurrencyChip currency="tongbao" amount={bankOf(economyPlayer).balances?.tongbao ?? 0}/></span></div>
+                      {economyPlayer.wallet.retained.marks > 0 && <p className="text-xs text-slate-500 sm:col-span-2">Retired MARKS retained for audit: {economyPlayer.wallet.retained.marks.toLocaleString()} · bank {(bankOf(economyPlayer).retainedMarks ?? 0).toLocaleString()} — not spendable and not converted.</p>}
+                    </div>
+
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                      <form onSubmit={(event) => { event.preventDefault(); const delta = Math.trunc(Number(adjustAmount)); if (!Number.isFinite(delta) || delta === 0) { setError('Enter a non-zero whole amount.'); return; } if (!adjustReason.trim()) { setError('A reason is required.'); return; } if (window.confirm(`Adjust @${economyPlayer.user.handle}'s ${adjustCurrency} balance by ${delta}?`)) void run(async () => { await api.adminEconomyAdjust({ userId: economyPlayer.user.id, currency: adjustCurrency, delta, reason: adjustReason.trim() }); setEconomyPlayer(await api.adminEconomyPlayer(economyPlayer.user.id)); }, 'Wallet adjusted.'); }} className="space-y-2 rounded-lg border border-white/10 p-3">
+                        <p className="text-xs font-semibold">Correct a balance</p>
+                        <select value={adjustCurrency} onChange={(event) => setAdjustCurrency(event.target.value as 'yuanzi' | 'tongbao')} className="w-full rounded-lg border border-white/10 bg-[var(--ll-panel)] px-2.5 py-2 text-xs"><option value="yuanzi">Yuanzi · paper money</option><option value="tongbao">Tongbao · coins</option></select>
+                        <input value={adjustAmount} onChange={(event) => setAdjustAmount(event.target.value)} inputMode="numeric" placeholder="Amount (+/-)" className="w-full rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2 text-xs"/>
+                        <input value={adjustReason} onChange={(event) => setAdjustReason(event.target.value)} placeholder="Reason (required)" className="w-full rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2 text-xs"/>
+                        <button disabled={busy} className="flex items-center gap-1.5 rounded-lg bg-[var(--ll-lamp)]/15 px-3 py-2 text-xs font-semibold text-[var(--ll-ok-on-night)] disabled:opacity-40"><Coins size={13}/> Apply</button>
+                      </form>
+                      <form onSubmit={(event) => { event.preventDefault(); const amount = Math.trunc(Number(grantAmount)); if (!Number.isInteger(amount) || amount <= 0) { setError('Enter a positive whole amount.'); return; } if (!adjustReason.trim()) { setError('A reason is required.'); return; } void run(async () => { await api.adminEconomyGrant({ userId: economyPlayer.user.id, currency: grantCurrency, amount, reason: adjustReason.trim() }); setEconomyPlayer(await api.adminEconomyPlayer(economyPlayer.user.id)); }, 'Currency granted.'); }} className="space-y-2 rounded-lg border border-white/10 p-3">
+                        <p className="text-xs font-semibold">Grant currency</p>
+                        <select value={grantCurrency} onChange={(event) => setGrantCurrency(event.target.value as 'yuanzi' | 'tongbao')} className="w-full rounded-lg border border-white/10 bg-[var(--ll-panel)] px-2.5 py-2 text-xs"><option value="yuanzi">Yuanzi · paper money</option><option value="tongbao">Tongbao · coins</option></select>
+                        <input value={grantAmount} onChange={(event) => setGrantAmount(event.target.value)} inputMode="numeric" placeholder="Amount" className="w-full rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2 text-xs"/>
+                        <input value={adjustReason} onChange={(event) => setAdjustReason(event.target.value)} placeholder="Reason (required)" className="w-full rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2 text-xs"/>
+                        <button disabled={busy} className="flex items-center gap-1.5 rounded-lg bg-[var(--ll-lamp)]/15 px-3 py-2 text-xs font-semibold text-[var(--ll-ok-on-night)] disabled:opacity-40"><Gift size={13}/> Grant</button>
+                      </form>
+                    </div>
+
+                    <form onSubmit={(event) => { event.preventDefault(); if (!grantItem.trim()) { setError('Enter a catalog id to grant.'); return; } if (!adjustReason.trim()) { setError('A reason is required.'); return; } void run(async () => { await api.adminEconomyGrant({ userId: economyPlayer.user.id, catalogId: grantItem.trim(), qty: Math.max(1, Math.trunc(Number(grantQty) || 1)), reason: adjustReason.trim() }); setEconomyPlayer(await api.adminEconomyPlayer(economyPlayer.user.id)); }, 'Item granted.'); }} className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-white/10 p-3">
+                      <div className="min-w-[140px] flex-1"><p className="text-xs font-semibold">Grant an item (no charge)</p><input value={grantItem} onChange={(event) => setGrantItem(event.target.value)} placeholder="Catalog id" className="mt-1 w-full rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2 text-xs"/></div>
+                      <input value={grantQty} onChange={(event) => setGrantQty(event.target.value)} inputMode="numeric" placeholder="Qty" className="w-16 rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2 text-xs"/>
+                      <button disabled={busy} className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-200 disabled:opacity-40"><Gift size={13}/> Grant item</button>
+                    </form>
                   </article>
-                  <article className="rounded-xl border border-white/10 p-4"><h3 className="text-sm font-semibold">Transactions</h3><div className="mt-2 space-y-1.5">{economyPlayer.history.map((entry) => <div key={entry.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-white/[.06] px-2.5 py-2 text-xs"><span className="min-w-0 flex-1 truncate text-slate-300">{entry.reason}</span><span className="font-mono-tabular text-slate-400">{entry.delta > 0 ? '+' : ''}{entry.delta} → ₥ {entry.balanceAfter.toLocaleString()}</span><time className="text-slate-500">{dateLabel(entry.createdAt)}</time>{entry.reason.startsWith('purchase') && <button disabled={busy} onClick={() => { if (window.confirm('Refund this purchase?')) void run(async () => { await api.adminEconomyRefund({ userId: economyPlayer.user.id, ledgerId: entry.id, reason: 'Staff refund' }); setEconomyPlayer(await api.adminEconomyPlayer(economyPlayer.user.id)); }, 'Purchase refunded.'); }} className="flex items-center gap-1 rounded-md border border-amber-400/20 px-2 py-1 text-amber-200 disabled:opacity-40"><Undo2 size={11}/> Refund</button>}</div>)}{!economyPlayer.history.length && <p className="text-xs text-slate-500">No transactions recorded.</p>}</div></article>
+
+                  <article className="rounded-xl border border-white/10 p-4"><h3 className="text-sm font-semibold">Transactions</h3><div className="mt-2 space-y-1.5">{economyPlayer.history.map((raw) => { const entry = raw as EconomyHistoryEntry; const legacy = entry.currency ? !['yuanzi', 'tongbao'].includes(entry.currency) : false; return <div key={entry.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-white/[.06] px-2.5 py-2 text-xs"><span className="min-w-0 flex-1 truncate text-slate-300">{entry.reason}</span>{entry.currency === 'yuanzi' || entry.currency === 'tongbao' ? <CurrencyChip currency={entry.currency} amount={Math.abs(entry.delta)}/> : <span className="rounded-full border border-white/10 px-2 py-0.5 text-xs font-semibold uppercase text-slate-500">{entry.currencyLabel ?? 'MARKS (retired)'}</span>}<span className="font-mono-tabular text-slate-400">{entry.delta > 0 ? '+' : ''}{entry.delta} → {entry.balanceAfter.toLocaleString()}</span><time className="text-slate-500">{dateLabel(entry.createdAt)}</time>{entry.reason.startsWith('purchase') && !legacy && <button disabled={busy} onClick={() => { if (window.confirm('Refund this purchase?')) void run(async () => { await api.adminEconomyRefund({ userId: economyPlayer.user.id, ledgerId: entry.id, reason: 'Staff refund' }); setEconomyPlayer(await api.adminEconomyPlayer(economyPlayer.user.id)); }, 'Purchase refunded.'); }} className="flex items-center gap-1 rounded-md border border-amber-400/20 px-2 py-1 text-amber-200 disabled:opacity-40"><Undo2 size={11}/> Refund</button>}</div>; })}{!economyPlayer.history.length && <p className="text-xs text-slate-500">No transactions recorded.</p>}</div></article>
                 </div>}
+              </div>}
+
+              {tab === 'verification' && <div className="space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div><h2 className="text-xl font-bold">Identity verification</h2><p className="mt-1 max-w-2xl text-sm text-slate-400">VERIFIED is an identity-authenticity state, not a purchasable badge and not a reputation score. A player submits a request; a reviewer with the verification permission approves or declines it, and every change is appended to the account&apos;s verification history.</p></div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(['pending', 'verified', 'rejected'] as const).map((status) => <button key={status} type="button" onClick={() => { setVerificationStatus(status); void loadVerification(status); }} className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize ${verificationStatus === status ? 'bg-[var(--ll-lamp)]/15 text-[var(--ll-ok-on-night)]' : 'border border-white/10 text-slate-300'}`}>{status}</button>)}
+                    <button type="button" onClick={() => void loadVerification()} className="flex items-center gap-1 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-300"><RefreshCw size={12}/> Refresh</button>
+                  </div>
+                </div>
+
+                {verification === null && <div className="flex min-h-24 items-center justify-center gap-2 text-sm text-slate-400"><Loader2 className="animate-spin" size={16}/>Loading verification requests…</div>}
+                <div className="space-y-2">{(verification ?? []).map((request) => <article key={request.userId} className="space-y-2 rounded-xl border border-white/10 p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div><p className="text-sm font-semibold">{request.displayName} <span className="font-normal text-slate-500">@{request.handle}</span></p><p className="mt-0.5 text-xs text-slate-500">Requested {dateLabel(request.requestedAt)}{request.reviewedAt ? ` · reviewed ${dateLabel(request.reviewedAt)}` : ''}</p></div>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold uppercase ${request.status === 'verified' ? 'bg-[#22C55E]/12 text-[#86EFAC]' : request.status === 'pending' ? 'bg-amber-400/10 text-amber-200' : 'bg-white/5 text-slate-400'}`}>{request.status}</span>
+                  </div>
+                  <p className="rounded-lg border border-white/[.06] bg-white/[.02] p-2.5 text-sm whitespace-pre-wrap text-slate-200">{request.statement}</p>
+                  {request.note && <p className="text-xs text-slate-500">Reviewer note: {request.note}</p>}
+                  {request.status === 'pending' && can('verify_players') && <div className="flex flex-wrap gap-2">
+                    <input value={verificationNotes[request.userId] ?? ''} onChange={(event) => setVerificationNotes({ ...verificationNotes, [request.userId]: event.target.value })} placeholder="Reviewer note (optional)" className="min-w-[200px] flex-1 rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2 text-xs"/>
+                    <button disabled={busy} onClick={() => void decideVerification(request, 'verified')} className="flex items-center gap-1 rounded-lg bg-[#22C55E]/15 px-3 py-2 text-xs font-semibold text-[#86EFAC] disabled:opacity-40"><BadgeCheck size={13}/> Approve verification</button>
+                    <button disabled={busy} onClick={() => void decideVerification(request, 'rejected')} className="flex items-center gap-1 rounded-lg border border-red-400/20 px-3 py-2 text-xs text-red-200 disabled:opacity-40"><X size={13}/> Decline</button>
+                  </div>}
+                </article>)}{verification && !verification.length && <p className="rounded-xl border border-white/10 p-5 text-sm text-slate-500">No verification requests in this state.</p>}</div>
               </div>}
 
               {tab === 'assets' && <div className="space-y-4">

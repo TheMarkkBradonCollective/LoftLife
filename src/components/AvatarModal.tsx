@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { HAIR_COLORS, OUTFIT_COLORS, SKIN_TONES } from '../game/catalog';
 import { CHARACTER_MAKEOVER, DEFAULT_AVATAR, applyOutfit } from '../../shared/character.mjs';
+import { formatCurrency, priceCurrency } from '../../shared/finance.mjs';
 import { sfx } from '../game/audio';
 import { api, type SavedOutfit, type ShopEntry, type Wallet } from '../net/api';
 import type {
@@ -553,7 +554,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
         </span>
         {locked && price && (
           <span className="mt-0.5 block text-xs font-normal text-amber-500">
-            ₥ {price.price}
+            {formatCurrency(price.price, priceCurrency({ price: price.price, currency: price.currency }))}
           </span>
         )}
       </button>
@@ -1074,7 +1075,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                   <WandSparkles className="h-3.5 w-3.5" />
                   Foundational change: {foundationChanged.map((field) => String(field)).join(', ')}
                 </span>
-                <span className="shrink-0 text-xs font-bold text-amber-600">₥ {MAKEOVER_PRICE}</span>
+                <span className="shrink-0 text-xs font-bold text-amber-600">元 {MAKEOVER_PRICE}</span>
               </div>
             )}
             <div className="flex items-center gap-2">
@@ -1093,7 +1094,9 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                 Reset
               </button>
               <span className={`ml-auto hidden text-xs sm:block ${muted}`}>
-                {wallet ? `₥ ${wallet.marks.toLocaleString()} MARKS` : 'Offline character'}
+                {wallet
+                  ? `元 ${wallet.yuanzi.toLocaleString()} · 通 ${wallet.tongbao.toLocaleString()}`
+                  : 'Offline character'}
               </span>
               <button
                 type="button"
@@ -1106,7 +1109,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                 ) : foundationChanged.length > 0 ? (
                   <>
                     <CircleDollarSign className="h-3.5 w-3.5" />
-                    Makeover · ₥ {MAKEOVER_PRICE}
+                    Makeover · 元 {MAKEOVER_PRICE}
                   </>
                 ) : (
                   <>
@@ -1153,7 +1156,7 @@ function PaidNotice({ dark, muted }: { dark: boolean; muted: string }) {
       <Footprints className={`mt-0.5 h-4 w-4 shrink-0 ${dark ? 'text-amber-400' : 'text-amber-600'}`} />
       <p className={`text-xs leading-relaxed ${muted}`}>
         Foundational features are a paid customization. After creation, changing them applies a{' '}
-        <strong className={dark ? 'text-amber-300' : 'text-amber-700'}>₥ {MAKEOVER_PRICE} Character Makeover</strong>.
+        <strong className={dark ? 'text-amber-300' : 'text-amber-700'}>元 {MAKEOVER_PRICE} Character Makeover</strong>.
         Hair and makeup remain free.
       </p>
     </div>

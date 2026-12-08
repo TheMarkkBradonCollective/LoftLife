@@ -8,6 +8,7 @@ export type PlatformPage =
   | 'friends'
   | 'loft'
   | 'profile'
+  | 'achievements'
   | 'settings';
 
 export type GameEntry =

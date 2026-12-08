@@ -1,3 +1,4 @@
+import { formatCurrency } from '../../shared/finance.mjs';
 import React, { useMemo, useState } from 'react';
 import { Backpack, Lock, Search, Shirt, Sofa, Sparkles } from 'lucide-react';
 import { CLOTHING_CATEGORIES } from '../../shared/character.mjs';
@@ -176,7 +177,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ open, onClose, o
                     <span className="font-mono-tabular">
                       {entry.pricePaid === null || entry.pricePaid === undefined
                         ? 'Free'
-                        : `₥ ${entry.pricePaid.toLocaleString()}`}
+                        : formatCurrency(entry.pricePaid, (entry.currency as 'yuanzi' | 'tongbao') ?? 'yuanzi')}
                     </span>
                   </div>
                 </li>

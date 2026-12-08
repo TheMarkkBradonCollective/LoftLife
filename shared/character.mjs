@@ -7,11 +7,11 @@
  * and the server-owned clothing price list. Keeping it shared means a character
  * saved on one platform is interpreted identically on every other.
  *
- * Every price below is in MARKS. Clothing is sold once per account: owning a
- * piece unlocks it in the home closet on every device, and the piece can never
- * be bought twice.
+ * Every price below is quoted in Yuanzi (paper money). Clothing is sold once
+ * per account: owning a piece unlocks it in the home closet on every device,
+ * and the piece can never be bought twice.
  */
-import { MARKS } from './finance.mjs';
+import { YUANZI, priceCurrency } from './finance.mjs';
 import { DEFAULT_CREATOR_LOOK, sanitizeCreatorLook } from './creator-bases.mjs';
 
 export const HAIR_STYLES = [
@@ -73,10 +73,10 @@ export const FOUNDATIONAL_FIELDS = [
   'facialDetail',
 ];
 
-/** Server-owned price for a one-off foundational makeover, in MARKS. */
+/** Server-owned price for a one-off foundational makeover, in Yuanzi. */
 export const CHARACTER_MAKEOVER = Object.freeze({
   price: 250,
-  currency: MARKS,
+  currency: YUANZI,
   label: 'Character Makeover',
 });
 
@@ -568,9 +568,9 @@ export const CLOTHING_CATEGORIES = Object.freeze([
 
 /**
  * The wardrobe catalogue. Each record carries the stable id, display name,
- * category, description, the renderer asset reference, price in MARKS, the
- * supported variations and character compatibility — everything the shop, the
- * inventory and the closet need from one record.
+ * category, description, the renderer asset reference, price in Yuanzi or
+ * Tongbao, the supported variations and character compatibility — everything
+ * the shop, the inventory and the closet need from one record.
  */
 export const CLOTHING_CATALOG = Object.freeze(
   Object.fromEntries(
@@ -578,9 +578,9 @@ export const CLOTHING_CATALOG = Object.freeze(
       id,
       Object.freeze({
         id,
-        currency: MARKS,
         compatibility: 'all',
         ...item,
+        currency: priceCurrency(item),
         asset: Object.freeze({ kind: 'avatar-style', ref: `avatar:${item.slot}:${id}` }),
       }),
     ])
