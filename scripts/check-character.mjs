@@ -5,6 +5,7 @@
  * part of the free hair/makeup wardrobe surface.
  */
 import assert from 'node:assert/strict';
+import { WALLET_CURRENCIES } from '../shared/finance.mjs';
 import {
   ACCESSORIES,
   BOTTOM_STYLES,
@@ -44,7 +45,7 @@ for (const [id, item] of Object.entries(CLOTHING_CATALOG)) {
   assert.ok(item.label && item.label.length > 2, `${id} needs a label`);
   assert.ok(['top', 'bottom', 'shoes', 'accessory', 'jewelry', 'carry'].includes(item.slot), `${id} has an invalid slot`);
   assert.ok(item.price > 0 && Number.isInteger(item.price), `${id} needs a positive integer price`);
-  assert.ok(['marks'].includes(item.currency), `${id} has an invalid currency`);
+  assert.ok(WALLET_CURRENCIES.includes(item.currency), `${id} must be priced in an active wallet currency (${WALLET_CURRENCIES.join(' or ')}), got ${item.currency}`);
 }
 for (const slot of ['top', 'bottom', 'shoes', 'accessory', 'jewelry', 'carry']) {
   assert.ok(Object.values(CLOTHING_CATALOG).some((item) => item.slot === slot), `catalog is missing ${slot}s`);
