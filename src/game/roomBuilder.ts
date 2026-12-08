@@ -570,10 +570,21 @@ export function buildRoomArchitecture(
   doormat.receiveShadow = true;
   exitDoorGroup.add(doormat);
 
+  // Lit threshold strip: marks the exit even when the west wall is cut away.
+  const thresholdMat = new THREE.MeshStandardMaterial({
+    color: 0xd8b45a,
+    emissive: 0xf59e0b,
+    emissiveIntensity: 0.9,
+    roughness: 0.4,
+  });
+  const threshold = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.015, 1.0), thresholdMat);
+  threshold.position.set(0.55, 0.008, 0);
+  exitDoorGroup.add(threshold);
+
   roomGroup.add(exitDoorGroup);
-  // The door, plaque and keycard live on the west wall: leaving them behind
-  // when that wall is cut makes them float in mid-air.
-  westOccluders.push(exitDoorGroup);
+  // The door, plaque, keycard and mat live on the west wall, but they are NOT
+  // in the west cutaway bucket: hiding them with the wall deletes the only
+  // exit (VD2/VD7). The wall still cuts away; the door group stays visible.
 
   // Top Coping Cap along cutaway walls
   const capMat = new THREE.MeshStandardMaterial({ color: 0x22252e, roughness: 0.65 });

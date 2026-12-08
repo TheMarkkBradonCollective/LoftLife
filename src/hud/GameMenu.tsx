@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Backpack,
   BadgeCheck,
@@ -21,6 +21,7 @@ import {
   Palette,
   PencilRuler,
   Settings2,
+  Shirt,
   Smartphone,
   Sparkles,
   Store,
@@ -146,6 +147,7 @@ export interface GameMenuProps {
   onOpenBuildingMap: () => void;
   onOpenRoomSettings: () => void;
   onOpenAvatar: () => void;
+  onOpenCloset: () => void;
   onOpenShop: () => void;
   onOpenBank: () => void;
   onOpenWallet: () => void;
@@ -334,19 +336,31 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
     }
   }
 
+  // `onClose` is recreated by the parent on every render, so it must not be
+  // an effect dep: listing it reset the leave confirmation mid-click and the
+  // second click could never land (D1). Hold it in a ref instead.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const wasOpenRef = useRef(open);
   useEffect(() => {
+    const wasOpen = wasOpenRef.current;
+    wasOpenRef.current = open;
     if (!open) return;
-    setConfirmLeave(false);
-    setLeaveError(null);
+    // Reset the leave confirmation only when the menu opens, never on a
+    // parent re-render while it is already open.
+    if (!wasOpen) {
+      setConfirmLeave(false);
+      setLeaveError(null);
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [open]);
 
   useEffect(() => {
     if (!open || !online || guest) {
@@ -808,6 +822,14 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       className="ml-auto"
                     >
                       Open character studio
+                    </HudButton>
+                    <HudButton
+                      theme="light"
+                      variant="secondary"
+                      icon={<Shirt className="w-4 h-4" />}
+                      onClick={() => closeThen(props.onOpenCloset)}
+                    >
+                      Open closet
                     </HudButton>
                   </MenuCard>
 

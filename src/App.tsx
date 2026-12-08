@@ -3818,6 +3818,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onOpenBuildingMap={() => setBuildingMapOpen(true)}
         onOpenRoomSettings={() => setRoomSettingsOpen(true)}
         onOpenAvatar={() => { setAvatarStudioMode('studio'); setAvatarModalOpen(true); }}
+        onOpenCloset={() => { setAvatarStudioMode('closet'); setAvatarModalOpen(true); }}
         onOpenShop={() => setShopOpen(true)}
         onOpenBank={() => { setBankAtm(undefined); setBankOpen(true); }}
         onOpenWallet={() => setWalletOpen(true)}
@@ -3901,7 +3902,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onOpenBank={() => { setWalletOpen(false); setBankAtm(undefined); setBankOpen(true); }}
       />
       <InventoryModal
-        open={inventoryOpen && session.status !== 'guest'}
+        open={inventoryOpen}
         onClose={() => setInventoryOpen(false)}
         onOpenCloset={() => {
           setInventoryOpen(false);
