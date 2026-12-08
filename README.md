@@ -36,7 +36,7 @@ Other scripts:
 | `npm run db:seed` | Apply the catalog migration + generated seed to Neon (`--apply`, needs `DATABASE_URL`) |
 | `npm run windows:start` | Run the Windows desktop shell against `LOFTLIFE_APP_URL` (see [desktop/windows](desktop/windows/README.md)) |
 | `npm run windows:build` | Build the Windows NSIS installer with electron-builder (on Windows) |
-| `npm test` | The integration/acceptance suite: HTTP API, permissions, MARKS/TG-Banking/cash, economy, parties, voice signalling, transit seats, character animation, city crowd, vehicle/character libraries, Cloudflare-issued identity, two-client city movement, 64-player capacity, the shipping Worker/Durable Object path, the catalog/preview pipeline, multi-storey build persistence, and the ten-level Meridian building/architecture gate |
+| `npm test` | The integration/acceptance suite: HTTP API, permissions, Yuanzi/Tongbao/TG-Banking/cash, economy, parties, voice signalling, transit seats, character animation, city crowd, vehicle/character libraries, Cloudflare-issued identity, two-client city movement, 64-player capacity, the shipping Worker/Durable Object path, the catalog/preview pipeline, multi-storey build persistence, and the ten-level Meridian building/architecture gate |
 | `npm run plans:render` | Regenerate the black-and-white architectural drawing set (`docs/architecture/`) from the shared building data |
 | `npm run lint` | `tsc --noEmit` |
 
@@ -199,10 +199,12 @@ known gaps, priorities and long-term roadmap. The more implementation-specific s
 **Online (added in this build)**
 - Accounts, sessions, rate limiting; first account on a fresh database becomes admin.
 - Persistent character, wardrobe ownership, suite decoration, inventory, wallet.
-- Economy: **one MARKS (₥) currency** — digital wallet, TG-Banking account + payment card,
-  physical cash (still MARKS), ATMs and a server-priced general store accepting wallet, card or
+- Economy: **Yuanzi and Tongbao — two currencies** — digital wallet, TG-Banking account + payment card,
+  physical cash, ATMs and a server-priced general store accepting wallet, card or
   cash. Every price, purchase and balance change is server-authoritative and the append-only
-  ledger is the audit trail. Legacy ledger tags are read-only; there is no exchange rate. See
+  ledger is the audit trail. Legacy ledger tags are read-only; earning rates, the exchange rate
+  between Yuanzi and Tongbao, and real-money purchase rules remain explicit product decisions
+  to be confirmed. See
   [docs/ECONOMY.md](docs/ECONOMY.md).
 - Furniture/wardrobe shop: **1,971 world assets** + 53 wardrobe pieces at shared-catalog prices,
   with transparent previews, search, category filters and a live per-item 3D inspector.
