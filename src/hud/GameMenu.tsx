@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Backpack,
   BadgeCheck,
@@ -21,6 +21,7 @@ import {
   Palette,
   PencilRuler,
   Settings2,
+  Shirt,
   Smartphone,
   Sparkles,
   Store,
@@ -148,6 +149,7 @@ export interface GameMenuProps {
   onOpenBuildingMap: () => void;
   onOpenRoomSettings: () => void;
   onOpenAvatar: () => void;
+  onOpenCloset: () => void;
   onOpenShop: () => void;
   onOpenBank: () => void;
   onOpenWallet: () => void;
@@ -336,19 +338,20 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
     }
   }
 
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const wasOpenRef = useRef(open);
   useEffect(() => {
+    const wasOpen = wasOpenRef.current;
+    wasOpenRef.current = open;
     if (!open) return;
-    setConfirmLeave(false);
-    setLeaveError(null);
+    if (!wasOpen) { setConfirmLeave(false); setLeaveError(null); }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-      }
+      if (event.key === 'Escape') { event.preventDefault(); onCloseRef.current(); }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [open]);
 
   useEffect(() => {
     if (!open || !online || guest) {
@@ -810,6 +813,9 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       className="ml-auto"
                     >
                       Open character studio
+                    </HudButton>
+                    <HudButton theme="light" variant="secondary" icon={<Shirt className="w-4 h-4" />} onClick={() => closeThen(props.onOpenCloset)}>
+                      Open closet
                     </HudButton>
                   </MenuCard>
 
