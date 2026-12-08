@@ -3,7 +3,9 @@
  *
  * Uses Node's built-in `node:sqlite` (Node >= 22.5, stable in Node 24) so the
  * whole server runs with zero native dependencies. The database file lives in
- * LOFTLIFE_DATA_DIR (default ./data, git-ignored).
+ * LOFTLIFE_DATA_DIR (default ./data, git-ignored). Under the Node test runner
+ * each test process gets its own temporary file, because test files run in
+ * parallel and a shared SQLite file is both a lock hazard and shared state.
  *
  * All writes that must stay consistent use `tx()`, which takes SQLite's
  * IMMEDIATE write lock so concurrent requests cannot interleave a
@@ -11,12 +13,18 @@
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
+/** `node:test` sets this inside each test process, so parallel files never share a file. */
+const testProcess = Boolean(process.env.NODE_TEST_CONTEXT);
+
 export const DATA_DIR = process.env.LOFTLIFE_DATA_DIR
   ? path.resolve(process.env.LOFTLIFE_DATA_DIR)
-  : path.resolve(process.cwd(), 'data');
+  : testProcess
+    ? fs.mkdtempSync(path.join(os.tmpdir(), 'loftlife-test-db-'))
+    : path.resolve(process.cwd(), 'data');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
@@ -26,12 +34,29 @@ const DB_PATH = process.env.LOFTLIFE_DB_PATH
 
 export const db = new DatabaseSync(DB_PATH);
 
+/**
+ * `PRAGMA journal_mode = WAL` needs a moment of exclusive access and does not
+ * always honour busy_timeout, so a second process starting at the same time
+ * can see SQLITE_BUSY (errno 5). Wait and retry instead of failing the boot.
+ */
+function execRetryingBusy(sql, attempts = 8) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      db.exec(sql);
+      return;
+    } catch (error) {
+      if (error?.errcode !== 5 || attempt >= attempts) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100 * attempt);
+    }
+  }
+}
+
 // Take the lock wait first. Opening a database file another process is writing
 // (a second test file in parallel, or a restart racing the old process)
 // otherwise fails immediately with SQLITE_BUSY before this pragma is applied.
 db.exec('PRAGMA busy_timeout = 10000;');
 
-db.exec(`
+execRetryingBusy(`
   PRAGMA journal_mode = WAL;
   PRAGMA synchronous = NORMAL;
   PRAGMA foreign_keys = ON;

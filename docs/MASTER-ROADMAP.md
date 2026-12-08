@@ -222,6 +222,12 @@ instance with the default `location: 'world'`, so a join snapshot taken before i
 pose could show it standing inside the closed city. `joinHotelTransport` now joins such an account
 as a lobby guest, and `server/test/world-access.test.mjs` asserts the join payload directly.
 
+**Fixed 8 Dec 2026 (test-infrastructure flake):** test files run in parallel but several shared the
+default `./data/loftlife.db`, which surfaced as `SQLITE_BUSY` ("database is locked") on a loaded
+runner. Each `node:test` process now gets its own temporary data directory, the WAL pragma retries
+on a busy database, and the realtime clock stops when the HTTP server closes so a tick cannot touch
+a closed database during teardown.
+
 ### M9 — Character systems (protected)
 
 | # | Item | Done when | Current truth |

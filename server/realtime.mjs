@@ -1481,10 +1481,15 @@ export function attachRealtime(httpServer) {
     return now();
   }
 
-  wss.on('close', () => {
+  // Stop the clock as soon as the HTTP server stops accepting work. The
+  // WebSocketServer's own 'close' waits for every client, so a tick can still
+  // fire during shutdown and touch a database the caller has already closed.
+  const stopClocks = () => {
     clearInterval(tick);
     clearInterval(heartbeat);
-  });
+  };
+  httpServer.on('close', stopClocks);
+  wss.on('close', stopClocks);
 
   return wss;
 }
