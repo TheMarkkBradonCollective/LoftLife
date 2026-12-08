@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createDoorRig, doorsBlockPoint, type DoorRig } from '../doorRig';
 import { buildInteriorCeiling } from '../interiorOcclusion';
 import { MERIDIAN_ATRIUM, MERIDIAN_DRESSED_HALLS, MERIDIAN_OPEN_LOBBY_ROOMS, buildMeridianAtrium, isolateMaterials, ringSlabGeometry } from './meridianAtrium';
-import { finishConcourse, finishRoom, type FinishSink } from './meridianFinish';
+import { F as FINISH, finishConcourse, finishRoom, type FinishSink } from './meridianFinish';
 import { createWallCutaway, type WallCutState } from '../wallCutaway';
 import {
   CORES,
@@ -84,7 +84,7 @@ const MAT = {
   floor: material(PALETTE.marble, { roughness: 0.56, metalness: 0.02 }),
   floorWarm: material(PALETTE.terrazzo, { roughness: 0.5 }),
   deck: material(PALETTE.limestone, { roughness: 0.72 }),
-  wall: material(0xc2b49c, { roughness: 0.82 }),
+  wall: material(0xc4ae8c, { roughness: 0.82 }),
   wallDark: material(0x33373d, { roughness: 0.66 }),
   walnut: material(PALETTE.walnut, { roughness: 0.46 }),
   oak: material(PALETTE.oak, { roughness: 0.55 }),
@@ -581,23 +581,28 @@ function roomWalls(
  * room gets a real, walkable opening without hand-authored door tables.
  */
 function circulationOpening(room: Rect, circulation: Rect[]): { side: 'north' | 'south' | 'east' | 'west'; at: number; width: number } | null {
+  // The nearest concourse edge wins. Plan rooms often stand a metre or two
+  // back from their concourse (a walkable apron), so a gap of up to 2.4 m
+  // still gets the opening; without it those shops were sealed boxes.
+  let best: { side: 'north' | 'south' | 'east' | 'west'; at: number; width: number; gap: number } | null = null;
+  const consider = (side: 'north' | 'south' | 'east' | 'west', gap: number, at: number, overlap: number) => {
+    if (overlap <= 1.6 || gap < -0.3 || gap > 2.4) return;
+    if (best && best.gap <= gap) return;
+    best = { side, at, width: Math.min(3.2, overlap - 0.4), gap };
+  };
   for (const hall of circulation) {
     const overlapX = Math.min(room.x + room.w, hall.x + hall.w) - Math.max(room.x, hall.x);
     const overlapZ = Math.min(room.z + room.d, hall.z + hall.d) - Math.max(room.z, hall.z);
-    if (overlapX > 1.6 && Math.abs(hall.z + hall.d - room.z) < 0.3) {
-      return { side: 'north', at: (Math.max(room.x, hall.x) + Math.min(room.x + room.w, hall.x + hall.w)) / 2, width: Math.min(3.2, overlapX - 0.4) };
-    }
-    if (overlapX > 1.6 && Math.abs(hall.z - (room.z + room.d)) < 0.3) {
-      return { side: 'south', at: (Math.max(room.x, hall.x) + Math.min(room.x + room.w, hall.x + hall.w)) / 2, width: Math.min(3.2, overlapX - 0.4) };
-    }
-    if (overlapZ > 1.6 && Math.abs(hall.x + hall.w - room.x) < 0.3) {
-      return { side: 'west', at: (Math.max(room.z, hall.z) + Math.min(room.z + room.d, hall.z + hall.d)) / 2, width: Math.min(3.2, overlapZ - 0.4) };
-    }
-    if (overlapZ > 1.6 && Math.abs(hall.x - (room.x + room.w)) < 0.3) {
-      return { side: 'east', at: (Math.max(room.z, hall.z) + Math.min(room.z + room.d, hall.z + hall.d)) / 2, width: Math.min(3.2, overlapZ - 0.4) };
-    }
+    const midX = (Math.max(room.x, hall.x) + Math.min(room.x + room.w, hall.x + hall.w)) / 2;
+    const midZ = (Math.max(room.z, hall.z) + Math.min(room.z + room.d, hall.z + hall.d)) / 2;
+    consider('north', room.z - (hall.z + hall.d), midX, overlapX);
+    consider('south', hall.z - (room.z + room.d), midX, overlapX);
+    consider('west', room.x - (hall.x + hall.w), midZ, overlapZ);
+    consider('east', hall.x - (room.x + room.w), midZ, overlapZ);
   }
-  return null;
+  if (!best) return null;
+  const { side, at, width } = best;
+  return { side, at, width };
 }
 
 function seededRandom(seed: number) {
@@ -699,20 +704,33 @@ function furnishDining(ctx: FurnishContext, room: Rect) {
   });
 }
 
-function furnishShops(ctx: FurnishContext, room: Rect, name: string) {
-  const counterMesh = counter(Math.min(5.4, room.w - 2));
-  place(ctx.group, counterMesh, room.x + room.w / 2, 0, room.z + 1.4);
-  ctx.blockers.push({ x: room.x + room.w / 2, z: room.z + 1.4, hw: Math.min(2.7, (room.w - 2) / 2), hd: 0.45 });
-  if (room.w > 4) {
-    place(ctx.group, shelving(Math.min(5, room.w - 3)), room.x + room.w / 2, 0, room.z + room.d - 1.2, Math.PI);
-    ctx.blockers.push({ x: room.x + room.w / 2, z: room.z + room.d - 1.2, hw: Math.min(2.5, (room.w - 3) / 2), hd: 0.35 });
+function furnishShops(ctx: FurnishContext, room: Rect, name: string, front?: Opening | null) {
+  // The till stands against the back wall, away from the shop door, with a
+  // display table in the middle of the floor.
+  const side = front?.side ?? 'south';
+  const alongX = side === 'north' || side === 'south';
+  const len = Math.min(5.4, (alongX ? room.w : room.d) - 2);
+  const cx = room.x + room.w / 2;
+  const cz = room.z + room.d / 2;
+  const back =
+    side === 'south' ? { x: cx, z: room.z + 1.4, ry: 0, fx: 0, fz: 1 } :
+    side === 'north' ? { x: cx, z: room.z + room.d - 1.4, ry: Math.PI, fx: 0, fz: -1 } :
+    side === 'west' ? { x: room.x + room.w - 1.4, z: cz, ry: -Math.PI / 2, fx: -1, fz: 0 } :
+    { x: room.x + 1.4, z: cz, ry: Math.PI / 2, fx: 1, fz: 0 };
+  place(ctx.group, counter(len), back.x, 0, back.z, back.ry);
+  ctx.blockers.push(alongX ? { x: back.x, z: back.z, hw: len / 2, hd: 0.45 } : { x: back.x, z: back.z, hw: 0.45, hd: len / 2 });
+  if ((alongX ? room.d : room.w) > 9 && (alongX ? room.w : room.d) > 5) {
+    const tx = cx + back.fx * 1.2;
+    const tz = cz + back.fz * 1.2;
+    place(ctx.group, diningTable(2.0, 1.0, MAT.walnut), tx, 0, tz, alongX ? 0 : Math.PI / 2);
+    ctx.blockers.push(alongX ? { x: tx, z: tz, hw: 1.05, hd: 0.55 } : { x: tx, z: tz, hw: 0.55, hd: 1.05 });
   }
   ctx.anchors.push({
-    id: `shop-${Math.round(room.x)}`,
+    id: `shop-${Math.round(room.x)}-${Math.round(room.z)}`,
     label: name,
     hint: 'Browse the collection',
-    x: room.x + room.w / 2,
-    z: room.z + 2.6,
+    x: back.x + back.fx * 1.3,
+    z: back.z + back.fz * 1.3,
     range: 3,
   });
 }
@@ -922,7 +940,7 @@ function furnishPoolBar(ctx: FurnishContext, room: Rect) {
   furnishBar(ctx, room, 'Skyline Pool Bar');
 }
 
-function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string; name: string; kind: string }) {
+function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string; name: string; kind: string }, front?: Opening | null) {
   const label = space.name.toLowerCase();
   const tiny = room.w < 4 || room.d < 3.2;
   if (label.includes('arrival hall')) {
@@ -936,7 +954,7 @@ function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string; name:
   if (label.includes('bar') && !label.includes('restroom')) return furnishBar(ctx, room, space.name);
   if (label.includes('cafeteria') || label.includes('dining') || label.includes('grill')) return furnishDining(ctx, room);
   if (label.includes('boutique') || label.includes('gift') || label.includes('provisions') || label.includes('jeweller') || label.includes('florist')) {
-    return furnishShops(ctx, room, space.name);
+    return furnishShops(ctx, room, space.name, front);
   }
   if (
     label.includes('showroom') || label.includes('atelier') || label.includes('retail') ||
@@ -948,7 +966,7 @@ function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string; name:
     label.includes('living') || label.includes('furniture') || label.includes('lighting') ||
     label.includes('sundries') || label.includes('convenience') || label.includes('goods')
   ) {
-    return furnishShops(ctx, room, space.name);
+    return furnishShops(ctx, room, space.name, front);
   }
   if (label.includes('gaming hall') || label.includes('high-limit') || label.includes('poker')) return furnishCasino(ctx, room);
   if (label.includes('slot')) return furnishSlots(ctx, room);
@@ -1197,6 +1215,16 @@ function plateCeiling(group: THREE.Group, plate: Rect, height: number, lights: n
     centerZ: plate.z + plate.d / 2,
   });
   ceiling.name = 'ceiling';
+  // Warm lit plaster: the slab glows faintly so first-person ceilings read
+  // as lit plaster instead of a grey lid.
+  ceiling.traverse((child) => {
+    const mesh = child as THREE.Mesh;
+    if (!mesh.isMesh || mesh.geometry.type !== 'PlaneGeometry') return;
+    const mat = mesh.material as THREE.MeshStandardMaterial;
+    if (mat.emissiveIntensity > 0.5) return;
+    mat.emissive = new THREE.Color(0x8a6a44);
+    mat.emissiveIntensity = 0.32;
+  });
   group.add(ceiling);
   return ceiling;
 }
@@ -1270,7 +1298,7 @@ function buildPlanInterior(options: {
     if (options.furnish !== false) {
       const front = opening ?? (room.door ? { side: room.door.wall, at: room.door.at, width: room.door.width } : null);
       const handled = room.kind !== 'circulation' && finishRoom(group, upper, room, sink, { front, wallHeight, ceilingHeight: options.height });
-      if (!handled) furnishRoom({ group, blockers, seats, anchors, rnd }, room.rect, room);
+      if (!handled) furnishRoom({ group, blockers, seats, anchors, rnd }, room.rect, room, front);
     }
   }
 
@@ -1929,7 +1957,7 @@ export function buildMeridianGallery(): HotelHallwayHandles {
     RESIDENTIAL_PLATES.rearAnnex,
   ];
   const built = buildGround(group, plates, MAT.floorWarm, true);
-  const ceilings = plates.map((plate) => plateCeiling(group, plate, 3.44, Math.max(2, Math.round(plate.w / 30))));
+  const ceilings: THREE.Object3D[] = plates.map((plate) => plateCeiling(group, plate, 3.44, Math.max(2, Math.round(plate.w / 30))));
   const wallGroups: Record<string, THREE.Group> = {
     north: new THREE.Group(),
     south: new THREE.Group(),
@@ -1984,12 +2012,14 @@ export function buildMeridianGallery(): HotelHallwayHandles {
       wallGroups,
     });
   }
-  wallRun(group, blockers, { axis: 'x', at: -44, from: -34, to: -25.6, height: 3.5, openings: [{ at: -30, width: 2.6 }], side: 'south', wallGroups });
+  // The rear lift bank stands on the gallery's centre line, so the way into
+  // the rear room runs past its east side.
+  wallRun(group, blockers, { axis: 'x', at: -44, from: -34, to: -25.6, height: 3.5, openings: [{ at: -26.9, width: 2.2 }], side: 'south', wallGroups });
 
   // Residents' lounge and the rear room open off the galleries.
   for (const [rect, openingSide, at] of [
     [RESIDENTIAL_PLATES.annex, 'south', RESIDENTIAL_PLATES.annex.x + RESIDENTIAL_PLATES.annex.w / 2] as const,
-    [RESIDENTIAL_PLATES.rearAnnex, 'south', -30] as const,
+    [RESIDENTIAL_PLATES.rearAnnex, 'south', -26.9] as const,
   ]) {
     roomWalls(group, blockers, rect, 3.3, [{ side: openingSide, at, width: 4 }]);
   }
@@ -2039,6 +2069,80 @@ export function buildMeridianGallery(): HotelHallwayHandles {
     place(group, planter(0.9), -32.8, 0, z);
     blockers.push({ x: -32.8, z, hw: 0.4, hd: 0.4 });
   }
+
+  // Gallery finish: a walnut-edged travertine runner down the spine and the
+  // Garden Gallery, warm cove lines under the ceiling and bronze sconces
+  // between the suite doors (one instanced draw for all of them).
+  const galleryUpper = new THREE.Group();
+  galleryUpper.name = 'gallery-upper';
+  group.add(galleryUpper);
+  finishConcourse(group, galleryUpper, { id: 'gallery-spine', name: 'Residential Gallery', kind: 'circulation', rect: RESIDENTIAL_PLATES.spine as Rect }, 3.6);
+  finishConcourse(group, galleryUpper, { id: 'gallery-rear', name: 'Garden Gallery', kind: 'circulation', rect: RESIDENTIAL_PLATES.rear as Rect }, 3.6);
+  for (const z of [-4.07, 4.07]) {
+    const cove = box(176, 0.05, 0.04, FINISH.cove);
+    cove.castShadow = false;
+    cove.position.set(0, 3.3, z);
+    group.add(cove);
+  }
+  {
+    const sconcePositions: { x: number; z: number; ry: number }[] = [];
+    for (const [side, z] of [['north', -4.06], ['south', 4.06]] as const) {
+      const doorXs = (side === 'north' ? northDoors : southDoors).map((slot) => slot.x);
+      for (let x = -86; x <= 86; x += 4) {
+        if (doorXs.some((dx) => Math.abs(dx - x) < 1.3)) continue;
+        if (Math.abs(x) < 14 && side === 'north') continue;
+        sconcePositions.push({ x, z, ry: side === 'north' ? 0 : Math.PI });
+      }
+    }
+    const sconces = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.34, 0.08), FINISH.amber, sconcePositions.length);
+    const m4 = new THREE.Matrix4();
+    sconcePositions.forEach((p, i) => {
+      m4.makeTranslation(p.x, 2.05, p.z);
+      sconces.setMatrixAt(i, m4);
+    });
+    sconces.instanceMatrix.needsUpdate = true;
+    group.add(sconces);
+  }
+
+  // Each residential floor has its own amenity in the annex and the rear room
+  // (winter garden, library, fitness, sky terrace, residents' kitchen, club
+  // lounge). One set per floor is built; setFloorState shows the right one.
+  const amenityFloors = new Map<number, { group: THREE.Group; blockers: Blocker[] }>();
+  for (let floor = 3; floor <= 8; floor += 1) {
+    const level = levelByNumber(floor);
+    if (!level) continue;
+    const floorGroup = new THREE.Group();
+    floorGroup.name = `gallery-amenity-${floor}`;
+    floorGroup.visible = false;
+    const floorBlockers: Blocker[] = [];
+    const floorSeats: SeatSpec[] = [];
+    const floorAnchors: AnchorSpec[] = [];
+    const sinkF: FinishSink = { blockers: floorBlockers, seats: floorSeats, anchors: floorAnchors };
+    const spaces = (levelSpaces(level) as unknown as PlanSpace[]).filter((space) => space.kind === 'amenity' || space.kind === 'outdoor' || space.kind === 'service');
+    for (const [plate, front] of [
+      [RESIDENTIAL_PLATES.annex as Rect, { side: 'south' as const, at: RESIDENTIAL_PLATES.annex.x + RESIDENTIAL_PLATES.annex.w / 2, width: 4 }],
+      [RESIDENTIAL_PLATES.rearAnnex as Rect, { side: 'south' as const, at: -26.9, width: 4 }],
+    ] as const) {
+      const space = spaces.find((entry) => insideRect(plate, entry.rect.x + entry.rect.w / 2, entry.rect.z + entry.rect.d / 2));
+      if (!space) continue;
+      const room = { id: `${space.id}`, name: space.name, kind: space.kind === 'outdoor' ? 'amenity' : space.kind, rect: plate };
+      const handled = finishRoom(floorGroup, galleryUpper, room, sinkF, { front, wallHeight: 3.3, ceilingHeight: 3.6 });
+      if (!handled) furnishRoom({ group: floorGroup, blockers: floorBlockers, seats: floorSeats, anchors: floorAnchors, rnd: seededRandom(floor) }, plate, space, front);
+    }
+    group.add(floorGroup);
+    amenityFloors.set(floor, { group: floorGroup, blockers: floorBlockers });
+  }
+  let activeAmenity: { group: THREE.Group; blockers: Blocker[] } | null = null;
+  const showAmenityFloor = (floor: number) => {
+    const next = amenityFloors.get(floor) ?? null;
+    if (next === activeAmenity) return;
+    if (activeAmenity) activeAmenity.group.visible = false;
+    activeAmenity = next;
+    if (activeAmenity) activeAmenity.group.visible = true;
+  };
+  showAmenityFloor(4);
+  isolateMaterials(galleryUpper);
+  ceilings.push(galleryUpper);
 
   // One door rig per slot; identities are rewritten by setFloorState.
   const doors: HallwayDoorSlot[] = slotList.map((slot) => {
@@ -2105,6 +2209,7 @@ export function buildMeridianGallery(): HotelHallwayHandles {
     playerSuiteFloor: number,
     _anisotropy?: number
   ) {
+    showAmenityFloor(floor);
     doors.forEach((door) => {
       const roomNumber = roomNumberForSlot(floor, door.index);
       const isHousekeeping = roomNumber === null;
@@ -2162,6 +2267,9 @@ export function buildMeridianGallery(): HotelHallwayHandles {
     if (doorsBlockPoint(doors.map((door) => door.doorRig), x, z, radius)) return false;
     if (!inDoor && !onPlate) return false;
     for (const blocker of blockers) {
+      if (Math.abs(x - blocker.x) < blocker.hw + radius && Math.abs(z - blocker.z) < blocker.hd + radius) return false;
+    }
+    for (const blocker of activeAmenity?.blockers ?? []) {
       if (Math.abs(x - blocker.x) < blocker.hw + radius && Math.abs(z - blocker.z) < blocker.hd + radius) return false;
     }
     return true;

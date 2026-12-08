@@ -5,6 +5,7 @@ import { SUITE_CLOSET } from './suiteFixtures';
 import { bathroomGroup } from './bathroomMeshes';
 import { createDoorRig, type DoorRig } from './doorRig';
 import { buildInteriorCeiling } from './interiorOcclusion';
+import { buildSuiteStyleSets } from './suiteStyles';
 import { bathroomDoorId, suiteDoorId } from '../../shared/doors.mjs';
 import { createFloorTexture } from './textures';
 import type { FloorStyleId, LightingMood, WallStyleId } from './types';
@@ -157,6 +158,7 @@ export function buildRoomArchitecture(
   });
 
   const wallHeight = 3.45;
+  const suiteStyleSets = buildSuiteStyleSets(wallHeight);
   const wallThick = 0.24;
 
   // Cutaway buckets, one per wall. A 360° orbit hides whichever walls sit
@@ -751,6 +753,7 @@ export function buildRoomArchitecture(
     fixtureTrim.color.setHex(palette?.joinery ?? 0xc7a879);
     fixtureWood.color.setHex(palette?.wood ?? 0x76543a);
     roomGroup.userData.suiteStyle = style?.id ?? null;
+    suiteStyleSets.apply(style?.id ?? null);
   }
 
   // Built-in personal-room fixtures: wardrobe and bathroom vanity/mirror.
@@ -817,6 +820,8 @@ export function buildRoomArchitecture(
     color: 0xefe8dc,
   });
   roomGroup.add(roomCeiling);
+  // The suite type's own architecture (feature wall, ceiling, curtains, rug).
+  roomGroup.add(suiteStyleSets.ground, suiteStyleSets.upper);
 
   return {
     roomGroup,
@@ -832,7 +837,7 @@ export function buildRoomArchitecture(
     entryDoorRig,
     bathroomDoor,
     interactiveDoors: [entryDoorRig, bathroomDoor],
-    ceilings: [roomCeiling],
+    ceilings: [roomCeiling, suiteStyleSets.upper],
     windowSkyMat,
     windowSunMat,
     updateSurfaces,
