@@ -104,6 +104,7 @@ export const PERMISSIONS = Object.freeze({
   ACCESS_SUPPORT_TOOLS: 'access_support_tools',
   MANAGE_SUPPORT_REQUESTS: 'manage_support_requests',
   VIEW_AUDIT_LOGS: 'view_audit_logs',
+  VERIFY_PLAYERS: 'verify_players',
 });
 
 /** Human-readable catalogue for the dashboard, documentation and tests. */
@@ -128,6 +129,7 @@ export const PERMISSION_DEFINITIONS = Object.freeze([
   { key: 'access_support_tools', label: 'Access support tools', group: 'Support', description: 'Open the support queue and read support requests.' },
   { key: 'manage_support_requests', label: 'Manage support requests', group: 'Support', description: 'Assign, answer and close support requests.' },
   { key: 'view_audit_logs', label: 'View audit logs', group: 'Audit', description: 'Read the append-only administrative audit trail.' },
+  { key: 'verify_players', label: 'Verify player identities', group: 'Players', description: 'Review identity verification requests and grant or decline VERIFIED status.' },
 ].map((entry) => Object.freeze(entry)));
 
 const P = PERMISSIONS;
@@ -154,7 +156,7 @@ export const ROLE_PERMISSIONS = Object.freeze({
     P.MANAGE_BUILDING_ACCESS, P.MANAGE_PUBLIC_SPACES, P.MANAGE_ROOM_PERMISSIONS,
     P.MANAGE_CITY_SETTINGS, P.MANAGE_APPROVED_ASSETS, P.MANAGE_ECONOMY,
     P.MANAGE_ANNOUNCEMENTS, P.MANAGE_COMMUNITY_SETTINGS, P.ACCESS_SUPPORT_TOOLS,
-    P.MANAGE_SUPPORT_REQUESTS, P.VIEW_AUDIT_LOGS,
+    P.MANAGE_SUPPORT_REQUESTS, P.VIEW_AUDIT_LOGS, P.VERIFY_PLAYERS,
   ]),
   management: Object.freeze([
     P.VIEW_ADMIN_DASHBOARD, P.VIEW_STAFF_DIRECTORY, P.VIEW_PLAYER_PROFILES,
@@ -162,14 +164,14 @@ export const ROLE_PERMISSIONS = Object.freeze({
     P.REVIEW_REPORTS, P.VIEW_MODERATION_HISTORY, P.REVIEW_APPEALS,
     P.MANAGE_BUILDING_ACCESS, P.MANAGE_PUBLIC_SPACES, P.MANAGE_ROOM_PERMISSIONS,
     P.MANAGE_APPROVED_ASSETS, P.MANAGE_ANNOUNCEMENTS, P.ACCESS_SUPPORT_TOOLS,
-    P.MANAGE_SUPPORT_REQUESTS, P.VIEW_AUDIT_LOGS,
+    P.MANAGE_SUPPORT_REQUESTS, P.VIEW_AUDIT_LOGS, P.VERIFY_PLAYERS,
   ]),
   administrator: Object.freeze([
     P.VIEW_ADMIN_DASHBOARD, P.VIEW_STAFF_DIRECTORY, P.VIEW_PLAYER_PROFILES,
     P.MANAGE_PLAYER_ACCOUNTS, P.MODERATE_PLAYERS, P.REVIEW_REPORTS,
     P.VIEW_MODERATION_HISTORY, P.MANAGE_BUILDING_ACCESS, P.MANAGE_PUBLIC_SPACES,
     P.MANAGE_ROOM_PERMISSIONS, P.MANAGE_APPROVED_ASSETS, P.ACCESS_SUPPORT_TOOLS,
-    P.MANAGE_SUPPORT_REQUESTS, P.VIEW_AUDIT_LOGS,
+    P.MANAGE_SUPPORT_REQUESTS, P.VIEW_AUDIT_LOGS, P.VERIFY_PLAYERS,
   ]),
   moderator: Object.freeze([
     P.VIEW_ADMIN_DASHBOARD, P.VIEW_STAFF_DIRECTORY, P.VIEW_PLAYER_PROFILES,

@@ -8,6 +8,7 @@ import { sanitizeAvatar, sanitizeOutfit, sanitizeText, pickOne } from './validat
 import { CHARACTER_MAKEOVER, makeoverChanges } from '../shared/character.mjs';
 import { normalizeVoicePreferences } from '../shared/voice-controls.mjs';
 import { friendRequestsAllowed } from './settings.mjs';
+import { onConnection, recordAura, recordPulse } from './identity.mjs';
 
 export const CHAT_SCOPES = ['city', 'world', 'dm', 'party'];
 const MAX_MESSAGE = 240;
@@ -100,6 +101,13 @@ export function updateProfile(userId, body = {}) {
   db.prepare(
     'UPDATE profiles SET display_name = ?, avatar_json = ?, bio = ?, voice_json = ?, updated_at = ? WHERE user_id = ?'
   ).run(displayName, JSON.stringify(avatar), bio, JSON.stringify(voice), now(), userId);
+  // A complete profile is a positive community contribution, once per account.
+  if (displayName.trim().length >= 2 && bio.trim().length >= 10 && avatar) {
+    recordAura(userId, 'profile_complete', {
+      ref: 'profile',
+      idempotencyKey: `profile-complete:${userId}`,
+    });
+  }
   return readProfile(userId);
 }
 
@@ -253,6 +261,7 @@ export function sendFriendRequest(userId, handle) {
     if (existing.status === 'accepted') throw conflict('You are already friends');
     if (existing.requested_by === userId) throw conflict('Request already sent');
     db.prepare("UPDATE friendships SET status = 'accepted' WHERE a = ? AND b = ?").run(a, b);
+    onConnection(userId, target.id);
     return { status: 'accepted' };
   }
   if (!friendRequestsAllowed(target.id)) {
@@ -272,6 +281,7 @@ export function acceptFriend(userId, otherId) {
   if (row.status === 'accepted') return { status: 'accepted' };
   if (row.requested_by === userId) throw forbidden('This request is yours to be accepted by them');
   db.prepare("UPDATE friendships SET status = 'accepted' WHERE a = ? AND b = ?").run(a, b);
+  onConnection(userId, otherId);
   return { status: 'accepted' };
 }
 
@@ -362,6 +372,12 @@ export function recordMessage({ scope, scopeId, userId, body }) {
   db.prepare(
     'INSERT INTO chat_messages (id, scope, scope_id, user_id, body, created_at) VALUES (?, ?, ?, ?, ?, ?)'
   ).run(id, scope, scopeId, userId, clean, at);
+  // PULSE for real conversation, deduplicated per room inside the repeat window.
+  try {
+    recordPulse(userId, 'message', `${scope}:${scopeId}`);
+  } catch {
+    // A reputation hiccup must never drop the message that was already stored.
+  }
   return { id, scope, scopeId, userId, body: clean, createdAt: at };
 }
 

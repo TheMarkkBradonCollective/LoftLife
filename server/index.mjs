@@ -25,23 +25,34 @@ import {
   CLOTHING_SHOP,
   FURNITURE_SHOP,
   GENERAL_STORE_SHOP,
-  MARKS,
-  adjustMarks,
+  TONGBAO,
+  YUANZI,
+  adjustCurrency,
   adminEconomySnapshot,
   bankTransfer,
   claimDaily,
   ensureBankAccount,
   getBankOverview,
   getWallet,
+  grantCurrency,
   grantItem,
-  grantMarks,
   listInventory,
   purchase,
   refundPurchase,
   transactionHistory,
+  transferToPlayer,
 } from './economy.mjs';
+import {
+  identityDashboard,
+  listVerificationQueue,
+  requestVerification,
+  reviewVerification,
+  verificationFor,
+  verificationHistory,
+} from './identity.mjs';
 import { CLOTHING_CATEGORIES } from '../shared/character.mjs';
-import { DAILY_REWARD, MARKS_BRAND } from '../shared/finance.mjs';
+import { DAILY_REWARD, WALLET_CURRENCIES, currencyMeta } from '../shared/finance.mjs';
+import { PERMISSIONS, hasPermission, permissionsForRole } from '../shared/staff-permissions.mjs';
 import { ApiError, forbidden, handler, notFound, unauthorized } from './errors.mjs';
 import {
   applyAssetOverride,
@@ -244,6 +255,7 @@ export function createApp() {
         user: publicUser(req.user),
         profile: readProfile(req.user.id),
         wallet: getWallet(req.user.id),
+        identity: identityDashboard(req.user.id),
         bank: getBankOverview(req.user.id),
         inventory: listInventory(req.user.id),
         outfits: listOutfits(req.user.id),
@@ -365,14 +377,14 @@ export function createApp() {
   /* -------------------------------- shop -------------------------------- */
 
   app.get('/api/shop', (_req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=60');
     res.json({
-      currency: MARKS,
-      brand: MARKS_BRAND,
+      currencies: WALLET_CURRENCIES.map((currency) => currencyMeta(currency)),
       furniture: FURNITURE_SHOP,
       clothing: CLOTHING_SHOP,
       general: GENERAL_STORE_SHOP,
       clothingCategories: CLOTHING_CATEGORIES,
-      dailyReward: DAILY_REWARD.marks,
+      dailyReward: { ...DAILY_REWARD },
     });
   });
 
@@ -404,13 +416,22 @@ export function createApp() {
       const q = String(req.query.q ?? '').trim().toLowerCase().slice(0, 32);
       const rows = db
         .prepare(
-          `SELECT u.id, u.handle, u.email, COALESCE(w.marks, 0) AS marks, COALESCE(w.cash, 0) AS cash
+          `SELECT u.id, u.handle, u.email,
+                  COALESCE(w.yuanzi, 0) AS yuanzi, COALESCE(w.tongbao, 0) AS tongbao,
+                  COALESCE(w.marks, 0) AS retained_marks
            FROM users u LEFT JOIN wallets w ON w.user_id = u.id
            WHERE (? = '' OR lower(u.handle) LIKE ? OR lower(u.email) LIKE ?)
            ORDER BY u.created_at DESC LIMIT 25`
         )
-        .all(q, `%${q}%`, `%${q}%`);
-      res.json(rows.map((row) => ({ ...row, marks: Number(row.marks), cash: Number(row.cash) })));
+        .all(q, `%${q}%`);
+      res.json(
+        rows.map((row) => ({
+          ...row,
+          yuanzi: Number(row.yuanzi),
+          tongbao: Number(row.tongbao),
+          retained_marks: Number(row.retained_marks),
+        }))
+      );
     })
   );
 
@@ -429,9 +450,10 @@ export function createApp() {
     handler((req, res) => {
       const body = req.body ?? {};
       res.json(
-        adjustMarks({
+        adjustCurrency({
           userId: adminPlayer(body.userId ?? body.handle),
           actorId: req.user.id,
+          currency: body.currency === TONGBAO ? TONGBAO : YUANZI,
           delta: Number(body.delta),
           reason: body.reason,
           kind: body.kind === 'promo_grant' ? 'promo_grant' : 'admin_adjustment',
@@ -460,7 +482,13 @@ export function createApp() {
         );
       }
       return res.json(
-        grantMarks({ userId, actorId: req.user.id, marks: Number(body.marks), reason: body.reason })
+        grantCurrency({
+          userId,
+          actorId: req.user.id,
+          currency: body.currency === TONGBAO ? TONGBAO : YUANZI,
+          amount: Number(body.amount ?? body.marks),
+          reason: body.reason,
+        })
       );
     })
   );
@@ -549,6 +577,138 @@ export function createApp() {
     '/api/economy/daily',
     requireAuth,
     handler((req, res) => res.json(claimDaily(req.user.id)))
+  );
+
+  /* --------------------------- identity & social ------------------------ */
+
+  /**
+   * The complete profile dashboard: real profile, identity scores, wallet and
+   * bank balances. Everything is read server-side from account state; nothing
+   * here accepts a submitted score or balance.
+   */
+  app.get(
+    '/api/profile/dashboard',
+    requireAuth,
+    handler((req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        profile: readProfile(req.user.id),
+        identity: identityDashboard(req.user.id),
+        wallet: getWallet(req.user.id),
+        bank: getBankOverview(req.user.id),
+        inventorySummary: {
+          furniture: listInventory(req.user.id)
+            .filter((entry) => entry.kind === 'furniture')
+            .reduce((total, entry) => total + entry.qty, 0),
+          clothing: listInventory(req.user.id)
+            .filter((entry) => entry.kind === 'clothing')
+            .reduce((total, entry) => total + entry.qty, 0),
+        },
+      });
+    })
+  );
+
+  app.get(
+    '/api/identity',
+    requireAuth,
+    handler((req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(identityDashboard(req.user.id));
+    })
+  );
+
+  app.get(
+    '/api/achievements',
+    requireAuth,
+    handler((req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      const identity = identityDashboard(req.user.id);
+      res.json({ ...identity.achievements, verified: identity.verified, stats: identity.stats });
+    })
+  );
+
+  /**
+   * Identity verification request. A player can only ask; the VERIFIED state
+   * is granted by a reviewer with the verify_players permission.
+   */
+  app.post(
+    '/api/identity/verify/request',
+    requireAuth,
+    writeLimiter,
+    handler((req, res) => {
+      res.status(201).json({
+        verification: requestVerification(req.user.id, req.body ?? {}),
+        history: verificationHistory(req.user.id),
+      });
+    })
+  );
+
+  app.get(
+    '/api/identity/verify',
+    requireAuth,
+    handler((req, res) =>
+      res.json({
+        verification: verificationFor(req.user.id),
+        history: verificationHistory(req.user.id),
+      })
+    )
+  );
+
+  /** Player-to-player payment in one currency, atomic and idempotent. */
+  app.post(
+    '/api/economy/transfer',
+    requireAuth,
+    writeLimiter,
+    handler((req, res) => res.json(transferToPlayer(req.user.id, req.body ?? {})))
+  );
+
+  /* ---------------------- verification administration -------------------- */
+
+  /**
+   * The Node authority stores game accounts with role 'admin' or 'player'; the
+   * Cloudflare console maps staff assignments to permissions. A platform admin
+   * receives the Founder permission set, so verification review is gated by the
+   * same explicit `verify_players` capability on both paths.
+   */
+  const permissionsOf = (user) => {
+    if (!user) return [];
+    if (user.role === 'admin') return permissionsForRole('founder');
+    return permissionsForRole(user.role);
+  };
+  const requirePermission = (permission) => (req, _res, next) => {
+    if (!req.user) return next(unauthorized('Sign in required'));
+    if (!hasPermission(permissionsOf(req.user), permission)) {
+      return next(forbidden('You do not have permission to do that'));
+    }
+    return next();
+  };
+
+  app.get(
+    '/api/admin/console/verification',
+    requireAuth,
+    requirePermission(PERMISSIONS.VERIFY_PLAYERS),
+    handler((req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ requests: listVerificationQueue(String(req.query.status ?? 'pending')) });
+    })
+  );
+
+  app.post(
+    '/api/admin/console/verification/:userId',
+    requireAuth,
+    requirePermission(PERMISSIONS.VERIFY_PLAYERS),
+    writeLimiter,
+    handler((req, res) => {
+      const body = req.body ?? {};
+      res.json({
+        verification: reviewVerification({
+          actorId: req.user.id,
+          userId: String(req.params.userId),
+          decision: body.decision,
+          note: body.note,
+        }),
+      });
+    })
   );
 
   /* -------------------------------- suite ------------------------------- */
