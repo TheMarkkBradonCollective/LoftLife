@@ -6,7 +6,9 @@ Status legend: **Done** (implemented and verified) · **Partial** (real function
 **Not started**.
 
 > **Audited 7 December 2026.** These statuses are being reconciled with the recovery plan; the
-> authoritative per-requirement record is [ACCEPTANCE.md](ACCEPTANCE.md).
+> authoritative per-requirement record is [ACCEPTANCE.md](ACCEPTANCE.md). The work order for every
+> remaining item is [MASTER-ROADMAP.md](MASTER-ROADMAP.md); where this page and that one disagree,
+> the master roadmap wins.
 
 ## Where we are
 

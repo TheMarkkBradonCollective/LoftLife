@@ -24,6 +24,7 @@ const CURRENT_DOCS = [
   'README.md',
   'plan.md',
   'docs/ACCEPTANCE.md',
+  'docs/MASTER-ROADMAP.md',
   'docs/MAPS-NAVIGATION.md',
   'docs/MERIDIAN-BUILDING.md',
   'docs/ROADMAP.md',

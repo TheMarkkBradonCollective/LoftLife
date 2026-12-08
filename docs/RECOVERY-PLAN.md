@@ -6,6 +6,10 @@ and physical-device/two-client evidence. Phase 2 has not passed; Phase 3 has not
 
 **Document authority.** This file owns requirements, decisions, architecture rules, phase order and
 phase exit criteria. [ACCEPTANCE.md](ACCEPTANCE.md) owns per-requirement status and evidence.
+[MASTER-ROADMAP.md](MASTER-ROADMAP.md) owns the work order from 8 December 2026 onwards: it turns
+the phases below into dependency-ordered workstreams so an open evidence item on one phase no
+longer stops unrelated work. The requirements, decisions and exit criteria in this file are
+unchanged by that.
 [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) owns the visual specification and is rewritten to §3 in
 Phase 2. [AUDIT-2026-12-07.md](AUDIT-2026-12-07.md) owns the pre-recovery baseline evidence.
 
