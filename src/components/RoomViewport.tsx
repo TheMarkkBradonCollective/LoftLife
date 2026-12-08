@@ -3123,6 +3123,20 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         }
         const nearbyLobbyDoor = doorNearby({ x: av.x, z: av.z });
         if (nearbyLobbyDoor) return doorPromptFor(nearbyLobbyDoor);
+        // Reception, concierge, shops and cafés: the nearest anchor in range.
+        let nearestLobbyAnchor: (typeof lobbyHandles.anchors)[number] | null = null;
+        let nearestLobbyGap = Infinity;
+        for (const anchor of lobbyHandles.anchors) {
+          const gap = Math.hypot(av.x - anchor.x, av.z - anchor.z) - (anchor.range ?? 2.6);
+          if (gap < 0 && gap < nearestLobbyGap) {
+            nearestLobbyAnchor = anchor;
+            nearestLobbyGap = gap;
+          }
+        }
+        if (nearestLobbyAnchor) {
+          const anchor = nearestLobbyAnchor;
+          return { label: actionLabel(anchor.label), execute: () => useAnchor(anchor) };
+        }
         for (const npc of lobbyHandles.npcs) {
           if (Math.hypot(av.x - (npc.x + 2.0), av.z - npc.z) < 2.15) {
             return {
