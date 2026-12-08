@@ -214,20 +214,13 @@ test('hotel: lobby, rooftop and amenity wings relay presence and floor changes',
   const { client: clientA } = await joinCity(a.token);
   const { client: clientB } = await joinCity(b.token);
 
-  const seenAt = (location, floor) =>
-    clientB.waitFor(
-      (m) =>
-        m.t === 'snapshot' &&
-        m.players.some(
-          (player) =>
-            player.userId === a.user.id &&
-            player.location === location &&
-            player.floor === floor
-        )
-    );
+  const seenAt = (location, floor, expectedX) =>
+    clientB.waitFor((m) => m.t === 'snapshot' && m.players.some((player) =>
+      player.userId === a.user.id && player.location === location && player.floor === floor &&
+      (expectedX === undefined || Math.abs(player.x - expectedX) < 0.05)));
 
   clientA.send({ t: 'pose', x: 3, z: 2, y: 0, yaw: 0.2, location: 'lobby', floor: 1 });
-  let snapshot = await seenAt('lobby', 1);
+  let snapshot = await seenAt('lobby', 1, 3);
   let seen = snapshot.players.find((player) => player.userId === a.user.id);
   assert.equal(seen.x, 3, 'hotel-local lobby coordinates are relayed unchanged');
 

@@ -1020,7 +1020,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                             <>
                               <span className="block truncate text-xs font-semibold">{outfit.name}</span>
                               <span className={`block truncate text-xs ${muted}`}>
-                                {outfit.config.topStyle.replace(/_/g, ' ')} · {outfit.config.bottomStyle.replace(/_/g, ' ')}
+                                {(outfit.config.topStyle ?? '—').replace(/_/g, ' ')} · {(outfit.config.bottomStyle ?? '—').replace(/_/g, ' ')}
                               </span>
                             </>
                           )}
