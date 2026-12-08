@@ -3277,7 +3277,50 @@ const WORLD_PALETTES = {
   tile: WORLD_TILE,
 };
 
-// [id, name, category, subcategory, [w, d], price, kind, params, palette, description, layer?]
+
+/* World Asset Pack sheets 02 (living room) and 04 (kitchen & bath): the first swatch is the sheet colour. */
+const WP = (...pairs) => pairs.map(([label, hex]) => ({ label, hex }));
+const HOME_CHARCOAL = ['Charcoal', '#3e4046'];
+const HOME_LIGHT_GREY = ['Light Grey', '#a9aaad'];
+const HOME_OAT = ['Oat', '#d8cfc1'];
+const HOME_LAVENDER = ['Lavender', '#a892cc'];
+const HOME_OAK = ['Natural Oak', '#c48f58'];
+const HOME_WALNUT = ['Smoked Walnut', '#7a5638'];
+const HOME_CHALK = ['Chalk White', '#ecebe8'];
+const HOME_BLACK = ['Matte Black', '#1f2024'];
+const HOME_BRASS = ['Brushed Brass', '#b59a63'];
+const HOME_CHROME = ['Chrome', '#c9ccd1'];
+const HOME_STEEL = ['Brushed Steel', '#b9bcc1'];
+const WORLD_HOME_PALETTES = {
+  sofa_charcoal: WP(HOME_CHARCOAL, HOME_LIGHT_GREY, HOME_OAT, HOME_LAVENDER),
+  sofa_grey: WP(HOME_LIGHT_GREY, HOME_CHARCOAL, HOME_OAT, HOME_LAVENDER),
+  leather_black: WP(['Black Leather', '#222327'], ['Cognac', '#8a5532'], ['Chalk', '#e4ded3']),
+  fabric_lavender: WP(HOME_LAVENDER, ['Blush', '#dfa7b4'], ['Sky Blue', '#8fb6d6'], HOME_CHARCOAL),
+  frame_black: WP(HOME_BLACK, HOME_BRASS, HOME_CHROME),
+  home_oak: WP(HOME_OAK, HOME_WALNUT, ['Pale Ash', '#dcc9ab'], HOME_CHALK),
+  console_black: WP(HOME_BLACK, HOME_OAK, HOME_CHALK),
+  tv_black: WP(['Black', '#18191c'], ['Silver', '#b5bac1']),
+  table_white: WP(['Chalk', '#ebe8e3'], HOME_OAK, HOME_BLACK),
+  rug_graphite: WP(['Graphite', '#7b7b80'], ['Oat', '#cfc4b4'], ['Blush', '#d9a9b7']),
+  rug_sand: WP(['Sand', '#bba68f'], ['Dove Grey', '#9a9a9d'], ['Lavender', '#b6a7d6']),
+  console_white: WP(HOME_CHALK, HOME_OAK, HOME_BLACK),
+  pouf_charcoal: WP(['Charcoal', '#3b3c41'], HOME_LAVENDER, ['Blush', '#dfa7b4'], HOME_OAT),
+  kitchen_white: WP(HOME_CHALK, ['Sage', '#8ea08a'], ['Navy', '#2f3d55'], ['Matte Black', '#2a2b2f']),
+  appliance_steel: WP(HOME_STEEL, ['Matte Black', '#2a2b2f'], HOME_CHALK),
+  stool_teak: WP(['Teak', '#9a5a2e'], HOME_OAK, HOME_WALNUT),
+  china_white: WP(['Gloss White', '#f6f6f4'], ['Matte Black', '#2a2b2f'], ['Stone Grey', '#bdbab3']),
+  tile_white: WP(['White Tile', '#f2f2f0'], ['Sage Tile', '#b9c7b4'], ['Grey Tile', '#a9abae']),
+  mirror_black: WP(HOME_BLACK, HOME_BRASS, HOME_CHROME),
+  metal_chrome: WP(HOME_CHROME, ['Brass', '#c2a26a'], HOME_BLACK),
+  towel_grey: WP(['Dove Grey', '#86888c'], HOME_CHALK, ['Blush', '#dfa7b4'], ['Sky Blue', '#8fb6d6']),
+  shelf_white: WP(HOME_CHALK, HOME_OAK, HOME_BLACK),
+  // Lounge sheet 11 stools.
+  stool_grey: WP(['Charcoal Weave', '#56585d'], ['Slate Weave', '#6a7683'], ['Oat Canvas', '#ded5c4'], ['Blush Linen', '#dfa7b4']),
+  stool_cognac: WP(['Cognac Leather', '#7b4a2b'], ['Black Leather', '#222327'], ['Oxblood', '#5a2326']),
+  stool_black: WP(['Matte Black', '#1f2024'], ['Charcoal', '#3e4046'], ['Cognac', '#7b4a2b']),
+};
+
+// [id, name, category, subcategory, [w, d], price, kind, params, palette, description, layer?, extra?]
 const WORLD_SET = [
   // Patio and outdoor living (16)
   ['patio_table_dining', 'Teak Slat Dining Table', 'outdoor', 'props', [2, 1], 320, 'patio_table', { variant: 'dining' }, 'timber', 'Slatted teak dining table on a black powder-coated steel frame.'],
@@ -3301,13 +3344,13 @@ const WORLD_SET = [
   ['bar_counter_pink', 'LED Bar Counter (Pink)', 'nightlife', 'entry', [3, 1], 680, 'bar_counter', { led: '#ff2f9a', width: 3 }, 'club', 'Dark timber bar counter with a recessed pink LED channel.'],
   ['bar_counter_violet', 'LED Bar Counter (Violet)', 'nightlife', 'entry', [3, 1], 680, 'bar_counter', { led: '#a855f7', width: 3 }, 'club', 'Dark timber bar counter with a violet LED wash.'],
   ['bottle_shelf', 'Back-Bar Bottle Shelf', 'nightlife', 'entry', [1, 1], 320, 'bottle_shelf', {}, 'club', 'Open bottle display with lit blue and pink bottles.'],
-  ['bar_stool_fabric', 'Fabric Bar Stool', 'nightlife', 'club_seating', [1, 1], 180, 'bar_stool', { variant: 'fabric' }, 'fabric', 'Upholstered bucket stool on a round chrome base.'],
-  ['bar_stool_leather', 'Leather Bar Stool', 'nightlife', 'club_seating', [1, 1], 210, 'bar_stool', { variant: 'leather' }, 'timber', 'Cognac leather stool with a brushed steel footring.'],
-  ['bar_stool_black', 'Black Bar Stool', 'nightlife', 'club_seating', [1, 1], 190, 'bar_stool', { variant: 'black' }, 'paint', 'Matte black counter stool with a low curved back.'],
-  ['dj_booth', 'DJ Booth Console', 'nightlife', 'dj', [3, 1], 720, 'club_dj_booth', {}, 'club', 'Long DJ booth with two turntables, a mixer and a booth monitor.'],
+  ['bar_stool_fabric', 'Fabric Bar Stool', 'nightlife', 'club_seating', [1, 1], 180, 'bar_stool', { variant: 'fabric' }, 'stool_grey', 'Padded dark grey bar stool with a low back, gas lift, footring and black disc base.'],
+  ['bar_stool_leather', 'Leather Bar Stool', 'nightlife', 'club_seating', [1, 1], 210, 'bar_stool', { variant: 'leather' }, 'stool_cognac', 'Brown leather bar stool with a low back on a chrome gas-lift column and footring.'],
+  ['bar_stool_black', 'Black Bar Stool', 'nightlife', 'club_seating', [1, 1], 190, 'bar_stool', { variant: 'black' }, 'stool_black', 'All-black padded bar stool with a low back, footring and disc base.'],
+  ['dj_booth', 'DJ Booth Console', 'nightlife', 'dj', [3, 1], 720, 'club_dj_booth', {}, 'club', 'Black DJ booth with a steel trim band, a recessed controller deck and a booth monitor.'],
   ['dj_controller', 'DJ Controller', 'nightlife', 'dj', [2, 1], 380, 'dj_deck', { variant: 'controller' }, 'steel', 'Two-channel controller with jog wheels and channel faders.'],
   ['dj_turntable', 'Turntable Deck', 'nightlife', 'dj', [1, 1], 240, 'dj_deck', { variant: 'turntable' }, 'steel', 'Single direct-drive turntable with a chrome tonearm.'],
-  ['dj_mixer', 'Mixer Deck', 'nightlife', 'dj', [1, 1], 220, 'dj_deck', { variant: 'mixer' }, 'steel', 'Compact four-channel mixer with metal faders.'],
+  ['dj_mixer', 'Mixer Deck', 'nightlife', 'dj', [1, 1], 220, 'dj_deck', { variant: 'mixer' }, 'steel', 'Compact single-deck controller with one jog platter and a strip of effect knobs.'],
   ['stage_low', 'Low Stage Platform', 'nightlife', 'stage', [4, 2], 420, 'stage_platform', { width: 4, depth: 2, height: 0.3 }, 'steel', 'Low black stage deck for dance floors and DJ risers.'],
   ['stage_step', 'Stage with Step', 'nightlife', 'stage', [4, 2], 480, 'stage_platform', { variant: 'step', width: 4, depth: 2, height: 0.35 }, 'steel', 'Stage deck with an integrated front step.'],
   ['stage_main', 'Main Stage Platform', 'nightlife', 'stage', [5, 3], 560, 'stage_platform', { width: 5, depth: 3, height: 0.45 }, 'steel', 'Full-height performance stage for bands and events.'],
@@ -3317,10 +3360,10 @@ const WORLD_SET = [
   ['club_stairs', 'Club Step Unit', 'nightlife', 'stage', [2, 1], 260, 'club_stairs', {}, 'steel', 'Three-step black access stair for stage platforms.'],
   ['stanchion_violet', 'Violet Rope Stanchions', 'nightlife', 'entry', [2, 1], 130, 'stanchion_pair', { rope: '#8b3fd6' }, 'club', 'Pair of brass stanchions with a violet rope.'],
   ['stanchion_pink', 'Pink Rope Stanchions', 'nightlife', 'entry', [2, 1], 130, 'stanchion_pair', { rope: '#e0418f' }, 'club', 'Pair of brass stanchions with a pink rope.'],
-  ['club_sofa', 'Curved Leather Sofa', 'nightlife', 'club_seating', [3, 2], 890, 'club_sofa', {}, 'paint', 'Curved channel-stitched leather banquette for VIP booths.'],
+  ['club_sofa', 'Curved Leather Sofa', 'nightlife', 'club_seating', [3, 2], 890, 'club_sofa', {}, 'leather_black', 'Half-round black leather banquette with a channel-tufted back, for VIP booths.'],
   ['cocktail_table', 'Cocktail Table', 'nightlife', 'club_seating', [1, 1], 180, 'cocktail_table', {}, 'steel', 'Round bar-height table on a weighted column base.'],
-  ['pa_speaker', 'PA Speaker', 'nightlife', 'dj', [1, 1], 320, 'pa_speaker', {}, 'steel', 'Two-way PA cabinet with a recessed grille.'],
-  ['stage_spot', 'Stage Spotlight', 'nightlife', 'lighting', [1, 1], 160, 'stage_spot', {}, 'steel', 'Stand-mounted spotlight with a warm lens.'],
+  ['pa_speaker', 'PA Speaker', 'nightlife', 'dj', [1, 1], 320, 'pa_speaker', {}, 'steel', 'Two-way PA cabinet with a horn tweeter over a big woofer.'],
+  ['stage_spot', 'Stage Spotlight', 'nightlife', 'lighting', [1, 1], 160, 'stage_spot', {}, 'steel', 'Stage spotlight in a yoke on a short pole and disc base, with a warm glowing lens.'],
 
   // Landscaping (16)
   ['tree_broadleaf', 'Broadleaf Street Tree', 'plants_rugs', 'plants', [3, 3], 260, 'planting_tree', { variant: 'broadleaf' }, 'greenery', 'Full-crown shade tree for boulevards and courtyards.'],
@@ -3437,11 +3480,47 @@ const WORLD_SET = [
   ['plinth', 'Stone Plinth', 'structure', 'grounds', [2, 1], 180, 'plinth', {}, 'stone', 'Cast stone plinth for displays and steps.'],
   ['plinth_long', 'Long Stone Plinth', 'structure', 'grounds', [4, 1], 260, 'plinth', { width: 3.6 }, 'stone', 'Long cast stone plinth for planters and seating.'],
   ['floor_grate', 'Metal Floor Grate', 'structure', 'floors', [1, 1], 60, 'floor_grate', {}, 'steel', 'Recessed metal drainage grate.'],
+
+  // Living room, World Asset Pack sheet 02 (14)
+  ['sofa_charcoal', 'Charcoal Track-Arm Sofa', 'living', 'seating', [3, 1], 720, 'home_sofa', { seats: 3 }, 'sofa_charcoal', 'Three-seat charcoal sofa with soft track arms, loose cushions and small black feet.', undefined, { sittable: true, seatOffset: [0, 0.5, 0.07], seatApproach: [0, 1.1] }],
+  ['sofa_grey', 'Light Grey Two-Seat Sofa', 'living', 'seating', [2, 1], 560, 'home_sofa', { seats: 2 }, 'sofa_grey', 'Two-seat light grey sofa with track arms and loose seat and back cushions.', undefined, { sittable: true, seatOffset: [0, 0.5, 0.07], seatApproach: [0, 1.1] }],
+  ['armchair_leather', 'Black Leather Armchair', 'living', 'seating', [1, 1], 340, 'home_armchair', { variant: 'leather' }, 'leather_black', 'Boxy black leather armchair on slim chrome legs.', undefined, { sittable: true, seatOffset: [0, 0.48, 0.07], seatApproach: [0, 1.0] }],
+  ['armchair_lavender', 'Lavender Club Chair', 'living', 'seating', [1, 1], 310, 'home_armchair', { variant: 'club' }, 'fabric_lavender', 'Rounded lavender club chair with flared arms on splayed black legs.', undefined, { sittable: true, seatOffset: [0, 0.5, 0.07], seatApproach: [0, 1.0] }],
+  ['coffee_table_glass', 'Glass Box Coffee Table', 'living', 'tables', [1, 1], 240, 'home_coffee_table', { variant: 'glass' }, 'frame_black', 'Clear glass top on a slim black box frame.'],
+  ['coffee_table_oak', 'Oak Waterfall Coffee Table', 'living', 'tables', [1, 1], 220, 'home_coffee_table', { variant: 'oak', width: 1.0, depth: 0.56 }, 'home_oak', 'Solid oak coffee table with a thick top folding into two slab legs.'],
+  ['tv_console_black', 'Black Media Console', 'living', 'electronics', [2, 1], 280, 'home_media_console', { variant: 'black' }, 'console_black', 'Long black TV console with a closed cupboard and an open shelf bay.'],
+  ['tv_flat', 'Flat-Screen TV', 'living', 'electronics', [1, 1], 650, 'home_tv', {}, 'tv_black', '55-inch flat-screen TV on two splayed feet.'],
+  ['bookcase_oak', 'Oak Open Bookcase', 'living', 'living', [1, 1], 260, 'home_bookcase', {}, 'home_oak', 'Oak bookcase with four open bays and pink, blue and lavender books.'],
+  ['side_table_round', 'Round Side Table', 'living', 'tables', [1, 1], 110, 'home_side_table', {}, 'table_white', 'Round white side table with a thick top on four splayed legs.'],
+  ['rug_lattice', 'Grey Lattice Rug', 'plants_rugs', 'rugs', [2, 2], 180, 'home_rug', { variant: 'lattice' }, 'rug_graphite', 'Low-pile graphite rug with a pale diamond lattice.', 'rug'],
+  ['rug_round_sand', 'Round Sand Rug', 'plants_rugs', 'rugs', [2, 2], 150, 'home_rug', { variant: 'round' }, 'rug_sand', 'Plain round rug in soft sand felt.', 'rug'],
+  ['media_console_white', 'White Low Media Unit', 'living', 'electronics', [2, 1], 260, 'home_media_console', { variant: 'white' }, 'console_white', 'Low white media unit with two open cubbies and a flush door.'],
+  ['pouf_charcoal', 'Charcoal Pouf', 'living', 'seating', [1, 1], 90, 'home_pouf', {}, 'pouf_charcoal', 'Soft square pouf in charcoal felt with a little pink LoftLife tag.', undefined, { sittable: true, seatOffset: [0, 0.4, 0], seatApproach: [0, 0.9] }],
+
+  // Kitchen and bath, World Asset Pack sheet 04 (17)
+  ['kitchen_island_doors', 'White Kitchen Island', 'kitchen', 'kitchen', [2, 1], 820, 'kitchen_island_unit', { variant: 'doors' }, 'kitchen_white', 'White three-door kitchen island with a pale stone top.'],
+  ['kitchen_breakfast_bar', 'White Breakfast Counter', 'kitchen', 'kitchen', [2, 1], 700, 'kitchen_island_unit', { variant: 'bar', width: 1.6 }, 'kitchen_white', 'Breakfast counter with end panels, a plain front and a stone top.'],
+  ['fridge_steel', 'Stainless Bottom-Freezer Fridge', 'kitchen', 'kitchen', [1, 1], 1400, 'kitchen_fridge_steel', {}, 'appliance_steel', 'Stainless fridge with a tall door, bottom freezer drawer and chrome bar handles.'],
+  ['range_steel', 'Stainless Gas Range', 'kitchen', 'kitchen', [1, 1], 1100, 'kitchen_range_steel', {}, 'appliance_steel', 'Freestanding gas range with cast-iron grates, five knobs and a glass oven door.'],
+  ['sink_cabinet', 'White Sink Cabinet', 'kitchen', 'kitchen', [1, 1], 540, 'kitchen_sink_cabinet', {}, 'kitchen_white', 'Two-door white sink base with a stone top, steel basin and gooseneck tap.'],
+  ['counter_stool', 'Teak Counter Stool', 'kitchen', 'kitchen', [1, 1], 140, 'kitchen_counter_stool', {}, 'stool_teak', 'Square teak-topped counter stool on a splayed black steel frame with a footrest ring.', undefined, { sittable: true, seatOffset: [0, 0.76, 0], seatApproach: [0, 0.8] }],
+  ['toilet', 'One-Piece Toilet', 'bathroom', 'bathroom', [1, 1], 380, 'bath_toilet', {}, 'china_white', 'Modern one-piece gloss white toilet with a soft-close lid.', undefined, { sittable: true, seatOffset: [0, 0.43, 0.05], seatApproach: [0, 0.8] }],
+  ['shower_cubicle', 'Glass Shower Cubicle', 'bathroom', 'bathroom', [1, 1], 1200, 'bath_shower_cubicle', {}, 'tile_white', 'Corner shower with white tiled walls, chrome-trimmed glass and a rain head.'],
+  ['bath_vanity', 'White Bathroom Vanity', 'bathroom', 'bathroom', [1, 1], 520, 'bath_vanity_unit', {}, 'kitchen_white', 'Two-door white vanity with an integrated basin top and gooseneck tap.'],
+  ['mirror_square_black', 'Square Black Wall Mirror', 'bathroom', 'bathroom', [1, 0.2], 140, 'bath_wall_mirror', {}, 'mirror_black', 'Square wall mirror in a softly rounded black frame.', 'wall', { wallHeight: 1.15 }],
+  ['range_hood_steel', 'Stainless Chimney Hood', 'kitchen', 'kitchen', [1, 0.2], 460, 'kitchen_chimney_hood', {}, 'appliance_steel', 'Wall chimney range hood in brushed stainless steel.', 'wall', { wallHeight: 1.6 }],
+  ['dishwasher_steel', 'Stainless Dishwasher', 'kitchen', 'kitchen', [1, 1], 720, 'kitchen_dishwasher_steel', {}, 'appliance_steel', 'Stainless dishwasher with a dark control strip and bar handle.'],
+  ['vanity_mirror_round', 'Round Vanity Mirror', 'bathroom', 'bathroom', [1, 1], 60, 'bath_vanity_mirror', {}, 'metal_chrome', 'Tabletop round mirror in a chrome yoke on a weighted base.'],
+  ['bathtub_oval', 'Oval Freestanding Bathtub', 'bathroom', 'bathroom', [2, 1], 1500, 'bath_tub_freestanding', {}, 'china_white', 'Gloss white oval freestanding tub with a floor-mounted gooseneck filler.'],
+  ['towel_rail', 'Towel Rail', 'bathroom', 'bathroom', [1, 0.2], 70, 'bath_towel_rail', {}, 'towel_grey', 'Chrome wall rail with a folded grey towel.', 'wall', { wallHeight: 0.7 }],
+  ['towel_rail_short', 'Short Towel Rail', 'bathroom', 'bathroom', [1, 0.2], 65, 'bath_towel_rail', { width: 0.52, towel: 0.26, offset: 0.04 }, 'towel_grey', 'Short chrome wall rail with a hand towel.', 'wall', { wallHeight: 0.7 }],
+  ['bath_shelf', 'Bath Shelf with Bottles', 'bathroom', 'bathroom', [1, 0.2], 55, 'bath_shelf_bottles', {}, 'shelf_white', 'Floating white shelf with pink, lavender and blue pump bottles.', 'wall', { wallHeight: 1.1 }],
 ];
 
 for (const row of WORLD_SET) {
-  const [suffix, name, category, subcategory, size, price, kind, params, paletteKey, description, layer] = row;
+  const [suffix, name, category, subcategory, size, price, kind, params, paletteKey, description, layer, extra] = row;
   add({
+    ...(extra ?? {}),
     id: `world_${suffix}`,
     name,
     category,
@@ -3449,10 +3528,10 @@ for (const row of WORLD_SET) {
     size,
     description,
     model: { kind, params: params ?? {} },
-    colors: WORLD_PALETTES[paletteKey] ?? WORLD_PAINT,
+    colors: WORLD_PALETTES[paletteKey] ?? WORLD_HOME_PALETTES[paletteKey] ?? WORLD_PAINT,
     price,
     layer: layer ?? 'floor',
-    themes: ['outdoor_entertainment'],
+    themes: /^(home|kitchen|bath)_/.test(kind) ? ['modern_home', 'contemporary_apartment'] : ['outdoor_entertainment'],
     styles: ['LoftLife World'],
   });
 }

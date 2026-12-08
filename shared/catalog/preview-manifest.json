@@ -30852,85 +30852,72 @@
       },
       "signature": "efe0f34d6b50f804e378",
       "kitVersion": 1,
-      "triangles": 944,
+      "triangles": 2108,
       "bounds": {
         "min": [
-          -0.247,
+          -0.216,
           0,
-          -0.247
+          -0.236
         ],
         "max": [
-          0.247,
-          0.962,
-          0.247
+          0.216,
+          1.08,
+          0.216
         ]
       },
-      "renderedAt": "2026-12-01T09:37:13.784Z",
+      "renderedAt": "2026-12-08T14:23:08.443Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#ded5c4",
+          "color": "#56585d",
           "path": "/catalog-previews/world_bar_stool_fabric.png",
-          "sha256": "6771431e07433188999a634857273cedf4830451b04cf4dcb5fdd05e4016cb44",
-          "coverage": 0.1449,
+          "sha256": "904c296aedc63c2a4e04acd3e40da309aedaeac54c8905e57e12a474f8335d5e",
+          "coverage": 0.1372,
           "bounds": {
             "minX": 156,
-            "minY": 55,
-            "maxX": 355,
-            "maxY": 464
+            "minY": 43,
+            "maxX": 356,
+            "maxY": 466
           }
         },
         {
           "colorIndex": 1,
           "color": "#6a7683",
           "path": "/catalog-previews/world_bar_stool_fabric-1.png",
-          "sha256": "8bf0950eefb1e0733e136d70f4471616726dc2880e67d405374ba9eaec62215c",
-          "coverage": 0.1449,
+          "sha256": "3816a75ac8c0d8ba660c95ad69f994b4b440ed2a7debf2adf5961e1a2a491ea5",
+          "coverage": 0.1372,
           "bounds": {
             "minX": 156,
-            "minY": 55,
-            "maxX": 355,
-            "maxY": 464
+            "minY": 43,
+            "maxX": 356,
+            "maxY": 466
           }
         },
         {
           "colorIndex": 2,
-          "color": "#dfa7b4",
+          "color": "#ded5c4",
           "path": "/catalog-previews/world_bar_stool_fabric-2.png",
-          "sha256": "8cf66be028f12269bb3b4e3efc1ce6f48d8e373e39ae1f86f2239416be871129",
-          "coverage": 0.1449,
+          "sha256": "12a4a05a702fc963b9cdadf407da734eb22df5363aae983c95e002daaae81b18",
+          "coverage": 0.1372,
           "bounds": {
             "minX": 156,
-            "minY": 55,
-            "maxX": 355,
-            "maxY": 464
+            "minY": 43,
+            "maxX": 356,
+            "maxY": 466
           }
         },
         {
           "colorIndex": 3,
-          "color": "#8fb6d6",
+          "color": "#dfa7b4",
           "path": "/catalog-previews/world_bar_stool_fabric-3.png",
-          "sha256": "76b5517ddf0c09b0dc50fcac16a1067258c6bf40b8cbdc01db4338203a9e91e7",
-          "coverage": 0.1449,
+          "sha256": "21d492fb114db62fbe2024c2d2807772cdd8cb2b667aec8c64c5e4eed23b9f17",
+          "coverage": 0.1372,
           "bounds": {
             "minX": 156,
-            "minY": 55,
-            "maxX": 355,
-            "maxY": 464
-          }
-        },
-        {
-          "colorIndex": 4,
-          "color": "#33363c",
-          "path": "/catalog-previews/world_bar_stool_fabric-4.png",
-          "sha256": "85c18e2ad2be5ec93bc16b8c653fc3029ffdf7a61044e0b7a25a2f1ac8c7b8fc",
-          "coverage": 0.1449,
-          "bounds": {
-            "minX": 156,
-            "minY": 55,
-            "maxX": 355,
-            "maxY": 464
+            "minY": 43,
+            "maxX": 356,
+            "maxY": 466
           }
         }
       ]
@@ -30945,72 +30932,59 @@
       },
       "signature": "23f1d45b9d257427cabe",
       "kitVersion": 1,
-      "triangles": 944,
+      "triangles": 2108,
       "bounds": {
         "min": [
-          -0.247,
+          -0.216,
           0,
-          -0.247
+          -0.236
         ],
         "max": [
-          0.247,
-          0.962,
-          0.247
+          0.216,
+          1.08,
+          0.216
         ]
       },
-      "renderedAt": "2026-12-01T09:37:14.116Z",
+      "renderedAt": "2026-12-08T14:23:08.691Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#b07a44",
+          "color": "#7b4a2b",
           "path": "/catalog-previews/world_bar_stool_leather.png",
-          "sha256": "73deb0ea67118fb816479223d1ee889add0abe64ebfa4a0a2e0a2a9a069df9a0",
-          "coverage": 0.1449,
+          "sha256": "5ec59fc1fcbbe59b6ab2649e9d32704c6b89662d2dce249bb704602e7d94e9c8",
+          "coverage": 0.1372,
           "bounds": {
             "minX": 156,
-            "minY": 55,
-            "maxX": 355,
-            "maxY": 464
+            "minY": 43,
+            "maxX": 356,
+            "maxY": 466
           }
         },
         {
           "colorIndex": 1,
-          "color": "#8f8b80",
+          "color": "#222327",
           "path": "/catalog-previews/world_bar_stool_leather-1.png",
-          "sha256": "73deb0ea67118fb816479223d1ee889add0abe64ebfa4a0a2e0a2a9a069df9a0",
-          "coverage": 0.1449,
+          "sha256": "a3c65a12edc68a1028f6fb62d2178600a4aa63f31f947515ec0f68149a9339f9",
+          "coverage": 0.1372,
           "bounds": {
             "minX": 156,
-            "minY": 55,
-            "maxX": 355,
-            "maxY": 464
+            "minY": 43,
+            "maxX": 356,
+            "maxY": 466
           }
         },
         {
           "colorIndex": 2,
-          "color": "#7a5a3c",
+          "color": "#5a2326",
           "path": "/catalog-previews/world_bar_stool_leather-2.png",
-          "sha256": "73deb0ea67118fb816479223d1ee889add0abe64ebfa4a0a2e0a2a9a069df9a0",
-          "coverage": 0.1449,
+          "sha256": "212d32d5223b9e917cb94abfaa4980b27ca3c5b9e867636ca221ff2f56f8d17d",
+          "coverage": 0.1372,
           "bounds": {
             "minX": 156,
-            "minY": 55,
-            "maxX": 355,
-            "maxY": 464
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#d5c5ab",
-          "path": "/catalog-previews/world_bar_stool_leather-3.png",
-          "sha256": "73deb0ea67118fb816479223d1ee889add0abe64ebfa4a0a2e0a2a9a069df9a0",
-          "coverage": 0.1449,
-          "bounds": {
-            "minX": 156,
-            "minY": 55,
-            "maxX": 355,
-            "maxY": 464
+            "minY": 43,
+            "maxX": 356,
+            "maxY": 466
           }
         }
       ]
@@ -31025,72 +30999,59 @@
       },
       "signature": "f72be7e39bfc39983d5a",
       "kitVersion": 1,
-      "triangles": 944,
+      "triangles": 2108,
       "bounds": {
         "min": [
-          -0.247,
+          -0.216,
           0,
-          -0.247
+          -0.236
         ],
         "max": [
-          0.247,
-          0.962,
-          0.247
+          0.216,
+          1.08,
+          0.216
         ]
       },
-      "renderedAt": "2026-12-01T09:37:14.490Z",
+      "renderedAt": "2026-12-08T14:23:09.007Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#ece7dd",
+          "color": "#1f2024",
           "path": "/catalog-previews/world_bar_stool_black.png",
-          "sha256": "5b34f0618bd25932027e34668570028b9aa11a78f0ce0c09e5e79a5ec4da4caa",
-          "coverage": 0.1449,
+          "sha256": "20dc30a593d2019f9b248f20f36a0f0e0e132c65a7e2b8575196459a527e2c10",
+          "coverage": 0.1372,
           "bounds": {
             "minX": 156,
-            "minY": 55,
-            "maxX": 355,
-            "maxY": 464
+            "minY": 43,
+            "maxX": 356,
+            "maxY": 466
           }
         },
         {
           "colorIndex": 1,
-          "color": "#24262b",
+          "color": "#3e4046",
           "path": "/catalog-previews/world_bar_stool_black-1.png",
-          "sha256": "12fc494b1dd9303a60d68f748a98c837afd6df0fcd13ef17443cc13cbe6c1f4a",
-          "coverage": 0.1449,
+          "sha256": "9d1c2b0ae431c886393e55a354837e07d8f832b4591f764307b60aa943e0018b",
+          "coverage": 0.1372,
           "bounds": {
             "minX": 156,
-            "minY": 55,
-            "maxX": 355,
-            "maxY": 464
+            "minY": 43,
+            "maxX": 356,
+            "maxY": 466
           }
         },
         {
           "colorIndex": 2,
-          "color": "#c6bfb2",
+          "color": "#7b4a2b",
           "path": "/catalog-previews/world_bar_stool_black-2.png",
-          "sha256": "7e2947485a884df4258740372488a5da9c61ed5886c5946dcf55fcd9ae8cad33",
-          "coverage": 0.1449,
+          "sha256": "4c22d0dc53c2ac59b7e3a80fc464a893579b605fa70f5bde02d216e49f6f7dab",
+          "coverage": 0.1372,
           "bounds": {
             "minX": 156,
-            "minY": 55,
-            "maxX": 355,
-            "maxY": 464
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#7c9a82",
-          "path": "/catalog-previews/world_bar_stool_black-3.png",
-          "sha256": "cc3b7c6591c6aefe02d38ae2330f888d749a47f68dd29a35c34d524bf39c0a0a",
-          "coverage": 0.1449,
-          "bounds": {
-            "minX": 156,
-            "minY": 55,
-            "maxX": 355,
-            "maxY": 464
+            "minY": 43,
+            "maxX": 356,
+            "maxY": 466
           }
         }
       ]
@@ -31103,85 +31064,85 @@
       "modelParams": {},
       "signature": "b93082cbfaae2fb04535",
       "kitVersion": 1,
-      "triangles": 856,
+      "triangles": 6220,
       "bounds": {
         "min": [
-          -1.3,
+          -1.21,
           0,
-          -0.36
+          -0.399
         ],
         "max": [
-          1.3,
-          1.24,
-          0.37
+          1.21,
+          1.23,
+          0.399
         ]
       },
-      "renderedAt": "2026-12-01T09:37:15.385Z",
+      "renderedAt": "2026-12-08T14:23:14.482Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#ff2f9a",
           "path": "/catalog-previews/world_dj_booth.png",
-          "sha256": "e24968b5178ca2fdb4b303ddae415ea5de9e7916af314bfa9d53bed2e9bf8caa",
-          "coverage": 0.3399,
+          "sha256": "a7a272870d6d9b5ba60b883df1f30fb4a7386ef72c81cc281bf1a66d72eb5fce",
+          "coverage": 0.3423,
           "bounds": {
             "minX": 36,
-            "minY": 144,
+            "minY": 146,
             "maxX": 475,
-            "maxY": 407
+            "maxY": 410
           }
         },
         {
           "colorIndex": 1,
           "color": "#a855f7",
           "path": "/catalog-previews/world_dj_booth-1.png",
-          "sha256": "57b09650883b4fe77b83286a0c5869c1aebd110539af28ae4584c8fb0bcf31ed",
-          "coverage": 0.3399,
+          "sha256": "a7a272870d6d9b5ba60b883df1f30fb4a7386ef72c81cc281bf1a66d72eb5fce",
+          "coverage": 0.3423,
           "bounds": {
             "minX": 36,
-            "minY": 144,
+            "minY": 146,
             "maxX": 475,
-            "maxY": 407
+            "maxY": 410
           }
         },
         {
           "colorIndex": 2,
           "color": "#22c8e6",
           "path": "/catalog-previews/world_dj_booth-2.png",
-          "sha256": "00ed86f2d45f7110603578872f2bf2ec383e629e07cf3cd23aa2fcfc834451c2",
-          "coverage": 0.3399,
+          "sha256": "a7a272870d6d9b5ba60b883df1f30fb4a7386ef72c81cc281bf1a66d72eb5fce",
+          "coverage": 0.3423,
           "bounds": {
             "minX": 36,
-            "minY": 144,
+            "minY": 146,
             "maxX": 475,
-            "maxY": 407
+            "maxY": 410
           }
         },
         {
           "colorIndex": 3,
           "color": "#f0a13c",
           "path": "/catalog-previews/world_dj_booth-3.png",
-          "sha256": "337bbb338674e23dd29b50f2c763d6b49f4f90ab66896dae84487e8ab431b504",
-          "coverage": 0.3399,
+          "sha256": "a7a272870d6d9b5ba60b883df1f30fb4a7386ef72c81cc281bf1a66d72eb5fce",
+          "coverage": 0.3423,
           "bounds": {
             "minX": 36,
-            "minY": 144,
+            "minY": 146,
             "maxX": 475,
-            "maxY": 407
+            "maxY": 410
           }
         },
         {
           "colorIndex": 4,
           "color": "#ece7dd",
           "path": "/catalog-previews/world_dj_booth-4.png",
-          "sha256": "6d09a6a4ff2bf4657970806d3ceff9029ea1861074edc0c3a2ea58c66324dbf2",
-          "coverage": 0.3399,
+          "sha256": "a7a272870d6d9b5ba60b883df1f30fb4a7386ef72c81cc281bf1a66d72eb5fce",
+          "coverage": 0.3423,
           "bounds": {
             "minX": 36,
-            "minY": 144,
+            "minY": 146,
             "maxX": 475,
-            "maxY": 407
+            "maxY": 410
           }
         }
       ]
@@ -31196,72 +31157,72 @@
       },
       "signature": "2209114d614f6b361ed5",
       "kitVersion": 1,
-      "triangles": 640,
+      "triangles": 2100,
       "bounds": {
         "min": [
           -0.525,
-          0,
-          -0.21
+          -0.01,
+          -0.23
         ],
         "max": [
           0.525,
-          0.112,
-          0.21
+          0.101,
+          0.23
         ]
       },
-      "renderedAt": "2026-12-01T09:37:15.749Z",
+      "renderedAt": "2026-12-08T14:23:14.829Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#23262b",
           "path": "/catalog-previews/world_dj_controller.png",
-          "sha256": "4f6e373066caf073888c40d441b91c44e2d58e2c0f9d37e930f8b3411c930e01",
-          "coverage": 0.1286,
+          "sha256": "b1d4ccb27328c25c334c3c214a26fb16efa7288872ac689b9158ee2506d04e95",
+          "coverage": 0.1189,
           "bounds": {
-            "minX": 36,
-            "minY": 193,
-            "maxX": 475,
-            "maxY": 332
+            "minX": 38,
+            "minY": 191,
+            "maxX": 473,
+            "maxY": 326
           }
         },
         {
           "colorIndex": 1,
           "color": "#3a3e45",
           "path": "/catalog-previews/world_dj_controller-1.png",
-          "sha256": "4f6e373066caf073888c40d441b91c44e2d58e2c0f9d37e930f8b3411c930e01",
-          "coverage": 0.1286,
+          "sha256": "b1d4ccb27328c25c334c3c214a26fb16efa7288872ac689b9158ee2506d04e95",
+          "coverage": 0.1189,
           "bounds": {
-            "minX": 36,
-            "minY": 193,
-            "maxX": 475,
-            "maxY": 332
+            "minX": 38,
+            "minY": 191,
+            "maxX": 473,
+            "maxY": 326
           }
         },
         {
           "colorIndex": 2,
           "color": "#b3b8c0",
           "path": "/catalog-previews/world_dj_controller-2.png",
-          "sha256": "4f6e373066caf073888c40d441b91c44e2d58e2c0f9d37e930f8b3411c930e01",
-          "coverage": 0.1286,
+          "sha256": "b1d4ccb27328c25c334c3c214a26fb16efa7288872ac689b9158ee2506d04e95",
+          "coverage": 0.1189,
           "bounds": {
-            "minX": 36,
-            "minY": 193,
-            "maxX": 475,
-            "maxY": 332
+            "minX": 38,
+            "minY": 191,
+            "maxX": 473,
+            "maxY": 326
           }
         },
         {
           "colorIndex": 3,
           "color": "#e8e4da",
           "path": "/catalog-previews/world_dj_controller-3.png",
-          "sha256": "4f6e373066caf073888c40d441b91c44e2d58e2c0f9d37e930f8b3411c930e01",
-          "coverage": 0.1286,
+          "sha256": "b1d4ccb27328c25c334c3c214a26fb16efa7288872ac689b9158ee2506d04e95",
+          "coverage": 0.1189,
           "bounds": {
-            "minX": 36,
-            "minY": 193,
-            "maxX": 475,
-            "maxY": 332
+            "minX": 38,
+            "minY": 191,
+            "maxX": 473,
+            "maxY": 326
           }
         }
       ]
@@ -31289,7 +31250,7 @@
           0.27
         ]
       },
-      "renderedAt": "2026-12-01T09:37:16.121Z",
+      "renderedAt": "2026-12-08T14:23:15.041Z",
       "status": "rendered",
       "previews": [
         {
@@ -31356,72 +31317,72 @@
       },
       "signature": "5c66ac58d8b2f8517fe8",
       "kitVersion": 1,
-      "triangles": 356,
+      "triangles": 1348,
       "bounds": {
         "min": [
-          -0.25,
-          0,
-          -0.18
+          -0.28,
+          -0.01,
+          -0.209
         ],
         "max": [
-          0.295,
-          0.103,
-          0.18
+          0.28,
+          0.112,
+          0.209
         ]
       },
-      "renderedAt": "2026-12-01T09:37:16.412Z",
+      "renderedAt": "2026-12-08T14:23:15.399Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#23262b",
           "path": "/catalog-previews/world_dj_mixer.png",
-          "sha256": "fe81c5d7e753426c09dbe5e344dc20f5cf98203a0abc9af888fd896862f6e704",
-          "coverage": 0.18,
+          "sha256": "61960c9fa85af51924b298230728767a32747480231311b11758f624f9bcf9b7",
+          "coverage": 0.1814,
           "bounds": {
-            "minX": 36,
-            "minY": 179,
-            "maxX": 450,
-            "maxY": 350
+            "minX": 40,
+            "minY": 176,
+            "maxX": 471,
+            "maxY": 349
           }
         },
         {
           "colorIndex": 1,
           "color": "#3a3e45",
           "path": "/catalog-previews/world_dj_mixer-1.png",
-          "sha256": "fe81c5d7e753426c09dbe5e344dc20f5cf98203a0abc9af888fd896862f6e704",
-          "coverage": 0.18,
+          "sha256": "61960c9fa85af51924b298230728767a32747480231311b11758f624f9bcf9b7",
+          "coverage": 0.1814,
           "bounds": {
-            "minX": 36,
-            "minY": 179,
-            "maxX": 450,
-            "maxY": 350
+            "minX": 40,
+            "minY": 176,
+            "maxX": 471,
+            "maxY": 349
           }
         },
         {
           "colorIndex": 2,
           "color": "#b3b8c0",
           "path": "/catalog-previews/world_dj_mixer-2.png",
-          "sha256": "fe81c5d7e753426c09dbe5e344dc20f5cf98203a0abc9af888fd896862f6e704",
-          "coverage": 0.18,
+          "sha256": "61960c9fa85af51924b298230728767a32747480231311b11758f624f9bcf9b7",
+          "coverage": 0.1814,
           "bounds": {
-            "minX": 36,
-            "minY": 179,
-            "maxX": 450,
-            "maxY": 350
+            "minX": 40,
+            "minY": 176,
+            "maxX": 471,
+            "maxY": 349
           }
         },
         {
           "colorIndex": 3,
           "color": "#e8e4da",
           "path": "/catalog-previews/world_dj_mixer-3.png",
-          "sha256": "fe81c5d7e753426c09dbe5e344dc20f5cf98203a0abc9af888fd896862f6e704",
-          "coverage": 0.18,
+          "sha256": "61960c9fa85af51924b298230728767a32747480231311b11758f624f9bcf9b7",
+          "coverage": 0.1814,
           "bounds": {
-            "minX": 36,
-            "minY": 179,
-            "maxX": 450,
-            "maxY": 350
+            "minX": 40,
+            "minY": 176,
+            "maxX": 471,
+            "maxY": 349
           }
         }
       ]
@@ -32194,72 +32155,59 @@
       "modelParams": {},
       "signature": "617e3b4e8a96a1d0cbe1",
       "kitVersion": 1,
-      "triangles": 816,
+      "triangles": 21740,
       "bounds": {
         "min": [
-          -2.026,
+          -1.305,
           0,
-          -1.519
+          -0.661
         ],
         "max": [
-          2.026,
-          1.079,
-          0.532
+          1.317,
+          0.903,
+          0.718
         ]
       },
-      "renderedAt": "2026-12-01T09:37:20.611Z",
+      "renderedAt": "2026-12-08T14:22:53.219Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#ece7dd",
+          "color": "#222327",
           "path": "/catalog-previews/world_club_sofa.png",
-          "sha256": "d2a0a7b9318ee6b734729a69101c2410ad8f09a5147922e0dcd7774a7df8cb18",
-          "coverage": 0.1482,
+          "sha256": "e2162e012ae814e21718707f80478e5436cc2ba1966764aace5a29114cf63590",
+          "coverage": 0.2263,
           "bounds": {
-            "minX": 45,
-            "minY": 153,
-            "maxX": 403,
-            "maxY": 335
+            "minX": 93,
+            "minY": 161,
+            "maxX": 466,
+            "maxY": 372
           }
         },
         {
           "colorIndex": 1,
-          "color": "#24262b",
+          "color": "#8a5532",
           "path": "/catalog-previews/world_club_sofa-1.png",
-          "sha256": "d2a0a7b9318ee6b734729a69101c2410ad8f09a5147922e0dcd7774a7df8cb18",
-          "coverage": 0.1482,
+          "sha256": "3ee60c494678d27d9307c2030c88dc8f5daeaf568f28661620211cf02a5cf304",
+          "coverage": 0.2263,
           "bounds": {
-            "minX": 45,
-            "minY": 153,
-            "maxX": 403,
-            "maxY": 335
+            "minX": 93,
+            "minY": 161,
+            "maxX": 466,
+            "maxY": 372
           }
         },
         {
           "colorIndex": 2,
-          "color": "#c6bfb2",
+          "color": "#e4ded3",
           "path": "/catalog-previews/world_club_sofa-2.png",
-          "sha256": "d2a0a7b9318ee6b734729a69101c2410ad8f09a5147922e0dcd7774a7df8cb18",
-          "coverage": 0.1482,
+          "sha256": "95fad3d1bc12b11f2903fac9137271a3d1b0bb73b9bc71d5bbb6bbe396b2c069",
+          "coverage": 0.2263,
           "bounds": {
-            "minX": 45,
-            "minY": 153,
-            "maxX": 403,
-            "maxY": 335
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#7c9a82",
-          "path": "/catalog-previews/world_club_sofa-3.png",
-          "sha256": "d2a0a7b9318ee6b734729a69101c2410ad8f09a5147922e0dcd7774a7df8cb18",
-          "coverage": 0.1482,
-          "bounds": {
-            "minX": 45,
-            "minY": 153,
-            "maxX": 403,
-            "maxY": 335
+            "minX": 93,
+            "minY": 161,
+            "maxX": 466,
+            "maxY": 372
           }
         }
       ]
@@ -32350,72 +32298,72 @@
       "modelParams": {},
       "signature": "0897b8893664b4b7061f",
       "kitVersion": 1,
-      "triangles": 292,
+      "triangles": 3080,
       "bounds": {
         "min": [
-          -0.21,
-          0,
-          -0.17
+          -0.28,
+          0.005,
+          -0.218
         ],
         "max": [
-          0.21,
-          1.08,
-          0.196
+          0.28,
+          0.962,
+          0.248
         ]
       },
-      "renderedAt": "2026-12-01T09:37:21.389Z",
+      "renderedAt": "2026-12-08T14:22:58.204Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#23262b",
           "path": "/catalog-previews/world_pa_speaker.png",
-          "sha256": "0134d04c2f178e1406e5e0072dbf79da5cabedfade1596b8c18d7a853e887b1e",
-          "coverage": 0.3049,
+          "sha256": "98344ad7badee16fc2b1dc0ee7b81fdceb199d96d82e45643c55efec904f53d8",
+          "coverage": 0.3954,
           "bounds": {
-            "minX": 154,
-            "minY": 45,
-            "maxX": 352,
-            "maxY": 473
+            "minX": 120,
+            "minY": 41,
+            "maxX": 386,
+            "maxY": 466
           }
         },
         {
           "colorIndex": 1,
           "color": "#3a3e45",
           "path": "/catalog-previews/world_pa_speaker-1.png",
-          "sha256": "0134d04c2f178e1406e5e0072dbf79da5cabedfade1596b8c18d7a853e887b1e",
-          "coverage": 0.3049,
+          "sha256": "98344ad7badee16fc2b1dc0ee7b81fdceb199d96d82e45643c55efec904f53d8",
+          "coverage": 0.3954,
           "bounds": {
-            "minX": 154,
-            "minY": 45,
-            "maxX": 352,
-            "maxY": 473
+            "minX": 120,
+            "minY": 41,
+            "maxX": 386,
+            "maxY": 466
           }
         },
         {
           "colorIndex": 2,
           "color": "#b3b8c0",
           "path": "/catalog-previews/world_pa_speaker-2.png",
-          "sha256": "0134d04c2f178e1406e5e0072dbf79da5cabedfade1596b8c18d7a853e887b1e",
-          "coverage": 0.3049,
+          "sha256": "98344ad7badee16fc2b1dc0ee7b81fdceb199d96d82e45643c55efec904f53d8",
+          "coverage": 0.3954,
           "bounds": {
-            "minX": 154,
-            "minY": 45,
-            "maxX": 352,
-            "maxY": 473
+            "minX": 120,
+            "minY": 41,
+            "maxX": 386,
+            "maxY": 466
           }
         },
         {
           "colorIndex": 3,
           "color": "#e8e4da",
           "path": "/catalog-previews/world_pa_speaker-3.png",
-          "sha256": "0134d04c2f178e1406e5e0072dbf79da5cabedfade1596b8c18d7a853e887b1e",
-          "coverage": 0.3049,
+          "sha256": "98344ad7badee16fc2b1dc0ee7b81fdceb199d96d82e45643c55efec904f53d8",
+          "coverage": 0.3954,
           "bounds": {
-            "minX": 154,
-            "minY": 45,
-            "maxX": 352,
-            "maxY": 473
+            "minX": 120,
+            "minY": 41,
+            "maxX": 386,
+            "maxY": 466
           }
         }
       ]
@@ -32428,72 +32376,72 @@
       "modelParams": {},
       "signature": "b7990ff859b6389de19e",
       "kitVersion": 1,
-      "triangles": 980,
+      "triangles": 5340,
       "bounds": {
         "min": [
-          -0.236,
+          -0.187,
           0,
-          -0.259
+          -0.187
         ],
         "max": [
-          0.236,
-          1.996,
-          0.256
+          0.187,
+          0.988,
+          0.187
         ]
       },
-      "renderedAt": "2026-12-01T09:37:21.592Z",
+      "renderedAt": "2026-12-08T14:23:03.340Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#23262b",
           "path": "/catalog-previews/world_stage_spot.png",
-          "sha256": "815d57ad6a63f9d15e534b3af922e9d7b4cfb0f7427d1f65d98935225f5af5f3",
-          "coverage": 0.055,
+          "sha256": "ac7cf5a52c099e263c24da2b0d86bcca8220cab3db972e6c1fded15e340205da",
+          "coverage": 0.0906,
           "bounds": {
-            "minX": 206,
-            "minY": 56,
-            "maxX": 304,
-            "maxY": 468
+            "minX": 181,
+            "minY": 78,
+            "maxX": 331,
+            "maxY": 467
           }
         },
         {
           "colorIndex": 1,
           "color": "#3a3e45",
           "path": "/catalog-previews/world_stage_spot-1.png",
-          "sha256": "815d57ad6a63f9d15e534b3af922e9d7b4cfb0f7427d1f65d98935225f5af5f3",
-          "coverage": 0.055,
+          "sha256": "ac7cf5a52c099e263c24da2b0d86bcca8220cab3db972e6c1fded15e340205da",
+          "coverage": 0.0906,
           "bounds": {
-            "minX": 206,
-            "minY": 56,
-            "maxX": 304,
-            "maxY": 468
+            "minX": 181,
+            "minY": 78,
+            "maxX": 331,
+            "maxY": 467
           }
         },
         {
           "colorIndex": 2,
           "color": "#b3b8c0",
           "path": "/catalog-previews/world_stage_spot-2.png",
-          "sha256": "815d57ad6a63f9d15e534b3af922e9d7b4cfb0f7427d1f65d98935225f5af5f3",
-          "coverage": 0.055,
+          "sha256": "ac7cf5a52c099e263c24da2b0d86bcca8220cab3db972e6c1fded15e340205da",
+          "coverage": 0.0906,
           "bounds": {
-            "minX": 206,
-            "minY": 56,
-            "maxX": 304,
-            "maxY": 468
+            "minX": 181,
+            "minY": 78,
+            "maxX": 331,
+            "maxY": 467
           }
         },
         {
           "colorIndex": 3,
           "color": "#e8e4da",
           "path": "/catalog-previews/world_stage_spot-3.png",
-          "sha256": "815d57ad6a63f9d15e534b3af922e9d7b4cfb0f7427d1f65d98935225f5af5f3",
-          "coverage": 0.055,
+          "sha256": "ac7cf5a52c099e263c24da2b0d86bcca8220cab3db972e6c1fded15e340205da",
+          "coverage": 0.0906,
           "bounds": {
-            "minX": 206,
-            "minY": 56,
-            "maxX": 304,
-            "maxY": 468
+            "minX": 181,
+            "minY": 78,
+            "maxX": 331,
+            "maxY": 467
           }
         }
       ]
@@ -40744,10 +40692,2199 @@
           }
         }
       ]
+    },
+    "world_sofa_charcoal": {
+      "itemId": "world_sofa_charcoal",
+      "name": "Charcoal Track-Arm Sofa",
+      "category": "living",
+      "modelKind": "home_sofa",
+      "modelParams": {
+        "seats": 3
+      },
+      "signature": "0eed10fcc19a3ce07443",
+      "kitVersion": 1,
+      "triangles": 6040,
+      "bounds": {
+        "min": [
+          -1.1,
+          0,
+          -0.456
+        ],
+        "max": [
+          1.1,
+          0.9,
+          0.456
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:31.081Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#3e4046",
+          "path": "/catalog-previews/world_sofa_charcoal.png",
+          "sha256": "500417b7179e044ff23ba2fef252db16491e06ecb5ee08e291e350293e440392",
+          "coverage": 0.282,
+          "bounds": {
+            "minX": 41,
+            "minY": 140,
+            "maxX": 470,
+            "maxY": 387
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#a9aaad",
+          "path": "/catalog-previews/world_sofa_charcoal-1.png",
+          "sha256": "c10aa788bc01b1faa39a76e35c7a0948dc766ec7455e8c16bef5893f92881a5b",
+          "coverage": 0.282,
+          "bounds": {
+            "minX": 41,
+            "minY": 140,
+            "maxX": 470,
+            "maxY": 387
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#d8cfc1",
+          "path": "/catalog-previews/world_sofa_charcoal-2.png",
+          "sha256": "bde309df72753127ee408a5459f8c994da5a925b2a3547823108972613365b87",
+          "coverage": 0.282,
+          "bounds": {
+            "minX": 41,
+            "minY": 140,
+            "maxX": 470,
+            "maxY": 387
+          }
+        },
+        {
+          "colorIndex": 3,
+          "color": "#a892cc",
+          "path": "/catalog-previews/world_sofa_charcoal-3.png",
+          "sha256": "2362dbb92594673abee99d0ab058e090f7c4cdb8679c595f901fac83e5042835",
+          "coverage": 0.282,
+          "bounds": {
+            "minX": 41,
+            "minY": 140,
+            "maxX": 470,
+            "maxY": 387
+          }
+        }
+      ]
+    },
+    "world_sofa_grey": {
+      "itemId": "world_sofa_grey",
+      "name": "Light Grey Two-Seat Sofa",
+      "category": "living",
+      "modelKind": "home_sofa",
+      "modelParams": {
+        "seats": 2
+      },
+      "signature": "0f874f2247f9b633fe4b",
+      "kitVersion": 1,
+      "triangles": 4864,
+      "bounds": {
+        "min": [
+          -0.86,
+          0,
+          -0.456
+        ],
+        "max": [
+          0.86,
+          0.9,
+          0.456
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:31.711Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#a9aaad",
+          "path": "/catalog-previews/world_sofa_grey.png",
+          "sha256": "43428fc48cdc929abaa1fcd491221ee92fa62272ccdf386cae44095f0ff51c0d",
+          "coverage": 0.3317,
+          "bounds": {
+            "minX": 42,
+            "minY": 124,
+            "maxX": 469,
+            "maxY": 406
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#3e4046",
+          "path": "/catalog-previews/world_sofa_grey-1.png",
+          "sha256": "b7f35191f3297e5e3514b402297949e6dba9126ee8d56eed0956be3dd3449b7b",
+          "coverage": 0.3317,
+          "bounds": {
+            "minX": 42,
+            "minY": 124,
+            "maxX": 469,
+            "maxY": 406
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#d8cfc1",
+          "path": "/catalog-previews/world_sofa_grey-2.png",
+          "sha256": "f58a4fe1c4ee81818d61c67827d16ca697e7cab0293c889251fb49ab2c58387f",
+          "coverage": 0.3317,
+          "bounds": {
+            "minX": 42,
+            "minY": 124,
+            "maxX": 469,
+            "maxY": 406
+          }
+        },
+        {
+          "colorIndex": 3,
+          "color": "#a892cc",
+          "path": "/catalog-previews/world_sofa_grey-3.png",
+          "sha256": "8dc4bf18a2fc87f5e17f263cab5eb2bd9486f68214d351275c433b3737e46f4c",
+          "coverage": 0.3317,
+          "bounds": {
+            "minX": 42,
+            "minY": 124,
+            "maxX": 469,
+            "maxY": 406
+          }
+        }
+      ]
+    },
+    "world_armchair_leather": {
+      "itemId": "world_armchair_leather",
+      "name": "Black Leather Armchair",
+      "category": "living",
+      "modelKind": "home_armchair",
+      "modelParams": {
+        "variant": "leather"
+      },
+      "signature": "dfeec8385833462e10fd",
+      "kitVersion": 1,
+      "triangles": 3688,
+      "bounds": {
+        "min": [
+          -0.41,
+          -0.011,
+          -0.397
+        ],
+        "max": [
+          0.41,
+          0.85,
+          0.397
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:32.242Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#222327",
+          "path": "/catalog-previews/world_armchair_leather.png",
+          "sha256": "ab8abb70e41c1ac61d188ffdaa6052f8f2881c394da2bacbf133cb61ad38a11a",
+          "coverage": 0.4437,
+          "bounds": {
+            "minX": 52,
+            "minY": 50,
+            "maxX": 459,
+            "maxY": 468
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#8a5532",
+          "path": "/catalog-previews/world_armchair_leather-1.png",
+          "sha256": "b9fd868090a5ee181f060f21179e0c824977aec7fd4ea7b313d48f6d17235a40",
+          "coverage": 0.4437,
+          "bounds": {
+            "minX": 52,
+            "minY": 50,
+            "maxX": 459,
+            "maxY": 468
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#e4ded3",
+          "path": "/catalog-previews/world_armchair_leather-2.png",
+          "sha256": "e498c1227050ca1b3b3904ad5c8a54eed871e87e548b5d8bec7904e248be16a1",
+          "coverage": 0.4437,
+          "bounds": {
+            "minX": 52,
+            "minY": 50,
+            "maxX": 459,
+            "maxY": 468
+          }
+        }
+      ]
+    },
+    "world_armchair_lavender": {
+      "itemId": "world_armchair_lavender",
+      "name": "Lavender Club Chair",
+      "category": "living",
+      "modelKind": "home_armchair",
+      "modelParams": {
+        "variant": "club"
+      },
+      "signature": "3e382f34b1a386a84453",
+      "kitVersion": 1,
+      "triangles": 6628,
+      "bounds": {
+        "min": [
+          -0.451,
+          -0.015,
+          -0.376
+        ],
+        "max": [
+          0.451,
+          0.98,
+          0.376
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:32.780Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#a892cc",
+          "path": "/catalog-previews/world_armchair_lavender.png",
+          "sha256": "1f8d7bdad2b7558a559b81bbd84eed6dfd47d81b685b0dcb7ab73d545944efd5",
+          "coverage": 0.3617,
+          "bounds": {
+            "minX": 70,
+            "minY": 61,
+            "maxX": 442,
+            "maxY": 462
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#dfa7b4",
+          "path": "/catalog-previews/world_armchair_lavender-1.png",
+          "sha256": "ca7b770cf94249eaafbe4cff07049ed199c4e926145ca59f937465d7dddcaad0",
+          "coverage": 0.3617,
+          "bounds": {
+            "minX": 70,
+            "minY": 61,
+            "maxX": 442,
+            "maxY": 462
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#8fb6d6",
+          "path": "/catalog-previews/world_armchair_lavender-2.png",
+          "sha256": "9ef1e0d15fa78368b07a93d5acbffef4adbbc5140aa7f8102ef21fecc94b3156",
+          "coverage": 0.3617,
+          "bounds": {
+            "minX": 70,
+            "minY": 61,
+            "maxX": 442,
+            "maxY": 462
+          }
+        },
+        {
+          "colorIndex": 3,
+          "color": "#3e4046",
+          "path": "/catalog-previews/world_armchair_lavender-3.png",
+          "sha256": "9e18dddf7bd6a83a5a3ed09aaa8a17ce5c4670858d4f8b4c6ad3261d3da3fda1",
+          "coverage": 0.3617,
+          "bounds": {
+            "minX": 70,
+            "minY": 61,
+            "maxX": 442,
+            "maxY": 462
+          }
+        }
+      ]
+    },
+    "world_coffee_table_glass": {
+      "itemId": "world_coffee_table_glass",
+      "name": "Glass Box Coffee Table",
+      "category": "living",
+      "modelKind": "home_coffee_table",
+      "modelParams": {
+        "variant": "glass"
+      },
+      "signature": "a732e6a4fcc71f0cf639",
+      "kitVersion": 1,
+      "triangles": 156,
+      "bounds": {
+        "min": [
+          -0.575,
+          0,
+          -0.31
+        ],
+        "max": [
+          0.575,
+          0.412,
+          0.31
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:33.074Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_coffee_table_glass.png",
+          "sha256": "6691b4ca5e235089c18b58f4bbd6c68d7395a45fc600f9785a73400a37d2fe3d",
+          "coverage": 0.1065,
+          "bounds": {
+            "minX": 36,
+            "minY": 134,
+            "maxX": 475,
+            "maxY": 380
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#b59a63",
+          "path": "/catalog-previews/world_coffee_table_glass-1.png",
+          "sha256": "e38662f124c9e1294f8c103d98f6140741ae30397b244019baf5425fe831300a",
+          "coverage": 0.1065,
+          "bounds": {
+            "minX": 36,
+            "minY": 134,
+            "maxX": 475,
+            "maxY": 380
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#c9ccd1",
+          "path": "/catalog-previews/world_coffee_table_glass-2.png",
+          "sha256": "e02f2ffaf3c9c56c8d918ffe9a497bfbc1d48e97d275dd47865fbd0c23063816",
+          "coverage": 0.1065,
+          "bounds": {
+            "minX": 36,
+            "minY": 134,
+            "maxX": 475,
+            "maxY": 380
+          }
+        }
+      ]
+    },
+    "world_coffee_table_oak": {
+      "itemId": "world_coffee_table_oak",
+      "name": "Oak Waterfall Coffee Table",
+      "category": "living",
+      "modelKind": "home_coffee_table",
+      "modelParams": {
+        "variant": "oak",
+        "width": 1,
+        "depth": 0.56
+      },
+      "signature": "250ac28b3acdb1b536d3",
+      "kitVersion": 1,
+      "triangles": 1764,
+      "bounds": {
+        "min": [
+          -0.5,
+          0,
+          -0.279
+        ],
+        "max": [
+          0.5,
+          0.4,
+          0.279
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:33.432Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_coffee_table_oak.png",
+          "sha256": "fd75eeec399ff3d3809a88a5a8730b607ac1e71e6f6c95581034c672c67d3545",
+          "coverage": 0.2385,
+          "bounds": {
+            "minX": 38,
+            "minY": 125,
+            "maxX": 473,
+            "maxY": 386
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#7a5638",
+          "path": "/catalog-previews/world_coffee_table_oak-1.png",
+          "sha256": "3ebe9aef06c65ebccd7313d5f101e75ab4b7d6dfb5e15162cb02484a0eaa9b02",
+          "coverage": 0.2385,
+          "bounds": {
+            "minX": 38,
+            "minY": 125,
+            "maxX": 473,
+            "maxY": 386
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#dcc9ab",
+          "path": "/catalog-previews/world_coffee_table_oak-2.png",
+          "sha256": "a53d5e45d8c203741eb37dbe7fad460883330ea3a571305fbec6276bef9fbe97",
+          "coverage": 0.2385,
+          "bounds": {
+            "minX": 38,
+            "minY": 125,
+            "maxX": 473,
+            "maxY": 386
+          }
+        },
+        {
+          "colorIndex": 3,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_coffee_table_oak-3.png",
+          "sha256": "95b49ffd3cc216c23527804c3c32650e31888cb7c52635cfb6a75b65f06b4191",
+          "coverage": 0.2385,
+          "bounds": {
+            "minX": 38,
+            "minY": 125,
+            "maxX": 473,
+            "maxY": 386
+          }
+        }
+      ]
+    },
+    "world_tv_console_black": {
+      "itemId": "world_tv_console_black",
+      "name": "Black Media Console",
+      "category": "living",
+      "modelKind": "home_media_console",
+      "modelParams": {
+        "variant": "black"
+      },
+      "signature": "72dc592505fe5b541555",
+      "kitVersion": 1,
+      "triangles": 3024,
+      "bounds": {
+        "min": [
+          -0.85,
+          0,
+          -0.21
+        ],
+        "max": [
+          0.85,
+          0.49,
+          0.21
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:33.837Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_tv_console_black.png",
+          "sha256": "b44711f3a40ab213a354817848402324cee7feebcb120665ffc2d5bc770b5f0a",
+          "coverage": 0.2278,
+          "bounds": {
+            "minX": 36,
+            "minY": 144,
+            "maxX": 475,
+            "maxY": 367
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_tv_console_black-1.png",
+          "sha256": "cb901fe781ab2866d38efe6be7aee7440b00eece3d80b23a8e423e2d6b31cb54",
+          "coverage": 0.2278,
+          "bounds": {
+            "minX": 36,
+            "minY": 144,
+            "maxX": 475,
+            "maxY": 367
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_tv_console_black-2.png",
+          "sha256": "7148c422df432222bbffb2419365e7106105c4cdfe3d8e7e9c68e4d3edfd74f8",
+          "coverage": 0.2278,
+          "bounds": {
+            "minX": 36,
+            "minY": 144,
+            "maxX": 475,
+            "maxY": 367
+          }
+        }
+      ]
+    },
+    "world_tv_flat": {
+      "itemId": "world_tv_flat",
+      "name": "Flat-Screen TV",
+      "category": "living",
+      "modelKind": "home_tv",
+      "modelParams": {},
+      "signature": "6b5e76ec6271c587d517",
+      "kitVersion": 1,
+      "triangles": 638,
+      "bounds": {
+        "min": [
+          -0.62,
+          -0.01,
+          -0.116
+        ],
+        "max": [
+          0.62,
+          0.81,
+          0.156
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:34.145Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#18191c",
+          "path": "/catalog-previews/world_tv_flat.png",
+          "sha256": "fe439fd8c08f3808f4145e603990adc94941e99df0757ee33f13d888cd86c498",
+          "coverage": 0.3927,
+          "bounds": {
+            "minX": 55,
+            "minY": 72,
+            "maxX": 463,
+            "maxY": 443
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#b5bac1",
+          "path": "/catalog-previews/world_tv_flat-1.png",
+          "sha256": "d794e98d2e1afbeb1d29f8e8fd27ce02a0e6f059df32422d28b69978702c1632",
+          "coverage": 0.3927,
+          "bounds": {
+            "minX": 55,
+            "minY": 72,
+            "maxX": 463,
+            "maxY": 443
+          }
+        }
+      ]
+    },
+    "world_bookcase_oak": {
+      "itemId": "world_bookcase_oak",
+      "name": "Oak Open Bookcase",
+      "category": "living",
+      "modelKind": "home_bookcase",
+      "modelParams": {},
+      "signature": "193907fdcec635319a23",
+      "kitVersion": 1,
+      "triangles": 8256,
+      "bounds": {
+        "min": [
+          -0.4,
+          0,
+          -0.16
+        ],
+        "max": [
+          0.4,
+          1.5,
+          0.16
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:34.622Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_bookcase_oak.png",
+          "sha256": "3d4b94f78efa02c8cad9a679ba9142ad59fc48a8f1b675b4e7efeb8c7b35e1ca",
+          "coverage": 0.3505,
+          "bounds": {
+            "minX": 143,
+            "minY": 36,
+            "maxX": 368,
+            "maxY": 475
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#7a5638",
+          "path": "/catalog-previews/world_bookcase_oak-1.png",
+          "sha256": "483c5f7357d79df46e48c36241c69d5a0a3bce4648d0caab2b27f9eacb48a07b",
+          "coverage": 0.3505,
+          "bounds": {
+            "minX": 143,
+            "minY": 36,
+            "maxX": 368,
+            "maxY": 475
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#dcc9ab",
+          "path": "/catalog-previews/world_bookcase_oak-2.png",
+          "sha256": "d582a94ac88b3f6742270ba7831ad7e6182ec1511f2b0fdfc75d018abb974ebd",
+          "coverage": 0.3505,
+          "bounds": {
+            "minX": 143,
+            "minY": 36,
+            "maxX": 368,
+            "maxY": 475
+          }
+        },
+        {
+          "colorIndex": 3,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_bookcase_oak-3.png",
+          "sha256": "3335d0b5630eee9928fe329ceb2e7336fb65bde3f9cb88a725282005f4b36c29",
+          "coverage": 0.3505,
+          "bounds": {
+            "minX": 143,
+            "minY": 36,
+            "maxX": 368,
+            "maxY": 475
+          }
+        }
+      ]
+    },
+    "world_side_table_round": {
+      "itemId": "world_side_table_round",
+      "name": "Round Side Table",
+      "category": "living",
+      "modelKind": "home_side_table",
+      "modelParams": {},
+      "signature": "060d7447684e55877efb",
+      "kitVersion": 1,
+      "triangles": 1296,
+      "bounds": {
+        "min": [
+          -0.271,
+          -0.003,
+          -0.271
+        ],
+        "max": [
+          0.281,
+          0.52,
+          0.264
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:34.855Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#ebe8e3",
+          "path": "/catalog-previews/world_side_table_round.png",
+          "sha256": "ab4c0ed99fa9fa370ed8e795744f248488c5b2132f5913f46f3846c4c15cc001",
+          "coverage": 0.1496,
+          "bounds": {
+            "minX": 96,
+            "minY": 68,
+            "maxX": 415,
+            "maxY": 429
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_side_table_round-1.png",
+          "sha256": "00fb37ba36b06a7dea274cfcd7a474b91848bfd001087aa22ed1ea1f5cf1b873",
+          "coverage": 0.1496,
+          "bounds": {
+            "minX": 96,
+            "minY": 68,
+            "maxX": 415,
+            "maxY": 429
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_side_table_round-2.png",
+          "sha256": "ace1239fee3122c1f48c363f6d0f7a8897cea94f51572738c1a7a3213675b658",
+          "coverage": 0.1496,
+          "bounds": {
+            "minX": 96,
+            "minY": 68,
+            "maxX": 415,
+            "maxY": 429
+          }
+        }
+      ]
+    },
+    "world_rug_lattice": {
+      "itemId": "world_rug_lattice",
+      "name": "Grey Lattice Rug",
+      "category": "plants_rugs",
+      "modelKind": "home_rug",
+      "modelParams": {
+        "variant": "lattice"
+      },
+      "signature": "862e3517278780343124",
+      "kitVersion": 1,
+      "triangles": 324,
+      "bounds": {
+        "min": [
+          -1.05,
+          0,
+          -0.725
+        ],
+        "max": [
+          1.05,
+          0.019,
+          0.725
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:35.263Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#7b7b80",
+          "path": "/catalog-previews/world_rug_lattice.png",
+          "sha256": "bdce4382d306dcbb1481f82216ea15a7ca0cbdb4e79c0134ebf3cb3c79a42386",
+          "coverage": 0.3205,
+          "bounds": {
+            "minX": 36,
+            "minY": 101,
+            "maxX": 475,
+            "maxY": 410
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#cfc4b4",
+          "path": "/catalog-previews/world_rug_lattice-1.png",
+          "sha256": "5b1473086837ff08d2f651352e705a3eef114c69d44fbbef4512eb2763e488b3",
+          "coverage": 0.3205,
+          "bounds": {
+            "minX": 36,
+            "minY": 101,
+            "maxX": 475,
+            "maxY": 410
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#d9a9b7",
+          "path": "/catalog-previews/world_rug_lattice-2.png",
+          "sha256": "442edf03aa608c9540f3e88cc16d23de37b9d74d7cd5eee77ae038eae220b1a6",
+          "coverage": 0.3205,
+          "bounds": {
+            "minX": 36,
+            "minY": 101,
+            "maxX": 475,
+            "maxY": 410
+          }
+        }
+      ]
+    },
+    "world_rug_round_sand": {
+      "itemId": "world_rug_round_sand",
+      "name": "Round Sand Rug",
+      "category": "plants_rugs",
+      "modelKind": "home_rug",
+      "modelParams": {
+        "variant": "round"
+      },
+      "signature": "ef3932ac1c15c87654e6",
+      "kitVersion": 1,
+      "triangles": 896,
+      "bounds": {
+        "min": [
+          -0.85,
+          0,
+          -0.855
+        ],
+        "max": [
+          0.855,
+          0.022,
+          0.85
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:35.495Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#bba68f",
+          "path": "/catalog-previews/world_rug_round_sand.png",
+          "sha256": "3b1c01c8161f1bf1bfa712c94583fe4b0f43ffcf1ab059395de26bdb6e7e3911",
+          "coverage": 0.3102,
+          "bounds": {
+            "minX": 81,
+            "minY": 107,
+            "maxX": 430,
+            "maxY": 404
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#9a9a9d",
+          "path": "/catalog-previews/world_rug_round_sand-1.png",
+          "sha256": "5bf75e8c8d00aeda69ce0efa8c2e0c8527728e7361a2e6724dc0b6669f473471",
+          "coverage": 0.3102,
+          "bounds": {
+            "minX": 81,
+            "minY": 107,
+            "maxX": 430,
+            "maxY": 404
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#b6a7d6",
+          "path": "/catalog-previews/world_rug_round_sand-2.png",
+          "sha256": "c595581a4bf463ead3b19235cbdda5f84dacc96695a81c856bb1fe177ea8538d",
+          "coverage": 0.3102,
+          "bounds": {
+            "minX": 81,
+            "minY": 107,
+            "maxX": 430,
+            "maxY": 404
+          }
+        }
+      ]
+    },
+    "world_media_console_white": {
+      "itemId": "world_media_console_white",
+      "name": "White Low Media Unit",
+      "category": "living",
+      "modelKind": "home_media_console",
+      "modelParams": {
+        "variant": "white"
+      },
+      "signature": "8aef89ca72995e109c52",
+      "kitVersion": 1,
+      "triangles": 3136,
+      "bounds": {
+        "min": [
+          -0.75,
+          0,
+          -0.21
+        ],
+        "max": [
+          0.75,
+          0.4,
+          0.21
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:35.972Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_media_console_white.png",
+          "sha256": "fef661bab932d39e625664925361e40b7f61fa9322524a29c12c1a2c1f63d449",
+          "coverage": 0.2229,
+          "bounds": {
+            "minX": 36,
+            "minY": 149,
+            "maxX": 475,
+            "maxY": 358
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_media_console_white-1.png",
+          "sha256": "8910a2dc14cddbd1f39731c59ee562d6a525d41fa9c6cea47cd23bcee269270d",
+          "coverage": 0.2229,
+          "bounds": {
+            "minX": 36,
+            "minY": 149,
+            "maxX": 475,
+            "maxY": 358
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_media_console_white-2.png",
+          "sha256": "06390b2540fc1538da2a1ba8c3e9e92ab4a92d9c4c16a191a64169944b49705e",
+          "coverage": 0.2229,
+          "bounds": {
+            "minX": 36,
+            "minY": 149,
+            "maxX": 475,
+            "maxY": 358
+          }
+        }
+      ]
+    },
+    "world_pouf_charcoal": {
+      "itemId": "world_pouf_charcoal",
+      "name": "Charcoal Pouf",
+      "category": "living",
+      "modelKind": "home_pouf",
+      "modelParams": {},
+      "signature": "1e88c752308db906ba79",
+      "kitVersion": 1,
+      "triangles": 2040,
+      "bounds": {
+        "min": [
+          -0.3,
+          0,
+          -0.298
+        ],
+        "max": [
+          0.3,
+          0.4,
+          0.304
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:36.383Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#3b3c41",
+          "path": "/catalog-previews/world_pouf_charcoal.png",
+          "sha256": "dc98a86f84db30ce1a08558817f6df5f816f7aacc3ae4f7f0fc2813582264f40",
+          "coverage": 0.3569,
+          "bounds": {
+            "minX": 58,
+            "minY": 109,
+            "maxX": 452,
+            "maxY": 401
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#a892cc",
+          "path": "/catalog-previews/world_pouf_charcoal-1.png",
+          "sha256": "85e60563a38b83d8320765c047c027997ca6a94594e9ca24c01d83682b40c221",
+          "coverage": 0.3569,
+          "bounds": {
+            "minX": 58,
+            "minY": 109,
+            "maxX": 452,
+            "maxY": 401
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#dfa7b4",
+          "path": "/catalog-previews/world_pouf_charcoal-2.png",
+          "sha256": "efe8f2c180db1fbedae382b447f7ff774c7975d9492a08d6a0b58f35559b9425",
+          "coverage": 0.3569,
+          "bounds": {
+            "minX": 58,
+            "minY": 109,
+            "maxX": 452,
+            "maxY": 401
+          }
+        },
+        {
+          "colorIndex": 3,
+          "color": "#d8cfc1",
+          "path": "/catalog-previews/world_pouf_charcoal-3.png",
+          "sha256": "3caedebccc1f43e3d8410854934217f0d0fc80d335e93c647a8e1e18ceb7b25b",
+          "coverage": 0.3569,
+          "bounds": {
+            "minX": 58,
+            "minY": 109,
+            "maxX": 452,
+            "maxY": 401
+          }
+        }
+      ]
+    },
+    "world_kitchen_island_doors": {
+      "itemId": "world_kitchen_island_doors",
+      "name": "White Kitchen Island",
+      "category": "kitchen",
+      "modelKind": "kitchen_island_unit",
+      "modelParams": {
+        "variant": "doors"
+      },
+      "signature": "ee523757d962b625645d",
+      "kitVersion": 1,
+      "triangles": 2952,
+      "bounds": {
+        "min": [
+          -0.85,
+          0,
+          -0.424
+        ],
+        "max": [
+          0.85,
+          0.92,
+          0.424
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:37.047Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_kitchen_island_doors.png",
+          "sha256": "6f80b562653f458c18d8888a770aa339e4e5d84e330dc5c98d49986cf26a34bb",
+          "coverage": 0.4131,
+          "bounds": {
+            "minX": 37,
+            "minY": 97,
+            "maxX": 474,
+            "maxY": 410
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#8ea08a",
+          "path": "/catalog-previews/world_kitchen_island_doors-1.png",
+          "sha256": "4d0e60daf18abde98e236353e54fe4f736ab254f01b2fe02b991585f914264c1",
+          "coverage": 0.4131,
+          "bounds": {
+            "minX": 37,
+            "minY": 97,
+            "maxX": 474,
+            "maxY": 410
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#2f3d55",
+          "path": "/catalog-previews/world_kitchen_island_doors-2.png",
+          "sha256": "5be74b6f02b1eca6915390c1a9caae31108e8330cb13613ab276c167d0e5eaf8",
+          "coverage": 0.4131,
+          "bounds": {
+            "minX": 37,
+            "minY": 97,
+            "maxX": 474,
+            "maxY": 410
+          }
+        },
+        {
+          "colorIndex": 3,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_kitchen_island_doors-3.png",
+          "sha256": "c9c5e6212036bdbe5395d47cb2c1c24ee9f3f7df97f839ef933da33c7e7b71ee",
+          "coverage": 0.4131,
+          "bounds": {
+            "minX": 37,
+            "minY": 97,
+            "maxX": 474,
+            "maxY": 410
+          }
+        }
+      ]
+    },
+    "world_kitchen_breakfast_bar": {
+      "itemId": "world_kitchen_breakfast_bar",
+      "name": "White Breakfast Counter",
+      "category": "kitchen",
+      "modelKind": "kitchen_island_unit",
+      "modelParams": {
+        "variant": "bar",
+        "width": 1.6
+      },
+      "signature": "9c54e07e7ed910eccfc7",
+      "kitVersion": 1,
+      "triangles": 2364,
+      "bounds": {
+        "min": [
+          -0.81,
+          0,
+          -0.434
+        ],
+        "max": [
+          0.81,
+          0.92,
+          0.434
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:37.655Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_kitchen_breakfast_bar.png",
+          "sha256": "9bf3c3349070c23c6c92ed87ab2dcb89743976bf6c27cda2cd865876a136ae25",
+          "coverage": 0.4364,
+          "bounds": {
+            "minX": 37,
+            "minY": 93,
+            "maxX": 474,
+            "maxY": 417
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#8ea08a",
+          "path": "/catalog-previews/world_kitchen_breakfast_bar-1.png",
+          "sha256": "96421c4157226152a048a6fbeecd24bba140d8a6e5d8fd3682e5c43c181c6cf8",
+          "coverage": 0.4364,
+          "bounds": {
+            "minX": 37,
+            "minY": 93,
+            "maxX": 474,
+            "maxY": 417
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#2f3d55",
+          "path": "/catalog-previews/world_kitchen_breakfast_bar-2.png",
+          "sha256": "3e4cc5cf27797371b215cbe44df89695700df3ec78e12834068bca8455c8cf1d",
+          "coverage": 0.4364,
+          "bounds": {
+            "minX": 37,
+            "minY": 93,
+            "maxX": 474,
+            "maxY": 417
+          }
+        },
+        {
+          "colorIndex": 3,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_kitchen_breakfast_bar-3.png",
+          "sha256": "fc63b3a1f37302cc2dd1a9f98af473b565b2992e1c28ce28b6375d5bf5062142",
+          "coverage": 0.4364,
+          "bounds": {
+            "minX": 37,
+            "minY": 93,
+            "maxX": 474,
+            "maxY": 417
+          }
+        }
+      ]
+    },
+    "world_fridge_steel": {
+      "itemId": "world_fridge_steel",
+      "name": "Stainless Bottom-Freezer Fridge",
+      "category": "kitchen",
+      "modelKind": "kitchen_fridge_steel",
+      "modelParams": {},
+      "signature": "6a205f3d7f1949439fed",
+      "kitVersion": 1,
+      "triangles": 2012,
+      "bounds": {
+        "min": [
+          -0.42,
+          -0.003,
+          -0.359
+        ],
+        "max": [
+          0.42,
+          1.8,
+          0.398
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:38.026Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#b9bcc1",
+          "path": "/catalog-previews/world_fridge_steel.png",
+          "sha256": "1ca5fc6ed01611de494af7d7762233b01952774abeaaa2fe6bd2651be6d6e4d6",
+          "coverage": 0.3514,
+          "bounds": {
+            "minX": 138,
+            "minY": 37,
+            "maxX": 367,
+            "maxY": 469
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_fridge_steel-1.png",
+          "sha256": "b63898000679f1e4d853545a500236145b6c7252ad85d8a5353050f33983355d",
+          "coverage": 0.3514,
+          "bounds": {
+            "minX": 138,
+            "minY": 37,
+            "maxX": 367,
+            "maxY": 469
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_fridge_steel-2.png",
+          "sha256": "9f20d2b9c02cec65ce1b9ad4c9d4dd49f81a912ef0c5f83d7b21d54f8ea92f96",
+          "coverage": 0.3514,
+          "bounds": {
+            "minX": 138,
+            "minY": 37,
+            "maxX": 367,
+            "maxY": 469
+          }
+        }
+      ]
+    },
+    "world_range_steel": {
+      "itemId": "world_range_steel",
+      "name": "Stainless Gas Range",
+      "category": "kitchen",
+      "modelKind": "kitchen_range_steel",
+      "modelParams": {},
+      "signature": "5e20cc6ef11e69b7f61a",
+      "kitVersion": 1,
+      "triangles": 3756,
+      "bounds": {
+        "min": [
+          -0.38,
+          0,
+          -0.329
+        ],
+        "max": [
+          0.38,
+          0.94,
+          0.403
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:38.704Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#b9bcc1",
+          "path": "/catalog-previews/world_range_steel.png",
+          "sha256": "d3cfac17503be780c33610daa65fd387418f9729724c44a2fcc8b92865507e97",
+          "coverage": 0.5106,
+          "bounds": {
+            "minX": 70,
+            "minY": 41,
+            "maxX": 431,
+            "maxY": 466
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_range_steel-1.png",
+          "sha256": "d635f2e313910065b286772d7574219725ae18268b62d229366f16d67be611e3",
+          "coverage": 0.5106,
+          "bounds": {
+            "minX": 70,
+            "minY": 41,
+            "maxX": 431,
+            "maxY": 466
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_range_steel-2.png",
+          "sha256": "ecded2baeae8748eb9ef43cf2dee4149176e4327782851be78f4b03060d49490",
+          "coverage": 0.5106,
+          "bounds": {
+            "minX": 70,
+            "minY": 41,
+            "maxX": 431,
+            "maxY": 466
+          }
+        }
+      ]
+    },
+    "world_sink_cabinet": {
+      "itemId": "world_sink_cabinet",
+      "name": "White Sink Cabinet",
+      "category": "kitchen",
+      "modelKind": "kitchen_sink_cabinet",
+      "modelParams": {},
+      "signature": "3492a6672a34e079cb66",
+      "kitVersion": 1,
+      "triangles": 4820,
+      "bounds": {
+        "min": [
+          -0.45,
+          0,
+          -0.309
+        ],
+        "max": [
+          0.45,
+          1.306,
+          0.31
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:39.196Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_sink_cabinet.png",
+          "sha256": "029954aafb7a78bfed888577f606f882608a5f46745064d8281cdf48684c22a6",
+          "coverage": 0.3329,
+          "bounds": {
+            "minX": 102,
+            "minY": 67,
+            "maxX": 409,
+            "maxY": 470
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#8ea08a",
+          "path": "/catalog-previews/world_sink_cabinet-1.png",
+          "sha256": "ce2ee182c3c41176b7e3aa52369837a15eb5751e187891610ac98925e08e0256",
+          "coverage": 0.3329,
+          "bounds": {
+            "minX": 102,
+            "minY": 67,
+            "maxX": 409,
+            "maxY": 470
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#2f3d55",
+          "path": "/catalog-previews/world_sink_cabinet-2.png",
+          "sha256": "69e9ca2b8953eb3d2bc4eaade6a6574a325a7547ed39109ce19423d574371dc5",
+          "coverage": 0.3329,
+          "bounds": {
+            "minX": 102,
+            "minY": 67,
+            "maxX": 409,
+            "maxY": 470
+          }
+        },
+        {
+          "colorIndex": 3,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_sink_cabinet-3.png",
+          "sha256": "11fe0a9757380539614ad9e24a5d9b3962b9e6cc26120c630b07491187cdb3b6",
+          "coverage": 0.3329,
+          "bounds": {
+            "minX": 102,
+            "minY": 67,
+            "maxX": 409,
+            "maxY": 470
+          }
+        }
+      ]
+    },
+    "world_counter_stool": {
+      "itemId": "world_counter_stool",
+      "name": "Teak Counter Stool",
+      "category": "kitchen",
+      "modelKind": "kitchen_counter_stool",
+      "modelParams": {},
+      "signature": "4276bec2348c6063a3b6",
+      "kitVersion": 1,
+      "triangles": 844,
+      "bounds": {
+        "min": [
+          -0.223,
+          -0.002,
+          -0.224
+        ],
+        "max": [
+          0.223,
+          0.76,
+          0.224
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:39.384Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#9a5a2e",
+          "path": "/catalog-previews/world_counter_stool.png",
+          "sha256": "b172b28177b54ebed72105229e885721cb62bad979b9a7a6db3599baaf7b7cbc",
+          "coverage": 0.1395,
+          "bounds": {
+            "minX": 110,
+            "minY": 47,
+            "maxX": 401,
+            "maxY": 473
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_counter_stool-1.png",
+          "sha256": "09d52ae285690154bdd9f48a9c72526c0353a16c4ec115a092cf6569a25fb5bb",
+          "coverage": 0.1395,
+          "bounds": {
+            "minX": 110,
+            "minY": 47,
+            "maxX": 401,
+            "maxY": 473
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#7a5638",
+          "path": "/catalog-previews/world_counter_stool-2.png",
+          "sha256": "d48973bb8a7ea9090951dc5329cafb22d9cc43e856b70b7784781a10d73fecab",
+          "coverage": 0.1395,
+          "bounds": {
+            "minX": 110,
+            "minY": 47,
+            "maxX": 401,
+            "maxY": 473
+          }
+        }
+      ]
+    },
+    "world_toilet": {
+      "itemId": "world_toilet",
+      "name": "One-Piece Toilet",
+      "category": "bathroom",
+      "modelKind": "bath_toilet",
+      "modelParams": {},
+      "signature": "055d767c75e16fb0a531",
+      "kitVersion": 1,
+      "triangles": 2620,
+      "bounds": {
+        "min": [
+          -0.21,
+          0,
+          -0.279
+        ],
+        "max": [
+          0.21,
+          0.792,
+          0.328
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:39.605Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#f6f6f4",
+          "path": "/catalog-previews/world_toilet.png",
+          "sha256": "527c8839dee1ad465b0b406eec6e02afb66f77c4c4e0064aee12eadf8fcc0098",
+          "coverage": 0.2491,
+          "bounds": {
+            "minX": 107,
+            "minY": 42,
+            "maxX": 359,
+            "maxY": 453
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_toilet-1.png",
+          "sha256": "a9e3d6ae816ea56eaaa5640e5974783407783ca5535576f955245f9e0ab8945d",
+          "coverage": 0.2491,
+          "bounds": {
+            "minX": 107,
+            "minY": 42,
+            "maxX": 359,
+            "maxY": 453
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#bdbab3",
+          "path": "/catalog-previews/world_toilet-2.png",
+          "sha256": "074bb538be512f9937e4ab61f7f67e8faa87619b882a1aa8971eab69ad44f2c6",
+          "coverage": 0.2491,
+          "bounds": {
+            "minX": 107,
+            "minY": 42,
+            "maxX": 359,
+            "maxY": 453
+          }
+        }
+      ]
+    },
+    "world_shower_cubicle": {
+      "itemId": "world_shower_cubicle",
+      "name": "Glass Shower Cubicle",
+      "category": "bathroom",
+      "modelKind": "bath_shower_cubicle",
+      "modelParams": {},
+      "signature": "888fe4252049a73b1b94",
+      "kitVersion": 1,
+      "triangles": 1840,
+      "bounds": {
+        "min": [
+          -0.46,
+          0,
+          -0.46
+        ],
+        "max": [
+          0.46,
+          2.1,
+          0.487
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:40.051Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#f2f2f0",
+          "path": "/catalog-previews/world_shower_cubicle.png",
+          "sha256": "25a0ea9d102d31d425640f49ad7e687162393ec2dfebb2c004771c86d87a29a9",
+          "coverage": 0.2458,
+          "bounds": {
+            "minX": 138,
+            "minY": 53,
+            "maxX": 370,
+            "maxY": 473
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#b9c7b4",
+          "path": "/catalog-previews/world_shower_cubicle-1.png",
+          "sha256": "c07dba2074eacfab2ae79a63b967cf10dfa6fe613a23aef3945e71229445d0a3",
+          "coverage": 0.2458,
+          "bounds": {
+            "minX": 138,
+            "minY": 53,
+            "maxX": 370,
+            "maxY": 473
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#a9abae",
+          "path": "/catalog-previews/world_shower_cubicle-2.png",
+          "sha256": "2ba82771b1e44a67357d24335419dcc09fadc28cee250dda4dd2e86d25c38228",
+          "coverage": 0.2458,
+          "bounds": {
+            "minX": 138,
+            "minY": 53,
+            "maxX": 370,
+            "maxY": 473
+          }
+        }
+      ]
+    },
+    "world_bath_vanity": {
+      "itemId": "world_bath_vanity",
+      "name": "White Bathroom Vanity",
+      "category": "bathroom",
+      "modelKind": "bath_vanity_unit",
+      "modelParams": {},
+      "signature": "292cbf539c9d959d3a5e",
+      "kitVersion": 1,
+      "triangles": 5408,
+      "bounds": {
+        "min": [
+          -0.415,
+          0,
+          -0.249
+        ],
+        "max": [
+          0.415,
+          1.104,
+          0.268
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:40.661Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_bath_vanity.png",
+          "sha256": "0656f7f844d7e8872ab181909a8a0ad67cf0662e778ce9c763b52f61f587ae79",
+          "coverage": 0.3617,
+          "bounds": {
+            "minX": 96,
+            "minY": 68,
+            "maxX": 412,
+            "maxY": 469
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#8ea08a",
+          "path": "/catalog-previews/world_bath_vanity-1.png",
+          "sha256": "29332f8e26c041192e08d5fdaa6e8b8a1c34a5730995edb14419c4121156fdac",
+          "coverage": 0.3617,
+          "bounds": {
+            "minX": 96,
+            "minY": 68,
+            "maxX": 412,
+            "maxY": 469
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#2f3d55",
+          "path": "/catalog-previews/world_bath_vanity-2.png",
+          "sha256": "42fe802b9a024b5b9a4326600e0e0af5efd7b127f8a0bf85ed3fcc6e293f89db",
+          "coverage": 0.3617,
+          "bounds": {
+            "minX": 96,
+            "minY": 68,
+            "maxX": 412,
+            "maxY": 469
+          }
+        },
+        {
+          "colorIndex": 3,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_bath_vanity-3.png",
+          "sha256": "5b6f52f4f06b6a4ae72289ebbf8677a12373ac3a92fd4d6b9d6e9033defbdeea",
+          "coverage": 0.3617,
+          "bounds": {
+            "minX": 96,
+            "minY": 68,
+            "maxX": 412,
+            "maxY": 469
+          }
+        }
+      ]
+    },
+    "world_mirror_square_black": {
+      "itemId": "world_mirror_square_black",
+      "name": "Square Black Wall Mirror",
+      "category": "bathroom",
+      "modelKind": "bath_wall_mirror",
+      "modelParams": {},
+      "signature": "ec48725af871fbaa8324",
+      "kitVersion": 1,
+      "triangles": 898,
+      "bounds": {
+        "min": [
+          -0.364,
+          -0.002,
+          -0.006
+        ],
+        "max": [
+          0.364,
+          0.722,
+          0.041
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:40.962Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_mirror_square_black.png",
+          "sha256": "e0b3d4af60a381a1f640f5e426db6b5129567a990abad6d003a6ce11c5099628",
+          "coverage": 0.587,
+          "bounds": {
+            "minX": 65,
+            "minY": 39,
+            "maxX": 446,
+            "maxY": 472
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#b59a63",
+          "path": "/catalog-previews/world_mirror_square_black-1.png",
+          "sha256": "d883ea6bbe67d59f2c2359beb8dd6aeea4e14df2011c92d1ea394355fb2c0462",
+          "coverage": 0.587,
+          "bounds": {
+            "minX": 65,
+            "minY": 39,
+            "maxX": 446,
+            "maxY": 472
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#c9ccd1",
+          "path": "/catalog-previews/world_mirror_square_black-2.png",
+          "sha256": "e376208af7b14cefa56ee64bfeb8957fc73a33c044eefab8ecc6569ec9f24c9f",
+          "coverage": 0.587,
+          "bounds": {
+            "minX": 65,
+            "minY": 39,
+            "maxX": 446,
+            "maxY": 472
+          }
+        }
+      ]
+    },
+    "world_range_hood_steel": {
+      "itemId": "world_range_hood_steel",
+      "name": "Stainless Chimney Hood",
+      "category": "kitchen",
+      "modelKind": "kitchen_chimney_hood",
+      "modelParams": {},
+      "signature": "de8b7e7fa402dd09e237",
+      "kitVersion": 1,
+      "triangles": 1204,
+      "bounds": {
+        "min": [
+          -0.45,
+          0,
+          0
+        ],
+        "max": [
+          0.45,
+          0.79,
+          0.507
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:41.288Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#b9bcc1",
+          "path": "/catalog-previews/world_range_hood_steel.png",
+          "sha256": "50adef56048351de87dcd79e4b2c7a6fdb7eada25293ffffca5561058cd0fdc3",
+          "coverage": 0.277,
+          "bounds": {
+            "minX": 37,
+            "minY": 68,
+            "maxX": 473,
+            "maxY": 456
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_range_hood_steel-1.png",
+          "sha256": "09dcbb1e622fce7d911d247301e4ca9fbc41766a3089871cba7b99cae321364c",
+          "coverage": 0.277,
+          "bounds": {
+            "minX": 37,
+            "minY": 68,
+            "maxX": 473,
+            "maxY": 456
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_range_hood_steel-2.png",
+          "sha256": "1d25bb5b2760953308f0a7f0ca0bcc8e276136bac5a0870b0dc18dcc7506e4b4",
+          "coverage": 0.277,
+          "bounds": {
+            "minX": 37,
+            "minY": 68,
+            "maxX": 473,
+            "maxY": 456
+          }
+        }
+      ]
+    },
+    "world_dishwasher_steel": {
+      "itemId": "world_dishwasher_steel",
+      "name": "Stainless Dishwasher",
+      "category": "kitchen",
+      "modelKind": "kitchen_dishwasher_steel",
+      "modelParams": {},
+      "signature": "a4469204f870ed34c118",
+      "kitVersion": 1,
+      "triangles": 1300,
+      "bounds": {
+        "min": [
+          -0.3,
+          0,
+          -0.299
+        ],
+        "max": [
+          0.3,
+          0.85,
+          0.352
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:41.725Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#b9bcc1",
+          "path": "/catalog-previews/world_dishwasher_steel.png",
+          "sha256": "3c027eee43a378946327d9e3be949f275ab302625b0bbd4fa736e6242301caf2",
+          "coverage": 0.4825,
+          "bounds": {
+            "minX": 83,
+            "minY": 37,
+            "maxX": 419,
+            "maxY": 464
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_dishwasher_steel-1.png",
+          "sha256": "e1f6cee7d311cf214d84cc984c8f50f2be06562c83ff9c09f67b047374a6f7b4",
+          "coverage": 0.4825,
+          "bounds": {
+            "minX": 83,
+            "minY": 37,
+            "maxX": 419,
+            "maxY": 464
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_dishwasher_steel-2.png",
+          "sha256": "d5bbd87d9404ad07b5d7e860feac5d58886bcbb7d982744c8a37a20cb267e60f",
+          "coverage": 0.4825,
+          "bounds": {
+            "minX": 83,
+            "minY": 37,
+            "maxX": 419,
+            "maxY": 464
+          }
+        }
+      ]
+    },
+    "world_vanity_mirror_round": {
+      "itemId": "world_vanity_mirror_round",
+      "name": "Round Vanity Mirror",
+      "category": "bathroom",
+      "modelKind": "bath_vanity_mirror",
+      "modelParams": {},
+      "signature": "3f8057b1b213aa768081",
+      "kitVersion": 1,
+      "triangles": 1808,
+      "bounds": {
+        "min": [
+          -0.192,
+          0,
+          -0.107
+        ],
+        "max": [
+          0.197,
+          0.532,
+          0.107
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:41.914Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#c9ccd1",
+          "path": "/catalog-previews/world_vanity_mirror_round.png",
+          "sha256": "e67615c12c6498535477bd5e97aed9acf09b9771e616f7b53f5a71c8da5691eb",
+          "coverage": 0.1766,
+          "bounds": {
+            "minX": 138,
+            "minY": 77,
+            "maxX": 373,
+            "maxY": 456
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c2a26a",
+          "path": "/catalog-previews/world_vanity_mirror_round-1.png",
+          "sha256": "02e9b2ad2b8b0b7925522511550f03aa34b97b9cb31975e1558719068de38f04",
+          "coverage": 0.1766,
+          "bounds": {
+            "minX": 138,
+            "minY": 77,
+            "maxX": 373,
+            "maxY": 456
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_vanity_mirror_round-2.png",
+          "sha256": "a93c344664baa1b456947ca13ea5174783eac4ad0f35de5c1cc239879f4993f3",
+          "coverage": 0.1766,
+          "bounds": {
+            "minX": 138,
+            "minY": 77,
+            "maxX": 373,
+            "maxY": 456
+          }
+        }
+      ]
+    },
+    "world_bathtub_oval": {
+      "itemId": "world_bathtub_oval",
+      "name": "Oval Freestanding Bathtub",
+      "category": "bathroom",
+      "modelKind": "bath_tub_freestanding",
+      "modelParams": {},
+      "signature": "b74b6f373760d6493de4",
+      "kitVersion": 1,
+      "triangles": 1964,
+      "bounds": {
+        "min": [
+          -0.717,
+          0,
+          -0.39
+        ],
+        "max": [
+          0.98,
+          0.868,
+          0.38
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:42.097Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#f6f6f4",
+          "path": "/catalog-previews/world_bathtub_oval.png",
+          "sha256": "8ee4951733a2d93ccf6ae24fc8b1f519b9e81035f6df29f5c1c95c6d702b8c7c",
+          "coverage": 0.2048,
+          "bounds": {
+            "minX": 76,
+            "minY": 132,
+            "maxX": 429,
+            "maxY": 383
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_bathtub_oval-1.png",
+          "sha256": "47835ebd1209a3321932b723a817aa3148e8be5529f1369537bec6ff17abaffd",
+          "coverage": 0.2048,
+          "bounds": {
+            "minX": 76,
+            "minY": 132,
+            "maxX": 429,
+            "maxY": 383
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#bdbab3",
+          "path": "/catalog-previews/world_bathtub_oval-2.png",
+          "sha256": "e2d2e08e319fb99217599aa80170119bb06e661ecc3614229953a8da9a133905",
+          "coverage": 0.2048,
+          "bounds": {
+            "minX": 76,
+            "minY": 132,
+            "maxX": 429,
+            "maxY": 383
+          }
+        }
+      ]
+    },
+    "world_towel_rail": {
+      "itemId": "world_towel_rail",
+      "name": "Towel Rail",
+      "category": "bathroom",
+      "modelKind": "bath_towel_rail",
+      "modelParams": {},
+      "signature": "2e4084edf46fbf505aa6",
+      "kitVersion": 1,
+      "triangles": 2036,
+      "bounds": {
+        "min": [
+          -0.34,
+          0.24,
+          0
+        ],
+        "max": [
+          0.34,
+          0.63,
+          0.117
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:42.339Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#86888c",
+          "path": "/catalog-previews/world_towel_rail.png",
+          "sha256": "badeb85357e4f2ff2daa08bf8f7f31adc69ec4b57a9f7d9023d1fc72f2ed2846",
+          "coverage": 0.2049,
+          "bounds": {
+            "minX": 36,
+            "minY": 106,
+            "maxX": 464,
+            "maxY": 398
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_towel_rail-1.png",
+          "sha256": "36631b712daaa30a3b51efa2c3b1eccf1654d215e6623a8024644aee5f776dbd",
+          "coverage": 0.2049,
+          "bounds": {
+            "minX": 36,
+            "minY": 106,
+            "maxX": 464,
+            "maxY": 398
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#dfa7b4",
+          "path": "/catalog-previews/world_towel_rail-2.png",
+          "sha256": "9b3f8d34f2deedca86078e1bef978d078106f130844058ca94fb6b7ae99cce0b",
+          "coverage": 0.2049,
+          "bounds": {
+            "minX": 36,
+            "minY": 106,
+            "maxX": 464,
+            "maxY": 398
+          }
+        },
+        {
+          "colorIndex": 3,
+          "color": "#8fb6d6",
+          "path": "/catalog-previews/world_towel_rail-3.png",
+          "sha256": "255fd24bfae09d7c1014103e753fc5c9231d225e62b5d2376913e62585839d21",
+          "coverage": 0.2049,
+          "bounds": {
+            "minX": 36,
+            "minY": 106,
+            "maxX": 464,
+            "maxY": 398
+          }
+        }
+      ]
+    },
+    "world_towel_rail_short": {
+      "itemId": "world_towel_rail_short",
+      "name": "Short Towel Rail",
+      "category": "bathroom",
+      "modelKind": "bath_towel_rail",
+      "modelParams": {
+        "width": 0.52,
+        "towel": 0.26,
+        "offset": 0.04
+      },
+      "signature": "c37c5f9d26addba3c6e4",
+      "kitVersion": 1,
+      "triangles": 2036,
+      "bounds": {
+        "min": [
+          -0.29,
+          0.24,
+          0
+        ],
+        "max": [
+          0.29,
+          0.63,
+          0.117
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:42.641Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#86888c",
+          "path": "/catalog-previews/world_towel_rail_short.png",
+          "sha256": "54121cfa6682261633c05e7a980a71aad84821e3cad1377ec6791386c6945624",
+          "coverage": 0.2402,
+          "bounds": {
+            "minX": 36,
+            "minY": 85,
+            "maxX": 462,
+            "maxY": 412
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_towel_rail_short-1.png",
+          "sha256": "19b1484d38bee3d6ada98e1f08c86f615701ba18975e5a776949e6a071c5d8a3",
+          "coverage": 0.2402,
+          "bounds": {
+            "minX": 36,
+            "minY": 85,
+            "maxX": 462,
+            "maxY": 412
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#dfa7b4",
+          "path": "/catalog-previews/world_towel_rail_short-2.png",
+          "sha256": "2868c0ac15ec428d86a421ec1bf6ced600656d3118025c2a5d05fc1baa432420",
+          "coverage": 0.2402,
+          "bounds": {
+            "minX": 36,
+            "minY": 85,
+            "maxX": 462,
+            "maxY": 412
+          }
+        },
+        {
+          "colorIndex": 3,
+          "color": "#8fb6d6",
+          "path": "/catalog-previews/world_towel_rail_short-3.png",
+          "sha256": "1d709f8d0265350efe017257ae981d338b41fad5c1c5639d3c54127002d4148d",
+          "coverage": 0.2402,
+          "bounds": {
+            "minX": 36,
+            "minY": 85,
+            "maxX": 462,
+            "maxY": 412
+          }
+        }
+      ]
+    },
+    "world_bath_shelf": {
+      "itemId": "world_bath_shelf",
+      "name": "Bath Shelf with Bottles",
+      "category": "bathroom",
+      "modelKind": "bath_shelf_bottles",
+      "modelParams": {},
+      "signature": "010b81a13443183f594f",
+      "kitVersion": 1,
+      "triangles": 1608,
+      "bounds": {
+        "min": [
+          -0.31,
+          0,
+          0
+        ],
+        "max": [
+          0.31,
+          0.291,
+          0.16
+        ]
+      },
+      "renderedAt": "2026-12-08T14:22:42.815Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_bath_shelf.png",
+          "sha256": "119cfb29d39ee9f61848a0fcd84cbafbdc7140ce8459170b62213975ee2a1684",
+          "coverage": 0.1653,
+          "bounds": {
+            "minX": 37,
+            "minY": 149,
+            "maxX": 474,
+            "maxY": 382
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_bath_shelf-1.png",
+          "sha256": "f72c2e54e9e261a9109bab31c2dda963e9d4dbe0e295a0fd1022b3a72d64f3a2",
+          "coverage": 0.1653,
+          "bounds": {
+            "minX": 37,
+            "minY": 149,
+            "maxX": 474,
+            "maxY": 382
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_bath_shelf-2.png",
+          "sha256": "d51037617dcbf117bd84159e663f6cc79db0ac1989a9d29717993e87f8ef44cb",
+          "coverage": 0.1653,
+          "bounds": {
+            "minX": 37,
+            "minY": 149,
+            "maxX": 474,
+            "maxY": 382
+          }
+        }
+      ]
     }
   },
   "size": 512,
   "generatedBy": "scripts/render-catalog-previews.mjs",
   "kitVersion": 1,
-  "updatedAt": "2026-12-01T09:38:11.270Z"
+  "updatedAt": "2026-12-08T14:23:15.399Z"
 }

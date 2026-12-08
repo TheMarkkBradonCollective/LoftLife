@@ -81,6 +81,32 @@ import {
 } from './outdoor';
 import { buildCar, buildTwoWheeler } from './vehicles';
 import {
+  buildBathShelf,
+  buildBathShower,
+  buildBathToilet,
+  buildBathTowelRail,
+  buildBathTub,
+  buildBathVanity,
+  buildBathVanityMirror,
+  buildBathWallMirror,
+  buildHomeArmchair,
+  buildHomeBookcase,
+  buildHomeCoffeeTable,
+  buildHomeMediaConsole,
+  buildHomePouf,
+  buildHomeRug,
+  buildHomeSideTable,
+  buildHomeSofa,
+  buildHomeTv,
+  buildKitchenDishwasher,
+  buildKitchenFridge,
+  buildKitchenHood,
+  buildKitchenIsland,
+  buildKitchenRange,
+  buildKitchenSinkCabinet,
+  buildKitchenStool,
+} from './home';
+import {
   buildArchedFloorMirror,
   buildFoldedBlanketStack,
   buildOakPlatformBed,
@@ -395,6 +421,34 @@ export const MODEL_BUILDERS: Record<string, Builder> = {
   plinth: buildPlinth,
   door_frame: buildDoorFrame,
   floor_grate: buildFloorGrate,
+
+  // World Asset Pack: living room (sheet 02)
+  home_sofa: buildHomeSofa,
+  home_armchair: buildHomeArmchair,
+  home_coffee_table: buildHomeCoffeeTable,
+  home_media_console: buildHomeMediaConsole,
+  home_tv: buildHomeTv,
+  home_bookcase: buildHomeBookcase,
+  home_side_table: buildHomeSideTable,
+  home_rug: buildHomeRug,
+  home_pouf: buildHomePouf,
+
+  // World Asset Pack: kitchen and bath (sheet 04)
+  kitchen_island_unit: buildKitchenIsland,
+  kitchen_fridge_steel: buildKitchenFridge,
+  kitchen_range_steel: buildKitchenRange,
+  kitchen_sink_cabinet: buildKitchenSinkCabinet,
+  kitchen_counter_stool: buildKitchenStool,
+  kitchen_chimney_hood: buildKitchenHood,
+  kitchen_dishwasher_steel: buildKitchenDishwasher,
+  bath_toilet: buildBathToilet,
+  bath_shower_cubicle: buildBathShower,
+  bath_vanity_unit: buildBathVanity,
+  bath_wall_mirror: buildBathWallMirror,
+  bath_vanity_mirror: buildBathVanityMirror,
+  bath_tub_freestanding: buildBathTub,
+  bath_towel_rail: buildBathTowelRail,
+  bath_shelf_bottles: buildBathShelf,
 };
 
 /** Bump when a builder's geometry changes so previews are marked for review. */
@@ -439,7 +493,8 @@ export function previewAngleFor(item: Pick<FurnitureCatalogItem, 'category' | 'm
     kind === 'ground_tile' ||
     kind === 'floor_panel' ||
     kind === 'stepping_stone' ||
-    kind === 'floor_grate'
+    kind === 'floor_grate' ||
+    kind === 'home_rug'
   ) {
     return { yaw: -18, pitch: 58 };
   }
@@ -466,7 +521,11 @@ export function previewAngleFor(item: Pick<FurnitureCatalogItem, 'category' | 'm
     kind === 'rooftop_rail' ||
     kind === 'fence_section' ||
     kind === 'awning' ||
-    kind === 'street_sign'
+    kind === 'street_sign' ||
+    kind === 'bath_wall_mirror' ||
+    kind === 'bath_towel_rail' ||
+    kind === 'bath_shelf_bottles' ||
+    kind === 'kitchen_chimney_hood'
   ) {
     return { yaw: -24, pitch: 12 };
   }
