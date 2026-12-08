@@ -23,6 +23,11 @@
 import { db, newId, now, tx, audit } from './db.mjs';
 import { badRequest, conflict, notFound } from './errors.mjs';
 import {
+  AGE_RULES,
+  isValidDateOfBirth,
+} from '../shared/age-status.mjs';
+import { ageReviewFor, ageStatusFor, effectiveVerificationStatus } from './ageStatus.mjs';
+import {
   ACHIEVEMENTS,
   ACHIEVEMENT_BY_ID,
   ACHIEVEMENT_STAGE_TOTAL,
@@ -398,11 +403,12 @@ function achievementList(userId, stats) {
 export function verificationFor(userId) {
   const row = db
     .prepare(
-      `SELECT status, statement, requested_at, reviewed_at, reviewed_by, note, updated_at
+      `SELECT status, statement, requested_at, reviewed_at, reviewed_by, note, updated_at,
+              date_of_birth, age_expires_at, age_revoked_at
        FROM player_verifications WHERE user_id = ?`
     )
     .get(userId);
-  const status = row?.status ?? 'unverified';
+  const status = effectiveVerificationStatus(row);
   const meta = VERIFICATION_STATE_META[status] ?? VERIFICATION_STATE_META.unverified;
   return {
     status,
@@ -414,8 +420,12 @@ export function verificationFor(userId) {
     reviewedBy: row?.reviewed_by ?? null,
     note: row?.note ?? '',
     verified: status === 'verified',
+    expiresAt: row?.age_expires_at ? Number(row.age_expires_at) : null,
+    age: ageStatusFor(userId),
     canRequest:
       status === 'unverified' ||
+      status === 'expired' ||
+      status === 'revoked' ||
       (status === 'rejected' && now() - Number(row?.requested_at ?? 0) >= VERIFICATION_RULES.cooldownMs),
     nextRequestAt:
       status === 'rejected' && row?.requested_at
@@ -435,6 +445,10 @@ export function requestVerification(userId, body = {}) {
       `Describe how staff can verify you in at least ${VERIFICATION_RULES.minStatementLength} characters`
     );
   }
+  const dateOfBirth = String(body.dateOfBirth ?? '').trim();
+  if (!isValidDateOfBirth(dateOfBirth)) {
+    throw badRequest('Enter a real date of birth in YYYY-MM-DD form');
+  }
   const current = verificationFor(userId);
   if (current.status === 'verified') throw conflict('Your account is already verified');
   if (current.status === 'pending') throw conflict('Your verification request is already under review');
@@ -443,12 +457,13 @@ export function requestVerification(userId, body = {}) {
   }
   const at = now();
   db.prepare(
-    `INSERT INTO player_verifications (user_id, status, statement, requested_at, reviewed_at, reviewed_by, note, updated_at)
-     VALUES (?, 'pending', ?, ?, NULL, NULL, '', ?)
+    `INSERT INTO player_verifications (user_id, status, statement, requested_at, reviewed_at, reviewed_by, note, updated_at, date_of_birth)
+     VALUES (?, 'pending', ?, ?, NULL, NULL, '', ?, ?)
      ON CONFLICT(user_id) DO UPDATE SET
        status = 'pending', statement = excluded.statement, requested_at = excluded.requested_at,
-       reviewed_at = NULL, reviewed_by = NULL, note = '', updated_at = excluded.updated_at`
-  ).run(userId, statement, at, at);
+       reviewed_at = NULL, reviewed_by = NULL, note = '', updated_at = excluded.updated_at,
+       date_of_birth = excluded.date_of_birth, age_expires_at = NULL, age_revoked_at = NULL`
+  ).run(userId, statement, at, at, dateOfBirth);
   db.prepare(
     'INSERT INTO verification_events (id, user_id, actor_id, action, note, created_at) VALUES (?, ?, ?, ?, ?, ?)'
   ).run(newId('ver'), userId, userId, 'requested', '', at);
@@ -461,21 +476,28 @@ export function reviewVerification({ actorId, userId, decision, note = '' }) {
   if (!['verified', 'rejected'].includes(decision)) {
     throw badRequest('Decision must be verified or rejected');
   }
-  const row = db.prepare('SELECT status FROM player_verifications WHERE user_id = ?').get(userId);
+  const row = db
+    .prepare('SELECT status, date_of_birth, age_revoked_at FROM player_verifications WHERE user_id = ?')
+    .get(userId);
   if (!row) throw notFound('That player has no verification request');
-  if (row.status === 'verified' && decision === 'verified') {
+  if (row.status === 'verified' && decision === 'verified' && !row.age_revoked_at) {
     return verificationFor(userId);
   }
-  if (row.status !== 'pending') {
+  if (decision === 'verified') {
+    if (!isValidDateOfBirth(row.date_of_birth)) {
+      throw conflict('That request has no valid date of birth to verify');
+    }
+  } else if (row.status !== 'pending') {
     throw conflict('That verification request is not awaiting review');
   }
   const cleanNote = String(note ?? '').trim().slice(0, 280);
   const at = now();
   db.prepare(
     `UPDATE player_verifications
-     SET status = ?, reviewed_at = ?, reviewed_by = ?, note = ?, updated_at = ?
+     SET status = ?, reviewed_at = ?, reviewed_by = ?, note = ?, updated_at = ?,
+         age_expires_at = ?, age_revoked_at = NULL
      WHERE user_id = ?`
-  ).run(decision, at, actorId ?? null, cleanNote, at, userId);
+  ).run(decision, at, actorId ?? null, cleanNote, at, decision === 'verified' ? at + AGE_RULES.verificationTtlMs : null, userId);
   db.prepare(
     'INSERT INTO verification_events (id, user_id, actor_id, action, note, created_at) VALUES (?, ?, ?, ?, ?, ?)'
   ).run(newId('ver'), userId, actorId ?? null, decision, cleanNote, at);
@@ -490,11 +512,37 @@ export function reviewVerification({ actorId, userId, decision, note = '' }) {
   return verificationFor(userId);
 }
 
+/**
+ * Revoke a previously verified account. Adult access ends immediately and the
+ * account returns to MINOR; the history keeps the reason and the reviewer.
+ */
+export function revokeVerification({ actorId, userId, note = '' }) {
+  const row = db
+    .prepare('SELECT status, age_revoked_at FROM player_verifications WHERE user_id = ?')
+    .get(userId);
+  if (!row) throw notFound('That player has no verification record');
+  if (row.age_revoked_at) return verificationFor(userId);
+  const cleanNote = String(note ?? '').trim().slice(0, 280) || 'Verification revoked by staff';
+  const at = now();
+  db.prepare(
+    `UPDATE player_verifications
+     SET status = 'unverified', reviewed_at = ?, reviewed_by = ?, note = ?, updated_at = ?,
+         age_expires_at = NULL, age_revoked_at = ?
+     WHERE user_id = ?`
+  ).run(at, actorId ?? null, cleanNote, at, at, userId);
+  db.prepare(
+    'INSERT INTO verification_events (id, user_id, actor_id, action, note, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+  ).run(newId('ver'), userId, actorId ?? null, 'revoked', cleanNote, at);
+  audit(actorId, 'identity.verification.revoked', `${userId} · ${cleanNote}`.slice(0, 400));
+  return verificationFor(userId);
+}
+
 export function listVerificationQueue(status = 'pending') {
   const state = ['pending', 'verified', 'rejected', 'unverified'].includes(status) ? status : 'pending';
   return db
     .prepare(
       `SELECT v.user_id, v.status, v.statement, v.requested_at, v.reviewed_at, v.note,
+              v.date_of_birth, v.age_expires_at, v.age_revoked_at,
               u.handle, p.display_name
        FROM player_verifications v
        JOIN users u ON u.id = v.user_id
@@ -512,6 +560,10 @@ export function listVerificationQueue(status = 'pending') {
       requestedAt: row.requested_at ? Number(row.requested_at) : null,
       reviewedAt: row.reviewed_at ? Number(row.reviewed_at) : null,
       note: row.note,
+      // Staff-only review data: the private date of birth never reaches a
+      // non-staff client, and the derived status is what everyone else sees.
+      dateOfBirth: row.date_of_birth ?? null,
+      age: ageReviewFor(row.user_id),
     }));
 }
 
@@ -647,6 +699,7 @@ export function identityDashboard(userId) {
     },
     streaks,
     verified: verificationFor(userId),
+    age: ageStatusFor(userId),
     verificationHistory: verificationHistory(userId),
     membership: membershipFor(userId),
     achievements: {

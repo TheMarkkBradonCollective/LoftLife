@@ -232,6 +232,14 @@ export const VERIFICATION_STATE_META = Object.freeze({
     label: 'Verification declined',
     description: 'The last verification request was declined. A new request can be submitted.',
   },
+  expired: {
+    label: 'Verification expired',
+    description: 'Age verification has expired. The account is MINOR until it is reviewed again.',
+  },
+  revoked: {
+    label: 'Verification revoked',
+    description: 'Staff revoked the verification. The account is MINOR and adult access is closed.',
+  },
 });
 
 export const VERIFICATION_RULES = Object.freeze({

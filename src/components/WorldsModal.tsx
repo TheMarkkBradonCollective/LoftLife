@@ -13,6 +13,8 @@ import {
 import { MOBILE_GAMEPLAY_MESSAGE } from '../../shared/device-platform.mjs';
 import { useSession } from '../session';
 import { Dialog, Segmented } from '../hud/primitives';
+import { AgeStatusBadge } from './AgeStatusBadge';
+import { AGE_STATUS_META } from '../../shared/age-status.mjs';
 
 const KINDS: WorldKind[] = [
   'hangout',
@@ -25,6 +27,18 @@ const KINDS: WorldKind[] = [
   'venue',
   'neighborhood',
 ];
+
+const ratingBadge = (rating?: string | null) => {
+  if (rating !== '18+' && rating !== '21+') return null;
+  const meta = AGE_STATUS_META[rating];
+  return {
+    status: meta.id,
+    label: meta.label,
+    color: meta.color,
+    canAccess18: meta.canAccess18,
+    canAccess21: meta.canAccess21,
+  };
+};
 
 const STATUS_LABEL: Record<WorldStatus, string> = {
   live: 'Live',
@@ -386,6 +400,7 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
                       {STATUS_LABEL[world.status]}
                     </span>
                     <span className="text-xs text-black/55">{ACCESS_LABEL[world.access]}</span>
+                    {world.ageRequired && <AgeStatusBadge age={ratingBadge(world.ageRequired)} size="xs" />}
                   </div>
                   <div className="text-xs text-black/55 mt-0.5">
                     by @{world.ownerHandle}
@@ -394,6 +409,11 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
                 </div>
 
                 <div className="ml-auto flex items-center gap-1.5">
+                  {!world.canEnter && world.ageRequired && (
+                    <span className="rounded-lg border border-amber-500/30 bg-amber-400/10 px-2 py-1 text-xs font-semibold text-amber-800">
+                      {world.ageRequired} · verification required
+                    </span>
+                  )}
                   {gameplayAllowed && world.canEnter && (
                     <button
                       type="button"

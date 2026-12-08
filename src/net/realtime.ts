@@ -14,6 +14,14 @@ export interface RemotePlayer {
   handle: string;
   name: string;
   displayName?: string;
+  /** Server-derived age badge; guests and unverified accounts are MINOR. */
+  age?: {
+    status: 'minor' | '18+' | '21+';
+    label: string;
+    color: string;
+    canAccess18: boolean;
+    canAccess21: boolean;
+  };
   isGuest?: boolean;
   avatar: AvatarConfig | null;
   x: number;

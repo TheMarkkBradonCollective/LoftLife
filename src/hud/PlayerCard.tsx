@@ -5,6 +5,7 @@ import { api, ApiError, type PublicProfile } from '../net/api';
 import type { RemotePlayer } from '../net/realtime';
 import { useSession } from '../session';
 import { Dialog, HudBadge, HudButton } from './primitives';
+import { AgeStatusBadge } from '../components/AgeStatusBadge';
 
 const REPORT_REASONS = [
   { id: 'harassment', label: 'Harassment' },
@@ -90,7 +91,12 @@ export const PlayerCard: React.FC<{
       title={player.displayName || player.name}
       eyebrow={`@${player.handle} · ${player.isGuest ? 'Guest visitor' : 'Resident'}`}
       icon={<UserRound className="h-5 w-5" />}
-      headerExtra={<HudBadge tone="live">Here now</HudBadge>}
+      headerExtra={
+        <span className="flex items-center gap-1.5">
+          <AgeStatusBadge age={profile?.age ?? player.age ?? null} size="xs" />
+          <HudBadge tone="live">Here now</HudBadge>
+        </span>
+      }
       closeLabel="Close player card"
       testId="player-card"
       bodyClassName="!p-0"

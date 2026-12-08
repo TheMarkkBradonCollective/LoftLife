@@ -29,6 +29,7 @@ import cityImage from '../assets/images/thecity.jpg';
 import suiteImage from '../assets/images/suite.jpg';
 import communityImage from '../assets/images/community.jpg';
 import loftlineImage from '../assets/images/loftline.jpg';
+import { AgeStatusBadge, ageBadgeForRating } from '../components/AgeStatusBadge';
 
 const locationImages = {
   city: cityImage,
@@ -206,7 +207,10 @@ export function ExplorePage({
             <ul className="space-y-2">
               {events.map((event) => (
                 <li key={event.id} className="rounded-xl border border-white/6 bg-black/20 p-3">
-                  <div className="text-xs uppercase tracking-wide text-amber-200">{event.when}</div>
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs uppercase tracking-wide text-amber-200">
+                    {event.when}
+                    <AgeStatusBadge age={ageBadgeForRating(event.ageRating ?? null)} size="xs" />
+                  </div>
                   <div className="text-sm font-semibold text-slate-100">{event.title}</div>
                   <p className="text-xs text-slate-500">{event.description}</p>
                 </li>

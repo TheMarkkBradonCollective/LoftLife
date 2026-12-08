@@ -17,6 +17,8 @@ import { Badge, StatusDot, btnPrimary, btnSecondary, panelClass } from './ui';
 import cityImage from '../assets/images/thecity.jpg';
 import suiteImage from '../assets/images/suite.jpg';
 import communityImage from '../assets/images/community.jpg';
+import { AgeStatusBadge } from '../components/AgeStatusBadge';
+import { AGE_STATUS_META } from '../../shared/age-status.mjs';
 
 const worldImages: Record<string, string> = {
   club: communityImage,
@@ -28,6 +30,18 @@ const worldImages: Record<string, string> = {
   hangout: suiteImage,
   park: cityImage,
   neighborhood: cityImage,
+};
+
+const ratingBadge = (rating?: string | null) => {
+  if (rating !== '18+' && rating !== '21+') return null;
+  const meta = AGE_STATUS_META[rating];
+  return {
+    status: meta.id,
+    label: meta.label,
+    color: meta.color,
+    canAccess18: meta.canAccess18,
+    canAccess21: meta.canAccess21,
+  };
 };
 
 const ACCESS_LABEL: Record<WorldSummary['access'], string> = {
@@ -171,9 +185,12 @@ export function WorldCard({
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[var(--ll-panel)] via-transparent to-transparent" />
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-          <Badge tone={world.access === 'public' ? 'green' : world.access === 'friends' ? 'sky' : 'amber'}>
-            {ACCESS_LABEL[world.access]}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge tone={world.access === 'public' ? 'green' : world.access === 'friends' ? 'sky' : 'amber'}>
+              {ACCESS_LABEL[world.access]}
+            </Badge>
+            {world.ageRequired && <AgeStatusBadge age={ratingBadge(world.ageRequired)} size="xs" />}
+          </div>
           {!world.published && <Badge tone="slate">Unpublished</Badge>}
         </div>
       </div>
@@ -199,7 +216,9 @@ export function WorldCard({
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
           <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
             {enterable ? <Users className="h-3.5 w-3.5 text-[var(--ll-lamp)]" /> : <Lock className="h-3.5 w-3.5" />}
-            {enterable ? ACCESS_REQUIREMENT[world.access] : ACCESS_REQUIREMENT[world.access]}
+            {!enterable && world.ageRequired
+              ? `${world.ageRequired} venue · age verification required`
+              : ACCESS_REQUIREMENT[world.access]}
           </span>
           <button
             type="button"

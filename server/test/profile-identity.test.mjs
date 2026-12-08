@@ -198,6 +198,7 @@ test('verification is requested by the player and granted only by a reviewer', a
     token: player.token,
     body: {
       statement: 'I am the owner of @' + player.handle + ' and can confirm this from my linked Discord account.',
+      dateOfBirth: '1999-04-02',
     },
   });
   assert.equal(requested.status, 201, JSON.stringify(requested.json));
@@ -206,7 +207,10 @@ test('verification is requested by the player and granted only by a reviewer', a
 
   const duplicate = await api('POST', '/api/identity/verify/request', {
     token: player.token,
-    body: { statement: 'Trying to skip the queue with a second request for the same account.' },
+    body: {
+      statement: 'Trying to skip the queue with a second request for the same account.',
+      dateOfBirth: '1999-04-02',
+    },
   });
   assert.equal(duplicate.status, 409);
 

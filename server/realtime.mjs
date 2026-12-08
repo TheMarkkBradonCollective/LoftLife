@@ -52,6 +52,7 @@ import { worldAccessDeniedMessage, worldAccessPayload } from '../shared/world-ac
 import { accessForPlayer, recordWorldAccess } from './worldAccess.mjs';
 import { normalizeAnimation } from '../shared/animation.mjs';
 import { LOCAL_CHAT_RANGES, isSameScene } from '../shared/presence.mjs';
+import { publicAgeStatusFor } from './ageStatus.mjs';
 import {
   DOORBELL_REASON_TEXT,
   DOORBELL_TIMEOUT_MS,
@@ -200,6 +201,10 @@ function playerView(player) {
     connId: player.connId,
     userId: player.userId,
     handle: player.handle,
+    // Guests are MINOR; account holders carry their server-derived badge.
+    age: player.isGuest || !player.userId
+      ? publicAgeStatusFor(null)
+      : publicAgeStatusFor(player.userId),
     name: shownName,
     displayName: player.name,
     isGuest: Boolean(player.isGuest),

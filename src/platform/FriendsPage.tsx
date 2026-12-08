@@ -17,6 +17,7 @@ import {
   inputClass,
   panelClass,
 } from './ui';
+import { AgeStatusBadge } from '../components/AgeStatusBadge';
 
 const errorOf = (error: unknown) =>
   error instanceof ApiError ? error.message : (error as Error)?.message ?? 'Something went wrong';
@@ -147,8 +148,9 @@ export function FriendsPage({
                 >
                   <AvatarCircle name={friend.displayName} size={36} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold text-slate-100">
-                      {friend.displayName}
+                    <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-100">
+                      <span className="truncate">{friend.displayName}</span>
+                      <AgeStatusBadge age={friend.age ?? null} size="xs" />
                     </div>
                     <div className="text-xs text-slate-500">@{friend.handle}</div>
                   </div>
@@ -221,8 +223,11 @@ export function FriendsPage({
                   <div className="flex items-center gap-2">
                     <AvatarCircle name={friend.displayName} size={42} />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-semibold text-slate-100">
-                        {friend.displayName}
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate text-sm font-semibold text-slate-100">
+                          {friend.displayName}
+                        </span>
+                        <AgeStatusBadge age={friend.age ?? null} size="xs" />
                       </div>
                       <div className="truncate text-xs text-slate-500">@{friend.handle}</div>
                     </div>
