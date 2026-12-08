@@ -39,41 +39,41 @@ scene.add(ground);
 
 // Roads through the precinct, so the bridges read against the street grid.
 const roadMat = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.9 });
-for (const z of [CITY_LAYOUT.hotelWings[0]?.z0 ?? 0, (CITY_LAYOUT.hotelWings[0]?.z1 ?? 20) + 6]) {
+for (const z of [CITY_LAYOUT.meridianPrecinct.zMin - 7, CITY_LAYOUT.meridianPrecinct.zMax + 7]) {
   const road = new THREE.Mesh(new THREE.PlaneGeometry(420, 14), roadMat);
   road.rotation.x = -Math.PI / 2;
   road.position.set(CITY_LAYOUT.hotelCenter.x, 0.02, z);
   scene.add(road);
 }
 
-const facade = { map: new THREE.Texture(), emissiveMap: new THREE.Texture(), roughnessMap: new THREE.Texture() };
-const built = buildMeridianExterior({
-  wings: CITY_LAYOUT.hotelWings,
-  quality: 'high',
-  maxAnisotropy: 8,
-  facade,
-  door: CITY_LAYOUT.loftDoorPos,
-});
+const built = buildMeridianExterior({ quality: 'high', maxAnisotropy: 8 });
+const night = new URLSearchParams(location.search).get('night');
+if (night) {
+  built.setNightBoost(Number(night));
+  scene.background = new THREE.Color(0x1c2236);
+  hemi.intensity = 0.35;
+  sun.intensity = 0.25;
+}
 scene.add(built.group);
 
 for (const obstacle of built.obstacles) {
   const box = new THREE.Mesh(
-    new THREE.BoxGeometry(obstacle.hw * 2, 0.4, obstacle.hd * 2),
+    new THREE.BoxGeometry((obstacle.hw ?? obstacle.r ?? 0.5) * 2, 0.4, (obstacle.hd ?? obstacle.r ?? 0.5) * 2),
     new THREE.MeshStandardMaterial({ color: 0x8d6a4f, roughness: 0.8 })
   );
   box.position.set(obstacle.x, 0.2, obstacle.z);
   scene.add(box);
 }
 
-const center = new THREE.Vector3(CITY_LAYOUT.loftDoorPos.x + 6, 20, CITY_LAYOUT.loftDoorPos.z + 8);
+const center = new THREE.Vector3(CITY_LAYOUT.hotelCenter.x, 18, CITY_LAYOUT.hotelCenter.z);
 const camParam = new URLSearchParams(location.search).get('cam') ?? 'hero';
 const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.5, 1600);
 const views: Record<string, [number, number, number]> = {
-  hero: [-92, 58, -96],
-  plaza: [-10, 12, -34],
-  aerial: [-40, 150, -170],
-  west: [-150, 46, -20],
-  east: [110, 52, -30],
+  hero: [-150, 70, -190],
+  plaza: [-20, 4, -95],
+  aerial: [-60, 260, -260],
+  west: [-230, 50, -20],
+  rear: [160, 80, 220],
 };
 const [dx, dy, dz] = views[camParam] ?? views.hero;
 camera.position.set(center.x + dx, dy, center.z + dz);
@@ -92,7 +92,7 @@ built.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes += 1; });
   geometries: renderer.info.memory.geometries,
   textures: renderer.info.memory.textures,
   frameMs: Math.round(frameMs * 10) / 10,
-  wings: CITY_LAYOUT.hotelWings,
+  envelope: CITY_LAYOUT.meridianEnvelope,
 };
 requestAnimationFrame(() => {
   renderer.render(scene, camera);

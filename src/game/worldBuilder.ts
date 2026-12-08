@@ -1141,6 +1141,42 @@ export function buildMainWorld(
     }
   }
 
+  /**
+   * The Meridian precinct: one continuous paved site over the retired streets,
+   * at kerb height, with the forecourt in front of the porch, planted margins
+   * around the building and lamps along the frontage.
+   */
+  function addMeridianPrecinct() {
+    const { uMin, uMax, zMin, zMax } = CITY_LAYOUT.meridianPrecinct;
+    const env = CITY_LAYOUT.meridianEnvelope;
+    pushSlantedPrism(sidewalkAcc, uMin, uMax, zMin, zMax, 0.0, 0.16, 12, 12, true);
+    pushSlantedPrism(plazaPavingAcc, uMin + 1.2, uMax - 1.2, zMin + 1.2, zMax - 1.2, 0.16, 0.17, 12, 12, true);
+    // Forecourt between the 26th Street kerb and the porch: avenues of trees,
+    // benches and planters either side of the arrival axis.
+    const doorX = CITY_LAYOUT.loftDoorPos.x;
+    const faceZ = env.z + 18; // the arrival hall face (plan z 54) in world space
+    for (let i = 0; i < 6; i += 1) {
+      for (const side of [-1, 1]) {
+        const x = doorX + side * (22 + i * 9);
+        const z = zMin + 6;
+        treeCoords.push({ x, z, scale: 1.05 });
+        if (i % 2 === 0) benchCoords.push({ x: x + side * 3, z: z + 2.5, rotY: Math.PI });
+        if (i < 4) planterCoords.push({ x: doorX + side * (14 + i * 9), z: faceZ - 12, scale: 1.1 });
+      }
+    }
+    for (let x = env.x + 4; x < env.x + env.w; x += 18) {
+      lampCoords.push({ x, z: zMin + 2.2, rotY: 0 });
+    }
+    // Planted margins along the sides and rear of the building.
+    for (let z = env.z + 30; z < env.z + env.d; z += 14) {
+      treeCoords.push({ x: env.x - 8, z, scale: 0.95 });
+      treeCoords.push({ x: env.x + env.w + 8, z, scale: 0.95 });
+    }
+    for (let x = env.x + 10; x < env.x + env.w; x += 16) {
+      treeCoords.push({ x, z: env.z + env.d + 6, scale: 0.9 });
+    }
+  }
+
   function addPlaza(blk: (typeof blocks)[number]) {
     const { uMin, uMax, zMin, zMax } = blk;
     const midU = (uMin + uMax) / 2;
@@ -1202,7 +1238,13 @@ export function buildMainWorld(
     }
   }
 
+  addMeridianPrecinct();
+
   for (const blk of blocks) {
+    if (blk.kind === 'loft_hotel') {
+      // The Meridian precinct is paved as one site; see addMeridianPrecinct.
+      continue;
+    }
     if (blk.kind === 'park') {
       addPark(blk);
       continue;
@@ -1283,8 +1325,6 @@ export function buildMainWorld(
 
     if (
       blk.kind === 'venue' ||
-      blk.kind === 'loft_hotel' ||
-      blk.kind === 'loft_hotel_wing' ||
       blk.kind === 'clothing_store'
     ) {
       // These landmarks build their own facades, forecourts and landscaping.
@@ -2207,15 +2247,9 @@ export function buildMainWorld(
   polishHotelPortalExterior(loftPortalGroup, maxAnisotropy, crowdQuality);
   worldGroup.add(loftPortalGroup);
 
-  // The Meridian itself: three wings on the hotel's blocks joined by two
-  // glazed galleries over the retained streets. See meridianExterior.ts.
-  const meridian = buildMeridianExterior({
-    wings: CITY_LAYOUT.hotelWings,
-    quality: crowdQuality,
-    maxAnisotropy,
-    facade: hotelTex,
-    door: loftDoorPos,
-  });
+  // The Meridian itself, generated at full size from the plan
+  // (shared/resort-architecture.mjs) on its parcel. See meridianExterior.ts.
+  const meridian = buildMeridianExterior({ quality: crowdQuality, maxAnisotropy });
   worldGroup.add(meridian.group);
   obstacles.push(...meridian.obstacles);
   cameraOccluders.push(...meridian.occluders);
@@ -2538,6 +2572,7 @@ export function buildMainWorld(
     const nightBoost = mood === 'night' ? 1.0 : mood === 'golden' ? 0.55 : 0.1;
     lampGlobeMat.emissiveIntensity = 0.2 + nightBoost * 1.85;
     hotelFacadeMat.emissiveIntensity = 0.25 + nightBoost * 0.95;
+    meridian.setNightBoost(nightBoost);
     for (const fMat of facadeMaterials) {
       fMat.emissiveIntensity = 0.18 + nightBoost * 0.85;
     }
@@ -2817,7 +2852,8 @@ export function isMainWorldPosWalkable(
 
 export function getCityGroundY(x: number, z: number): number {
   const u = worldToU(x, z);
-  const { blocks } = CITY_LAYOUT;
+  const { blocks, meridianPrecinct: mp } = CITY_LAYOUT;
+  if (u >= mp.uMin && u <= mp.uMax && z >= mp.zMin && z <= mp.zMax) return 0.16;
   for (const blk of blocks) {
     if (u >= blk.uMin && u <= blk.uMax && z >= blk.zMin && z <= blk.zMax) {
       return blk.walkHeight;

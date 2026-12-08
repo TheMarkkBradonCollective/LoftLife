@@ -6482,6 +6482,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         const focus = new THREE.Vector3(spawnX, 0.9, spawnZ);
         if (scripted) {
           h.captureCameraLock = true;
+          // A wide establishing shot sits well beyond the play orbit; let the
+          // controls and fog reach it so the frame is what the shot asks for.
+          h.controls.maxDistance = 480;
+          fog.near = 260;
+          fog.far = 900;
           h.cameraAnim.pos.set(scripted.x, scripted.y, scripted.z);
           if (scripted.focus) {
             h.cameraAnim.target.set(scripted.focus.x, scripted.focus.y, scripted.focus.z);

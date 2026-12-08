@@ -1,233 +1,69 @@
 import * as THREE from 'three';
-import { uzToWorldX } from './cityLayout';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import {
+  BUILDING_NAME,
+  LEVEL_ENTERTAINMENT,
+  LEVEL_LOBBY,
+  LEVEL_RESIDENTIAL_FIRST,
+  LEVEL_RESIDENTIAL_LAST,
+  LEVEL_ROOFTOP,
+  RESIDENTIAL_PLATES,
+  SUITE_SIZE,
+  levelByNumber,
+  levelPlates,
+  levelSpaces,
+} from '../../shared/resort-architecture.mjs';
+import { MERIDIAN_SITE, buildingRectToWorld, buildingToWorld, CITY_SLOPE } from '../../shared/meridian-parcel.mjs';
 
 /**
- * The Meridian — city exterior.
+ * The Meridian — city exterior, generated from the plan.
  *
- * The interior plans live in `shared/resort-architecture.mjs` (see
- * docs/MERIDIAN-BUILDING.md). This module is their exterior expression at city
- * scale: three wings on the hotel's own blocks, joined over the retained
- * streets by two glazed galleries, with the arrival portal on the north face
- * opening onto the existing civic plaza.
+ * Every volume below is read from shared/resort-architecture.mjs: the Level 1
+ * and Level 2 plates make the stepped podium, the residential gallery plates
+ * (widened by one suite depth either side) make the two limestone wings, the
+ * central suites, the glass gallery bridges and the garden wing, and the
+ * Level 9 plates and spaces make the floating rooftop resort with its 36 × 20 m
+ * sky pool. Storey heights come from the level stack, so the exterior is the
+ * same 212 × 144 m, 48.8 m building the interiors, drawings and map describe.
  *
- * Geometry is built in the city's (u, z) street space and converted with
- * `uzToWorldX`, so every wall is parallel to the diagonal street grid the
- * blocks are laid out on. Heights are the plan's storey stack measured from
- * the pavement: podium 0-9.6 m (Level 1), entertainment 9.6-16.8 (Level 2),
- * six residential floors 16.8-38.4 (Levels 3-8), rooftop 38.4-43.8 (Level 9).
+ * The geometry is built in plan coordinates inside one group placed on the
+ * approved parcel (shared/meridian-parcel.mjs) and turned half a revolution,
+ * so the arrival porch (+Z in plan) faces north onto the forecourt.
  */
+
+type Rect = { x: number; z: number; w: number; d: number };
 
 const PAVEMENT = 0.16;
 
+function levelHeight(number: number): number {
+  return (levelByNumber(number) as { height: number }).height;
+}
+
+const L1_H = levelHeight(LEVEL_LOBBY);
+const L2_H = levelHeight(LEVEL_ENTERTAINMENT);
+const SUITE_H = levelHeight(LEVEL_RESIDENTIAL_FIRST);
+const ROOF_H = levelHeight(LEVEL_ROOFTOP);
+const RES_FLOORS = LEVEL_RESIDENTIAL_LAST - LEVEL_RESIDENTIAL_FIRST + 1;
+
+/** Storey tops above the pavement, derived from the level stack. */
 export const MERIDIAN_LEVEL_HEIGHTS = Object.freeze({
-  lobbyTop: 9.6,
-  entertainmentTop: 16.8,
-  residentialTop: 38.4,
-  roofTop: 43.8,
-  lanternTop: 47.6,
+  lobbyTop: L1_H,
+  entertainmentTop: L1_H + L2_H,
+  residentialTop: L1_H + L2_H + SUITE_H * RES_FLOORS,
+  roofTop: L1_H + L2_H + SUITE_H * RES_FLOORS + ROOF_H,
 });
 
-const FLOOR = 3.6;
-
-interface Accumulator {
-  positions: number[];
-  normals: number[];
-  uvs: number[];
-  indices: number[];
-}
-
-function createAccumulator(): Accumulator {
-  return { positions: [], normals: [], uvs: [], indices: [] };
-}
-
-function pushQuadUV(
-  acc: Accumulator,
-  p0: [number, number, number],
-  p1: [number, number, number],
-  p2: [number, number, number],
-  p3: [number, number, number],
-  uv0: [number, number],
-  uv1: [number, number],
-  uv2: [number, number],
-  uv3: [number, number]
-) {
-  const base = acc.positions.length / 3;
-  const ax = p1[0] - p0[0];
-  const ay = p1[1] - p0[1];
-  const az = p1[2] - p0[2];
-  const bx = p2[0] - p0[0];
-  const by = p2[1] - p0[1];
-  const bz = p2[2] - p0[2];
-  let nx = ay * bz - az * by;
-  let ny = az * bx - ax * bz;
-  let nz = ax * by - ay * bx;
-  const len = Math.hypot(nx, ny, nz) || 1;
-  nx /= len;
-  ny /= len;
-  nz /= len;
-  acc.positions.push(...p0, ...p1, ...p2, ...p3);
-  acc.normals.push(nx, ny, nz, nx, ny, nz, nx, ny, nz, nx, ny, nz);
-  acc.uvs.push(...uv0, ...uv1, ...uv2, ...uv3);
-  acc.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
-}
-
-type UvScale = { u: number; v: number };
-
-/** A sheared prism in street space: walls parallel to the (u, z) block edges. */
-function pushPrism(
-  acc: Accumulator,
-  u0: number,
-  u1: number,
-  z0: number,
-  z1: number,
-  y0: number,
-  y1: number,
-  uvScale: UvScale = { u: 1, v: 1 },
-  includeTop = true
-) {
-  const x00 = uzToWorldX(u0, z0);
-  const x10 = uzToWorldX(u1, z0);
-  const x11 = uzToWorldX(u1, z1);
-  const x01 = uzToWorldX(u0, z1);
-  const wSpan = (u1 - u0) / uvScale.u;
-  const dSpan = Math.hypot(x01 - x00, z1 - z0) / uvScale.u;
-  const hSpan = (y1 - y0) / uvScale.v;
-
-  if (includeTop) {
-    pushQuadUV(
-      acc,
-      [x01, y1, z1],
-      [x11, y1, z1],
-      [x10, y1, z0],
-      [x00, y1, z0],
-      [0, dSpan],
-      [wSpan, dSpan],
-      [wSpan, 0],
-      [0, 0]
-    );
-  }
-  // South (+Z)
-  pushQuadUV(
-    acc,
-    [x01, y0, z1],
-    [x11, y0, z1],
-    [x11, y1, z1],
-    [x01, y1, z1],
-    [0, 0],
-    [wSpan, 0],
-    [wSpan, hSpan],
-    [0, hSpan]
-  );
-  // North (-Z)
-  pushQuadUV(
-    acc,
-    [x10, y0, z0],
-    [x00, y0, z0],
-    [x00, y1, z0],
-    [x10, y1, z0],
-    [0, 0],
-    [wSpan, 0],
-    [wSpan, hSpan],
-    [0, hSpan]
-  );
-  // East (+U)
-  pushQuadUV(
-    acc,
-    [x11, y0, z1],
-    [x10, y0, z0],
-    [x10, y1, z0],
-    [x11, y1, z1],
-    [0, 0],
-    [dSpan, 0],
-    [dSpan, hSpan],
-    [0, hSpan]
-  );
-  // West (-U)
-  pushQuadUV(
-    acc,
-    [x00, y0, z0],
-    [x01, y0, z1],
-    [x01, y1, z1],
-    [x00, y1, z0],
-    [0, 0],
-    [dSpan, 0],
-    [dSpan, hSpan],
-    [0, hSpan]
-  );
-}
-
-function mergeMesh(acc: Accumulator, material: THREE.Material, name: string): THREE.Mesh {
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(acc.positions, 3));
-  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(acc.normals, 3));
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(acc.uvs, 2));
-  geometry.setIndex(acc.indices);
-  geometry.computeBoundingSphere();
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.name = name;
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
-/** A thin band following the north facade, used for parapets and light coves. */
-function northBand(
-  acc: Accumulator,
-  u0: number,
-  u1: number,
-  z: number,
-  y: number,
-  height: number,
-  projection = 0.22
-) {
-  const x0 = uzToWorldX(u0, z - projection);
-  const x1 = uzToWorldX(u1, z - projection);
-  pushQuadUV(
-    acc,
-    [x1, y, z - projection],
-    [x0, y, z - projection],
-    [x0, y + height, z - projection],
-    [x1, y + height, z - projection],
-    [0, 0],
-    [u1 - u0, 0],
-    [u1 - u0, height],
-    [0, height]
-  );
-}
-
-export interface MeridianWingSpec {
-  id: 'west' | 'central' | 'east';
-  u0: number;
-  u1: number;
-  z0: number;
-  z1: number;
-  /** Height of the wing's main roof above the pavement. */
-  roof: number;
-}
-
 export interface MeridianExteriorOptions {
-  wings: MeridianWingSpec[];
   quality: 'high' | 'medium' | 'low';
   maxAnisotropy: number;
-  facade: {
-    map: THREE.Texture;
-    emissiveMap: THREE.Texture;
-    roughnessMap: THREE.Texture;
-  };
-  /** World position of the entrance threshold. */
-  door: { x: number; z: number };
 }
 
 export interface MeridianExterior {
   group: THREE.Group;
-  obstacles: { type: 'box'; x: number; z: number; hw: number; hd: number }[];
+  obstacles: { type: 'box' | 'circle'; x: number; z: number; hw?: number; hd?: number; r?: number }[];
   occluders: { u0: number; u1: number; z0: number; z1: number; y0: number; y1: number }[];
-}
-
-function wingExtents(wing: MeridianWingSpec) {
-  const x0 = uzToWorldX(wing.u0, wing.z0);
-  const x1 = uzToWorldX(wing.u1, wing.z1);
-  return { x: (x0 + x1) / 2, z: (wing.z0 + wing.z1) / 2, w: x1 - x0, d: wing.z1 - wing.z0 };
+  /** 0 (day) … 1 (night): drives the window glow, the porch light line and the pool. */
+  setNightBoost: (boost: number) => void;
 }
 
 /** Emissive sign panel; repainted once the bundled brand font is available. */
@@ -237,11 +73,11 @@ function signTexture(label: string, sub: string, width = 1024, height = 192): TH
   canvas.height = height;
   const ctx = canvas.getContext('2d')!;
   const paint = () => {
-    ctx.fillStyle = '#0d0b12';
+    ctx.fillStyle = '#2a2016';
     ctx.fillRect(0, 0, width, height);
     const glow = ctx.createLinearGradient(0, 0, width, 0);
     glow.addColorStop(0, '#ff6fae');
-    glow.addColorStop(0.5, '#c9a4ff');
+    glow.addColorStop(0.5, '#e7c98f');
     glow.addColorStop(1, '#5aa8ff');
     ctx.strokeStyle = glow;
     ctx.lineWidth = 5;
@@ -258,9 +94,6 @@ function signTexture(label: string, sub: string, width = 1024, height = 192): TH
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
-  // Fraunces and Plus Jakarta Sans are bundled webfonts: they load after the
-  // first paint, and canvas would otherwise keep the fallback (or, on a system
-  // with no installed fonts at all, an empty glyph run).
   if (typeof document !== 'undefined' && document.fonts?.ready) {
     document.fonts.ready.then(() => {
       paint();
@@ -270,655 +103,453 @@ function signTexture(label: string, sub: string, width = 1024, height = 192): TH
   return texture;
 }
 
+type MatKey =
+  | 'limestone'
+  | 'limestoneWarm'
+  | 'stoneDark'
+  | 'lobbyGlass'
+  | 'residenceGlass'
+  | 'bridgeGlass'
+  | 'amber'
+  | 'bronze'
+  | 'deck'
+  | 'roofCanvas'
+  | 'green'
+  | 'trunk'
+  | 'water'
+  | 'poolTile'
+  | 'rail'
+  | 'accentPink'
+  | 'accentBlue'
+  | 'lightLine';
+
 export function buildMeridianExterior(options: MeridianExteriorOptions): MeridianExterior {
-  const { wings, quality } = options;
-  void options.facade;
+  const low = options.quality === 'low';
   const group = new THREE.Group();
   group.name = 'meridian-exterior';
-  const obstacles: MeridianExterior['obstacles'] = [];
-  const occluders: MeridianExterior['occluders'] = [];
-  const low = quality === 'low';
+  group.position.set(MERIDIAN_SITE.center.x, PAVEMENT, MERIDIAN_SITE.center.z);
+  group.rotation.y = MERIDIAN_SITE.rotationY;
 
-  const limestone = new THREE.MeshStandardMaterial({
-    color: 0xefe6d6,
-    roughness: 0.68,
-    metalness: 0.06,
-  });
-  const darkStone = new THREE.MeshStandardMaterial({
-    color: 0x4a474f,
-    roughness: 0.55,
-    metalness: 0.24,
-  });
-  const bronze = new THREE.MeshStandardMaterial({
-    color: 0x6b5334,
-    roughness: 0.3,
-    metalness: 0.82,
-  });
-  const brass = new THREE.MeshStandardMaterial({
-    color: 0xd8b45a,
-    roughness: 0.22,
-    metalness: 0.9,
-  });
-  const lobbyGlass = new THREE.MeshStandardMaterial({
-    color: 0x7fa3b8,
-    roughness: 0.08,
-    metalness: 0.35,
-    transparent: true,
-    opacity: 0.58,
-    emissive: 0xffd9a8,
-    emissiveIntensity: low ? 0.16 : 0.3,
-  });
-  const residenceGlass = new THREE.MeshStandardMaterial({
-    color: 0x1b2733,
-    roughness: 0.12,
-    metalness: 0.55,
-    emissive: 0xffe0b4,
-    emissiveIntensity: low ? 0.22 : 0.36,
-  });
-  const lobbyGlow = new THREE.MeshStandardMaterial({
-    color: 0xffe6c4,
-    roughness: 0.85,
-    emissive: 0xffcf96,
-    emissiveIntensity: low ? 0.4 : 0.8,
-  });
-  const bridgeGlass = new THREE.MeshStandardMaterial({
-    color: 0x9db9cc,
-    roughness: 0.06,
-    metalness: 0.4,
-    transparent: true,
-    opacity: 0.55,
-    emissive: 0xc7b6ff,
-    emissiveIntensity: low ? 0.2 : 0.42,
-  });
-  const water = new THREE.MeshStandardMaterial({
-    color: 0x2f7f9e,
-    roughness: 0.12,
-    metalness: 0.55,
-    emissive: 0x1d5f7c,
-    emissiveIntensity: 0.35,
-  });
-  const accents = {
-    west: new THREE.MeshStandardMaterial({
-      color: 0xff6fae,
-      emissive: 0xff5f9f,
-      emissiveIntensity: low ? 0.7 : 1.5,
-      roughness: 0.35,
+  const std = (params: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(params);
+  const MAT: Record<MatKey, THREE.MeshStandardMaterial> = {
+    limestone: std({ color: 0xe9dcc3, roughness: 0.78, metalness: 0.02 }),
+    limestoneWarm: std({ color: 0xdcc8a4, roughness: 0.8, metalness: 0.02 }),
+    stoneDark: std({ color: 0x9c8664, roughness: 0.72, metalness: 0.08 }),
+    lobbyGlass: std({
+      color: 0x7d98aa,
+      roughness: 0.1,
+      metalness: 0.45,
+      emissive: 0xffc98e,
+      emissiveIntensity: 0.32,
     }),
-    central: new THREE.MeshStandardMaterial({
-      color: 0xa06bff,
-      emissive: 0x9457ff,
-      emissiveIntensity: low ? 0.7 : 1.5,
-      roughness: 0.35,
+    residenceGlass: std({
+      color: 0x26323c,
+      roughness: 0.12,
+      metalness: 0.55,
+      emissive: 0xffd6a0,
+      emissiveIntensity: 0.22,
     }),
-    east: new THREE.MeshStandardMaterial({
-      color: 0x5aa8ff,
-      emissive: 0x3f95ff,
-      emissiveIntensity: low ? 0.7 : 1.5,
-      roughness: 0.35,
+    bridgeGlass: std({
+      color: 0x9fc0cf,
+      roughness: 0.05,
+      metalness: 0.35,
+      transparent: true,
+      opacity: 0.55,
+      emissive: 0xffe2b8,
+      emissiveIntensity: 0.25,
     }),
+    amber: std({ color: 0xf2b866, roughness: 0.35, emissive: 0xff9a3c, emissiveIntensity: 0.55 }),
+    bronze: std({ color: 0x7a5a36, roughness: 0.34, metalness: 0.78 }),
+    deck: std({ color: 0xc7a57b, roughness: 0.82 }),
+    roofCanvas: std({ color: 0xf4efe4, roughness: 0.86 }),
+    green: std({ color: 0x5f7f47, roughness: 0.92 }),
+    trunk: std({ color: 0x5b4632, roughness: 0.9 }),
+    water: std({ color: 0x2aa6c9, roughness: 0.06, metalness: 0.25, emissive: 0x0f6e8c, emissiveIntensity: 0.35 }),
+    poolTile: std({ color: 0x1f5f73, roughness: 0.5 }),
+    rail: std({ color: 0xbfd8e2, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.4 }),
+    accentPink: std({ color: 0xff7eb6, emissive: 0xff5fa2, emissiveIntensity: 0.9, roughness: 0.4 }),
+    accentBlue: std({ color: 0x6fc3ff, emissive: 0x4aa8ff, emissiveIntensity: 0.9, roughness: 0.4 }),
+    lightLine: std({ color: 0xfff1d6, emissive: 0xffd9a0, emissiveIntensity: 0.9, roughness: 0.4 }),
   };
 
-  const central = wings.find((w) => w.id === 'central') ?? wings[1] ?? wings[0];
-  const west = wings.find((w) => w.id === 'west');
-  const east = wings.find((w) => w.id === 'east');
-  const doorU = options.door.x; // world x; converted back below where needed
-  void doorU;
+  const parts = new Map<MatKey, THREE.BufferGeometry[]>();
+  const push = (key: MatKey, geometry: THREE.BufferGeometry) => {
+    const list = parts.get(key) ?? [];
+    list.push(geometry);
+    parts.set(key, list);
+  };
+  /** A box from its plan corner (x, z), size (w, d), base y and height h. */
+  const box = (key: MatKey, x: number, z: number, w: number, d: number, y: number, h: number) => {
+    if (w <= 0 || d <= 0 || h <= 0) return;
+    const g = new THREE.BoxGeometry(w, h, d);
+    g.translate(x + w / 2, y + h / 2, z + d / 2);
+    push(key, g);
+  };
+  const rectBox = (key: MatKey, r: Rect, y: number, h: number, inset = 0) =>
+    box(key, r.x + inset, r.z + inset, r.w - inset * 2, r.d - inset * 2, y, h);
+  const column = (key: MatKey, x: number, z: number, y: number, h: number, r: number, sides = 10) => {
+    const g = new THREE.CylinderGeometry(r, r, h, sides);
+    g.translate(x, y + h / 2, z);
+    push(key, g);
+  };
 
-  // ---- Wings -------------------------------------------------------------
-  for (const wing of wings) {
-    const isCentral = wing === central;
-    const roof = Math.min(wing.roof, MERIDIAN_LEVEL_HEIGHTS.roofTop);
-
-    // Level 1: double-height glazed podium, stone piers at the corners.
-    const lobby = createAccumulator();
-    pushPrism(lobby, wing.u0, wing.u1, wing.z0, wing.z1, PAVEMENT, MERIDIAN_LEVEL_HEIGHTS.lobbyTop, {
-      u: 9,
-      v: 4.8,
-    });
-    group.add(mergeMesh(lobby, lobbyGlass, `meridian:${wing.id}:lobby`));
-
-    // Level 2: entertainment volume, solid with bronze reveals.
-    const casino = createAccumulator();
-    pushPrism(casino, wing.u0, wing.u1, wing.z0, wing.z1, MERIDIAN_LEVEL_HEIGHTS.lobbyTop, MERIDIAN_LEVEL_HEIGHTS.entertainmentTop, {
-      u: 6,
-      v: 7.2,
-    });
-    group.add(mergeMesh(casino, darkStone, `meridian:${wing.id}:entertainment`));
-
-    // Levels 3-8: limestone spandrels with a continuous ribbon window per
-    // floor, the residential expression the interiors are planned around.
-    const residences = createAccumulator();
-    pushPrism(
-      residences,
-      wing.u0,
-      wing.u1,
-      wing.z0,
-      wing.z1,
-      MERIDIAN_LEVEL_HEIGHTS.entertainmentTop,
-      Math.min(roof, MERIDIAN_LEVEL_HEIGHTS.residentialTop),
-      { u: 4, v: 3.6 }
-    );
-    group.add(mergeMesh(residences, limestone, `meridian:${wing.id}:residences`));
-    const ribbons = createAccumulator();
-    const ribbonTop = Math.min(roof, MERIDIAN_LEVEL_HEIGHTS.residentialTop);
-    for (let y = MERIDIAN_LEVEL_HEIGHTS.entertainmentTop; y + 1.75 <= ribbonTop - 0.2; y += FLOOR) {
-      pushPrism(
-        ribbons,
-        wing.u0 + 0.5,
-        wing.u1 - 0.5,
-        wing.z0 - 0.22,
-        wing.z0 + 0.08,
-        y + 1.05,
-        y + 2.8,
-        { u: 9, v: 1.3 },
-        false
-      );
-      // East and west returns so the window band wraps the wing.
-      pushPrism(
-        ribbons,
-        wing.u0 - 0.22,
-        wing.u0 + 0.08,
-        wing.z0 + 1.6,
-        wing.z1 - 1.6,
-        y + 1.05,
-        y + 2.8,
-        { u: 9, v: 1.3 },
-        false
-      );
-      pushPrism(
-        ribbons,
-        wing.u1 - 0.08,
-        wing.u1 + 0.22,
-        wing.z0 + 1.6,
-        wing.z1 - 1.6,
-        y + 1.05,
-        y + 2.8,
-        { u: 9, v: 1.3 },
-        false
-      );
-    }
-    group.add(mergeMesh(ribbons, residenceGlass, `meridian:${wing.id}:ribbons`));
-
-    // Lobby glow behind the double-height glazing so the podium reads as a
-    // lit interior rather than a blank panel.
-    const glow = createAccumulator();
-    pushPrism(
-      glow,
-      wing.u0 + 1.2,
-      wing.u1 - 1.2,
-      wing.z0 + 0.5,
-      wing.z0 + 0.58,
-      PAVEMENT + 0.9,
-      MERIDIAN_LEVEL_HEIGHTS.lobbyTop - 1.4,
-      { u: 3, v: 4 },
-      false
-    );
-    group.add(mergeMesh(glow, lobbyGlow, `meridian:${wing.id}:lobby-glow`));
-
-    // Rooftop volume (only the wing whose roof is above the residential top).
-    if (roof > MERIDIAN_LEVEL_HEIGHTS.residentialTop + 0.5) {
-      const inset = 2.2;
-      const crown = createAccumulator();
-      pushPrism(
-        crown,
-        wing.u0 + inset,
-        wing.u1 - inset,
-        wing.z0 + inset,
-        wing.z1 - inset,
-        MERIDIAN_LEVEL_HEIGHTS.residentialTop,
-        roof,
-        { u: 8, v: 5.2 }
-      );
-      group.add(mergeMesh(crown, lobbyGlass, `meridian:${wing.id}:roof-volume`));
-    }
-
-    // Stone corner piers tie the storeys together and give the wings weight.
-    for (const u of [wing.u0, wing.u1 - 1.15]) {
-      const pier = createAccumulator();
-      pushPrism(pier, u, u + 1.15, wing.z0 - 0.35, wing.z1 + 0.35, PAVEMENT, roof + 0.5, { u: 1.4, v: 4 });
-      group.add(mergeMesh(pier, limestone, `meridian:${wing.id}:pier`));
-    }
-
-    // Bronze parapet ring (never a solid lid: the roofscape has to read).
-    const parapet = createAccumulator();
-    const pTop = roof + 0.72;
-    const pThick = 0.45;
-    pushPrism(parapet, wing.u0 - 0.2, wing.u1 + 0.2, wing.z0 - 0.2, wing.z0 - 0.2 + pThick, roof, pTop, { u: 3, v: 1 }, false);
-    pushPrism(parapet, wing.u0 - 0.2, wing.u1 + 0.2, wing.z1 + 0.2 - pThick, wing.z1 + 0.2, roof, pTop, { u: 3, v: 1 }, false);
-    pushPrism(parapet, wing.u0 - 0.2, wing.u0 - 0.2 + pThick, wing.z0 + 1, wing.z1 - 1, roof, pTop, { u: 3, v: 1 }, false);
-    pushPrism(parapet, wing.u1 + 0.2 - pThick, wing.u1 + 0.2, wing.z0 + 1, wing.z1 - 1, roof, pTop, { u: 3, v: 1 }, false);
-    group.add(mergeMesh(parapet, bronze, `meridian:${wing.id}:parapet`));
-    const cove = createAccumulator();
-    northBand(cove, wing.u0 + 0.6, wing.u1 - 0.6, wing.z0 + 0.05, roof - 0.62, 0.18, 0.3);
-    group.add(mergeMesh(cove, accents[wing.id], `meridian:${wing.id}:cove`));
-
-    // A single bronze datum at the top residential floor. Per-floor reveals
-    // turned the elevation into a grid; the ribbon windows now carry the
-    // rhythm on their own.
-    const datum = createAccumulator();
-    northBand(
-      datum,
-      wing.u0 + 1.2,
-      wing.u1 - 1.2,
-      wing.z0 + 0.02,
-      Math.min(roof, MERIDIAN_LEVEL_HEIGHTS.residentialTop) - 0.5,
-      0.22,
-      0.28
-    );
-    group.add(mergeMesh(datum, bronze, `meridian:${wing.id}:datum`));
-
-    // Balconies on the residential floors of the atrium wing.
-    if (isCentral && !low) {
-      const balconies = createAccumulator();
-      const balconyU0 = wing.u0 + 4.5;
-      const balconyU1 = wing.u1 - 4.5;
-      for (let i = 0; i < 3; i += 1) {
-        const y = MERIDIAN_LEVEL_HEIGHTS.entertainmentTop + FLOOR * (i * 2 + 1);
-        pushPrism(
-          balconies,
-          balconyU0,
-          balconyU1,
-          wing.z0 - 1.4,
-          wing.z0 + 0.1,
-          y,
-          y + 0.16,
-          { u: 2, v: 1 }
-        );
-        pushPrism(
-          balconies,
-          balconyU0,
-          balconyU1,
-          wing.z0 - 1.4,
-          wing.z0 - 1.32,
-          y + 0.16,
-          y + 1.05,
-          { u: 2, v: 1 },
-          false
-        );
-      }
-      group.add(mergeMesh(balconies, lobbyGlass, 'meridian:central:balconies'));
-    }
-
-    // Wing-specific silhouette moves: the west wing steps back above the sixth
-    // floor to a planted terrace, the east wing cantilevers three metres over
-    // the pavement for its last two storeys.
-    if (wing.id === 'west') {
-      const terraceY = MERIDIAN_LEVEL_HEIGHTS.entertainmentTop + FLOOR * 4;
-      const step = createAccumulator();
-      pushPrism(step, wing.u0, wing.u1, wing.z0, wing.z1, terraceY, terraceY + 0.4, { u: 3, v: 1 });
-      pushPrism(step, wing.u0 + 2.6, wing.u1 - 2.6, wing.z0 + 2.4, wing.z1 - 2.4, terraceY + 0.4, roof, { u: 3, v: 4 });
-      group.add(mergeMesh(step, limestone, 'meridian:west:setback'));
-      const terraceRail = createAccumulator();
-      pushPrism(terraceRail, wing.u0, wing.u1, wing.z0 - 0.05, wing.z0 + 0.08, terraceY + 0.4, terraceY + 1.45, { u: 2, v: 1 }, false);
-      group.add(mergeMesh(terraceRail, bridgeGlass, 'meridian:west:terrace-rail'));
-    }
-    if (wing.id === 'east') {
-      const cantileverY = MERIDIAN_LEVEL_HEIGHTS.entertainmentTop + FLOOR * 4;
-      const cap = createAccumulator();
-      pushPrism(cap, wing.u0, wing.u1, wing.z0 - 2.6, wing.z1, cantileverY, roof, { u: 4, v: 4 });
-      group.add(mergeMesh(cap, limestone, 'meridian:east:cantilever'));
-      const underside = createAccumulator();
-      pushPrism(underside, wing.u0, wing.u1, wing.z0 - 2.6, wing.z0, cantileverY - 0.35, cantileverY, { u: 2, v: 1 });
-      group.add(mergeMesh(underside, bronze, 'meridian:east:cantilever-underside'));
-    }
-
-    // Vertical bronze fins on the north face: a tall, colonnaded rhythm
-    // instead of an office slab.
-    const fins = createAccumulator();
-    const finTop = Math.min(roof, MERIDIAN_LEVEL_HEIGHTS.residentialTop) - 0.1;
-    const finSpan = wing.u1 - wing.u0 - 2;
-    const finCount = Math.max(3, Math.round(finSpan / 6));
-    for (let i = 0; i <= finCount; i += 1) {
-      const u = wing.u0 + 1 + (finSpan * i) / finCount;
-      pushPrism(fins, u, u + 0.22, wing.z0 - 0.5, wing.z0 + 0.05, MERIDIAN_LEVEL_HEIGHTS.entertainmentTop, finTop, {
-        u: 1,
-        v: 6,
+  const obstacles: MeridianExterior['obstacles'] = [];
+  const occluders: MeridianExterior['occluders'] = [];
+  /** Collision for a plan rectangle, in world space. */
+  const solid = (r: Rect, pad = 0) => {
+    const w = buildingRectToWorld(r);
+    obstacles.push({ type: 'box', x: w.x + w.w / 2, z: w.z + w.d / 2, hw: w.w / 2 + pad, hd: w.d / 2 + pad });
+  };
+  /** Camera occluders: the world box sliced along z so each slice's u-range is tight. */
+  const occlude = (r: Rect, y0: number, y1: number) => {
+    const w = buildingRectToWorld(r);
+    const step = 8;
+    for (let z0 = w.z; z0 < w.z + w.d - 0.01; z0 += step) {
+      const z1 = Math.min(w.z + w.d, z0 + step);
+      occluders.push({
+        u0: w.x - CITY_SLOPE * z1,
+        u1: w.x + w.w - CITY_SLOPE * z0,
+        z0,
+        z1,
+        y0: y0 + PAVEMENT,
+        y1: y1 + PAVEMENT,
       });
     }
-    group.add(mergeMesh(fins, bronze, `meridian:${wing.id}:fins`));
+  };
 
-    const ext = wingExtents(wing);
-    obstacles.push({ type: 'box', x: ext.x, z: ext.z, hw: ext.w / 2, hd: ext.d / 2 });
-    occluders.push({ u0: wing.u0, u1: wing.u1, z0: wing.z0, z1: wing.z1, y0: 0, y1: roof + 1 });
-  }
+  const Y1 = 0;
+  const Y2 = MERIDIAN_LEVEL_HEIGHTS.lobbyTop;
+  const Y3 = MERIDIAN_LEVEL_HEIGHTS.entertainmentTop;
+  const Y9 = MERIDIAN_LEVEL_HEIGHTS.residentialTop;
+  const YTOP = MERIDIAN_LEVEL_HEIGHTS.roofTop;
+  const GRID = 9;
 
-  // Warm slot windows light the entertainment level so the band between the
-  // glazed podium and the residences is not a black gap.
-  const slots = createAccumulator();
-  for (const wing of wings) {
-    const bays = Math.max(3, Math.round((wing.u1 - wing.u0) / 5));
-    for (let i = 0; i < bays; i += 1) {
-      const u = wing.u0 + 1.6 + ((wing.u1 - wing.u0 - 3.2) * i) / bays;
-      pushPrism(
-        slots,
-        u,
-        u + 1.1,
-        wing.z0 - 0.12,
-        wing.z0 + 0.06,
-        MERIDIAN_LEVEL_HEIGHTS.lobbyTop + 2.1,
-        MERIDIAN_LEVEL_HEIGHTS.entertainmentTop - 1.4,
-        { u: 1, v: 2 },
-        false
-      );
+  /* ── Level 1: glazed podium, limestone piers on the 9 m grid ───────────── */
+  const l1Plates = levelPlates(levelByNumber(LEVEL_LOBBY)) as Rect[];
+  const capH = 0.6;
+  // The plan's street doors sit at local z 53.8 on the arrival hall face; the
+  // city portal (worldBuilder) supplies the doors and vestibule piers, so the
+  // hall keeps a 4.6 m wide, 4.5 m deep recess open behind them.
+  const RECESS_HALF = 2.3;
+  const RECESS_DEPTH = 4.5;
+  const isHall = (p: Rect) => p.x < 0 && p.x + p.w > 0 && p.z + p.d >= 54 - 0.01;
+  for (const p of l1Plates) {
+    if (isHall(p)) {
+      box('lobbyGlass', p.x + 0.5, p.z + 0.5, -RECESS_HALF - (p.x + 0.5), p.d - 1, Y1, Y2 - capH);
+      box('lobbyGlass', RECESS_HALF, p.z + 0.5, p.x + p.w - 0.5 - RECESS_HALF, p.d - 1, Y1, Y2 - capH);
+      box('lobbyGlass', -RECESS_HALF, p.z + 0.5, RECESS_HALF * 2, p.d - 0.5 - RECESS_DEPTH, Y1, Y2 - capH);
+      // Collision: solid hall with a doorway notch through to the doors.
+      solid({ x: p.x, z: p.z, w: -1.1 - p.x, d: p.d });
+      solid({ x: 1.1, z: p.z, w: p.x + p.w - 1.1, d: p.d });
+      solid({ x: -1.1, z: p.z, w: 2.2, d: p.d - 3 });
+      rectBox('limestone', p, Y2 - capH, capH);
+      occlude(p, Y1, Y2);
+      continue;
     }
-  }
-  group.add(mergeMesh(slots, lobbyGlow, 'meridian:entertainment-slots'));
-
-  // ---- Galleries over the retained streets --------------------------------
-  const bridgeSpans: { u0: number; u1: number }[] = [];
-  if (west && central) bridgeSpans.push({ u0: west.u1, u1: central.u0 });
-  if (central && east) bridgeSpans.push({ u0: central.u1, u1: east.u0 });
-
-  const bridgeZ0 = Math.min(central.z0, west?.z0 ?? east?.z0 ?? central.z0) + 1.2;
-  const bridgeZ1 = Math.max(central.z1, west?.z1 ?? east?.z1 ?? central.z1) - 1.2;
-
-  for (const [index, span] of bridgeSpans.entries()) {
-    const frames = new THREE.Group();
-    frames.name = `meridian:bridge-${index}`;
-    const lower = createAccumulator();
-    pushPrism(lower, span.u0, span.u1, bridgeZ0, bridgeZ1, MERIDIAN_LEVEL_HEIGHTS.lobbyTop, MERIDIAN_LEVEL_HEIGHTS.entertainmentTop, {
-      u: 5,
-      v: 7.2,
-    });
-    group.add(mergeMesh(lower, bridgeGlass, `meridian:bridge-${index}:lower`));
-
-    const upper = createAccumulator();
-    pushPrism(upper, span.u0, span.u1, bridgeZ0, bridgeZ1, MERIDIAN_LEVEL_HEIGHTS.residentialTop, MERIDIAN_LEVEL_HEIGHTS.residentialTop + 2.6, {
-      u: 5,
-      v: 2.6,
-    });
-    group.add(mergeMesh(upper, bridgeGlass, `meridian:bridge-${index}:sky`));
-
-    // Bronze bands at slab and roof level make the span read as structure.
-    for (const y of [
-      MERIDIAN_LEVEL_HEIGHTS.lobbyTop - 0.35,
-      MERIDIAN_LEVEL_HEIGHTS.entertainmentTop - 0.3,
-      MERIDIAN_LEVEL_HEIGHTS.residentialTop - 0.3,
-      MERIDIAN_LEVEL_HEIGHTS.residentialTop + 2.55,
-    ]) {
-      const band = createAccumulator();
-      pushPrism(band, span.u0 - 0.3, span.u1 + 0.3, bridgeZ0 - 0.2, bridgeZ1 + 0.2, y, y + 0.34, { u: 3, v: 1 });
-      group.add(mergeMesh(band, bronze, `meridian:bridge-${index}:band`));
-    }
-    // Mullions across the glazed gallery.
-    const mullions = createAccumulator();
-    const bays = Math.max(3, Math.round((span.u1 - span.u0) / 2.6));
-    for (let i = 0; i <= bays; i += 1) {
-      const u = span.u0 + ((span.u1 - span.u0) * i) / bays;
-      pushPrism(mullions, u, u + 0.18, bridgeZ0 - 0.3, bridgeZ0 + 0.05, MERIDIAN_LEVEL_HEIGHTS.lobbyTop, MERIDIAN_LEVEL_HEIGHTS.entertainmentTop, { u: 1, v: 4 }, false);
-    }
-    group.add(mergeMesh(mullions, bronze, `meridian:bridge-${index}:mullions`));
-
-    // Portal frames where the street passes beneath the galleries.
-    for (const z of [bridgeZ0 - 0.2, bridgeZ1 + 0.2]) {
-      for (const u of [span.u0, span.u1 - 0.5]) {
-        const leg = createAccumulator();
-        pushPrism(leg, u, u + 0.5, z - 0.25, z + 0.25, PAVEMENT, MERIDIAN_LEVEL_HEIGHTS.lobbyTop - 0.3, { u: 1, v: 4 });
-        group.add(mergeMesh(leg, limestone, `meridian:bridge-${index}:leg`));
+    rectBox('lobbyGlass', p, Y1, Y2 - capH, 0.5);
+    rectBox('limestone', p, Y2 - capH, capH);
+    solid(p);
+    occlude(p, Y1, Y2);
+    // Piers around the plate perimeter on the structural grid.
+    if (!low) {
+      const pier = 0.9;
+      for (let x = p.x; x <= p.x + p.w + 0.01; x += GRID) {
+        const px = Math.min(x, p.x + p.w - pier);
+        box('limestone', px, p.z, pier, pier, Y1, Y2 - capH);
+        box('limestone', px, p.z + p.d - pier, pier, pier, Y1, Y2 - capH);
+      }
+      for (let z = p.z + GRID; z < p.z + p.d - 0.01; z += GRID) {
+        box('limestone', p.x, z, pier, pier, Y1, Y2 - capH);
+        box('limestone', p.x + p.w - pier, z, pier, pier, Y1, Y2 - capH);
       }
     }
-    const soffit = createAccumulator();
-    pushPrism(
-      soffit,
-      span.u0 + 0.4,
-      span.u1 - 0.4,
-      bridgeZ0 + 1.4,
-      bridgeZ1 - 1.4,
-      MERIDIAN_LEVEL_HEIGHTS.lobbyTop - 0.12,
-      MERIDIAN_LEVEL_HEIGHTS.lobbyTop - 0.04,
-      { u: 2, v: 1 },
-      false
+  }
+
+  // Arrival hall frontage: bronze fins and a warm light line over the doors.
+  const hall = l1Plates.reduce((best, p) => (p.z + p.d > best.z + best.d ? p : best), l1Plates[0]);
+  const front = hall.z + hall.d;
+  for (let x = hall.x + 4.5; x < hall.x + hall.w - 1; x += 4.5) {
+    if (Math.abs(x) < 6) continue; // keep the doors clear
+    box('bronze', x - 0.12, front - 0.05, 0.24, 0.55, Y1, Y2 - capH);
+  }
+
+  // The arrival porch: a 32 m bronze canopy on four columns, with the pink-to-
+  // blue light line on its leading edge. Its depth is the porch in the plan.
+  const porch = (levelSpaces(levelByNumber(LEVEL_LOBBY)) as { id: string; rect: Rect }[]).find(
+    (s) => s.id === 'arrival-porch'
+  )?.rect ?? { x: -12, z: 44, w: 24, d: 10 };
+  const canopyW = porch.w + 8;
+  const canopyD = 8;
+  const canopyX = porch.x - 4;
+  const canopyZ = front;
+  box('bronze', canopyX, canopyZ, canopyW, canopyD, 7.0, 0.7);
+  box('roofCanvas', canopyX + 0.2, canopyZ, canopyW - 0.4, canopyD - 0.2, 7.7, 0.22);
+  box('accentPink', canopyX, canopyZ + canopyD - 0.1, canopyW / 2, 0.18, 7.15, 0.3);
+  box('accentBlue', canopyX + canopyW / 2, canopyZ + canopyD - 0.1, canopyW / 2, 0.18, 7.15, 0.3);
+  box('lightLine', canopyX + 0.6, canopyZ + 0.6, canopyW - 1.2, canopyD - 1.2, 6.96, 0.05);
+  for (const cx of [-canopyW / 2 + 2, -6.5, 6.5, canopyW / 2 - 2]) {
+    column('bronze', cx, canopyZ + canopyD - 1.2, Y1, 7.0, 0.32, 12);
+    const w = buildingToWorld(cx, canopyZ + canopyD - 1.2);
+    obstacles.push({ type: 'circle', x: w.x, z: w.z, r: 0.45 });
+  }
+
+  // Planted terraces on the Level 1 roof where Level 2 steps back.
+  const l2Plates = levelPlates(levelByNumber(LEVEL_ENTERTAINMENT)) as Rect[];
+  const coveredByL2 = (x: number, z: number) =>
+    l2Plates.some((p) => x > p.x && x < p.x + p.w && z > p.z && z < p.z + p.d);
+  for (const p of l1Plates) {
+    if (coveredByL2(p.x + p.w / 2, p.z + p.d / 2)) continue;
+    box('green', p.x + 1.5, p.z + 1.5, p.w - 3, 1.6, Y2, 0.8);
+    box('green', p.x + 1.5, p.z + p.d - 3.1, p.w - 3, 1.6, Y2, 0.8);
+    box('rail', p.x + 0.2, p.z + p.d - 0.2, p.w - 0.4, 0.08, Y2, 1.1);
+  }
+
+  /* ── Level 2: limestone band with a warm amber ribbon ──────────────────── */
+  for (const p of l2Plates) {
+    rectBox('limestoneWarm', p, Y2, Y3 - Y2);
+    box('amber', p.x - 0.12, p.z - 0.12, p.w + 0.24, p.d + 0.24, Y2 + 2.2, 2.2);
+    box('stoneDark', p.x - 0.18, p.z - 0.18, p.w + 0.36, p.d + 0.36, Y3 - 0.5, 0.5);
+    occlude(p, Y2, Y3);
+  }
+
+  // The Meridian Atrium lantern: a stepped glass skylight over the triple-
+  // height atrium, read from the atrium space on the plan.
+  const atrium = (levelSpaces(levelByNumber(LEVEL_LOBBY)) as { id: string; rect: Rect }[]).find(
+    (s) => s.id === 'atrium-hall'
+  )?.rect ?? { x: -20, z: -16, w: 40, d: 30 };
+  box('bronze', atrium.x, atrium.z, atrium.w, atrium.d, Y3, 0.45);
+  box('bridgeGlass', atrium.x + 1, atrium.z + 1, atrium.w - 2, atrium.d - 2, Y3 + 0.45, 1.6);
+  box('bridgeGlass', atrium.x + 6, atrium.z + 5, atrium.w - 12, atrium.d - 10, Y3 + 2.05, 1.4);
+  box('bronze', -0.3, atrium.z + 5, 0.6, atrium.d - 10, Y3 + 3.45, 0.3);
+
+  /* ── Levels 3–8: limestone wings, glass bridges, the garden wing ───────── */
+  const spine = RESIDENTIAL_PLATES.spine as Rect;
+  const rear = RESIDENTIAL_PLATES.rear as Rect;
+  const annex = RESIDENTIAL_PLATES.annex as Rect;
+  const rearAnnex = RESIDENTIAL_PLATES.rearAnnex as Rect;
+  const suiteBand = (gallery: Rect): Rect => ({
+    x: gallery.x,
+    z: gallery.z - SUITE_SIZE,
+    w: gallery.w,
+    d: gallery.d + SUITE_SIZE * 2,
+  });
+  const spineBand = suiteBand(spine);
+  // The spine's suites cluster in three runs: the west wing, the central atrium
+  // suites and the east wing. Between them the gallery crosses the sky court
+  // as a glazed bridge.
+  const westWing: Rect = { x: spine.x - 4, z: spineBand.z, w: 52, d: spineBand.d };
+  const eastWing: Rect = { x: spine.x + spine.w - 48, z: spineBand.z, w: 52, d: spineBand.d };
+  const centre: Rect = { x: -14, z: spineBand.z, w: 28, d: spineBand.d };
+  const bridges: Rect[] = [
+    { x: westWing.x + westWing.w, z: spine.z, w: centre.x - (westWing.x + westWing.w), d: spine.d },
+    { x: centre.x + centre.w, z: spine.z, w: eastWing.x - (centre.x + centre.w), d: spine.d },
+  ];
+  const gardenWing: Rect = { x: rear.x - SUITE_SIZE, z: rear.z, w: rear.w + SUITE_SIZE * 2, d: spine.z - rear.z };
+
+  const stoneWing = (r: Rect, y: number) => {
+    box('limestone', r.x, r.z, r.w, r.d, y, 1.0);
+    rectBox('residenceGlass', r, y + 1.0, SUITE_H - 1.0, 0.45);
+    if (low) return;
+    for (let x = r.x + GRID / 2; x < r.x + r.w - 1; x += GRID) {
+      box('limestone', x - 0.25, r.z - 0.6, 0.5, 0.6, y, SUITE_H);
+      box('limestone', x - 0.25, r.z + r.d, 0.5, 0.6, y, SUITE_H);
+    }
+    for (let z = r.z + GRID / 2; z < r.z + r.d - 1; z += GRID) {
+      box('limestone', r.x - 0.6, z - 0.25, 0.6, 0.5, y, SUITE_H);
+      box('limestone', r.x + r.w, z - 0.25, 0.6, 0.5, y, SUITE_H);
+    }
+  };
+
+  for (let f = 0; f < RES_FLOORS; f += 1) {
+    const y = Y3 + f * SUITE_H;
+    stoneWing(westWing, y);
+    stoneWing(eastWing, y);
+    stoneWing(gardenWing, y);
+    // Central atrium suites: bronze-framed glass, the building's lantern.
+    box('bronze', centre.x, centre.z, centre.w, centre.d, y, 0.55);
+    rectBox('residenceGlass', centre, y + 0.55, SUITE_H - 0.55, 0.3);
+    if (!low) {
+      for (let x = centre.x; x <= centre.x + centre.w + 0.01; x += 4.67) {
+        box('bronze', x - 0.12, centre.z - 0.3, 0.24, 0.3, y, SUITE_H);
+        box('bronze', x - 0.12, centre.z + centre.d, 0.24, 0.3, y, SUITE_H);
+      }
+    }
+    // The gallery bridges.
+    for (const b of bridges) {
+      rectBox('bridgeGlass', b, y + 0.45, SUITE_H - 0.45);
+      box('bronze', b.x, b.z - 0.2, b.w, b.d + 0.4, y, 0.45);
+    }
+    // Residents' amenity pods off the galleries.
+    box('amber', annex.x, annex.z, annex.w, annex.d, y + 0.2, SUITE_H - 0.4);
+    box('bronze', annex.x - 0.3, annex.z - 0.3, annex.w + 0.6, annex.d + 0.6, y, 0.3);
+    const level = LEVEL_RESIDENTIAL_FIRST + f;
+    box(level === 3 || level === 6 ? 'green' : 'amber', rearAnnex.x, rearAnnex.z, rearAnnex.w, rearAnnex.d, y + 0.2, SUITE_H - 0.4);
+    box('bronze', rearAnnex.x - 0.3, rearAnnex.z - 0.3, rearAnnex.w + 0.6, rearAnnex.d + 0.6, y, 0.3);
+  }
+  for (const r of [westWing, eastWing, gardenWing, centre]) {
+    box('limestone', r.x - 0.3, r.z - 0.3, r.w + 0.6, r.d + 0.6, Y9 - 0.05, 0.4);
+    occlude(r, Y3, YTOP);
+  }
+
+  /* ── Level 9: the floating rooftop resort ───────────────────────────────── */
+  const roofLevel = levelByNumber(LEVEL_ROOFTOP);
+  const roofPlates = levelPlates(roofLevel) as Rect[];
+  const roofSpaces = levelSpaces(roofLevel) as { id: string; kind: string; rect: Rect }[];
+  const pool = roofSpaces.find((s) => s.id === 'roof-pool')?.rect ?? { x: -18, z: -6, w: 36, d: 20 };
+  const deckT = 0.8;
+  const deckTop = Y9 + deckT;
+  const cutPool = (p: Rect): Rect[] => {
+    const inside = pool.x >= p.x && pool.x + pool.w <= p.x + p.w && pool.z >= p.z && pool.z + pool.d <= p.z + p.d;
+    if (!inside) return [p];
+    return [
+      { x: p.x, z: p.z, w: p.w, d: pool.z - p.z },
+      { x: p.x, z: pool.z + pool.d, w: p.w, d: p.z + p.d - (pool.z + pool.d) },
+      { x: p.x, z: pool.z, w: pool.x - p.x, d: pool.d },
+      { x: pool.x + pool.w, z: pool.z, w: p.x + p.w - (pool.x + pool.w), d: pool.d },
+    ];
+  };
+  for (const p of roofPlates) {
+    for (const piece of cutPool(p)) {
+      rectBox('limestone', piece, Y9, deckT);
+      rectBox('deck', piece, deckTop, 0.1, 0.25);
+    }
+    // Glass balustrade around the deck edge and a bronze fascia.
+    box('rail', p.x, p.z, p.w, 0.08, deckTop, 1.1);
+    box('rail', p.x, p.z + p.d - 0.08, p.w, 0.08, deckTop, 1.1);
+    box('rail', p.x, p.z, 0.08, p.d, deckTop, 1.1);
+    box('rail', p.x + p.w - 0.08, p.z, 0.08, p.d, deckTop, 1.1);
+    box('bronze', p.x - 0.15, p.z - 0.15, p.w + 0.3, 0.15, Y9, deckT);
+    box('bronze', p.x - 0.15, p.z + p.d, p.w + 0.3, 0.15, Y9, deckT);
+  }
+  // The sky pool: a lit basin cut through the deck.
+  box('poolTile', pool.x, pool.z, pool.w, pool.d, Y9 - 0.6, 0.4);
+  box('water', pool.x + 0.2, pool.z + 0.2, pool.w - 0.4, pool.d - 0.4, Y9 - 0.2, deckT + 0.05);
+  box('lightLine', pool.x - 0.1, pool.z - 0.1, pool.w + 0.2, 0.12, deckTop - 0.02, 0.06);
+  box('lightLine', pool.x - 0.1, pool.z + pool.d - 0.02, pool.w + 0.2, 0.12, deckTop - 0.02, 0.06);
+
+  // Pavilions for every enclosed rooftop space, cabanas and the sky garden.
+  for (const space of roofSpaces) {
+    const r = space.rect;
+    if (space.kind === 'amenity' || space.kind === 'service') {
+      const glass: MatKey = space.kind === 'service' ? 'limestoneWarm' : 'lobbyGlass';
+      rectBox(glass, r, deckTop + 0.1, 3.4, 0.4);
+      box('roofCanvas', r.x - 1.2, r.z - 1.2, r.w + 2.4, r.d + 2.4, deckTop + 3.5, 0.35);
+      box('bronze', r.x - 1.3, r.z - 1.3, r.w + 2.6, r.d + 2.6, deckTop + 3.4, 0.12);
+    } else if (space.id === 'roof-cabanas') {
+      const n = 6;
+      const cw = (r.w - (n + 1) * 0.6) / n;
+      for (let i = 0; i < n; i += 1) {
+        const x = r.x + 0.6 + i * (cw + 0.6);
+        box('roofCanvas', x, r.z + 1, cw, r.d - 2, deckTop + 2.3, 0.15);
+        for (const [dx, dz] of [[0.1, 1.1], [cw - 0.2, 1.1], [0.1, r.d - 1.2], [cw - 0.2, r.d - 1.2]] as const) {
+          box('bronze', x + dx, r.z + dz, 0.1, 0.1, deckTop, 2.3);
+        }
+        box('roofCanvas', x + 0.4, r.z + 2.2, cw - 0.8, r.d - 4.4, deckTop + 0.1, 0.45);
+      }
+    } else if (space.id === 'roof-garden') {
+      box('green', r.x + 1, r.z + 1, r.w - 2, r.d - 2, deckTop, 0.7);
+      const trees = low ? 4 : 8;
+      for (let i = 0; i < trees; i += 1) {
+        const tx = r.x + 3 + (i * (r.w - 6)) / Math.max(1, trees - 1);
+        const tz = r.z + r.d / 2 + (i % 2 ? 3 : -3);
+        column('trunk', tx, tz, deckTop + 0.7, 2.0, 0.16, 6);
+        const crown = new THREE.IcosahedronGeometry(1.9, 0);
+        crown.scale(1, 0.85, 1);
+        crown.translate(tx, deckTop + 3.6, tz);
+        push('green', toIndexed(crown));
+      }
+    }
+  }
+
+  // Sky-court colonnade: bronze columns on the 9 m grid carry the floating deck
+  // wherever no residential wing stands beneath it.
+  const supported = (x: number, z: number) =>
+    [westWing, eastWing, centre, gardenWing, ...bridges, annex, rearAnnex].some(
+      (r) => x > r.x - 1 && x < r.x + r.w + 1 && z > r.z - 1 && z < r.z + r.d + 1
     );
-    group.add(mergeMesh(soffit, accents[index === 0 ? 'west' : 'east'], `meridian:bridge-${index}:soffit`));
-    group.add(frames);
+  const colonnade: { x: number; z: number }[] = [];
+  for (const p of roofPlates) {
+    for (let x = p.x + 1.5; x <= p.x + p.w - 1.4; x += GRID) {
+      for (const z of [p.z + 1.5, p.z + p.d - 1.5]) {
+        if (!supported(x, z)) colonnade.push({ x, z });
+      }
+    }
   }
+  for (const c of colonnade) column('bronze', c.x, c.z, Y3, Y9 - Y3, 0.38, 10);
 
-  // ---- Arrival portal -----------------------------------------------------
-  const doorZ = options.door.z;
-  const doorUWorld = options.door.x;
-  const portalHalfU = 9.5;
-  // The door's world x maps back to a u at the facade z.
-  const uAtDoor = doorUWorld - 0.42 * doorZ;
-
-  const portalFrame = new THREE.Group();
-  portalFrame.name = 'meridian:portal';
-  for (let i = -4; i <= 4; i += 1) {
-    // Leave the two central bays clear for the doors.
-    if (Math.abs(i) <= 1) continue;
-    const u = uAtDoor + i * 2.2 - 0.09;
-    const fin = createAccumulator();
-    pushPrism(fin, u, u + 0.18, doorZ - 0.55, doorZ + 0.35, PAVEMENT, MERIDIAN_LEVEL_HEIGHTS.lobbyTop + 1.2, {
-      u: 1,
-      v: 6,
-    });
-    portalFrame.add(mergeMesh(fin, Math.abs(i) === 2 ? brass : bronze, 'meridian:portal-fin'));
-  }
-  const lintel = createAccumulator();
-  pushPrism(
-    lintel,
-    uAtDoor - portalHalfU,
-    uAtDoor + portalHalfU,
-    doorZ - 0.7,
-    doorZ + 0.45,
-    MERIDIAN_LEVEL_HEIGHTS.lobbyTop,
-    MERIDIAN_LEVEL_HEIGHTS.lobbyTop + 0.95,
-    { u: 4, v: 1.2 }
-  );
-  portalFrame.add(mergeMesh(lintel, bronze, 'meridian:portal-lintel'));
-
-  // Cantilevered arrival canopy.
-  const canopy = createAccumulator();
-  pushPrism(
-    canopy,
-    uAtDoor - 16,
-    uAtDoor + 16,
-    doorZ - 4.6,
-    doorZ + 0.6,
-    MERIDIAN_LEVEL_HEIGHTS.lobbyTop - 3.4,
-    MERIDIAN_LEVEL_HEIGHTS.lobbyTop - 3.05,
-    { u: 5, v: 1 }
-  );
-  portalFrame.add(mergeMesh(canopy, darkStone, 'meridian:canopy'));
-  const canopyGlow = createAccumulator();
-  pushPrism(
-    canopyGlow,
-    uAtDoor - 11.5,
-    uAtDoor + 11.5,
-    doorZ - 4.3,
-    doorZ - 1.2,
-    MERIDIAN_LEVEL_HEIGHTS.lobbyTop - 3.5,
-    MERIDIAN_LEVEL_HEIGHTS.lobbyTop - 3.44,
-    { u: 4, v: 1 },
-    false
-  );
-  portalFrame.add(mergeMesh(canopyGlow, accents.central, 'meridian:canopy-glow'));
-  for (const u of [uAtDoor - 12.4, uAtDoor + 12.4]) {
-    const column = new THREE.Mesh(new THREE.BoxGeometry(0.55, MERIDIAN_LEVEL_HEIGHTS.lobbyTop - 3.4, 0.55), bronze);
-    column.position.set(uzToWorldX(u, doorZ - 4.0), (MERIDIAN_LEVEL_HEIGHTS.lobbyTop - 3.4) / 2, doorZ - 4.0);
-    column.castShadow = true;
-    portalFrame.add(column);
-    const lamp = new THREE.Mesh(
-      new THREE.SphereGeometry(0.26, low ? 8 : 16, low ? 8 : 16),
-      new THREE.MeshStandardMaterial({ color: 0xfff1d0, emissive: 0xffdfae, emissiveIntensity: 1.5 })
-    );
-    lamp.position.set(uzToWorldX(u, doorZ - 4.0), MERIDIAN_LEVEL_HEIGHTS.lobbyTop - 3.7, doorZ - 4.0);
-    portalFrame.add(lamp);
-  }
-  group.add(portalFrame);
-
-  // Entrance signage above the canopy, read from the plaza.
+  /* ── Signage ─────────────────────────────────────────────────────────── */
   const sign = new THREE.Mesh(
-    new THREE.PlaneGeometry(11, 2.1),
-    new THREE.MeshBasicMaterial({
-      map: signTexture('THE MERIDIAN', 'RESIDENCES  ·  RESORT  ·  MARKETPLACE'),
-      transparent: false,
-      toneMapped: false,
+    new THREE.PlaneGeometry(26, 4.9),
+    new THREE.MeshStandardMaterial({
+      map: signTexture(BUILDING_NAME.toUpperCase(), 'CITY RESORT · RESIDENCES · MARKETPLACE'),
+      emissive: 0xffffff,
+      emissiveMap: null,
+      emissiveIntensity: 0.0,
+      roughness: 0.5,
     })
   );
-  sign.name = 'meridian:entrance-sign';
-  sign.position.set(uzToWorldX(uAtDoor, doorZ), MERIDIAN_LEVEL_HEIGHTS.lobbyTop + 2.4, doorZ - 0.08);
-  sign.rotation.y = Math.PI;
+  const signMat = sign.material as THREE.MeshStandardMaterial;
+  signMat.emissiveMap = signMat.map;
+  signMat.emissiveIntensity = 0.55;
+  const l2Front = l2Plates.reduce((best, p) => (p.z + p.d > best.z + best.d ? p : best), l2Plates[0]);
+  sign.position.set(0, Y2 + 3.6, l2Front.z + l2Front.d + 0.32);
   group.add(sign);
+  const porchSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(12, 2.25),
+    new THREE.MeshStandardMaterial({ map: signMat.map, emissiveMap: signMat.map, emissive: 0xffffff, emissiveIntensity: 0.6 })
+  );
+  porchSign.position.set(0, 8.1, canopyZ + canopyD + 0.02);
+  group.add(porchSign);
 
-  // Vertical blade sign on the east wing, visible down the boulevard.
-  if (east) {
-    const blade = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.4, 12),
-      new THREE.MeshBasicMaterial({
-        map: signTexture('M', 'MERIDIAN', 256, 1024),
-        side: THREE.DoubleSide,
-        toneMapped: false,
-      })
-    );
-    blade.name = 'meridian:blade-sign';
-    blade.position.set(uzToWorldX(east.u0 - 0.6, east.z0 + 4), 26, east.z0 + 4);
-    group.add(blade);
+  /* ── The Meridian arc over the sky pool ────────────────────────────────── */
+  const arcR = pool.w / 2 + 1.2;
+  const arc = new THREE.Mesh(new THREE.TorusGeometry(arcR, 0.42, 10, 72, Math.PI), MAT.bronze);
+  arc.scale.set(1, (YTOP - deckTop - 0.3) / arcR, 1);
+  arc.position.set(pool.x + pool.w / 2, deckTop, pool.z + pool.d / 2);
+  arc.castShadow = !low;
+  group.add(arc);
+
+  /* ── Merge by material ─────────────────────────────────────────────────── */
+  for (const [key, list] of parts) {
+    const merged = mergeGeometries(list, false);
+    for (const g of list) g.dispose();
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, MAT[key]);
+    mesh.name = `meridian:${key}`;
+    const transparent = MAT[key].transparent;
+    mesh.castShadow = !low && !transparent;
+    mesh.receiveShadow = !transparent;
+    group.add(mesh);
   }
 
-  // ---- Rooftop resort -----------------------------------------------------
-  if (central) {
-    const roof = MERIDIAN_LEVEL_HEIGHTS.residentialTop;
-    const roofTop = Math.max(central.roof, MERIDIAN_LEVEL_HEIGHTS.roofTop);
-    // Lantern over the atrium: a glazed barrel running the depth of the wing.
-    const lantern = new THREE.Mesh(
-      new THREE.CylinderGeometry(5.4, 5.4, (central.z1 - central.z0) * 0.55, low ? 12 : 24, 1, true, 0, Math.PI),
-      lobbyGlass
-    );
-    lantern.name = 'meridian:atrium-lantern';
-    lantern.rotation.x = Math.PI / 2;
-    lantern.rotation.z = Math.PI;
-    lantern.position.set(uzToWorldX((central.u0 + central.u1) / 2, central.z0 + 2), roofTop, central.z0 + 2);
-    group.add(lantern);
-    const lanternFrame = new THREE.Mesh(
-      new THREE.TorusGeometry(5.45, 0.09, 6, low ? 12 : 28, Math.PI),
-      brass
-    );
-    lanternFrame.rotation.set(0, 0, 0);
-    lanternFrame.position.copy(lantern.position);
-    lanternFrame.position.y += 0.02;
-    group.add(lanternFrame);
+  // Building-wide camera occluder for the rooftop band above the wings.
+  for (const p of roofPlates) occlude(p, Y9, YTOP);
 
-    // Pool and deck.
-    const poolU0 = central.u0 + 6;
-    const poolU1 = central.u1 - 6;
-    const poolZ0 = central.z0 + 5.5;
-    const poolZ1 = central.z1 - 4.5;
-    const waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(poolU1 - poolU0, poolZ1 - poolZ0), water);
-    waterMesh.rotation.x = -Math.PI / 2;
-    waterMesh.position.set(
-      uzToWorldX((poolU0 + poolU1) / 2, (poolZ0 + poolZ1) / 2),
-      roofTop - 0.55,
-      (poolZ0 + poolZ1) / 2
-    );
-    waterMesh.name = 'meridian:pool';
-    group.add(waterMesh);
+  const baseEmissive: [THREE.MeshStandardMaterial, number][] = [
+    [MAT.lobbyGlass, 0.32],
+    [MAT.residenceGlass, 0.22],
+    [MAT.bridgeGlass, 0.25],
+    [MAT.amber, 0.55],
+    [MAT.lightLine, 0.9],
+    [MAT.accentPink, 0.9],
+    [MAT.accentBlue, 0.9],
+    [MAT.water, 0.35],
+    [signMat, 0.55],
+  ];
+  const setNightBoost = (boost: number) => {
+    const b = Math.max(0, Math.min(1, boost));
+    for (const [mat, base] of baseEmissive) mat.emissiveIntensity = base * (0.2 + b * 1.8);
+  };
+  setNightBoost(0.4);
 
-    const coping = createAccumulator();
-    const cU0 = poolU0 - 1.1;
-    const cU1 = poolU1 + 1.1;
-    const cZ0 = poolZ0 - 1.1;
-    const cZ1 = poolZ1 + 1.1;
-    const lip = 0.5;
-    pushPrism(coping, cU0, cU1, cZ0, poolZ0, roofTop - 0.62, roofTop - 0.3, { u: 2, v: 1 });
-    pushPrism(coping, cU0, cU1, poolZ1, cZ1, roofTop - 0.62, roofTop - 0.3, { u: 2, v: 1 });
-    pushPrism(coping, cU0, poolU0, poolZ0, poolZ1, roofTop - 0.62, roofTop - 0.3, { u: 2, v: 1 });
-    pushPrism(coping, poolU1, cU1, poolZ0, poolZ1, roofTop - 0.62, roofTop - 0.3, { u: 2, v: 1 });
-    void lip;
-    group.add(mergeMesh(coping, limestone, 'meridian:pool-coping'));
+  return { group, obstacles, occluders, setNightBoost };
+}
 
-    // Cabanas along the west edge and loungers on the east deck.
-    for (let i = 0; i < 4; i += 1) {
-      const u = cU0 - 2.4 - i * 3.2;
-      const cabana = new THREE.Group();
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 3), bronze);
-      frame.position.set(uzToWorldX(u, central.z0 + 8 + i * 2.4), roofTop + 2.1, central.z0 + 8 + i * 2.4);
-      cabana.add(frame);
-      for (const du of [-0.9, 0.9]) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.2, 0.12), bronze);
-        post.position.set(uzToWorldX(u + du, central.z0 + 8 + i * 2.4), roofTop + 1.1, central.z0 + 8 + i * 2.4);
-        cabana.add(post);
-      }
-      group.add(cabana);
-    }
-    for (let i = 0; i < 5; i += 1) {
-      const lounger = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.28, 1.9), limestone);
-      lounger.position.set(
-        uzToWorldX(poolU1 + 2.6 + (i % 2) * 1.2, poolZ0 + 2 + Math.floor(i / 2) * 2.4),
-        roofTop + 0.32,
-        poolZ0 + 2 + Math.floor(i / 2) * 2.4
-      );
-      group.add(lounger);
-    }
-
-    // East rooftop restaurant volume and west viewing pavilion.
-    if (east) {
-      const restaurant = createAccumulator();
-      pushPrism(
-        restaurant,
-        east.u0 + 2,
-        east.u1 - 2,
-        east.z0 + 3,
-        east.z1 - 3,
-        east.roof,
-        east.roof + 3.4,
-        { u: 6, v: 3.4 }
-      );
-      group.add(mergeMesh(restaurant, lobbyGlass, 'meridian:east:restaurant'));
-      const restaurantRoof = createAccumulator();
-      pushPrism(
-        restaurantRoof,
-        east.u0 + 1.4,
-        east.u1 - 1.4,
-        east.z0 + 2.4,
-        east.z1 - 2.4,
-        east.roof + 3.4,
-        east.roof + 3.9,
-        { u: 3, v: 1 }
-      );
-      group.add(mergeMesh(restaurantRoof, bronze, 'meridian:east:restaurant-roof'));
-    }
-    if (west) {
-      const pergola = new THREE.Group();
-      const canopyMat = new THREE.MeshStandardMaterial({
-        color: 0xf3e6d0,
-        roughness: 0.9,
-        transparent: true,
-        opacity: 0.92,
-        side: THREE.DoubleSide,
-      });
-      const shade = new THREE.Mesh(new THREE.PlaneGeometry(16, 7), canopyMat);
-      shade.rotation.x = -Math.PI / 2;
-      shade.position.set(uzToWorldX(west.u0 + 10, west.z0 + 10), west.roof + 3.05, west.z0 + 10);
-      pergola.add(shade);
-      for (const du of [2.2, 17.8]) {
-        for (const dz of [6.8, 13.2]) {
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.1, 0.18), bronze);
-          post.position.set(uzToWorldX(west.u0 + du, west.z0 + dz), west.roof + 1.55, west.z0 + dz);
-          pergola.add(post);
-        }
-      }
-      group.add(pergola);
-      const terraceSign = new THREE.Mesh(
-        new THREE.PlaneGeometry(3.2, 0.8),
-        new THREE.MeshBasicMaterial({
-          map: signTexture('SKY TERRACE', 'LEVEL 9', 512, 128),
-          toneMapped: false,
-          side: THREE.DoubleSide,
-        })
-      );
-      terraceSign.position.set(uzToWorldX(west.u1 - 1.6, west.z0 + 6), west.roof + 2.4, west.z0 + 6);
-      group.add(terraceSign);
-    }
-  }
-
-  group.traverse((object) => {
-    if (!(object instanceof THREE.Mesh)) return;
-    object.castShadow = object.name.includes('sign') ? false : true;
-    object.receiveShadow = true;
-    if (object.name.includes('sign')) {
-      (object.material as THREE.Material).transparent = false;
-    }
-  });
-
-  return { group, obstacles, occluders };
+function toIndexed(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+  if (geometry.index) return geometry;
+  const count = geometry.getAttribute('position').count;
+  const index: number[] = [];
+  for (let i = 0; i < count; i += 1) index.push(i);
+  geometry.setIndex(index);
+  return geometry;
 }

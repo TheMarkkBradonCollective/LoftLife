@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { inMeridianPrecinct } from '../../shared/meridian-parcel.mjs';
 import { CITY_LAYOUT, CITY_SLOPE, uzToWorldX, worldToU } from './cityLayout';
 import type { LightingMood } from './types';
 
@@ -784,6 +785,9 @@ export function createCityTraffic(maxAnisotropy: number): TrafficSystemHandles {
         v.group.position.set(wx, 0.02, wz);
         v.group.rotation.y = v.dir === 1 ? diagAngle : diagAngle + Math.PI;
       }
+      // Streets through the Meridian precinct are retired at grade; traffic
+      // runs beneath the podium through the B1 service level.
+      v.group.visible = !inMeridianPrecinct(wx, wz, 3);
 
       // Spin wheels proportional to road speed
       const wheelSpin = v.speed * delta * 2.6;

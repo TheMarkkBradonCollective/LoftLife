@@ -1,5 +1,11 @@
 import { buildAirportCampus } from '../../shared/airport-campus.mjs';
 import { TRANSIT_LINES } from '../../shared/transit-lines.mjs';
+import {
+  MERIDIAN_SITE,
+  buildingToWorld,
+  isPrecinctBlock,
+  isRetiredIntersection,
+} from '../../shared/meridian-parcel.mjs';
 
 export const DIAGONAL_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''); // 26: A St .. Z St
 export const HORIZONTAL_COUNT = 30; // 1st St .. 30th St
@@ -87,7 +93,6 @@ export interface CityBlock {
   kind:
     | 'loft_plaza'
     | 'loft_hotel'
-    | 'loft_hotel_wing'
     | 'airport'
     | 'clothing_store'
     | 'park'
@@ -164,15 +169,13 @@ export interface CityLayout {
   loftCenter: { x: number; z: number };
   loftDoorPos: { x: number; z: number };
   hotelCenter: { x: number; z: number };
-  /** The Meridian's three city wings, in street space. */
-  hotelWings: {
-    id: 'west' | 'central' | 'east';
-    u0: number;
-    u1: number;
-    z0: number;
-    z1: number;
-    roof: number;
-  }[];
+  /**
+   * The Meridian precinct: the superblock whose internal streets are retired
+   * so the full 212 × 144 m building stands on one parcel (G1). Street space.
+   */
+  meridianPrecinct: { uMin: number; uMax: number; zMin: number; zMax: number };
+  /** World-space envelope of the building (axis aligned, from the plan). */
+  meridianEnvelope: { x: number; z: number; w: number; d: number };
   /** Airfield south of 30th Street. See shared/airport-campus.mjs. */
   airportCampus: ReturnType<typeof buildAirportCampus>;
   airportCenter: { x: number; z: number };
@@ -532,7 +535,6 @@ const PARK_BLOCKS = new Set([
 const PLAZA_BLOCKS: Record<string, string> = {
   '13,13': 'Civic Steps',
   '12,10': 'Arts Plaza',
-  '22,26': 'Meridian Forecourt',
   '19,22': 'Med Deck Green',
   '6,17': 'West Market Square',
 };
@@ -547,11 +549,9 @@ const PROMENADE_BLOCKS: Record<string, string> = {
 
 const PARKING_BLOCKS = new Set([
   '13,19', // retail garage
-  '20,26', // airport long-stay
   '17,22', // downtown south garage
   '2,20', // industrial yard
   '21,17', // medical parking
-  '23,26', // terminal parking
 ]);
 
 const LETTER_AVENUES = new Set([0, 4, 8, 16, 20, 25]); // A, E, I, Q, U, Z
@@ -643,14 +643,11 @@ export function buildCityLayout(): CityLayout {
       if (col === 12 && row === 14) {
         kind = 'loft_plaza';
         district = 'civic';
-      } else if (col === 22 && row === 27) {
+      } else if (isPrecinctBlock(col, row)) {
+        // The Meridian precinct (G1): every block of the approved parcel,
+        // joined into one site with its internal streets retired. The whole
+        // 212 × 144 m building and its forecourt stand here.
         kind = 'loft_hotel';
-        district = 'transport';
-      } else if ((col === 21 || col === 23) && row === 27) {
-        // The Meridian's west and east wings occupy the blocks either side of
-        // the atrium tower; the streets between them stay open and carry the
-        // two glazed galleries built by meridianExterior.ts.
-        kind = 'loft_hotel_wing';
         district = 'transport';
       } else if (col === 13 && row === 18) {
         kind = 'clothing_store';
@@ -750,38 +747,15 @@ export function buildCityLayout(): CityLayout {
   const loftCenterX = uzToWorldX(plazaMidU, plazaMidZ);
   const loftCenterZ = plazaMidZ;
 
-  const hotelBlock = blocks.find((b) => b.kind === 'loft_hotel')!;
-  const hotelMidU = (hotelBlock.uMin + hotelBlock.uMax) / 2;
-  const hotelMidZ = (hotelBlock.zMin + hotelBlock.zMax) / 2;
-  const hotelCenterX = uzToWorldX(hotelMidU, hotelMidZ);
-  // The Meridian's arrival portal sits on the block's north edge, opening
-  // directly onto the landscaped plaza across 28th Street. The wings run
-  // south from this line, so the whole depth of the block is buildable.
-  const loftDoorZ = hotelBlock.zMin + 2.0;
-  const loftDoorX = uzToWorldX(hotelMidU, loftDoorZ);
-
-  // Three wings on three blocks, all sharing the same frontage line. Heights
-  // step down from the atrium tower so the composition reads asymmetric from
-  // the plaza and the boulevard.
-  const hotelWingBlocks: { id: 'west' | 'central' | 'east'; col: number; roof: number }[] = [
-    { id: 'west', col: 21, roof: 40.2 },
-    { id: 'central', col: 22, roof: 43.8 },
-    { id: 'east', col: 23, roof: 36.6 },
-  ];
-  const hotelWings = hotelWingBlocks.flatMap((descriptor) => {
-    const block = blocks.find((b) => b.col === descriptor.col && b.row === 27);
-    if (!block) return [];
-    return [
-      {
-        id: descriptor.id,
-        u0: block.uMin + 1.3,
-        u1: block.uMax - 1.3,
-        z0: loftDoorZ,
-        z1: block.zMax - 1.2,
-        roof: descriptor.roof,
-      },
-    ];
-  });
+  // The Meridian stands on its approved parcel. Everything here derives from
+  // shared/meridian-parcel.mjs, which places the plan's envelope on the site:
+  // the arrival doors are the plan's street doors (Level 1, porch face at
+  // local z = 53.8), turned to face north onto the forecourt.
+  const hotelCenterX = MERIDIAN_SITE.center.x;
+  const hotelMidZ = MERIDIAN_SITE.center.z;
+  const porchDoor = buildingToWorld(0, 53.8);
+  const loftDoorX = porchDoor.x;
+  const loftDoorZ = porchDoor.z;
 
   const airportCampus = buildAirportCampus(uLines, zLines, uHalfWidths, zHalfWidths);
   const airportCenter = airportCampus.center;
@@ -813,6 +787,9 @@ export function buildCityLayout(): CityLayout {
       const inDowntown = col >= 8 && col <= 20 && row >= 8 && row <= 22;
       const civicAxis = (col === M_STREET_INDEX && row >= 11 && row <= 17) ||
         (row === FIFTEENTH_STREET_INDEX && col >= 9 && col <= 15);
+      // Junctions inside the Meridian precinct no longer exist: both streets
+      // are retired there and paved as the building's forecourt and grounds.
+      if (isRetiredIntersection(col, row)) continue;
       if ((uIsMajor[col] && zIsMajor[row]) || inDowntown || civicAxis) {
         const u = uLines[col];
         const z = zLines[row];
@@ -866,7 +843,8 @@ export function buildCityLayout(): CityLayout {
     loftCenter: { x: loftCenterX, z: loftCenterZ },
     loftDoorPos: { x: loftDoorX, z: loftDoorZ },
     hotelCenter: { x: hotelCenterX, z: hotelMidZ },
-    hotelWings,
+    meridianPrecinct: { ...MERIDIAN_SITE.precinct },
+    meridianEnvelope: { ...MERIDIAN_SITE.envelope },
     airportCampus,
     airportCenter: { x: airportCenter.x, z: airportCenter.z },
     airportDoorPos,
