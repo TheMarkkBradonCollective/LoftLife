@@ -549,43 +549,46 @@ export function buildBathToilet(params: Params, opts: KitOptions) {
 
 /** Square glass shower cubicle: low tray, white tiled back walls, chrome frame, rain head. */
 export function buildBathShower(params: Params, opts: KitOptions) {
+  // Sheet 04: square cubicle glazed on all four sides, chrome frame, white tray, rain head on a riser.
   const group = new THREE.Group();
   const s = num(params.size, 0.92);
   const h = num(params.height, 2.0);
-  const tile = makeMat(opts.color, { roughness: 0.35 });
-  const grout = makeMat(0xd9d9d7, { roughness: 0.8 });
+  const trayMat = makeMat(opts.color, { roughness: 0.3 });
   const frame = chrome();
   const half = s / 2;
-  place(group, rbox(s, 0.08, s, 0.015, ceramic()), 0, 0.04, 0);
-  place(group, cyl(0.03, 0.03, 0.004, chrome(), 16), 0.0, 0.082, 0.0);
-  // Two tiled back walls with grout lines.
-  const wallT = 0.04;
-  place(group, new THREE.Mesh(new THREE.BoxGeometry(s, h - 0.08, wallT), tile), 0, 0.08 + (h - 0.08) / 2, -half + wallT / 2);
-  place(group, new THREE.Mesh(new THREE.BoxGeometry(wallT, h - 0.08, s - wallT), tile), -half + wallT / 2, 0.08 + (h - 0.08) / 2, wallT / 2);
-  for (let y = 0.08 + 0.15; y < h; y += 0.15) {
-    place(group, new THREE.Mesh(new THREE.BoxGeometry(s - wallT, 0.004, 0.003), grout), wallT / 2, y, -half + wallT + 0.0015);
-    place(group, new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.004, s - wallT), grout), -half + wallT + 0.0015, y, wallT / 2);
+  const trayH = 0.09;
+  place(group, rbox(s, trayH, s, 0.02, trayMat), 0, trayH / 2, 0);
+  place(group, cyl(0.035, 0.035, 0.004, frame, 18), 0, trayH + 0.002, 0);
+  const g = glass(0.18);
+  const gh = h - trayH - 0.02;
+  const gy = trayH + gh / 2;
+  const e = half - 0.012;
+  // Four glass panes.
+  place(group, new THREE.Mesh(new THREE.BoxGeometry(s - 0.03, gh, 0.008), g), 0, gy, e);
+  place(group, new THREE.Mesh(new THREE.BoxGeometry(s - 0.03, gh, 0.008), g), 0, gy, -e);
+  place(group, new THREE.Mesh(new THREE.BoxGeometry(0.008, gh, s - 0.03), g), e, gy, 0);
+  place(group, new THREE.Mesh(new THREE.BoxGeometry(0.008, gh, s - 0.03), g), -e, gy, 0);
+  // Chrome posts at every corner, top and bottom rails all round.
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    place(group, new THREE.Mesh(new THREE.BoxGeometry(0.022, h - trayH, 0.022), frame), sx * e, trayH + (h - trayH) / 2, sz * e);
   }
-  // Glass front and side with chrome edges.
-  const g = glass(0.22);
-  place(group, new THREE.Mesh(new THREE.BoxGeometry(s - wallT, h - 0.1, 0.008), g), wallT / 2, 0.08 + (h - 0.1) / 2, half - 0.01);
-  place(group, new THREE.Mesh(new THREE.BoxGeometry(0.008, h - 0.1, s - wallT), g), half - 0.01, 0.08 + (h - 0.1) / 2, -wallT / 2);
-  for (const [x, z] of [[half - 0.01, half - 0.01], [-half + wallT, half - 0.01], [half - 0.01, -half + wallT]] as Array<[number, number]>) {
-    place(group, new THREE.Mesh(new THREE.BoxGeometry(0.02, h - 0.08, 0.02), frame), x, 0.08 + (h - 0.08) / 2, z);
+  for (const y of [trayH + 0.01, h - 0.011]) {
+    for (const sz of [-1, 1]) place(group, new THREE.Mesh(new THREE.BoxGeometry(s - 0.02, 0.02, 0.02), frame), 0, y, sz * e);
+    for (const sx of [-1, 1]) place(group, new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, s - 0.02), frame), sx * e, y, 0);
   }
-  place(group, new THREE.Mesh(new THREE.BoxGeometry(s - wallT, 0.02, 0.02), frame), wallT / 2, h - 0.01, half - 0.01);
-  place(group, new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, s - wallT), frame), half - 0.01, h - 0.01, -wallT / 2);
-  // Door handle and hinges.
-  place(group, new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.26, 0.015), frame), 0.12, 1.05, half + 0.02);
-  // Riser rail, rain head, mixer.
-  const rx = 0.0, rz = -half + wallT + 0.04;
-  place(group, cyl(0.011, 0.011, 1.25, frame, 10), rx, 0.85 + 0.625, rz);
-  group.add(tube([V(rx, h - 0.15, rz), V(rx, h - 0.12, rz + 0.08), V(rx, h - 0.12, rz + 0.2)], 0.01, frame, 10));
-  place(group, cyl(0.09, 0.09, 0.012, frame, 24), rx, h - 0.13, rz + 0.22);
-  place(group, cyl(0.035, 0.035, 0.03, frame, 16), rx - 0.12, 1.05, rz, Math.PI / 2);
-  place(group, new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.08), frame), rx - 0.12, 1.05, rz + 0.05);
-  group.add(tube([V(rx - 0.25, 1.0, rz + 0.02), V(rx - 0.25, 0.75, rz + 0.06), V(rx - 0.18, 0.55, rz + 0.04)], 0.007, makeMat(0x9ea3a9, { roughness: 0.3, metalness: 0.9 }), 16));
-  place(group, cyl(0.02, 0.014, 0.16, frame, 12), rx - 0.25, 1.08, rz + 0.02);
+  // Door: hinge line and a long pull on the front pane.
+  place(group, new THREE.Mesh(new THREE.BoxGeometry(0.012, gh, 0.014), frame), -0.05, gy, e + 0.006);
+  place(group, new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.32, 0.014), frame), 0.2, 1.05, e + 0.03);
+  for (const y of [0.95, 1.15]) place(group, new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.03), frame), 0.2, y, e + 0.015);
+  // Riser rail on the back pane, rain head, mixer and hand shower.
+  const rz = -e + 0.03;
+  place(group, cyl(0.011, 0.011, 1.15, frame, 12), 0, 0.85 + 0.575, rz);
+  group.add(tube([V(0, h - 0.18, rz), V(0, h - 0.14, rz + 0.08), V(0, h - 0.14, rz + 0.2)], 0.01, frame, 10));
+  place(group, cyl(0.1, 0.1, 0.014, frame, 28), 0, h - 0.15, rz + 0.22);
+  place(group, cyl(0.035, 0.035, 0.03, frame, 16), 0, 1.0, rz + 0.01, Math.PI / 2);
+  place(group, new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.08), frame), 0.0, 1.0, rz + 0.05);
+  place(group, cyl(0.022, 0.014, 0.17, frame, 12), 0.14, 1.25, rz + 0.02);
+  group.add(tube([V(0.14, 1.16, rz + 0.02), V(0.12, 0.9, rz + 0.06), V(0.04, 0.84, rz + 0.04)], 0.007, makeMat(0x9ea3a9, { roughness: 0.3, metalness: 0.9 }), 16));
   return group;
 }
 
@@ -660,21 +663,22 @@ export function buildBathVanityMirror(params: Params, opts: KitOptions) {
 
 /** Oval freestanding bathtub with a floor-mounted gooseneck filler. */
 export function buildBathTub(params: Params, opts: KitOptions) {
+  // Sheet 04: chunky oval slipper tub, thick rolled rim, sides flaring out from a narrow foot.
   const group = new THREE.Group();
-  const len = num(params.length, 1.62);
-  const wid = num(params.width, 0.78);
-  const h = 0.58;
+  const len = num(params.length, 1.72);
+  const wid = num(params.width, 0.88);
+  const h = 0.64;
   const china = makeMat(opts.color, { roughness: 0.2, metalness: 0 });
   const r = wid / 2;
   const tub = lathe([
-    [0.0, 0], [r * 0.8, 0], [r * 0.9, 0.04], [r * 0.98, h * 0.55], [r, h - 0.02], [r - 0.01, h], [r - 0.045, h],
-    [r - 0.06, h - 0.03], [r - 0.07, h * 0.4], [r * 0.6, 0.08], [0.0, 0.07],
-  ], china, 56);
+    [0.0, 0], [r * 0.66, 0], [r * 0.72, 0.03], [r * 0.86, h * 0.3], [r * 0.97, h * 0.7], [r, h - 0.03],
+    [r - 0.012, h], [r - 0.075, h], [r - 0.09, h - 0.03], [r - 0.1, h * 0.55], [r * 0.55, 0.12], [0.0, 0.11],
+  ], china, 64);
   tub.scale.set(len / wid, 1, 1);
   place(group, tub, 0, 0, 0);
   // Floor filler at one end.
   const tap = chrome();
-  const tx = len / 2 + 0.12;
+  const tx = len / 2 + 0.1;
   place(group, cyl(0.04, 0.045, 0.02, tap, 18), tx, 0.01, 0);
   group.add(tube([V(tx, 0.02, 0), V(tx, 0.78, 0), V(tx - 0.06, 0.86, 0), V(tx - 0.16, 0.8, 0), V(tx - 0.17, 0.74, 0)], 0.016, tap, 36));
   place(group, new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.014, 0.014), tap), tx + 0.02, 0.6, 0.0);

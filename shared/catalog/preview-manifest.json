@@ -32450,78 +32450,78 @@
       "itemId": "world_tree_broadleaf",
       "name": "Broadleaf Street Tree",
       "category": "plants_rugs",
-      "modelKind": "planting_tree",
+      "modelKind": "nature_tree",
       "modelParams": {
         "variant": "broadleaf"
       },
-      "signature": "30c5e66452a8582f1e17",
+      "signature": "49a645c22ae63f511b41",
       "kitVersion": 1,
-      "triangles": 3532,
+      "triangles": 19672,
       "bounds": {
         "min": [
-          -1.422,
-          0,
-          -1.298
+          -1.612,
+          -0.02,
+          -1.775
         ],
         "max": [
-          1.206,
-          4.637,
-          1.339
+          1.61,
+          4.404,
+          1.655
         ]
       },
-      "renderedAt": "2026-12-01T09:37:22.136Z",
+      "renderedAt": "2026-12-08T14:45:45.013Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#3f6b46",
+          "color": "#3d6b25",
           "path": "/catalog-previews/world_tree_broadleaf.png",
-          "sha256": "9bd5ffcadf4b7b8f8ca67f23872ca3f29c7c3a99603b3c6dbe8f4a7980a8784d",
-          "coverage": 0.1513,
+          "sha256": "09df210f479c7a3777931fb6f20281c746727dd8b614a732b6e757eea5b24c81",
+          "coverage": 0.1677,
           "bounds": {
-            "minX": 151,
-            "minY": 76,
-            "maxX": 375,
-            "maxY": 434
+            "minX": 84,
+            "minY": 109,
+            "maxX": 399,
+            "maxY": 414
           }
         },
         {
           "colorIndex": 1,
-          "color": "#74824b",
+          "color": "#2f5a2a",
           "path": "/catalog-previews/world_tree_broadleaf-1.png",
-          "sha256": "9bd5ffcadf4b7b8f8ca67f23872ca3f29c7c3a99603b3c6dbe8f4a7980a8784d",
-          "coverage": 0.1513,
+          "sha256": "c1ce09f902999452186c09622451da6f19177e43c0c77056c5dc0f12bde8806a",
+          "coverage": 0.1677,
           "bounds": {
-            "minX": 151,
-            "minY": 76,
-            "maxX": 375,
-            "maxY": 434
+            "minX": 84,
+            "minY": 109,
+            "maxX": 399,
+            "maxY": 414
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8caa86",
+          "color": "#74824b",
           "path": "/catalog-previews/world_tree_broadleaf-2.png",
-          "sha256": "9bd5ffcadf4b7b8f8ca67f23872ca3f29c7c3a99603b3c6dbe8f4a7980a8784d",
-          "coverage": 0.1513,
+          "sha256": "b7b844c0cc9dd1cf3dbfa66a6f7c20655bdb1b3a74e7f4b4548a5162da5a3ec0",
+          "coverage": 0.1677,
           "bounds": {
-            "minX": 151,
-            "minY": 76,
-            "maxX": 375,
-            "maxY": 434
+            "minX": 84,
+            "minY": 109,
+            "maxX": 399,
+            "maxY": 414
           }
         },
         {
           "colorIndex": 3,
           "color": "#a9702f",
           "path": "/catalog-previews/world_tree_broadleaf-3.png",
-          "sha256": "9bd5ffcadf4b7b8f8ca67f23872ca3f29c7c3a99603b3c6dbe8f4a7980a8784d",
-          "coverage": 0.1513,
+          "sha256": "6605014a30d561ed44cf241d4d4506aefbf2bb77ed5365f61b6a6c5202f2285d",
+          "coverage": 0.1677,
           "bounds": {
-            "minX": 151,
-            "minY": 76,
-            "maxX": 375,
-            "maxY": 434
+            "minX": 84,
+            "minY": 109,
+            "maxX": 399,
+            "maxY": 414
           }
         }
       ]
@@ -32530,78 +32530,78 @@
       "itemId": "world_tree_oval",
       "name": "Upright Shade Tree",
       "category": "plants_rugs",
-      "modelKind": "planting_tree",
+      "modelKind": "nature_tree",
       "modelParams": {
         "variant": "oval"
       },
-      "signature": "1a73ce4984f77c3a1204",
+      "signature": "81daefbda756e5495d4c",
       "kitVersion": 1,
-      "triangles": 1648,
+      "triangles": 12170,
       "bounds": {
         "min": [
-          -0.739,
-          0,
-          -0.803
+          -1.321,
+          -0.02,
+          -0.969
         ],
         "max": [
-          0.866,
-          4.529,
-          0.839
+          1.1,
+          4.769,
+          1.022
         ]
       },
-      "renderedAt": "2026-12-01T09:37:22.470Z",
+      "renderedAt": "2026-12-08T14:45:45.429Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#3f6b46",
+          "color": "#3d6b25",
           "path": "/catalog-previews/world_tree_oval.png",
-          "sha256": "0b075f8177d8e4a13898f461523f99936c94f28f22bdf1061a26432d7108db9c",
-          "coverage": 0.1141,
+          "sha256": "f28f82ecf7e661f8f13fff5dc8e46e3e685a86f3bf0b96a631c17269baca4d5d",
+          "coverage": 0.13,
           "bounds": {
-            "minX": 173,
-            "minY": 65,
-            "maxX": 325,
-            "maxY": 450
+            "minX": 153,
+            "minY": 82,
+            "maxX": 364,
+            "maxY": 434
           }
         },
         {
           "colorIndex": 1,
-          "color": "#74824b",
+          "color": "#2f5a2a",
           "path": "/catalog-previews/world_tree_oval-1.png",
-          "sha256": "0b075f8177d8e4a13898f461523f99936c94f28f22bdf1061a26432d7108db9c",
-          "coverage": 0.1141,
+          "sha256": "56fbd804d31e9a31f47b2c863e8f8a5b9664f5bfdbfc0ca8b7d4b8c93876decd",
+          "coverage": 0.13,
           "bounds": {
-            "minX": 173,
-            "minY": 65,
-            "maxX": 325,
-            "maxY": 450
+            "minX": 153,
+            "minY": 82,
+            "maxX": 364,
+            "maxY": 434
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8caa86",
+          "color": "#74824b",
           "path": "/catalog-previews/world_tree_oval-2.png",
-          "sha256": "0b075f8177d8e4a13898f461523f99936c94f28f22bdf1061a26432d7108db9c",
-          "coverage": 0.1141,
+          "sha256": "b17905ee4ffb175c8bf9bc15436537aa4afdc4f8d27f4edb0dc2f0f8a0b46ea7",
+          "coverage": 0.13,
           "bounds": {
-            "minX": 173,
-            "minY": 65,
-            "maxX": 325,
-            "maxY": 450
+            "minX": 153,
+            "minY": 82,
+            "maxX": 364,
+            "maxY": 434
           }
         },
         {
           "colorIndex": 3,
           "color": "#a9702f",
           "path": "/catalog-previews/world_tree_oval-3.png",
-          "sha256": "0b075f8177d8e4a13898f461523f99936c94f28f22bdf1061a26432d7108db9c",
-          "coverage": 0.1141,
+          "sha256": "b818cbde8ff93744ab6e305a6983c2317f502cca5fb24a31b5b0c700db038ec8",
+          "coverage": 0.13,
           "bounds": {
-            "minX": 173,
-            "minY": 65,
-            "maxX": 325,
-            "maxY": 450
+            "minX": 153,
+            "minY": 82,
+            "maxX": 364,
+            "maxY": 434
           }
         }
       ]
@@ -32610,78 +32610,78 @@
       "itemId": "world_tree_young",
       "name": "Young Ornamental Tree",
       "category": "plants_rugs",
-      "modelKind": "planting_tree",
+      "modelKind": "nature_tree",
       "modelParams": {
         "variant": "young"
       },
-      "signature": "fd63f5fc1f4bada0fbdc",
+      "signature": "b1ff5c5a00432731ee5f",
       "kitVersion": 1,
-      "triangles": 1324,
+      "triangles": 6084,
       "bounds": {
         "min": [
-          -0.562,
-          0,
-          -0.529
+          -0.811,
+          -0.02,
+          -0.878
         ],
         "max": [
-          0.465,
-          2.691,
-          0.557
+          0.86,
+          3.571,
+          0.717
         ]
       },
-      "renderedAt": "2026-12-01T09:37:22.663Z",
+      "renderedAt": "2026-12-08T14:45:45.732Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#3f6b46",
+          "color": "#4f8228",
           "path": "/catalog-previews/world_tree_young.png",
-          "sha256": "b43048f1e557e6b78d106392d699072fa4018e082a992e8a0d4b052634f44453",
-          "coverage": 0.0823,
+          "sha256": "ba3d89b546815fe4b98b984acedb26c8f3f464d4491e9a98e081f7791daa9f75",
+          "coverage": 0.0998,
           "bounds": {
-            "minX": 177,
-            "minY": 73,
-            "maxX": 345,
-            "maxY": 444
+            "minX": 148,
+            "minY": 77,
+            "maxX": 353,
+            "maxY": 440
           }
         },
         {
           "colorIndex": 1,
-          "color": "#74824b",
+          "color": "#3d6b25",
           "path": "/catalog-previews/world_tree_young-1.png",
-          "sha256": "b43048f1e557e6b78d106392d699072fa4018e082a992e8a0d4b052634f44453",
-          "coverage": 0.0823,
+          "sha256": "1497c2d4c9e354c774e8e7bdb7fce7f89cba78940ad37b25450e3dba4d00eed5",
+          "coverage": 0.0998,
           "bounds": {
-            "minX": 177,
-            "minY": 73,
-            "maxX": 345,
-            "maxY": 444
+            "minX": 148,
+            "minY": 77,
+            "maxX": 353,
+            "maxY": 440
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8caa86",
+          "color": "#74824b",
           "path": "/catalog-previews/world_tree_young-2.png",
-          "sha256": "b43048f1e557e6b78d106392d699072fa4018e082a992e8a0d4b052634f44453",
-          "coverage": 0.0823,
+          "sha256": "ecdc14e96890e03966046a699ed3bebb826f7fde73c5665329aaa4d7321956f9",
+          "coverage": 0.0998,
           "bounds": {
-            "minX": 177,
-            "minY": 73,
-            "maxX": 345,
-            "maxY": 444
+            "minX": 148,
+            "minY": 77,
+            "maxX": 353,
+            "maxY": 440
           }
         },
         {
           "colorIndex": 3,
           "color": "#a9702f",
           "path": "/catalog-previews/world_tree_young-3.png",
-          "sha256": "b43048f1e557e6b78d106392d699072fa4018e082a992e8a0d4b052634f44453",
-          "coverage": 0.0823,
+          "sha256": "99f348434205e14f99608ade513b6060f21de11e763ee5100fb275fe5308d342",
+          "coverage": 0.0998,
           "bounds": {
-            "minX": 177,
-            "minY": 73,
-            "maxX": 345,
-            "maxY": 444
+            "minX": 148,
+            "minY": 77,
+            "maxX": 353,
+            "maxY": 440
           }
         }
       ]
@@ -32690,78 +32690,65 @@
       "itemId": "world_palm_tree",
       "name": "Palm Tree",
       "category": "plants_rugs",
-      "modelKind": "planting_tree",
+      "modelKind": "nature_tree",
       "modelParams": {
         "variant": "palm"
       },
-      "signature": "d317104b46a89b0d49aa",
+      "signature": "59108c40bffa499d84fb",
       "kitVersion": 1,
-      "triangles": 2540,
+      "triangles": 7300,
       "bounds": {
         "min": [
-          -0.351,
-          0,
-          -0.19
+          -1.518,
+          0.289,
+          -1.831
         ],
         "max": [
-          0.351,
-          3.364,
-          1.728
+          1.616,
+          4.911,
+          1.698
         ]
       },
-      "renderedAt": "2026-12-01T09:37:22.951Z",
+      "renderedAt": "2026-12-08T14:45:46.035Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#3f6b46",
+          "color": "#457a26",
           "path": "/catalog-previews/world_palm_tree.png",
-          "sha256": "74453de188546a54c4fdf8d986ad47d14756d69fdb3d32c1414ec2f0eeb97752",
-          "coverage": 0.0608,
+          "sha256": "7bf86844d9b93b771ed579bee8fd8ab42573090de95e694d1b7472688efc2672",
+          "coverage": 0.0684,
           "bounds": {
-            "minX": 188,
-            "minY": 62,
-            "maxX": 325,
-            "maxY": 424
+            "minX": 131,
+            "minY": 68,
+            "maxX": 395,
+            "maxY": 420
           }
         },
         {
           "colorIndex": 1,
-          "color": "#74824b",
+          "color": "#33642a",
           "path": "/catalog-previews/world_palm_tree-1.png",
-          "sha256": "74453de188546a54c4fdf8d986ad47d14756d69fdb3d32c1414ec2f0eeb97752",
-          "coverage": 0.0608,
+          "sha256": "fffa8295c0a313b3b18bc6db01f96057bc7523038cc009222636bdb0e6fae81a",
+          "coverage": 0.0684,
           "bounds": {
-            "minX": 188,
-            "minY": 62,
-            "maxX": 325,
-            "maxY": 424
+            "minX": 131,
+            "minY": 68,
+            "maxX": 395,
+            "maxY": 420
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8caa86",
+          "color": "#74824b",
           "path": "/catalog-previews/world_palm_tree-2.png",
-          "sha256": "74453de188546a54c4fdf8d986ad47d14756d69fdb3d32c1414ec2f0eeb97752",
-          "coverage": 0.0608,
+          "sha256": "da53e400c530ae9895b6e656b1ea7e685c7ac83874ee4eed9acf970a94adc6b7",
+          "coverage": 0.0684,
           "bounds": {
-            "minX": 188,
-            "minY": 62,
-            "maxX": 325,
-            "maxY": 424
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#a9702f",
-          "path": "/catalog-previews/world_palm_tree-3.png",
-          "sha256": "74453de188546a54c4fdf8d986ad47d14756d69fdb3d32c1414ec2f0eeb97752",
-          "coverage": 0.0608,
-          "bounds": {
-            "minX": 188,
-            "minY": 62,
-            "maxX": 325,
-            "maxY": 424
+            "minX": 131,
+            "minY": 68,
+            "maxX": 395,
+            "maxY": 420
           }
         }
       ]
@@ -32770,78 +32757,65 @@
       "itemId": "world_cycad",
       "name": "Dwarf Cycad",
       "category": "plants_rugs",
-      "modelKind": "planting_tree",
+      "modelKind": "nature_tree",
       "modelParams": {
         "variant": "cycad"
       },
-      "signature": "a86287413fab253bec93",
+      "signature": "5675662edd60171e6d0d",
       "kitVersion": 1,
-      "triangles": 1652,
+      "triangles": 3524,
       "bounds": {
         "min": [
-          -0.22,
-          0.005,
-          -0.23
+          -0.526,
+          0.001,
+          -0.507
         ],
         "max": [
-          0.22,
-          0.917,
-          0.782
+          0.496,
+          0.691,
+          0.46
         ]
       },
-      "renderedAt": "2026-12-01T09:37:23.524Z",
+      "renderedAt": "2026-12-08T14:45:46.295Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#3f6b46",
+          "color": "#457a26",
           "path": "/catalog-previews/world_cycad.png",
-          "sha256": "ef75bf070e94c914821980ca860c963bc4ad2e33fe661c42a3ea55dc1c70700b",
-          "coverage": 0.1501,
+          "sha256": "887ba31231bde26435a01221c6b67a9f052d43685bfa8e5629584d84293397bf",
+          "coverage": 0.092,
           "bounds": {
-            "minX": 124,
-            "minY": 112,
-            "maxX": 391,
-            "maxY": 414
+            "minX": 100,
+            "minY": 134,
+            "maxX": 410,
+            "maxY": 350
           }
         },
         {
           "colorIndex": 1,
-          "color": "#74824b",
+          "color": "#33642a",
           "path": "/catalog-previews/world_cycad-1.png",
-          "sha256": "ef75bf070e94c914821980ca860c963bc4ad2e33fe661c42a3ea55dc1c70700b",
-          "coverage": 0.1501,
+          "sha256": "6ea78f72ad0e4dee1e2ee15025dccdc616f4ef310f6f0eebe67099e32a653425",
+          "coverage": 0.092,
           "bounds": {
-            "minX": 124,
-            "minY": 112,
-            "maxX": 391,
-            "maxY": 414
+            "minX": 100,
+            "minY": 134,
+            "maxX": 410,
+            "maxY": 350
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8caa86",
+          "color": "#74824b",
           "path": "/catalog-previews/world_cycad-2.png",
-          "sha256": "ef75bf070e94c914821980ca860c963bc4ad2e33fe661c42a3ea55dc1c70700b",
-          "coverage": 0.1501,
+          "sha256": "03b5fd281e22ed174e4c0536e481fab6987b29fa816310ca5ebf98301abc7f7b",
+          "coverage": 0.092,
           "bounds": {
-            "minX": 124,
-            "minY": 112,
-            "maxX": 391,
-            "maxY": 414
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#a9702f",
-          "path": "/catalog-previews/world_cycad-3.png",
-          "sha256": "ef75bf070e94c914821980ca860c963bc4ad2e33fe661c42a3ea55dc1c70700b",
-          "coverage": 0.1501,
-          "bounds": {
-            "minX": 124,
-            "minY": 112,
-            "maxX": 391,
-            "maxY": 414
+            "minX": 100,
+            "minY": 134,
+            "maxX": 410,
+            "maxY": 350
           }
         }
       ]
@@ -32850,78 +32824,78 @@
       "itemId": "world_shrub_round",
       "name": "Rounded Shrub",
       "category": "plants_rugs",
-      "modelKind": "planting_shrub",
+      "modelKind": "nature_shrub",
       "modelParams": {
         "variant": "round"
       },
-      "signature": "e598ddfe3b45b41e9908",
+      "signature": "e4ebd677377da2321c15",
       "kitVersion": 1,
-      "triangles": 1260,
+      "triangles": 5792,
       "bounds": {
         "min": [
-          -0.698,
-          -0.09,
-          -0.748
+          -0.455,
+          -0.001,
+          -0.457
         ],
         "max": [
-          0.608,
-          0.872,
-          0.52
+          0.334,
+          0.803,
+          0.447
         ]
       },
-      "renderedAt": "2026-12-01T09:37:23.979Z",
+      "renderedAt": "2026-12-08T14:45:46.927Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#3f6b46",
+          "color": "#3d6b25",
           "path": "/catalog-previews/world_shrub_round.png",
-          "sha256": "2f01f32451ebbbbea3b3940db2b311a3431619389af623d3921166025a9e0361",
-          "coverage": 0.2419,
+          "sha256": "68ec9ff300925b30414ffe0c971e87451bc77eb412a16c95f8ef06eae9978839",
+          "coverage": 0.2291,
           "bounds": {
             "minX": 102,
-            "minY": 122,
-            "maxX": 427,
-            "maxY": 376
+            "minY": 94,
+            "maxX": 418,
+            "maxY": 407
           }
         },
         {
           "colorIndex": 1,
-          "color": "#74824b",
+          "color": "#2f5a2a",
           "path": "/catalog-previews/world_shrub_round-1.png",
-          "sha256": "2f01f32451ebbbbea3b3940db2b311a3431619389af623d3921166025a9e0361",
-          "coverage": 0.2419,
+          "sha256": "3052f43c4d115dd20f7eeccfe0eb3347a5fe749b93646680a71bfa42c3e73019",
+          "coverage": 0.2291,
           "bounds": {
             "minX": 102,
-            "minY": 122,
-            "maxX": 427,
-            "maxY": 376
+            "minY": 94,
+            "maxX": 418,
+            "maxY": 407
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8caa86",
+          "color": "#74824b",
           "path": "/catalog-previews/world_shrub_round-2.png",
-          "sha256": "2f01f32451ebbbbea3b3940db2b311a3431619389af623d3921166025a9e0361",
-          "coverage": 0.2419,
+          "sha256": "86e58f4fabd3df0c729e8b71acf7e80f04e22f3f809f42aa9f8cb782c79d8152",
+          "coverage": 0.2291,
           "bounds": {
             "minX": 102,
-            "minY": 122,
-            "maxX": 427,
-            "maxY": 376
+            "minY": 94,
+            "maxX": 418,
+            "maxY": 407
           }
         },
         {
           "colorIndex": 3,
           "color": "#a9702f",
           "path": "/catalog-previews/world_shrub_round-3.png",
-          "sha256": "2f01f32451ebbbbea3b3940db2b311a3431619389af623d3921166025a9e0361",
-          "coverage": 0.2419,
+          "sha256": "9b40de7fee95ec21f50338d73b7563308fd80adb97b5c684fae5e1aa9b67787c",
+          "coverage": 0.2291,
           "bounds": {
             "minX": 102,
-            "minY": 122,
-            "maxX": 427,
-            "maxY": 376
+            "minY": 94,
+            "maxX": 418,
+            "maxY": 407
           }
         }
       ]
@@ -32930,78 +32904,78 @@
       "itemId": "world_shrub_low",
       "name": "Low Spreading Shrub",
       "category": "plants_rugs",
-      "modelKind": "planting_shrub",
+      "modelKind": "nature_shrub",
       "modelParams": {
         "variant": "low"
       },
-      "signature": "b55e4143e28c9cd6eb33",
+      "signature": "ef7184841aeb880b3f0c",
       "kitVersion": 1,
-      "triangles": 980,
+      "triangles": 5892,
       "bounds": {
         "min": [
-          -0.839,
-          -0.04,
-          -0.603
+          -0.54,
+          -0.055,
+          -0.529
         ],
         "max": [
-          0.693,
-          0.44,
-          0.601
+          0.461,
+          0.476,
+          0.438
         ]
       },
-      "renderedAt": "2026-12-01T09:37:24.341Z",
+      "renderedAt": "2026-12-08T14:45:47.395Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#3f6b46",
+          "color": "#3d6b25",
           "path": "/catalog-previews/world_shrub_low.png",
-          "sha256": "0d06bf7b93c4a02e3de3f5c8bfe36f74e1c0d12c12e75e4bb6c165bf307d599b",
-          "coverage": 0.1351,
+          "sha256": "ce91013bf1c6dec8b6cb410aca093c25afae47236b3eca19bd81f5d96ed50acd",
+          "coverage": 0.1452,
           "bounds": {
-            "minX": 88,
-            "minY": 190,
-            "maxX": 413,
-            "maxY": 323
+            "minX": 94,
+            "minY": 156,
+            "maxX": 416,
+            "maxY": 355
           }
         },
         {
           "colorIndex": 1,
-          "color": "#74824b",
+          "color": "#2f5a2a",
           "path": "/catalog-previews/world_shrub_low-1.png",
-          "sha256": "0d06bf7b93c4a02e3de3f5c8bfe36f74e1c0d12c12e75e4bb6c165bf307d599b",
-          "coverage": 0.1351,
+          "sha256": "98eb011d176b85a62a2fcc006a7559a666d8081c51fe88003357d2eaa55cde22",
+          "coverage": 0.1452,
           "bounds": {
-            "minX": 88,
-            "minY": 190,
-            "maxX": 413,
-            "maxY": 323
+            "minX": 94,
+            "minY": 156,
+            "maxX": 416,
+            "maxY": 355
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8caa86",
+          "color": "#74824b",
           "path": "/catalog-previews/world_shrub_low-2.png",
-          "sha256": "0d06bf7b93c4a02e3de3f5c8bfe36f74e1c0d12c12e75e4bb6c165bf307d599b",
-          "coverage": 0.1351,
+          "sha256": "26ad517453b113361a914243f675f813eaf7ada651f9b1d12018923aed3bcf7d",
+          "coverage": 0.1452,
           "bounds": {
-            "minX": 88,
-            "minY": 190,
-            "maxX": 413,
-            "maxY": 323
+            "minX": 94,
+            "minY": 156,
+            "maxX": 416,
+            "maxY": 355
           }
         },
         {
           "colorIndex": 3,
           "color": "#a9702f",
           "path": "/catalog-previews/world_shrub_low-3.png",
-          "sha256": "0d06bf7b93c4a02e3de3f5c8bfe36f74e1c0d12c12e75e4bb6c165bf307d599b",
-          "coverage": 0.1351,
+          "sha256": "779ae8a5ab9ff67c2099a77171bde024a5b4aab6390ffa4390c7d667a93c711d",
+          "coverage": 0.1452,
           "bounds": {
-            "minX": 88,
-            "minY": 190,
-            "maxX": 413,
-            "maxY": 323
+            "minX": 94,
+            "minY": 156,
+            "maxX": 416,
+            "maxY": 355
           }
         }
       ]
@@ -33010,80 +32984,80 @@
       "itemId": "world_hedge_block",
       "name": "Clipped Hedge Block",
       "category": "plants_rugs",
-      "modelKind": "planting_shrub",
+      "modelKind": "nature_shrub",
       "modelParams": {
         "variant": "hedge",
         "width": 1.8,
         "height": 0.95
       },
-      "signature": "a627118e3644c33da2f0",
+      "signature": "34dad1b240389f76f53b",
       "kitVersion": 1,
-      "triangles": 796,
+      "triangles": 12816,
       "bounds": {
         "min": [
-          -0.947,
+          -0.972,
           0,
-          -0.365
+          -0.357
         ],
         "max": [
           0.948,
-          1.15,
-          0.362
+          0.92,
+          0.38
         ]
       },
-      "renderedAt": "2026-12-01T09:37:24.838Z",
+      "renderedAt": "2026-12-08T14:45:48.250Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#3f6b46",
+          "color": "#3d6b25",
           "path": "/catalog-previews/world_hedge_block.png",
-          "sha256": "43c70d844d9160b2ecb1b124d6e80b91c1ab9e6c0e5bac9c1f324e7b44d6c2b8",
-          "coverage": 0.3651,
+          "sha256": "ad0a06e803d00db1505b1817b9477f96b6045f4b0ce6b07ae0dd5907bfefcdf5",
+          "coverage": 0.3681,
           "bounds": {
-            "minX": 53,
-            "minY": 122,
-            "maxX": 445,
-            "maxY": 419
+            "minX": 43,
+            "minY": 106,
+            "maxX": 467,
+            "maxY": 404
           }
         },
         {
           "colorIndex": 1,
-          "color": "#74824b",
+          "color": "#2f5a2a",
           "path": "/catalog-previews/world_hedge_block-1.png",
-          "sha256": "43c70d844d9160b2ecb1b124d6e80b91c1ab9e6c0e5bac9c1f324e7b44d6c2b8",
-          "coverage": 0.3651,
+          "sha256": "64a78595923f9ef0f76559c9c6d3e5f0609a87d567cb3453445f5cb23cfaecc5",
+          "coverage": 0.3681,
           "bounds": {
-            "minX": 53,
-            "minY": 122,
-            "maxX": 445,
-            "maxY": 419
+            "minX": 43,
+            "minY": 106,
+            "maxX": 467,
+            "maxY": 404
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8caa86",
+          "color": "#74824b",
           "path": "/catalog-previews/world_hedge_block-2.png",
-          "sha256": "43c70d844d9160b2ecb1b124d6e80b91c1ab9e6c0e5bac9c1f324e7b44d6c2b8",
-          "coverage": 0.3651,
+          "sha256": "8fe50934c6e73771a3fc81851cd79a4b69ac3b292e30eb522c99d9aca258bba4",
+          "coverage": 0.3681,
           "bounds": {
-            "minX": 53,
-            "minY": 122,
-            "maxX": 445,
-            "maxY": 419
+            "minX": 43,
+            "minY": 106,
+            "maxX": 467,
+            "maxY": 404
           }
         },
         {
           "colorIndex": 3,
           "color": "#a9702f",
           "path": "/catalog-previews/world_hedge_block-3.png",
-          "sha256": "43c70d844d9160b2ecb1b124d6e80b91c1ab9e6c0e5bac9c1f324e7b44d6c2b8",
-          "coverage": 0.3651,
+          "sha256": "1668876996a354e75985858da772f7d21202d6396f31c9512449fe5d22c02593",
+          "coverage": 0.3681,
           "bounds": {
-            "minX": 53,
-            "minY": 122,
-            "maxX": 445,
-            "maxY": 419
+            "minX": 43,
+            "minY": 106,
+            "maxX": 467,
+            "maxY": 404
           }
         }
       ]
@@ -33092,78 +33066,78 @@
       "itemId": "world_flower_pink",
       "name": "Pink Flowering Shrub",
       "category": "plants_rugs",
-      "modelKind": "flower_shrub",
+      "modelKind": "nature_flowers",
       "modelParams": {
         "variant": "pink"
       },
-      "signature": "6e804733a9d831be850b",
+      "signature": "bd934ce6781e24ce4326",
       "kitVersion": 1,
-      "triangles": 4620,
+      "triangles": 16420,
       "bounds": {
         "min": [
-          -0.675,
-          -0.028,
-          -0.522
+          -0.389,
+          0.023,
+          -0.378
         ],
         "max": [
-          0.615,
-          0.548,
-          0.597
+          0.534,
+          0.697,
+          0.497
         ]
       },
-      "renderedAt": "2026-12-01T09:37:25.350Z",
+      "renderedAt": "2026-12-08T14:45:48.850Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#3f6b46",
+          "color": "#3d6b25",
           "path": "/catalog-previews/world_flower_pink.png",
-          "sha256": "150247342318737e949acbf0ad14f2591a6369618fda3371a8e53db32c70a48c",
-          "coverage": 0.1773,
+          "sha256": "61ef099cf4d782775f6e582b1c8d592024856ffe1d80bc76e6f8b63f2d3a6c1e",
+          "coverage": 0.18,
           "bounds": {
-            "minX": 77,
-            "minY": 154,
-            "maxX": 406,
-            "maxY": 346
+            "minX": 83,
+            "minY": 125,
+            "maxX": 393,
+            "maxY": 382
           }
         },
         {
           "colorIndex": 1,
-          "color": "#74824b",
+          "color": "#2f5a2a",
           "path": "/catalog-previews/world_flower_pink-1.png",
-          "sha256": "150247342318737e949acbf0ad14f2591a6369618fda3371a8e53db32c70a48c",
-          "coverage": 0.1773,
+          "sha256": "4e2d57b77e947bbba17f77c94c64fd72d1b4a036e54e4850d6d6c3b5ad41977e",
+          "coverage": 0.18,
           "bounds": {
-            "minX": 77,
-            "minY": 154,
-            "maxX": 406,
-            "maxY": 346
+            "minX": 83,
+            "minY": 125,
+            "maxX": 393,
+            "maxY": 382
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8caa86",
+          "color": "#74824b",
           "path": "/catalog-previews/world_flower_pink-2.png",
-          "sha256": "150247342318737e949acbf0ad14f2591a6369618fda3371a8e53db32c70a48c",
-          "coverage": 0.1773,
+          "sha256": "2e302e07c72e9a11bad305b5eecc6e6d0bd2cf61558ea3215ae50cc3298a5edc",
+          "coverage": 0.18,
           "bounds": {
-            "minX": 77,
-            "minY": 154,
-            "maxX": 406,
-            "maxY": 346
+            "minX": 83,
+            "minY": 125,
+            "maxX": 393,
+            "maxY": 382
           }
         },
         {
           "colorIndex": 3,
           "color": "#a9702f",
           "path": "/catalog-previews/world_flower_pink-3.png",
-          "sha256": "150247342318737e949acbf0ad14f2591a6369618fda3371a8e53db32c70a48c",
-          "coverage": 0.1773,
+          "sha256": "5aaec5b1b60344a0aa8331a9eedf8b8fb0a81d2c6ffaac04c747312589ae62b2",
+          "coverage": 0.18,
           "bounds": {
-            "minX": 77,
-            "minY": 154,
-            "maxX": 406,
-            "maxY": 346
+            "minX": 83,
+            "minY": 125,
+            "maxX": 393,
+            "maxY": 382
           }
         }
       ]
@@ -33172,78 +33146,78 @@
       "itemId": "world_lavender",
       "name": "Lavender Clump",
       "category": "plants_rugs",
-      "modelKind": "flower_shrub",
+      "modelKind": "nature_flowers",
       "modelParams": {
         "variant": "lavender"
       },
-      "signature": "345fb33bba1a918899e8",
+      "signature": "0a2ea08e0ccf2f9acc61",
       "kitVersion": 1,
-      "triangles": 11168,
+      "triangles": 16280,
       "bounds": {
         "min": [
-          -0.491,
-          0.016,
-          -0.468
+          -0.418,
+          0,
+          -0.358
         ],
         "max": [
-          0.401,
-          0.742,
-          0.372
+          0.381,
+          0.768,
+          0.327
         ]
       },
-      "renderedAt": "2026-12-01T09:37:25.936Z",
+      "renderedAt": "2026-12-08T14:45:49.703Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#3f6b46",
+          "color": "#3d6b25",
           "path": "/catalog-previews/world_lavender.png",
-          "sha256": "3fe376ddcf18d555347e2346377ee1a3f0fb23c516cdea765f7f49b13a5f979b",
-          "coverage": 0.1784,
+          "sha256": "4f2cdf7d7fbc40dd75bf605902f53123addf3015538b8e8dec7c820cb128fd3b",
+          "coverage": 0.1742,
           "bounds": {
-            "minX": 116,
-            "minY": 118,
-            "maxX": 434,
-            "maxY": 415
+            "minX": 103,
+            "minY": 82,
+            "maxX": 409,
+            "maxY": 424
           }
         },
         {
           "colorIndex": 1,
-          "color": "#74824b",
+          "color": "#2f5a2a",
           "path": "/catalog-previews/world_lavender-1.png",
-          "sha256": "3fe376ddcf18d555347e2346377ee1a3f0fb23c516cdea765f7f49b13a5f979b",
-          "coverage": 0.1784,
+          "sha256": "6fe6f6afe9c9d45f2c82ac7985e3b8dc6fecd12741e42398762709ecf7500b42",
+          "coverage": 0.1742,
           "bounds": {
-            "minX": 116,
-            "minY": 118,
-            "maxX": 434,
-            "maxY": 415
+            "minX": 103,
+            "minY": 82,
+            "maxX": 409,
+            "maxY": 424
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8caa86",
+          "color": "#74824b",
           "path": "/catalog-previews/world_lavender-2.png",
-          "sha256": "3fe376ddcf18d555347e2346377ee1a3f0fb23c516cdea765f7f49b13a5f979b",
-          "coverage": 0.1784,
+          "sha256": "d0d6025e0718981266eea7a27608e054d7c11db5bb0283fe80470273a4285ffa",
+          "coverage": 0.1742,
           "bounds": {
-            "minX": 116,
-            "minY": 118,
-            "maxX": 434,
-            "maxY": 415
+            "minX": 103,
+            "minY": 82,
+            "maxX": 409,
+            "maxY": 424
           }
         },
         {
           "colorIndex": 3,
           "color": "#a9702f",
           "path": "/catalog-previews/world_lavender-3.png",
-          "sha256": "3fe376ddcf18d555347e2346377ee1a3f0fb23c516cdea765f7f49b13a5f979b",
-          "coverage": 0.1784,
+          "sha256": "bf6e3b03778629bea1e62e18e6e77ef216552f0dd62fd368630a9eb2853b937b",
+          "coverage": 0.1742,
           "bounds": {
-            "minX": 116,
-            "minY": 118,
-            "maxX": 434,
-            "maxY": 415
+            "minX": 103,
+            "minY": 82,
+            "maxX": 409,
+            "maxY": 424
           }
         }
       ]
@@ -33252,78 +33226,78 @@
       "itemId": "world_wildflower_bed",
       "name": "Wildflower Patch",
       "category": "plants_rugs",
-      "modelKind": "flower_shrub",
+      "modelKind": "nature_flowers",
       "modelParams": {
         "variant": "wildflower"
       },
-      "signature": "e1f6842980aeb39986be",
+      "signature": "732687005908c87e0dd2",
       "kitVersion": 1,
-      "triangles": 2808,
+      "triangles": 12352,
       "bounds": {
         "min": [
-          -0.413,
-          0.026,
-          -0.444
+          -0.429,
+          0,
+          -0.247
         ],
         "max": [
-          0.422,
-          0.635,
-          0.395
+          0.445,
+          0.363,
+          0.246
         ]
       },
-      "renderedAt": "2026-12-01T09:37:26.375Z",
+      "renderedAt": "2026-12-08T14:45:50.437Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#3f6b46",
+          "color": "#3d6b25",
           "path": "/catalog-previews/world_wildflower_bed.png",
-          "sha256": "a6c37fc9530bcd23ad8c0099a9e97d3a04c36dc866b0e4237b3c043ba2818687",
-          "coverage": 0.1521,
+          "sha256": "9d21e1dc9b5b4e22f3d85f75f9e18d0d35a74b5b3560919314240173d9fcfc76",
+          "coverage": 0.1305,
           "bounds": {
-            "minX": 90,
-            "minY": 136,
-            "maxX": 418,
-            "maxY": 394
+            "minX": 73,
+            "minY": 175,
+            "maxX": 445,
+            "maxY": 370
           }
         },
         {
           "colorIndex": 1,
-          "color": "#74824b",
+          "color": "#2f5a2a",
           "path": "/catalog-previews/world_wildflower_bed-1.png",
-          "sha256": "a6c37fc9530bcd23ad8c0099a9e97d3a04c36dc866b0e4237b3c043ba2818687",
-          "coverage": 0.1521,
+          "sha256": "c51a3f487bdf3a58459d39e12962c405f3e1c1f572b252f9d2e273c3304141fc",
+          "coverage": 0.1305,
           "bounds": {
-            "minX": 90,
-            "minY": 136,
-            "maxX": 418,
-            "maxY": 394
+            "minX": 73,
+            "minY": 175,
+            "maxX": 445,
+            "maxY": 370
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8caa86",
+          "color": "#74824b",
           "path": "/catalog-previews/world_wildflower_bed-2.png",
-          "sha256": "a6c37fc9530bcd23ad8c0099a9e97d3a04c36dc866b0e4237b3c043ba2818687",
-          "coverage": 0.1521,
+          "sha256": "ae9f4fa7b8e0a5bd2507ab74662013a40fb3c3c9a7960017ec931a0872f6c7c2",
+          "coverage": 0.1305,
           "bounds": {
-            "minX": 90,
-            "minY": 136,
-            "maxX": 418,
-            "maxY": 394
+            "minX": 73,
+            "minY": 175,
+            "maxX": 445,
+            "maxY": 370
           }
         },
         {
           "colorIndex": 3,
           "color": "#a9702f",
           "path": "/catalog-previews/world_wildflower_bed-3.png",
-          "sha256": "a6c37fc9530bcd23ad8c0099a9e97d3a04c36dc866b0e4237b3c043ba2818687",
-          "coverage": 0.1521,
+          "sha256": "6fd53d650a414240997c25a339d935c785bbdc63c1eec5afee832cd9a7686ede",
+          "coverage": 0.1305,
           "bounds": {
-            "minX": 90,
-            "minY": 136,
-            "maxX": 418,
-            "maxY": 394
+            "minX": 73,
+            "minY": 175,
+            "maxX": 445,
+            "maxY": 370
           }
         }
       ]
@@ -33332,76 +33306,63 @@
       "itemId": "world_boulder_large",
       "name": "Landscape Boulder",
       "category": "plants_rugs",
-      "modelKind": "boulder",
+      "modelKind": "nature_boulder",
       "modelParams": {},
-      "signature": "1fd5faed28c221982871",
+      "signature": "8f9483f5e1668673de5e",
       "kitVersion": 1,
-      "triangles": 192,
+      "triangles": 320,
       "bounds": {
         "min": [
-          -0.596,
-          -0.051,
-          -0.54
+          -0.415,
+          0.003,
+          -0.325
         ],
         "max": [
-          0.596,
-          0.771,
-          0.54
+          0.487,
+          0.563,
+          0.36
         ]
       },
-      "renderedAt": "2026-12-01T09:37:26.627Z",
+      "renderedAt": "2026-12-08T14:45:50.567Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#e9e5dc",
+          "color": "#8e887e",
           "path": "/catalog-previews/world_boulder_large.png",
-          "sha256": "89bc912d5e970e452696c8c3c25176b431e703050dc72b8a02e66732bfeb1d1a",
-          "coverage": 0.1171,
+          "sha256": "df14665ba5e921801d28dc1534613b9e8b32afb5503992b181e55dc8857dd863",
+          "coverage": 0.1272,
           "bounds": {
-            "minX": 152,
-            "minY": 166,
-            "maxX": 364,
-            "maxY": 345
+            "minX": 134,
+            "minY": 175,
+            "maxX": 376,
+            "maxY": 359
           }
         },
         {
           "colorIndex": 1,
-          "color": "#44474d",
+          "color": "#b3a183",
           "path": "/catalog-previews/world_boulder_large-1.png",
-          "sha256": "89bc912d5e970e452696c8c3c25176b431e703050dc72b8a02e66732bfeb1d1a",
-          "coverage": 0.1171,
+          "sha256": "15c24d686bf597de70bd66c5555f0eb7272924ceccfc71dd9f5a9f25002068a2",
+          "coverage": 0.1272,
           "bounds": {
-            "minX": 152,
-            "minY": 166,
-            "maxX": 364,
-            "maxY": 345
+            "minX": 134,
+            "minY": 175,
+            "maxX": 376,
+            "maxY": 359
           }
         },
         {
           "colorIndex": 2,
-          "color": "#c9b89f",
+          "color": "#55575b",
           "path": "/catalog-previews/world_boulder_large-2.png",
-          "sha256": "89bc912d5e970e452696c8c3c25176b431e703050dc72b8a02e66732bfeb1d1a",
-          "coverage": 0.1171,
+          "sha256": "8120514bdeaabc8e91a3d6f75cee3c6483b0886379e9ce12e2f8454ea3fad2cd",
+          "coverage": 0.1272,
           "bounds": {
-            "minX": 152,
-            "minY": 166,
-            "maxX": 364,
-            "maxY": 345
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#8b8a84",
-          "path": "/catalog-previews/world_boulder_large-3.png",
-          "sha256": "89bc912d5e970e452696c8c3c25176b431e703050dc72b8a02e66732bfeb1d1a",
-          "coverage": 0.1171,
-          "bounds": {
-            "minX": 152,
-            "minY": 166,
-            "maxX": 364,
-            "maxY": 345
+            "minX": 134,
+            "minY": 175,
+            "maxX": 376,
+            "maxY": 359
           }
         }
       ]
@@ -33410,78 +33371,65 @@
       "itemId": "world_rock_cluster",
       "name": "Rock Cluster",
       "category": "plants_rugs",
-      "modelKind": "boulder",
+      "modelKind": "nature_boulder",
       "modelParams": {
         "variant": "cluster"
       },
-      "signature": "d9d37489838ec1dc604b",
+      "signature": "884bb7f9991131aa331c",
       "kitVersion": 1,
-      "triangles": 320,
+      "triangles": 1280,
       "bounds": {
         "min": [
-          -0.478,
-          -0.028,
-          -0.409
+          -0.472,
+          0,
+          -0.243
         ],
         "max": [
-          0.574,
-          0.424,
-          0.42
+          0.467,
+          0.443,
+          0.355
         ]
       },
-      "renderedAt": "2026-12-01T09:37:26.824Z",
+      "renderedAt": "2026-12-08T14:45:50.706Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#e9e5dc",
+          "color": "#8e887e",
           "path": "/catalog-previews/world_rock_cluster.png",
-          "sha256": "c6e5a7f19d8214d1a7045192716e94d7cdeaa1ebc448b716eddd289d6e025b31",
-          "coverage": 0.1144,
+          "sha256": "a953d2274ccbad7b4855778e1f8eb9ea5dbc7316ead4dab2b2680e19b8f6e7dd",
+          "coverage": 0.1479,
           "bounds": {
-            "minX": 152,
-            "minY": 186,
-            "maxX": 422,
-            "maxY": 349
+            "minX": 116,
+            "minY": 163,
+            "maxX": 426,
+            "maxY": 367
           }
         },
         {
           "colorIndex": 1,
-          "color": "#44474d",
+          "color": "#b3a183",
           "path": "/catalog-previews/world_rock_cluster-1.png",
-          "sha256": "c6e5a7f19d8214d1a7045192716e94d7cdeaa1ebc448b716eddd289d6e025b31",
-          "coverage": 0.1144,
+          "sha256": "4d2088187129e81693a58362f2f103b7939dfc42910948c16bb489c768520cd8",
+          "coverage": 0.1479,
           "bounds": {
-            "minX": 152,
-            "minY": 186,
-            "maxX": 422,
-            "maxY": 349
+            "minX": 116,
+            "minY": 163,
+            "maxX": 426,
+            "maxY": 367
           }
         },
         {
           "colorIndex": 2,
-          "color": "#c9b89f",
+          "color": "#55575b",
           "path": "/catalog-previews/world_rock_cluster-2.png",
-          "sha256": "c6e5a7f19d8214d1a7045192716e94d7cdeaa1ebc448b716eddd289d6e025b31",
-          "coverage": 0.1144,
+          "sha256": "4417d1a92804fe21bbdd818aac1cca46c8e76d02bd0eff2eef7e4ff87ae8e269",
+          "coverage": 0.1479,
           "bounds": {
-            "minX": 152,
-            "minY": 186,
-            "maxX": 422,
-            "maxY": 349
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#8b8a84",
-          "path": "/catalog-previews/world_rock_cluster-3.png",
-          "sha256": "c6e5a7f19d8214d1a7045192716e94d7cdeaa1ebc448b716eddd289d6e025b31",
-          "coverage": 0.1144,
-          "bounds": {
-            "minX": 152,
-            "minY": 186,
-            "maxX": 422,
-            "maxY": 349
+            "minX": 116,
+            "minY": 163,
+            "maxX": 426,
+            "maxY": 367
           }
         }
       ]
@@ -33490,76 +33438,63 @@
       "itemId": "world_stepping_stone",
       "name": "Stepping Stone",
       "category": "plants_rugs",
-      "modelKind": "stepping_stone",
+      "modelKind": "nature_stepping_stone",
       "modelParams": {},
-      "signature": "42485cb51038be55d869",
+      "signature": "6dd8a611d5240ad7ae9a",
       "kitVersion": 1,
-      "triangles": 56,
+      "triangles": 260,
       "bounds": {
         "min": [
-          -0.544,
+          -0.406,
           0,
-          -0.477
+          -0.329
         ],
         "max": [
-          0.516,
-          0.08,
-          0.435
+          0.48,
+          0.137,
+          0.334
         ]
       },
-      "renderedAt": "2026-12-01T09:37:27.052Z",
+      "renderedAt": "2026-12-08T14:45:50.953Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#e9e5dc",
+          "color": "#8e887e",
           "path": "/catalog-previews/world_stepping_stone.png",
-          "sha256": "dd011734584bc2cc919642e8a98b6061e8039b20ca1e02efda8a512ad3b5685f",
-          "coverage": 0.1685,
+          "sha256": "5c7cac22937d1288fb7d7cd862dfdd83e0f277d55edb088a9728ac871c9c10ac",
+          "coverage": 0.2782,
           "bounds": {
-            "minX": 125,
-            "minY": 142,
-            "maxX": 389,
-            "maxY": 370
+            "minX": 66,
+            "minY": 135,
+            "maxX": 434,
+            "maxY": 391
           }
         },
         {
           "colorIndex": 1,
-          "color": "#44474d",
+          "color": "#b3a183",
           "path": "/catalog-previews/world_stepping_stone-1.png",
-          "sha256": "dd011734584bc2cc919642e8a98b6061e8039b20ca1e02efda8a512ad3b5685f",
-          "coverage": 0.1685,
+          "sha256": "a6a4d59d381ac6a6de2cb19cbf8d10a8d80e78b084d56e08274b1b31d98c7c8f",
+          "coverage": 0.2782,
           "bounds": {
-            "minX": 125,
-            "minY": 142,
-            "maxX": 389,
-            "maxY": 370
+            "minX": 66,
+            "minY": 135,
+            "maxX": 434,
+            "maxY": 391
           }
         },
         {
           "colorIndex": 2,
-          "color": "#c9b89f",
+          "color": "#55575b",
           "path": "/catalog-previews/world_stepping_stone-2.png",
-          "sha256": "dd011734584bc2cc919642e8a98b6061e8039b20ca1e02efda8a512ad3b5685f",
-          "coverage": 0.1685,
+          "sha256": "adedf0c5e13366741f0d5c29746d8c20234bc9ce682a19671a54a6f63d90873d",
+          "coverage": 0.2782,
           "bounds": {
-            "minX": 125,
-            "minY": 142,
-            "maxX": 389,
-            "maxY": 370
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#8b8a84",
-          "path": "/catalog-previews/world_stepping_stone-3.png",
-          "sha256": "dd011734584bc2cc919642e8a98b6061e8039b20ca1e02efda8a512ad3b5685f",
-          "coverage": 0.1685,
-          "bounds": {
-            "minX": 125,
-            "minY": 142,
-            "maxX": 389,
-            "maxY": 370
+            "minX": 66,
+            "minY": 135,
+            "maxX": 434,
+            "maxY": 391
           }
         }
       ]
@@ -33568,76 +33503,63 @@
       "itemId": "world_herb_planter",
       "name": "Timber Herb Planter",
       "category": "plants_rugs",
-      "modelKind": "herb_planter",
+      "modelKind": "nature_herb_planter",
       "modelParams": {},
-      "signature": "14f2b0a3ab0d50c9fab2",
+      "signature": "5e67c33f4bb914315633",
       "kitVersion": 1,
-      "triangles": 2348,
+      "triangles": 2164,
       "bounds": {
         "min": [
-          -0.5,
+          -0.506,
           0,
-          -0.25
+          -0.215
         ],
         "max": [
-          0.5,
-          0.595,
-          0.25
+          0.553,
+          0.518,
+          0.226
         ]
       },
-      "renderedAt": "2026-12-01T09:37:27.834Z",
+      "renderedAt": "2026-12-08T14:45:51.320Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#b07a44",
+          "color": "#8a5a34",
           "path": "/catalog-previews/world_herb_planter.png",
-          "sha256": "dc103d81b2f36556ee223580c67f65593828e3acae6c923bd87d5afe51d23732",
-          "coverage": 0.369,
+          "sha256": "0096ecabc43067232cdcc11e9484f27709dc240351937cfe1a2f07c817cd5e29",
+          "coverage": 0.251,
           "bounds": {
-            "minX": 36,
-            "minY": 123,
-            "maxX": 475,
-            "maxY": 425
+            "minX": 73,
+            "minY": 148,
+            "maxX": 436,
+            "maxY": 399
           }
         },
         {
           "colorIndex": 1,
-          "color": "#8f8b80",
+          "color": "#a07a52",
           "path": "/catalog-previews/world_herb_planter-1.png",
-          "sha256": "dc103d81b2f36556ee223580c67f65593828e3acae6c923bd87d5afe51d23732",
-          "coverage": 0.369,
+          "sha256": "070997096f679e7051f997b09595c3ee62bbf61e514dc3c3da82ab681511c0f2",
+          "coverage": 0.251,
           "bounds": {
-            "minX": 36,
-            "minY": 123,
-            "maxX": 475,
-            "maxY": 425
+            "minX": 73,
+            "minY": 148,
+            "maxX": 436,
+            "maxY": 399
           }
         },
         {
           "colorIndex": 2,
-          "color": "#7a5a3c",
+          "color": "#2f2a26",
           "path": "/catalog-previews/world_herb_planter-2.png",
-          "sha256": "dc103d81b2f36556ee223580c67f65593828e3acae6c923bd87d5afe51d23732",
-          "coverage": 0.369,
+          "sha256": "e5ac4c764de2223b5c58c4495dba06ef11e658f017a29db49d49805e0dbf4444",
+          "coverage": 0.251,
           "bounds": {
-            "minX": 36,
-            "minY": 123,
-            "maxX": 475,
-            "maxY": 425
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#d5c5ab",
-          "path": "/catalog-previews/world_herb_planter-3.png",
-          "sha256": "dc103d81b2f36556ee223580c67f65593828e3acae6c923bd87d5afe51d23732",
-          "coverage": 0.369,
-          "bounds": {
-            "minX": 36,
-            "minY": 123,
-            "maxX": 475,
-            "maxY": 425
+            "minX": 73,
+            "minY": 148,
+            "maxX": 436,
+            "maxY": 399
           }
         }
       ]
@@ -33646,76 +33568,76 @@
       "itemId": "world_grass_tuft",
       "name": "Ornamental Grass Tuft",
       "category": "plants_rugs",
-      "modelKind": "grass_tuft",
+      "modelKind": "nature_grass",
       "modelParams": {},
-      "signature": "adde9668f4717eb37ae3",
+      "signature": "4dfe029aee953327d6d0",
       "kitVersion": 1,
-      "triangles": 96,
+      "triangles": 5464,
       "bounds": {
         "min": [
-          -0.177,
-          0.005,
-          -0.184
+          -0.365,
+          -0.001,
+          -0.267
         ],
         "max": [
-          0.177,
-          0.601,
-          0.188
+          0.263,
+          0.882,
+          0.271
         ]
       },
-      "renderedAt": "2026-12-01T09:37:28.142Z",
+      "renderedAt": "2026-12-08T14:45:51.924Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#3f6b46",
+          "color": "#3d6b25",
           "path": "/catalog-previews/world_grass_tuft.png",
-          "sha256": "0dc142d069cb006ea6ee6ac7c65a2b3ee2d844984d1f1eb3822d693a08c22926",
-          "coverage": 0.0769,
+          "sha256": "5670208b11cd3b61252b28054b23eb0dc5dec07daf1b0ff3a3bd4e4c8f5e0619",
+          "coverage": 0.1416,
           "bounds": {
-            "minX": 120,
-            "minY": 94,
-            "maxX": 392,
-            "maxY": 460
+            "minX": 104,
+            "minY": 88,
+            "maxX": 405,
+            "maxY": 420
           }
         },
         {
           "colorIndex": 1,
-          "color": "#74824b",
+          "color": "#2f5a2a",
           "path": "/catalog-previews/world_grass_tuft-1.png",
-          "sha256": "0dc142d069cb006ea6ee6ac7c65a2b3ee2d844984d1f1eb3822d693a08c22926",
-          "coverage": 0.0769,
+          "sha256": "3b7637a97f6f75500ea237120a23add8a203d75cf8f35321113277d3aa937978",
+          "coverage": 0.1416,
           "bounds": {
-            "minX": 120,
-            "minY": 94,
-            "maxX": 392,
-            "maxY": 460
+            "minX": 104,
+            "minY": 88,
+            "maxX": 405,
+            "maxY": 420
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8caa86",
+          "color": "#74824b",
           "path": "/catalog-previews/world_grass_tuft-2.png",
-          "sha256": "0dc142d069cb006ea6ee6ac7c65a2b3ee2d844984d1f1eb3822d693a08c22926",
-          "coverage": 0.0769,
+          "sha256": "891e334720557858aac4433a1651a0751e5dd113ac9b0f600e53f366feb0e746",
+          "coverage": 0.1416,
           "bounds": {
-            "minX": 120,
-            "minY": 94,
-            "maxX": 392,
-            "maxY": 460
+            "minX": 104,
+            "minY": 88,
+            "maxX": 405,
+            "maxY": 420
           }
         },
         {
           "colorIndex": 3,
           "color": "#a9702f",
           "path": "/catalog-previews/world_grass_tuft-3.png",
-          "sha256": "0dc142d069cb006ea6ee6ac7c65a2b3ee2d844984d1f1eb3822d693a08c22926",
-          "coverage": 0.0769,
+          "sha256": "5bbe2c24c1096eeb59772d3a91e9c4e62d530543ef680319472b7e54c5bf02a4",
+          "coverage": 0.1416,
           "bounds": {
-            "minX": 120,
-            "minY": 94,
-            "maxX": 392,
-            "maxY": 460
+            "minX": 104,
+            "minY": 88,
+            "maxX": 405,
+            "maxY": 420
           }
         }
       ]
@@ -42197,58 +42119,58 @@
       "modelParams": {},
       "signature": "888fe4252049a73b1b94",
       "kitVersion": 1,
-      "triangles": 1840,
+      "triangles": 1704,
       "bounds": {
         "min": [
           -0.46,
           0,
-          -0.46
+          -0.459
         ],
         "max": [
           0.46,
-          2.1,
-          0.487
+          2,
+          0.485
         ]
       },
-      "renderedAt": "2026-12-08T14:22:40.051Z",
+      "renderedAt": "2026-12-08T14:45:59.408Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#f2f2f0",
           "path": "/catalog-previews/world_shower_cubicle.png",
-          "sha256": "25a0ea9d102d31d425640f49ad7e687162393ec2dfebb2c004771c86d87a29a9",
-          "coverage": 0.2458,
+          "sha256": "85cd087b95840b770f7042fec9ab43118d8fa0fe533d9702cdc54d304b846325",
+          "coverage": 0.0987,
           "bounds": {
-            "minX": 138,
-            "minY": 53,
-            "maxX": 370,
+            "minX": 134,
+            "minY": 36,
+            "maxX": 375,
             "maxY": 473
           }
         },
         {
           "colorIndex": 1,
-          "color": "#b9c7b4",
+          "color": "#c9c4bb",
           "path": "/catalog-previews/world_shower_cubicle-1.png",
-          "sha256": "c07dba2074eacfab2ae79a63b967cf10dfa6fe613a23aef3945e71229445d0a3",
-          "coverage": 0.2458,
+          "sha256": "76b3bfe8984a12afe167ade8a2d1ddcb0b1af346180dd7ea34da1dbe4dd580ec",
+          "coverage": 0.0987,
           "bounds": {
-            "minX": 138,
-            "minY": 53,
-            "maxX": 370,
+            "minX": 134,
+            "minY": 36,
+            "maxX": 375,
             "maxY": 473
           }
         },
         {
           "colorIndex": 2,
-          "color": "#a9abae",
+          "color": "#2a2b2f",
           "path": "/catalog-previews/world_shower_cubicle-2.png",
-          "sha256": "2ba82771b1e44a67357d24335419dcc09fadc28cee250dda4dd2e86d25c38228",
-          "coverage": 0.2458,
+          "sha256": "72f54d2d852ace28be5722376fa1dd5f9dace52459ff8cead2c29021818a1581",
+          "coverage": 0.0987,
           "bounds": {
-            "minX": 138,
-            "minY": 53,
-            "maxX": 370,
+            "minX": 134,
+            "minY": 36,
+            "maxX": 375,
             "maxY": 473
           }
         }
@@ -42600,59 +42522,59 @@
       "modelParams": {},
       "signature": "b74b6f373760d6493de4",
       "kitVersion": 1,
-      "triangles": 1964,
+      "triangles": 2252,
       "bounds": {
         "min": [
-          -0.717,
+          -0.798,
           0,
-          -0.39
+          -0.408
         ],
         "max": [
-          0.98,
+          1.01,
           0.868,
-          0.38
+          0.408
         ]
       },
-      "renderedAt": "2026-12-08T14:22:42.097Z",
+      "renderedAt": "2026-12-08T14:46:05.498Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#f6f6f4",
           "path": "/catalog-previews/world_bathtub_oval.png",
-          "sha256": "8ee4951733a2d93ccf6ae24fc8b1f519b9e81035f6df29f5c1c95c6d702b8c7c",
-          "coverage": 0.2048,
+          "sha256": "6cef4dbc59b60a6e8326fe126e153b874cd81876093ee720e52523f0e667d265",
+          "coverage": 0.1971,
           "bounds": {
-            "minX": 76,
-            "minY": 132,
-            "maxX": 429,
-            "maxY": 383
+            "minX": 78,
+            "minY": 138,
+            "maxX": 426,
+            "maxY": 373
           }
         },
         {
           "colorIndex": 1,
           "color": "#2a2b2f",
           "path": "/catalog-previews/world_bathtub_oval-1.png",
-          "sha256": "47835ebd1209a3321932b723a817aa3148e8be5529f1369537bec6ff17abaffd",
-          "coverage": 0.2048,
+          "sha256": "1c25e2dd07c7145f2c35c55b5c3415c729878b49e74e759f9dde9b5d3b57daac",
+          "coverage": 0.1971,
           "bounds": {
-            "minX": 76,
-            "minY": 132,
-            "maxX": 429,
-            "maxY": 383
+            "minX": 78,
+            "minY": 138,
+            "maxX": 426,
+            "maxY": 373
           }
         },
         {
           "colorIndex": 2,
           "color": "#bdbab3",
           "path": "/catalog-previews/world_bathtub_oval-2.png",
-          "sha256": "e2d2e08e319fb99217599aa80170119bb06e661ecc3614229953a8da9a133905",
-          "coverage": 0.2048,
+          "sha256": "79d582c39994f164ef1b04bdce9e66f314a9afb8361f5e2dc878e9e64945ff78",
+          "coverage": 0.1971,
           "bounds": {
-            "minX": 76,
-            "minY": 132,
-            "maxX": 429,
-            "maxY": 383
+            "minX": 78,
+            "minY": 138,
+            "maxX": 426,
+            "maxY": 373
           }
         }
       ]
@@ -42886,5 +42808,5 @@
   "size": 512,
   "generatedBy": "scripts/render-catalog-previews.mjs",
   "kitVersion": 1,
-  "updatedAt": "2026-12-08T14:23:15.399Z"
+  "updatedAt": "2026-12-08T14:46:05.499Z"
 }

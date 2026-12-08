@@ -107,6 +107,15 @@ import {
   buildKitchenStool,
 } from './home';
 import {
+  buildNatureTree,
+  buildNatureShrub,
+  buildNatureFlowers,
+  buildNatureBoulder,
+  buildNatureSteppingStone,
+  buildNatureHerbPlanter,
+  buildNatureGrass,
+} from './nature';
+import {
   buildArchedFloorMirror,
   buildFoldedBlanketStack,
   buildOakPlatformBed,
@@ -382,6 +391,13 @@ export const MODEL_BUILDERS: Record<string, Builder> = {
   stepping_stone: buildSteppingStone,
   herb_planter: buildHerbPlanter,
   grass_tuft: buildGrassTuft,
+  nature_tree: buildNatureTree,
+  nature_shrub: buildNatureShrub,
+  nature_flowers: buildNatureFlowers,
+  nature_boulder: buildNatureBoulder,
+  nature_stepping_stone: buildNatureSteppingStone,
+  nature_herb_planter: buildNatureHerbPlanter,
+  nature_grass: buildNatureGrass,
 
   // Indoor plants and objects
   houseplant: buildHouseplant,
@@ -493,6 +509,7 @@ export function previewAngleFor(item: Pick<FurnitureCatalogItem, 'category' | 'm
     kind === 'ground_tile' ||
     kind === 'floor_panel' ||
     kind === 'stepping_stone' ||
+    kind === 'nature_stepping_stone' ||
     kind === 'floor_grate' ||
     kind === 'home_rug'
   ) {
