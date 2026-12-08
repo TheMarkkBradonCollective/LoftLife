@@ -6,7 +6,7 @@ import { findClearHotelSpawn, isHotelDoorBlocked } from '../../shared/safe-spawn
 test('the hotel door frame is not a spawn point and the forecourt is', () => {
   const door = CITY_LANDMARKS.hotel;
   assert.equal(isHotelDoorBlocked(door.x, door.z), true);
-  assert.equal(isHotelDoorBlocked(door.x + 1.2, door.z - 1.4), true);
+  assert.equal(isHotelDoorBlocked(door.x + 1.2, door.z + 1.4), true);
   assert.equal(isHotelDoorBlocked(door.arrival.x, door.arrival.z), false);
 });
 
