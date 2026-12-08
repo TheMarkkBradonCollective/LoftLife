@@ -1,5 +1,5 @@
 import { EXPANSION_PRICES } from '../../shared/catalog/expansion.mjs';
-import { neon } from '@neondatabase/serverless';
+import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 import { handleWorldRoute, permission } from './worlds';
 import { handleSocialRoute } from './social';
 import { handleEconomyRoute } from './economy';
@@ -300,6 +300,13 @@ const SCHEMA_STATEMENTS = [
   `ALTER TABLE ll_wallets ADD COLUMN IF NOT EXISTS yuanzi BIGINT NOT NULL DEFAULT 0`,
   `ALTER TABLE ll_wallets ADD COLUMN IF NOT EXISTS tongbao BIGINT NOT NULL DEFAULT 0`,
   `ALTER TABLE ll_wallets ADD COLUMN IF NOT EXISTS cubits BIGINT NOT NULL DEFAULT 0`,
+  // These columns must exist before the conversion below writes them. On a
+  // database created before MARKS, ll_ledger has no status/failure_code yet, so
+  // running the INSERT first threw "column status does not exist" and aborted
+  // the whole schema bootstrap (every Neon-backed route then answered 500).
+  `ALTER TABLE ll_ledger ADD COLUMN IF NOT EXISTS account TEXT NOT NULL DEFAULT 'wallet'`,
+  `ALTER TABLE ll_ledger ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'completed'`,
+  `ALTER TABLE ll_ledger ADD COLUMN IF NOT EXISTS failure_code TEXT`,
   // One-time conversion of every pre-MARKS balance, recorded per currency.
   `INSERT INTO ll_ledger (id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at)
      SELECT 'led_mig_' || substr(md5(w.user_id || c.tag),1,20), w.user_id, 'marks', 'wallet', c.amount,
@@ -310,9 +317,6 @@ const SCHEMA_STATEMENTS = [
      WHERE c.amount > 0
        AND NOT EXISTS (SELECT 1 FROM ll_ledger l WHERE l.idempotency_key = 'migrate:' || w.user_id || ':' || c.tag)`,
   `UPDATE ll_wallets SET marks = marks + yuanzi + tongbao + cubits, yuanzi = 0, tongbao = 0, cubits = 0 WHERE yuanzi + tongbao + cubits > 0`,
-  `ALTER TABLE ll_ledger ADD COLUMN IF NOT EXISTS account TEXT NOT NULL DEFAULT 'wallet'`,
-  `ALTER TABLE ll_ledger ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'completed'`,
-  `ALTER TABLE ll_ledger ADD COLUMN IF NOT EXISTS failure_code TEXT`,
   `ALTER TABLE ll_ledger DROP CONSTRAINT IF EXISTS ll_ledger_currency_check`,
   `ALTER TABLE ll_ledger ADD CONSTRAINT ll_ledger_currency_check CHECK (currency IN ('marks','cash','yuanzi','tongbao','cubits'))`,
   `ALTER TABLE ll_ledger DROP CONSTRAINT IF EXISTS ll_ledger_status_check`,
@@ -417,15 +421,45 @@ function secretFor(env: CloudflareEnv): string | null {
   return secret.length >= 32 ? secret : null;
 }
 
+/**
+ * Cloudflare counts every Neon HTTP round trip as one subrequest and caps
+ * subrequests per invocation (50 on the free plan). Sending the schema
+ * statements one at a time ran out of budget partway through the bootstrap, so
+ * the schema never finished and every Neon-backed route answered 500.
+ * Groups of this size go over the wire as a single transaction request.
+ */
+const SCHEMA_BATCH_SIZE = 12;
+
+async function applySchema(sql: NeonQueryFunction<false, false>): Promise<void> {
+  for (let start = 0; start < SCHEMA_STATEMENTS.length; start += SCHEMA_BATCH_SIZE) {
+    const batch = SCHEMA_STATEMENTS.slice(start, start + SCHEMA_BATCH_SIZE);
+    try {
+      await sql.transaction(batch.map((statement) => sql.query(statement)));
+      continue;
+    } catch {
+      // Replay the group statement by statement (still well inside the
+      // subrequest cap) so a real failure names the statement, not the batch.
+    }
+    for (let offset = 0; offset < batch.length; offset += 1) {
+      const index = start + offset;
+      try {
+        await sql.query(SCHEMA_STATEMENTS[index]);
+      } catch (error) {
+        const failure = error as Error & { code?: string };
+        throw Object.assign(
+          new Error(`Schema bootstrap failed at statement ${index}: ${failure?.message ?? error}`),
+          { schemaStatement: index, schemaCode: failure?.code ?? null }
+        );
+      }
+    }
+  }
+}
+
 async function database(env: CloudflareEnv): Promise<Sql | null> {
   if (!env.DATABASE_URL) return null;
   const sql = neon(env.DATABASE_URL);
   if (!schemaReady) {
-    schemaReady = (async () => {
-      for (const statement of SCHEMA_STATEMENTS) {
-        await sql.query(statement);
-      }
-    })().catch((error: unknown) => {
+    schemaReady = applySchema(sql).catch((error: unknown) => {
       schemaReady = null;
       throw error;
     });
@@ -1103,10 +1137,29 @@ async function handleGameRead(request: Request, env: CloudflareEnv, url: URL): P
 async function handleHealth(env: CloudflareEnv): Promise<Response> {
   let storageEngine = 'unconfigured';
   if (env.DATABASE_URL) {
-    const sql = await database(env);
-    if (sql) {
-      await sql.query('SELECT 1');
-      storageEngine = 'neon';
+    try {
+      const sql = await database(env);
+      if (sql) {
+        await sql.query('SELECT 1');
+        storageEngine = 'neon';
+      }
+    } catch (error) {
+      const failure = error as Error & { schemaStatement?: number; schemaCode?: string | null };
+      return json(
+        {
+          ok: false,
+          runtime: 'cloudflare-worker',
+          storageEngine: 'error',
+          edgeAuth: Boolean(secretFor(env)),
+          realtime: Boolean(env.REALTIME),
+          schema: {
+            statement: failure?.schemaStatement ?? null,
+            code: failure?.schemaCode ?? null,
+            message: String(failure?.message ?? 'schema bootstrap failed').slice(0, 300),
+          },
+        },
+        503
+      );
     }
   }
   return json({
