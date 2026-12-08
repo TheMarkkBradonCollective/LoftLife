@@ -1691,6 +1691,7 @@ export function buildMeridianLobby(): HotelLobbyHandles {
     streetDoorPos: { x: 0, z: 52 },
     elevators,
     seats,
+    anchors: built.anchors,
     npcs: [],
     interactiveDoors,
     ceilings: built.ceilings,

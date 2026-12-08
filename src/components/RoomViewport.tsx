@@ -2583,6 +2583,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         );
       }
 
+      // The Meridian lobby's desks, shops and cafés are plan-driven anchors on
+      // the lobby handles; without this the reception and concierge never
+      // produced a prompt.
+      if (loc === 'lobby') {
+        for (const anchor of lobbyHandles.anchors) {
+          add(anchor.id, anchor.label, anchor.x, anchor.z, () => useAnchor(anchor), anchor.range);
+        }
+      }
+
       const amenity = amenityIdFor(loc);
       if (amenity) {
         const interior = amenities[amenity];
@@ -5691,6 +5700,18 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             hitScale = Math.min(hitScale, (targetZ - -2.9) / (targetZ - desiredZ));
           }
           hitScale = Math.max(0.32, hitScale);
+        } else if (amenityIdFor(currentLoc) && amenities[amenityIdFor(currentLoc)!].bounds) {
+          // Keep the chase camera inside the floor's outer walls. The bounds
+          // carry a metre of slack past the plate edge; the arm stops 0.5 m
+          // inside the wall so the player is never framed from outside it.
+          const b = amenities[amenityIdFor(currentLoc)!].bounds!;
+          const lo = { x: b.minX + 1.5, z: b.minZ + 1.5 };
+          const hi = { x: b.maxX - 1.5, z: b.maxZ - 1.5 };
+          if (desiredX < lo.x && targetX > lo.x) hitScale = Math.min(hitScale, (targetX - lo.x) / (targetX - desiredX));
+          if (desiredX > hi.x && targetX < hi.x) hitScale = Math.min(hitScale, (hi.x - targetX) / (desiredX - targetX));
+          if (desiredZ < lo.z && targetZ > lo.z) hitScale = Math.min(hitScale, (targetZ - lo.z) / (targetZ - desiredZ));
+          if (desiredZ > hi.z && targetZ < hi.z) hitScale = Math.min(hitScale, (hi.z - targetZ) / (desiredZ - targetZ));
+          hitScale = Math.max(0.32, hitScale);
         } else if (currentLoc === 'lobby') {
           if (desiredX < -8.6 && targetX > -8.6) {
             hitScale = Math.min(hitScale, (targetX - -8.6) / (targetX - desiredX));
@@ -6679,8 +6700,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.keyLight.shadow.camera.top = da;
       h.keyLight.shadow.camera.bottom = -da;
       h.keyLight.shadow.camera.updateProjectionMatrix();
-      h.keyLight.target.position.set(0, 0, 0);
-      h.keyLight.position.set(-12, 18, 14);
+      // Aim the key light at the floor being shown: the entertainment wing
+      // sits 36–92 m east of the origin and was lit from the wrong place.
+      const ab = amenity.bounds;
+      const acx = ab ? (ab.minX + ab.maxX) / 2 : 0;
+      const acz = ab ? (ab.minZ + ab.maxZ) / 2 : 0;
+      h.keyLight.target.position.set(acx, 0, acz);
+      h.keyLight.position.set(acx - 12, 18, acz + 14);
       propsRef.current.onEmoteChange('idle');
     } else if (location === 'rooftop') {
       // Step out of the lift onto the arrival mat, facing the pool deck.
