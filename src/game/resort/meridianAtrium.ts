@@ -35,7 +35,7 @@ function std(color: number, options: THREE.MeshStandardMaterialParameters = {}) 
   return new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...options });
 }
 
-const M = {
+export const M = {
   travertine: std(0xa8967a, { roughness: 0.62 }),
   travertineDark: std(0x8a7860, { roughness: 0.6 }),
   runner: std(0x7b604a, { roughness: 0.55 }),
@@ -64,7 +64,7 @@ const M = {
 
 const boxGeo = new THREE.BoxGeometry(1, 1, 1);
 
-function block(parent: THREE.Object3D, mat: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number, ry = 0) {
+export function block(parent: THREE.Object3D, mat: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number, ry = 0) {
   const mesh = new THREE.Mesh(boxGeo, mat);
   mesh.scale.set(w, h, d);
   mesh.position.set(x, y + h / 2, z);
@@ -75,7 +75,7 @@ function block(parent: THREE.Object3D, mat: THREE.Material, w: number, h: number
   return mesh;
 }
 
-function flat(parent: THREE.Object3D, mat: THREE.Material, w: number, d: number, x: number, y: number, z: number) {
+export function flat(parent: THREE.Object3D, mat: THREE.Material, w: number, d: number, x: number, y: number, z: number) {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.set(x, y, z);
@@ -113,7 +113,7 @@ function ringSlab(parent: THREE.Object3D, mat: THREE.Material, outer: Box2, inne
   return mesh;
 }
 
-function signTexture(lines: { text: string; size: number; color: string; weight?: string }[], width: number, height: number) {
+export function signTexture(lines: { text: string; size: number; color: string; weight?: string }[], width: number, height: number) {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -141,7 +141,7 @@ function signTexture(lines: { text: string; size: number; color: string; weight?
   return texture;
 }
 
-function sign(parent: THREE.Object3D, lines: Parameters<typeof signTexture>[0], w: number, h: number, x: number, y: number, z: number, ry: number) {
+export function sign(parent: THREE.Object3D, lines: Parameters<typeof signTexture>[0], w: number, h: number, x: number, y: number, z: number, ry: number) {
   const texture = signTexture(lines, 1024, Math.max(128, Math.round((1024 * h) / w)));
   const face = new THREE.Mesh(
     new THREE.PlaneGeometry(w, h),
@@ -155,7 +155,7 @@ function sign(parent: THREE.Object3D, lines: Parameters<typeof signTexture>[0], 
   return face;
 }
 
-function oliveTree(scale = 1) {
+export function oliveTree(scale = 1) {
   const g = new THREE.Group();
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * scale, 0.26 * scale, 2.6 * scale, 7), M.bark);
   trunk.position.y = 1.3 * scale;
@@ -185,7 +185,7 @@ function oliveTree(scale = 1) {
   return g;
 }
 
-function sofa(parent: THREE.Object3D, x: number, z: number, ry: number, mat: THREE.Material, length = 2.4) {
+export function sofa(parent: THREE.Object3D, x: number, z: number, ry: number, mat: THREE.Material, length = 2.4) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   g.rotation.y = ry;
@@ -197,7 +197,7 @@ function sofa(parent: THREE.Object3D, x: number, z: number, ry: number, mat: THR
   return g;
 }
 
-function planterBed(parent: THREE.Object3D, w: number, d: number, x: number, z: number) {
+export function planterBed(parent: THREE.Object3D, w: number, d: number, x: number, z: number) {
   block(parent, M.limestoneWarm, w, 0.82, d, x, 0, z);
   block(parent, M.bronze, w + 0.06, 0.05, d + 0.06, x, 0.82, z);
   flat(parent, M.soil, w - 0.3, d - 0.3, x, 0.88, z);

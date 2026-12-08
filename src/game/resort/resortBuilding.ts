@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createDoorRig, doorsBlockPoint, type DoorRig } from '../doorRig';
 import { buildInteriorCeiling } from '../interiorOcclusion';
 import { MERIDIAN_ATRIUM, MERIDIAN_DRESSED_HALLS, MERIDIAN_OPEN_LOBBY_ROOMS, buildMeridianAtrium, isolateMaterials, ringSlabGeometry } from './meridianAtrium';
+import { finishConcourse, finishRoom, type FinishSink } from './meridianFinish';
 import { createWallCutaway, type WallCutState } from '../wallCutaway';
 import {
   CORES,
@@ -1244,8 +1245,18 @@ function buildPlanInterior(options: {
   };
   for (const g of Object.values(wallGroups)) group.add(g);
 
+  // Pendants, chandeliers and hanging signs: faded with the ceilings for the
+  // aerial camera, seen in full from the floor.
+  const upper = new THREE.Group();
+  upper.name = 'finish-upper';
+  group.add(upper);
+  const sink: FinishSink = { blockers, seats, anchors };
+  const wallHeight = options.roomWallHeight ?? options.height - 0.2;
   const circulation = options.rooms.filter((room) => room.kind === 'circulation').map((room) => room.rect);
   for (const room of options.rooms) {
+    if (room.kind === 'circulation' && options.furnish !== false && !options.dressedHalls?.has(room.id)) {
+      finishConcourse(group, upper, room, options.height);
+    }
     // Public halls are usually open to the atrium, but a hall that carries its
     // own storefront (`door`) gets real walls with a real opening and leaf, so
     // the door on the plan is a door in the building.
@@ -1255,9 +1266,11 @@ function buildPlanInterior(options: {
     if (room.door && !openings.some((entry) => entry.side === room.door!.wall)) {
       openings.push({ side: room.door.wall, at: room.door.at, width: room.door.width });
     }
-    roomWalls(group, blockers, room.rect, options.roomWallHeight ?? options.height - 0.2, openings);
+    roomWalls(group, blockers, room.rect, wallHeight, openings);
     if (options.furnish !== false) {
-      furnishRoom({ group, blockers, seats, anchors, rnd }, room.rect, room);
+      const front = opening ?? (room.door ? { side: room.door.wall, at: room.door.at, width: room.door.width } : null);
+      const handled = room.kind !== 'circulation' && finishRoom(group, upper, room, sink, { front, wallHeight, ceilingHeight: options.height });
+      if (!handled) furnishRoom({ group, blockers, seats, anchors, rnd }, room.rect, room);
     }
   }
 
@@ -1281,10 +1294,11 @@ function buildPlanInterior(options: {
   }
 
   buildPerimeter(group, blockers, options.plates, options.height, options.openings ?? [], wallGroups);
-  const ceilings = options.plates.map((plate) =>
+  const ceilings: THREE.Object3D[] = options.plates.map((plate) =>
     plateCeiling(group, plate, options.height - 0.12, options.ceilingLights ?? 6)
   );
-  return { group, blockers, seats, anchors, floorRay, ceilings, wallGroups };
+  isolateMaterials(upper);
+  return { group, blockers, seats, anchors, floorRay, ceilings, upper, wallGroups };
 }
 
 /* ─────────────────────────── vertical circulation ─────────────────────── */
@@ -1461,7 +1475,7 @@ export function buildMeridianLobby(): HotelLobbyHandles {
     }
     const atrium = buildMeridianAtrium();
     group.add(atrium.ground, atrium.upper);
-    built.ceilings.push(atrium.upper);
+    built.ceilings.push(atrium.upper, built.upper);
     built.blockers.push(...atrium.blockers);
     built.seats.push(...atrium.seats);
     built.anchors.push(...atrium.anchors);
@@ -1747,6 +1761,19 @@ function buildMarketplace(): AmenityInterior {
     update: () => {},
     isWalkable: makeWalkable(plates, built.blockers),
     setWallCutaway: cutawayControl(group, built.wallGroups, {}),
+    ...amenityOcclusion(built, plates, level.height),
+  };
+}
+
+/** Ceilings and hung fixtures for the interior occlusion, with the floor's footprint. */
+function amenityOcclusion(built: { ceilings: THREE.Object3D[]; upper: THREE.Object3D }, plates: Rect[], height: number) {
+  const b = boundsOf(plates);
+  return {
+    ceilings: [
+      ...built.ceilings.map((object) => ({ object, height: height - 0.12 })),
+      { object: built.upper, height: Math.min(3.4, height - 1.2) },
+    ],
+    bounds: { minX: b.x - 1, maxX: b.x + b.w + 1, minZ: b.z - 1, maxZ: b.z + b.d + 1 },
   };
 }
 
@@ -1886,6 +1913,7 @@ export function buildMeridianAmenity(location: AmenityKey): AmenityInterior {
     update: () => {},
     isWalkable: makeWalkable(config.plates, built.blockers),
     setWallCutaway: cutawayControl(group, built.wallGroups, {}),
+    ...amenityOcclusion(built, config.plates, level.height),
   };
 }
 

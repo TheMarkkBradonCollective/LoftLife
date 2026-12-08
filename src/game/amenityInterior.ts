@@ -62,4 +62,11 @@ export interface AmenityInterior {
   update: (elapsed: number, delta: number, px: number, pz: number) => void;
   isWalkable: (x: number, z: number, radius?: number) => boolean;
   setWallCutaway: (cut: { north: boolean; south: boolean; east: boolean; west: boolean }) => void;
+  /**
+   * Ceilings and hung fixtures (pendants, chandeliers, trusses) that the
+   * interior occlusion fades for the aerial camera. `height` is the underside.
+   */
+  ceilings?: { object: THREE.Object3D; height: number }[];
+  /** Footprint of the interior for the occlusion test. */
+  bounds?: { minX: number; maxX: number; minZ: number; maxZ: number };
 }

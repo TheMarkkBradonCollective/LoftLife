@@ -1370,6 +1370,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       ...roomHandles.ceilings.map((object) => ({ object, kind: 'ceiling' as const, height: 3.42 })),
       ...lobbyHandles.ceilings.map((object) => ({ object, kind: 'ceiling' as const, height: 4.97 })),
       ...hallwayHandles.ceilings.map((object) => ({ object, kind: 'ceiling' as const, height: 3.36 })),
+      ...AMENITY_IDS.flatMap((id) =>
+        (amenities[id].ceilings ?? []).map((entry) => ({ object: entry.object, kind: 'ceiling' as const, height: entry.height }))
+      ),
     ]);
     // Suite doors live on the west wall; their prompts are on the room side.
     const roomDoorStand = suiteDoorRoomStandPoint();
@@ -5493,7 +5496,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           if (boutiqueCeiling) boutiqueCeiling.visible = false;
         }
         const amenityCeilingId = amenityIdFor(currentLoc);
-        if (amenityCeilingId) {
+        if (amenityCeilingId && !amenities[amenityCeilingId].ceilings) {
           const amenityCeiling = amenities[amenityCeilingId].group.getObjectByName('ceiling');
           if (amenityCeiling) amenityCeiling.visible = false;
         }
@@ -6018,6 +6021,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           player: subject,
           // The full residential gallery, wing to wing, not the old 24 m hall.
           bounds: { minX: -110, maxX: 110, minZ: -80, maxZ: 80 },
+          delta,
+        });
+      } else if (amenityIdFor(currentLoc) && amenities[amenityIdFor(currentLoc)!].bounds) {
+        interiorOcclusion.update({
+          camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+          player: subject,
+          bounds: amenities[amenityIdFor(currentLoc)!].bounds!,
           delta,
         });
       } else {
@@ -6661,7 +6671,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       // Full-plate floors (B1, Level 2) frame far wider than a pavilion.
       fog.near = Math.max(18, AMENITY_FRAME[amenityIdFor(location)!].half * 0.9);
       fog.far = Math.max(72, AMENITY_FRAME[amenityIdFor(location)!].half * 3);
-      const amenityCeiling = amenity.group.getObjectByName('ceiling');
+      const amenityCeiling = amenity.ceilings ? null : amenity.group.getObjectByName('ceiling');
       if (amenityCeiling) amenityCeiling.visible = false;
       const da = 24;
       h.keyLight.shadow.camera.left = -da;
