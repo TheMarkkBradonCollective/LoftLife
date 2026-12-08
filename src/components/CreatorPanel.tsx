@@ -57,8 +57,9 @@ export const CreatorPanel: React.FC<{
       type="button"
       title={label}
       aria-label={label}
+      aria-pressed={active}
       onClick={onPick}
-      className={`relative flex h-8 w-8 items-center justify-center rounded-full border-2 transition ${
+      className={`relative flex h-11 w-11 items-center justify-center rounded-full border-2 transition ${
         active ? 'scale-110 border-[var(--ll-lamp)] ring-2 ring-[var(--ll-lamp)]/30' : 'border-white/25 hover:scale-105'
       }`}
       style={{ backgroundColor: hex }}
@@ -70,7 +71,7 @@ export const CreatorPanel: React.FC<{
   if (!look) {
     return (
       <div className="space-y-4">
-        <div className={`rounded-xl border px-3 py-3 text-[11px] leading-relaxed ${dark ? 'border-white/10 bg-white/[0.035]' : 'border-black/8 bg-white'}`}>
+        <div className={`rounded-xl border px-3 py-3 text-xs leading-relaxed ${dark ? 'border-white/10 bg-white/[0.035]' : 'border-black/8 bg-white'}`}>
           <p className="font-semibold">Build your own Lofter, free.</p>
           <p className={muted}>Pick a base body to start. Skin, shape, face, hair and the starter wardrobe are all free to change any time.</p>
         </div>
@@ -79,7 +80,7 @@ export const CreatorPanel: React.FC<{
           {CREATOR_BASES.map((base) => (
             <button key={base.id} type="button" className={optionClass(false)} onClick={() => onChange({ creator: newCreatorLook(base.id) })}>
               <span className="block leading-tight">{base.label}</span>
-              <span className="mt-0.5 block text-[9px] font-normal opacity-65">{base.hint}</span>
+              <span className="mt-0.5 block text-xs font-normal opacity-65">{base.hint}</span>
             </button>
           ))}
         </div>
@@ -94,12 +95,12 @@ export const CreatorPanel: React.FC<{
     return (
       <div className="grid grid-cols-2 gap-1.5">
         {allowNone && (
-          <button type="button" className={optionClass(current === 'none')} onClick={() => pick('none')}>None</button>
+          <button type="button" aria-pressed={current === 'none'} className={optionClass(current === 'none')} onClick={() => pick('none')}>None</button>
         )}
         {items.map((item) => (
-          <button key={item.id} type="button" className={optionClass(current === item.id)} onClick={() => pick(item.id)}>
+          <button key={item.id} type="button" aria-pressed={current === item.id} className={optionClass(current === item.id)} onClick={() => pick(item.id)}>
             <span className="block truncate leading-tight">{item.label}</span>
-            <span className="mt-0.5 block text-[9px] font-normal opacity-65">Free</span>
+            <span className="mt-0.5 block text-xs font-normal opacity-65">Free</span>
           </button>
         ))}
       </div>
@@ -121,7 +122,7 @@ export const CreatorPanel: React.FC<{
     const value = look.sliders[s.id] ?? 0;
     return (
       <label key={s.id} className="block">
-        <span className="flex justify-between text-[10px] font-semibold">
+        <span className="flex justify-between text-xs font-semibold">
           <span>{s.label}</span>
           <span className={muted}>{value > 0 ? '+' : ''}{Math.round(value * 100)}</span>
         </span>
@@ -146,9 +147,9 @@ export const CreatorPanel: React.FC<{
         {sectionTitle('Base body', 'All bases are free')}
         <div className="grid grid-cols-2 gap-1.5">
           {CREATOR_BASES.map((base) => (
-            <button key={base.id} type="button" className={optionClass(look.base === base.id)} onClick={() => set({ base: base.id })}>
+            <button key={base.id} type="button" aria-pressed={look.base === base.id} className={optionClass(look.base === base.id)} onClick={() => set({ base: base.id })}>
               <span className="block leading-tight">{base.label}</span>
-              <span className="mt-0.5 block text-[9px] font-normal opacity-65">{base.hint}</span>
+              <span className="mt-0.5 block text-xs font-normal opacity-65">{base.hint}</span>
             </button>
           ))}
         </div>
@@ -201,6 +202,7 @@ export const CreatorPanel: React.FC<{
               <button
                 key={item.id}
                 type="button"
+                aria-pressed={on}
                 className={optionClass(on, !on && look.extras.length >= CREATOR_MAX_EXTRAS)}
                 disabled={!on && look.extras.length >= CREATOR_MAX_EXTRAS}
                 onClick={() => set({ extras: on ? look.extras.filter((id) => id !== item.id) : [...look.extras, item.id] })}

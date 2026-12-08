@@ -89,7 +89,7 @@ test('the origin reads as M Street and 15th Street', () => {
 test('the hotel block names the hotel and a nearby numbered street', () => {
   const { hotelCenter } = layout.CITY_LAYOUT;
   const label = layout.getCityLocationLabel(hotelCenter.x, hotelCenter.z);
-  assert.match(label, /Grand Hotel/);
+  assert.match(label, /Meridian/);
   assert.match(label, /28th St|29th St/);
   assert.match(label, /W St|X St/);
 });

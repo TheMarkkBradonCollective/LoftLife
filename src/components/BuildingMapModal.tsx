@@ -17,7 +17,6 @@ import {
   Share2,
   ShieldCheck,
   Sparkles,
-  X,
 } from 'lucide-react';
 import {
   MAP_ACCESS,
@@ -34,6 +33,7 @@ import {
   type MapScene,
   type MapTransform,
 } from '../hud/buildingMapDraw';
+import { Dialog, HudIconButton } from '../hud/primitives';
 import type { RemotePlayer } from '../net/realtime';
 
 export interface MapTarget {
@@ -438,48 +438,28 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
   const currentHere = viewLevel === currentLevel;
 
   return (
-    <div className="fixed inset-0 z-[65] flex items-end justify-center bg-black/70 sm:items-center sm:p-4">
-      <button
-        type="button"
-        aria-label="Close building map"
-        onClick={onClose}
-        className="absolute inset-0 cursor-default"
-      />
-      <div className="relative flex h-[95dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-[var(--ll-line)] bg-[var(--ll-night)] text-[var(--ll-cream)] shadow-[var(--ll-shadow)] sm:h-[92dvh] sm:max-w-6xl sm:rounded-2xl">
-        <header className="flex items-center gap-3 border-b border-white/10 bg-[var(--ll-panel)] px-3 py-2.5 sm:px-5 sm:py-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--ll-lamp)]/30 bg-[var(--ll-lamp)]/10">
-            <Compass className="h-5 w-5 text-[var(--ll-lamp)]" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="truncate font-display text-sm font-bold leading-tight text-white sm:text-base">
-              Building map
-            </h2>
-            <p className="truncate text-[10px] text-slate-400 sm:text-[11px]">
-              {sceneName(scene, currentLocation)} · Level {currentLevel}
-              {target && routeOk ? ` · Navigating to ${target.name}` : ''}
-            </p>
-          </div>
-          <div className="ml-auto flex items-center gap-1.5">
-            {onOpenDirectory && (
-              <button
-                type="button"
-                onClick={onOpenDirectory}
-                className="hidden min-h-[38px] items-center gap-1.5 rounded-lg bg-white/[0.06] px-2.5 text-[11px] font-semibold text-slate-200 hover:bg-white/[0.1] sm:inline-flex"
-              >
-                <Layers className="h-4 w-4" /> Plans
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close building map"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-        </header>
-
+    <Dialog
+      open
+      onClose={onClose}
+      variant="glass"
+      size="full"
+      className="h-[95dvh] sm:h-[92dvh] sm:!max-w-6xl"
+      bodyClassName="!p-0 flex min-h-0 flex-1 flex-col overflow-hidden"
+      title="Building map"
+      eyebrow={`${sceneName(scene, currentLocation)} · Level ${currentLevel}${target && routeOk ? ` · Navigating to ${target.name}` : ''}`}
+      icon={<Compass className="h-5 w-5" />}
+      headerExtra={
+        onOpenDirectory ? (
+          <HudIconButton
+            label="Open building plans"
+            icon={<Layers className="h-4 w-4" />}
+            onClick={onOpenDirectory}
+          />
+        ) : null
+      }
+      closeLabel="Close building map"
+      testId="building-map"
+    >
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           {/* Floor rail */}
           <nav
@@ -503,7 +483,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
                     }`}
                   >
                     <span
-                      className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md font-mono-tabular text-[12px] font-bold ${
+                      className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md font-mono-tabular text-xs font-bold ${
                         active
                           ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]'
                           : 'bg-white/8 text-[var(--ll-lamp)]'
@@ -515,10 +495,10 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
                       )}
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate text-[11px] font-semibold text-slate-100">
+                      <span className="block truncate text-xs font-semibold text-slate-100">
                         {floor.shortName}
                       </span>
-                      <span className="block truncate text-[9px] text-slate-500">
+                      <span className="block truncate text-xs text-slate-500">
                         {here ? 'You are here' : floor.level === 9 ? 'Pool & cabanas' : `${floor.suites} suites`}
                       </span>
                     </span>
@@ -527,8 +507,8 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
               })}
             </div>
             <div className="mt-2 hidden rounded-lg border border-white/10 bg-white/[0.03] p-2 lg:block">
-              <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">Legend</div>
-              <ul className="mt-1.5 space-y-1 text-[10px] text-slate-400">
+              <div className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">Legend</div>
+              <ul className="mt-1.5 space-y-1 text-xs text-slate-400">
                 <li className="flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-sm border border-[var(--ll-lamp)]/50 bg-[var(--ll-lamp)]/20" />
                   Amenity
@@ -573,16 +553,16 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
                   aria-label={`Building map for level ${viewLevel}`}
                 />
                 <div className="pointer-events-none absolute left-2 top-2 flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-full border border-[var(--ll-lamp)]/40 bg-black/55 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--ll-lamp)] backdrop-blur">
+                  <span className="rounded-full border border-[var(--ll-lamp)]/40 bg-black/55 px-2 py-0.5 text-xs font-bold uppercase tracking-[0.14em] text-[var(--ll-lamp)] backdrop-blur">
                     {viewLevel === 1 ? 'Lobby' : `Level ${viewLevel}`}
                   </span>
                   {currentHere && (
-                    <span className="rounded-full border border-emerald-400/40 bg-emerald-400/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-emerald-300 backdrop-blur">
+                    <span className="rounded-full border border-emerald-400/40 bg-emerald-400/15 px-2 py-0.5 text-xs font-bold uppercase tracking-[0.14em] text-emerald-300 backdrop-blur">
                       Current floor
                     </span>
                   )}
                   {onCurrentScene && (
-                    <span className="rounded-full border border-white/15 bg-black/55 px-2 py-0.5 text-[9px] font-semibold text-slate-200 backdrop-blur">
+                    <span className="rounded-full border border-white/15 bg-black/55 px-2 py-0.5 text-xs font-semibold text-slate-200 backdrop-blur">
                       Your location
                     </span>
                   )}
@@ -593,7 +573,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
                       type="button"
                       aria-label="Zoom in"
                       onClick={() => setZoom((value) => clamp(value * 1.25, 0.6, 7))}
-                      className="flex h-9 w-9 items-center justify-center text-slate-200 hover:bg-white/10"
+                      className="flex h-11 w-11 items-center justify-center text-slate-200 hover:bg-white/10"
                     >
                       <Plus className="h-4 w-4" />
                     </button>
@@ -601,7 +581,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
                       type="button"
                       aria-label="Zoom out"
                       onClick={() => setZoom((value) => clamp(value / 1.25, 0.6, 7))}
-                      className="flex h-9 w-9 items-center justify-center border-t border-white/10 text-slate-200 hover:bg-white/10"
+                      className="flex h-11 w-11 items-center justify-center border-t border-white/10 text-slate-200 hover:bg-white/10"
                     >
                       <Minus className="h-4 w-4" />
                     </button>
@@ -609,7 +589,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
                       type="button"
                       aria-label="Reset view"
                       onClick={resetView}
-                      className="flex h-9 w-9 items-center justify-center border-t border-white/10 text-slate-200 hover:bg-white/10"
+                      className="flex h-11 w-11 items-center justify-center border-t border-white/10 text-slate-200 hover:bg-white/10"
                     >
                       <RotateCcw className="h-4 w-4" />
                     </button>
@@ -621,7 +601,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
                       showScene(scene);
                       resetView();
                     }}
-                    className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--ll-lamp)]/40 bg-black/65 text-[var(--ll-lamp)] backdrop-blur hover:bg-white/10"
+                    className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--ll-lamp)]/40 bg-black/65 text-[var(--ll-lamp)] backdrop-blur hover:bg-white/10"
                   >
                     <LocateFixed className="h-4 w-4" />
                   </button>
@@ -631,7 +611,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
 
             {navActive && route && (
               <div className="border-t border-[var(--ll-lamp)]/25 bg-[var(--ll-lamp)]/[0.06] px-3 py-2">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-300">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-300">
                   <span className="inline-flex items-center gap-1 font-semibold text-[var(--ll-lamp)]">
                     <Footprints className="h-3.5 w-3.5" />
                     {route.distance ? `${Math.round(route.distance)} m` : 'Route'}
@@ -650,7 +630,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
                   <button
                     type="button"
                     onClick={onCancelNavigation}
-                    className="ml-auto inline-flex min-h-[32px] items-center gap-1 rounded-md bg-white/[0.08] px-2 text-[10px] font-semibold text-slate-200 hover:bg-white/[0.14]"
+                    className="ml-auto inline-flex min-h-[44px] items-center gap-1 rounded-md bg-white/[0.08] px-2 text-xs font-semibold text-slate-200 hover:bg-white/[0.14]"
                   >
                     Cancel route
                   </button>
@@ -658,7 +638,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/10 bg-[#0b0f0d] px-3 py-1.5 text-[10px] text-slate-500">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/10 bg-[#0b0f0d] px-3 py-1.5 text-xs text-slate-500">
               <span className="inline-flex items-center gap-1">
                 <Move className="h-3 w-3" /> Drag to pan
               </span>
@@ -668,7 +648,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
           </div>
 
           {/* Directory / search / navigation */}
-          <aside className="flex max-h-[40dvh] min-h-0 w-full shrink-0 flex-col overflow-y-auto border-t border-white/10 bg-[var(--ll-panel)] p-3 lg:max-h-none lg:w-[320px] lg:border-l lg:border-t-0">
+          <aside className="flex max-h-[40dvh] min-h-0 w-full shrink-0 flex-col overflow-y-auto border-t border-white/10 bg-[var(--ll-panel)] p-3 pb-[calc(12px+var(--ll-safe-bottom,0px))] lg:max-h-none lg:w-[320px] lg:border-l lg:border-t-0 lg:pb-3">
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
               <input
@@ -677,7 +657,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search suites, rooms & amenities"
                 aria-label="Search the whole building"
-                className="w-full rounded-lg border border-white/10 bg-white/[0.04] py-2 pl-8 pr-2.5 text-[12px] text-slate-100 placeholder:text-slate-500 focus:border-[var(--ll-lamp)]/50 focus:outline-none"
+                className="w-full rounded-lg border border-white/10 bg-white/[0.04] py-2 pl-8 pr-2.5 text-base text-slate-100 placeholder:text-slate-500 focus:border-[var(--ll-lamp)]/50 focus:outline-none"
               />
             </div>
 
@@ -688,16 +668,16 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
                     <button
                       type="button"
                       onClick={() => selectResult(result)}
-                      className="flex w-full items-start gap-2 px-2.5 py-2 text-left hover:bg-white/[0.06]"
+                      className="flex min-h-[44px] w-full items-start gap-2 px-2.5 py-2 text-left hover:bg-white/[0.06]"
                     >
-                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white/[0.07] font-mono-tabular text-[10px] font-bold text-[var(--ll-lamp)]">
+                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white/[0.07] font-mono-tabular text-xs font-bold text-[var(--ll-lamp)]">
                         {floorBadge(result.level)}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[11px] font-semibold text-slate-100">
+                        <span className="block truncate text-xs font-semibold text-slate-100">
                           {result.name}
                         </span>
-                        <span className="block truncate text-[9px] text-slate-500">{result.subtitle}</span>
+                        <span className="block truncate text-xs text-slate-500">{result.subtitle}</span>
                       </span>
                       <span className="mt-0.5 shrink-0 text-slate-500">
                         {accessIcon(result.access)}
@@ -708,7 +688,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
               </ul>
             )}
             {query.trim() && results.length === 0 && (
-              <p className="mt-2 rounded-lg border border-dashed border-white/10 px-3 py-3 text-center text-[10px] text-slate-500">
+              <p className="mt-2 rounded-lg border border-dashed border-white/10 px-3 py-3 text-center text-xs text-slate-500">
                 Nothing matches “{query}”.
               </p>
             )}
@@ -717,13 +697,13 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
               <section className="mt-3 rounded-xl border border-[var(--ll-lamp)]/30 bg-[var(--ll-lamp)]/[0.06] p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="truncate text-[13px] font-bold text-white">{selected.name}</h3>
-                    <p className="mt-0.5 text-[10px] text-slate-400">
+                    <h3 className="truncate text-sm font-bold text-white">{selected.name}</h3>
+                    <p className="mt-0.5 text-xs text-slate-400">
                       {selected.floorLabel} · {KIND_LABEL[selected.kind] ?? selected.kind}
                     </p>
                   </div>
                   <span
-                    className={`shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.1em] ${
+                    className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold uppercase tracking-[0.1em] ${
                       selected.access === MAP_ACCESS.private
                         ? 'border-amber-400/40 bg-amber-400/10 text-amber-300'
                         : selected.access === MAP_ACCESS.staff
@@ -736,7 +716,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
                 </div>
 
                 {target?.id === selected.id && route && !route.ok && (
-                  <p className="mt-2 rounded-md border border-amber-400/25 bg-amber-400/[0.08] px-2 py-1.5 text-[10px] leading-relaxed text-amber-200">
+                  <p className="mt-2 rounded-md border border-amber-400/25 bg-amber-400/[0.08] px-2 py-1.5 text-xs leading-relaxed text-amber-200">
                     {route.message ?? 'That destination is not reachable without permission.'}
                   </p>
                 )}
@@ -746,7 +726,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
                     type="button"
                     onClick={() => onNavigate(selected)}
                     disabled={selectedBlocked}
-                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-[var(--ll-lamp)] px-3 text-[11px] font-bold text-[var(--ll-lamp-ink)] disabled:cursor-not-allowed disabled:bg-white/[0.08] disabled:text-slate-500"
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-[var(--ll-lamp)] px-3 text-xs font-bold text-[var(--ll-lamp-ink)] disabled:cursor-not-allowed disabled:bg-white/[0.08] disabled:text-slate-500"
                   >
                     <Footprints className="h-4 w-4" />
                     {selectedBlocked
@@ -759,7 +739,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onTravelToLevel(selected.level)}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-white/[0.08] px-2.5 text-[11px] font-semibold text-slate-200 hover:bg-white/[0.14]"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-white/[0.08] px-2.5 text-xs font-semibold text-slate-200 hover:bg-white/[0.14]"
                     >
                       <ArrowUpDown className="h-3.5 w-3.5" /> Ride
                     </button>
@@ -771,7 +751,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
                   onClick={onToggleShareDestination}
                   disabled={!routeOk}
                   aria-pressed={shareDestination}
-                  className={`mt-2 inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-lg border px-2.5 text-[10px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                  className={`mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                     shareDestination && routeOk
                       ? 'border-sky-300/40 bg-sky-300/10 text-sky-200'
                       : 'border-white/10 bg-white/[0.03] text-slate-400 hover:bg-white/[0.07]'
@@ -784,7 +764,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
                 </button>
               </section>
             ) : (
-              <p className="mt-3 rounded-xl border border-dashed border-white/10 px-3 py-4 text-center text-[11px] text-slate-500">
+              <p className="mt-3 rounded-xl border border-dashed border-white/10 px-3 py-4 text-center text-xs text-slate-500">
                 Search for a suite or tap a room on the plan to see its floor and route.
               </p>
             )}
@@ -793,17 +773,17 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
               <section className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
-                  <h3 className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-300">Route</h3>
+                  <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-slate-300">Route</h3>
                   {route.distance && (
-                    <span className="ml-auto font-mono-tabular text-[10px] text-[var(--ll-lamp)]">
+                    <span className="ml-auto font-mono-tabular text-xs text-[var(--ll-lamp)]">
                       {Math.round(route.distance)} m
                     </span>
                   )}
                 </div>
                 <ol className="mt-2 space-y-1.5">
                   {steps.map((step, index) => (
-                    <li key={`${step.kind}:${index}`} className="flex items-start gap-2 text-[10px] text-slate-300">
-                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/[0.08] font-mono-tabular text-[8px] text-slate-400">
+                    <li key={`${step.kind}:${index}`} className="flex items-start gap-2 text-xs text-slate-300">
+                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/[0.08] font-mono-tabular text-xs text-slate-400">
                         {index + 1}
                       </span>
                       <span className="min-w-0">{step.label}</span>
@@ -817,7 +797,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
               <section className="mt-3 rounded-xl border border-sky-300/20 bg-sky-300/[0.04] p-3">
                 <div className="flex items-center gap-2">
                   <Share2 className="h-3.5 w-3.5 text-sky-300" />
-                  <h3 className="text-[10px] font-bold uppercase tracking-[0.14em] text-sky-200">
+                  <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-sky-200">
                     Shared destinations
                   </h3>
                 </div>
@@ -843,10 +823,10 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
                         }}
                         className="flex w-full items-center gap-2 rounded-lg bg-white/[0.04] px-2 py-1.5 text-left hover:bg-white/[0.08]"
                       >
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-300/20 text-[9px] font-bold text-sky-200">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-300/20 text-xs font-bold text-sky-200">
                           {friend.handle.slice(0, 1).toUpperCase()}
                         </span>
-                        <span className="min-w-0 flex-1 truncate text-[10px] text-slate-300">
+                        <span className="min-w-0 flex-1 truncate text-xs text-slate-300">
                           <span className="font-semibold text-slate-100">{friend.handle}</span> →{' '}
                           {destination.name}
                         </span>
@@ -859,12 +839,12 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
             )}
 
             {currentLocation === 'room' || currentLocation === 'resident_room' ? (
-              <p className="mt-3 rounded-lg border border-white/10 bg-white/[0.02] px-2.5 py-2 text-[9px] leading-relaxed text-slate-500">
+              <p className="mt-3 rounded-lg border border-white/10 bg-white/[0.02] px-2.5 py-2 text-xs leading-relaxed text-slate-500">
                 Your suite plan shows your real position inside the suite. Choose a floor above to see the building route.
               </p>
             ) : null}
 
-            <div className="mt-3 flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.02] px-2.5 py-2 text-[9px] leading-relaxed text-slate-500">
+            <div className="mt-3 flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.02] px-2.5 py-2 text-xs leading-relaxed text-slate-500">
               <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--ll-lamp)]" />
               <span>
                 Floors, doors, lifts and stairs are generated from the same layout as the 3D building.
@@ -872,8 +852,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
             </div>
           </aside>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 };
 

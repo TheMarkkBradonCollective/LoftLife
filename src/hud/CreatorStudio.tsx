@@ -59,7 +59,7 @@ const Chip: React.FC<{
     aria-label={label ?? undefined}
     onClick={onClick}
     className={cx(
-      'll-focus inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-lg border px-2 text-[10px] font-semibold transition-colors',
+      'll-focus inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors',
       active
         ? 'border-white bg-white text-[var(--ll-ink)]'
         : 'border-white/12 bg-white/[0.05] text-white/65 hover:border-white/30 hover:text-white'
@@ -67,7 +67,7 @@ const Chip: React.FC<{
   >
     {children}
     {typeof count === 'number' && (
-      <span className={cx('font-mono-tabular text-[9px]', active ? 'text-black/45' : 'text-white/35')}>
+      <span className={cx('font-mono-tabular text-xs', active ? 'text-black/45' : 'text-white/35')}>
         {count}
       </span>
     )}
@@ -76,8 +76,8 @@ const Chip: React.FC<{
 
 const MetaRow: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="flex items-start justify-between gap-2 py-1">
-    <dt className="shrink-0 text-[10px] uppercase tracking-[0.1em] text-white/40">{label}</dt>
-    <dd className="min-w-0 text-right text-[11px] font-medium text-white/85">{children}</dd>
+    <dt className="shrink-0 text-xs uppercase tracking-[0.1em] text-white/40">{label}</dt>
+    <dd className="min-w-0 text-right text-xs font-medium text-white/85">{children}</dd>
   </div>
 );
 
@@ -167,7 +167,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
             onChange={(event) => setQuery(event.target.value)}
             placeholder={`Search ${CREATOR_CATALOG.length.toLocaleString()} LoftLife assets…`}
             aria-label="Search the creator asset library"
-            className="w-full bg-transparent text-[11px] text-white outline-none placeholder:text-white/35"
+            className="w-full bg-transparent text-xs text-white outline-none placeholder:text-white/35"
           />
           {query && (
             <button
@@ -187,7 +187,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
           id="creator-collection"
           value={collection}
           onChange={(event) => setCollection(event.target.value)}
-          className="rounded-lg border border-white/12 bg-black/40 px-2 py-1 text-[11px] text-white/85"
+          className="rounded-lg border border-white/12 bg-black/40 px-2 py-1 text-xs text-white/85"
         >
           <option value="all">All collections</option>
           {COLLECTIONS.map((entry: { id: string; label: string }) => (
@@ -204,7 +204,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
             {entry.label}
           </Chip>
         ))}
-        <span className="ml-auto shrink-0 font-mono-tabular text-[10px] text-white/40">
+        <span className="ml-auto shrink-0 font-mono-tabular text-xs text-white/40">
           {filtered.length.toLocaleString()} of {CREATOR_CATALOG.length.toLocaleString()}
           {category !== 'all' ? ` · ${CATEGORY_LABELS.get(category) ?? category}` : ''}
         </span>
@@ -241,7 +241,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
                 )}
               >
                 {item.availability === 'incomplete' ? (
-                  <span className="px-1 text-center text-[9px] font-semibold text-amber-300">
+                  <span className="px-1 text-center text-xs font-semibold text-amber-300">
                     Model incomplete
                   </span>
                 ) : (
@@ -254,10 +254,10 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
                   />
                 )}
               </span>
-              <span className="line-clamp-2 text-[11px] font-semibold leading-tight">{item.name}</span>
+              <span className="line-clamp-2 text-xs font-semibold leading-tight">{item.name}</span>
               <span
                 className={cx(
-                  'flex items-center gap-1 font-mono-tabular text-[9px]',
+                  'flex items-center gap-1 font-mono-tabular text-xs',
                   active ? 'text-black/50' : 'text-white/40'
                 )}
               >
@@ -271,7 +271,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
           );
         })}
         {filtered.length === 0 && (
-          <p className="col-span-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-4 text-[11px] text-white/50">
+          <p className="col-span-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-4 text-xs text-white/50">
             No assets match that search and filter. Try a different shelf, filter or search term.
           </p>
         )}
@@ -280,7 +280,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
             type="button"
             onClick={() => setVisibleCount((count) => count + PAGE_STEP)}
             className={cx(
-              'll-focus col-span-full inline-flex items-center justify-center gap-1 rounded-xl border border-white/20 bg-white/[0.08] text-[11px] font-semibold text-white hover:bg-white/15',
+              'll-focus col-span-full inline-flex items-center justify-center gap-1 rounded-xl border border-white/20 bg-white/[0.08] text-xs font-semibold text-white hover:bg-white/15',
               touch ? 'min-h-[44px]' : 'min-h-[38px]'
             )}
           >
@@ -290,7 +290,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
         )}
       </div>
 
-      <p className="text-[10px] text-white/35">
+      <p className="text-xs text-white/35">
         Library v{CREATOR_LIBRARY_VERSION} · {CREATOR_COVERAGE.families} asset families ·{' '}
         {CREATOR_COVERAGE.themed.toLocaleString()} collection pieces
       </p>
@@ -318,19 +318,19 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
               />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[12px] font-bold text-white">{details.name}</p>
-              <p className="truncate text-[10px] text-white/45">
+              <p className="truncate text-xs font-bold text-white">{details.name}</p>
+              <p className="truncate text-xs text-white/45">
                 {details.categoryLabel} · {details.subcategoryLabel}
               </p>
               <div className="mt-1 flex flex-wrap items-center gap-1">
-                <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold text-white/75">
+                <span className="rounded bg-white/10 px-1.5 py-0.5 text-xs font-semibold text-white/75">
                   {details.interaction.label}
                 </span>
-                <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold text-white/60">
+                <span className="rounded bg-white/10 px-1.5 py-0.5 text-xs font-semibold text-white/60">
                   v{details.version}
                 </span>
                 {details.price !== null && (
-                  <span className="rounded bg-[var(--ll-lamp)]/20 px-1.5 py-0.5 text-[9px] font-semibold text-[#c5ffbc]">
+                  <span className="rounded bg-[var(--ll-lamp)]/20 px-1.5 py-0.5 text-xs font-semibold text-[#c5ffbc]">
                     ₥ {details.price}
                   </span>
                 )}
@@ -339,12 +339,12 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
           </div>
 
           {details.description && (
-            <p className="text-[10px] leading-snug text-white/55">{details.description}</p>
+            <p className="text-xs leading-snug text-white/55">{details.description}</p>
           )}
 
           <dl className="divide-y divide-white/[0.06]">
             <MetaRow label="Asset ID">
-              <span className="font-mono-tabular text-[10px] break-all">{details.id}</span>
+              <span className="font-mono-tabular text-xs break-all">{details.id}</span>
             </MetaRow>
             <MetaRow label="Size">
               {details.size[0]}×{details.size[1]} m
@@ -355,10 +355,10 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
           </dl>
 
           <div className="rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1.5">
-            <p className="text-[10px] font-semibold text-white/80">
+            <p className="text-xs font-semibold text-white/80">
               {details.interaction.supported ? `${details.interaction.verb} · supported` : 'Decorative only'}
             </p>
-            <p className="mt-0.5 text-[9px] leading-snug text-white/40">
+            <p className="mt-0.5 text-xs leading-snug text-white/40">
               {details.interaction.supported
                 ? 'Click the object in the room to use it.'
                 : 'No interaction is attached to this piece.'}
@@ -368,12 +368,12 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
           </div>
 
           <section aria-label="Placement rules">
-            <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-white/40">
+            <p className="mb-1 text-xs font-bold uppercase tracking-[0.12em] text-white/40">
               Placement
             </p>
             <ul className="space-y-0.5">
               {details.placement.rules.map((rule) => (
-                <li key={rule} className="flex items-start gap-1 text-[10px] leading-snug text-white/60">
+                <li key={rule} className="flex items-start gap-1 text-xs leading-snug text-white/60">
                   <Check className="mt-0.5 h-2.5 w-2.5 shrink-0 text-[var(--ll-lamp)]" aria-hidden="true" />
                   {rule}
                 </li>
@@ -383,7 +383,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
 
           {details.family && details.family.variants.length > 1 && (
             <section aria-label="Variations">
-              <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-white/40">
+              <p className="mb-1 text-xs font-bold uppercase tracking-[0.12em] text-white/40">
                 Variations · {details.family.name}
               </p>
               <div className="flex flex-wrap gap-1">
@@ -395,7 +395,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
                     aria-label={`Switch to ${variant.label}`}
                     onClick={() => build.onSetVariation(variant.catalogId)}
                     className={cx(
-                      'll-focus min-h-[28px] rounded-md border px-1.5 text-[10px] font-semibold transition-colors',
+                      'll-focus min-h-[28px] rounded-md border px-1.5 text-xs font-semibold transition-colors',
                       variant.active
                         ? 'border-white bg-white text-[var(--ll-ink)]'
                         : 'border-white/12 text-white/65 hover:border-white/30 hover:text-white'
@@ -410,13 +410,13 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
 
           {finishRoles.length > 0 && (
             <section aria-label="Materials and finishes">
-              <p className="mb-1 flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.12em] text-white/40">
+              <p className="mb-1 flex items-center gap-1 text-xs font-bold uppercase tracking-[0.12em] text-white/40">
                 <Palette className="h-2.5 w-2.5" aria-hidden="true" /> Materials
               </p>
               <div className="space-y-1">
                 {finishRoles.map(([role, finishes]) => (
                   <div key={role}>
-                    <p className="text-[9px] capitalize text-white/35">{role}</p>
+                    <p className="text-xs capitalize text-white/35">{role}</p>
                     <div className="flex flex-wrap gap-1">
                       {finishes.map((finish) => (
                         <button
@@ -444,7 +444,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
 
           {details.colors.length > 0 && (
             <section aria-label="Colours">
-              <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-white/40">
+              <p className="mb-1 text-xs font-bold uppercase tracking-[0.12em] text-white/40">
                 Colour
               </p>
               <div className="flex flex-wrap gap-1">
@@ -471,7 +471,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
 
           {(build.selected || build.placing) && (
             <section aria-label="Scale">
-              <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-white/40">
+              <p className="mb-1 text-xs font-bold uppercase tracking-[0.12em] text-white/40">
                 Scale
               </p>
               <div className="flex items-center gap-1">
@@ -484,7 +484,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
                   <Minus className="h-3 w-3" aria-hidden="true" />
                 </button>
                 <span
-                  className="min-w-[42px] text-center font-mono-tabular text-[10px] text-white/65"
+                  className="min-w-[42px] text-center font-mono-tabular text-xs text-white/65"
                   title={build.placing ? 'Placement scale' : 'Applies to the selected objects'}
                 >
                   {build.placing ? `${Math.round(build.placing.scale * 100)}%` : '±5%'}
@@ -497,7 +497,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
                 >
                   <Plus className="h-3 w-3" aria-hidden="true" />
                 </button>
-                <span className="ml-auto text-[9px] text-white/35">Grid footprint stays fixed</span>
+                <span className="ml-auto text-xs text-white/35">Grid footprint stays fixed</span>
               </div>
             </section>
           )}
@@ -516,8 +516,8 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-1 px-2 py-6 text-center">
           <Sparkles className="h-4 w-4 text-white/30" aria-hidden="true" />
-          <p className="text-[11px] font-semibold text-white/60">Pick an asset</p>
-          <p className="text-[10px] leading-snug text-white/35">
+          <p className="text-xs font-semibold text-white/60">Pick an asset</p>
+          <p className="text-xs leading-snug text-white/35">
             Tap any card to start placing it. Details, variations and finishes appear here.
           </p>
         </div>
@@ -538,7 +538,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
             aria-pressed={panel === 'browse'}
             onClick={() => setPanel('browse')}
             className={cx(
-              'll-focus min-h-[34px] flex-1 rounded-md text-[11px] font-semibold',
+              'll-focus min-h-[34px] flex-1 rounded-md text-xs font-semibold',
               panel === 'browse' ? 'bg-white text-[var(--ll-ink)]' : 'text-white/60'
             )}
           >
@@ -549,7 +549,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
             aria-pressed={panel === 'details'}
             onClick={() => setPanel('details')}
             className={cx(
-              'll-focus min-h-[34px] flex-1 rounded-md text-[11px] font-semibold',
+              'll-focus min-h-[34px] flex-1 rounded-md text-xs font-semibold',
               panel === 'details' ? 'bg-white text-[var(--ll-ink)]' : 'text-white/60'
             )}
           >
@@ -580,7 +580,7 @@ const QuickAction: React.FC<{
     onClick={onClick}
     aria-label={label}
     className={cx(
-      'll-focus inline-flex min-h-[30px] items-center gap-1 rounded-md border px-1.5 text-[10px] font-semibold',
+      'll-focus inline-flex min-h-[30px] items-center gap-1 rounded-md border px-1.5 text-xs font-semibold',
       danger
         ? 'border-rose-400/25 text-rose-100 hover:bg-rose-500/15'
         : 'border-white/12 text-white/75 hover:bg-white/10'

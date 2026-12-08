@@ -353,12 +353,12 @@ export function MessagesPage() {
                             </span>
                             {conversation.unread > 0 && <Badge>{conversation.unread}</Badge>}
                           </div>
-                          <div className="truncate text-[11px] text-slate-500">
+                          <div className="truncate text-xs text-slate-500">
                             {conversation.lastMessage.fromMe ? 'You: ' : ''}
                             {conversation.lastMessage.body}
                           </div>
                         </div>
-                        <span className="shrink-0 text-[10px] text-slate-600">
+                        <span className="shrink-0 text-xs text-slate-600">
                           {timeAgo(conversation.lastMessage.createdAt)}
                         </span>
                       </button>
@@ -391,7 +391,7 @@ export function MessagesPage() {
                       <button
                         type="button"
                         onClick={() => session.partyAction('accept')}
-                        className="rounded-md bg-amber-400 px-2 py-1 text-[10px] font-bold text-[#1a1005]"
+                        className="rounded-md bg-amber-400 px-2 py-1 text-xs font-bold text-[#1a1005]"
                       >
                         Accept
                       </button>
@@ -402,7 +402,7 @@ export function MessagesPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Badge tone="violet">Party live</Badge>
-                    <span className="text-[10px] text-slate-500">
+                    <span className="text-xs text-slate-500">
                       {session.party.members.length}/{session.party.maxMembers}
                     </span>
                   </div>
@@ -419,7 +419,7 @@ export function MessagesPage() {
                       </li>
                     ))}
                   </ul>
-                  <p className="text-[10px] leading-relaxed text-slate-600">
+                  <p className="text-xs leading-relaxed text-slate-600">
                     Party chat is live and cross-instance. It is not stored as long-term history.
                   </p>
                   <button
@@ -461,7 +461,7 @@ export function MessagesPage() {
                     </div>
                     <div>
                       <div className="text-sm font-semibold text-white">Party chat</div>
-                      <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
+                      <div className="flex items-center gap-1.5 text-xs text-slate-500">
                         <StatusDot tone={session.party ? 'green' : 'slate'} />
                         {session.party ? `${session.party.members.length} members` : 'No active party'}
                       </div>
@@ -478,9 +478,9 @@ export function MessagesPage() {
                       <div className="truncate text-sm font-semibold text-white">
                         {activeConversation?.displayName ?? `@${activeHandle}`}
                       </div>
-                      <div className="text-[10px] text-slate-500">@{activeHandle}</div>
+                      <div className="text-xs text-slate-500">@{activeHandle}</div>
                     </div>
-                    <span className="ml-auto inline-flex items-center gap-1.5 text-[10px] text-slate-500">
+                    <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-slate-500">
                       <StatusDot tone="slate" />
                       presence in-world only
                     </span>
@@ -572,7 +572,7 @@ export function MessagesPage() {
                   <Send className="h-4 w-4" />
                 </button>
               </form>
-              <div className="border-t border-white/6 px-3 py-1.5 text-[10px] text-slate-600">
+              <div className="border-t border-white/6 px-3 py-1.5 text-xs text-slate-600">
                 {tab === 'party'
                   ? 'Party chat uses the existing realtime group channel.'
                   : 'Drafts are kept per conversation on this device.'}
@@ -610,7 +610,7 @@ function ChatBubble({
     <div className={`flex items-end gap-2 ${mine ? 'flex-row-reverse' : ''}`}>
       <AvatarCircle config={avatarConfig} name={name} size={28} />
       <div className={`max-w-[78%] ${mine ? 'text-right' : ''}`}>
-        <div className={`mb-0.5 flex items-center gap-1.5 text-[10px] text-slate-500 ${mine ? 'justify-end' : ''}`}>
+        <div className={`mb-0.5 flex items-center gap-1.5 text-xs text-slate-500 ${mine ? 'justify-end' : ''}`}>
           <span className="font-semibold text-slate-400">{mine ? 'You' : name}</span>
           <span>{clockTime(at)}</span>
         </div>

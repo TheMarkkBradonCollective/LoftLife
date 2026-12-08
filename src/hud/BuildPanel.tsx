@@ -72,7 +72,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
       >
         {/* Header: what mode am I in, and how do I leave it? */}
         <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2">
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-2 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white">
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-2 py-1 text-xs font-bold uppercase tracking-[0.12em] text-white">
             <PencilRuler className="h-3.5 w-3.5" aria-hidden="true" />
             Build
           </span>
@@ -94,7 +94,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                 aria-pressed={build.tab === tab.id}
                 onClick={() => build.setTab(tab.id)}
                 className={cx(
-                  'll-focus inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-semibold transition-colors',
+                  'll-focus inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors',
                   build.tab === tab.id
                     ? 'bg-white text-[var(--ll-ink)]'
                     : 'text-white/65 hover:bg-white/10 hover:text-white'
@@ -142,7 +142,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
           <button
             type="button"
             onClick={build.onDone}
-            className="ll-focus inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-white px-3 text-[11px] font-bold text-[var(--ll-ink)] hover:bg-white/90"
+            className="ll-focus inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-white px-3 text-xs font-bold text-[var(--ll-ink)] hover:bg-white/90"
           >
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
             Done
@@ -151,7 +151,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
 
         {/* Snapping + selection tools live on one compact toolbar row. */}
         <div className="flex flex-wrap items-center gap-1 border-b border-white/10 px-3 py-1.5">
-          <span className="mr-1 shrink-0 text-[9px] font-bold uppercase tracking-[0.14em] text-white/40">
+          <span className="mr-1 shrink-0 text-xs font-bold uppercase tracking-[0.14em] text-white/40">
             Snap
           </span>
           <SnapToggle
@@ -179,7 +179,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
             type="button"
             onClick={build.onSelectAll}
             aria-label="Select every object on this storey"
-            className="ll-focus inline-flex min-h-[28px] items-center rounded-lg border border-white/12 px-2 text-[10px] font-semibold text-white/65 hover:border-white/30 hover:text-white"
+            className="ll-focus inline-flex min-h-[28px] items-center rounded-lg border border-white/12 px-2 text-xs font-semibold text-white/65 hover:border-white/30 hover:text-white"
           >
             Select all
           </button>
@@ -188,7 +188,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
             disabled={!build.canGroup}
             onClick={build.onGroup}
             aria-label="Group selected objects"
-            className="ll-focus inline-flex min-h-[28px] items-center rounded-lg border border-white/12 px-2 text-[10px] font-semibold text-white/65 hover:border-white/30 hover:text-white disabled:opacity-35"
+            className="ll-focus inline-flex min-h-[28px] items-center rounded-lg border border-white/12 px-2 text-xs font-semibold text-white/65 hover:border-white/30 hover:text-white disabled:opacity-35"
           >
             Group
           </button>
@@ -197,14 +197,14 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
             disabled={!build.canUngroup}
             onClick={build.onUngroup}
             aria-label="Ungroup selected objects"
-            className="ll-focus inline-flex min-h-[28px] items-center rounded-lg border border-white/12 px-2 text-[10px] font-semibold text-white/65 hover:border-white/30 hover:text-white disabled:opacity-35"
+            className="ll-focus inline-flex min-h-[28px] items-center rounded-lg border border-white/12 px-2 text-xs font-semibold text-white/65 hover:border-white/30 hover:text-white disabled:opacity-35"
           >
             Ungroup
           </button>
           {multiSelected && (
             <>
               <span className="mx-1 h-4 w-px bg-white/12" aria-hidden="true" />
-              <span className="shrink-0 text-[10px] font-semibold text-white/55">
+              <span className="shrink-0 text-xs font-semibold text-white/55">
                 Align {build.selectedUids.length}
               </span>
               <AlignButton axis="x" label="Along X" build={build} />
@@ -221,14 +221,14 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
               </button>
             </>
           )}
-          <span className="ml-auto shrink-0 font-mono-tabular text-[10px] text-white/40">
+          <span className="ml-auto shrink-0 font-mono-tabular text-xs text-white/40">
             {build.itemCount} on this storey
           </span>
         </div>
 
         {/* Storey selector: a property stacks up to four levels. */}
         <div className="flex items-center gap-1 overflow-x-auto border-b border-white/10 px-3 py-1.5 no-scrollbar">
-          <span className="mr-1 shrink-0 text-[9px] font-bold uppercase tracking-[0.14em] text-white/40">
+          <span className="mr-1 shrink-0 text-xs font-bold uppercase tracking-[0.14em] text-white/40">
             Storey
           </span>
           {Array.from({ length: build.levels }).map((_, level) => (
@@ -238,7 +238,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
               aria-pressed={build.level === level}
               onClick={() => build.onSelectLevel(level)}
               className={cx(
-                'll-focus inline-flex min-h-[28px] shrink-0 items-center gap-1 rounded-lg px-2 text-[10px] font-semibold',
+                'll-focus inline-flex min-h-[28px] shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-semibold',
                 build.level === level
                   ? 'bg-white text-[var(--ll-ink)]'
                   : 'text-white/65 hover:bg-white/10 hover:text-white'
@@ -272,10 +272,10 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
             {/* Placement bar */}
             {(build.placing || build.movingName) && (
               <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/14 bg-black/25 px-2.5 py-2">
-                <span className="text-[11px] font-semibold text-white">
+                <span className="text-xs font-semibold text-white">
                   {build.movingName ? `Moving ${build.movingName}` : `Placing ${build.placing?.name}`}
                 </span>
-                <span className="text-[10px] text-white/45">
+                <span className="text-xs text-white/45">
                   {build.placing?.isWall ? 'Tap a wall to hang it' : 'Tap a floor tile to place'}
                 </span>
                 <div className="ml-auto flex items-center gap-1.5">
@@ -304,7 +304,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                     <button
                       type="button"
                       onClick={build.onRotate}
-                      className="ll-focus inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-white/12 px-2 text-[10px] font-bold text-white hover:bg-white/20"
+                      className="ll-focus inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-white/12 px-2 text-xs font-bold text-white hover:bg-white/20"
                     >
                       <RotateCw className="h-3.5 w-3.5" aria-hidden="true" /> Rotate
                     </button>
@@ -312,7 +312,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                   <button
                     type="button"
                     onClick={build.onConfirmPlacement}
-                    className="ll-focus inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-[var(--ll-lamp)] px-2.5 text-[10px] font-bold text-[var(--ll-lamp-ink)] hover:brightness-105"
+                    className="ll-focus inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-[var(--ll-lamp)] px-2.5 text-xs font-bold text-[var(--ll-lamp-ink)] hover:brightness-105"
                   >
                     <Check className="h-3.5 w-3.5" aria-hidden="true" /> Confirm
                   </button>
@@ -331,8 +331,8 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
             {/* Single-object bar with the existing lamp controls */}
             {!build.placing && !build.movingName && build.selected && (
               <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/14 bg-black/25 px-2.5 py-2">
-                <span className="text-[11px] font-semibold text-white">{build.selected.name}</span>
-                <span className="font-mono-tabular text-[10px] text-white/45">
+                <span className="text-xs font-semibold text-white">{build.selected.name}</span>
+                <span className="font-mono-tabular text-xs text-white/45">
                   {build.selected.size[0]}×{build.selected.size[1]} m
                 </span>
                 {build.selected.colors.length > 0 && (
@@ -362,11 +362,11 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                       type="button"
                       onClick={build.onToggleLamp}
                       aria-pressed={build.selected.lamp.on}
-                      className="ll-focus ll-glass rounded-full px-3 py-1.5 text-[11px] font-bold"
+                      className="ll-focus ll-glass rounded-full px-3 py-1.5 text-xs font-bold"
                     >
                       {build.selected.lamp.on ? 'Lamp on' : 'Lamp off'}
                     </button>
-                    <label className="flex items-center gap-1 text-[10px] text-white/70">
+                    <label className="flex items-center gap-1 text-xs text-white/70">
                       Brightness
                       <input
                         aria-label="Lamp brightness"
@@ -385,7 +385,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                         type="button"
                         aria-pressed={build.selected?.lamp?.colorTemp === temp}
                         onClick={() => build.onLampColor?.(temp)}
-                        className="ll-focus ll-glass rounded-full px-2.5 py-1.5 text-[11px] font-bold capitalize"
+                        className="ll-focus ll-glass rounded-full px-2.5 py-1.5 text-xs font-bold capitalize"
                       >
                         {temp}
                       </button>
@@ -405,10 +405,10 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
 
             {multiSelected && (
               <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--ll-lamp)]/30 bg-[var(--ll-lamp)]/[0.07] px-2.5 py-1.5">
-                <span className="text-[11px] font-semibold text-white">
+                <span className="text-xs font-semibold text-white">
                   {build.selectedUids.length} objects selected
                 </span>
-                <span className="text-[10px] text-white/45">
+                <span className="text-xs text-white/45">
                   Group them to move, duplicate and delete as one.
                 </span>
                 <div className="ml-auto flex items-center gap-1">
@@ -427,7 +427,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
             {build.tab === 'surfaces' && (
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-white/45">
+                  <span className="block text-xs font-bold uppercase tracking-[0.12em] text-white/45">
                     Floor finish
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -440,7 +440,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                           aria-pressed={active}
                           onClick={() => build.onFloorChange(floor.id)}
                           className={cx(
-                            'll-focus inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors',
+                            'll-focus inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors',
                             active
                               ? 'border-white bg-white text-[var(--ll-ink)]'
                               : 'border-white/12 bg-white/[0.06] text-white/80 hover:border-white/30'
@@ -458,7 +458,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-white/45">
+                  <span className="block text-xs font-bold uppercase tracking-[0.12em] text-white/45">
                     Wall paint
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -471,7 +471,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                           aria-pressed={active}
                           onClick={() => build.onWallChange(wall.id)}
                           className={cx(
-                            'll-focus inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors',
+                            'll-focus inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors',
                             active
                               ? 'border-white bg-white text-[var(--ll-ink)]'
                               : 'border-white/12 bg-white/[0.06] text-white/80 hover:border-white/30'
@@ -493,7 +493,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
 
             {build.tab === 'presets' && (
               <div className="space-y-2">
-                <p className="flex items-center gap-1.5 text-[10px] text-white/45">
+                <p className="flex items-center gap-1.5 text-xs text-white/45">
                   <Sparkles className="h-3 w-3 text-[var(--ll-lamp)]" aria-hidden="true" />
                   Start from a theme, then change anything. <span className="text-white/70">Fully editable.</span>
                 </p>
@@ -511,11 +511,11 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                           : 'border-white/12 bg-white/[0.06] text-white hover:border-white/30'
                       )}
                     >
-                      <span className="text-[11px] font-semibold">{preset.name}</span>
+                      <span className="text-xs font-semibold">{preset.name}</span>
                       {preset.description && (
                         <span
                           className={cx(
-                            'line-clamp-2 text-[10px] leading-snug',
+                            'line-clamp-2 text-xs leading-snug',
                             preset.active ? 'text-black/55' : 'text-white/45'
                           )}
                         >
@@ -524,7 +524,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
                       )}
                       <span
                         className={cx(
-                          'font-mono-tabular text-[10px]',
+                          'font-mono-tabular text-xs',
                           preset.active ? 'text-black/50' : 'text-white/40'
                         )}
                       >
@@ -536,7 +536,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-white/40">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/40">
               {!touch && (
                 <span className="inline-flex items-center gap-1">
                   <Sparkles className="h-3 w-3" aria-hidden="true" /> Drag items to move · Arrows nudge · R rotates ·
@@ -570,7 +570,7 @@ const SnapToggle: React.FC<{
     aria-label={`${label} snapping ${on ? 'on' : 'off'}`}
     onClick={onClick}
     className={cx(
-      'll-focus inline-flex min-h-[28px] items-center gap-1 rounded-lg border px-2 text-[10px] font-semibold transition-colors',
+      'll-focus inline-flex min-h-[28px] items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors',
       on
         ? 'border-[var(--ll-lamp)]/45 bg-[var(--ll-lamp)]/15 text-white'
         : 'border-white/12 text-white/45 hover:border-white/25 hover:text-white/75'
@@ -590,7 +590,7 @@ const AlignButton: React.FC<{
     type="button"
     onClick={() => build.onAlign(axis)}
     aria-label={`Align selected objects ${label}`}
-    className="ll-focus inline-flex min-h-[28px] items-center gap-1 rounded-lg border border-white/12 px-2 text-[10px] font-semibold text-white/65 hover:border-white/30 hover:text-white"
+    className="ll-focus inline-flex min-h-[28px] items-center gap-1 rounded-lg border border-white/12 px-2 text-xs font-semibold text-white/65 hover:border-white/30 hover:text-white"
   >
     <Move className="h-3 w-3" aria-hidden="true" />
     {axis === 'x' ? 'X' : axis === 'z' ? 'Z' : axis === 'center-x' ? 'CX' : 'CZ'}
@@ -609,7 +609,7 @@ const BuildMiniAction: React.FC<{
     title={label}
     aria-label={label}
     className={cx(
-      'll-focus ll-glass inline-flex min-h-[34px] items-center gap-1 rounded-full px-2.5 text-[11px] font-bold',
+      'll-focus ll-glass inline-flex min-h-[34px] items-center gap-1 rounded-full px-2.5 text-xs font-bold',
       danger ? 'text-rose-100' : 'text-white'
     )}
   >

@@ -274,7 +274,7 @@ function GameHost({ entry }: { entry: GameEntry }) {
             Could not enter
           </div>
           <p className="mt-2 text-xs leading-relaxed text-slate-400">{error}</p>
-          <p className="mt-2 text-[11px] leading-relaxed text-slate-600">
+          <p className="mt-2 text-xs leading-relaxed text-slate-600">
             No new account or session was created. If you were disconnected, your character, room and
             messages are still attached to the same account.
           </p>

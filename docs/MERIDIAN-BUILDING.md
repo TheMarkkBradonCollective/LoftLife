@@ -2,7 +2,7 @@
 
 The **LoftLife Meridian** is the canonical building for this project: one connected
 ten-level resort, marketplace and residential building on a 212 × 144 m envelope.
-It replaces the previous nine-level, 65-suite casino hotel, whose single 24 m gallery
+It replaces the previous casino hotel, whose single 24 m gallery
 and single lift per interior could not serve a building of this footprint.
 
 Everything below is generated from one module: `shared/resort-architecture.mjs`.
@@ -26,6 +26,33 @@ tests all read the same data, so a plan cannot drift from the building.
 | L9 (`9`) | Pool deck, cabanas, sky lounge, rooftop dining, event deck, garden | 4 | 10,496 m² | 5.4 m |
 
 Building height 48.8 m, floor-to-floor 4.05 m, 9 m column grid.
+
+## City exterior
+
+The building the player walks up to is built by `src/game/meridianExterior.ts` from
+`CITY_LAYOUT.hotelWings`, which lays three wings on the hotel's own city blocks:
+
+| Wing | Street-space width | Depth | Roof | Programme |
+| --- | --- | --- | --- | --- |
+| West | 29.3 m | 23.4 m | 40.2 m | Fashion wing, steps back above L7 to a planted terrace |
+| Central | 31.2 m | 23.4 m | 43.8 m | Arrival portal, atrium lantern, pool deck, cabanas |
+| East | 24.1 m | 23.4 m | 36.6 m | Dining wing, cantilevers 2.6 m over the pavement above L7 |
+
+The three wings span 112.2 m across the precinct, are joined at L2 and L9 by glazed
+galleries that bridge the two retained streets, and share one arrival line on the
+north edge, facing the civic plaza across 28th Street. Storey heights are the plan's
+stack: 0–9.6 glazed podium, 9.6–16.8 entertainment band with warm slot windows,
+16.8–38.4 six residential floors of limestone spandrels and ribbon windows,
+38.4–43.8 rooftop volumes. The parapets are rings, not lids, so the pool, lantern,
+restaurant and terrace read from above.
+
+**Known dimensional mismatch:** the interiors are planned at 1:1 on the 212 × 144 m
+envelope, while the city plot allows a 112.2 × 23.4 m precinct. The three-wing parti,
+the storey stack and the level programme match; the interior galleries are
+longer and deeper than the exterior wings. Closing that gap needs either a larger
+city parcel (a multi-block redevelopment, with the retained streets bridged) or a
+re-planned interior at the city scale. Neither is done. This is decision gate G1 in the
+[recovery plan](RECOVERY-PLAN.md); no visual polish starts before it is resolved.
 
 ## Residences
 

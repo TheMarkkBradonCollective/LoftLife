@@ -21,11 +21,11 @@ export const PlatformNotice: React.FC<PlatformNoticeProps> = ({ platformLabel })
         <Lock className="w-4 h-4" />
       </span>
       <div className="min-w-0">
-        <p className="text-[11px] font-bold uppercase tracking-widest text-amber-300">
+        <p className="text-xs font-bold uppercase tracking-widest text-amber-300">
           {platformLabel} · Gameplay unavailable
         </p>
         <p className="mt-1 text-xs leading-snug text-amber-100/90">{MOBILE_GAMEPLAY_MESSAGE}</p>
-        <p className="mt-1.5 flex items-center gap-1.5 text-[10px] text-amber-200/70">
+        <p className="mt-1.5 flex items-center gap-1.5 text-xs text-amber-200/70">
           <Smartphone className="w-3 h-3" />
           Account, chat, friends, worlds browsing, settings and loft editing stay available.
         </p>

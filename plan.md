@@ -6,6 +6,10 @@ _Last updated: 30 November 2026_
 
 This document is the product-level source of truth for what LoftLife is meant to become and why. It complements, rather than replaces, the implementation-focused [docs/ROADMAP.md](docs/ROADMAP.md), architecture notes and validation reports.
 
+> **Delivery status:** the authoritative per-requirement state is
+> [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md); the recovery sequence is
+> [docs/RECOVERY-PLAN.md](docs/RECOVERY-PLAN.md).
+
 - [Discord community integration](docs/DISCORD-COMMUNITY-INTEGRATION.md) — official server structure, private user-created city categories, account linking, role synchronization, permissions, bot architecture and rollout phases.
 
 ---
@@ -111,7 +115,7 @@ LoftLife should support many kinds of player-created places, not just decorated 
 - Clothing shops are browse-and-purchase. Purchased clothing enters inventory; outfit changes happen at the home closet. Players can save unlimited outfits.
 - Personal hotel suite and player-owned worlds should feel like destinations, not admin screens.
 - Preserve the established hotel journey: enter through the lobby, use the elevator, reach the correct floor and visit a suite. Keep hotel navigation and room ownership coherent as the hotel expands.
-- The current codebase has a four-floor hotel foundation. The broader design target calls for a larger hotel with seven floors and 65 rooms; the floor-by-floor room allocation needs a consistent final layout before implementation because the earlier stated per-floor count and total do not mathematically match.
+- The hotel foundation is now the ten-level LoftLife Meridian: B1 marketplace, L1 lobby, L2 gaming and entertainment, L3–L8 residences and L9 rooftop. Capacity and allocation are resolved in `shared/hotel-layout.mjs` (281 suites, 47 door slots per floor, 24 guest rooms); the earlier hotel target is superseded.
 
 ### Pillar F — Activities, events and reasons to return
 
@@ -153,9 +157,9 @@ The current README and implementation documentation describe these foundations. 
 - **Accounts and identity:** account sessions, guest sessions, persistent character/profile and server-side validation.
 - **Social:** friends, requests, blocking, city/world/party chat, DMs, presence, parties and proximity voice signalling.
 - **Worlds:** player-owned spaces, publishing, access modes, collaborator permissions and building foundations.
-- **Economy:** Yuanzi and Tongbao wallets, server-priced shop, inventory, append-only ledger and daily reward. Earning rates, exchange rates and real-money monetization remain explicit product decisions.
+- **Economy:** one MARKS (₥) currency — wallet, TG-Banking account and card, physical cash, server-priced shop, inventory, append-only ledger and daily reward. Legacy ledger tags are read-only. Earning rates, pricing and real-money monetization remain explicit product decisions.
 - **TheCity:** A–Z diagonal streets × 1st–30th streets, city map, procedural buildings, traffic and street signals.
-- **Hotel:** lobby, elevator, floors and suites are implemented in the current foundation; the larger seven-floor/65-room target remains an expansion goal.
+- **Hotel:** the ten-level Meridian, its suites and its circulation are implemented; footprint coherence, circulation wiring and verification are tracked in the [recovery plan](docs/RECOVERY-PLAN.md).
 - **Transportation:** airport and travel flows plus two rideable LoftLine routes are documented in the current implementation.
 - **Testing:** automated API, permission, economy, voice, transit, city presence/capacity and Worker-path checks exist. Automated tests do not replace live two-device acceptance testing.
 
@@ -234,10 +238,10 @@ A release is ready when:
 
 ## 8. Product decisions that must not be guessed
 
-- Yuanzi/Tongbao earning rates, exchange rate and real-money purchase rules.
+- MARKS earning rates, item pricing and any real-money purchase rules.
 - Paid item catalogue and exact pricing beyond the existing server-defined prices.
 - Custom upload licensing, moderation and technical limits.
-- Final hotel room numbering and exact allocation across seven floors / 65 rooms.
+- Activity stakes and reward values, including the casino's chip policy (gate G2).
 - Activity reward values and any competitive ranking rules.
 - Any feature that creates recurring hosting, voice relay, storage or moderation costs.
 
@@ -271,10 +275,11 @@ names missing external access; **Next** is unstarted. Deeper detail lives in
 | Real previews + searchable gallery for imported models | Done | `npm run assets:kenney`, `npm run assets:gallery`, `public/asset-gallery.html` |
 | Runtime GLB loading (lazy, deduped, LRU, pending rebuild, R2-ready URLs) | Done | `src/game/assets/kenneyRuntime.ts`, `RoomViewport.tsx`, `BuildPanel.tsx` |
 | Character library (51 records; pedestrian/service/accessibility separation) | Done | `shared/catalog/character-library.mjs`, `server/test/character-vehicle-libraries.test.mjs` |
-| City crowd (50 agents, sidewalk loops, corner crossings, venue visits, reactions, LOD/recycling) | Done | `shared/city-crowd.mjs`, `src/game/cityCrowd.ts`, `npm run check:people` |
+| City crowd (50 agents, sidewalk loops, corner crossings, venue visits, reactions, LOD/recycling) | Partial | `shared/city-crowd.mjs`, `src/game/cityCrowd.ts`; implemented and checked, **not wired into the rendered city** |
 | Animation foundation (13 states, distance-driven stride, server validation) | Done | `shared/animation.mjs`, `src/game/avatar.ts`, `server/realtime.mjs` |
 | Vehicle library (134 models / 12 groups, real previews, group filters) | Done | `shared/catalog/vehicle-library.mjs`, `src/game/kenneyCatalog.ts`, gallery |
-| In-world traffic + transit (16 cars, 4 buses, 2 metro trains, 6 parked cars; server-owned LoftLine preserved) | Done | `src/game/cityTraffic.ts`, `server/transit.mjs`, `RoomViewport.tsx` |
+| LoftLine transit (4 buses, 2 metro trains, server-owned seats) | Done | `server/transit.mjs`, `RoomViewport.tsx` |
+| Ambient city traffic (16 cars, 6 parked cars) | Partial | `src/game/cityTraffic.ts`; implemented and checked, **not wired into the rendered city** |
 | Vehicle enter/exit animation and seating metadata | Done | `shared/animation.mjs`, `src/game/avatar.ts`; free driving is not implemented |
 | Weapon/gambling exclusion + full 49-kit classification | Done | `KENNEY_SUMMARY`, `docs/KENNEY-ASSET-LIBRARY.md` |
 | Placement persistence (online-mount autosave gate, integer cell snapping) | Done | `src/App.tsx`, `src/game/gridMath.ts`; verified by live place → PUT 200 → reload |

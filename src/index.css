@@ -700,7 +700,7 @@ button:active:not(:disabled),
 
 .ll-kicker {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -1026,7 +1026,7 @@ button:active:not(:disabled),
 .ll-prompt span {
   display: block;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1191,7 +1191,7 @@ button:active:not(:disabled),
     top: 4px;
     left: 6px;
     font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 9px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: rgba(255, 255, 255, 0.8);
@@ -1251,7 +1251,7 @@ button:active:not(:disabled),
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 9px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.04em;
     color: rgba(255, 255, 255, 0.92);
@@ -1280,7 +1280,7 @@ button:active:not(:disabled),
     border-radius: 5px;
     border: 1px solid rgba(255, 255, 255, 0.16);
     background: rgba(12, 15, 26, 0.62);
-    font-size: 9px;
+    font-size: 12px;
     font-weight: 750;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -1959,7 +1959,7 @@ button:active:not(:disabled),
   text-transform: uppercase;
 }
 .ll-voice__projection {
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -2022,7 +2022,7 @@ button:active:not(:disabled),
   border-radius: 6px;
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.06);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 750;
   letter-spacing: 0.05em;
   color: rgba(255, 255, 255, 0.86);
@@ -2042,7 +2042,7 @@ button:active:not(:disabled),
   align-items: baseline;
   justify-content: space-between;
   gap: 6px;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 750;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -2050,7 +2050,7 @@ button:active:not(:disabled),
 }
 .ll-voice__hint {
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: 12px;
   letter-spacing: 0.02em;
   color: rgba(255, 255, 255, 0.4);
 }
@@ -2098,7 +2098,7 @@ button:active:not(:disabled),
   border-radius: 7px;
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(255, 255, 255, 0.1);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
 }
@@ -2176,7 +2176,7 @@ button:active:not(:disabled),
   padding-bottom: 2px;
 }
 .ll-vehicle__kind {
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 750;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -2186,7 +2186,7 @@ button:active:not(:disabled),
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 750;
 }
 .ll-vehicle__seats {
@@ -2196,7 +2196,7 @@ button:active:not(:disabled),
   gap: 3px;
   padding-bottom: 2px;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 12px;
   color: rgba(255, 255, 255, 0.6);
 }
 .ll-vehicle__meta {
@@ -2221,7 +2221,7 @@ button:active:not(:disabled),
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.9);
   color: var(--ll-ink);
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -2559,7 +2559,7 @@ button:active:not(:disabled),
     gap: 4px;
   }
   .ll-vitals__label {
-    font-size: 8px;
+    font-size: 12px;
     letter-spacing: 0.06em;
   }
   .ll-voice__panel {
@@ -2617,4 +2617,326 @@ button:active:not(:disabled),
     backdrop-filter: none;
     background: rgba(10, 13, 24, 0.92);
   }
+}
+
+/* ===========================================================================
+   LoftLife design system v2
+
+   Semantic layer over the existing palette. New screens use these tokens,
+   `.ll-t-*` type roles and the single `.ll-dialog-*` overlay. Legacy surfaces
+   are migrated area by area; nothing here changes the pink/lavender/blue
+   direction or the glass HUD.
+   =========================================================================== */
+:root {
+  --ll-text-caption: 12px;
+  --ll-text-sm: 14px;
+  --ll-text-body: 16px;
+  --ll-text-title: 20px;
+  --ll-text-h1: 28px;
+  --ll-text-display: 40px;
+
+  --ll-ink-muted: rgba(17, 24, 39, 0.68);
+  --ll-ink-faint: rgba(17, 24, 39, 0.62);
+  --ll-ok: #047857;
+  --ll-ok-on-night: #baffad;
+  --ll-warn: #b45309;
+  --ll-danger: #dc2626;
+
+  --ll-scrim: rgba(9, 12, 20, 0.7);
+  --ll-shadow-1: 0 6px 18px rgba(10, 12, 30, 0.18);
+  --ll-shadow-2: 0 18px 46px rgba(10, 12, 30, 0.28);
+  --ll-shadow-3: 0 28px 80px rgba(10, 12, 30, 0.38);
+
+  --ll-z-world: 0;
+  --ll-z-hud: 100;
+  --ll-z-popover: 200;
+  --ll-z-sheet: 300;
+  --ll-z-dialog: 400;
+  --ll-z-toast: 500;
+  --ll-z-system: 600;
+}
+
+/* ---- Type roles -------------------------------------------------------- */
+.ll-t-display,
+.ll-t-h1,
+.ll-t-h2,
+.ll-t-title,
+.ll-t-body,
+.ll-t-body-s,
+.ll-t-caption,
+.ll-t-mono {
+  margin: 0;
+}
+.ll-t-display {
+  font-family: var(--font-display);
+  font-size: var(--ll-text-display);
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.ll-t-h1 {
+  font-family: var(--font-display);
+  font-size: var(--ll-text-h1);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.ll-t-h2 {
+  font-size: var(--ll-text-title);
+  line-height: 1.3;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.ll-t-title {
+  font-size: var(--ll-text-body);
+  line-height: 1.35;
+  font-weight: 700;
+}
+.ll-t-body {
+  font-size: var(--ll-text-body);
+  line-height: 1.5;
+  font-weight: 400;
+}
+.ll-t-body-s {
+  font-size: var(--ll-text-sm);
+  line-height: 1.45;
+  font-weight: 500;
+}
+.ll-t-caption {
+  font-size: var(--ll-text-caption);
+  line-height: 1.4;
+  font-weight: 600;
+}
+.ll-t-mono {
+  font-family: var(--font-mono);
+  font-size: var(--ll-text-caption);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- The single dialog ------------------------------------------------ */
+.ll-dialog-root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ll-z-dialog);
+  display: flex;
+  justify-content: center;
+}
+.ll-dialog-root--modal {
+  align-items: flex-end;
+}
+.ll-dialog-root--anchored {
+  display: block;
+  pointer-events: none;
+}
+
+.ll-dialog-scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: var(--ll-scrim);
+  cursor: default;
+  animation: ll-fade-in 160ms ease both;
+}
+
+.ll-dialog-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  max-height: calc(100dvh - var(--ll-safe-top, 0px) - 8px);
+  overflow: hidden;
+  border-radius: var(--ll-radius-sheet) var(--ll-radius-sheet) 0 0;
+  outline: none;
+  animation: ll-rise-in 260ms var(--ll-ease) both;
+}
+.ll-dialog-panel--glass {
+  color: #fff;
+  /* Nearly opaque on purpose: dialogue must stay readable over a bright 3D
+     scene or a sunlit city. The glass reads through the edge, tint and blur,
+     not through the body copy. */
+  background:
+    radial-gradient(120% 70% at 12% 0%, rgba(244, 114, 182, 0.15), transparent 60%),
+    radial-gradient(100% 70% at 100% 100%, rgba(56, 189, 248, 0.13), transparent 62%),
+    linear-gradient(160deg, rgba(24, 28, 48, 0.97), rgba(11, 14, 26, 0.95));
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: var(--ll-shadow-3), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+}
+.ll-dialog-panel--paper {
+  color: var(--ll-ink);
+  background:
+    radial-gradient(120% 55% at 0% 0%, rgba(244, 114, 182, 0.14), transparent 58%),
+    radial-gradient(110% 55% at 100% 100%, rgba(56, 189, 248, 0.12), transparent 58%),
+    #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: var(--ll-shadow-3);
+  color-scheme: light;
+}
+.ll-dialog-panel--plain {
+  color: var(--ll-cream);
+  background: var(--ll-panel);
+  border: 1px solid var(--ll-hairline-quiet);
+  box-shadow: var(--ll-shadow-2);
+}
+
+.ll-dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  min-height: 64px;
+  padding: 12px 12px 12px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.ll-dialog-panel--paper .ll-dialog-header {
+  border-bottom-color: rgba(17, 24, 39, 0.08);
+}
+.ll-dialog-icon {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.ll-dialog-panel--paper .ll-dialog-icon {
+  background: rgba(167, 139, 250, 0.12);
+  border-color: rgba(167, 139, 250, 0.24);
+  color: var(--ll-lamp-deep);
+}
+.ll-dialog-eyebrow {
+  margin: 0 0 2px;
+  font-size: var(--ll-text-caption);
+  line-height: 1.35;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.66);
+}
+.ll-dialog-panel--paper .ll-dialog-eyebrow {
+  color: var(--ll-ink-muted);
+}
+.ll-dialog-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--ll-text-title);
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: inherit;
+}
+.ll-dialog-close {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  color: rgba(255, 255, 255, 0.72);
+  background: transparent;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.ll-dialog-close:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+.ll-dialog-panel--paper .ll-dialog-close {
+  color: rgba(17, 24, 39, 0.6);
+}
+.ll-dialog-panel--paper .ll-dialog-close:hover {
+  color: var(--ll-ink);
+  background: rgba(17, 24, 39, 0.05);
+}
+
+.ll-dialog-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  padding-bottom: calc(16px + var(--ll-safe-bottom, 0px));
+  -webkit-overflow-scrolling: touch;
+}
+.ll-dialog-footer {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px calc(12px + var(--ll-safe-bottom, 0px));
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.ll-dialog-panel--paper .ll-dialog-footer {
+  border-top-color: rgba(17, 24, 39, 0.08);
+}
+
+.ll-dialog-panel--anchored {
+  position: absolute;
+  max-height: calc(100dvh - 24px);
+  border-radius: var(--ll-radius);
+  animation: ll-pop-in 200ms var(--ll-ease) both;
+  pointer-events: auto;
+}
+
+@media (min-width: 640px) {
+  .ll-dialog-root--modal {
+    align-items: center;
+    padding: 20px;
+  }
+  .ll-dialog-panel {
+    width: 100%;
+    max-width: var(--ll-dialog-width, 420px);
+    max-height: min(760px, calc(100dvh - 40px));
+    border-radius: var(--ll-radius-sheet);
+  }
+  .ll-dialog-panel--sm {
+    --ll-dialog-width: 420px;
+  }
+  .ll-dialog-panel--md {
+    --ll-dialog-width: 560px;
+  }
+  .ll-dialog-panel--lg {
+    --ll-dialog-width: 760px;
+  }
+  .ll-dialog-panel--xl {
+    --ll-dialog-width: 1020px;
+  }
+  .ll-dialog-panel--full {
+    --ll-dialog-width: min(1280px, calc(100vw - 40px));
+    max-height: calc(100dvh - 40px);
+  }
+  .ll-dialog-body {
+    padding-bottom: 16px;
+  }
+  .ll-dialog-footer {
+    padding-bottom: 12px;
+  }
+}
+
+.ll-dialog-field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--ll-text-sm);
+  font-weight: 700;
+  color: var(--ll-ink-muted);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .ll-dialog-panel--glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #14182b;
+  }
+}
+
+@keyframes ll-rise-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
 }

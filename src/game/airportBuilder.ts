@@ -810,7 +810,7 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
   // Ground transport desks.
   for (const [x, label, sub] of [
     [43, 'TAXI', 'RANK 1 · LEVEL 0'],
-    [48, 'HOTEL SHUTTLE', 'LOFTLIFE GRAND HOTEL'],
+    [48, 'HOTEL SHUTTLE', 'LOFTLIFE LOFTLIFE MERIDIAN'],
     [52, 'AIRPORT RAIL', 'CITY LINE · 6 MIN'],
   ] as const) {
     b.box('panel', 3.0, 1.0, 0.9, x, 0.5, 12);

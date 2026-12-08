@@ -64,7 +64,7 @@ export const ActionCluster: React.FC<ActionClusterProps> = ({
               style={{ animationDelay: `${Math.min(index, 4) * 25}ms` }}
             >
               {showLabels && columns === 1 && (
-                <span className="ll-hud-text text-[12px] font-extrabold" aria-hidden="true">
+                <span className="ll-hud-text text-xs font-extrabold" aria-hidden="true">
                   {action.label}
                 </span>
               )}
@@ -112,7 +112,7 @@ export const ActionCluster: React.FC<ActionClusterProps> = ({
             </span>
             <span className="min-w-0">
               <span className="block truncate text-xs font-bold">{primary.label}</span>
-              <span className="block text-[10px] font-semibold uppercase tracking-wider text-white/65">{primary.verb}{primary.hint ? ` · ${primary.hint}` : ''}</span>
+              <span className="block text-xs font-semibold uppercase tracking-wider text-white/65">{primary.verb}{primary.hint ? ` · ${primary.hint}` : ''}</span>
             </span>
           </button>
         </div>

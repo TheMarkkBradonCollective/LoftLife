@@ -38,7 +38,7 @@ export const CITY_TRAVEL_DESTINATIONS = [
   },
   {
     id: 'city-hotel',
-    label: 'Grand Hotel Lobby',
+    label: 'Meridian Lobby',
     kind: 'city',
     location: 'lobby',
     blurb: 'LoftLife\'s seven-floor flagship hotel.',

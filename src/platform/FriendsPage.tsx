@@ -112,7 +112,7 @@ export function FriendsPage({
               {busy === 'add' ? 'Sending…' : 'Send friend request'}
             </button>
           </form>
-          <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+          <p className="mt-2 text-xs leading-relaxed text-slate-500">
             Player search uses the account handle. Requests respect the other player&apos;s privacy
             setting and are refused server-side when they are not accepting requests.
           </p>
@@ -150,7 +150,7 @@ export function FriendsPage({
                     <div className="truncate text-sm font-semibold text-slate-100">
                       {friend.displayName}
                     </div>
-                    <div className="text-[10px] text-slate-500">@{friend.handle}</div>
+                    <div className="text-xs text-slate-500">@{friend.handle}</div>
                   </div>
                   <button
                     type="button"
@@ -171,7 +171,7 @@ export function FriendsPage({
               ))}
               {data.outgoingRequests.length > 0 && (
                 <div>
-                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Sent
                   </div>
                   <ul className="space-y-1">
@@ -224,7 +224,7 @@ export function FriendsPage({
                       <div className="truncate text-sm font-semibold text-slate-100">
                         {friend.displayName}
                       </div>
-                      <div className="truncate text-[10px] text-slate-500">@{friend.handle}</div>
+                      <div className="truncate text-xs text-slate-500">@{friend.handle}</div>
                     </div>
                     <Badge tone="green">Friend</Badge>
                   </div>
@@ -263,7 +263,7 @@ export function FriendsPage({
                   </div>
 
                   {!world && (
-                    <div className="mt-2 flex items-center gap-1.5 text-[10px] text-slate-600">
+                    <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-600">
                       <ArrowRight className="h-3 w-3" />
                       No world from this friend is open to you yet.
                     </div>
@@ -275,7 +275,7 @@ export function FriendsPage({
         )}
       </section>
 
-      <p className="rounded-xl border border-white/6 bg-black/20 px-3 py-2 text-[11px] leading-relaxed text-slate-500">
+      <p className="rounded-xl border border-white/6 bg-black/20 px-3 py-2 text-xs leading-relaxed text-slate-500">
         Per-player online status is not exposed by the platform API. Presence is shown inside a world,
         where the realtime server knows who is in the same instance.
       </p>

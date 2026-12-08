@@ -501,7 +501,8 @@ function drawScaleBar(
   scale: number,
   pixelRatio: number
 ) {
-  let metres = 10;
+  const steps = [1, 2, 5, 10, 20, 25, 50, 100, 200];
+  let metres = steps.find((step) => step * scale >= 70) ?? 200;
   while (metres > 1 && metres * scale > 140) metres /= 2;
   const width = metres * scale;
   ctx.save();
@@ -720,7 +721,21 @@ export function drawBuildingPlan(
       true
     );
 
-    // Title block and drawing furniture.
+    // Title block and drawing furniture. Clear a paper margin first so a
+    // dimension or door label near the plate edge cannot collide with it.
+    const blockTop = height - 42;
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(0, blockTop, 190, 42);
+    ctx.fillRect(width - 184, blockTop, 184, 42);
+    ctx.strokeStyle = HAIR;
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(0, blockTop);
+    ctx.lineTo(190, blockTop);
+    ctx.moveTo(width - 184, blockTop);
+    ctx.lineTo(width, blockTop);
+    ctx.stroke();
+
     ctx.fillStyle = INK;
     ctx.textAlign = 'left';
     ctx.font = "700 11px 'JetBrains Mono', ui-monospace, monospace";

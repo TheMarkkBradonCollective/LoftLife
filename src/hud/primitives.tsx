@@ -1,5 +1,6 @@
-import React from 'react';
-import { Loader2 } from 'lucide-react';
+import React, { useCallback, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { Loader2, X } from 'lucide-react';
 
 export const cx = (...parts: Array<string | false | null | undefined>) =>
   parts.filter(Boolean).join(' ');
@@ -16,31 +17,35 @@ export interface HudButtonProps
   icon?: React.ReactNode;
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'quiet';
   theme?: HudTheme;
+  size?: 'sm' | 'md' | 'lg';
   pressed?: boolean;
   loading?: boolean;
   block?: boolean;
 }
 
+const BUTTON_HEIGHT = { sm: 44, md: 44, lg: 52 } as const;
+
 /**
- * Labelled HUD button. Touch targets are >= 40px; the primary action uses a
- * dark charcoal surface on light menus and a translucent glass surface over
- * the world. LoftLife green never fills a large control.
+ * The one labelled button. Every screen uses this or `.ll-btn`; both share the
+ * same heights, radius and type scale. Touch targets never drop below 44px.
  */
 export const HudButton: React.FC<HudButtonProps> = ({
   children,
   icon,
   variant = 'secondary',
   theme = 'dark',
+  size = 'md',
   pressed,
   loading = false,
   block = false,
   disabled,
   className,
   type = 'button',
+  style,
   ...rest
 }) => {
   const base =
-    'll-focus inline-flex items-center justify-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors select-none disabled:opacity-45 disabled:pointer-events-none min-h-[44px]';
+    'll-focus inline-flex items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors select-none disabled:opacity-45 disabled:pointer-events-none';
   const tokens: Record<string, Record<HudTheme, string>> = {
     primary: {
       dark: 'bg-white text-[var(--ll-ink)] hover:bg-white/90',
@@ -68,6 +73,7 @@ export const HudButton: React.FC<HudButtonProps> = ({
       type={type}
       disabled={disabled || loading}
       aria-pressed={pressed}
+      style={{ minHeight: BUTTON_HEIGHT[size], ...style }}
       className={cx(base, tokens[variant][theme], block && 'w-full', className)}
       {...rest}
     >
@@ -76,6 +82,9 @@ export const HudButton: React.FC<HudButtonProps> = ({
     </button>
   );
 };
+
+/** Alias for new code; `HudButton` stays for existing imports. */
+export const Button = HudButton;
 
 export interface HudIconButtonProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
@@ -89,7 +98,7 @@ export interface HudIconButtonProps
   loading?: boolean;
 }
 
-const ICON_SIZES = { sm: 36, md: 44, lg: 48 } as const;
+const ICON_SIZES = { sm: 44, md: 44, lg: 48 } as const;
 
 /** Icon-only control. `label` is required so every button has an accessible name. */
 export const HudIconButton: React.FC<HudIconButtonProps> = ({
@@ -135,8 +144,201 @@ export const HudIconButton: React.FC<HudIconButtonProps> = ({
   );
 };
 
+export const IconButton = HudIconButton;
+
 /* ---------------------------------------------------------------------------
-   Surfaces & layout
+   Dialog
+   ------------------------------------------------------------------------- */
+
+export interface DialogAnchor {
+  x: number;
+  y: number;
+  width?: number;
+}
+
+export interface DialogProps {
+  open: boolean;
+  onClose: () => void;
+  title?: React.ReactNode;
+  eyebrow?: React.ReactNode;
+  icon?: React.ReactNode;
+  headerExtra?: React.ReactNode;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+  /** `glass` for in-world panels, `paper` for reading surfaces. */
+  variant?: 'glass' | 'paper' | 'plain';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
+  /** Anchored popovers have no scrim and keep the world interactive. */
+  anchor?: DialogAnchor | null;
+  className?: string;
+  bodyClassName?: string;
+  hideClose?: boolean;
+  closeLabel?: string;
+  testId?: string;
+}
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * The single dialog/sheet implementation.
+ *
+ * Mobile: a full-width sheet anchored to the bottom, above the home indicator.
+ * Tablet/desktop: a centred panel. Anchored mode is a world-space popover with
+ * no scrim. Handles Escape, focus trap, focus return, scroll lock, 44px close,
+ * and `100dvh` so mobile browser chrome cannot clip it.
+ */
+export const Dialog: React.FC<DialogProps> = ({
+  open,
+  onClose,
+  title,
+  eyebrow,
+  icon,
+  headerExtra,
+  children,
+  footer,
+  variant = 'glass',
+  size = 'sm',
+  anchor = null,
+  className,
+  bodyClassName,
+  hideClose = false,
+  closeLabel = 'Close dialog',
+  testId,
+}) => {
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const restoreRef = useRef<HTMLElement | null>(null);
+  const anchored = Boolean(anchor);
+
+  const close = useCallback(() => {
+    onClose();
+  }, [onClose]);
+
+  // Modal dialogs own the scroll; anchored popovers leave the world live.
+  useEffect(() => {
+    if (!open || anchored) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [open, anchored]);
+
+  useEffect(() => {
+    if (!open) return;
+    restoreRef.current = document.activeElement as HTMLElement | null;
+    const panel = panelRef.current;
+    panel?.focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if (event.key !== 'Tab' || !panel) return;
+      const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+        (item) => item.offsetParent !== null || item === document.activeElement
+      );
+      if (items.length === 0) {
+        event.preventDefault();
+        panel.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      restoreRef.current?.focus?.();
+    };
+  }, [open, close]);
+
+  if (!open) return null;
+
+  const width = anchor?.width ?? 320;
+  const anchorStyle = anchor
+    ? {
+        left: `min(max(12px, ${Math.round(anchor.x + 18)}px), calc(100vw - ${width + 12}px))`,
+        top: `clamp(12px, ${Math.round(anchor.y - 24)}px, calc(100dvh - 260px))`,
+        width: `min(${width}px, calc(100vw - 24px))`,
+      }
+    : undefined;
+
+  const panel = (
+    <div
+      ref={panelRef}
+      role="dialog"
+      aria-modal={anchored ? undefined : true}
+      aria-label={typeof title === 'string' ? title : undefined}
+      tabIndex={-1}
+      data-testid={testId}
+      data-variant={variant}
+      className={cx(
+        'll-dialog-panel',
+        `ll-dialog-panel--${variant}`,
+        `ll-dialog-panel--${size}`,
+        anchored && 'll-dialog-panel--anchored',
+        className
+      )}
+      style={anchorStyle}
+    >
+      {(title || eyebrow || icon || !hideClose) && (
+        <header className="ll-dialog-header">
+          {icon && <span className="ll-dialog-icon">{icon}</span>}
+          <div className="min-w-0 flex-1">
+            {eyebrow && <p className="ll-dialog-eyebrow">{eyebrow}</p>}
+            {title && <h2 className="ll-dialog-title">{title}</h2>}
+          </div>
+          {headerExtra}
+          {!hideClose && (
+            <button
+              type="button"
+              onClick={close}
+              aria-label={closeLabel}
+              className="ll-dialog-close"
+            >
+              <X className="w-5 h-5" aria-hidden="true" />
+            </button>
+          )}
+        </header>
+      )}
+      <div className={cx('ll-dialog-body', bodyClassName)}>{children}</div>
+      {footer && <footer className="ll-dialog-footer">{footer}</footer>}
+    </div>
+  );
+
+  return createPortal(
+    <div
+      className={cx('ll-dialog-root', anchored ? 'll-dialog-root--anchored' : 'll-dialog-root--modal')}
+      data-dialog-root=""
+    >
+      {!anchored && (
+        <button
+          type="button"
+          aria-label={closeLabel}
+          tabIndex={-1}
+          onClick={close}
+          className="ll-dialog-scrim"
+        />
+      )}
+      {panel}
+    </div>,
+    document.body
+  );
+};
+
+/* ---------------------------------------------------------------------------
+   Surfaces, fields and rows
    ------------------------------------------------------------------------- */
 
 export const HudPill: React.FC<{
@@ -160,8 +362,8 @@ export const SectionHeading: React.FC<{ children: React.ReactNode; hint?: string
   hint,
 }) => (
   <div className="flex items-baseline justify-between gap-3">
-    <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-black/45">{children}</h3>
-    {hint && <span className="text-[11px] text-black/40">{hint}</span>}
+    <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-black/55">{children}</h3>
+    {hint && <span className="text-xs text-black/55">{hint}</span>}
   </div>
 );
 
@@ -174,15 +376,13 @@ export const MenuRow: React.FC<{
   <div className="flex items-center justify-between gap-3 py-2.5">
     <div className="flex items-start gap-2.5 min-w-0">
       {icon && (
-        <span className="w-8 h-8 rounded-lg bg-black/[0.05] text-[var(--ll-ink)]/70 flex items-center justify-center shrink-0 mt-0.5">
+        <span className="w-9 h-9 rounded-xl bg-black/[0.05] text-[var(--ll-ink)]/70 flex items-center justify-center shrink-0 mt-0.5">
           {icon}
         </span>
       )}
       <div className="min-w-0">
-        <span className="block text-[13px] font-semibold text-[var(--ll-ink)]">{title}</span>
-        {detail && (
-          <span className="block text-[11px] leading-snug text-black/50 mt-0.5">{detail}</span>
-        )}
+        <span className="block text-sm font-semibold text-[var(--ll-ink)]">{title}</span>
+        {detail && <span className="block text-xs leading-snug text-black/60 mt-0.5">{detail}</span>}
       </div>
     </div>
     {children && <div className="flex items-center gap-1.5 shrink-0">{children}</div>}
@@ -196,9 +396,9 @@ export const HudBadge: React.FC<{
 }> = ({ children, tone = 'neutral', className }) => (
   <span
     className={cx(
-      'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold',
-      tone === 'live' && 'bg-[#e8f7e5] text-[#25612a]',
-      tone === 'warn' && 'bg-amber-50 text-amber-800',
+      'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold',
+      tone === 'live' && 'bg-[var(--ll-live)]/15 text-[var(--ll-ok)]',
+      tone === 'warn' && 'bg-[var(--ll-warn)]/15 text-[var(--ll-warn)]',
       tone === 'dark' && 'll-btn--lamp',
       tone === 'neutral' && 'bg-black/[0.05] text-black/60',
       className
@@ -222,11 +422,11 @@ export const Toggle: React.FC<{
     aria-label={label}
     disabled={disabled}
     onClick={() => onChange(!checked)}
-    className="ll-focus flex w-full items-center justify-between gap-3 py-2.5 text-left disabled:opacity-45"
+    className="ll-focus flex w-full min-h-[44px] items-center justify-between gap-3 py-2.5 text-left disabled:opacity-45"
   >
     <span className="min-w-0">
-      <span className="block text-[13px] font-semibold text-[var(--ll-ink)]">{label}</span>
-      {detail && <span className="block text-[11px] leading-snug text-black/50">{detail}</span>}
+      <span className="block text-sm font-semibold text-[var(--ll-ink)]">{label}</span>
+      {detail && <span className="block text-xs leading-snug text-black/60">{detail}</span>}
     </span>
     <span
       aria-hidden="true"
@@ -270,14 +470,14 @@ export const Segmented: React.FC<{
           aria-pressed={selected}
           onClick={() => onChange(option.id)}
           className={cx(
-            'll-focus flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-colors min-h-[34px]',
+            'll-focus flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors min-h-[44px]',
             selected
               ? theme === 'light'
                 ? 'bg-white text-[var(--ll-ink)] shadow-sm'
                 : 'bg-white/90 text-[var(--ll-ink)]'
               : theme === 'light'
-              ? 'text-black/55 hover:text-black/80'
-              : 'text-white/65 hover:text-white'
+                ? 'text-black/60 hover:text-black/85'
+                : 'text-white/70 hover:text-white'
           )}
         >
           {option.icon}
@@ -286,4 +486,21 @@ export const Segmented: React.FC<{
       );
     })}
   </div>
+);
+
+export const Field: React.FC<{
+  label: string;
+  hint?: string;
+  error?: string | null;
+  children: React.ReactNode;
+}> = ({ label, hint, error, children }) => (
+  <label className="block">
+    <span className="ll-dialog-field-label">{label}</span>
+    {children}
+    {error ? (
+      <span className="mt-1 block text-xs font-semibold text-[var(--ll-ember)]">{error}</span>
+    ) : hint ? (
+      <span className="mt-1 block text-xs text-black/55">{hint}</span>
+    ) : null}
+  </label>
 );

@@ -46,11 +46,11 @@ function InventoryRow({ entry }: { entry: InventoryEntry }) {
         <div className="truncate text-xs font-semibold text-slate-200">
           {catalog?.name ?? entry.catalogId}
         </div>
-        <div className="text-[10px] text-slate-500">
+        <div className="text-xs text-slate-500">
           {catalog ? `${catalog.size[0]}×${catalog.size[1]}m · ${catalog.category}` : 'Catalog item'}
         </div>
       </div>
-      <span className="rounded-md bg-black/30 px-1.5 py-0.5 text-[10px] font-mono-tabular text-slate-400">
+      <span className="rounded-md bg-black/30 px-1.5 py-0.5 text-xs font-mono-tabular text-slate-400">
         ×{entry.qty}
       </span>
     </li>
@@ -112,13 +112,13 @@ export function MyLoftPage({
           <div className="absolute inset-0 bg-gradient-to-t from-[var(--ll-panel)] via-[var(--ll-panel)]/40 to-transparent" />
           <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--ll-lamp)]/75">
+              <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--ll-lamp)]/75">
                 My Loft · Private suite
               </div>
               <h1 className="font-display text-2xl font-semibold text-white sm:text-3xl">
                 {suite?.name ?? 'Your private suite'}
               </h1>
-              <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-slate-300">
+              <div className="mt-1 flex flex-wrap gap-2 text-xs text-slate-300">
                 <span>{suite ? `Suite ${suite.number} · Floor ${suite.floor}` : 'Offline device suite'}</span>
                 <span>·</span>
                 <span>{suite ? `${suite.items.length} furniture items` : 'Saved locally'}</span>
@@ -141,12 +141,12 @@ export function MyLoftPage({
 
         <div className="grid gap-4 border-t border-white/8 p-4 md:grid-cols-[260px_1fr]">
           <div className="rounded-xl border border-white/8 bg-black/20 p-3">
-            <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+            <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <Layers className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
               Room preview
             </div>
             <RoomPreview suite={suite} className="w-full rounded-lg" />
-            <div className="mt-2 grid grid-cols-2 gap-1.5 text-[10px]">
+            <div className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
               <span className="rounded-md bg-black/30 px-2 py-1 text-slate-400">{floorName}</span>
               <span className="rounded-md bg-black/30 px-2 py-1 text-slate-400">{wallName}</span>
               <span className="rounded-md bg-black/30 px-2 py-1 text-slate-400">
@@ -160,7 +160,7 @@ export function MyLoftPage({
 
           <div className="flex flex-col gap-3">
             <div>
-              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+              <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <Eye className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
                 Home options
               </div>
@@ -185,11 +185,11 @@ export function MyLoftPage({
                 <AvatarFigure config={avatar} className="h-full w-full" />
               </div>
               <div className="min-w-0">
-                <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                   Character appearance
                 </div>
                 <div className="mt-0.5 text-sm font-semibold text-white">{displayName}</div>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                <p className="mt-1 text-xs leading-relaxed text-slate-500">
                   The dashboard never bypasses the character system. Hair and makeup change at the
                   bathroom mirror or a salon, clothing is bought in shops, and outfits change at the
                   home closet. Open the suite to use the in-world studio.
@@ -207,13 +207,13 @@ export function MyLoftPage({
 
             <div className="rounded-xl border border-white/8 bg-black/20 p-3">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
                   <Shirt className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
                   Saved outfits
                 </div>
                 <Badge tone="amber">Not available yet</Badge>
               </div>
-              <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+              <p className="mt-1 text-xs leading-relaxed text-slate-500">
                 LoftLife stores your current look on the account. A saved-outfit library does not
                 exist in the backend yet, so nothing is shown here rather than a fake list.
               </p>
@@ -236,7 +236,7 @@ export function MyLoftPage({
           eyebrow="Inventory"
           title="Furniture inventory"
           action={
-            <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+            <div className="flex items-center gap-1.5 text-xs text-slate-500">
               <Package className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
               {compactNumber(furniture.reduce((total, entry) => total + entry.qty, 0))} pieces
             </div>
@@ -277,7 +277,7 @@ export function MyLoftPage({
               ))}
             </ul>
           )}
-          <div className="mt-3 flex items-center gap-1.5 text-[10px] text-slate-600">
+          <div className="mt-3 flex items-center gap-1.5 text-xs text-slate-600">
             <Check className="h-3 w-3" />
             Owned pieces unlock in the existing wardrobe studio.
           </div>
@@ -309,7 +309,7 @@ export function MyLoftPage({
               <span className="text-slate-200">{suite ? timeAgo(suite.updatedAt) : 'This device'}</span>
             </li>
           </ul>
-          <p className="mt-2 text-[10px] leading-relaxed text-slate-600">
+          <p className="mt-2 text-xs leading-relaxed text-slate-600">
             Room edits save to your account as you build. The suite remains accessible while you are
             not in TheCity.
           </p>
@@ -317,7 +317,7 @@ export function MyLoftPage({
       </div>
 
       {session.status !== 'online' && (
-        <div className="flex items-center gap-2 rounded-xl border border-amber-400/20 bg-amber-400/6 px-3 py-2 text-[11px] text-amber-100">
+        <div className="flex items-center gap-2 rounded-xl border border-amber-400/20 bg-amber-400/6 px-3 py-2 text-xs text-amber-100">
           <AvatarCircle config={avatar} name={displayName} size={26} />
           Offline: this suite preview is the room saved on this device. Sign in to load the account
           suite, furniture inventory and visitor permissions.

@@ -151,19 +151,19 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
   }
 
   const bindingRow = (action: BindingAction) => (
-    <li key={action.id} className="flex items-center gap-2 rounded-lg px-1 py-1 text-[11px]">
+    <li key={action.id} className="flex items-center gap-2 rounded-lg px-1 py-1 text-xs">
       <span className="min-w-0 flex-1" title={action.detail}>
         <span className="block truncate text-slate-300">{action.label}</span>
-        <span className="block truncate text-[9px] text-slate-600">{action.detail}</span>
+        <span className="block truncate text-xs text-slate-600">{action.detail}</span>
       </span>
-      <kbd className="rounded-md border border-white/10 bg-black/40 px-1.5 py-0.5 font-mono-tabular text-[10px] text-slate-200">
+      <kbd className="rounded-md border border-white/10 bg-black/40 px-1.5 py-0.5 font-mono-tabular text-xs text-slate-200">
         {keyLabel(controls.bindings[action.id]) || 'Unbound'}
       </kbd>
       <button
         type="button"
         onClick={() => controls.resetOne(action.id)}
         title={`Restore ${action.label} to its default`}
-        className="rounded-md px-1.5 py-0.5 text-[10px] text-slate-500 hover:bg-white/10 hover:text-white"
+        className="rounded-md px-1.5 py-0.5 text-xs text-slate-500 hover:bg-white/10 hover:text-white"
       >
         <RotateCcw className="h-3 w-3" />
       </button>
@@ -174,7 +174,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
           setBindingError(null);
           setCapturing(action);
         }}
-        className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+        className={`rounded-md px-1.5 py-0.5 text-xs font-semibold ${
           capturing?.id === action.id
             ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]'
             : 'bg-white/8 text-slate-300 hover:bg-white/15'
@@ -251,7 +251,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
         <Badge tone={sync === 'error' ? 'red' : sync === 'synced' ? 'green' : 'slate'}>
           {session.status === 'online' ? 'Account' : 'Local'}
         </Badge>
-        <span className="ml-auto text-[10px] text-slate-600">
+        <span className="ml-auto text-xs text-slate-600">
           Settings load from your account on every device, with a local copy when offline.
         </span>
       </div>
@@ -303,7 +303,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
                   />
                 </Field>
               </div>
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1 text-xs text-slate-500">
                 Handles are created with the account. Change your display name and bio on the Profile
                 page.
               </p>
@@ -320,14 +320,14 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 <div className="rounded-xl border border-white/8 bg-black/20 p-3">
                   <div className="text-xs font-semibold text-slate-200">Email & password</div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                  <p className="mt-1 text-xs leading-relaxed text-slate-500">
                     Email is held by the authentication service and is never returned to the platform
                     UI. Password changes are not exposed through an API yet, so no fake form is shown.
                   </p>
                 </div>
                 <div className="rounded-xl border border-white/8 bg-black/20 p-3">
                   <div className="text-xs font-semibold text-slate-200">Session</div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                  <p className="mt-1 text-xs leading-relaxed text-slate-500">
                     This device is signed in with a bearer session minted by the Cloudflare edge.
                     Logging out revokes it. Per-device session management is not implemented yet.
                   </p>
@@ -396,7 +396,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
                   }
                 />
               </div>
-              <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+              <p className="mt-3 text-xs leading-relaxed text-slate-500">
                 Online status is not exposed per player by the platform API. In a world, presence is
                 visible to players in the same instance; the server does not publish a global online
                 list, so there is no visibility toggle to misrepresent.
@@ -497,7 +497,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
               <div className="mt-3 rounded-xl border border-white/8 bg-black/20 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-slate-200">Voice activation sensitivity</span>
-                  <span className="font-mono-tabular text-[10px] text-slate-400">
+                  <span className="font-mono-tabular text-xs text-slate-400">
                     {Math.round(voice.sensitivity * 100)}%
                   </span>
                 </div>
@@ -510,7 +510,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
                   aria-label="Voice activation sensitivity"
                   className="mt-2 w-full accent-[var(--ll-lamp)]"
                 />
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                <p className="mt-1 text-xs leading-relaxed text-slate-500">
                   Used by Voice Activation. Lower values open the microphone more easily.
                 </p>
               </div>
@@ -531,13 +531,13 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
                     ))}
                   </select>
                 ) : (
-                  <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                  <p className="mt-1 text-xs leading-relaxed text-slate-500">
                     Enable voice in a world to let the browser list microphones. The browser default is
                     used until then.
                   </p>
                 )}
               </div>
-              <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+              <p className="mt-3 text-xs leading-relaxed text-slate-500">
                 Voice preferences sync to your account through the existing profile API, and stay on
                 this device while you play offline.
               </p>
@@ -561,7 +561,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
                   </Badge>
                 }
               />
-              <p className="mb-3 text-[11px] leading-relaxed text-slate-500">
+              <p className="mb-3 text-xs leading-relaxed text-slate-500">
                 Isometric and Third-Person keep separate movement contexts; global controls apply in both.
                 These are the same bindings used by the in-game M menu, so changes made here are live
                 when you enter a world.
@@ -581,7 +581,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
                   Restore all defaults
                 </button>
                 {controls.syncError && (
-                  <span className="text-[10px] text-amber-300">{controls.syncError}</span>
+                  <span className="text-xs text-amber-300">{controls.syncError}</span>
                 )}
               </div>
 
@@ -608,7 +608,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
               </div>
 
               {conflict && (
-                <div className="mt-3 rounded-lg border border-amber-400/25 bg-amber-400/8 px-3 py-2 text-[11px] text-amber-100">
+                <div className="mt-3 rounded-lg border border-amber-400/25 bg-amber-400/8 px-3 py-2 text-xs text-amber-100">
                   <div>
                     {keyLabel(conflict.code)} is already used by{' '}
                     <strong>{conflict.conflicts.map((entry) => entry.label).join(', ')}</strong>.
@@ -620,14 +620,14 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
                         controls.setBinding(conflict.action, conflict.code, true);
                         setConflict(null);
                       }}
-                      className="rounded-md bg-amber-400 px-2 py-1 text-[10px] font-bold text-[#1a1005]"
+                      className="rounded-md bg-amber-400 px-2 py-1 text-xs font-bold text-[#1a1005]"
                     >
                       Use it anyway
                     </button>
                     <button
                       type="button"
                       onClick={() => setConflict(null)}
-                      className="rounded-md border border-white/15 px-2 py-1 text-[10px] font-semibold text-slate-300"
+                      className="rounded-md border border-white/15 px-2 py-1 text-xs font-semibold text-slate-300"
                     >
                       Cancel
                     </button>
@@ -635,7 +635,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
                 </div>
               )}
               {bindingError && (
-                <div className="mt-3 rounded-lg border border-red-400/25 bg-red-500/8 px-3 py-2 text-[11px] text-red-200">
+                <div className="mt-3 rounded-lg border border-red-400/25 bg-red-500/8 px-3 py-2 text-xs text-red-200">
                   {bindingError}
                 </div>
               )}
@@ -743,7 +743,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
                 ]}
                 onChange={(value) => patchSection('graphics', { frameRate: value })}
               />
-              <div className="mt-3 space-y-2 rounded-xl border border-white/8 bg-black/20 p-3 text-[11px] leading-relaxed text-slate-400">
+              <div className="mt-3 space-y-2 rounded-xl border border-white/8 bg-black/20 p-3 text-xs leading-relaxed text-slate-400">
                 <div className="text-xs font-semibold text-slate-200">This device</div>
                 <p>{describeGraphicsProfile(graphicsProfile)}</p>
                 <p className="text-slate-500">
@@ -765,7 +765,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
               </div>
               <div className="mt-3 rounded-xl border border-white/8 bg-black/20 p-3">
                 <div className="text-xs font-semibold text-slate-200">Display & app</div>
-                <p className="mt-1 text-[11px] text-slate-500">
+                <p className="mt-1 text-xs text-slate-500">
                   The viewport fills the window and adapts to desktop, tablet and phone
                   orientations, including installed and standalone windows.
                 </p>
@@ -781,7 +781,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
                   )}
                   {pwa.standalone && <Badge tone="green">Installed app</Badge>}
                   {pwa.install === 'unsupported' && !pwa.standalone && (
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-xs text-slate-500">
                       Use your browser menu → Install app to add LoftLife to this device.
                     </span>
                   )}
@@ -791,7 +791,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
                     </button>
                   )}
                   {pwa.update === 'applying' && (
-                    <span className="text-[11px] text-slate-400">Updating…</span>
+                    <span className="text-xs text-slate-400">Updating…</span>
                   )}
                   {pwa.offline && (
                     <Badge tone="amber">Offline — multiplayer needs a connection</Badge>
@@ -843,7 +843,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
               <div className="mt-3 rounded-xl border border-white/8 bg-black/20 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-slate-200">Control opacity</span>
-                  <span className="font-mono-tabular text-[10px] text-slate-400">
+                  <span className="font-mono-tabular text-xs text-slate-400">
                     {controls.touch.opacity}%
                   </span>
                 </div>
@@ -861,7 +861,7 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
                 <RotateCcw className="h-3.5 w-3.5" />
                 Restore default layout
               </button>
-              <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+              <p className="mt-3 text-xs leading-relaxed text-slate-500">
                 Touch controls appear automatically on phones, tablets, mobile browsers and the
                 Android app. A desktop touchscreen switches to them while touch is the last input.
                 These preferences are the same ones used by the in-game controls panel, and sync to
@@ -893,14 +893,14 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
                   description="Removes non-essential transitions and hover movement."
                 />
               </div>
-              <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+              <p className="mt-3 text-xs leading-relaxed text-slate-500">
                 Keyboard focus is always visible, every control is reachable with Tab, and the platform
                 does not rely on colour alone to communicate state.
               </p>
             </section>
           )}
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/8 pt-3 text-[10px] text-slate-600">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/8 pt-3 text-xs text-slate-600">
             <span className="inline-flex items-center gap-1.5">
               <KeyRound className="h-3 w-3" />
               Preferences save automatically.

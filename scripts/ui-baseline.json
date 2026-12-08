@@ -1,0 +1,81 @@
+{
+  "totals": {
+    "tiny-type": 0,
+    "tiny-css": 0,
+    "offscale-type": 0,
+    "raw-hex": 223,
+    "arbitrary-z": 0,
+    "old-brand": 0
+  },
+  "files": {
+    "src/brand/Mark.tsx": {
+      "raw-hex": 3
+    },
+    "src/brand/crew/crewData.ts": {
+      "raw-hex": 45
+    },
+    "src/components/AvatarModal.tsx": {
+      "raw-hex": 22
+    },
+    "src/components/BuildingDirectoryModal.tsx": {
+      "raw-hex": 7
+    },
+    "src/components/BuildingMapModal.tsx": {
+      "raw-hex": 5
+    },
+    "src/components/CityMapModal.tsx": {
+      "raw-hex": 12
+    },
+    "src/components/CreatorPanel.tsx": {
+      "raw-hex": 7
+    },
+    "src/components/RoomViewport.tsx": {
+      "raw-hex": 7
+    },
+    "src/components/ShopModal.tsx": {
+      "raw-hex": 2
+    },
+    "src/components/WorldStudio.tsx": {
+      "raw-hex": 18
+    },
+    "src/hud/CreatorStudio.tsx": {
+      "raw-hex": 3
+    },
+    "src/hud/VitalsHud.tsx": {
+      "raw-hex": 4
+    },
+    "src/hud/buildingMapDraw.ts": {
+      "raw-hex": 25
+    },
+    "src/hud/buildingPlanDraw.ts": {
+      "raw-hex": 17
+    },
+    "src/hud/cityMapDraw.ts": {
+      "raw-hex": 22
+    },
+    "src/platform/AvatarFigure.tsx": {
+      "raw-hex": 10
+    },
+    "src/platform/MessagesPage.tsx": {
+      "raw-hex": 2
+    },
+    "src/platform/PlatformLayout.tsx": {
+      "raw-hex": 1
+    },
+    "src/platform/ProfilePage.tsx": {
+      "raw-hex": 1
+    },
+    "src/platform/RoomPreview.tsx": {
+      "raw-hex": 5
+    },
+    "src/platform/SettingsPage.tsx": {
+      "raw-hex": 1
+    },
+    "src/platform/cards.tsx": {
+      "raw-hex": 1
+    },
+    "src/platform/ui.tsx": {
+      "raw-hex": 3
+    }
+  }
+}

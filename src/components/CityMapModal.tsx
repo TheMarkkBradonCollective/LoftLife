@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Compass, Hotel, MapPin, Sparkles, TrainFront, X } from 'lucide-react';
+import { Compass, Hotel, MapPin, Sparkles, TrainFront } from 'lucide-react';
+import { Dialog, HudButton } from '../hud/primitives';
 import { CITY_LAYOUT, presentCityLabel } from '../game/cityLayout';
 import { drawCityMap } from '../hud/cityMapDraw';
 import type { WorldLocation } from '../game/types';
@@ -30,7 +31,7 @@ const LANDMARKS = [
   {
     id: 'hotel',
     name: 'LoftLife Meridian & Resort',
-    detail: 'W St · 28th St · Airport District · 65 suites',
+    detail: `W St · 28th St · Airport District · ${HOTEL_TOTAL_ROOMS} suites`,
     color: 'var(--ll-lamp)',
     x: CITY_LAYOUT.hotelCenter.x,
     z: CITY_LAYOUT.hotelCenter.z,
@@ -121,69 +122,60 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
       : 'Your Loft Suite';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 md:p-4">
-      <div className="flex w-full max-w-6xl max-h-[94vh] flex-col overflow-hidden rounded-2xl border border-[var(--ll-line)] bg-[var(--ll-night)] text-[var(--ll-cream)] shadow-[var(--ll-shadow)]">
-        <div className="flex items-center justify-between gap-4 border-b border-[var(--ll-line)] bg-[var(--ll-panel)] px-4 py-3 md:px-5">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 rounded-lg bg-[var(--ll-lamp)]/10 border border-[var(--ll-lamp)]/25">
-              <Compass className="w-5 h-5 text-[var(--ll-lamp)] shrink-0" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="font-display text-sm md:text-base font-bold leading-tight text-white truncate">
-                The city
-              </h2>
-              <div className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5 truncate">
-                <MapPin className="w-3.5 h-3.5 text-[var(--ll-lamp)] shrink-0" />
-                <span className="truncate">You are at {placeLabel}</span>
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close City Map"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 transition-colors shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
+    <Dialog
+      open
+      onClose={onClose}
+      variant="glass"
+      size="xl"
+      className="sm:!max-h-[94dvh] sm:!max-w-6xl"
+      bodyClassName="!p-0 flex min-h-0 flex-1 flex-col overflow-hidden"
+      title="The city"
+      eyebrow={`You are at ${placeLabel}`}
+      icon={<Compass className="h-5 w-5" />}
+      closeLabel="Close City Map"
+      testId="city-map"
+    >
         {cityAccess && !cityAccess.allowed ? (
           <div className="border-b border-[var(--ll-lamp)]/25 bg-[var(--ll-lamp)]/[0.07] px-4 py-3 md:px-5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-[var(--ll-lamp)]/40 bg-[var(--ll-lamp)]/15 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--ll-lamp)]">
+              <span className="rounded-full border border-[var(--ll-lamp)]/40 bg-[var(--ll-lamp)]/15 px-2.5 py-0.5 text-xs font-bold uppercase tracking-[0.18em] text-[var(--ll-lamp)]">
                 Under development
               </span>
-              <span className="text-[10px] text-slate-300">The map stays available for reference.</span>
+              <span className="text-xs text-slate-300">The map stays available for reference.</span>
             </div>
             <h3 className="mt-1.5 font-display text-sm font-bold text-white">{cityAccess.title}</h3>
-            <p className="mt-1 text-[11px] leading-relaxed text-slate-300">{cityAccess.message}</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-300">{cityAccess.message}</p>
             <div className="mt-2.5 flex flex-wrap gap-2">
-              <button
-                type="button"
+              <HudButton
+                size="sm"
+                variant="primary"
+                theme="light"
+                icon={<Hotel className="h-4 w-4" />}
                 onClick={onGoHotel}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[var(--ll-lamp)] px-3 text-[11px] font-bold text-[var(--ll-lamp-ink)]"
               >
-                <Hotel className="h-3.5 w-3.5" /> Go to the Grand Hotel
-              </button>
+                Go to the Meridian
+              </HudButton>
             </div>
           </div>
         ) : cityAccess?.allowed ? (
           <div className="border-b border-white/10 bg-white/[0.03] px-4 py-2.5 md:px-5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-emerald-400/40 bg-emerald-400/15 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.18em] text-emerald-300">
+              <span className="rounded-full border border-emerald-400/40 bg-emerald-400/15 px-2.5 py-0.5 text-xs font-bold uppercase tracking-[0.18em] text-emerald-300">
                 {cityAccess.badge ?? 'Authorized access'}
               </span>
-              <span className="text-[10px] text-slate-300">
+              <span className="text-xs text-slate-300">
                 Your account may enter TheCity while it is under development.
               </span>
-              <button
-                type="button"
+              <HudButton
+                size="sm"
+                variant="primary"
+                theme="light"
+                icon={<Compass className="h-4 w-4" />}
                 onClick={onEnterCity}
-                className="ml-auto inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-emerald-400 px-3 text-[11px] font-bold text-[#062015]"
+                className="ml-auto"
               >
-                <Compass className="h-3.5 w-3.5" /> Enter TheCity
-              </button>
+                Enter TheCity
+              </HudButton>
             </div>
           </div>
         ) : null}
@@ -196,7 +188,7 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
                 className="h-auto w-full rounded-xl border border-white/10 bg-[#101714]"
               />
             </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-1 text-[10px] text-slate-400">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-1 text-xs text-slate-400">
               {CITY_LAYOUT.districts.map((district) => (
                 <span key={district.id} className="flex items-center gap-1.5">
                   <span
@@ -207,7 +199,7 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
                 </span>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 text-[10px] md:text-[11px] text-slate-300">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 text-xs md:text-xs text-slate-300">
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-[var(--ll-lamp)]" />
                 Hotel
@@ -248,7 +240,7 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
             <section className="rounded-xl border border-white/10 bg-white/[0.025] overflow-hidden">
               <div className="px-3 py-2 border-b border-white/10 flex items-center gap-2">
                 <Sparkles className="w-3.5 h-3.5 text-[var(--ll-lamp)]" />
-                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-200">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-200">
                   City Landmarks
                 </h3>
               </div>
@@ -260,10 +252,10 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
                       style={{ backgroundColor: landmark.color }}
                     />
                     <div className="min-w-0">
-                      <div className="text-[11px] font-semibold text-slate-100 truncate">
+                      <div className="text-xs font-semibold text-slate-100 truncate">
                         {landmark.name}
                       </div>
-                      <div className="text-[10px] text-slate-400">{landmark.detail}</div>
+                      <div className="text-xs text-slate-400">{landmark.detail}</div>
                     </div>
                   </li>
                 ))}
@@ -273,22 +265,22 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
             <section className="rounded-xl border border-white/10 bg-white/[0.025] overflow-hidden">
               <div className="px-3 py-2 border-b border-white/10 flex items-center gap-2">
                 <Hotel className="w-3.5 h-3.5 text-[var(--ll-lamp)]" />
-                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-200">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-200">
                   Casino Directory
                 </h3>
-                <span className="ml-auto text-[9px] text-slate-400">
+                <span className="ml-auto text-xs text-slate-400">
                   {HOTEL_TOTAL_ROOMS} suites
                 </span>
               </div>
               <div className="max-h-52 overflow-y-auto divide-y divide-white/5">
-                <div className="px-3 py-1.5 flex items-center justify-between text-[10px]">
+                <div className="px-3 py-1.5 flex items-center justify-between text-xs">
                   <span className="text-slate-300">Floor {HOTEL_LOBBY_FLOOR} · Lobby</span>
                   <span className="text-slate-500">Reception</span>
                 </div>
                 {[...HOTEL_FLOORS].reverse().map((floor) => (
                   <div
                     key={floor}
-                    className="px-3 py-1.5 flex items-center justify-between gap-2 text-[10px]"
+                    className="px-3 py-1.5 flex items-center justify-between gap-2 text-xs"
                   >
                     <span className="text-slate-300">Floor {floor}</span>
                     <span className="text-slate-500 text-right">
@@ -302,7 +294,7 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
 
             <section className="rounded-xl border border-white/10 bg-white/[0.025] px-3 py-2.5 flex items-start gap-2.5">
               <TrainFront className="w-4 h-4 text-[#38bdf8] mt-0.5 shrink-0" />
-              <div className="text-[10px] leading-relaxed text-slate-400">
+              <div className="text-xs leading-relaxed text-slate-400">
                 <span className="text-slate-200 font-semibold">Transit</span> · Yellow dots are
                 sidewalk bus pads. Blue dots are 16th Street stations. The bus waits in the
                 lane beside the pad. Airport Express ends at the terminal curb on 28th St.
@@ -311,8 +303,8 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
           </aside>
         </div>
 
-        <div className="px-4 pb-4 bg-[#080c0a]">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-slate-500 mb-2">
+        <div className="px-4 pb-[calc(16px+var(--ll-safe-bottom,0px))] bg-[#080c0a]">
+          <div className="text-xs uppercase tracking-[0.18em] text-slate-500 mb-2">
             Public destinations
             {cityAccess && !cityAccess.allowed ? (
               <span className="ml-2 normal-case tracking-normal text-[var(--ll-lamp)]/80">
@@ -337,15 +329,14 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
                     ),
                   })
                 }
-                className="text-left rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2 hover:border-[var(--ll-lamp)]/50 hover:bg-white/[0.06] disabled:opacity-50 transition-colors"
+                className="flex min-h-[44px] flex-col justify-center text-left rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2 hover:border-[var(--ll-lamp)]/50 hover:bg-white/[0.06] disabled:opacity-50 transition-colors"
               >
-                <div className="text-[11px] font-semibold text-slate-100 truncate">{venue.name}</div>
-                <div className="text-[10px] text-slate-500 truncate">{venue.district}</div>
+                <div className="text-xs font-semibold text-slate-100 truncate">{venue.name}</div>
+                <div className="text-xs text-slate-500 truncate">{venue.district}</div>
               </button>
             ))}
           </div>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 };

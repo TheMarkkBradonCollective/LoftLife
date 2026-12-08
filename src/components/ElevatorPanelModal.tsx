@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpDown, Building2, Home, X } from 'lucide-react';
+import { ArrowUpDown, Building2, Home } from 'lucide-react';
 import { sfx } from '../game/audio';
 import { HOTEL_RESIDENTS } from '../game/catalog';
 import {
@@ -8,6 +8,8 @@ import {
   ENTERTAINMENT_FLOOR,
   HOTEL_TOTAL_ROOMS,
 } from '../../shared/hotel-layout.mjs';
+import { BUILDING_NAME } from '../../shared/resort-architecture.mjs';
+import { Dialog } from '../hud/primitives';
 import type { ActiveResident, WorldLocation } from '../game/types';
 
 interface ElevatorPanelModalProps {
@@ -48,23 +50,9 @@ export const ElevatorPanelModal: React.FC<ElevatorPanelModalProps> = ({
     setDisplayFloor(currentLocation === 'lobby' ? 'L' : String(currentFloor));
   }, [open, currentLocation, currentFloor]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
-
-  if (!open) return null;
-
-  // Nine levels, 65 suites. The shared layout owns the stop list so the
-  // elevator, the floor plaques and the city map cannot disagree. A guest sees
-  // the lobby, the casino level and the residential floor holding their suite.
+  // Nine levels, 281 suites. The shared layout owns the stop list so the
+  // elevator, the floor plaques and the map cannot disagree. Guests see the
+  // lobby, the entertainment floor and the residential floor holding their room.
   const elevatorStops = hotelElevatorStops() as {
     id: 'L' | 'B1' | number;
     label: string;
@@ -100,123 +88,96 @@ export const ElevatorPanelModal: React.FC<ElevatorPanelModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 pointer-events-auto">
-      <div className="w-[min(450px,94vw)] rounded-2xl bg-[var(--ll-panel)] border border-[var(--ll-lamp)]/40 text-slate-100 neon-panel-glow overflow-hidden">
-        {/* Header */}
-        <div className="px-5 py-4 border-b border-[var(--ll-lamp)]/15 flex items-center justify-between bg-[var(--ll-panel-raised)]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[var(--ll-lamp)]/12 border border-[var(--ll-lamp)]/50 flex items-center justify-center font-mono-tabular text-base font-bold text-[var(--ll-lamp)]">
-              {displayFloor}
-            </div>
-            <div>
-              <h2 className="font-display text-base font-bold text-white flex items-center gap-1.5">
-                <ArrowUpDown className="w-4 h-4 text-[var(--ll-lamp)]" />
-                Grand Hotel
-              </h2>
-              <p className="text-xs text-slate-400">
-                {travelingTo
-                  ? `Riding to ${floorLabel(travelingTo)}...`
-                  : targetVisitResident
-                  ? `Visit cleared: ${targetVisitResident.name} is on Floor ${targetVisitResident.floor} (Suite ${targetVisitResident.roomNumber})`
-                  : `${HOTEL_TOTAL_ROOMS} suites · select a floor`}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close elevator panel"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      variant="glass"
+      size="sm"
+      title={BUILDING_NAME}
+      eyebrow={
+        travelingTo
+          ? `Riding to ${floorLabel(travelingTo)}`
+          : targetVisitResident
+            ? `Visit cleared: ${targetVisitResident.name} · Floor ${targetVisitResident.floor} · Suite ${targetVisitResident.roomNumber}`
+            : `${HOTEL_TOTAL_ROOMS} suites · choose a floor`
+      }
+      icon={<ArrowUpDown className="w-5 h-5" aria-hidden="true" />}
+      headerExtra={
+        <span className="ll-t-mono rounded-xl border border-white/15 bg-white/10 px-2.5 py-1.5 text-base font-bold text-white">
+          {displayFloor}
+        </span>
+      }
+      closeLabel="Close elevator panel"
+      testId="elevator-panel"
+    >
+      <div className="space-y-2">
+        {availableStops.map((stop) => {
+          const isHere = activeStopId === stop.id && !travelingTo;
+          const isTargetVisit = targetVisitResident?.floor === stop.id;
+          const floorResidents =
+            stop.id === ENTERTAINMENT_FLOOR ? [] : HOTEL_RESIDENTS.filter((r) => r.floor === stop.id);
+          const traveling = travelingTo === stop.id;
 
-        {/* Floor Buttons */}
-        <div className="p-4 space-y-2">
-          {availableStops.map((stop) => {
-            const isHere = activeStopId === stop.id && !travelingTo;
-            const isTargetVisit = targetVisitResident?.floor === stop.id;
-            const floorResidents =
-              stop.id === ENTERTAINMENT_FLOOR ? [] : HOTEL_RESIDENTS.filter((r) => r.floor === stop.id);
-
-            return (
-              <button
-                key={String(stop.id)}
-                type="button"
-                disabled={Boolean(travelingTo)}
-                onClick={() => handleSelectFloor(stop.id)}
-                className={`w-full p-3.5 rounded-xl border text-left transition-colors flex items-center justify-between gap-3 ${
-                  travelingTo === stop.id
-                    ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] border-[var(--ll-lamp)]'
-                    : isHere
-                    ? 'bg-[#142618] border-[var(--ll-lamp)]/60 text-white'
+          return (
+            <button
+              key={String(stop.id)}
+              type="button"
+              disabled={Boolean(travelingTo)}
+              onClick={() => handleSelectFloor(stop.id)}
+              aria-current={isHere ? 'true' : undefined}
+              className={`ll-focus flex w-full min-h-[64px] items-center justify-between gap-3 rounded-2xl border p-3 text-left transition-colors disabled:opacity-80 ${
+                traveling
+                  ? 'll-btn--lamp border-transparent text-white'
+                  : isHere
+                    ? 'border-white/25 bg-white/[0.10] text-white'
                     : isTargetVisit
-                    ? 'bg-[#1a2e16] border-[var(--ll-lamp)] text-white hover:bg-[#223d1c]'
-                    : 'bg-[#101613] border-white/10 text-slate-200 hover:bg-[#161f1a]'
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className={`w-9 h-9 rounded-lg flex items-center justify-center font-mono-tabular text-sm font-bold shrink-0 ${
-                      travelingTo === stop.id
-                        ? 'bg-black/15 text-[var(--ll-lamp-ink)]'
-                        : isHere || isTargetVisit
-                        ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]'
-                        : 'bg-white/8 text-[var(--ll-lamp)]'
-                    }`}
-                  >
-                    {stop.id}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold flex items-center gap-2">
-                      <span>{stop.label}</span>
-                      {stop.id === playerSuiteFloor && (
-                        <span
-                          className={`text-[11px] font-medium inline-flex items-center gap-1 ${
-                            travelingTo === stop.id ? 'text-[var(--ll-lamp-ink)]' : 'text-[var(--ll-lamp)]'
-                          }`}
-                        >
-                          · <Home className="w-3 h-3" /> {playerName} ({playerSuiteNumber})
-                        </span>
-                      )}
-                    </div>
-                    <div
-                      className={`text-xs truncate ${
-                        travelingTo === stop.id ? 'text-[#0b240b]' : 'text-slate-400'
-                      }`}
-                    >
-                      {floorResidents.length > 0
-                        ? floorResidents.map((r) => `${r.roomNumber} ${r.name}`).join(' · ')
-                        : stop.description}
-                    </div>
-                  </div>
-                </div>
-
+                      ? 'border-[var(--lav)] bg-[var(--lav)]/10 text-white'
+                      : 'border-white/10 bg-white/[0.04] text-white/90 hover:bg-white/[0.08]'
+              }`}
+            >
+              <span className="flex min-w-0 items-center gap-3">
                 <span
-                  className={`text-xs font-semibold shrink-0 whitespace-nowrap ${
-                    travelingTo === stop.id
-                      ? 'text-[var(--ll-lamp-ink)]'
+                  className={`ll-t-mono flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold ${
+                    traveling
+                      ? 'bg-black/15 text-white'
                       : isHere || isTargetVisit
-                      ? 'text-[var(--ll-lamp)]'
-                      : 'text-slate-400'
+                        ? 'bg-white text-[var(--ll-ink)]'
+                        : 'bg-white/10 text-white/80'
                   }`}
                 >
-                  {travelingTo === stop.id ? (
-                    'Moving...'
-                  ) : isHere ? (
-                    'Current Floor'
-                  ) : isTargetVisit ? (
-                    'Go Here'
-                  ) : (
-                    <Building2 className="w-4 h-4" />
-                  )}
+                  {stop.id}
                 </span>
-              </button>
-            );
-          })}
-        </div>
+                <span className="min-w-0">
+                  <span className="flex items-center gap-2 text-sm font-semibold">
+                    <span>{stop.label}</span>
+                    {stop.id === playerSuiteFloor && (
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--pink)]">
+                        <Home className="h-3 w-3" aria-hidden="true" /> {playerName} ({playerSuiteNumber})
+                      </span>
+                    )}
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs text-white/65">
+                    {floorResidents.length > 0
+                      ? floorResidents.map((r) => `${r.roomNumber} ${r.name}`).join(' · ')
+                      : stop.description}
+                  </span>
+                </span>
+              </span>
+              <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-white/75">
+                {traveling ? (
+                  'Moving…'
+                ) : isHere ? (
+                  'You are here'
+                ) : isTargetVisit ? (
+                  'Go here'
+                ) : (
+                  <Building2 className="h-4 w-4" aria-hidden="true" />
+                )}
+              </span>
+            </button>
+          );
+        })}
       </div>
-    </div>
+    </Dialog>
   );
 };

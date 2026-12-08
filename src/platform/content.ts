@@ -72,7 +72,7 @@ export interface FeaturedLocation {
 export const FEATURED_LOCATIONS: FeaturedLocation[] = [
   {
     id: 'main-hotel',
-    name: 'LoftLife Grand Hotel',
+    name: 'LoftLife Meridian',
     description: 'The lobby, brass elevator and numbered suite floors where every resident lives.',
     image: 'suite',
     inside: 'TheCity · Lobby & floors 2–4',

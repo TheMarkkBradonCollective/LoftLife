@@ -79,7 +79,7 @@ export const Joystick: React.FC<JoystickProps> = ({ side, scale, opacity, label 
     >
       <span
         aria-hidden="true"
-        className="ll-hud-text mb-1 text-[10px] font-extrabold uppercase tracking-[0.18em]"
+        className="ll-hud-text mb-1 text-xs font-extrabold uppercase tracking-[0.18em]"
       >
         {label}
       </span>

@@ -83,7 +83,7 @@ export function ExplorePage({
             aria-label="Search destinations"
           />
         </div>
-        <div className="flex items-center gap-2 text-[11px] text-slate-500">
+        <div className="flex items-center gap-2 text-xs text-slate-500">
           <Globe2 className="h-3.5 w-3.5 text-[var(--ll-lamp)]" />
           {published.length} published world{published.length === 1 ? '' : 's'}
         </div>
@@ -119,7 +119,7 @@ export function ExplorePage({
                 Walk around
               </button>
             </div>
-            <p className="mt-2 text-[10px] leading-relaxed text-slate-600">
+            <p className="mt-2 text-xs leading-relaxed text-slate-600">
               Visiting another resident&apos;s suite is managed by in-world keycard and resident
               permissions; it is not a separate dashboard destination yet.
             </p>
@@ -140,7 +140,7 @@ export function ExplorePage({
             description={
               query
                 ? 'Try a different name, kind or owner handle.'
-                : 'Worlds appear here after their owners publish them. The Grand Hotel is always open.'
+                : 'Worlds appear here after their owners publish them. The Meridian is always open.'
             }
             action={
               query ? (
@@ -149,7 +149,7 @@ export function ExplorePage({
                 </button>
               ) : (
                 <button type="button" onClick={() => onEnter({ kind: 'city' })} className={btnSecondary}>
-                  Enter the Grand Hotel
+                  Enter the Meridian
                 </button>
               )
             }
@@ -206,7 +206,7 @@ export function ExplorePage({
             <ul className="space-y-2">
               {events.map((event) => (
                 <li key={event.id} className="rounded-xl border border-white/6 bg-black/20 p-3">
-                  <div className="text-[10px] uppercase tracking-wide text-amber-200">{event.when}</div>
+                  <div className="text-xs uppercase tracking-wide text-amber-200">{event.when}</div>
                   <div className="text-sm font-semibold text-slate-100">{event.title}</div>
                   <p className="text-xs text-slate-500">{event.description}</p>
                 </li>
@@ -227,8 +227,8 @@ export function ExplorePage({
                 />
                 <div className="min-w-0">
                   <div className="text-xs font-semibold text-slate-200">{location.name}</div>
-                  <div className="text-[10px] text-slate-500">{location.description}</div>
-                  <div className="mt-0.5 inline-flex items-center gap-1 text-[10px] text-[var(--ll-lamp)]/70">
+                  <div className="text-xs text-slate-500">{location.description}</div>
+                  <div className="mt-0.5 inline-flex items-center gap-1 text-xs text-[var(--ll-lamp)]/70">
                     <MapPin className="h-3 w-3" />
                     {location.inside}
                   </div>

@@ -37,7 +37,7 @@ export const BINDING_ACTIONS = [
 
   { id: 'zoom', label: 'Close / wide zoom', category: 'Camera', scope: 'global', detail: 'Changes distance only; follow state is untouched.' },
   { id: 'playToggle', label: 'Switch camera mode', category: 'Camera', scope: 'global', detail: 'Isometric ↔ Third-Person (V by default).' },
-  { id: 'menu', label: 'Map & World Menu', category: 'Map & World', scope: 'global', detail: 'Opens the central map, world and controls menu.' },
+  { id: 'menu', label: 'Game menu', category: 'Map & World', scope: 'global', detail: 'Opens the map, world, character and system menu.' },
   { id: 'interact', label: 'Interact', category: 'Interaction', scope: 'global', detail: 'Doors, lifts, seats, NPCs and transit stops.' },
   { id: 'voice', label: 'Microphone (push to talk)', category: 'Voice & Microphone', scope: 'global', detail: 'Hold in push-to-talk, tap in other modes.' },
   { id: 'voiceRange', label: 'Cycle voice range', category: 'Voice & Microphone', scope: 'global', detail: 'Whisper → Talk → Shout → Off.' },

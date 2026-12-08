@@ -167,7 +167,7 @@ export function buildRoomArchitecture(
   northWallRaycastPlane.position.set(0, wallHeight / 2, -half + 0.01);
   roomGroup.add(northWallRaycastPlane);
 
-  // --- West Wall (x = -7.12) with Grand Hotel Panoramic Window (z: -4..+3) & Suite Door (z: 4.5..5.5) ---
+  // --- West Wall (x = -7.12) with Meridian Panoramic Window (z: -4..+3) & Suite Door (z: 4.5..5.5) ---
   // 1. North solid pier (z: -7 to -4, length 3.0)
   const westPierNorth = new THREE.Mesh(
     new THREE.BoxGeometry(wallThick, wallHeight, 3.0),

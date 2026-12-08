@@ -12,7 +12,6 @@ import {
   Plus,
   RotateCcw,
   Search,
-  X,
 } from 'lucide-react';
 import {
   LEVELS,
@@ -31,6 +30,7 @@ import {
   type PlanTransform,
   type SuitePlanData,
 } from '../hud/buildingPlanDraw';
+import { Dialog, HudIconButton } from '../hud/primitives';
 
 interface BuildingDirectoryModalProps {
   open: boolean;
@@ -386,60 +386,43 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
     Boolean(suiteNumber) && Boolean(selectedSpace?.kind === 'suite') && selectedSpace?.name === `Suite ${suiteNumber}`;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 sm:items-center sm:p-4">
-      <button
-        type="button"
-        aria-label="Close building directory"
-        onClick={onClose}
-        className="absolute inset-0 cursor-default"
-      />
-      <div className="relative flex h-[94dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-white/10 bg-[var(--ll-night)] text-[var(--ll-cream)] shadow-[var(--ll-shadow)] sm:h-[92dvh] sm:max-w-6xl sm:rounded-2xl">
-        <header className="flex items-center gap-3 border-b border-white/10 bg-[var(--ll-panel)] px-3 py-2.5 sm:px-5 sm:py-3">
-          {roomNumber ? (
-            <button
-              type="button"
-              onClick={() => setRoomNumber(null)}
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-white/[0.06] px-2.5 text-[11px] font-semibold text-slate-200 hover:bg-white/[0.1]"
-            >
-              <ChevronLeft className="h-4 w-4" /> Plans
-            </button>
-          ) : (
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--ll-lamp)]/30 bg-[var(--ll-lamp)]/10">
-              <Building2 className="h-5 w-5 text-[var(--ll-lamp)]" />
-            </div>
-          )}
-          <div className="min-w-0">
-            <h2 className="truncate font-display text-sm font-bold leading-tight text-white sm:text-base">
-              {roomNumber ? `Suite ${roomNumber}` : 'Building directory'}
-            </h2>
-            <p className="truncate text-[10px] text-slate-400 sm:text-[11px]">
-              {roomNumber
-                ? `${suitePlan?.type.name ?? 'Suite'} · Level ${suitePlan?.floor ?? level}`
-                : `${summary.name} · ${summary.levels} levels · ${summary.suites} suites`}
-            </p>
-          </div>
-          <div className="ml-auto flex items-center gap-1.5">
-            {level === currentLevel && !roomNumber && (
-              <span className="hidden items-center gap-1 rounded-full border border-[var(--ll-lamp)]/40 bg-[var(--ll-lamp)]/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--ll-lamp)] sm:inline-flex">
-                <MapPin className="h-3 w-3" /> You are here
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close building directory"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-        </header>
-
+    <Dialog
+      open
+      onClose={onClose}
+      variant="glass"
+      size="full"
+      className="h-[94dvh] sm:h-[92dvh] sm:!max-w-6xl"
+      bodyClassName="!p-0 flex min-h-0 flex-1 flex-col overflow-hidden"
+      title={roomNumber ? `Suite ${roomNumber}` : 'Building directory'}
+      eyebrow={
+        roomNumber
+          ? `${suitePlan?.type.name ?? 'Suite'} · Level ${suitePlan?.floor ?? level}`
+          : `${summary.name} · ${summary.levels} levels · ${summary.suites} suites`
+      }
+      icon={
+        roomNumber ? <DoorOpen className="h-5 w-5" /> : <Building2 className="h-5 w-5" />
+      }
+      headerExtra={
+        roomNumber ? (
+          <HudIconButton
+            label="Back to floor plans"
+            icon={<ChevronLeft className="h-4 w-4" />}
+            onClick={() => setRoomNumber(null)}
+          />
+        ) : level === currentLevel ? (
+          <span className="hidden items-center gap-1 rounded-full border border-[var(--ll-lamp)]/40 bg-[var(--ll-lamp)]/10 px-2 py-0.5 text-xs font-bold uppercase tracking-[0.16em] text-[var(--ll-lamp)] sm:inline-flex">
+            <MapPin className="h-3 w-3" /> You are here
+          </span>
+        ) : null
+      }
+      closeLabel="Close building directory"
+      testId="building-directory"
+    >
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           {!roomNumber && (
             <nav
               aria-label="Building levels"
-              className="shrink-0 border-b border-white/10 bg-[#0b0f0d] p-2 lg:w-[186px] lg:border-b-0 lg:border-r"
+              className="shrink-0 border-b border-white/10 bg-[var(--ll-panel)] p-2 lg:w-[186px] lg:border-b-0 lg:border-r"
             >
               <div className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
                 {levelNumbers.map((number) => {
@@ -461,7 +444,7 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                       }`}
                     >
                       <span
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md font-mono-tabular text-[12px] font-bold ${
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md font-mono-tabular text-xs font-bold ${
                           active
                             ? 'bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]'
                             : 'bg-white/8 text-[var(--ll-lamp)]'
@@ -470,10 +453,10 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                         {number}
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-[11px] font-semibold text-slate-100">
+                        <span className="block truncate text-xs font-semibold text-slate-100">
                           {levelButtonLabel(number)}
                         </span>
-                        <span className="block truncate text-[9px] text-slate-500">
+                        <span className="block truncate text-xs text-slate-500">
                           {number === currentLevel ? 'Your level' : number === 9 ? 'Pool & cabanas' : number === 2 ? 'Gaming & shows' : number === 1 ? 'Reception' : 'Suites'}
                         </span>
                       </span>
@@ -482,12 +465,12 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                 })}
               </div>
               <div className="mt-2 hidden rounded-lg border border-white/10 bg-white/[0.03] p-2 lg:block">
-                <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
                   <Compass className="h-3 w-3" /> Legend
                 </div>
                 <ul className="mt-1.5 space-y-1">
                   {(['amenity', 'service', 'suite', 'circulation', 'outdoor'] as const).map((kind) => (
-                    <li key={kind} className="flex items-center gap-1.5 text-[10px] text-slate-400">
+                    <li key={kind} className="flex items-center gap-1.5 text-xs text-slate-400">
                       <span
                         className="h-2.5 w-2.5 rounded-sm border border-white/25"
                         style={{ backgroundColor: KIND_DOT[kind] }}
@@ -495,12 +478,12 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                       {KIND_LABEL[kind]}
                     </li>
                   ))}
-                  <li className="flex items-center gap-1.5 text-[10px] text-slate-400">
-                    <span className="font-mono-tabular text-[10px] font-bold">1—2</span>
+                  <li className="flex items-center gap-1.5 text-xs text-slate-400">
+                    <span className="font-mono-tabular text-xs font-bold">1—2</span>
                     Lift / stair
                   </li>
                 </ul>
-                <p className="mt-2 text-[9px] leading-relaxed text-slate-500">
+                <p className="mt-2 text-xs leading-relaxed text-slate-500">
                   Drawings are generated from the same layout data as the game world.
                 </p>
               </div>
@@ -508,7 +491,7 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
           )}
 
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <div className="relative flex min-h-0 flex-1 items-stretch justify-center overflow-hidden bg-[#0b0f0d] p-2 sm:p-3">
+            <div className="relative flex min-h-0 flex-1 items-stretch justify-center overflow-hidden bg-[var(--ll-panel)] p-2 sm:p-3">
               <div
                 ref={frameRef}
                 className="relative h-[42vh] min-h-[240px] w-full overflow-hidden rounded-lg border border-white/15 bg-white sm:h-[46vh] lg:h-auto"
@@ -534,7 +517,7 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                         type="button"
                         aria-label="Zoom in"
                         onClick={() => setZoom((value) => clamp(value * 1.25, 0.7, 6))}
-                        className="flex h-9 w-9 items-center justify-center text-black/70 hover:bg-black/5"
+                        className="flex h-11 w-11 items-center justify-center text-black/70 hover:bg-black/5"
                       >
                         <Plus className="h-4 w-4" />
                       </button>
@@ -542,7 +525,7 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                         type="button"
                         aria-label="Zoom out"
                         onClick={() => setZoom((value) => clamp(value / 1.25, 0.7, 6))}
-                        className="flex h-9 w-9 items-center justify-center border-t border-black/10 text-black/70 hover:bg-black/5"
+                        className="flex h-11 w-11 items-center justify-center border-t border-black/10 text-black/70 hover:bg-black/5"
                       >
                         <Minus className="h-4 w-4" />
                       </button>
@@ -550,7 +533,7 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                         type="button"
                         aria-label="Reset view"
                         onClick={resetView}
-                        className="flex h-9 w-9 items-center justify-center border-t border-black/10 text-black/70 hover:bg-black/5"
+                        className="flex h-11 w-11 items-center justify-center border-t border-black/10 text-black/70 hover:bg-black/5"
                       >
                         <RotateCcw className="h-4 w-4" />
                       </button>
@@ -560,7 +543,7 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/10 bg-[#0b0f0d] px-3 py-1.5 text-[10px] text-slate-500">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/10 bg-[var(--ll-panel)] px-3 py-1.5 text-xs text-slate-500">
               <span className="inline-flex items-center gap-1">
                 <Move className="h-3 w-3" /> Drag to pan
               </span>
@@ -571,17 +554,17 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
             </div>
           </div>
 
-          <aside className="flex max-h-[42dvh] min-h-0 w-full shrink-0 flex-col overflow-y-auto border-t border-white/10 bg-[var(--ll-panel)] p-3 lg:max-h-none lg:w-[320px] lg:border-l lg:border-t-0">
+          <aside className="flex max-h-[42dvh] min-h-0 w-full shrink-0 flex-col overflow-y-auto border-t border-white/10 bg-[var(--ll-panel)] p-3 pb-[calc(12px+var(--ll-safe-bottom,0px))] lg:max-h-none lg:w-[320px] lg:border-l lg:border-t-0 lg:pb-3">
             {roomNumber && suitePlan ? (
               <div className="space-y-3">
                 <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
                   <div className="flex items-center gap-2">
                     <DoorOpen className="h-4 w-4 text-[var(--ll-lamp)]" />
-                    <h3 className="text-[12px] font-bold uppercase tracking-[0.12em] text-slate-200">
+                    <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-200">
                       Suite {suitePlan.number}
                     </h3>
                   </div>
-                  <dl className="mt-2 space-y-1.5 text-[11px]">
+                  <dl className="mt-2 space-y-1.5 text-xs">
                     <div className="flex justify-between gap-3">
                       <dt className="text-slate-500">Type</dt>
                       <dd className="text-slate-200">{suitePlan.type.name}</dd>
@@ -609,7 +592,7 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                     {suitePlan.services.map((service) => (
                       <li
                         key={service}
-                        className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[9px] text-slate-300"
+                        className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-xs text-slate-300"
                       >
                         {service}
                       </li>
@@ -620,12 +603,12 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                   <button
                     type="button"
                     onClick={() => onTravelToRoom(suitePlan.number)}
-                    className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--ll-lamp)] px-3 text-[12px] font-bold text-[var(--ll-lamp-ink)]"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--ll-lamp)] px-3 text-xs font-bold text-[var(--ll-lamp-ink)]"
                   >
                     <Home className="h-4 w-4" /> Open my suite
                   </button>
                 )}
-                <p className="text-[10px] leading-relaxed text-slate-500">
+                <p className="text-xs leading-relaxed text-slate-500">
                   Plan A-{suitePlan.number}. Doors, bathroom and built-in wardrobe are drawn in
                   their built positions; loose furniture shows the standard layout.
                 </p>
@@ -640,7 +623,7 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder="Search rooms & amenities"
                     aria-label="Search rooms and amenities"
-                    className="w-full rounded-lg border border-white/10 bg-white/[0.04] py-2 pl-8 pr-2.5 text-[12px] text-slate-100 placeholder:text-slate-500 focus:border-[var(--ll-lamp)]/50 focus:outline-none"
+                    className="w-full rounded-lg border border-white/10 bg-white/[0.04] py-2 pl-8 pr-2.5 text-base text-slate-100 placeholder:text-slate-500 focus:border-[var(--ll-lamp)]/50 focus:outline-none"
                   />
                 </div>
 
@@ -648,10 +631,10 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                   <section className="mt-3 rounded-xl border border-[var(--ll-lamp)]/30 bg-[var(--ll-lamp)]/[0.06] p-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <h3 className="truncate text-[13px] font-bold text-white">
+                        <h3 className="truncate text-sm font-bold text-white">
                           {selectedSpace.name}
                         </h3>
-                        <p className="mt-0.5 text-[10px] text-slate-400">
+                        <p className="mt-0.5 text-xs text-slate-400">
                           {KIND_LABEL[selectedSpace.kind] ?? selectedSpace.kind} · Level {level}
                         </p>
                       </div>
@@ -659,13 +642,13 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setRoomNumber(selectedSpace.name.replace('Suite ', ''))}
-                          className="shrink-0 rounded-md bg-white/[0.08] px-2 py-1 text-[10px] font-semibold text-slate-200 hover:bg-white/[0.14]"
+                          className="inline-flex min-h-[44px] shrink-0 items-center rounded-md bg-white/[0.08] px-2 text-xs font-semibold text-slate-200 hover:bg-white/[0.14]"
                         >
                           Room plan
                         </button>
                       )}
                     </div>
-                    <dl className="mt-2 space-y-1 text-[11px]">
+                    <dl className="mt-2 space-y-1 text-xs">
                       <div className="flex justify-between gap-3">
                         <dt className="text-slate-500">Dimensions</dt>
                         <dd className="text-slate-200">
@@ -694,7 +677,7 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                       )}
                     </dl>
                     {selectedSpace.note && (
-                      <p className="mt-2 text-[10px] leading-relaxed text-slate-400">
+                      <p className="mt-2 text-xs leading-relaxed text-slate-400">
                         {selectedSpace.note}
                       </p>
                     )}
@@ -702,14 +685,14 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                       <button
                         type="button"
                         onClick={() => onTravelToRoom(suiteNumber)}
-                        className="mt-2.5 inline-flex min-h-[38px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--ll-lamp)] px-3 text-[12px] font-bold text-[var(--ll-lamp-ink)]"
+                        className="mt-2.5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--ll-lamp)] px-3 text-xs font-bold text-[var(--ll-lamp-ink)]"
                       >
                         <Home className="h-4 w-4" /> Open my suite
                       </button>
                     )}
                   </section>
                 ) : (
-                  <p className="mt-3 rounded-xl border border-dashed border-white/10 px-3 py-4 text-center text-[11px] text-slate-500">
+                  <p className="mt-3 rounded-xl border border-dashed border-white/10 px-3 py-4 text-center text-xs text-slate-500">
                     Tap a room on the plan to see its dimensions, doors and destination.
                   </p>
                 )}
@@ -718,7 +701,7 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                   <button
                     type="button"
                     onClick={() => onTravelToLevel(level)}
-                    className="mt-3 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--ll-lamp)] px-3 text-[12px] font-bold text-[var(--ll-lamp-ink)]"
+                    className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--ll-lamp)] px-3 text-xs font-bold text-[var(--ll-lamp-ink)]"
                   >
                     <Layers className="h-4 w-4" />
                     {level === 1 ? 'Go to the Grand Lobby' : level === 9 ? 'Go to the Rooftop Pool' : `Go to Level ${level}`}
@@ -726,7 +709,7 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                 )}
 
                 <div className="mt-3">
-                  <h3 className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                  <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
                     This level · {directory?.spaces.length ?? 0} spaces
                   </h3>
                   <ul className="mt-1.5 divide-y divide-white/5 overflow-hidden rounded-lg border border-white/10">
@@ -743,17 +726,17 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                             className="h-2.5 w-2.5 shrink-0 rounded-sm border border-white/25"
                             style={{ backgroundColor: KIND_DOT[space.kind] ?? '#ffffff' }}
                           />
-                          <span className="min-w-0 flex-1 truncate text-[11px] text-slate-200">
+                          <span className="min-w-0 flex-1 truncate text-xs text-slate-200">
                             {space.name}
                           </span>
-                          <span className="shrink-0 font-mono-tabular text-[9px] text-slate-500">
+                          <span className="shrink-0 font-mono-tabular text-xs text-slate-500">
                             {space.rect.w.toFixed(1)}×{space.rect.d.toFixed(1)}
                           </span>
                         </button>
                       </li>
                     ))}
                     {filteredSpaces.length === 0 && (
-                      <li className="px-2.5 py-3 text-center text-[10px] text-slate-500">
+                      <li className="px-2.5 py-3 text-center text-xs text-slate-500">
                         No space matches “{query}”.
                       </li>
                     )}
@@ -762,7 +745,7 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
 
                 {floorSuites.length > 0 && (
                   <div className="mt-3">
-                    <h3 className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                    <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
                       Suites on this level · {floorSuites.length}
                     </h3>
                     <div className="mt-1.5 grid grid-cols-3 gap-1.5">
@@ -774,7 +757,7 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                             setSelectedSpaceId(`suite-${row.number}`);
                             setRoomNumber(row.number);
                           }}
-                          className="rounded-md border border-white/10 bg-white/[0.03] px-1.5 py-1.5 text-center font-mono-tabular text-[11px] font-semibold text-slate-200 hover:border-[var(--ll-lamp)]/50 hover:bg-white/[0.07]"
+                          className="rounded-md border border-white/10 bg-white/[0.03] px-1.5 py-1.5 text-center font-mono-tabular text-xs font-semibold text-slate-200 hover:border-[var(--ll-lamp)]/50 hover:bg-white/[0.07]"
                           title={`${row.type} · ${row.width} × ${row.depth} m`}
                         >
                           {row.number}
@@ -787,8 +770,7 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
             )}
           </aside>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 };
 

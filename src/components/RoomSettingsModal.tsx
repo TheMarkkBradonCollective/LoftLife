@@ -12,7 +12,6 @@ import {
   Smartphone,
   SlidersHorizontal,
   Volume2,
-  X,
 } from 'lucide-react';
 import { sfx } from '../game/audio';
 import type { GameMode } from '../game/types';
@@ -25,6 +24,7 @@ import {
 } from '../../shared/voice-controls.mjs';
 import type { VoiceSnapshot } from '../session';
 import type { VoiceStatus } from '../net/voice';
+import { Dialog, HudButton } from '../hud/primitives';
 
 interface RoomSettingsModalProps {
   open: boolean;
@@ -65,7 +65,7 @@ const RowLabel: React.FC<{ icon: React.ReactNode; label: string; detail: string 
     </span>
     <div className="min-w-0">
       <span className="block text-xs font-semibold text-slate-100">{label}</span>
-      <span className="block text-[11px] leading-snug text-slate-400">{detail}</span>
+      <span className="block text-xs leading-snug text-white/65">{detail}</span>
     </div>
   </div>
 );
@@ -83,11 +83,11 @@ const STATUS_TEXT: Record<VoiceSnapshot['indicator'], string> = {
 };
 
 const STATUS_TONE: Record<VoiceSnapshot['indicator'], string> = {
-  off: 'text-slate-400',
-  unavailable: 'text-slate-400',
+  off: 'text-white/65',
+  unavailable: 'text-white/65',
   denied: 'text-red-300',
   requesting: 'text-amber-300',
-  'range-off': 'text-slate-400',
+  'range-off': 'text-white/65',
   idle: 'text-sky-300',
   transmitting: 'text-white',
   muted: 'text-amber-300',
@@ -154,46 +154,37 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Room and audio settings"
+    <Dialog
+      open={open}
+      onClose={() => {
+        sfx.playClick();
+        onClose();
+      }}
+      variant="glass"
+      size="sm"
+      title="Settings"
+      eyebrow={`${roomName} · ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
+      icon={<SlidersHorizontal className="h-5 w-5" />}
+      closeLabel="Close settings"
+      footer={
+        <HudButton
+          theme="light"
+          variant="primary"
+          size="sm"
+          onClick={() => {
+            sfx.playClick();
+            onClose();
+          }}
+        >
+          Done
+        </HudButton>
+      }
+      testId="room-settings"
     >
-      <button
-        type="button"
-        aria-label="Close room settings"
-        onClick={() => {
-          sfx.playClick();
-          onClose();
-        }}
-        className="absolute inset-0 bg-black/60 cursor-default"
-      />
-
-      <div className="relative pointer-events-auto w-full max-w-[440px] max-h-[88vh] flex flex-col bg-[#15181c] text-slate-100 rounded-2xl border border-white/25 overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 bg-[#1a1e23]">
-          <div>
-            <h2 className="font-display text-lg font-semibold tracking-tight text-white">Settings</h2>
-            <p className="text-xs text-slate-400">
-              {roomName} · {itemCount} {itemCount === 1 ? 'item' : 'items'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              sfx.playClick();
-              onClose();
-            }}
-            aria-label="Close settings"
-            className="w-10 h-10 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
+      <div className="space-y-5">
         {/* One obvious action for the owner; visitors get the reason instead. */}
         {canEdit ? (
-          <div className="px-5 pt-4">
+          <div className="pt-1">
             {editing ? (
               gameplayAllowed ? (
                 <button
@@ -202,13 +193,13 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                     sfx.playClick();
                     onExitEdit();
                   }}
-                  className="w-full px-4 py-3 rounded-xl bg-white/10 text-slate-100 text-xs font-bold flex items-center justify-center gap-2 hover:bg-white/20 transition-colors"
+                  className="min-h-[44px] w-full px-4 py-3 rounded-xl bg-white/10 text-slate-100 text-xs font-bold flex items-center justify-center gap-2 hover:bg-white/20 transition-colors"
                 >
                   <Footprints className="w-4 h-4" />
                   Back to walking
                 </button>
               ) : (
-                <div className="px-3 py-2.5 rounded-xl border border-amber-300/30 bg-amber-400/10 text-[11px] leading-snug text-amber-100 flex items-start gap-2">
+                <div className="px-3 py-2.5 rounded-xl border border-amber-300/30 bg-amber-400/10 text-xs leading-snug text-amber-100 flex items-start gap-2">
                   <Lock className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
                   <span>
                     Walking and world entry are unavailable on {platformLabel}. You can still
@@ -223,7 +214,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                   sfx.playClick();
                   onEnterEdit();
                 }}
-                className="w-full px-4 py-3 rounded-xl bg-white text-[var(--ll-ink)] text-xs font-bold flex items-center justify-center gap-2 hover:bg-white/90 transition-colors"
+                className="min-h-[44px] w-full px-4 py-3 rounded-xl bg-white text-[var(--ll-ink)] text-xs font-bold flex items-center justify-center gap-2 hover:bg-white/90 transition-colors"
               >
                 <PencilRuler className="w-4 h-4" />
                 Edit this suite
@@ -231,15 +222,15 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
             )}
           </div>
         ) : (
-          <div className="mx-5 mt-4 px-3 py-2.5 rounded-lg border border-white/10 bg-white/5 text-[11px] leading-snug text-slate-400 flex items-center gap-2">
+          <div className="mt-1 px-3 py-2.5 rounded-lg border border-white/10 bg-white/5 text-xs leading-snug text-white/65 flex items-center gap-2">
             <Eye className="w-3.5 h-3.5 text-white shrink-0" />
             Visiting · only the owner can furnish this suite
           </div>
         )}
 
-        <div className="px-5 py-4 space-y-5 overflow-y-auto">
+        <div className="space-y-5">
           <section className="space-y-2">
-            <h3 className="text-[11px] font-bold uppercase tracking-widest text-white/45">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-white/60">
               Audio &amp; Voice
             </h3>
 
@@ -252,7 +243,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                     label="Microphone mode"
                     detail={micInfo.summary}
                   />
-                  <span className={`text-[10px] font-bold whitespace-nowrap ${STATUS_TONE[voice.indicator]}`}>
+                  <span className={`text-xs font-bold whitespace-nowrap ${STATUS_TONE[voice.indicator]}`}>
                     {statusText}
                   </span>
                 </div>
@@ -268,7 +259,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                           sfx.playClick();
                           onMicModeChange(entry);
                         }}
-                        className={`px-2.5 py-2 rounded-lg border text-[11px] font-semibold text-left transition-colors ${
+                        className={`min-h-[44px] px-2.5 py-2 rounded-lg border text-xs font-semibold text-left transition-colors ${
                           active
                             ? 'bg-white text-[var(--ll-ink)] border-white'
                             : 'bg-black/25 border-white/10 text-slate-200 hover:border-white/30'
@@ -279,7 +270,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                     );
                   })}
                 </div>
-                <p className="text-[11px] leading-snug text-slate-400">
+                <p className="text-xs leading-snug text-white/65">
                   {touchDevice ? micInfo.mobile : micInfo.desktop}
                 </p>
               </div>
@@ -303,12 +294,12 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                     disabled={voice.micMode !== 'voice-activation'}
                     className="flex-1 accent-white disabled:opacity-40"
                   />
-                  <span className="w-9 text-right text-[11px] font-mono-tabular text-slate-300">
+                  <span className="w-9 text-right text-xs font-mono-tabular text-white/75">
                     {Math.round(voice.sensitivity * 100)}%
                   </span>
                 </div>
                 {voice.micMode !== 'voice-activation' && (
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-xs text-white/55">
                     Used when Microphone mode is Voice Activation.
                   </p>
                 )}
@@ -325,7 +316,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                   <button
                     type="button"
                     onClick={onCycleVoiceRange}
-                    className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white/10 text-slate-100 border border-white/15 hover:bg-white/20 whitespace-nowrap"
+                    className="min-h-[44px] px-2.5 py-1 rounded-lg text-xs font-bold bg-white/10 text-slate-100 border border-white/15 hover:bg-white/20 whitespace-nowrap"
                     aria-label="Cycle voice range"
                   >
                     Cycle (R)
@@ -343,10 +334,10 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                           sfx.playClick();
                           onVoiceRangeChange(entry);
                         }}
-                        className={`py-2 text-[11px] font-semibold transition-colors ${
+                        className={`min-h-[44px] py-2 text-xs font-semibold transition-colors ${
                           active
                             ? 'bg-white text-[var(--ll-ink)]'
-                            : 'text-slate-300 hover:bg-white/10'
+                            : 'text-white/75 hover:bg-white/10'
                         }`}
                       >
                         {VOICE_RANGE_INFO[entry].label}
@@ -354,7 +345,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                     );
                   })}
                 </div>
-                <p className="text-[10px] text-slate-500">
+                <p className="text-xs text-white/55">
                   Whisper 4 m · Talk 14 m · Shout 35 m · Off blocks the microphone in every mode.
                 </p>
               </div>
@@ -382,7 +373,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                         sfx.playClick();
                         onDisableVoice();
                       }}
-                      className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white/10 text-slate-100 border border-white/15 hover:bg-white/20 flex items-center gap-1.5"
+                      className="min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-bold bg-white/10 text-slate-100 border border-white/15 hover:bg-white/20 flex items-center gap-1.5"
                     >
                       <MicOff className="w-3.5 h-3.5" /> Turn voice off
                     </button>
@@ -391,20 +382,20 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                       type="button"
                       onClick={enable}
                       disabled={requesting || voice.status === 'requesting'}
-                      className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white text-[var(--ll-ink)] hover:bg-white/90 disabled:opacity-50 flex items-center gap-1.5"
+                      className="min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[var(--ll-ink)] hover:bg-white/90 disabled:opacity-50 flex items-center gap-1.5"
                     >
                       <Mic className="w-3.5 h-3.5" />
                       {requesting || voice.status === 'requesting' ? 'Asking…' : 'Turn voice on'}
                     </button>
                   )}
-                  <span className={`text-[10px] font-semibold ${STATUS_TONE[voice.indicator]}`}>
+                  <span className={`text-xs font-semibold ${STATUS_TONE[voice.indicator]}`}>
                     {statusText}
                   </span>
                 </div>
 
                 {voice.status === 'ready' && (
                   <div className="space-y-1">
-                    <span className="block text-[10px] uppercase tracking-widest text-slate-500">
+                    <span className="block text-xs uppercase tracking-widest text-white/55">
                       Microphone test
                     </span>
                     <div className="h-2 w-full rounded-full bg-black/50 overflow-hidden">
@@ -418,7 +409,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                         aria-valuemax={100}
                       />
                     </div>
-                    <span className="block text-[10px] text-slate-500">
+                    <span className="block text-xs text-white/55">
                       Speak to check the level. Nothing is sent unless a mode above is transmitting.
                     </span>
                   </div>
@@ -426,7 +417,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
 
                 {voice.devices.length > 1 && (
                   <label className="block space-y-1">
-                    <span className="block text-[10px] uppercase tracking-widest text-slate-500">
+                    <span className="block text-xs uppercase tracking-widest text-white/55">
                       Microphone input
                     </span>
                     <select
@@ -434,7 +425,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                       onChange={(event) => {
                         void onVoiceInputDeviceChange(event.target.value);
                       }}
-                      className="w-full px-2 py-1.5 rounded-lg bg-black/40 border border-white/12 text-[11px] text-slate-100"
+                      className="min-h-[44px] w-full px-2 py-1.5 rounded-lg bg-black/40 border border-white/12 text-xs text-slate-100"
                     >
                       {voice.devices.map((device) => (
                         <option key={device.deviceId} value={device.deviceId}>
@@ -447,7 +438,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
               </div>
             </div>
 
-            <p className="text-[11px] leading-relaxed text-slate-400">
+            <p className="text-xs leading-relaxed text-white/65">
               {touchDevice
                 ? 'The voice bubble on the right holds Range and the mic button. The gear opens this panel.'
                 : 'T is the microphone control, R cycles the range, C opens chat, Z toggles close/wide and F follows your avatar in Isometric.'}
@@ -455,7 +446,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
           </section>
 
           <section className="space-y-2">
-            <h3 className="text-[11px] font-bold uppercase tracking-widest text-white/45">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-white/60">
               Controls
             </h3>
 
@@ -471,7 +462,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                   }
                 />
                 <span
-                  className={`text-[11px] font-mono-tabular shrink-0 ${
+                  className={`text-xs font-mono-tabular shrink-0 ${
                     gameplayAllowed ? 'text-white' : 'text-amber-300'
                   }`}
                 >
@@ -489,7 +480,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                       : 'Click the floor to walk · WASD pans in Isometric and moves in Play View'
                   }
                 />
-                <span className="text-[11px] font-mono-tabular text-slate-400 shrink-0">
+                <span className="text-xs font-mono-tabular text-white/65 shrink-0">
                   {touchDevice ? 'Tap · Stick' : 'Click · WASD'}
                 </span>
               </div>
@@ -504,7 +495,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                       : 'V switches view · F toggles follow (Isometric) · Z switches Close/Wide distance without resetting the angle'
                   }
                 />
-                <span className="text-[11px] font-mono-tabular text-slate-400 shrink-0">
+                <span className="text-xs font-mono-tabular text-white/65 shrink-0">
                   {touchDevice ? 'Follow · Zoom' : 'V · F · Z'}
                 </span>
               </div>
@@ -515,7 +506,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                   label="Chat"
                   detail={touchDevice ? 'Chat button beside the movement buttons' : 'C opens and closes chat'}
                 />
-                <span className="text-[11px] font-mono-tabular text-slate-400 shrink-0">
+                <span className="text-xs font-mono-tabular text-white/65 shrink-0">
                   {touchDevice ? 'Button' : 'C'}
                 </span>
               </div>
@@ -533,8 +524,8 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                   }
                 />
                 <span
-                  className={`text-[11px] font-semibold shrink-0 ${
-                    canEdit ? 'text-white' : 'text-slate-500'
+                  className={`text-xs font-semibold shrink-0 ${
+                    canEdit ? 'text-white' : 'text-white/55'
                   }`}
                 >
                   {canEdit ? (editing ? 'Editing' : 'Owner') : 'Visiting'}
@@ -543,26 +534,14 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
             </div>
           </section>
 
-          <p className="text-[11px] leading-relaxed text-slate-400">
+          <p className="text-xs leading-relaxed text-white/65">
             {editing
               ? 'Drag furniture to move it, R rotates, and the dock below holds the catalog. Choose Back to walking when you are done.'
               : 'Walk the room freely; tap Edit this suite whenever you want to change the furniture or finishes.'}
           </p>
         </div>
 
-        <div className="px-5 py-3 border-t border-white/10 bg-[#1a1e23] flex justify-end">
-          <button
-            type="button"
-            onClick={() => {
-              sfx.playClick();
-              onClose();
-            }}
-            className="px-4 py-2 text-xs font-bold bg-white text-[var(--ll-ink)] rounded-lg hover:bg-white/90 transition-colors"
-          >
-            Done
-          </button>
-        </div>
       </div>
-    </div>
+    </Dialog>
   );
 };

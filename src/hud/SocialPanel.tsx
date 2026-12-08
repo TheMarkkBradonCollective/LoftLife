@@ -211,7 +211,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
     const scopes = CHAT_TABS.filter((tab) => hudChatScopesFor({ guest: isGuest }).includes(tab.id));
     return (
       <>
-        <div className="fixed inset-0 z-[60]" data-hud="chat-open">
+        <div className="fixed inset-0 z-[var(--ll-z-sheet)]" data-hud="chat-open">
           <button
             type="button"
             aria-label="Close chat"
@@ -232,7 +232,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                   type="button"
                   aria-pressed={chatTab === tab.id}
                   onClick={() => setChatTab(tab.id)}
-                  className="ll-focus ll-glass shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold"
+                  className="ll-focus ll-glass shrink-0 rounded-full px-3 py-1.5 text-xs font-bold"
                 >
                   {tab.label}
                 </button>
@@ -241,7 +241,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setPanelTab('people')}
-                  className="ll-focus ll-glass inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[12px] font-bold"
+                  className="ll-focus ll-glass inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold"
                 >
                   <Users className="h-3.5 w-3.5" aria-hidden="true" /> People
                 </button>
@@ -256,7 +256,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
               </button>
             </div>
 
-            <p className="ll-hud-chip text-[11px]">
+            <p className="ll-hud-chip text-xs">
               <span className={online ? 'll-live-dot' : 'inline-block h-2 w-2 rounded-full bg-white/70'} aria-hidden="true" />
               {online ? `${session.presenceOnline} online` : 'Sign in to chat online'}
               {session.instance ? ` · ${session.instance.count} here` : ''}
@@ -269,7 +269,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
               style={{ pointerEvents: 'auto' }}
             >
               {visible.length === 0 && (
-                <p className="ll-hud-sub text-[13px]">
+                <p className="ll-hud-sub text-sm">
                   {chatTab === 'local'
                     ? 'Nobody is chatting nearby. Walk up to someone and say hi!'
                     : chatTab === 'city'
@@ -294,7 +294,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
             </div>
 
             {(notice || session.chatError) && (
-              <p className="ll-hud-text text-[12px] font-bold" role="status">
+              <p className="ll-hud-text text-xs font-bold" role="status">
                 {session.chatError ?? notice}
               </p>
             )}
@@ -305,7 +305,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                 onChange={(event) => setDmTarget(event.target.value)}
                 placeholder="@handle"
                 aria-label="Direct message handle"
-                className="ll-chat-input w-40 rounded-full px-3 py-2 text-[13px]"
+                className="ll-chat-input w-40 rounded-full px-3 py-2 text-sm"
               />
             )}
 
@@ -316,7 +316,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                   onChange={(event) => setMode(event.target.value as typeof mode)}
                   aria-label="Speaking distance"
                   title="Distance band for nearby text chat"
-                  className="shrink-0 rounded-full border border-white/25 bg-white/10 px-2 py-1.5 text-[11px] font-bold text-white"
+                  className="shrink-0 rounded-full border border-white/25 bg-white/10 px-2 py-1.5 text-xs font-bold text-white"
                 >
                   <option value="whisper">Whisper</option>
                   <option value="say">Talk</option>
@@ -330,7 +330,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                 placeholder={online ? (isGuest ? 'Chat as Guest…' : 'Say something fun…') : 'Sign in to chat'}
                 maxLength={240}
                 aria-label="Chat message"
-                className="min-w-0 flex-1 bg-transparent px-1.5 py-2 text-[15px] text-white placeholder:text-white/55 focus:outline-none"
+                className="min-w-0 flex-1 bg-transparent px-1.5 py-2 text-sm text-white placeholder:text-white/55 focus:outline-none"
               />
               <button
                 type="submit"
@@ -349,7 +349,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
 
   return (
     <>
-      <div className="fixed inset-0 z-[60] flex justify-end">
+      <div className="fixed inset-0 z-[var(--ll-z-sheet)] flex justify-end">
         <button
           type="button"
           aria-label="Close social panel"
@@ -365,10 +365,10 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
           <header className="flex items-center gap-2 border-b border-white/10 px-3.5 py-3">
             <span className="ll-brand-dot" aria-hidden="true" />
             <div className="min-w-0">
-              <h2 className="text-[14px] font-semibold leading-tight text-white">
+              <h2 className="text-sm font-semibold leading-tight text-white">
                 {isGuest ? `Guest Visit · ${session.guestName ?? 'Guest'}` : 'Social'}
               </h2>
-              <p className="text-[10px] text-white/45">
+              <p className="text-xs text-white/45">
                 {online ? `${session.presenceOnline} online` : 'Sign in to chat online'}
                 {session.instance ? ` · ${session.instance.count} here` : ''}
               </p>
@@ -401,7 +401,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                 aria-pressed={panelTab === tab.id}
                 onClick={() => setPanelTab(tab.id)}
                 className={cx(
-                  'll-focus inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-colors',
+                  'll-focus inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors',
                   panelTab === tab.id
                     ? 'bg-white text-[var(--ll-ink)]'
                     : 'text-white/60 hover:bg-white/10 hover:text-white'
@@ -454,7 +454,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                     aria-pressed={chatTab === tab.id}
                     onClick={() => setChatTab(tab.id)}
                     className={cx(
-                      'll-focus shrink-0 rounded-md px-2 py-1 text-[11px] font-medium transition-colors',
+                      'll-focus shrink-0 rounded-md px-2 py-1 text-xs font-medium transition-colors',
                       chatTab === tab.id
                         ? 'bg-white/14 text-white'
                         : 'text-white/45 hover:bg-white/8 hover:text-white/80'
@@ -469,7 +469,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                     onChange={(event) => setMode(event.target.value as typeof mode)}
                     aria-label="Speaking distance"
                     title="Distance band for nearby text chat"
-                    className="ml-auto rounded-md border border-white/12 bg-black/30 px-1.5 py-0.5 text-[10px] text-white/80"
+                    className="ml-auto rounded-md border border-white/12 bg-black/30 px-1.5 py-0.5 text-xs text-white/80"
                   >
                     <option value="whisper">Whisper 4m</option>
                     <option value="say">Talk 14m</option>
@@ -485,14 +485,14 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                     onChange={(event) => setDmTarget(event.target.value)}
                     placeholder="@handle"
                     aria-label="Direct message handle"
-                    className="w-full rounded-lg border border-white/12 bg-black/30 px-2 py-1.5 text-[11px] text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
+                    className="w-full rounded-lg border border-white/12 bg-black/30 px-2 py-1.5 text-xs text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
                   />
                 </div>
               )}
 
               <div ref={listRef} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 py-2 no-scrollbar">
                 {visible.length === 0 && (
-                  <p className="text-[11px] leading-relaxed text-white/40">
+                  <p className="text-xs leading-relaxed text-white/40">
                     {chatTab === 'local'
                       ? 'No one is talking nearby. Walk up to another player and say hello.'
                       : chatTab === 'city'
@@ -505,7 +505,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                   </p>
                 )}
                 {visible.map((message, index) => (
-                  <div key={message.id ?? `${message.at}-${index}`} className="text-[11px] leading-snug">
+                  <div key={message.id ?? `${message.at}-${index}`} className="text-xs leading-snug">
                     <span className="font-semibold text-white/90">{message.from.displayName}</span>
                     {message.scope === 'local' && message.mode && (
                       <span className="text-white/35"> ({message.mode})</span>
@@ -523,7 +523,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                   onChange={(event) => setDraft(event.target.value)}
                   placeholder={online ? (isGuest ? 'Chat as Guest…' : 'Say something…') : 'Sign in to chat'}
                   maxLength={240}
-                  className="min-w-0 flex-1 rounded-lg border border-white/12 bg-black/30 px-2.5 py-2 text-[12px] text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
+                  className="min-w-0 flex-1 rounded-lg border border-white/12 bg-black/30 px-2.5 py-2 text-xs text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -539,11 +539,11 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
               {/* Party: group object, invites and cross-instance group chat */}
               <div className="rounded-xl border border-white/12 bg-white/[0.04] p-2.5 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 text-[12px] font-semibold text-white">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-white">
                     <Users className="w-3.5 h-3.5" /> Party
                   </span>
                   {session.party && (
-                    <span className="text-[10px] font-mono-tabular text-white/40">
+                    <span className="text-xs font-mono-tabular text-white/40">
                       {session.party.members.length}/{session.party.maxMembers}
                     </span>
                   )}
@@ -560,7 +560,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                       Create a party
                     </HudButton>
                     {session.partyInvites.map((invite) => (
-                      <div key={invite.id} className="flex items-center gap-1.5 text-[11px] text-white/70">
+                      <div key={invite.id} className="flex items-center gap-1.5 text-xs text-white/70">
                         <span className="truncate">
                           {invite.members[0]?.displayName ?? 'A player'} invited you
                         </span>
@@ -577,7 +577,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                 ) : (
                   <div className="space-y-1.5">
                     {session.party.members.map((member) => (
-                      <div key={member.userId} className="flex items-center gap-1.5 text-[11px]">
+                      <div key={member.userId} className="flex items-center gap-1.5 text-xs">
                         <span className="truncate text-white/85">{member.displayName}</span>
                         {member.userId === session.party?.leaderId && (
                           <HudBadge>leader</HudBadge>
@@ -587,7 +587,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                             <button
                               type="button"
                               onClick={() => session.partyAction('kick', { userId: member.userId })}
-                              className="ll-focus ml-auto text-[10px] text-red-300 hover:text-red-200"
+                              className="ll-focus ml-auto text-xs text-red-300 hover:text-red-200"
                             >
                               remove
                             </button>
@@ -600,7 +600,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                         onChange={(event) => setPartyHandle(event.target.value)}
                         placeholder="@handle to invite"
                         aria-label="Party invite handle"
-                        className="min-w-0 flex-1 rounded-lg border border-white/12 bg-black/30 px-2 py-1.5 text-[11px] text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
+                        className="min-w-0 flex-1 rounded-lg border border-white/12 bg-black/30 px-2 py-1.5 text-xs text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
                       />
                       <HudButton
                         variant="primary"
@@ -641,7 +641,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                   onChange={(event) => setFriendHandle(event.target.value)}
                   placeholder="@handle to add"
                   aria-label="Friend handle"
-                  className="min-w-0 flex-1 rounded-lg border border-white/12 bg-black/30 px-2.5 py-2 text-[12px] text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
+                  className="min-w-0 flex-1 rounded-lg border border-white/12 bg-black/30 px-2.5 py-2 text-xs text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
                 />
                 <HudButton
                   variant="primary"
@@ -655,7 +655,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
 
               <div className="space-y-1">
                 {friends.length === 0 && (
-                  <p className="text-[11px] text-white/40">
+                  <p className="text-xs text-white/40">
                     {online ? 'No friends yet — add someone by handle.' : 'Sign in to manage friends.'}
                   </p>
                 )}
@@ -665,10 +665,10 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
                     className="flex items-center gap-2 rounded-lg bg-white/[0.04] px-2 py-1.5"
                   >
                     <div className="min-w-0">
-                      <div className="truncate text-[11px] font-semibold text-white/90">
+                      <div className="truncate text-xs font-semibold text-white/90">
                         {friend.displayName}
                       </div>
-                      <div className="text-[10px] text-white/35">@{friend.handle}</div>
+                      <div className="text-xs text-white/35">@{friend.handle}</div>
                     </div>
                     <div className="ml-auto flex items-center gap-1">
                       {friend.status === 'accepted' ? (
@@ -693,7 +693,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
           )}
 
           {notice && (
-            <div className="flex items-center justify-between gap-2 border-t border-white/10 px-3 py-1.5 text-[11px] text-white/75">
+            <div className="flex items-center justify-between gap-2 border-t border-white/10 px-3 py-1.5 text-xs text-white/75">
               <span>{notice}</span>
               <button
                 type="button"
@@ -706,7 +706,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
             </div>
           )}
           {session.chatError && (
-            <div className="border-t border-red-500/20 px-3 py-1.5 text-[11px] text-red-200">
+            <div className="border-t border-red-500/20 px-3 py-1.5 text-xs text-red-200">
               {session.chatError}
             </div>
           )}
@@ -751,7 +751,7 @@ const ChatFeed: React.FC<{ messages: { id?: string; at: number; body: string; sc
   if (recent.length === 0) return null;
   return (
     <div
-      className="ll-chat-float fixed z-[45] max-w-[min(78vw,440px)]"
+      className="ll-chat-float fixed z-[var(--ll-z-hud)] max-w-[min(78vw,440px)]"
       style={{ left: 'calc(14px + var(--ll-safe-left, 0px))', bottom: 'calc(200px + var(--ll-safe-bottom, 0px))' }}
       aria-live="polite"
       data-hud="chat-feed"

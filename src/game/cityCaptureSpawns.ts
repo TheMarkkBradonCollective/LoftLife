@@ -18,14 +18,26 @@ export const CITY_CAPTURE_SHOTS: Record<
     label: string;
     file: string;
     /** Absolute camera. When set, capture skips facade occlusion so the shot stays framed. */
-    camera?: { x: number; y: number; z: number };
+    camera?: { x: number; y: number; z: number; focus?: { x: number; y: number; z: number } };
   }
 > = {
   hotel: {
+    // Stand on the civic plaza opposite the arrival portal so the whole
+    // three-wing composition is in frame.
     x: CITY_LAYOUT.loftDoorPos.x,
-    z: CITY_LAYOUT.loftDoorPos.z + 5.5,
-    label: 'Grand Hotel forecourt',
+    z: CITY_LAYOUT.loftDoorPos.z - 13,
+    label: 'The Meridian plaza',
     file: 'city-shot-hotel.png',
+    camera: {
+      x: CITY_LAYOUT.loftDoorPos.x - 118,
+      y: 78,
+      z: CITY_LAYOUT.loftDoorPos.z - 150,
+      focus: {
+        x: CITY_LAYOUT.loftDoorPos.x + 6,
+        y: 18,
+        z: CITY_LAYOUT.loftDoorPos.z + 8,
+      },
+    },
   },
   mstreet: {
     x: uzToWorldX(CITY_LAYOUT.uLines[12], CITY_LAYOUT.zLines[14]),
