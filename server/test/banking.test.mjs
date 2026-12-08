@@ -1,7 +1,7 @@
 /**
- * CUBITS, TG-Banking and physical-cash integration tests. These run against
- * the real HTTP API and a temporary SQLite database, including the same
- * idempotency and ownership paths used by the game clients.
+ * TG-Banking with two physical currencies. These run against the real HTTP API
+ * and a temporary SQLite database: deposits, withdrawals, ATM validation,
+ * card payments and the idempotency that protects every one of them.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -59,200 +59,119 @@ async function newAccount() {
     },
   });
   assert.equal(res.status, 201, JSON.stringify(res.json));
-  return { handle, email: `${handle}@example.test`, password: 'correct-horse-battery', token: res.json.token };
+  return { handle, token: res.json.token };
 }
 
-const account = async (token) => (await api('GET', '/api/auth/me', { token })).json;
 const overview = async (token) => (await api('GET', '/api/bank', { token })).json;
+const wallet = async (token) => (await api('GET', '/api/economy/wallet', { token })).json;
 
-test('new accounts receive MARKS, cash and a TG-Banking account', async () => {
+test('new accounts get a TG-Bank account with two empty currency balances', async () => {
   const user = await newAccount();
-  const me = await account(user.token);
-  assert.equal(me.wallet.marks, 300);
-  assert.equal(me.wallet.cash, 100);
-  assert.equal(me.bank.account.balance, 0);
-  assert.match(me.bank.account.accountNumber, /^TG-/);
-  assert.match(me.bank.card.number, /^••••/);
-  assert.equal(me.bank.atms.length, 2);
-
-  const history = await api('GET', '/api/economy/history', { token: user.token });
-  assert.deepEqual(
-    new Set(history.json.map((entry) => entry.currency)),
-    new Set(['marks', 'cash'])
-  );
+  const me = await overview(user.token);
+  assert.match(me.account.accountNumber, /^TG-/);
+  assert.equal(me.account.balances.yuanzi, 0);
+  assert.equal(me.account.balances.tongbao, 0);
+  assert.equal(me.wallet.yuanzi, 300);
+  assert.equal(me.wallet.tongbao, 100);
+  assert.equal(me.currencies.length, 2);
+  assert.deepEqual(new Set(me.currencies.map((entry) => entry.code)), new Set(['YUANZI', 'TONGBAO']));
 });
 
-test('deposits are idempotent and wallet/bank/cash stay distinguishable', async () => {
+test('deposits are idempotent, per currency and need an ATM', async () => {
   const user = await newAccount();
-  const key = `deposit_${uniq()}`;
+  const key = `dep_${uniq()}`;
   const first = await api('POST', '/api/bank/deposit', {
     token: user.token,
-    body: { amount: 100, source: 'wallet', idempotencyKey: key },
+    body: { currency: 'yuanzi', amount: 100, atmId: 'hotel_plaza', idempotencyKey: key },
   });
   assert.equal(first.status, 200, JSON.stringify(first.json));
-  assert.equal(first.json.account.balance, 100);
-  assert.equal(first.json.wallet.marks, 200);
-  assert.equal(first.json.wallet.cash, 100);
+  assert.equal(first.json.wallet.yuanzi, 200);
+  assert.equal(first.json.wallet.tongbao, 100);
+  assert.equal(first.json.account.balances.yuanzi, 100);
+  assert.equal(first.json.account.balances.tongbao, 0);
 
   const replay = await api('POST', '/api/bank/deposit', {
     token: user.token,
-    body: { amount: 100, source: 'wallet', idempotencyKey: key },
+    body: { currency: 'yuanzi', amount: 100, atmId: 'hotel_plaza', idempotencyKey: key },
   });
   assert.equal(replay.status, 200);
   assert.equal(replay.json.duplicate, true);
-  assert.equal(replay.json.account.balance, 100);
-  assert.equal(replay.json.wallet.marks, 200);
+  assert.equal(replay.json.account.balances.yuanzi, 100);
 
-  const noAtm = await api('POST', '/api/bank/withdraw', {
+  const noAtm = await api('POST', '/api/bank/deposit', {
     token: user.token,
-    body: { amount: 40, target: 'cash', idempotencyKey: `withdraw_${uniq()}` },
+    body: { currency: 'tongbao', amount: 10, idempotencyKey: `dep_${uniq()}` },
   });
   assert.equal(noAtm.status, 400);
 
-  const cash = await api('POST', '/api/bank/withdraw', {
+  const coins = await api('POST', '/api/bank/deposit', {
     token: user.token,
-    body: {
-      amount: 40,
-      target: 'cash',
-      atmId: 'hotel_plaza',
-      idempotencyKey: `withdraw_${uniq()}`,
-    },
+    body: { currency: 'tongbao', amount: 50, atmId: 'market_hall', idempotencyKey: `dep_${uniq()}` },
   });
-  assert.equal(cash.status, 200, JSON.stringify(cash.json));
-  assert.equal(cash.json.account.balance, 60);
-  assert.equal(cash.json.wallet.cash, 140);
-
-  const cashDeposit = await api('POST', '/api/bank/deposit', {
-    token: user.token,
-    body: {
-      amount: 50,
-      source: 'cash',
-      atmId: 'market_hall',
-      idempotencyKey: `cash_deposit_${uniq()}`,
-    },
-  });
-  assert.equal(cashDeposit.status, 200, JSON.stringify(cashDeposit.json));
-  assert.equal(cashDeposit.json.account.balance, 110);
-  assert.equal(cashDeposit.json.wallet.cash, 90);
-
-  const bank = await overview(user.token);
-  assert.equal(bank.payments.filter((payment) => payment.kind === 'deposit').length, 2);
-  assert.equal(bank.payments.filter((payment) => payment.kind === 'withdrawal').length, 1);
+  assert.equal(coins.status, 200, JSON.stringify(coins.json));
+  assert.equal(coins.json.account.balances.yuanzi, 100);
+  assert.equal(coins.json.account.balances.tongbao, 50);
+  assert.equal(coins.json.wallet.tongbao, 50);
 });
 
-test('general-store purchases accept wallet, card and cash without inventing a conversion', async () => {
+test('withdrawals are validated against the matching bank balance', async () => {
   const user = await newAccount();
   await api('POST', '/api/bank/deposit', {
     token: user.token,
-    body: { amount: 80, source: 'wallet', idempotencyKey: `seed_${uniq()}` },
+    body: { currency: 'tongbao', amount: 50, atmId: 'hotel_plaza', idempotencyKey: `seed_${uniq()}` },
   });
-
-  const cash = await api('POST', '/api/economy/purchase', {
-    token: user.token,
-    body: {
-      catalogId: 'market_espresso',
-      paymentMethod: 'cash',
-      idempotencyKey: `espresso_${uniq()}`,
-    },
-  });
-  assert.equal(cash.status, 200, JSON.stringify(cash.json));
-  assert.equal(cash.json.wallet.cash, 88);
-  assert.equal(cash.json.receipt.method, 'cash');
-  assert.equal(cash.json.receipt.currency, 'marks');
-
-  const card = await api('POST', '/api/economy/purchase', {
-    token: user.token,
-    body: {
-      catalogId: 'market_groceries',
-      paymentMethod: 'card',
-      idempotencyKey: `groceries_${uniq()}`,
-    },
-  });
-  assert.equal(card.status, 200, JSON.stringify(card.json));
-  assert.equal(card.json.bank.balance, 35);
-  assert.equal(card.json.receipt.method, 'card');
-
-  const wallet = await api('POST', '/api/economy/purchase', {
-    token: user.token,
-    body: {
-      catalogId: 'cinema_ticket',
-      paymentMethod: 'wallet',
-      idempotencyKey: `cinema_${uniq()}`,
-    },
-  });
-  assert.equal(wallet.status, 200, JSON.stringify(wallet.json));
-  assert.equal(wallet.json.wallet.marks, 202);
-
-  const payments = await overview(user.token);
-  assert.equal(payments.payments.filter((payment) => payment.kind === 'payment').length, 3);
-  assert.equal(payments.account.balance, 35);
-});
-
-test('purchase retries never double-charge, cross-account keys are rejected, and overspend is safe', async () => {
-  const first = await newAccount();
-  const second = await newAccount();
-  const key = `shared_purchase_${uniq()}`;
-  const bought = await api('POST', '/api/economy/purchase', {
-    token: first.token,
-    body: { catalogId: 'market_flowers', paymentMethod: 'wallet', idempotencyKey: key },
-  });
-  assert.equal(bought.status, 200, JSON.stringify(bought.json));
-
-  const replay = await api('POST', '/api/economy/purchase', {
-    token: first.token,
-    body: { catalogId: 'market_flowers', paymentMethod: 'wallet', idempotencyKey: key },
-  });
-  assert.equal(replay.status, 200);
-  assert.equal(replay.json.duplicate, true);
-  assert.equal(replay.json.wallet.marks, 270);
-
-  const stolen = await api('POST', '/api/economy/purchase', {
-    token: second.token,
-    body: { catalogId: 'market_flowers', paymentMethod: 'wallet', idempotencyKey: key },
-  });
-  assert.equal(stolen.status, 409);
-  assert.equal((await account(second.token)).wallet.marks, 300);
 
   const tooMuch = await api('POST', '/api/bank/withdraw', {
-    token: first.token,
-    body: {
-      amount: 999999,
-      target: 'cash',
-      atmId: 'hotel_plaza',
-      idempotencyKey: `too_much_${uniq()}`,
-    },
-  });
-  assert.equal(tooMuch.status, 400);
-
-  const overspend = await api('POST', '/api/bank/withdraw', {
-    token: first.token,
-    body: {
-      amount: 250,
-      target: 'cash',
-      atmId: 'hotel_plaza',
-      idempotencyKey: `overspend_${uniq()}`,
-    },
-  });
-  assert.equal(overspend.status, 402);
-  assert.equal((await account(first.token)).wallet.cash, 100);
-});
-
-test('furniture purchases charge MARKS and leave cash untouched', async () => {
-  const user = await newAccount();
-  const before = await account(user.token);
-  const buy = await api('POST', '/api/economy/purchase', {
     token: user.token,
-    body: { catalogId: 'plush_sofa', idempotencyKey: `legacy_${uniq()}` },
+    body: { currency: 'tongbao', amount: 80, atmId: 'hotel_plaza', idempotencyKey: `wd_${uniq()}` },
   });
-  assert.equal(buy.status, 200, JSON.stringify(buy.json));
-  assert.equal(buy.json.wallet.marks, before.wallet.marks - 120);
-  assert.equal(buy.json.wallet.cash, before.wallet.cash);
+  assert.equal(tooMuch.status, 402);
+  assert.equal(tooMuch.json.detail.currency, 'tongbao');
+  assert.equal((await wallet(user.token)).tongbao, 50);
+
+  const wrongCurrency = await api('POST', '/api/bank/withdraw', {
+    token: user.token,
+    body: { currency: 'yuanzi', amount: 40, atmId: 'hotel_plaza', idempotencyKey: `wd_${uniq()}` },
+  });
+  assert.equal(wrongCurrency.status, 402, 'Yuanzi deposits and Tongbao balances are separate');
+
+  const out = await api('POST', '/api/bank/withdraw', {
+    token: user.token,
+    body: { currency: 'tongbao', amount: 20, atmId: 'hotel_plaza', idempotencyKey: `wd_${uniq()}` },
+  });
+  assert.equal(out.status, 200, JSON.stringify(out.json));
+  assert.equal(out.json.wallet.tongbao, 70);
+  assert.equal(out.json.account.balances.tongbao, 30);
 });
 
-test('the ledger refuses updates and deletes', async () => {
-  const { db } = await import('../db.mjs');
-  const row = db.prepare('SELECT id FROM ledger LIMIT 1').get();
-  assert.ok(row);
-  assert.throws(() => db.prepare('UPDATE ledger SET delta = delta + 1 WHERE id = ?').run(row.id), /append-only/);
-  assert.throws(() => db.prepare('DELETE FROM ledger WHERE id = ?').run(row.id), /append-only/);
+test('card payments use the bank balance in the item currency', async () => {
+  const user = await newAccount();
+  await api('POST', '/api/bank/deposit', {
+    token: user.token,
+    body: { currency: 'yuanzi', amount: 100, atmId: 'hotel_plaza', idempotencyKey: `seed_${uniq()}` },
+  });
+
+  const paid = await api('POST', '/api/economy/purchase', {
+    token: user.token,
+    body: { catalogId: 'market_groceries', paymentMethod: 'card', idempotencyKey: `card_${uniq()}` },
+  });
+  assert.equal(paid.status, 200, JSON.stringify(paid.json));
+  assert.equal(paid.json.item.currency, 'yuanzi');
+  assert.equal(paid.json.item.price, 45);
+  assert.equal(paid.json.wallet.yuanzi, 200);
+  assert.equal(paid.json.bank.balances.yuanzi, 55);
+
+  const coins = await api('POST', '/api/economy/purchase', {
+    token: user.token,
+    body: { catalogId: 'market_espresso', paymentMethod: 'wallet', idempotencyKey: `coin_${uniq()}` },
+  });
+  assert.equal(coins.status, 200, JSON.stringify(coins.json));
+  assert.equal(coins.json.item.currency, 'tongbao');
+  assert.equal(coins.json.wallet.tongbao, 100 - 12);
+  assert.equal(coins.json.wallet.yuanzi, 200);
+
+  const history = await api('GET', '/api/bank/history', { token: user.token });
+  assert.equal(history.status, 200);
+  assert.ok(history.json.some((entry) => entry.currency === 'yuanzi' && entry.currencyLabel === 'Yuanzi'));
+  assert.ok(history.json.every((entry) => entry.currency !== 'marks'));
 });

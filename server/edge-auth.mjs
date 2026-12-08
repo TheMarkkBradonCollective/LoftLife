@@ -111,7 +111,7 @@ export function ensureEdgeUser(payload) {
     db.prepare('INSERT INTO wallets (user_id) VALUES (?)').run(payload.sub);
     ensureBankAccount(payload.sub);
 
-    // MARKS is the only currency; cash is physical MARKS held outside the wallet.
+    // New accounts start with both active currencies: notes and coins.
     for (const [currency, amount] of Object.entries(WELCOME_BALANCES)) {
       applyLedger({
         userId: payload.sub,

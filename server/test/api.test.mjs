@@ -158,9 +158,9 @@ test('new account gets a wallet, welcome grant, suite and default wardrobe', asy
   const account = await newAccount();
   const me = await api('GET', '/api/auth/me', { token: account.token });
   assert.equal(me.status, 200);
-  assert.equal(me.json.wallet.marks, 300);
-  assert.equal(me.json.wallet.cash, 100);
-  assert.equal(me.json.bank.account.balance, 0);
+  assert.equal(me.json.wallet.yuanzi, 300);
+  assert.equal(me.json.wallet.tongbao, 100);
+  assert.equal(me.json.bank.account.balances.yuanzi, 0);
   assert.match(me.json.bank.account.accountNumber, /^TG-/);
   // Every account is allocated its own suite from the 281-suite hotel; the old
   // behaviour handed every account Suite 402, which made doorbells ambiguous.
@@ -206,7 +206,8 @@ test('purchases are server-priced, idempotent and reject overspend', async () =>
     body: { catalogId: 'plush_sofa', idempotencyKey: key },
   });
   assert.equal(bought.status, 200);
-  assert.equal(bought.json.wallet.marks, 300 - 120);
+  assert.equal(bought.json.item.currency, 'yuanzi');
+  assert.equal(bought.json.wallet.yuanzi, 300 - 120);
   assert.equal(bought.json.item.price, 120);
 
   // Replaying the same key must not charge twice.
@@ -216,7 +217,7 @@ test('purchases are server-priced, idempotent and reject overspend', async () =>
   });
   assert.equal(replay.status, 200);
   assert.equal(replay.json.duplicate, true);
-  assert.equal(replay.json.wallet.marks, 180);
+  assert.equal(replay.json.wallet.yuanzi, 180);
 
   // The client cannot dictate the price.
   const cheap = await api('POST', '/api/economy/purchase', {
@@ -224,7 +225,9 @@ test('purchases are server-priced, idempotent and reject overspend', async () =>
     body: { catalogId: 'coffee_table', price: 1, idempotencyKey: `pur_${uniq()}` },
   });
   assert.equal(cheap.status, 200);
-  assert.equal(cheap.json.wallet.marks, 180 - 95);
+  assert.equal(cheap.json.item.currency, 'tongbao');
+  assert.equal(cheap.json.wallet.tongbao, 100 - 95);
+  assert.equal(cheap.json.wallet.yuanzi, 180);
 
   const overspend = await api('POST', '/api/economy/purchase', {
     token: account.token,
@@ -253,7 +256,7 @@ test('wardrobe is enforced against owned clothing', async () => {
     body: { catalogId: 'blazer', idempotencyKey: `pur_${uniq()}` },
   });
   assert.equal(buy.status, 200);
-  assert.equal(buy.json.wallet.marks, 300 - 240);
+  assert.equal(buy.json.wallet.yuanzi, 300 - 240);
 
   const allowed = await api('PATCH', '/api/profile', { token: account.token, body: { avatar } });
   assert.equal(allowed.status, 200);

@@ -97,16 +97,21 @@ CREATE TABLE IF NOT EXISTS profiles (
   updated_at   INTEGER NOT NULL
 );
 
-/* MARKS is the only wallet currency. Cash is physical MARKS held outside the
-   wallet, and the yuanzi/tongbao/cubits columns are retired: they exist so
-   pre-MARKS databases can be converted in place (migration 0015) and are never
-   written or read again once the marks_migration key is recorded. */
+/* Two active currencies: yuanzi (paper banknotes) and tongbao (coins). Each is
+   a separate spendable balance in this table and a separate balance in
+   bank_accounts; nothing converts one into the other.
+   
+   marks and cash are the retired MARKS period. They are retained (never
+   deleted) as frozen audit columns: no new row may credit them, they are not
+   spendable, and the wallet API reports them as retained. Migration 0018
+   reverses the recorded 0015 fold into yuanzi/tongbao up to the retained
+   balance, so no value is created and no history is lost. */
 CREATE TABLE IF NOT EXISTS wallets (
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-  marks   INTEGER NOT NULL DEFAULT 0 CHECK (marks >= 0),
-  cash    INTEGER NOT NULL DEFAULT 0 CHECK (cash >= 0),
   yuanzi  INTEGER NOT NULL DEFAULT 0 CHECK (yuanzi >= 0),
   tongbao INTEGER NOT NULL DEFAULT 0 CHECK (tongbao >= 0),
+  marks   INTEGER NOT NULL DEFAULT 0 CHECK (marks >= 0),
+  cash    INTEGER NOT NULL DEFAULT 0 CHECK (cash >= 0),
   cubits  INTEGER NOT NULL DEFAULT 0 CHECK (cubits >= 0)
 );
 
@@ -155,10 +160,14 @@ CREATE TABLE IF NOT EXISTS promo_grants (
   id          TEXT PRIMARY KEY,
   user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   actor_id    TEXT REFERENCES users(id) ON DELETE SET NULL,
-  kind        TEXT NOT NULL CHECK (kind IN ('marks','item')),
+  kind        TEXT NOT NULL CHECK (kind IN ('currency','item','marks')),
   catalog_id  TEXT,
   item_kind   TEXT,
   qty         INTEGER NOT NULL DEFAULT 1,
+  -- amount/currency describe a money grant; marks is the historical column
+  -- kept for pre-revival rows and is never written again.
+  currency    TEXT,
+  amount      INTEGER NOT NULL DEFAULT 0 CHECK (amount >= 0),
   marks       INTEGER NOT NULL DEFAULT 0,
   reason      TEXT NOT NULL,
   created_at  INTEGER NOT NULL
@@ -184,7 +193,11 @@ CREATE TABLE IF NOT EXISTS bank_accounts (
   account_number TEXT NOT NULL UNIQUE,
   card_last4    TEXT NOT NULL,
   card_status   TEXT NOT NULL DEFAULT 'active',
+  -- Retired MARKS balance, frozen for audit. Never spent or credited.
   balance       INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0),
+  -- The two live balances. Deposits and withdrawals move these only.
+  yuanzi_balance  INTEGER NOT NULL DEFAULT 0 CHECK (yuanzi_balance >= 0),
+  tongbao_balance INTEGER NOT NULL DEFAULT 0 CHECK (tongbao_balance >= 0),
   created_at    INTEGER NOT NULL,
   updated_at    INTEGER NOT NULL
 );
@@ -195,7 +208,8 @@ CREATE TABLE IF NOT EXISTS bank_payments (
   kind            TEXT NOT NULL CHECK (kind IN ('deposit','withdrawal','payment')),
   method          TEXT NOT NULL CHECK (method IN ('wallet','card','cash')),
   amount          INTEGER NOT NULL CHECK (amount > 0),
-  currency        TEXT NOT NULL DEFAULT 'marks' CHECK (currency IN ('marks','cubits')),
+  currency        TEXT NOT NULL DEFAULT 'yuanzi'
+                    CHECK (currency IN ('yuanzi','tongbao','marks','cubits')),
   merchant        TEXT,
   ref             TEXT,
   atm_id          TEXT,
@@ -458,6 +472,107 @@ CREATE TABLE IF NOT EXISTS asset_overrides (
 CREATE INDEX IF NOT EXISTS asset_overrides_updated ON asset_overrides(updated_at DESC);
 `);
 
+/* ---------------------- profile and social identity ----------------------
+ * AURA, PULSE, STREAKS, VERIFIED and ACHIEVEMENTS. Every score is written by
+ * the server from observed events; there is no client-writable score column.
+ * Mirrors migrations/0019_profile_social_identity.sql for Neon.
+ */
+db.exec(`
+CREATE TABLE IF NOT EXISTS player_identity (
+  user_id              TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  aura                 INTEGER NOT NULL DEFAULT 0 CHECK (aura >= 0),
+  pulse                INTEGER NOT NULL DEFAULT 0 CHECK (pulse >= 0),
+  connections_lifetime INTEGER NOT NULL DEFAULT 0 CHECK (connections_lifetime >= 0),
+  best_streak_days     INTEGER NOT NULL DEFAULT 0 CHECK (best_streak_days >= 0),
+  membership_tier      TEXT NOT NULL DEFAULT 'member'
+                         CHECK (membership_tier IN ('member','city_creator','staff')),
+  membership_since     INTEGER NOT NULL,
+  updated_at           INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS aura_events (
+  id              TEXT PRIMARY KEY,
+  user_id         TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind            TEXT NOT NULL,
+  points          INTEGER NOT NULL CHECK (points > 0),
+  ref             TEXT,
+  day_key         TEXT NOT NULL,
+  idempotency_key TEXT NOT NULL UNIQUE,
+  created_at      INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS aura_events_user ON aura_events(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS aura_events_day ON aura_events(user_id, day_key);
+
+CREATE TABLE IF NOT EXISTS pulse_events (
+  id              TEXT PRIMARY KEY,
+  user_id         TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind            TEXT NOT NULL,
+  points          INTEGER NOT NULL CHECK (points > 0),
+  ref             TEXT,
+  day_key         TEXT NOT NULL,
+  idempotency_key TEXT NOT NULL UNIQUE,
+  created_at      INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS pulse_events_user ON pulse_events(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS pulse_events_day ON pulse_events(user_id, day_key);
+
+/* One row per unique player pair for ever; the lifetime total counts these. */
+CREATE TABLE IF NOT EXISTS player_connections (
+  user_id            TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  peer_id            TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  first_connected_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, peer_id)
+);
+CREATE INDEX IF NOT EXISTS player_connections_peer ON player_connections(peer_id);
+
+CREATE TABLE IF NOT EXISTS streaks (
+  id                  TEXT PRIMARY KEY,
+  a                   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  b                   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status              TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','expired')),
+  started_at          INTEGER NOT NULL,
+  last_interaction_at INTEGER NOT NULL,
+  best_days           INTEGER NOT NULL DEFAULT 1 CHECK (best_days >= 1),
+  updated_at          INTEGER NOT NULL,
+  UNIQUE (a, b)
+);
+CREATE INDEX IF NOT EXISTS streaks_pair ON streaks(a, b);
+CREATE INDEX IF NOT EXISTS streaks_status ON streaks(status, last_interaction_at);
+
+CREATE TABLE IF NOT EXISTS achievement_awards (
+  id             TEXT PRIMARY KEY,
+  user_id        TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  achievement_id TEXT NOT NULL,
+  stage          INTEGER NOT NULL CHECK (stage >= 1),
+  label          TEXT NOT NULL DEFAULT '',
+  awarded_at     INTEGER NOT NULL,
+  UNIQUE (user_id, achievement_id, stage)
+);
+CREATE INDEX IF NOT EXISTS achievement_awards_user ON achievement_awards(user_id, awarded_at DESC);
+
+CREATE TABLE IF NOT EXISTS player_verifications (
+  user_id      TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  status       TEXT NOT NULL DEFAULT 'unverified'
+                 CHECK (status IN ('unverified','pending','verified','rejected')),
+  statement    TEXT NOT NULL DEFAULT '',
+  requested_at INTEGER,
+  reviewed_at  INTEGER,
+  reviewed_by  TEXT REFERENCES users(id) ON DELETE SET NULL,
+  note         TEXT NOT NULL DEFAULT '',
+  updated_at   INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS verification_events (
+  id         TEXT PRIMARY KEY,
+  user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  actor_id   TEXT REFERENCES users(id) ON DELETE SET NULL,
+  action     TEXT NOT NULL,
+  note       TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS verification_events_user ON verification_events(user_id, created_at DESC);
+`);
+
 // Databases created before voice preferences existed keep their rows; the
 // column is added in place instead of requiring a rebuild.
 const profileColumns = db
@@ -521,6 +636,85 @@ for (const [column, definition] of Object.entries(WORLD_COLUMN_DEFAULTS)) {
  * silently dropped. `schema_meta` guarantees the conversion runs exactly once.
  */
 db.exec(`CREATE TABLE IF NOT EXISTS schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
+
+/* ------------------- two-currency revival upgrades ------------------------
+ * An older SQLite file predates Yuanzi/Tongbao holding their own bank balances
+ * and predates currency/timezone columns on the identity tables. These are
+ * additive; nothing is dropped and no balance is rewritten except by the
+ * audited 0015 reversal below.
+ */
+const bankColumns = db
+  .prepare('PRAGMA table_info(bank_accounts)')
+  .all()
+  .map((row) => row.name);
+if (!bankColumns.includes('yuanzi_balance')) {
+  db.exec('ALTER TABLE bank_accounts ADD COLUMN yuanzi_balance INTEGER NOT NULL DEFAULT 0 CHECK (yuanzi_balance >= 0)');
+}
+if (!bankColumns.includes('tongbao_balance')) {
+  db.exec('ALTER TABLE bank_accounts ADD COLUMN tongbao_balance INTEGER NOT NULL DEFAULT 0 CHECK (tongbao_balance >= 0)');
+}
+
+const bankPaymentSql =
+  db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='bank_payments'").get()?.sql ?? '';
+if (bankPaymentSql && !bankPaymentSql.includes("'tongbao'")) {
+  db.exec(`
+    PRAGMA foreign_keys = OFF;
+    BEGIN IMMEDIATE;
+    DROP TRIGGER IF EXISTS bank_payment_no_update;
+    DROP TRIGGER IF EXISTS bank_payment_no_delete;
+    ALTER TABLE bank_payments RENAME TO bank_payments_legacy;
+    CREATE TABLE bank_payments (
+      id              TEXT PRIMARY KEY,
+      user_id         TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      kind            TEXT NOT NULL CHECK (kind IN ('deposit','withdrawal','payment')),
+      method          TEXT NOT NULL CHECK (method IN ('wallet','card','cash')),
+      amount          INTEGER NOT NULL CHECK (amount > 0),
+      currency        TEXT NOT NULL DEFAULT 'yuanzi'
+                        CHECK (currency IN ('yuanzi','tongbao','marks','cubits')),
+      merchant        TEXT,
+      ref             TEXT,
+      atm_id          TEXT,
+      idempotency_key TEXT NOT NULL UNIQUE,
+      created_at      INTEGER NOT NULL
+    );
+    INSERT INTO bank_payments (id,user_id,kind,method,amount,currency,merchant,ref,atm_id,idempotency_key,created_at)
+      SELECT id,user_id,kind,method,amount,currency,merchant,ref,atm_id,idempotency_key,created_at
+      FROM bank_payments_legacy;
+    DROP TABLE bank_payments_legacy;
+    COMMIT;
+    PRAGMA foreign_keys = ON;
+  `);
+}
+
+const promoGrantSql =
+  db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='promo_grants'").get()?.sql ?? '';
+if (promoGrantSql && !promoGrantSql.includes('currency')) {
+  db.exec(`
+    PRAGMA foreign_keys = OFF;
+    BEGIN IMMEDIATE;
+    ALTER TABLE promo_grants RENAME TO promo_grants_legacy;
+    CREATE TABLE promo_grants (
+      id          TEXT PRIMARY KEY,
+      user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      actor_id    TEXT REFERENCES users(id) ON DELETE SET NULL,
+      kind        TEXT NOT NULL CHECK (kind IN ('currency','item','marks')),
+      catalog_id  TEXT,
+      item_kind   TEXT,
+      qty         INTEGER NOT NULL DEFAULT 1,
+      currency    TEXT,
+      amount      INTEGER NOT NULL DEFAULT 0 CHECK (amount >= 0),
+      marks       INTEGER NOT NULL DEFAULT 0,
+      reason      TEXT NOT NULL,
+      created_at  INTEGER NOT NULL
+    );
+    INSERT INTO promo_grants (id,user_id,actor_id,kind,catalog_id,item_kind,qty,marks,reason,created_at)
+      SELECT id,user_id,actor_id,kind,catalog_id,item_kind,qty,marks,reason,created_at
+      FROM promo_grants_legacy;
+    DROP TABLE promo_grants_legacy;
+    COMMIT;
+    PRAGMA foreign_keys = ON;
+  `);
+}
 
 const walletColumns = db
   .prepare('PRAGMA table_info(wallets)')
@@ -657,6 +851,96 @@ if (!marksMigrated) {
     }
   }
   db.prepare("INSERT INTO schema_meta (key, value) VALUES ('marks_migration', ?)")
+    .run(String(Date.now()));
+}
+
+/* ------------------------ two-currency revival (0018) ---------------------
+ * MARKS is retired. Migration 0015 folded every pre-MARKS balance into MARKS
+ * 1:1 and recorded one ledger row per original currency. This block reverses
+ * exactly those recorded conversions at the same 1:1 factor, capped by the
+ * MARKS the account still holds, so no value is created and a player who has
+ * already spent the converted money receives nothing twice. Every restored
+ * amount is an append-only 'currency_restore' ledger row. Cubit amounts stay
+ * frozen in MARKS pending a product decision (docs/ECONOMY.md). Runs once.
+ */
+const currencyRevival = db
+  .prepare("SELECT value FROM schema_meta WHERE key = 'currency_revival'")
+  .get();
+if (!currencyRevival) {
+  const migrationRows = db
+    .prepare(
+      `SELECT user_id, ref AS currency, SUM(delta) AS amount
+       FROM ledger
+       WHERE reason = 'currency_migrate' AND status = 'completed'
+         AND ref IN ('yuanzi','tongbao') AND delta > 0
+       GROUP BY user_id, ref
+       ORDER BY user_id, CASE ref WHEN 'yuanzi' THEN 1 ELSE 2 END`
+    )
+    .all();
+  if (migrationRows.length > 0) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const walletOf = db.prepare('SELECT yuanzi, tongbao, marks FROM wallets WHERE user_id = ?');
+      const insert = db.prepare(
+        `INSERT INTO ledger (id, user_id, currency, account, delta, balance_after, reason, ref, idempotency_key, status, created_at)
+         VALUES (?, ?, ?, 'wallet', ?, ?, 'currency_restore', ?, ?, 'completed', ?)`
+      );
+      const bump = db.prepare(
+        `UPDATE wallets SET yuanzi = yuanzi + ?, tongbao = tongbao + ?, marks = marks - ? WHERE user_id = ?`
+      );
+      const at = Date.now();
+      let currentUser = null;
+      let wallet = null;
+      let restoredYuanzi = 0;
+      let restoredTongbao = 0;
+      const flush = () => {
+        if (!currentUser || restoredYuanzi + restoredTongbao === 0) return;
+        bump.run(restoredYuanzi, restoredTongbao, restoredYuanzi + restoredTongbao, currentUser);
+      };
+      for (const row of migrationRows) {
+        if (row.user_id !== currentUser) {
+          flush();
+          currentUser = row.user_id;
+          wallet = walletOf.get(currentUser);
+          restoredYuanzi = 0;
+          restoredTongbao = 0;
+        }
+        if (!wallet) continue;
+        const available = Number(wallet.marks ?? 0) - restoredYuanzi - restoredTongbao;
+        const restore = Math.max(0, Math.min(Number(row.amount ?? 0), available));
+        if (restore <= 0) continue;
+        const balanceAfter =
+          row.currency === 'yuanzi'
+            ? Number(wallet.yuanzi ?? 0) + restoredYuanzi + restore
+            : Number(wallet.tongbao ?? 0) + restoredTongbao + restore;
+        const key = `restore:${row.user_id}:${row.currency}`;
+        if (!db.prepare('SELECT 1 AS hit FROM ledger WHERE idempotency_key = ?').get(key)) {
+          insert.run(
+            `led_restore_${newId('r')}`,
+            row.user_id,
+            row.currency,
+            restore,
+            balanceAfter,
+            row.currency,
+            key,
+            at
+          );
+          if (row.currency === 'yuanzi') restoredYuanzi += restore;
+          else restoredTongbao += restore;
+        }
+      }
+      flush();
+      db.exec('COMMIT');
+    } catch (error) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // Reported by the original error.
+      }
+      throw error;
+    }
+  }
+  db.prepare("INSERT INTO schema_meta (key, value) VALUES ('currency_revival', ?)")
     .run(String(Date.now()));
 }
 
