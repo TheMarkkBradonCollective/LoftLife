@@ -324,9 +324,32 @@ export interface BankOverview {
   limits: { minAmount: number; maxAmount: number; dailyLimit: number };
 }
 
+/** Official Trust & Safety age classification. Server-derived, never settable. */
+export type AgeStatus = 'minor' | '18+' | '21+';
+
+/** The minimum a player may see about another player's age status. */
+export interface AgeBadge {
+  status: AgeStatus;
+  label: string;
+  color: string;
+  canAccess18: boolean;
+  canAccess21: boolean;
+}
+
+/** The account owner's fuller view; never includes the raw date of birth. */
+export interface AgeState extends AgeBadge {
+  verificationStatus: 'unverified' | 'pending' | 'verified' | 'rejected' | 'expired' | 'revoked';
+  verified: boolean;
+  ageYears: number | null;
+  expiresAt: number | null;
+  revokedAt: number | null;
+  dateOfBirth: string;
+  hasDateOfBirth: boolean;
+}
+
 /** Identity verification: an authenticity state, never a purchasable badge. */
 export interface VerificationState {
-  status: 'unverified' | 'pending' | 'verified' | 'rejected';
+  status: 'unverified' | 'pending' | 'verified' | 'rejected' | 'expired' | 'revoked';
   label: string;
   description: string;
   statement: string;
@@ -337,6 +360,8 @@ export interface VerificationState {
   verified: boolean;
   canRequest: boolean;
   nextRequestAt: number | null;
+  expiresAt: number | null;
+  age: AgeState;
 }
 
 export interface VerificationEvent {
@@ -447,6 +472,7 @@ export interface IdentityDashboard {
   };
   streaks: StreakSummary;
   verified: VerificationState;
+  age: AgeState;
   verificationHistory: VerificationEvent[];
   membership: { tier: 'member' | 'city_creator' | 'staff'; label: string; description: string; since: number };
   achievements: {
@@ -602,6 +628,11 @@ export interface WorldSummary {
   kind: WorldKind;
   description: string;
   access: WorldAccess;
+  /** Server-enforced age rating; `all` admits everyone. */
+  ageRating?: 'all' | '18+' | '21+';
+  ageRequired?: '18+' | '21+' | null;
+  ownerAge?: AgeBadge;
+  viewerAge?: AgeBadge | null;
   published: boolean;
   status: WorldStatus;
   role: WorldRole | null;
@@ -750,6 +781,7 @@ export interface ConversationEntry {
   handle: string;
   displayName: string;
   avatar: AvatarConfig | null;
+  age?: AgeBadge;
   unread: number;
   lastMessage: { body: string; createdAt: number; fromMe: boolean };
 }
@@ -760,6 +792,7 @@ export interface PublicProfile {
   displayName: string;
   bio: string;
   avatar: AvatarConfig | null;
+  age?: AgeBadge;
   createdAt?: number;
   updatedAt?: number;
 }
@@ -770,6 +803,7 @@ export interface FriendEntry {
   displayName: string;
   status: 'pending' | 'accepted';
   direction: 'incoming' | 'outgoing';
+  age?: AgeBadge;
 }
 
 export interface LedgerEntry {
@@ -983,11 +1017,14 @@ export const api = {
   verification: () =>
     request<{ verification: VerificationState; history: VerificationEvent[] }>('/identity/verify'),
 
-  requestVerification: (statement: string) =>
+  requestVerification: (statement: string, dateOfBirth: string) =>
     request<{ verification: VerificationState; history: VerificationEvent[] }>(
       '/identity/verify/request',
-      { method: 'POST', body: { statement } }
+      { method: 'POST', body: { statement, dateOfBirth } }
     ),
+
+  /** The account's own age classification; derived server-side, read-only. */
+  age: () => request<{ age: AgeState }>('/identity/age'),
 
   transfer: (body: {
     handle: string;
@@ -1015,13 +1052,21 @@ export const api = {
         displayName: string;
         status: string;
         statement: string;
+        dateOfBirth?: string | null;
+        age?: {
+          ageStatus: AgeState;
+          dateOfBirth: string | null;
+          ageYears: number | null;
+          expiresAt: number | null;
+          revokedAt: number | null;
+        };
         requestedAt: number | null;
         reviewedAt: number | null;
         note: string;
       }>;
     }>(`/admin/console/verification?status=${status}`),
 
-  adminReviewVerification: (userId: string, decision: 'verified' | 'rejected', note = '') =>
+  adminReviewVerification: (userId: string, decision: 'verified' | 'rejected' | 'revoked', note = '') =>
     request<{ verification: VerificationState }>(
       `/admin/console/verification/${encodeURIComponent(userId)}`,
       { method: 'POST', body: { decision, note } }
@@ -1174,6 +1219,7 @@ export const api = {
     access: WorldAccess;
     description?: string;
     foundation?: WorldFoundationId;
+    ageRating?: 'all' | '18+' | '21+';
   }) => request<WorldSummary>('/worlds', { method: 'POST', body }),
 
   foundations: () =>
@@ -1212,6 +1258,7 @@ export const api = {
       access: WorldAccess;
       description: string;
       maxVisitors: number;
+      ageRating: 'all' | '18+' | '21+';
     }>
   ) => request<WorldSummary>(`/worlds/${id}`, { method: 'PATCH', body }),
 

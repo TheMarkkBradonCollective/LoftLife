@@ -3,6 +3,13 @@ import { KENNEY_PRICES } from '../../shared/catalog/kenney-library.mjs';
 import { MAX_LEVELS } from '../../shared/building.mjs';
 import { invitationsAllowedWith } from './platform';
 import {
+  AGE_STATUS_META,
+  ageBadge,
+  canAccessAgeRating,
+  deriveAgeStatus,
+  normalizeAgeRating,
+} from '../../shared/age-status.mjs';
+import {
   DEFAULT_FOUNDATION_ID,
   FOUNDATIONS,
   FOUNDATION_IDS,
@@ -31,6 +38,30 @@ function parse(value: unknown, fallback: unknown) {
   if (typeof value !== 'string') return fallback;
   try { return JSON.parse(value); } catch { return fallback; }
 }
+/**
+ * Server-side age gate for an age-rated venue. Reads the private verification
+ * row, derives MINOR / 18+ / 21+ and decides. Never trusts a client value.
+ */
+async function ageGate(sql: Sql, world: World, user: User | null) {
+  const rating = normalizeAgeRating(world.age_rating);
+  if (rating === 'all') return { required: null, allowed: true, status: user ? undefined : 'minor' };
+  const staff = user?.role === 'admin' || user?.role === 'staff';
+  if (staff) return { required: rating, allowed: true, status: undefined };
+  if (!user) return { required: rating, allowed: false, status: 'minor' };
+  const rows = (await sql.query(
+    'SELECT status, date_of_birth, age_expires_at, age_revoked_at FROM ll_player_verifications WHERE user_id=$1 LIMIT 1',
+    [user.id]
+  )) as Array<{ status?: string; date_of_birth?: string | null; age_expires_at?: number | string | null; age_revoked_at?: number | string | null }>;
+  const row = rows[0];
+  const status = deriveAgeStatus({
+    verificationStatus: row?.status,
+    dateOfBirth: row?.date_of_birth,
+    expiresAt: row?.age_expires_at ? Number(row.age_expires_at) : null,
+    revokedAt: row?.age_revoked_at ? Number(row.age_revoked_at) : null,
+  });
+  return { required: rating, allowed: canAccessAgeRating(status, rating), status };
+}
+
 export async function permission(sql: Sql, world: World, user: User | null) {
   let role: string | null = null;
   if (user) {
@@ -96,10 +127,12 @@ export async function permission(sql: Sql, world: World, user: User | null) {
   return { canEnter, canEdit: false, canBuild, canManageStatus, canViewStudio, role };
 }
 async function view(sql: Sql, world: World, user: User | null, state = false) {
-  const [owners, access] = await Promise.all([
+  const [owners, access, gate] = await Promise.all([
     sql.query('SELECT handle FROM ll_accounts WHERE id=$1 LIMIT 1', [world.owner_id]) as Promise<Array<{ handle: string }>>,
     permission(sql, world, user),
+    ageGate(sql, world, user),
   ]);
+  const badge = gate.status ? ageBadge(gate.status) : null;
   const result: World = {
     id: world.id, name: world.name, kind: world.kind, description: world.description,
     access: world.access, status: String(world.status ?? 'offline'), published: String(world.status ?? 'offline') === 'live', ownerId: world.owner_id,
@@ -108,7 +141,11 @@ async function view(sql: Sql, world: World, user: User | null, state = false) {
     foundation: world.foundation ?? DEFAULT_FOUNDATION_ID, isOfficial: Boolean(world.is_official),
     layoutVersion: Number(world.layout_version ?? 0), publishedVersion: Number(world.published_version ?? 0),
     role: access.role, canEdit: access.canEdit, canBuild: access.canBuild,
-    canManageStatus: access.canManageStatus, canEnter: access.canEnter, canViewStudio: access.canViewStudio,
+    canManageStatus: access.canManageStatus, canEnter: access.canEnter && gate.allowed, canViewStudio: access.canViewStudio,
+    ageRating: normalizeAgeRating(world.age_rating),
+    ageRequired: gate.required,
+    viewerAge: badge,
+    ageDeniedMessage: gate.allowed ? null : `${gate.required} venue · age verification is required`,
   };
   if (state && access.canEnter) {
     result.items = parse(world.items_json, []);
@@ -228,6 +265,12 @@ export async function handleWorldRoute(request: Request, sql: Sql, user: User | 
   if (!world) return fail('World not found.',404,'not_found');
   if (action === '' && request.method === 'GET') return json(await view(sql,world,user,true));
   if (action === 'entry' && request.method === 'GET') {
+    const gate = await ageGate(sql, world, user);
+    if (!gate.allowed) {
+      return fail(gate.required === '21+'
+        ? 'This venue is 21+. Only age-verified 21+ accounts may enter.'
+        : 'This venue is 18+. Age verification is required before entry.', 403, 'age_verification_required');
+    }
     const access = await permission(sql,world,user);
     if (!access.canEnter) return fail('This city is not currently available to your account.',403,'forbidden');
     return json({instanceId:`world:${id}`,capacity:Number(world.max_visitors),name:world.name,status:String(world.status ?? 'offline')});

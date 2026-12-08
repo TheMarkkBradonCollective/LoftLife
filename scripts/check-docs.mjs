@@ -36,6 +36,7 @@ const CURRENT_DOCS = [
   'docs/PLAYER-HUD.md',
   'docs/HUD-REDESIGN.md',
   'docs/DEVICE-COMPATIBILITY.md',
+  'docs/AGE-STATUS.md',
 ];
 
 /** Old contracts that must not reappear in a current document. */

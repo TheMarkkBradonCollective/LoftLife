@@ -77,6 +77,7 @@ import { HUD_PRESETS } from '../../shared/hud-layout.mjs';
 import { hudSectionAvailable } from '../../shared/hud-presentation.mjs';
 import type { EmoteType, GameMode, LightingMood, PlacedItem, ViewMode } from '../game/types';
 import type { SocialIntent } from './types';
+import { AgeStatusBadge } from '../components/AgeStatusBadge';
 
 function prettyOption(id: string) {
   return id.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -110,7 +111,7 @@ export interface GameMenuProps {
   avatar: import('../game/types').AvatarConfig;
   playerPoseRef: React.MutableRefObject<{ x: number; z: number; yaw: number }>;
   instance: { id: string; kind: string; worldId: string | null; count: number; capacity: number } | null;
-  players: { handle: string; displayName: string }[];
+  players: { handle: string; displayName: string; age?: import('../net/api').AgeBadge | null }[];
   mode: GameMode;
   canEditRoom: boolean;
   viewMode: ViewMode;
@@ -623,7 +624,9 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                         @{session.profile?.handle ?? 'you'} · you
                       </HudBadge>
                       {players.map((player) => (
-                        <HudBadge key={player.handle}>@{player.handle}</HudBadge>
+                        <HudBadge key={player.handle}>
+                          @{player.handle} <AgeStatusBadge age={player.age ?? null} size="xs" />
+                        </HudBadge>
                       ))}
                       {players.length === 0 && (
                         <span className="text-xs text-black/40">No other players in this scene.</span>
@@ -846,8 +849,9 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                               {player.handle.slice(0, 2).toUpperCase()}
                             </span>
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-xs font-semibold text-[var(--ll-ink)]">
+                              <span className="flex items-center gap-1.5 truncate text-xs font-semibold text-[var(--ll-ink)]">
                                 {player.displayName || `@${player.handle}`}
+                                <AgeStatusBadge age={player.age ?? null} size="xs" />
                               </span>
                               <span className="block text-xs text-black/40">@{player.handle}</span>
                             </span>

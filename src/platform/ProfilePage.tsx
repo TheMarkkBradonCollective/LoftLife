@@ -44,6 +44,8 @@ import {
   panelClass,
 } from './ui';
 import { CurrencyChip, TongbaoCoin, YuanziNote } from '../components/CurrencyArt';
+import { AgeStatusBadge } from '../components/AgeStatusBadge';
+import { AGE_STATUS_META } from '../../shared/age-status.mjs';
 
 const errorOf = (error: unknown) =>
   error instanceof ApiError ? error.message : (error as Error)?.message ?? 'Something went wrong';
@@ -127,6 +129,7 @@ export function ProfilePage({
   const [profileNotice, setProfileNotice] = useState<string | null>(null);
 
   const [statement, setStatement] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
   const [requestingVerification, setRequestingVerification] = useState(false);
   const [verificationError, setVerificationError] = useState<string | null>(null);
   const [verificationNotice, setVerificationNotice] = useState<string | null>(null);
@@ -187,12 +190,17 @@ export function ProfilePage({
       setVerificationError('Describe how staff can verify you in at least 20 characters.');
       return;
     }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) {
+      setVerificationError('Enter your date of birth (YYYY-MM-DD). It is private and only used for age status.');
+      return;
+    }
     setRequestingVerification(true);
     setVerificationError(null);
     setVerificationNotice(null);
     try {
-      await api.requestVerification(statement.trim());
+      await api.requestVerification(statement.trim(), dateOfBirth);
       setStatement('');
+      setDateOfBirth('');
       await load();
       setVerificationNotice('Verification request submitted for staff review.');
     } catch (caught) {
@@ -247,6 +255,7 @@ export function ProfilePage({
                         aria-label="Verified identity"
                       />
                     )}
+                    <AgeStatusBadge age={identity?.age ?? null} size="xs" />
                   </h1>
                   <div className="flex items-center gap-1 text-xs text-slate-400">
                     <AtSign className="h-3 w-3" />
@@ -389,7 +398,36 @@ export function ProfilePage({
                 </span>
               }
             />
-            <p className="text-xs leading-relaxed text-slate-400">
+            <div
+              className="mt-2 rounded-xl border px-3 py-2"
+              style={{
+                borderColor: `${identity?.age?.color ?? AGE_STATUS_META.minor.color}44`,
+                background: `${identity?.age?.color ?? AGE_STATUS_META.minor.color}12`,
+              }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">Age status</span>
+                <AgeStatusBadge age={identity?.age ?? null} />
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                {identity?.age?.status === '21+'
+                  ? 'Verified 21+. Approved 18+ and 21+ venues are open to this account.'
+                  : identity?.age?.status === '18+'
+                  ? 'Verified 18–20. Approved 18+ venues are open; 21+ venues stay closed.'
+                  : 'Minor-level access. Age verification is required before any 18+ or 21+ venue.'}
+              </p>
+              {identity?.age?.expiresAt ? (
+                <p className="mt-1 text-xs text-slate-500">
+                  Verification renews by {new Date(identity.age.expiresAt).toLocaleDateString()}.
+                </p>
+              ) : null}
+              {identity?.age?.hasDateOfBirth ? (
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Date of birth on file: {identity.age.dateOfBirth} (private, staff review only).
+                </p>
+              ) : null}
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-slate-400">
               {identity?.verified.description ??
                 'Sign in to check your identity verification state. Verification is reviewed by staff and cannot be bought.'}
             </p>
@@ -404,6 +442,16 @@ export function ProfilePage({
                 Reviewer note: {identity.verified.note}
               </p>
             )}
+            {identity?.verified.status === 'expired' && (
+              <p className="mt-2 rounded-lg border border-amber-400/20 bg-amber-500/8 px-2 py-1.5 text-xs text-amber-200">
+                Verification expired. The account is MINOR and adult venues are closed until it is reviewed again.
+              </p>
+            )}
+            {identity?.verified.status === 'revoked' && (
+              <p className="mt-2 rounded-lg border border-red-400/20 bg-red-500/8 px-2 py-1.5 text-xs text-red-200">
+                Verification was revoked{identity.verified.note ? `: ${identity.verified.note}` : ''}. Adult access is closed.
+              </p>
+            )}
             {identity?.verified.status === 'verified' && identity.verified.reviewedAt && (
               <p className="mt-2 text-xs text-emerald-200/80">
                 Verified {timeAgo(identity.verified.reviewedAt)} after a reviewed request.
@@ -412,6 +460,19 @@ export function ProfilePage({
 
             {online && identity?.verified.canRequest && (
               <form onSubmit={submitVerification} className="mt-3 space-y-2">
+                <Field
+                  label="Date of birth"
+                  hint="Private. Used only to derive your age status; never shown to other players."
+                >
+                  <input
+                    type="date"
+                    value={dateOfBirth}
+                    onChange={(event) => setDateOfBirth(event.target.value)}
+                    max={new Date().toISOString().slice(0, 10)}
+                    required
+                    className={`${inputClass} ll-field--dark`}
+                  />
+                </Field>
                 <Field
                   label="Verification request"
                   hint="At least 20 characters. Staff review this before VERIFIED is granted."

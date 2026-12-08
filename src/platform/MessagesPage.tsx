@@ -26,6 +26,7 @@ import {
   panelClass,
 } from './ui';
 import { clockTime, timeAgo } from './format';
+import { AgeStatusBadge } from '../components/AgeStatusBadge';
 
 const DRAFTS_KEY = 'loftlife_dm_drafts_v1';
 const ACTIVE_KEY = 'loftlife_active_dm';
@@ -351,6 +352,7 @@ export function MessagesPage() {
                             <span className="truncate text-sm font-semibold text-slate-100">
                               {conversation.displayName}
                             </span>
+                            <AgeStatusBadge age={conversation.age ?? null} size="xs" />
                             {conversation.unread > 0 && <Badge>{conversation.unread}</Badge>}
                           </div>
                           <div className="truncate text-xs text-slate-500">
@@ -475,8 +477,9 @@ export function MessagesPage() {
                       size={36}
                     />
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-semibold text-white">
+                      <div className="flex items-center gap-1.5 truncate text-sm font-semibold text-white">
                         {activeConversation?.displayName ?? `@${activeHandle}`}
+                        <AgeStatusBadge age={activeConversation?.age ?? null} size="xs" />
                       </div>
                       <div className="text-xs text-slate-500">@{activeHandle}</div>
                     </div>

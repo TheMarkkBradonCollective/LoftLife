@@ -18,6 +18,13 @@ import { invitationsAllowed } from './settings.mjs';
 import { WORLD_ROLES } from './validate.mjs';
 import { DEFAULT_FOUNDATION_ID, FOUNDATION_IDS } from '../shared/world-layout.mjs';
 import {
+  AGE_18,
+  AGE_21,
+  canAccessAgeRating,
+  normalizeAgeRating,
+} from '../shared/age-status.mjs';
+import { ageStatusFor, publicAgeStatusFor } from './ageStatus.mjs';
+import {
   createWorldLayout,
   initializeWorldLayout,
   isStaffUser,
@@ -66,6 +73,13 @@ export function canEditWorld(world, userId) {
 export function canEnterWorld(world, userId) {
   if (!world) return false;
   if (world.is_official === 1 && !isStaffUser(userId)) return false;
+  // Trust & Safety: an age-rated venue is gated by the server-derived status.
+  // Staff moderation is the only bypass; owners are not exempt.
+  const rating = normalizeAgeRating(world.age_rating);
+  if (rating !== 'all' && !isStaffUser(userId)) {
+    if (!userId) return false;
+    if (!canAccessAgeRating(ageStatusFor(userId).status, rating)) return false;
+  }
   const status = String(world.status ?? 'offline');
   // Closed-for-editing states never admit visitors; builders may rejoin their
   // own Build Mode session.
@@ -114,6 +128,9 @@ function serializeWorld(row, viewerId, { includeState = false } = {}) {
     kind: row.kind,
     description: row.description,
     access: row.access,
+    ageRating: normalizeAgeRating(row.age_rating),
+    ageRequired: normalizeAgeRating(row.age_rating) === 'all' ? null : normalizeAgeRating(row.age_rating),
+    ownerAge: publicAgeStatusFor(row.owner_id),
     published: row.published === 1,
     status: row.status ?? 'offline',
     foundation: row.foundation ?? DEFAULT_FOUNDATION_ID,
@@ -126,6 +143,7 @@ function serializeWorld(row, viewerId, { includeState = false } = {}) {
     role,
     canEdit: canEditWorld(row, viewerId),
     canEnter: canEnterWorld(row, viewerId),
+    viewerAge: viewerId ? publicAgeStatusFor(viewerId) : null,
     canBuild: permissions.canBuild,
     canManageStatus: permissions.canManage,
     layoutVersion: row.layout_version ?? 0,
@@ -146,6 +164,26 @@ function serializeWorld(row, viewerId, { includeState = false } = {}) {
   return base;
 }
 
+/**
+ * A venue may only be rated by someone the server already classifies for that
+ * rating. A MINOR account cannot create an 18+ or 21+ listing, and an 18+
+ * account cannot create a 21+ one. Staff moderation is exempt.
+ */
+function assertCanAuthorRating(userId, rating) {
+  if (rating === 'all' || isStaffUser(userId)) return;
+  const age = ageStatusFor(userId);
+  if (rating === AGE_21 && !age.canAccess21) {
+    throw forbidden('Only an age-verified 21+ account can set a 21+ rating', {
+      ageStatus: age.status,
+    });
+  }
+  if (rating === AGE_18 && !age.canAccess18) {
+    throw forbidden('Age verification is required before rating a venue 18+', {
+      ageStatus: age.status,
+    });
+  }
+}
+
 export function createWorld(userId, body = {}) {
   const name = sanitizeText(body.name, { max: 48, field: 'name' });
   const kind = pickOne(body.kind ?? 'hangout', WORLD_KINDS, 'kind');
@@ -153,6 +191,8 @@ export function createWorld(userId, body = {}) {
   const description = typeof body.description === 'string'
     ? body.description.slice(0, 280)
     : '';
+  const ageRating = normalizeAgeRating(body.ageRating);
+  assertCanAuthorRating(userId, ageRating);
 
   const foundation = body.foundation === undefined ? DEFAULT_FOUNDATION_ID : String(body.foundation);
   if (!FOUNDATION_IDS.includes(foundation)) {
@@ -172,8 +212,8 @@ export function createWorld(userId, body = {}) {
     db.prepare(
       `INSERT INTO worlds (id, owner_id, name, kind, description, access, published,
         items_json, surfaces_json, mood, max_visitors, status, foundation, layout_json,
-        settings_json, layout_version, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, 0, '[]', ?, 'morning', 30, 'offline', ?, ?, ?, 0, ?, ?)`
+        settings_json, layout_version, age_rating, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 0, '[]', ?, 'morning', 30, 'offline', ?, ?, ?, 0, ?, ?, ?)`
     ).run(
       id,
       userId,
@@ -185,6 +225,7 @@ export function createWorld(userId, body = {}) {
       foundation,
       JSON.stringify(layout),
       JSON.stringify(layout.settings),
+      ageRating,
       timestamp,
       timestamp
     );
@@ -258,7 +299,10 @@ export function updateWorld(userId, worldId, body = {}) {
       patch.maxVisitors !== undefined
         ? Math.min(60, Math.max(2, Number(patch.maxVisitors) || row.max_visitors))
         : row.max_visitors,
+    ageRating:
+      patch.ageRating !== undefined ? normalizeAgeRating(patch.ageRating) : normalizeAgeRating(row.age_rating),
   };
+  if (patch.ageRating !== undefined) assertCanAuthorRating(userId, next.ageRating);
 
   // Only the owner may publish; publishing a world makes it discoverable when
   // access is 'public'.
@@ -269,7 +313,7 @@ export function updateWorld(userId, worldId, body = {}) {
 
   db.prepare(
     `UPDATE worlds SET name = ?, kind = ?, access = ?, description = ?, published = ?,
-       max_visitors = ?, updated_at = ? WHERE id = ?`
+       max_visitors = ?, age_rating = ?, updated_at = ? WHERE id = ?`
   ).run(
     next.name,
     next.kind,
@@ -277,6 +321,7 @@ export function updateWorld(userId, worldId, body = {}) {
     next.description,
     next.published,
     next.maxVisitors,
+    next.ageRating,
     now(),
     worldId
   );

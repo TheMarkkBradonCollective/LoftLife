@@ -9,6 +9,7 @@ import { CHARACTER_MAKEOVER, makeoverChanges } from '../shared/character.mjs';
 import { normalizeVoicePreferences } from '../shared/voice-controls.mjs';
 import { friendRequestsAllowed } from './settings.mjs';
 import { onConnection, recordAura, recordPulse } from './identity.mjs';
+import { publicAgeStatusFor } from './ageStatus.mjs';
 
 export const CHAT_SCOPES = ['city', 'world', 'dm', 'party'];
 const MAX_MESSAGE = 240;
@@ -241,7 +242,12 @@ export function searchPlayers(viewerId, query) {
        LIMIT 20`
     )
     .all(`%${q}%`, `%${q}%`, viewerId, viewerId, viewerId)
-    .map((row) => ({ userId: row.id, handle: row.handle, displayName: row.display_name ?? row.handle }));
+    .map((row) => ({
+      userId: row.id,
+      handle: row.handle,
+      displayName: row.display_name ?? row.handle,
+      age: publicAgeStatusFor(row.id),
+    }));
 }
 
 export function sendFriendRequest(userId, handle) {
@@ -310,6 +316,7 @@ export function listFriends(userId) {
       displayName: row.display_name ?? row.handle,
       status: row.status,
       direction: row.requested_by === userId ? 'outgoing' : 'incoming',
+      age: publicAgeStatusFor(otherId),
     };
   });
 }
@@ -434,6 +441,7 @@ export function listConversations(viewerId, limit = 50) {
       handle: partner.handle,
       displayName: partner.display_name ?? partner.handle,
       avatar,
+      age: publicAgeStatusFor(peerId),
       unread,
       lastMessage: {
         body: last.body,
@@ -488,6 +496,7 @@ export function chatHistory({ scope, scopeId, viewerId, limit = 50 }) {
         userId: row.user_id,
         handle: row.handle,
         displayName: row.display_name ?? row.handle,
+        age: publicAgeStatusFor(row.user_id),
       },
     }));
 }

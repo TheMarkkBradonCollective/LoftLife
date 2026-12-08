@@ -54,6 +54,8 @@ export interface CityEvent {
   title: string;
   description: string;
   when: string;
+  /** Age rating enforced by the venue service; absent means all-ages. */
+  ageRating?: 'all' | '18+' | '21+';
   destination?: { kind: 'city' | 'world'; worldId?: string };
 }
 

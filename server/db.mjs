@@ -573,6 +573,30 @@ CREATE TABLE IF NOT EXISTS verification_events (
 CREATE INDEX IF NOT EXISTS verification_events_user ON verification_events(user_id, created_at DESC);
 `);
 
+// Official age status (Trust & Safety): the date of birth is private and only
+// used to derive MINOR / 18+ / 21+ server-side. Older databases gain the
+// columns in place; every existing account stays MINOR until reviewed.
+const ageVerificationColumns = db
+  .prepare('PRAGMA table_info(player_verifications)')
+  .all()
+  .map((row) => row.name);
+if (!ageVerificationColumns.includes('date_of_birth')) {
+  db.exec('ALTER TABLE player_verifications ADD COLUMN date_of_birth TEXT');
+}
+if (!ageVerificationColumns.includes('age_expires_at')) {
+  db.exec('ALTER TABLE player_verifications ADD COLUMN age_expires_at INTEGER');
+}
+if (!ageVerificationColumns.includes('age_revoked_at')) {
+  db.exec('ALTER TABLE player_verifications ADD COLUMN age_revoked_at INTEGER');
+}
+const ageWorldColumns = db
+  .prepare('PRAGMA table_info(worlds)')
+  .all()
+  .map((row) => row.name);
+if (!ageWorldColumns.includes('age_rating')) {
+  db.exec("ALTER TABLE worlds ADD COLUMN age_rating TEXT NOT NULL DEFAULT 'all'");
+}
+
 // Databases created before voice preferences existed keep their rows; the
 // column is added in place instead of requiring a rebuild.
 const profileColumns = db

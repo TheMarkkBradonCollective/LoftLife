@@ -12,6 +12,7 @@ import {
 } from '../net/api';
 import { Dialog, HudIconButton } from '../hud/primitives';
 import { CurrencyChip, TongbaoCoin, YuanziNote } from './CurrencyArt';
+import { AgeStatusBadge } from './AgeStatusBadge';
 
 type Tab =
   | 'overview' | 'staff' | 'players' | 'buildings' | 'rooms' | 'moderation' | 'appeals' | 'support'
@@ -156,7 +157,7 @@ export const AdminDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
     catch (cause) { setError(cause instanceof ApiError ? cause.message : 'Could not load verification requests.'); }
   }, [verificationStatus]);
 
-  const decideVerification = async (request: VerifyRequest, decision: 'verified' | 'rejected') => {
+  const decideVerification = async (request: VerifyRequest, decision: 'verified' | 'rejected' | 'revoked') => {
     setBusy(true); setError(''); setNotice('');
     try {
       await api.adminReviewVerification(request.userId, decision, verificationNotes[request.userId] ?? '');
@@ -164,6 +165,8 @@ export const AdminDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
       setNotice(
         decision === 'verified'
           ? `@${request.handle} is now VERIFIED.`
+          : decision === 'revoked'
+          ? `Verification revoked for @${request.handle}; the account is MINOR.`
           : `Verification declined for @${request.handle}.`
       );
     } catch (cause) {
@@ -436,11 +439,15 @@ export const AdminDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
                 {verification === null && <div className="flex min-h-24 items-center justify-center gap-2 text-sm text-slate-400"><Loader2 className="animate-spin" size={16}/>Loading verification requests…</div>}
                 <div className="space-y-2">{(verification ?? []).map((request) => <article key={request.userId} className="space-y-2 rounded-xl border border-white/10 p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div><p className="text-sm font-semibold">{request.displayName} <span className="font-normal text-slate-500">@{request.handle}</span></p><p className="mt-0.5 text-xs text-slate-500">Requested {dateLabel(request.requestedAt)}{request.reviewedAt ? ` · reviewed ${dateLabel(request.reviewedAt)}` : ''}</p></div>
+                    <div><p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">{request.displayName} <span className="font-normal text-slate-500">@{request.handle}</span><AgeStatusBadge age={request.age?.ageStatus ?? null} size="xs" /></p><p className="mt-0.5 text-xs text-slate-500">Requested {dateLabel(request.requestedAt)}{request.reviewedAt ? ` · reviewed ${dateLabel(request.reviewedAt)}` : ''}{request.dateOfBirth ? ` · DOB ${request.dateOfBirth}` : ''}{request.age?.ageYears ? ` · age ${request.age.ageYears}` : ''}</p></div>
                     <span className={`rounded-full px-2.5 py-1 text-xs font-semibold uppercase ${request.status === 'verified' ? 'bg-[#22C55E]/12 text-[#86EFAC]' : request.status === 'pending' ? 'bg-amber-400/10 text-amber-200' : 'bg-white/5 text-slate-400'}`}>{request.status}</span>
                   </div>
                   <p className="rounded-lg border border-white/[.06] bg-white/[.02] p-2.5 text-sm whitespace-pre-wrap text-slate-200">{request.statement}</p>
                   {request.note && <p className="text-xs text-slate-500">Reviewer note: {request.note}</p>}
+                  {request.status === 'verified' && can('verify_players') && <div className="flex flex-wrap gap-2">
+                    <input value={verificationNotes[request.userId] ?? ''} onChange={(event) => setVerificationNotes({ ...verificationNotes, [request.userId]: event.target.value })} placeholder="Revocation reason (optional)" className="min-w-[200px] flex-1 rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2 text-xs"/>
+                    <button disabled={busy} onClick={() => void decideVerification(request, 'revoked')} className="flex items-center gap-1 rounded-lg border border-red-400/20 px-3 py-2 text-xs text-red-200 disabled:opacity-40"><X size={13}/> Revoke verification</button>
+                  </div>}
                   {request.status === 'pending' && can('verify_players') && <div className="flex flex-wrap gap-2">
                     <input value={verificationNotes[request.userId] ?? ''} onChange={(event) => setVerificationNotes({ ...verificationNotes, [request.userId]: event.target.value })} placeholder="Reviewer note (optional)" className="min-w-[200px] flex-1 rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2 text-xs"/>
                     <button disabled={busy} onClick={() => void decideVerification(request, 'verified')} className="flex items-center gap-1 rounded-lg bg-[#22C55E]/15 px-3 py-2 text-xs font-semibold text-[#86EFAC] disabled:opacity-40"><BadgeCheck size={13}/> Approve verification</button>

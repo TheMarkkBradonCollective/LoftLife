@@ -83,6 +83,15 @@ are written by the server only.
 The profile shows the lifetime total, active connections and expired history
 separately.
 
+## Age status — MINOR / 18+ / 21+ (Trust & Safety)
+
+Age status is separate from identity authenticity and is covered in full in
+[AGE-STATUS.md](AGE-STATUS.md): MINOR yellow `#FACC15`, 18+ orange `#F97316`,
+21+ blue `#3B82F6`. The verification request now also collects a private date of
+birth; staff approval sets a 12-month expiry, and expiry or revocation returns
+the account to MINOR. The dashboard exposes `identity.age` and every player
+payload carries only `{status, label, color, canAccess18, canAccess21}`.
+
 ## VERIFIED — identity authenticity (green `#22C55E`)
 
 Verification is an account state, not a badge and not a reputation score. It

@@ -47,9 +47,16 @@ import {
   listVerificationQueue,
   requestVerification,
   reviewVerification,
+  revokeVerification,
   verificationFor,
   verificationHistory,
 } from './identity.mjs';
+import { ageStatusFor, publicAgeStatusFor } from './ageStatus.mjs';
+import {
+  ageRatingMessage,
+  canAccessAgeRating,
+  normalizeAgeRating,
+} from '../shared/age-status.mjs';
 import { CLOTHING_CATEGORIES } from '../shared/character.mjs';
 import { DAILY_REWARD, WALLET_CURRENCIES, currencyMeta } from '../shared/finance.mjs';
 import { PERMISSIONS, hasPermission, permissionsForRole } from '../shared/staff-permissions.mjs';
@@ -370,6 +377,7 @@ export function createApp() {
         displayName: profile.displayName,
         bio: profile.bio,
         avatar: profile.avatar,
+        age: publicAgeStatusFor(row.id),
       });
     })
   );
@@ -631,6 +639,19 @@ export function createApp() {
    * Identity verification request. A player can only ask; the VERIFIED state
    * is granted by a reviewer with the verify_players permission.
    */
+  /**
+   * The player's own age classification. It is server-derived and read-only;
+   * no request can set it. The raw date of birth is never returned.
+   */
+  app.get(
+    '/api/identity/age',
+    requireAuth,
+    handler((req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ age: ageStatusFor(req.user.id) });
+    })
+  );
+
   app.post(
     '/api/identity/verify/request',
     requireAuth,
@@ -700,10 +721,20 @@ export function createApp() {
     writeLimiter,
     handler((req, res) => {
       const body = req.body ?? {};
+      const userId = String(req.params.userId);
+      if (body.decision === 'revoked') {
+        return res.json({
+          verification: revokeVerification({
+            actorId: req.user.id,
+            userId,
+            note: body.note,
+          }),
+        });
+      }
       res.json({
         verification: reviewVerification({
           actorId: req.user.id,
-          userId: String(req.params.userId),
+          userId,
           decision: body.decision,
           note: body.note,
         }),
@@ -924,7 +955,20 @@ export function createApp() {
     handler((req, res) => {
       const world = db.prepare('SELECT * FROM worlds WHERE id = ?').get(req.params.id);
       if (!world) throw notFound('World not found');
-      if (!canEnterWorld(world, req.user.id)) throw forbidden('You do not have access to this world');
+      if (!canEnterWorld(world, req.user.id)) {
+        // Prefer the precise Trust & Safety refusal so a player knows that age
+        // verification, not an invite, is what stands between them and the door.
+        const rating = normalizeAgeRating(world.age_rating);
+        const age = ageStatusFor(req.user.id);
+        if (rating !== 'all' && !canAccessAgeRating(age.status, rating)) {
+          throw forbidden(ageRatingMessage(age.status, rating), {
+            ageStatus: age.status,
+            requiredRating: rating,
+            code: 'age_verification_required',
+          });
+        }
+        throw forbidden('You do not have access to this world');
+      }
       res.json({
         instanceId: `world:${world.id}`,
         capacity: world.max_visitors,

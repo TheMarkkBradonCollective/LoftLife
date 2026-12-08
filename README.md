@@ -207,6 +207,11 @@ known gaps, priorities and long-term roadmap. The more implementation-specific s
   append-only ledger is the audit trail. MARKS is retired and survives only as frozen audit data;
   the migration and its open product decisions are documented in
   [docs/ECONOMY.md](docs/ECONOMY.md).
+- **Age status (Trust & Safety)**: every account is **MINOR** (yellow `#FACC15`), **18+**
+  (orange `#F97316`) or **21+** (blue `#3B82F6`), derived server-side from a reviewed date of
+  birth. Unverified, pending, rejected, expired and revoked accounts are MINOR. The badge appears
+  on profiles, player cards, voice lists, friends, messages, search, venue entry, events and the
+  admin console; venue ratings are enforced by the server. See [docs/AGE-STATUS.md](docs/AGE-STATUS.md).
 - **Profile and social identity**: a player dashboard with editable profile fields, VERIFIED
   identity (reviewed, never purchasable), membership, both currency balances drawn as real
   banknotes and coins, AURA reputation, PULSE activity, STREAKS lifetime connections and a full
@@ -333,6 +338,8 @@ docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, 
   controls, interaction registry, approach/occupancy rules, seating, doors and how to add an object.
 - [docs/CITY-MASTERPLAN.md](docs/CITY-MASTERPLAN.md) — the city's districts, street hierarchy,
   destination register, transit network, implementation and validation record.
+- [docs/AGE-STATUS.md](docs/AGE-STATUS.md) — the official MINOR / 18+ / 21+ badges, the
+  verification lifecycle and every place venue access is enforced.
 - [docs/PROFILE-IDENTITY.md](docs/PROFILE-IDENTITY.md) — the profile dashboard and the AURA,
   PULSE, STREAKS, VERIFIED and ACHIEVEMENTS systems, their limits and their tests.
 - [docs/AUDIT.md](docs/AUDIT.md) — honest audit of the codebase as found, plus the work done.
