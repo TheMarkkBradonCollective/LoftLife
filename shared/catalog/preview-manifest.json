@@ -37334,78 +37334,65 @@
       "itemId": "world_fig_plant",
       "name": "Fiddle-Leaf Fig",
       "category": "plants_rugs",
-      "modelKind": "houseplant",
+      "modelKind": "decor_plant",
       "modelParams": {
         "variant": "fig"
       },
-      "signature": "8db325991ce6a83ee6ec",
+      "signature": "0a30b71bacc801521b53",
       "kitVersion": 1,
-      "triangles": 1868,
+      "triangles": 3068,
       "bounds": {
         "min": [
-          -0.509,
+          -0.31,
           0,
-          -0.422
+          -0.299
         ],
         "max": [
-          0.472,
-          1.609,
-          0.495
+          0.314,
+          1.493,
+          0.286
         ]
       },
-      "renderedAt": "2026-12-01T09:37:53.693Z",
+      "renderedAt": "2026-12-08T15:26:18.622Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#3f6b46",
+          "color": "#3c6b2b",
           "path": "/catalog-previews/world_fig_plant.png",
-          "sha256": "1227c8000939f1fbfbf53abd55898cc281fddba1eeb2e2fdf653a51a57efa970",
-          "coverage": 0.126,
+          "sha256": "57c515d79318d873757f7f5e5a4d78c1e3776e5c8c6ebf4fabf63bf935539c30",
+          "coverage": 0.1119,
           "bounds": {
-            "minX": 153,
-            "minY": 61,
-            "maxX": 365,
-            "maxY": 436
+            "minX": 178,
+            "minY": 73,
+            "maxX": 330,
+            "maxY": 452
           }
         },
         {
           "colorIndex": 1,
-          "color": "#74824b",
+          "color": "#2c5228",
           "path": "/catalog-previews/world_fig_plant-1.png",
-          "sha256": "1227c8000939f1fbfbf53abd55898cc281fddba1eeb2e2fdf653a51a57efa970",
-          "coverage": 0.126,
+          "sha256": "3e854f5c0fdac5ddf72e8afb8f3d638ad31d1a8de21b1671a31ee7f45357c54c",
+          "coverage": 0.1119,
           "bounds": {
-            "minX": 153,
-            "minY": 61,
-            "maxX": 365,
-            "maxY": 436
+            "minX": 178,
+            "minY": 73,
+            "maxX": 330,
+            "maxY": 452
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8caa86",
+          "color": "#6b7a3a",
           "path": "/catalog-previews/world_fig_plant-2.png",
-          "sha256": "1227c8000939f1fbfbf53abd55898cc281fddba1eeb2e2fdf653a51a57efa970",
-          "coverage": 0.126,
+          "sha256": "06ee8461a7dc6a495bf03e320aa9f9dc087d9ec329b2a7c151302d71f40a13aa",
+          "coverage": 0.1119,
           "bounds": {
-            "minX": 153,
-            "minY": 61,
-            "maxX": 365,
-            "maxY": 436
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#a9702f",
-          "path": "/catalog-previews/world_fig_plant-3.png",
-          "sha256": "1227c8000939f1fbfbf53abd55898cc281fddba1eeb2e2fdf653a51a57efa970",
-          "coverage": 0.126,
-          "bounds": {
-            "minX": 153,
-            "minY": 61,
-            "maxX": 365,
-            "maxY": 436
+            "minX": 178,
+            "minY": 73,
+            "maxX": 330,
+            "maxY": 452
           }
         }
       ]
@@ -37414,78 +37401,65 @@
       "itemId": "world_monstera",
       "name": "Monstera in Terracotta",
       "category": "plants_rugs",
-      "modelKind": "houseplant",
+      "modelKind": "decor_plant",
       "modelParams": {
         "variant": "monstera"
       },
-      "signature": "d8fe54806a937c5365d7",
+      "signature": "158acc87dbeb2714ea04",
       "kitVersion": 1,
-      "triangles": 1332,
+      "triangles": 1772,
       "bounds": {
         "min": [
-          -0.474,
+          -0.471,
           0,
-          -0.422
+          -0.549
         ],
         "max": [
-          0.475,
-          1.242,
-          0.461
+          0.471,
+          1.267,
+          0.541
         ]
       },
-      "renderedAt": "2026-12-01T09:37:53.890Z",
+      "renderedAt": "2026-12-08T15:26:23.737Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#3f6b46",
+          "color": "#3c6b2b",
           "path": "/catalog-previews/world_monstera.png",
-          "sha256": "ce735777df7f98e49634ec5833f1afa46a5ed17eb38396fe9222d916104b5e6f",
-          "coverage": 0.1052,
+          "sha256": "d54872681c600424df0b6ef120bd23035adf255c710a74ce2290084284667709",
+          "coverage": 0.1168,
           "bounds": {
-            "minX": 130,
-            "minY": 95,
-            "maxX": 369,
-            "maxY": 432
+            "minX": 114,
+            "minY": 65,
+            "maxX": 374,
+            "maxY": 424
           }
         },
         {
           "colorIndex": 1,
-          "color": "#74824b",
+          "color": "#2c5228",
           "path": "/catalog-previews/world_monstera-1.png",
-          "sha256": "ce735777df7f98e49634ec5833f1afa46a5ed17eb38396fe9222d916104b5e6f",
-          "coverage": 0.1052,
+          "sha256": "95c3c3b5559201a1e25abf1f91e380e5611f405fbbc805e87c5ba47d5efcbf60",
+          "coverage": 0.1168,
           "bounds": {
-            "minX": 130,
-            "minY": 95,
-            "maxX": 369,
-            "maxY": 432
+            "minX": 114,
+            "minY": 65,
+            "maxX": 374,
+            "maxY": 424
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8caa86",
+          "color": "#6b7a3a",
           "path": "/catalog-previews/world_monstera-2.png",
-          "sha256": "ce735777df7f98e49634ec5833f1afa46a5ed17eb38396fe9222d916104b5e6f",
-          "coverage": 0.1052,
+          "sha256": "ced4bea32f20fb7c82bab43a90db66518ad7adbb627bceff5f567205c18c1e31",
+          "coverage": 0.1168,
           "bounds": {
-            "minX": 130,
-            "minY": 95,
-            "maxX": 369,
-            "maxY": 432
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#a9702f",
-          "path": "/catalog-previews/world_monstera-3.png",
-          "sha256": "ce735777df7f98e49634ec5833f1afa46a5ed17eb38396fe9222d916104b5e6f",
-          "coverage": 0.1052,
-          "bounds": {
-            "minX": 130,
-            "minY": 95,
-            "maxX": 369,
-            "maxY": 432
+            "minX": 114,
+            "minY": 65,
+            "maxX": 374,
+            "maxY": 424
           }
         }
       ]
@@ -37494,78 +37468,65 @@
       "itemId": "world_succulent",
       "name": "Succulent Pot",
       "category": "plants_rugs",
-      "modelKind": "houseplant",
+      "modelKind": "decor_plant",
       "modelParams": {
         "variant": "succulent"
       },
-      "signature": "f0534cd183f8895e82c1",
+      "signature": "2b09c64ad26576cd2639",
       "kitVersion": 1,
-      "triangles": 248,
+      "triangles": 668,
       "bounds": {
         "min": [
-          -0.13,
+          -0.1,
           0,
-          -0.13
+          -0.098
         ],
         "max": [
-          0.13,
-          0.372,
-          0.13
+          0.092,
+          0.175,
+          0.089
         ]
       },
-      "renderedAt": "2026-12-01T09:37:54.216Z",
+      "renderedAt": "2026-12-08T15:26:28.268Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#3f6b46",
+          "color": "#4f7f38",
           "path": "/catalog-previews/world_succulent.png",
-          "sha256": "416ccde99ab30f0fef874064c9c91048147c4b00f3f82782a53d470bc88d05e7",
-          "coverage": 0.2131,
+          "sha256": "0d32c7c15d2d7a5d3d21ed081fa9bb4d61f0e00fc3085eb8b74a3f023ecaf44f",
+          "coverage": 0.3009,
           "bounds": {
-            "minX": 139,
-            "minY": 100,
-            "maxX": 372,
-            "maxY": 455
+            "minX": 95,
+            "minY": 80,
+            "maxX": 415,
+            "maxY": 420
           }
         },
         {
           "colorIndex": 1,
-          "color": "#74824b",
+          "color": "#6f9a8a",
           "path": "/catalog-previews/world_succulent-1.png",
-          "sha256": "416ccde99ab30f0fef874064c9c91048147c4b00f3f82782a53d470bc88d05e7",
-          "coverage": 0.2131,
+          "sha256": "c0fd72b225767e40aa6b8b73b720b7526ab9a14c6dc4a100788954be3ce9ceac",
+          "coverage": 0.3009,
           "bounds": {
-            "minX": 139,
-            "minY": 100,
-            "maxX": 372,
-            "maxY": 455
+            "minX": 95,
+            "minY": 80,
+            "maxX": 415,
+            "maxY": 420
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8caa86",
+          "color": "#a07a6a",
           "path": "/catalog-previews/world_succulent-2.png",
-          "sha256": "416ccde99ab30f0fef874064c9c91048147c4b00f3f82782a53d470bc88d05e7",
-          "coverage": 0.2131,
+          "sha256": "c2ee54751172d1206d49650d8f9491a0a7c48ea3a2a477a96fe69b32c33ed0df",
+          "coverage": 0.3009,
           "bounds": {
-            "minX": 139,
-            "minY": 100,
-            "maxX": 372,
-            "maxY": 455
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#a9702f",
-          "path": "/catalog-previews/world_succulent-3.png",
-          "sha256": "416ccde99ab30f0fef874064c9c91048147c4b00f3f82782a53d470bc88d05e7",
-          "coverage": 0.2131,
-          "bounds": {
-            "minX": 139,
-            "minY": 100,
-            "maxX": 372,
-            "maxY": 455
+            "minX": 95,
+            "minY": 80,
+            "maxX": 415,
+            "maxY": 420
           }
         }
       ]
@@ -37574,76 +37535,63 @@
       "itemId": "world_hanging_pothos",
       "name": "Hanging Pothos",
       "category": "plants_rugs",
-      "modelKind": "hanging_plant",
+      "modelKind": "decor_hanging_plant",
       "modelParams": {},
-      "signature": "1827691bd9679a1f30cc",
+      "signature": "f9f7a082d842f4a82be4",
       "kitVersion": 1,
-      "triangles": 2110,
+      "triangles": 8368,
       "bounds": {
         "min": [
-          -0.294,
-          -1.65,
-          -0.291
+          -0.354,
+          0.97,
+          -0.342
         ],
         "max": [
-          0.303,
-          0.045,
-          0.28
+          0.365,
+          2.426,
+          0.315
         ]
       },
-      "renderedAt": "2026-12-01T09:37:54.441Z",
+      "renderedAt": "2026-12-08T15:26:34.725Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#3f6b46",
+          "color": "#3c6b2b",
           "path": "/catalog-previews/world_hanging_pothos.png",
-          "sha256": "22960f3a685149d30f1cf84114663ca6a25d2bb1ce96bc962b3a9707316d7cdc",
-          "coverage": 0.0626,
+          "sha256": "5225d6d1be3f60f7f6dc4391d0f40fd154864bdc924bdf4db734b19b13110818",
+          "coverage": 0.0367,
           "bounds": {
-            "minX": 189,
-            "minY": 66,
-            "maxX": 326,
-            "maxY": 441
+            "minX": 165,
+            "minY": 78,
+            "maxX": 344,
+            "maxY": 455
           }
         },
         {
           "colorIndex": 1,
-          "color": "#74824b",
+          "color": "#2c5228",
           "path": "/catalog-previews/world_hanging_pothos-1.png",
-          "sha256": "22960f3a685149d30f1cf84114663ca6a25d2bb1ce96bc962b3a9707316d7cdc",
-          "coverage": 0.0626,
+          "sha256": "137780a98285d2738e54c76ca317402ba9986c798f18aeab1a13d7606c116bbc",
+          "coverage": 0.0367,
           "bounds": {
-            "minX": 189,
-            "minY": 66,
-            "maxX": 326,
-            "maxY": 441
+            "minX": 165,
+            "minY": 78,
+            "maxX": 344,
+            "maxY": 455
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8caa86",
+          "color": "#6b7a3a",
           "path": "/catalog-previews/world_hanging_pothos-2.png",
-          "sha256": "22960f3a685149d30f1cf84114663ca6a25d2bb1ce96bc962b3a9707316d7cdc",
-          "coverage": 0.0626,
+          "sha256": "53497c7cc5c80dbf0b122f9447da2b862658e96995f458c72a0d56f298be26bd",
+          "coverage": 0.0367,
           "bounds": {
-            "minX": 189,
-            "minY": 66,
-            "maxX": 326,
-            "maxY": 441
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#a9702f",
-          "path": "/catalog-previews/world_hanging_pothos-3.png",
-          "sha256": "22960f3a685149d30f1cf84114663ca6a25d2bb1ce96bc962b3a9707316d7cdc",
-          "coverage": 0.0626,
-          "bounds": {
-            "minX": 189,
-            "minY": 66,
-            "maxX": 326,
-            "maxY": 441
+            "minX": 165,
+            "minY": 78,
+            "maxX": 344,
+            "maxY": 455
           }
         }
       ]
@@ -37652,78 +37600,65 @@
       "itemId": "world_snake_plant",
       "name": "Snake Plant",
       "category": "plants_rugs",
-      "modelKind": "houseplant",
+      "modelKind": "decor_plant",
       "modelParams": {
         "variant": "snake"
       },
-      "signature": "0d5378397997478c4b36",
+      "signature": "513bfd7d1ae2662f2785",
       "kitVersion": 1,
-      "triangles": 224,
+      "triangles": 1474,
       "bounds": {
         "min": [
-          -0.17,
+          -0.181,
           0,
-          -0.17
+          -0.194
         ],
         "max": [
-          0.17,
-          1.175,
-          0.17
+          0.211,
+          0.993,
+          0.144
         ]
       },
-      "renderedAt": "2026-12-01T09:37:54.647Z",
+      "renderedAt": "2026-12-08T15:26:41.917Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#3f6b46",
+          "color": "#2e5a2a",
           "path": "/catalog-previews/world_snake_plant.png",
-          "sha256": "f58462fc9b92ca7fd4b6d5ad8ec51f169415b65f2b63b02412e035aad404b091",
-          "coverage": 0.0858,
+          "sha256": "8cbd008df18312f232114e5924edd1e59f3a07b3a44dec289e9f6f5d4a6823a2",
+          "coverage": 0.1312,
           "bounds": {
-            "minX": 197,
-            "minY": 68,
-            "maxX": 314,
-            "maxY": 465
+            "minX": 187,
+            "minY": 56,
+            "maxX": 317,
+            "maxY": 461
           }
         },
         {
           "colorIndex": 1,
-          "color": "#74824b",
+          "color": "#24452a",
           "path": "/catalog-previews/world_snake_plant-1.png",
-          "sha256": "f58462fc9b92ca7fd4b6d5ad8ec51f169415b65f2b63b02412e035aad404b091",
-          "coverage": 0.0858,
+          "sha256": "db07d49ce08260a0e9dfde76f971a03561742eacf8c912d08d0e7715d3c7920b",
+          "coverage": 0.1312,
           "bounds": {
-            "minX": 197,
-            "minY": 68,
-            "maxX": 314,
-            "maxY": 465
+            "minX": 187,
+            "minY": 56,
+            "maxX": 317,
+            "maxY": 461
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8caa86",
+          "color": "#5a6a32",
           "path": "/catalog-previews/world_snake_plant-2.png",
-          "sha256": "f58462fc9b92ca7fd4b6d5ad8ec51f169415b65f2b63b02412e035aad404b091",
-          "coverage": 0.0858,
+          "sha256": "e35991e93b98ab5d8f67f0bf6aa128414e320df66679eb4dce81ec95b7a39d5e",
+          "coverage": 0.1312,
           "bounds": {
-            "minX": 197,
-            "minY": 68,
-            "maxX": 314,
-            "maxY": 465
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#a9702f",
-          "path": "/catalog-previews/world_snake_plant-3.png",
-          "sha256": "f58462fc9b92ca7fd4b6d5ad8ec51f169415b65f2b63b02412e035aad404b091",
-          "coverage": 0.0858,
-          "bounds": {
-            "minX": 197,
-            "minY": 68,
-            "maxX": 314,
-            "maxY": 465
+            "minX": 187,
+            "minY": 56,
+            "maxX": 317,
+            "maxY": 461
           }
         }
       ]
@@ -38065,65 +38000,65 @@
       "itemId": "world_speaker_small",
       "name": "Bookshelf Speaker",
       "category": "decor",
-      "modelKind": "speaker",
+      "modelKind": "decor_speaker",
       "modelParams": {
-        "variant": "stack"
+        "height": 0.42
       },
-      "signature": "930d29f9e82d59f7cfc6",
+      "signature": "20c0ecceeb40191559c7",
       "kitVersion": 1,
-      "triangles": 1196,
+      "triangles": 900,
       "bounds": {
         "min": [
-          -0.33,
-          0.04,
-          -0.28
+          -0.13,
+          0,
+          -0.147
         ],
         "max": [
-          0.33,
-          1.93,
-          0.305
+          0.13,
+          0.42,
+          0.154
         ]
       },
-      "renderedAt": "2026-12-01T09:37:58.383Z",
+      "renderedAt": "2026-12-08T15:27:03.364Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#2a2d33",
+          "color": "#232427",
           "path": "/catalog-previews/world_speaker_small.png",
-          "sha256": "834ff623301dcd12ed4f6e03e4b05310ce90c05589200a896e4d7a35ab027e22",
-          "coverage": 0.2625,
+          "sha256": "f478aceeca867d4011ddf102eae8436669dfd2cf70fa22d0f7aff4be186fe3b9",
+          "coverage": 0.4355,
           "bounds": {
-            "minX": 163,
-            "minY": 40,
-            "maxX": 345,
-            "maxY": 471
+            "minX": 103,
+            "minY": 44,
+            "maxX": 404,
+            "maxY": 465
           }
         },
         {
           "colorIndex": 1,
-          "color": "#b5bac1",
+          "color": "#4a4c51",
           "path": "/catalog-previews/world_speaker_small-1.png",
-          "sha256": "834ff623301dcd12ed4f6e03e4b05310ce90c05589200a896e4d7a35ab027e22",
-          "coverage": 0.2625,
+          "sha256": "ad5f41c0829f3a34b691c9b95c49eb5f32a4a16ed57bbba1980a62ae598af964",
+          "coverage": 0.4355,
           "bounds": {
-            "minX": 163,
-            "minY": 40,
-            "maxX": 345,
-            "maxY": 471
+            "minX": 103,
+            "minY": 44,
+            "maxX": 404,
+            "maxY": 465
           }
         },
         {
           "colorIndex": 2,
-          "color": "#e6e2d8",
+          "color": "#ecebe8",
           "path": "/catalog-previews/world_speaker_small-2.png",
-          "sha256": "834ff623301dcd12ed4f6e03e4b05310ce90c05589200a896e4d7a35ab027e22",
-          "coverage": 0.2625,
+          "sha256": "775dd38724335a3b2403f28ae039e381c79b9a61b78d3b1f713927d99df69d71",
+          "coverage": 0.4355,
           "bounds": {
-            "minX": 163,
-            "minY": 40,
-            "maxX": 345,
-            "maxY": 471
+            "minX": 103,
+            "minY": 44,
+            "maxX": 404,
+            "maxY": 465
           }
         }
       ]
@@ -38132,66 +38067,67 @@
       "itemId": "world_speaker_floor",
       "name": "Floor Speaker",
       "category": "decor",
-      "modelKind": "speaker",
+      "modelKind": "decor_speaker",
       "modelParams": {
-        "variant": "stack",
-        "height": 1
+        "height": 0.95,
+        "width": 0.3,
+        "depth": 0.32
       },
-      "signature": "9502d23922bb6b9f469c",
+      "signature": "2b4902a487e061de9299",
       "kitVersion": 1,
-      "triangles": 1196,
+      "triangles": 900,
       "bounds": {
         "min": [
-          -0.33,
-          0.04,
-          -0.28
+          -0.15,
+          0,
+          -0.16
         ],
         "max": [
-          0.33,
-          1.93,
-          0.305
+          0.15,
+          0.95,
+          0.167
         ]
       },
-      "renderedAt": "2026-12-01T09:37:58.714Z",
+      "renderedAt": "2026-12-08T15:27:09.775Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#2a2d33",
+          "color": "#232427",
           "path": "/catalog-previews/world_speaker_floor.png",
-          "sha256": "834ff623301dcd12ed4f6e03e4b05310ce90c05589200a896e4d7a35ab027e22",
-          "coverage": 0.2625,
+          "sha256": "52a77b8b4e6baa1146e0abb9bb0a87afd06609101ab9e37d0191a289864a61fa",
+          "coverage": 0.2667,
           "bounds": {
-            "minX": 163,
+            "minX": 169,
             "minY": 40,
-            "maxX": 345,
-            "maxY": 471
+            "maxX": 340,
+            "maxY": 470
           }
         },
         {
           "colorIndex": 1,
-          "color": "#b5bac1",
+          "color": "#4a4c51",
           "path": "/catalog-previews/world_speaker_floor-1.png",
-          "sha256": "834ff623301dcd12ed4f6e03e4b05310ce90c05589200a896e4d7a35ab027e22",
-          "coverage": 0.2625,
+          "sha256": "58a49c70cae3cd429d4363d161ce95efe682e94987c66bea135cd19270246fab",
+          "coverage": 0.2667,
           "bounds": {
-            "minX": 163,
+            "minX": 169,
             "minY": 40,
-            "maxX": 345,
-            "maxY": 471
+            "maxX": 340,
+            "maxY": 470
           }
         },
         {
           "colorIndex": 2,
-          "color": "#e6e2d8",
+          "color": "#ecebe8",
           "path": "/catalog-previews/world_speaker_floor-2.png",
-          "sha256": "834ff623301dcd12ed4f6e03e4b05310ce90c05589200a896e4d7a35ab027e22",
-          "coverage": 0.2625,
+          "sha256": "c288f932297c27568023bf6ae669cb214ecbfe1472a3d1592056117729b777e3",
+          "coverage": 0.2667,
           "bounds": {
-            "minX": 163,
+            "minX": 169,
             "minY": 40,
-            "maxX": 345,
-            "maxY": 471
+            "maxX": 340,
+            "maxY": 470
           }
         }
       ]
@@ -38265,78 +38201,65 @@
       "itemId": "world_potted_plant",
       "name": "Small Potted Plant",
       "category": "plants_rugs",
-      "modelKind": "houseplant",
+      "modelKind": "decor_plant",
       "modelParams": {
         "variant": "potted"
       },
-      "signature": "365330be85f63fe89a7d",
+      "signature": "42f368626237bc046e1e",
       "kitVersion": 1,
-      "triangles": 1294,
+      "triangles": 2568,
       "bounds": {
         "min": [
-          -0.268,
+          -0.332,
           0,
-          -0.268
+          -0.282
         ],
         "max": [
-          0.266,
-          0.541,
-          0.267
+          0.301,
+          0.572,
+          0.289
         ]
       },
-      "renderedAt": "2026-12-01T09:37:59.332Z",
+      "renderedAt": "2026-12-08T15:26:48.347Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#3f6b46",
+          "color": "#3c6b2b",
           "path": "/catalog-previews/world_potted_plant.png",
-          "sha256": "73fd117f0ee8a8263c0ae7b62821d8d39191a3140ae0c162efd02a757989b8c9",
-          "coverage": 0.206,
+          "sha256": "738d64e402f4e9af715279aabd1337cb908a2b5ac0fc2c0a99794fd58da543a9",
+          "coverage": 0.1651,
           "bounds": {
-            "minX": 115,
-            "minY": 102,
-            "maxX": 397,
-            "maxY": 420
+            "minX": 100,
+            "minY": 115,
+            "maxX": 421,
+            "maxY": 407
           }
         },
         {
           "colorIndex": 1,
-          "color": "#74824b",
+          "color": "#2c5228",
           "path": "/catalog-previews/world_potted_plant-1.png",
-          "sha256": "73fd117f0ee8a8263c0ae7b62821d8d39191a3140ae0c162efd02a757989b8c9",
-          "coverage": 0.206,
+          "sha256": "eb658fb5c9e30c80f82daa83edd4d2855a5c97a844f513da981f4b7edddd13d0",
+          "coverage": 0.1651,
           "bounds": {
-            "minX": 115,
-            "minY": 102,
-            "maxX": 397,
-            "maxY": 420
+            "minX": 100,
+            "minY": 115,
+            "maxX": 421,
+            "maxY": 407
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8caa86",
+          "color": "#6b7a3a",
           "path": "/catalog-previews/world_potted_plant-2.png",
-          "sha256": "73fd117f0ee8a8263c0ae7b62821d8d39191a3140ae0c162efd02a757989b8c9",
-          "coverage": 0.206,
+          "sha256": "6403c6a44159f5bddb8468c3974277f09da63df7afd1f93cd61a90415a01ec58",
+          "coverage": 0.1651,
           "bounds": {
-            "minX": 115,
-            "minY": 102,
-            "maxX": 397,
-            "maxY": 420
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#a9702f",
-          "path": "/catalog-previews/world_potted_plant-3.png",
-          "sha256": "73fd117f0ee8a8263c0ae7b62821d8d39191a3140ae0c162efd02a757989b8c9",
-          "coverage": 0.206,
-          "bounds": {
-            "minX": 115,
-            "minY": 102,
-            "maxX": 397,
-            "maxY": 420
+            "minX": 100,
+            "minY": 115,
+            "maxX": 421,
+            "maxY": 407
           }
         }
       ]
@@ -38410,78 +38333,65 @@
       "itemId": "world_fern_plant",
       "name": "Fern in Black Pot",
       "category": "plants_rugs",
-      "modelKind": "houseplant",
+      "modelKind": "decor_plant",
       "modelParams": {
         "variant": "fern"
       },
-      "signature": "29698663414f92e61dee",
+      "signature": "80b650608cf3310d0bd7",
       "kitVersion": 1,
-      "triangles": 256,
+      "triangles": 8928,
       "bounds": {
         "min": [
-          -0.29,
+          -0.324,
           0,
-          -0.442
+          -0.378
         ],
         "max": [
-          0.29,
-          0.62,
-          0.379
+          0.34,
+          0.538,
+          0.306
         ]
       },
-      "renderedAt": "2026-12-01T09:38:00.061Z",
+      "renderedAt": "2026-12-08T15:26:56.009Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#3f6b46",
+          "color": "#4d8a30",
           "path": "/catalog-previews/world_fern_plant.png",
-          "sha256": "bef9046995d06375d13355535706d4b46c6a4bcd2fdee1e05c96b3daac36d9dd",
-          "coverage": 0.1578,
+          "sha256": "c0dcfa5e11727ab7fd44bbf3cfe9fa8b7f81184b2cf4aac3362c99cb536e5fd4",
+          "coverage": 0.1065,
           "bounds": {
-            "minX": 97,
-            "minY": 167,
-            "maxX": 368,
-            "maxY": 423
+            "minX": 113,
+            "minY": 143,
+            "maxX": 405,
+            "maxY": 382
           }
         },
         {
           "colorIndex": 1,
-          "color": "#74824b",
+          "color": "#3c6b2b",
           "path": "/catalog-previews/world_fern_plant-1.png",
-          "sha256": "bef9046995d06375d13355535706d4b46c6a4bcd2fdee1e05c96b3daac36d9dd",
-          "coverage": 0.1578,
+          "sha256": "408b3bd9583ec0547dfed8a65ea0a7a6f0d0ce9b97dbbcb58ccc1680423164a3",
+          "coverage": 0.1065,
           "bounds": {
-            "minX": 97,
-            "minY": 167,
-            "maxX": 368,
-            "maxY": 423
+            "minX": 113,
+            "minY": 143,
+            "maxX": 405,
+            "maxY": 382
           }
         },
         {
           "colorIndex": 2,
-          "color": "#8caa86",
+          "color": "#6b7a3a",
           "path": "/catalog-previews/world_fern_plant-2.png",
-          "sha256": "bef9046995d06375d13355535706d4b46c6a4bcd2fdee1e05c96b3daac36d9dd",
-          "coverage": 0.1578,
+          "sha256": "572b4d9abe1874c04bb1058d23da9fc42b9d4bce2ebd4b594a9912de7d2163cd",
+          "coverage": 0.1065,
           "bounds": {
-            "minX": 97,
-            "minY": 167,
-            "maxX": 368,
-            "maxY": 423
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#a9702f",
-          "path": "/catalog-previews/world_fern_plant-3.png",
-          "sha256": "bef9046995d06375d13355535706d4b46c6a4bcd2fdee1e05c96b3daac36d9dd",
-          "coverage": 0.1578,
-          "bounds": {
-            "minX": 97,
-            "minY": 167,
-            "maxX": 368,
-            "maxY": 423
+            "minX": 113,
+            "minY": 143,
+            "maxX": 405,
+            "maxY": 382
           }
         }
       ]
@@ -38490,76 +38400,63 @@
       "itemId": "world_side_stool",
       "name": "Low Side Table",
       "category": "living",
-      "modelKind": "side_stool",
+      "modelKind": "decor_low_table",
       "modelParams": {},
-      "signature": "02fcd124cb82eb042eee",
+      "signature": "c57d15588630dc65b260",
       "kitVersion": 1,
-      "triangles": 96,
+      "triangles": 1500,
       "bounds": {
         "min": [
-          -0.21,
+          -0.315,
           0,
-          -0.16
+          -0.195
         ],
         "max": [
-          0.21,
-          0.42,
-          0.16
+          0.315,
+          0.44,
+          0.194
         ]
       },
-      "renderedAt": "2026-12-01T09:38:00.565Z",
+      "renderedAt": "2026-12-08T15:27:17.131Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#b07a44",
+          "color": "#8a5634",
           "path": "/catalog-previews/world_side_stool.png",
-          "sha256": "71c0caaccc6eaf67c79d47279cff3b8383058070095bc987f47c3e018b85afee",
-          "coverage": 0.4426,
+          "sha256": "ee00e94563212c5539486124ba685cbd73d815e9353db0c3d096d6f178c1e794",
+          "coverage": 0.3377,
           "bounds": {
-            "minX": 46,
-            "minY": 36,
-            "maxX": 465,
-            "maxY": 466
+            "minX": 38,
+            "minY": 101,
+            "maxX": 473,
+            "maxY": 434
           }
         },
         {
           "colorIndex": 1,
-          "color": "#8f8b80",
+          "color": "#c48f58",
           "path": "/catalog-previews/world_side_stool-1.png",
-          "sha256": "71c0caaccc6eaf67c79d47279cff3b8383058070095bc987f47c3e018b85afee",
-          "coverage": 0.4426,
+          "sha256": "a79f7287daba5ad81401148ad7eac4fd1ba846ca827a4f96bb46346dce157de5",
+          "coverage": 0.3377,
           "bounds": {
-            "minX": 46,
-            "minY": 36,
-            "maxX": 465,
-            "maxY": 466
+            "minX": 38,
+            "minY": 101,
+            "maxX": 473,
+            "maxY": 434
           }
         },
         {
           "colorIndex": 2,
-          "color": "#7a5a3c",
+          "color": "#2a2b2f",
           "path": "/catalog-previews/world_side_stool-2.png",
-          "sha256": "71c0caaccc6eaf67c79d47279cff3b8383058070095bc987f47c3e018b85afee",
-          "coverage": 0.4426,
+          "sha256": "6949885652a90a40dd23989072aebca695fff368d38f23e818128019ea747f8e",
+          "coverage": 0.3377,
           "bounds": {
-            "minX": 46,
-            "minY": 36,
-            "maxX": 465,
-            "maxY": 466
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#d5c5ab",
-          "path": "/catalog-previews/world_side_stool-3.png",
-          "sha256": "71c0caaccc6eaf67c79d47279cff3b8383058070095bc987f47c3e018b85afee",
-          "coverage": 0.4426,
-          "bounds": {
-            "minX": 46,
-            "minY": 36,
-            "maxX": 465,
-            "maxY": 466
+            "minX": 38,
+            "minY": 101,
+            "maxX": 473,
+            "maxY": 434
           }
         }
       ]
@@ -42464,5 +42361,5 @@
   "size": 512,
   "generatedBy": "scripts/render-catalog-previews.mjs",
   "kitVersion": 1,
-  "updatedAt": "2026-12-08T15:16:20.482Z"
+  "updatedAt": "2026-12-08T15:27:17.131Z"
 }
