@@ -1532,7 +1532,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                         icon={<LogOut className="w-4 h-4" />}
                         onClick={() => closeThen(props.onCheckOut!)}
                       >
-                        Check Out / Log Out
+                        Check Out
                       </HudButton>
                     </MenuCard>
                   )}
