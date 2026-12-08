@@ -62,7 +62,7 @@ Taken on the exact merged tree, not on a branch description.
 | Check | Result |
 | --- | --- |
 | `npm run verify -- --fast` | 12/12 steps pass (typecheck, docs, UI, city, Meridian/airport, worlds, transit, character, creator, cast, finance, acceptance) |
-| `npm test` | 542 tests, 540 pass, 0 fail, 2 `todo` (the two known circulation defects in §5 M2/M3) |
+| `npm test` | 542 tests, 542 pass, 0 fail, 0 `todo`; the two formerly-todo circulation tests in M2.3/M2.4 are now real gates |
 | `npm run build` | pass; entry chunks 3.05 MB and 1.57 MB before gzip (split in M10) |
 | `npm run assets:check` | pass; 502 catalog previews and 1,676 Kenney models validated |
 | `discord-bot` `npm test` | 125/125 pass |
@@ -71,10 +71,6 @@ Taken on the exact merged tree, not on a branch description.
 
 Known defects carried into the roadmap, all reproduced or encoded in the suite:
 
-- the rear gallery link is missing, so the four residential galleries are not walkable end to end
-  (test marked `todo`);
-- the lobby restroom door stand point is inside the room instead of on the hall side (test marked
-  `todo`);
 - the city footprint does not express the 212 × 144 m plan (G1 is decided but not executed);
 - the 3D suite scene builds one fixed room shell instead of `roomPlanFor(number)`;
 - B1 and L2 do not offer a working lift, and B1 presence/map travel are incomplete;
@@ -141,8 +137,8 @@ without teleporting through geometry; the plan and the exterior report the same 
 | --- | --- | --- | --- |
 | M2.1 | Suite scene consumes `roomPlanFor(number)` | `src/game/roomBuilder.ts` builds entry, bathroom, wardrobe, sleeping, living and window from the plan, at the plan's dimensions, for every suite number | **Partial.** The builder constructs one fixed shell; `roomPlanFor` is consumed by maps and the directory, not by the 3D room |
 | M2.2 | Every suite type renders | `SUITE_TYPES` (standard, corner, accessible, penthouse) each have their plan built and are reachable in play | **Not implemented** as distinct 3D interiors |
-| M2.3 | Rear gallery link | The four residential gallery plates are walkable end to end; the `todo` test in `server/test/door-interaction-regression.test.mjs` is un-marked and passes | **Not implemented** (encoded `todo`) |
-| M2.4 | Restroom stand point | The shared restroom door stand point sits on the hall side; its `todo` test is un-marked and passes | **Not implemented** (encoded `todo`) |
+| M2.3 | Rear gallery link | The four residential gallery plates are walkable end to end; the test in `server/test/door-interaction-regression.test.mjs` is un-marked and passes | **Verified** (8 Dec 2026; marker removed, test gates the build) |
+| M2.4 | Restroom stand point | The shared restroom door stand point sits on the hall side; its test is un-marked and passes | **Verified** (8 Dec 2026; marker removed, test gates the build) |
 | M2.5 | Duplicate amenity scenes removed | One lobby, one marketplace, one casino, one rooftop scene instance; no orphaned duplicate builder | **Partial**; verify and delete orphans found |
 
 **Exit for M2:** zero `todo` tests in the suite; two clients in different suites see their own room
@@ -283,7 +279,9 @@ between them unless a product decision is named.
 1. **M1.1 + M1.2** — parcel-fit study script and the envelope invariant, with the chosen parcel
    exported from `shared/resort-architecture.mjs`. *Product input: none; G1 already constrains it.*
 2. **M1.3** — `check:meridian` gate wired into `verify`, initially asserting the truth it finds.
-3. **M2.3 + M2.4** — rear gallery link and restroom stand point; remove both `todo` markers.
+3. ~~**M2.3 + M2.4** — rear gallery link and restroom stand point; remove both `todo` markers.~~
+   **Done 8 Dec 2026.** Both assertions already passed; the stale `todo` markers were removed and
+   the tests now gate the build.
 4. **M2.1** — `roomBuilder` consumes `roomPlanFor`; one suite number proves it end to end.
 5. **M2.2** — the four suite types render distinctly.
 6. **M1.4 + M1.5** — exterior massing derived from plates/cores/heights; arrival and signage review.

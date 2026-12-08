@@ -31,7 +31,7 @@ module and passes. Nothing below is marked Verified on compile success alone.
 | 7 | B1 marketplace | Partial | 50 spaces built; most shops are hint-only, no tenancy or purchase flow | 3, 6 |
 | 8 | L1 lobby as a destination, never the spawn | Partial | Spawn rules verified; the lobby has little to do | 5 |
 | 9 | L2 casino and entertainment | Implemented, not verified | Geometry and anchors exist; no playable game | 6 (G2) |
-| 10 | L3–L8 residences | Partial | 281 suites allocated; gallery plates are corridors and the suite scene does not implement `roomPlanFor` | 3 |
+| 10 | L3–L8 residences | Partial | 281 suites allocated; the four galleries are joined by walkable corridor and both circulation regressions now run as real gates. The suite scene still builds one shell instead of `roomPlanFor` | 3 |
 | 11 | L9 rooftop resort | Implemented, not verified | Built and plan-tested; never opened in a browser | 3 |
 | 12 | Working circulation (lifts, stairs, escalators) | Partial | Doors/stairs work; lifts missing in B1/L2; escalators are doors | 4 |
 | 13 | Meaningful interactions | Partial | Doors, seats, beds, lifts, transit are real; flagship venues are hints | 6 |

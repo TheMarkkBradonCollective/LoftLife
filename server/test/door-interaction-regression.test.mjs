@@ -207,11 +207,10 @@ test('every hallway suite door has a reachable corridor-side approach, open or s
   }
 });
 
-test('the four residential galleries are joined by walkable corridor', { todo: 'rear gallery link missing in the gallery builder' }, () => {
-  // Known gap: the rear gallery (336-347) is walkable in isolation but the
-  // spine stops at z=-4 with no opening into the rear corridor, so a player
-  // cannot walk from the atrium galleries to the rear suites. Recorded here so
-  // the requirement is not lost; remove the todo once the link is built.
+test('the four residential galleries are joined by walkable corridor', () => {
+  // The rear gallery (336-347) links to the spine through its own opening, so
+  // a player can walk from the atrium galleries to the rear suites. This was a
+  // recorded gap until the link was built; the assertion is now a real gate.
   const hallway = hallwayOnFloor(4);
   const isWalkable = (x, z) => hallway.isWalkable(x, z);
   const atrium = { x: -9.2, z: 0 };
@@ -226,10 +225,10 @@ test('the four residential galleries are joined by walkable corridor', { todo: '
   assertAxisRoute(atrium, rear, isWalkable, 'rear gallery');
 });
 
-test('the lobby restroom door stands on the hall side of its leaf', { todo: 'shared restroom stand point is inside the room' }, () => {
-  // Known gap: shared/hotel-door-geometry.mjs returns (19.4,37) for
-  // lobby:restrooms, which is inside the restroom rather than the hall, so a
-  // closed leaf sits between the stand point and the player.
+test('the lobby restroom door stands on the hall side of its leaf', () => {
+  // shared/hotel-door-geometry.mjs writes the restroom stand point on the
+  // arrival-hall side of the leaf. It used to sit inside the room, behind a
+  // closed leaf; the assertion is now a real gate.
   const lobby = api.buildMeridianLobby();
   const rig = lobby.interactiveDoors.find((door) => door.id === 'lobby:restrooms');
   assert.ok(rig);
