@@ -271,6 +271,8 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
   for (let x = hall.x + 4.5; x < hall.x + hall.w - 1; x += 4.5) {
     if (Math.abs(x) < 6) continue; // keep the doors clear
     box('bronze', x - 0.12, front - 0.05, 0.24, 0.55, Y1, Y2 - capH);
+    // In-ground uplight at each fin's foot.
+    box('amber', x - 0.25, front + 0.5, 0.5, 0.3, Y1, 0.06);
   }
 
   // The arrival porch: a 32 m bronze canopy on four columns, with the pink-to-
@@ -386,6 +388,22 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
     box(level === 3 || level === 6 ? 'green' : 'amber', rearAnnex.x, rearAnnex.z, rearAnnex.w, rearAnnex.d, y + 0.2, SUITE_H - 0.4);
     box('bronze', rearAnnex.x - 0.3, rearAnnex.z - 0.3, rearAnnex.w + 0.6, rearAnnex.d + 0.6, y, 0.3);
   }
+  // Evening detailing from the dusk render: a warm cove line along every
+  // stone sill and a grazing wash up each street-facing pier.
+  for (let f = 0; f < RES_FLOORS; f += 1) {
+    const y = Y3 + f * SUITE_H;
+    for (const r of [westWing, eastWing, gardenWing]) {
+      box('lightLine', r.x, r.z + r.d + 0.02, r.w, 0.05, y + 0.92, 0.06);
+      box('lightLine', r.x, r.z - 0.07, r.w, 0.05, y + 0.92, 0.06);
+    }
+  }
+  if (!low) {
+    for (const r of [westWing, eastWing]) {
+      for (let x = r.x + GRID / 2; x < r.x + r.w - 1; x += GRID) {
+        box('lightLine', x - 0.06, r.z + r.d + 0.6, 0.12, 0.02, Y3, RES_FLOORS * SUITE_H * 0.35);
+      }
+    }
+  }
   for (const r of [westWing, eastWing, gardenWing, centre]) {
     box('limestone', r.x - 0.3, r.z - 0.3, r.w + 0.6, r.d + 0.6, Y9 - 0.05, 0.4);
     occlude(r, Y3, YTOP);
@@ -420,6 +438,12 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
     box('rail', p.x + p.w - 0.08, p.z, 0.08, p.d, deckTop, 1.1);
     box('bronze', p.x - 0.15, p.z - 0.15, p.w + 0.3, 0.15, Y9, deckT);
     box('bronze', p.x - 0.15, p.z + p.d, p.w + 0.3, 0.15, Y9, deckT);
+    // Crown light under the fascia and a lit handrail cap: the roof's
+    // silhouette at dusk.
+    box('lightLine', p.x - 0.1, p.z + p.d + 0.15, p.w + 0.2, 0.04, Y9 + 0.05, 0.08);
+    box('lightLine', p.x - 0.1, p.z - 0.19, p.w + 0.2, 0.04, Y9 + 0.05, 0.08);
+    box('lightLine', p.x, p.z + p.d - 0.1, p.w, 0.12, deckTop + 1.1, 0.04);
+    box('lightLine', p.x, p.z - 0.02, p.w, 0.12, deckTop + 1.1, 0.04);
   }
   // The sky pool: a lit basin cut through the deck.
   box('poolTile', pool.x, pool.z, pool.w, pool.d, Y9 - 0.6, 0.4);
