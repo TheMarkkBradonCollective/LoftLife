@@ -1438,7 +1438,16 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     let rippleLife = 0;
 
     let lastTravelAt = 0;
-    const drawFrame = () => (postFX ? postFX.render() : renderer.render(scene, camera));
+    // QA-only still camera (?dev=qa-doorway): a scripted capture can frame a
+    // view the chase camera cannot reach, such as looking up an atrium.
+    let qaCamera: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
+    const drawFrame = () => {
+      if (qaCamera) {
+        camera.position.copy(qaCamera.pos);
+        camera.lookAt(qaCamera.target);
+      }
+      return postFX ? postFX.render() : renderer.render(scene, camera);
+    };
 
     const handles = {
       capturePrompt:
@@ -1589,6 +1598,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     if ((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV) {
       (window as unknown as Record<string, unknown>).__loftlife = {
         camera: () => camera.position.toArray(),
+        scene: () => scene,
         target: () => controls.target.toArray(),
         distance: () => camera.position.distanceTo(controls.target),
         cutaway: () => ({ ...handles.wallCut }),
@@ -1923,6 +1933,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     const qaWindow = window as Window & { __loftlife_qa_view?: Record<string, unknown> };
     if (captureParams?.get('dev') === 'qa-doorway') {
       qaWindow.__loftlife_qa_view = {
+        setCamera(view: { pos: [number, number, number]; target: [number, number, number] } | null) {
+          qaCamera = view
+            ? { pos: new THREE.Vector3(...view.pos), target: new THREE.Vector3(...view.target) }
+            : null;
+        },
         get location() {
           return propsRef.current.location;
         },
@@ -3403,6 +3418,19 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       }
       if (Math.hypot(av.x - mainWorld.loftDoorEntryPos.x, av.z - mainWorld.loftDoorEntryPos.z) < 2.5) {
         if (propsRef.current.guestMode) {
+          // The Meridian has a walkable lobby, so a checked-in guest goes in
+          // through the front doors like everyone else and rides up to their
+          // suite. A guest whose stay has not been opened yet still checks in
+          // straight to the room, as the guest rollout intended.
+          if (propsRef.current.mainDoorUnlocked) {
+            return {
+              label: actionLabel('Enter Main Lobby'),
+              execute: () => {
+                sfx.playToggle(true);
+                propsRef.current.onChangeLocation('lobby');
+              },
+            };
+          }
           return { label: actionLabel('Enter Private Guest Room'), execute: () => { releaseCursorForModal(); sfx.playClick(); propsRef.current.onEnterGuestRoom(); } };
         }
         return {
@@ -5368,30 +5396,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           av.pendingPortal = null;
           sfx.playToggle(true);
           propsRef.current.onChangeLocation('world');
-        } else if (currentLoc === 'lobby' && av.z < -21.9 && av.x > -10.4 && av.x < -1.6) {
-          av.portalCooldown = 1.6;
-          av.path = [];
-          av.pendingPortal = null;
-          av.z = -21.6;
-          releaseCursorForModal();
-          sfx.playElevatorDing();
-          propsRef.current.onOpenElevator();
-        } else if (currentLoc === 'rooftop' && av.z < -12.4 && Math.abs(av.x) < 1.5) {
-          av.portalCooldown = 1.6;
-          av.path = [];
-          av.pendingPortal = null;
-          av.z = -12.0;
-          releaseCursorForModal();
-          sfx.playElevatorDing();
-          propsRef.current.onOpenElevator();
-        } else if (currentLoc === 'hallway' && av.x < -11.45 && Math.abs(av.z) < 0.78) {
-          av.portalCooldown = 1.6;
-          av.path = [];
-          av.pendingPortal = null;
-          av.x = -11.0;
-          releaseCursorForModal();
-          sfx.playElevatorDing();
-          propsRef.current.onOpenElevator();
+        // Lift banks open their panel from the E prompt only. The old walk-in
+        // trigger zones belonged to the small pre-Meridian floors; on the
+        // Meridian plates they covered whole galleries and popped the panel
+        // whenever a player stepped near a bank.
         } else if (currentLoc === 'hallway') {
           for (const d of hallwayHandles.doors) {
                           const doorState = doorRecord(d.doorId);
@@ -6000,14 +6008,16 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         interiorOcclusion.update({
           camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
           player: subject,
-          bounds: { minX: -24, maxX: 24, minZ: -16, maxZ: 16 },
+          // The whole Meridian Level 1 plate (x -106..106, z -58..54).
+          bounds: { minX: -108, maxX: 108, minZ: -60, maxZ: 56 },
           delta,
         });
       } else if (inHallway) {
         interiorOcclusion.update({
           camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
           player: subject,
-          bounds: { minX: -12, maxX: 12, minZ: -4.2, maxZ: 4.2 },
+          // The full residential gallery, wing to wing, not the old 24 m hall.
+          bounds: { minX: -110, maxX: 110, minZ: -80, maxZ: 80 },
           delta,
         });
       } else {
