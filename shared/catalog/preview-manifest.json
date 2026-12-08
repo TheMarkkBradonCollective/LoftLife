@@ -42356,10 +42356,1015 @@
           }
         }
       ]
+    },
+    "world_light_ceiling_round": {
+      "itemId": "world_light_ceiling_round",
+      "name": "Round Flush Ceiling Light",
+      "category": "lighting",
+      "modelKind": "world_light",
+      "modelParams": {
+        "variant": "ceiling_round"
+      },
+      "signature": "ecb1de0e75be3c58e5cf",
+      "kitVersion": 1,
+      "triangles": 1280,
+      "bounds": {
+        "min": [
+          -0.32,
+          3.159,
+          -0.322
+        ],
+        "max": [
+          0.322,
+          3.3,
+          0.32
+        ]
+      },
+      "renderedAt": "2026-12-08T15:30:50.704Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#e9e7e2",
+          "path": "/catalog-previews/world_light_ceiling_round.png",
+          "sha256": "d30ae68d106c9c11ac2e0d9b0cbc5df8a763ea00458b3e2be96be9740d9dcda7",
+          "coverage": 0.1547,
+          "bounds": {
+            "minX": 97,
+            "minY": 174,
+            "maxX": 414,
+            "maxY": 322
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_light_ceiling_round-1.png",
+          "sha256": "b5dd6ba5b2300e7d8d939f2640787b0782d989c7638f06b20008ce716d621e4f",
+          "coverage": 0.1547,
+          "bounds": {
+            "minX": 97,
+            "minY": 174,
+            "maxX": 414,
+            "maxY": 322
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#b59a63",
+          "path": "/catalog-previews/world_light_ceiling_round-2.png",
+          "sha256": "af5a110792b5d4113893978d141156dbd9579740cb7712392959bd79e9cbbc00",
+          "coverage": 0.1547,
+          "bounds": {
+            "minX": 97,
+            "minY": 174,
+            "maxX": 414,
+            "maxY": 322
+          }
+        }
+      ]
+    },
+    "world_light_ceiling_panel": {
+      "itemId": "world_light_ceiling_panel",
+      "name": "Square LED Ceiling Panel",
+      "category": "lighting",
+      "modelKind": "world_light",
+      "modelParams": {
+        "variant": "ceiling_panel"
+      },
+      "signature": "078ffab04ac4ce475e0b",
+      "kitVersion": 1,
+      "triangles": 312,
+      "bounds": {
+        "min": [
+          -0.55,
+          3.243,
+          -0.25
+        ],
+        "max": [
+          0.55,
+          3.3,
+          0.249
+        ]
+      },
+      "renderedAt": "2026-12-08T15:30:50.858Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#e9e7e2",
+          "path": "/catalog-previews/world_light_ceiling_panel.png",
+          "sha256": "b7cc61af6dbc36ced084ff84922f742cd46f4b0863fd5547bd565de545ee9af1",
+          "coverage": 0.1114,
+          "bounds": {
+            "minX": 37,
+            "minY": 191,
+            "maxX": 474,
+            "maxY": 318
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_light_ceiling_panel-1.png",
+          "sha256": "4915db02094f1353a04e6c67d697dc99cb320ba5b47237a793789fad57a0d226",
+          "coverage": 0.1114,
+          "bounds": {
+            "minX": 37,
+            "minY": 191,
+            "maxX": 474,
+            "maxY": 318
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#b59a63",
+          "path": "/catalog-previews/world_light_ceiling_panel-2.png",
+          "sha256": "990475370525471a697176f61017b000b958a992dd19afbac9ac49c2549fe25d",
+          "coverage": 0.1114,
+          "bounds": {
+            "minX": 37,
+            "minY": 191,
+            "maxX": 474,
+            "maxY": 318
+          }
+        }
+      ]
+    },
+    "world_light_pendant_dome": {
+      "itemId": "world_light_pendant_dome",
+      "name": "Black Dome Pendant",
+      "category": "lighting",
+      "modelKind": "world_light",
+      "modelParams": {
+        "variant": "pendant_dome"
+      },
+      "signature": "e9ab6ff126daac82285c",
+      "kitVersion": 1,
+      "triangles": 664,
+      "bounds": {
+        "min": [
+          -0.235,
+          2.3,
+          -0.24
+        ],
+        "max": [
+          0.235,
+          3.3,
+          0.225
+        ]
+      },
+      "renderedAt": "2026-12-08T15:30:50.983Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_light_pendant_dome.png",
+          "sha256": "a5d93b4a875c2c1fbd52228994c7e71f713e6fe22cbb95a755a79869088ccb86",
+          "coverage": 0.078,
+          "bounds": {
+            "minX": 165,
+            "minY": 68,
+            "maxX": 346,
+            "maxY": 465
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#b59a63",
+          "path": "/catalog-previews/world_light_pendant_dome-1.png",
+          "sha256": "a5d93b4a875c2c1fbd52228994c7e71f713e6fe22cbb95a755a79869088ccb86",
+          "coverage": 0.078,
+          "bounds": {
+            "minX": 165,
+            "minY": 68,
+            "maxX": 346,
+            "maxY": 465
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_light_pendant_dome-2.png",
+          "sha256": "a5d93b4a875c2c1fbd52228994c7e71f713e6fe22cbb95a755a79869088ccb86",
+          "coverage": 0.078,
+          "bounds": {
+            "minX": 165,
+            "minY": 68,
+            "maxX": 346,
+            "maxY": 465
+          }
+        }
+      ]
+    },
+    "world_light_pendant_cluster": {
+      "itemId": "world_light_pendant_cluster",
+      "name": "Three-Pendant Cluster",
+      "category": "lighting",
+      "modelKind": "world_light",
+      "modelParams": {
+        "variant": "pendant_cluster"
+      },
+      "signature": "bf2dd640746e422cf482",
+      "kitVersion": 1,
+      "triangles": 1880,
+      "bounds": {
+        "min": [
+          -0.288,
+          2.25,
+          -0.26
+        ],
+        "max": [
+          0.298,
+          3.3,
+          0.26
+        ]
+      },
+      "renderedAt": "2026-12-08T15:30:51.188Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_light_pendant_cluster.png",
+          "sha256": "8370f75d2f64276618c3225877764a80959bf634e8ad0967a8eb3cec33d75328",
+          "coverage": 0.1107,
+          "bounds": {
+            "minX": 149,
+            "minY": 49,
+            "maxX": 345,
+            "maxY": 461
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#b59a63",
+          "path": "/catalog-previews/world_light_pendant_cluster-1.png",
+          "sha256": "8370f75d2f64276618c3225877764a80959bf634e8ad0967a8eb3cec33d75328",
+          "coverage": 0.1107,
+          "bounds": {
+            "minX": 149,
+            "minY": 49,
+            "maxX": 345,
+            "maxY": 461
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_light_pendant_cluster-2.png",
+          "sha256": "8370f75d2f64276618c3225877764a80959bf634e8ad0967a8eb3cec33d75328",
+          "coverage": 0.1107,
+          "bounds": {
+            "minX": 149,
+            "minY": 49,
+            "maxX": 345,
+            "maxY": 461
+          }
+        }
+      ]
+    },
+    "world_light_floor_shade": {
+      "itemId": "world_light_floor_shade",
+      "name": "Floor Lamp with White Shade",
+      "category": "lighting",
+      "modelKind": "world_light",
+      "modelParams": {
+        "variant": "floor_shade"
+      },
+      "signature": "5423420bf7a87ac33713",
+      "kitVersion": 1,
+      "triangles": 328,
+      "bounds": {
+        "min": [
+          -0.235,
+          0,
+          -0.235
+        ],
+        "max": [
+          0.235,
+          1.65,
+          0.235
+        ]
+      },
+      "renderedAt": "2026-12-08T15:30:51.278Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_light_floor_shade.png",
+          "sha256": "b406cfd6b8f78c96265b8122928a3eb8b3f0ae4b64ce0f7cde8f79203920cb40",
+          "coverage": 0.0534,
+          "bounds": {
+            "minX": 197,
+            "minY": 46,
+            "maxX": 314,
+            "maxY": 462
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#b59a63",
+          "path": "/catalog-previews/world_light_floor_shade-1.png",
+          "sha256": "b406cfd6b8f78c96265b8122928a3eb8b3f0ae4b64ce0f7cde8f79203920cb40",
+          "coverage": 0.0534,
+          "bounds": {
+            "minX": 197,
+            "minY": 46,
+            "maxX": 314,
+            "maxY": 462
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_light_floor_shade-2.png",
+          "sha256": "b406cfd6b8f78c96265b8122928a3eb8b3f0ae4b64ce0f7cde8f79203920cb40",
+          "coverage": 0.0534,
+          "bounds": {
+            "minX": 197,
+            "minY": 46,
+            "maxX": 314,
+            "maxY": 462
+          }
+        }
+      ]
+    },
+    "world_light_arc": {
+      "itemId": "world_light_arc",
+      "name": "Black Arc Lamp",
+      "category": "lighting",
+      "modelKind": "world_light",
+      "modelParams": {
+        "variant": "arc"
+      },
+      "signature": "082c3358766ba9417b1b",
+      "kitVersion": 1,
+      "triangles": 1056,
+      "bounds": {
+        "min": [
+          -0.17,
+          0,
+          -0.196
+        ],
+        "max": [
+          0.864,
+          1.753,
+          0.2
+        ]
+      },
+      "renderedAt": "2026-12-08T15:30:51.370Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_light_arc.png",
+          "sha256": "650939da459ff3522df27777b8644838babf297148adf14918880863ef334bb9",
+          "coverage": 0.0373,
+          "bounds": {
+            "minX": 151,
+            "minY": 65,
+            "maxX": 361,
+            "maxY": 469
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#b59a63",
+          "path": "/catalog-previews/world_light_arc-1.png",
+          "sha256": "650939da459ff3522df27777b8644838babf297148adf14918880863ef334bb9",
+          "coverage": 0.0373,
+          "bounds": {
+            "minX": 151,
+            "minY": 65,
+            "maxX": 361,
+            "maxY": 469
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_light_arc-2.png",
+          "sha256": "650939da459ff3522df27777b8644838babf297148adf14918880863ef334bb9",
+          "coverage": 0.0373,
+          "bounds": {
+            "minX": 151,
+            "minY": 65,
+            "maxX": 361,
+            "maxY": 469
+          }
+        }
+      ]
+    },
+    "world_light_table_ceramic": {
+      "itemId": "world_light_table_ceramic",
+      "name": "Ceramic Table Lamp",
+      "category": "lighting",
+      "modelKind": "world_light",
+      "modelParams": {
+        "variant": "table_ceramic"
+      },
+      "signature": "be9d1f63dd3c8b8711a8",
+      "kitVersion": 1,
+      "triangles": 640,
+      "bounds": {
+        "min": [
+          -0.196,
+          0,
+          -0.196
+        ],
+        "max": [
+          0.196,
+          0.64,
+          0.196
+        ]
+      },
+      "renderedAt": "2026-12-08T15:30:51.555Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#e4e0d8",
+          "path": "/catalog-previews/world_light_table_ceramic.png",
+          "sha256": "e30c63a56ba5b2689930e7996c0c8387f56f9d27aa33777c3936b0ec4be64c9c",
+          "coverage": 0.213,
+          "bounds": {
+            "minX": 143,
+            "minY": 58,
+            "maxX": 368,
+            "maxY": 443
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#9fb09a",
+          "path": "/catalog-previews/world_light_table_ceramic-1.png",
+          "sha256": "be57309b1712274c6556e8c86f815ea51cce043d2740616bba223a1999b59065",
+          "coverage": 0.213,
+          "bounds": {
+            "minX": 143,
+            "minY": 58,
+            "maxX": 368,
+            "maxY": 443
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#c0663f",
+          "path": "/catalog-previews/world_light_table_ceramic-2.png",
+          "sha256": "b4c846e5a3d97cdaa6d0db49541d5178aa12b05edea233b83d320de61bb67efe",
+          "coverage": 0.213,
+          "bounds": {
+            "minX": 143,
+            "minY": 58,
+            "maxX": 368,
+            "maxY": 443
+          }
+        }
+      ]
+    },
+    "world_light_wall_sconce": {
+      "itemId": "world_light_wall_sconce",
+      "name": "Black Wall Sconce",
+      "category": "lighting",
+      "modelKind": "world_light",
+      "modelParams": {
+        "variant": "wall_sconce"
+      },
+      "signature": "ee662715d57030bd5793",
+      "kitVersion": 1,
+      "triangles": 924,
+      "bounds": {
+        "min": [
+          -0.08,
+          -0.21,
+          0
+        ],
+        "max": [
+          0.085,
+          0.21,
+          0.146
+        ]
+      },
+      "renderedAt": "2026-12-08T15:30:51.805Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_light_wall_sconce.png",
+          "sha256": "57568a0c81d33525387009fdf16d5162d5f7c0bfcfa720f9e62d1a1be5caf735",
+          "coverage": 0.259,
+          "bounds": {
+            "minX": 155,
+            "minY": 39,
+            "maxX": 356,
+            "maxY": 442
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#b59a63",
+          "path": "/catalog-previews/world_light_wall_sconce-1.png",
+          "sha256": "57568a0c81d33525387009fdf16d5162d5f7c0bfcfa720f9e62d1a1be5caf735",
+          "coverage": 0.259,
+          "bounds": {
+            "minX": 155,
+            "minY": 39,
+            "maxX": 356,
+            "maxY": 442
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_light_wall_sconce-2.png",
+          "sha256": "57568a0c81d33525387009fdf16d5162d5f7c0bfcfa720f9e62d1a1be5caf735",
+          "coverage": 0.259,
+          "bounds": {
+            "minX": 155,
+            "minY": 39,
+            "maxX": 356,
+            "maxY": 442
+          }
+        }
+      ]
+    },
+    "world_light_festoon": {
+      "itemId": "world_light_festoon",
+      "name": "Festoon String Lights",
+      "category": "lighting",
+      "modelKind": "world_light",
+      "modelParams": {
+        "variant": "festoon"
+      },
+      "signature": "e83de515f0499ee0ba2a",
+      "kitVersion": 1,
+      "triangles": 4200,
+      "bounds": {
+        "min": [
+          -0.95,
+          -0.402,
+          0.021
+        ],
+        "max": [
+          0.95,
+          0.18,
+          0.099
+        ]
+      },
+      "renderedAt": "2026-12-08T15:30:51.928Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#ffcf8a",
+          "path": "/catalog-previews/world_light_festoon.png",
+          "sha256": "20714048bb7998699696cd2f743e4c7cf894b6ed7b27ad829052a5ff2fc8c47d",
+          "coverage": 0.0312,
+          "bounds": {
+            "minX": 42,
+            "minY": 141,
+            "maxX": 470,
+            "maxY": 347
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#ffb15c",
+          "path": "/catalog-previews/world_light_festoon-1.png",
+          "sha256": "20714048bb7998699696cd2f743e4c7cf894b6ed7b27ad829052a5ff2fc8c47d",
+          "coverage": 0.0312,
+          "bounds": {
+            "minX": 42,
+            "minY": 141,
+            "maxX": 470,
+            "maxY": 347
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#dbe9ff",
+          "path": "/catalog-previews/world_light_festoon-2.png",
+          "sha256": "20714048bb7998699696cd2f743e4c7cf894b6ed7b27ad829052a5ff2fc8c47d",
+          "coverage": 0.0312,
+          "bounds": {
+            "minX": 42,
+            "minY": 141,
+            "maxX": 470,
+            "maxY": 347
+          }
+        }
+      ]
+    },
+    "world_light_neon_rings": {
+      "itemId": "world_light_neon_rings",
+      "name": "Neon Rings",
+      "category": "lighting",
+      "modelKind": "world_light",
+      "modelParams": {
+        "variant": "neon_rings"
+      },
+      "signature": "83c008899a32161cf649",
+      "kitVersion": 1,
+      "triangles": 2656,
+      "bounds": {
+        "min": [
+          -0.522,
+          -0.33,
+          0.02
+        ],
+        "max": [
+          0.534,
+          0.334,
+          0.077
+        ]
+      },
+      "renderedAt": "2026-12-08T15:30:52.332Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#ff5fae",
+          "path": "/catalog-previews/world_light_neon_rings.png",
+          "sha256": "e88180e2afaa87f275fc679de11ef9b969b015dba16db26b44e6375ff4b4789e",
+          "coverage": 0.0929,
+          "bounds": {
+            "minX": 42,
+            "minY": 90,
+            "maxX": 473,
+            "maxY": 423
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#5a8dff",
+          "path": "/catalog-previews/world_light_neon_rings-1.png",
+          "sha256": "e88180e2afaa87f275fc679de11ef9b969b015dba16db26b44e6375ff4b4789e",
+          "coverage": 0.0929,
+          "bounds": {
+            "minX": 42,
+            "minY": 90,
+            "maxX": 473,
+            "maxY": 423
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#a46bff",
+          "path": "/catalog-previews/world_light_neon_rings-2.png",
+          "sha256": "e88180e2afaa87f275fc679de11ef9b969b015dba16db26b44e6375ff4b4789e",
+          "coverage": 0.0929,
+          "bounds": {
+            "minX": 42,
+            "minY": 90,
+            "maxX": 473,
+            "maxY": 423
+          }
+        }
+      ]
+    },
+    "world_light_neon_chevron_pink": {
+      "itemId": "world_light_neon_chevron_pink",
+      "name": "Pink Neon Chevron",
+      "category": "lighting",
+      "modelKind": "world_light",
+      "modelParams": {
+        "variant": "neon_chevron"
+      },
+      "signature": "13252c8b96da47c514db",
+      "kitVersion": 1,
+      "triangles": 1978,
+      "bounds": {
+        "min": [
+          -0.421,
+          -0.19,
+          0.03
+        ],
+        "max": [
+          0.421,
+          0.12,
+          0.064
+        ]
+      },
+      "renderedAt": "2026-12-08T15:30:52.486Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#ff5fae",
+          "path": "/catalog-previews/world_light_neon_chevron_pink.png",
+          "sha256": "3ca9ff5a3eeb8c7b5a880eccc669f61e4c0a65dfe28505fe8ba4c02b9d540464",
+          "coverage": 0.0622,
+          "bounds": {
+            "minX": 41,
+            "minY": 163,
+            "maxX": 472,
+            "maxY": 386
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#5a8dff",
+          "path": "/catalog-previews/world_light_neon_chevron_pink-1.png",
+          "sha256": "8f5c5d6a37d03a044ac2dae23921a2f73751ac314221feb2eb387454a956a52e",
+          "coverage": 0.0622,
+          "bounds": {
+            "minX": 41,
+            "minY": 163,
+            "maxX": 472,
+            "maxY": 386
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#a46bff",
+          "path": "/catalog-previews/world_light_neon_chevron_pink-2.png",
+          "sha256": "91fc33dbd0736e62844d1acf7b24496563f132e18757af730faab635299b0406",
+          "coverage": 0.0622,
+          "bounds": {
+            "minX": 41,
+            "minY": 163,
+            "maxX": 472,
+            "maxY": 386
+          }
+        }
+      ]
+    },
+    "world_light_neon_chevron_blue": {
+      "itemId": "world_light_neon_chevron_blue",
+      "name": "Blue Neon Chevron",
+      "category": "lighting",
+      "modelKind": "world_light",
+      "modelParams": {
+        "variant": "neon_chevron"
+      },
+      "signature": "13252c8b96da47c514db",
+      "kitVersion": 1,
+      "triangles": 1978,
+      "bounds": {
+        "min": [
+          -0.421,
+          -0.19,
+          0.03
+        ],
+        "max": [
+          0.421,
+          0.12,
+          0.064
+        ]
+      },
+      "renderedAt": "2026-12-08T15:30:52.614Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#4f86ff",
+          "path": "/catalog-previews/world_light_neon_chevron_blue.png",
+          "sha256": "9eca9797afe44ec6ca9da486299cb1bf0d8e4669facf842941af570ba8d856b4",
+          "coverage": 0.0622,
+          "bounds": {
+            "minX": 41,
+            "minY": 163,
+            "maxX": 472,
+            "maxY": 386
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#ff5fae",
+          "path": "/catalog-previews/world_light_neon_chevron_blue-1.png",
+          "sha256": "3ca9ff5a3eeb8c7b5a880eccc669f61e4c0a65dfe28505fe8ba4c02b9d540464",
+          "coverage": 0.0622,
+          "bounds": {
+            "minX": 41,
+            "minY": 163,
+            "maxX": 472,
+            "maxY": 386
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#a46bff",
+          "path": "/catalog-previews/world_light_neon_chevron_blue-2.png",
+          "sha256": "91fc33dbd0736e62844d1acf7b24496563f132e18757af730faab635299b0406",
+          "coverage": 0.0622,
+          "bounds": {
+            "minX": 41,
+            "minY": 163,
+            "maxX": 472,
+            "maxY": 386
+          }
+        }
+      ]
+    },
+    "world_light_led_bar": {
+      "itemId": "world_light_led_bar",
+      "name": "Black LED Bar Light",
+      "category": "lighting",
+      "modelKind": "world_light",
+      "modelParams": {
+        "variant": "led_bar"
+      },
+      "signature": "55a1a072273327fbdcf5",
+      "kitVersion": 1,
+      "triangles": 312,
+      "bounds": {
+        "min": [
+          -0.6,
+          -0.034,
+          0
+        ],
+        "max": [
+          0.6,
+          0.03,
+          0.069
+        ]
+      },
+      "renderedAt": "2026-12-08T15:30:52.726Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_light_led_bar.png",
+          "sha256": "46b65dec892a13b0da94dc50694c44d7340232ecbb2c3a7eb8dcfc3275128f92",
+          "coverage": 0.054,
+          "bounds": {
+            "minX": 37,
+            "minY": 200,
+            "maxX": 474,
+            "maxY": 310
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#b59a63",
+          "path": "/catalog-previews/world_light_led_bar-1.png",
+          "sha256": "46b65dec892a13b0da94dc50694c44d7340232ecbb2c3a7eb8dcfc3275128f92",
+          "coverage": 0.054,
+          "bounds": {
+            "minX": 37,
+            "minY": 200,
+            "maxX": 474,
+            "maxY": 310
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_light_led_bar-2.png",
+          "sha256": "46b65dec892a13b0da94dc50694c44d7340232ecbb2c3a7eb8dcfc3275128f92",
+          "coverage": 0.054,
+          "bounds": {
+            "minX": 37,
+            "minY": 200,
+            "maxX": 474,
+            "maxY": 310
+          }
+        }
+      ]
+    },
+    "world_light_desk_black": {
+      "itemId": "world_light_desk_black",
+      "name": "Black Desk Lamp",
+      "category": "lighting",
+      "modelKind": "world_light",
+      "modelParams": {
+        "variant": "desk_black"
+      },
+      "signature": "8f9b7d6d4338023ce9fb",
+      "kitVersion": 1,
+      "triangles": 744,
+      "bounds": {
+        "min": [
+          -0.34,
+          0,
+          -0.093
+        ],
+        "max": [
+          0.093,
+          0.493,
+          0.093
+        ]
+      },
+      "renderedAt": "2026-12-08T15:30:52.834Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_light_desk_black.png",
+          "sha256": "6aab6338b6894477977450f6ce8a31cc53398d7b3ac68a0795966ea7e83ef819",
+          "coverage": 0.0681,
+          "bounds": {
+            "minX": 109,
+            "minY": 70,
+            "maxX": 403,
+            "maxY": 437
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#b59a63",
+          "path": "/catalog-previews/world_light_desk_black-1.png",
+          "sha256": "6aab6338b6894477977450f6ce8a31cc53398d7b3ac68a0795966ea7e83ef819",
+          "coverage": 0.0681,
+          "bounds": {
+            "minX": 109,
+            "minY": 70,
+            "maxX": 403,
+            "maxY": 437
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_light_desk_black-2.png",
+          "sha256": "6aab6338b6894477977450f6ce8a31cc53398d7b3ac68a0795966ea7e83ef819",
+          "coverage": 0.0681,
+          "bounds": {
+            "minX": 109,
+            "minY": 70,
+            "maxX": 403,
+            "maxY": 437
+          }
+        }
+      ]
+    },
+    "world_light_floor_reading": {
+      "itemId": "world_light_floor_reading",
+      "name": "Steel Reading Floor Lamp",
+      "category": "lighting",
+      "modelKind": "world_light",
+      "modelParams": {
+        "variant": "floor_reading"
+      },
+      "signature": "fb2a25defe78a21a1af6",
+      "kitVersion": 1,
+      "triangles": 480,
+      "bounds": {
+        "min": [
+          -0.137,
+          0,
+          -0.137
+        ],
+        "max": [
+          0.23,
+          1.401,
+          0.137
+        ]
+      },
+      "renderedAt": "2026-12-08T15:30:52.898Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#a9adb2",
+          "path": "/catalog-previews/world_light_floor_reading.png",
+          "sha256": "8a1a4662e0f95b87c565071219430486678819e04fe34424f1b1eb6ed6e39012",
+          "coverage": 0.0183,
+          "bounds": {
+            "minX": 203,
+            "minY": 46,
+            "maxX": 305,
+            "maxY": 471
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_light_floor_reading-1.png",
+          "sha256": "e8b7038c171ad678971f750bcceedd12853c6939c26eace79c773513929dfbbd",
+          "coverage": 0.0183,
+          "bounds": {
+            "minX": 203,
+            "minY": 46,
+            "maxX": 305,
+            "maxY": 471
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#b59a63",
+          "path": "/catalog-previews/world_light_floor_reading-2.png",
+          "sha256": "727b9dc3997ed50fcf71331054bd9ff2d2c0f1e99fca93572cb977048ee1274c",
+          "coverage": 0.0183,
+          "bounds": {
+            "minX": 203,
+            "minY": 46,
+            "maxX": 305,
+            "maxY": 471
+          }
+        }
+      ]
     }
   },
   "size": 512,
   "generatedBy": "scripts/render-catalog-previews.mjs",
   "kitVersion": 1,
-  "updatedAt": "2026-12-08T15:27:17.131Z"
+  "updatedAt": "2026-12-08T15:30:52.898Z"
 }

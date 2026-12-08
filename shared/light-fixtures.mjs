@@ -32,10 +32,28 @@ export const SURFACE_HOSTS = Object.freeze({
   dresser: 0.9,
 });
 
-export const SURFACE_LAMPS = Object.freeze(['table_lamp', 'desk_lamp', 'lamp_globe', 'lamp_tripod']);
-export const FLOOR_LAMPS = Object.freeze(['arc_lamp', 'floor_lamp', 'lamp_floor_tripod']);
-export const WALL_LIGHTS = Object.freeze(['wall_sconce', 'string_lights', 'lounge_led_lighting']);
-export const CEILING_LIGHTS = Object.freeze(['pendant_dome', 'chandelier_brass', 'ceiling_light']);
+export const SURFACE_LAMPS = Object.freeze(['table_lamp', 'desk_lamp', 'lamp_globe', 'lamp_tripod', 'world_light_table_ceramic', 'world_light_desk_black']);
+export const FLOOR_LAMPS = Object.freeze(['arc_lamp', 'floor_lamp', 'lamp_floor_tripod', 'world_light_floor_shade', 'world_light_arc', 'world_light_floor_reading']);
+export const WALL_LIGHTS = Object.freeze([
+  'wall_sconce',
+  'string_lights',
+  'lounge_led_lighting',
+  'world_light_wall_sconce',
+  'world_light_festoon',
+  'world_light_neon_rings',
+  'world_light_neon_chevron_pink',
+  'world_light_neon_chevron_blue',
+  'world_light_led_bar',
+]);
+export const CEILING_LIGHTS = Object.freeze([
+  'pendant_dome',
+  'chandelier_brass',
+  'ceiling_light',
+  'world_light_ceiling_round',
+  'world_light_ceiling_panel',
+  'world_light_pendant_dome',
+  'world_light_pendant_cluster',
+]);
 
 const SURFACE_SET = new Set(SURFACE_LAMPS);
 const FLOOR_SET = new Set(FLOOR_LAMPS);

@@ -3330,6 +3330,14 @@ const WORLD_HOME_PALETTES = {
   render_charcoal: WP(['Charcoal', '#2f3034'], ['Graphite', '#4a4c51'], ['Taupe Render', '#b8aea4']),
   awning_lilac: WP(['Lilac', '#b59ae0'], ['Candy Pink', '#ee8fb0'], ['Sky Blue', '#8fb6d6']),
   awning_black: WP(['Matte Black', '#1d1e21'], ['Charcoal', '#3e4046'], ['Forest Green', '#2f5a3a']),
+  // Lighting sheet 05.
+  light_white: WP(['Warm White', '#e9e7e2'], ['Matte Black', '#2a2b2f'], ['Brushed Brass', '#b59a63']),
+  light_black: WP(['Matte Black', '#1f2024'], ['Brushed Brass', '#b59a63'], ['Chalk White', '#ecebe8']),
+  light_ceramic: WP(['Pale Ceramic', '#e4e0d8'], ['Sage', '#9fb09a'], ['Terracotta', '#c0663f']),
+  light_warm: WP(['Warm White', '#ffcf8a'], ['Amber', '#ffb15c'], ['Cool White', '#dbe9ff']),
+  neon_pink: WP(['Neon Pink', '#ff5fae'], ['Neon Blue', '#5a8dff'], ['Neon Violet', '#a46bff']),
+  neon_blue: WP(['Neon Blue', '#4f86ff'], ['Neon Pink', '#ff5fae'], ['Neon Violet', '#a46bff']),
+  light_steel: WP(['Brushed Steel', '#a9adb2'], ['Matte Black', '#1f2024'], ['Brushed Brass', '#b59a63']),
   // Plants & decor sheet 06.
   foliage_house: WP(['Leaf Green', '#3c6b2b'], ['Deep Forest', '#2c5228'], ['Olive', '#6b7a3a']),
   foliage_succulent: WP(['Jade', '#4f7f38'], ['Blue Agave', '#6f9a8a'], ['Blush', '#a07a6a']),
@@ -3512,6 +3520,23 @@ const WORLD_SET = [
   ['plinth', 'Stone Plinth', 'structure', 'grounds', [2, 1], 180, 'plinth', {}, 'stone', 'Cast stone plinth for displays and steps.'],
   ['plinth_long', 'Long Stone Plinth', 'structure', 'grounds', [4, 1], 260, 'plinth', { width: 3.6 }, 'stone', 'Long cast stone plinth for planters and seating.'],
   ['floor_grate', 'Metal Floor Grate', 'structure', 'floors', [1, 1], 60, 'floor_grate', {}, 'steel', 'Recessed metal drainage grate.'],
+
+  // Lighting, World Asset Pack sheet 05 (15)
+  ['light_ceiling_round', 'Round Flush Ceiling Light', 'lighting', 'lighting', [1, 1], 120, 'world_light', { variant: 'ceiling_round' }, 'light_white', 'White flush drum ceiling light with a soft glowing diffuser.', 'floor', { mount: 'ceiling', walkable: true, interactive: true }],
+  ['light_ceiling_panel', 'Square LED Ceiling Panel', 'lighting', 'lighting', [1, 1], 110, 'world_light', { variant: 'ceiling_panel' }, 'light_white', 'Slim white LED ceiling panel with an even glow.', 'floor', { mount: 'ceiling', walkable: true, interactive: true }],
+  ['light_pendant_dome', 'Black Dome Pendant', 'lighting', 'lighting', [1, 1], 150, 'world_light', { variant: 'pendant_dome' }, 'light_black', 'Matte black dome pendant on a slim drop cord.', 'floor', { interactive: true }],
+  ['light_pendant_cluster', 'Three-Pendant Cluster', 'lighting', 'lighting', [1, 1], 260, 'world_light', { variant: 'pendant_cluster' }, 'light_black', 'Three black dome pendants at staggered drops from one round canopy.', 'floor', { interactive: true }],
+  ['light_floor_shade', 'Floor Lamp with White Shade', 'lighting', 'lighting', [1, 1], 140, 'world_light', { variant: 'floor_shade' }, 'light_black', 'Slim black floor lamp with a white drum shade.', 'floor', { interactive: true }],
+  ['light_arc', 'Black Arc Lamp', 'lighting', 'lighting', [1, 1], 220, 'world_light', { variant: 'arc' }, 'light_black', 'Black arc floor lamp with a dome head on a round marble base.', 'floor', { interactive: true }],
+  ['light_table_ceramic', 'Ceramic Table Lamp', 'lighting', 'lighting', [1, 1], 95, 'world_light', { variant: 'table_ceramic' }, 'light_ceramic', 'Pale ceramic bottle lamp with a linen drum shade.', 'floor', { interactive: true }],
+  ['light_wall_sconce', 'Black Wall Sconce', 'lighting', 'lighting', [1, 1], 90, 'world_light', { variant: 'wall_sconce' }, 'light_black', 'Black box wall sconce washing light up and down.', 'wall', { interactive: true, wallHeight: 1.7 }],
+  ['light_festoon', 'Festoon String Lights', 'lighting', 'lighting', [2, 1], 110, 'world_light', { variant: 'festoon' }, 'light_warm', 'Two scalloped strands of warm festoon bulbs on black cable.', 'wall', { interactive: true, wallHeight: 2.3 }],
+  ['light_neon_rings', 'Neon Rings', 'lighting', 'lighting', [2, 1], 240, 'world_light', { variant: 'neon_rings' }, 'neon_pink', 'Overlapping pink and blue neon rings with soft tinted fills.', 'wall', { interactive: true, wallHeight: 1.8 }],
+  ['light_neon_chevron_pink', 'Pink Neon Chevron', 'lighting', 'lighting', [1, 1], 160, 'world_light', { variant: 'neon_chevron' }, 'neon_pink', 'Pink neon chevron outline with a soft glowing fill.', 'wall', { interactive: true, wallHeight: 1.8 }],
+  ['light_neon_chevron_blue', 'Blue Neon Chevron', 'lighting', 'lighting', [1, 1], 160, 'world_light', { variant: 'neon_chevron' }, 'neon_blue', 'Blue neon chevron outline with a soft glowing fill.', 'wall', { interactive: true, wallHeight: 1.8 }],
+  ['light_led_bar', 'Black LED Bar Light', 'lighting', 'lighting', [2, 1], 120, 'world_light', { variant: 'led_bar' }, 'light_black', 'Matte black linear LED bar with a downward glow.', 'wall', { interactive: true, wallHeight: 2.1 }],
+  ['light_desk_black', 'Black Desk Lamp', 'lighting', 'lighting', [1, 1], 80, 'world_light', { variant: 'desk_black' }, 'light_black', 'Black LED desk lamp with a curved stem and flat head.', 'floor', { interactive: true }],
+  ['light_floor_reading', 'Steel Reading Floor Lamp', 'lighting', 'lighting', [1, 1], 150, 'world_light', { variant: 'floor_reading' }, 'light_steel', 'Brushed-steel reading floor lamp with a slim horizontal LED head.', 'floor', { interactive: true }],
 
   // Living room, World Asset Pack sheet 02 (14)
   ['sofa_charcoal', 'Charcoal Track-Arm Sofa', 'living', 'seating', [3, 1], 720, 'home_sofa', { seats: 3 }, 'sofa_charcoal', 'Three-seat charcoal sofa with soft track arms, loose cushions and small black feet.', undefined, { sittable: true, seatOffset: [0, 0.5, 0.07], seatApproach: [0, 1.1] }],
