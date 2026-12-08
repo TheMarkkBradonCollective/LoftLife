@@ -49,7 +49,7 @@ These are not reopened by this roadmap. Full text in RECOVERY-PLAN §1 and ACCEP
 | Gate | Decision | Binding constraint on this roadmap |
 | --- | --- | --- |
 | **G1** | Preserve the 212 × 144 m building and its plans; re-site it to a fitting parcel near the airport. | The parcel must not take airport land and must not shrink the building or its programme. Every exterior, map and arrival coordinate derives from the chosen parcel. |
-| **G2** | Social casino: free, non-purchasable, non-convertible chips. | Real multiplayer games with scoring, leaderboards and synchronized sessions. No MARKS stakes, no cash-out, no reward economy. |
+| **G2** | Social casino: free, non-purchasable, non-convertible chips. | Real multiplayer games with scoring, leaderboards and synchronized sessions. No currency stakes, no cash-out, no reward economy. |
 | **G3** | City access opens only after the city verification passes. | Staff/beta during recovery; public flip is an owner decision after functionality, multiplayer and performance evidence exists. |
 | **G4** | Original LoftLife mark; the Friendr mark is not used. | Two candidates are staged; the owner picks one before it is wired into icons, favicon, PWA manifest or social image. Until then the current mark stays. |
 
@@ -162,7 +162,7 @@ floors never merge; the map's floor matches the built floor.
 
 | Level | What "done" means | Current truth |
 | --- | --- | --- |
-| **B1 Marketplace** | Shops have tenancy, a browse/buy flow in MARKS, at least three distinct storefronts with real stock, and a directory that matches | **Partial.** 50 spaces built; `ShopModal` and the MARKS ledger work; most marketplace anchors are prompt-only and tenancy is not modelled |
+| **B1 Marketplace** | Shops have tenancy, a browse/buy flow in Yuanzi and Tongbao, at least three distinct storefronts with real stock, and a directory that matches | **Partial.** 50 spaces built; `ShopModal` and the currency ledger work; most marketplace anchors are prompt-only and tenancy is not modelled |
 | **L1 Grand Lobby** | Concierge/check-in, directory, keycard terminal, lobby bar and restroom all work; the lobby is a destination, never the spawn | **Partial.** Geometry and several interactions exist; no check-in flow, little to do |
 | **L2 Casino & entertainment** | Playable blackjack, arcade and bowling in M5; sky bar and nightclub have at least one real interaction | **Not implemented** as gameplay |
 | **L3–L8 Residences** | Galleries connected (M2.3), 281 suites planned and enterable, suite ownership and guest doors correct | **Partial** |
@@ -183,7 +183,7 @@ to return; the interaction coverage matrix in `docs/INTERACTIONS.md` is complete
 | M5.6 | Bowling lane (slice 3) | 1–4 players, timing skill, synchronized lanes | **Not implemented** |
 | M5.7 | Casino-style extensions | Roulette and poker variants reuse M5.1 without new money rules | **Not implemented** |
 
-**Guardrail:** no chip, score or activity outcome may enter the MARKS ledger. Chips are not
+**Guardrail:** no chip, score or activity outcome may enter the Yuanzi/Tongbao ledger. Chips are not
 purchasable and not convertible; that is the G2 constraint, tested at the ledger boundary.
 
 **Exit for M5:** three slices complete with rules docs, rule tests, reconnect handling, mobile
@@ -303,7 +303,7 @@ between them unless a product decision is named.
 8. **M3.6 + M3.5** — scene registry as the single resolver; transition matrix recorded.
 9. **M5.1 + M5.2** — activity framework and protocol events, with rule tests and no UI.
 10. **M5.4** — arcade cabinet slice, solo, server-scored, mobile controls.
-11. **M4 B1** — marketplace tenancy and three real storefronts on the existing MARKS ledger.
+11. **M4 B1** — marketplace tenancy and three real storefronts on the existing Yuanzi/Tongbao ledger.
 12. **M6 + M8.5** — first-session playthroughs and the live two-client acceptance session.
 
 Then: M5.5 blackjack and M5.6 bowling, M4 lobby and casino content, M7 city life, M10 performance,

@@ -44,19 +44,6 @@ const FORBIDDEN = [
   { pattern: /\b65[- ]rooms?\b/i, why: 'the pre-rebuild suite count' },
   { pattern: /\bnine[- ]levels?\b/i, why: 'the pre-rebuild level count' },
   { pattern: /\bseven[- ]floors?\b/i, why: 'the pre-Meridian hotel' },
-  {
-    pattern: /\bYuanzi\b|\bTongbao\b/i,
-    why: 'the retired two-currency economy',
-    // Product documents must not revive the old wallets; the architecture doc
-    // may still list the legacy database columns.
-    only: new Set([
-      'README.md',
-      'plan.md',
-      'docs/ROADMAP.md',
-      'docs/ACCEPTANCE.md',
-      'docs/MAPS-NAVIGATION.md',
-    ]),
-  },
   { pattern: /\bGrand Hotel\b/, why: 'the old building name (use BUILDING_NAME)' },
 ];
 
@@ -68,7 +55,8 @@ const REQUIRED = [
       BUILDING_NAME,
       `${HOTEL_TOTAL_ROOMS} suites`,
       'ten-level',
-      'MARKS',
+      'Yuanzi',
+      'Tongbao',
     ],
   },
   {

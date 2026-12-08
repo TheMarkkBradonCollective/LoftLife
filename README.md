@@ -36,7 +36,7 @@ Other scripts:
 | `npm run db:seed` | Apply the catalog migration + generated seed to Neon (`--apply`, needs `DATABASE_URL`) |
 | `npm run windows:start` | Run the Windows desktop shell against `LOFTLIFE_APP_URL` (see [desktop/windows](desktop/windows/README.md)) |
 | `npm run windows:build` | Build the Windows NSIS installer with electron-builder (on Windows) |
-| `npm test` | The integration/acceptance suite: HTTP API, permissions, MARKS/TG-Banking/cash, economy, parties, voice signalling, transit seats, character animation, city crowd, vehicle/character libraries, Cloudflare-issued identity, two-client city movement, 64-player capacity, the shipping Worker/Durable Object path, the catalog/preview pipeline, multi-storey build persistence, and the ten-level Meridian building/architecture gate |
+| `npm test` | The integration/acceptance suite: HTTP API, permissions, Yuanzi/Tongbao banking, profile and social identity, parties, voice signalling, transit seats, character animation, city crowd, vehicle/character libraries, Cloudflare-issued identity, two-client city movement, 64-player capacity, the shipping Worker/Durable Object path, the catalog/preview pipeline, multi-storey build persistence, and the ten-level Meridian building/architecture gate |
 | `npm run plans:render` | Regenerate the black-and-white architectural drawing set (`docs/architecture/`) from the shared building data |
 | `npm run lint` | `tsc --noEmit` |
 
@@ -199,11 +199,19 @@ known gaps, priorities and long-term roadmap. The more implementation-specific s
 **Online (added in this build)**
 - Accounts, sessions, rate limiting; first account on a fresh database becomes admin.
 - Persistent character, wardrobe ownership, suite decoration, inventory, wallet.
-- Economy: **one MARKS (₥) currency** — digital wallet, TG-Banking account + payment card,
-  physical cash (still MARKS), ATMs and a server-priced general store accepting wallet, card or
-  cash. Every price, purchase and balance change is server-authoritative and the append-only
-  ledger is the audit trail. Legacy ledger tags are read-only; there is no exchange rate. See
+- Economy: **two physical currencies** — **Yuanzi** paper banknotes (元) and **Tongbao** coins
+  (通), each with its own wallet balance and its own TG-Banking balance, ATM deposits and
+  withdrawals, server-priced shops, daily rewards and player-to-player payments. Prices are
+  quoted in one currency and paid from the matching wallet or bank balance; there is no exchange
+  rate and no conversion between them. Every balance change is server-authoritative and the
+  append-only ledger is the audit trail. MARKS is retired and survives only as frozen audit data;
+  the migration and its open product decisions are documented in
   [docs/ECONOMY.md](docs/ECONOMY.md).
+- **Profile and social identity**: a player dashboard with editable profile fields, VERIFIED
+  identity (reviewed, never purchasable), membership, both currency balances drawn as real
+  banknotes and coins, AURA reputation, PULSE activity, STREAKS lifetime connections and a full
+  ACHIEVEMENTS system with staged progress. All scores are server-computed from real events; see
+  [docs/PROFILE-IDENTITY.md](docs/PROFILE-IDENTITY.md).
 - Furniture/wardrobe shop: **1,971 world assets** + 53 wardrobe pieces at shared-catalog prices,
   with transparent previews, search, category filters and a live per-item 3D inspector.
 - Player-owned worlds: create, decorate, publish, five access modes
@@ -325,6 +333,8 @@ docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, 
   controls, interaction registry, approach/occupancy rules, seating, doors and how to add an object.
 - [docs/CITY-MASTERPLAN.md](docs/CITY-MASTERPLAN.md) — the city's districts, street hierarchy,
   destination register, transit network, implementation and validation record.
+- [docs/PROFILE-IDENTITY.md](docs/PROFILE-IDENTITY.md) — the profile dashboard and the AURA,
+  PULSE, STREAKS, VERIFIED and ACHIEVEMENTS systems, their limits and their tests.
 - [docs/AUDIT.md](docs/AUDIT.md) — honest audit of the codebase as found, plus the work done.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — server design, data model, realtime protocol,
   hosting and costs, and the path to Unity.
