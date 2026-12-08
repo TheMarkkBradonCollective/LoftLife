@@ -945,7 +945,25 @@ export function getCityLocationLabel(x: number, z: number): string {
             ? 'LoftLife Plaza'
             : null;
 
+  // Inside the Meridian precinct the cross streets are retired: name the
+  // building by its arrival address (the forecourt on 26th St) instead.
+  const mp = CITY_LAYOUT.meridianPrecinct;
+  if (u >= mp.uMin && u <= mp.uMax && z >= mp.zMin && z <= mp.zMax) {
+    return `LoftLife Meridian · ${meridianAddress()} · ${district}`;
+  }
+
   return place ? `${place} · ${crossing} · ${district}` : `${crossing} · ${district}`;
+}
+
+/** The Meridian's street address: the forecourt street and the nearest lettered street to the doors. */
+function meridianAddress(): string {
+  const door = CITY_LAYOUT.loftDoorPos;
+  const doorU = worldToU(door.x, door.z);
+  let col = 0;
+  for (let i = 1; i < CITY_LAYOUT.uLines.length; i++) {
+    if (Math.abs(doorU - CITY_LAYOUT.uLines[i]) < Math.abs(doorU - CITY_LAYOUT.uLines[col])) col = i;
+  }
+  return `${MERIDIAN_SITE.streets.north} & ${DIAGONAL_LETTERS[col]} St`;
 }
 
 /** Short place name plus one line of context, so the phone HUD never clips the name. */

@@ -218,9 +218,9 @@ export function drawCityMap(
       [mp.uMax, mp.zMax],
       [mp.uMin, mp.zMax],
     ],
-    '#2a3a30'
+    'rgb(42, 58, 48)'
   );
-  ctx.fillStyle = '#c9a46a';
+  ctx.fillStyle = 'rgb(201, 164, 106)';
   for (const plate of MERIDIAN_FOOTPRINT) {
     const [ax, ay] = toPx(plate.x, plate.z);
     const [bx, by] = toPx(plate.x + plate.w, plate.z + plate.d);
