@@ -483,6 +483,8 @@ interface RoomViewportProps {
   onOpenBathroomMirror: () => void;
   onOpenSalon: () => void;
   onOpenElevator: () => void;
+  /** Reception check-out: opens the confirm-then-leave dialog in App. */
+  onCheckOut?: () => void;
   onUnlockRoomDoor: () => void;
   onUnlockHallwayDoor: (roomNumber: string) => void;
   onEnterSuiteFromHallway: (roomNumber: string) => void;
@@ -684,6 +686,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   onOpenBathroomMirror,
   onOpenSalon,
   onOpenElevator,
+  onCheckOut,
   onUnlockRoomDoor,
   onUnlockHallwayDoor,
   onEnterSuiteFromHallway,
@@ -824,6 +827,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     onOpenBathroomMirror,
     onOpenSalon,
     onOpenElevator,
+  onCheckOut,
     onUnlockRoomDoor,
     onUnlockHallwayDoor,
     onEnterSuiteFromHallway,
@@ -916,6 +920,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     onOpenBathroomMirror,
     onOpenSalon,
     onOpenElevator,
+  onCheckOut,
     onUnlockRoomDoor,
     onUnlockHallwayDoor,
     onEnterSuiteFromHallway,
@@ -2529,8 +2534,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
      * or drink to the live vitals store. The garden terrace counters, the sky
      * bar and the rooftop pool bar are the places hunger and thirst recover.
      */
-    function useAnchor(anchor: { serves?: 'meal' | 'drink' | 'both'; opens?: 'clothing' | 'furniture'; hint: string }) {
+    function useAnchor(anchor: { id?: string; serves?: 'meal' | 'drink' | 'both'; opens?: 'clothing' | 'furniture'; hint: string }) {
       releaseCursorForModal();
+      // Reception is the in-world check-out: players spawn already checked in.
+      if (anchor.id === 'lobby-reception') {
+        propsRef.current.onCheckOut?.();
+        return;
+      }
       sfx.playClick();
       propsRef.current.onWalkHint?.(anchor.hint);
       if (anchor.serves) playerVitals.serve(anchor.serves);

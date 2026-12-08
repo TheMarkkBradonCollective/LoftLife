@@ -335,7 +335,7 @@ const LOBBY_SPACES = [
   { id: 'lift-lobby', name: 'Atrium Lift Lobby', kind: 'circulation', rect: rect(-12, -24, 24, 8) },
   // Reception and concierge sit in the arrival hall, not against the atrium's
   // west wall: the Fashion Hall door and its approach need that wall clear.
-  { id: 'reception', name: 'Reception & Check-in', kind: 'amenity', rect: rect(-20, 18, 10, 8), door: { wall: 'east', at: 22, width: 3 } },
+  { id: 'reception', name: 'Reception & Check-out', kind: 'amenity', rect: rect(-20, 18, 10, 8), door: { wall: 'east', at: 22, width: 3 } },
   { id: 'concierge', name: 'Concierge & Journey Desk', kind: 'amenity', rect: rect(10, 18, 10, 8), door: { wall: 'west', at: 22, width: 3 } },
   { id: 'lobby-lounge', name: 'Meridian Lounge', kind: 'amenity', rect: rect(22, 10, 12, 8), door: { wall: 'west', at: 14, width: 3 } },
   { id: 'lobby-bar', name: 'Lobby Bar & Coffee', kind: 'amenity', rect: rect(22, -16, 12, 8), door: { wall: 'west', at: -12, width: 3 } },

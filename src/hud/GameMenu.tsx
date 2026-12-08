@@ -141,6 +141,8 @@ export interface GameMenuProps {
   onToggleZoom: () => void;
   onToggleFollow: () => void;
   onLeaveWorld: () => Promise<void>;
+  /** Opens the reception-style check-out confirmation in App. */
+  onCheckOut?: () => void;
   onEditRoom: () => void;
   onOpenCityMap: () => void;
   onOpenBuildingMap: () => void;
@@ -1516,6 +1518,24 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
 
               {section === 'leave' && (
                 <>
+                  {props.onCheckOut && (
+                    <MenuCard className="space-y-3">
+                      <SectionHeading>Check out</SectionHeading>
+                      <p className="text-xs leading-relaxed text-black/55">
+                        {guest
+                          ? 'End your guest visit and return to LoftLife. The reception desk in the lobby does the same.'
+                          : 'Leave the game and return to LoftLife. You stay signed in. The reception desk in the lobby does the same.'}
+                      </p>
+                      <HudButton
+                        theme="light"
+                        variant="primary"
+                        icon={<LogOut className="w-4 h-4" />}
+                        onClick={() => closeThen(props.onCheckOut!)}
+                      >
+                        Check Out
+                      </HudButton>
+                    </MenuCard>
+                  )}
                   <MenuCard className="space-y-3">
                     <SectionHeading>Leave this session</SectionHeading>
                     <p className="text-xs leading-relaxed text-black/55">

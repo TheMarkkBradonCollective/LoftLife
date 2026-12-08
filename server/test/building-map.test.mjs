@@ -81,7 +81,7 @@ test('all suites are on the correct floor with a corridor door', () => {
 test('floors expose the same room names as the level directory', () => {
   const lobby = mapFloor(1);
   for (const name of [
-    'Reception & Check-in',
+    'Reception & Check-out',
     'Grand Arrival Hall',
     'Meridian Atrium',
     'Lobby Restrooms',
