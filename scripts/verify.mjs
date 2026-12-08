@@ -18,6 +18,7 @@ const steps = [
   ['UI consistency', 'npm run check:ui'],
   ['City layout', 'npm run check:city'],
   ['Meridian and airport', 'npm run check:hotel'],
+  ['Meridian structure', 'npm run check:meridian'],
   ['Player worlds', 'npm run check:worlds'],
   ['Transit network', 'npm run check:transit'],
   ['Character rig', 'npm run check:character'],

@@ -89,7 +89,13 @@ exists.
 
 ### Phase 3 — Meridian structure
 
-Not started; blocked on the Phase 2 exit. G1 is approved, so the footprint decision is not a blocker.
+Not complete. G1 is approved, so the footprint decision is not a blocker.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Structural half of `check:meridian` in the release gate | pass (8 Dec 2026) | `scripts/check-meridian.mjs`: 10 levels, plates inside the 212 × 144 m envelope, a lift bank on every level, 281 planned suites, 47 door slots per residential floor, 7 lobby stand points; fails when any of those facts is wrong |
+| Envelope equals the executed city parcel (M1.2) | **not done** | G1 is decided but the parcel does not exist yet; the gate cannot assert it |
+| Every space reachable, every entry walkable | **not done** | needs the built-scene walkability harness |
 
 ### Phase 4 — Circulation and wayfinding
 

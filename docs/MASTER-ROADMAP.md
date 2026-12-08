@@ -123,7 +123,7 @@ ordered inside the workstream; work top to bottom.
 | --- | --- | --- | --- |
 | M1.1 | Parcel-fit study for a near-airport site that satisfies G1 | A scripted study in `scripts/` scores candidate parcels on envelope fit (212 × 144 m), airport approach, transit/taxi access, sightlines and street retention; the chosen parcel id is recorded once in `shared/resort-architecture.mjs` | **Not implemented.** The city still hosts the Meridian as three wings across three blocks; there is no `parcel` export |
 | M1.2 | Envelope equality invariant | `validateArchitecture()` fails when the exterior parcel and `BUILDING_BOUNDS` differ by more than 0.5 m, or when a plate leaves the envelope | **Not implemented**; the function checks composition, level count and suite plans but not the city envelope |
-| M1.3 | `check:meridian` gate | A new script asserts envelope equality, every level reachable, every space inside a walkable area, every entry point valid, every level served by a core, and suites planned from `roomPlanFor`; wired into `npm run verify` | **Not implemented** |
+| M1.3 | `check:meridian` gate | A new script asserts envelope equality, every level reachable, every space inside a walkable area, every entry point valid, every level served by a core, and suites planned from `roomPlanFor`; wired into `npm run verify` | **Partial** (8 Dec 2026): `scripts/check-meridian.mjs` is in the gate and checks levels, plates inside the envelope, lift service, suite plans, door slots and lobby stand points. Envelope-vs-city-parcel equality and walkability of every entry wait on M1.1/M1.2 |
 | M1.4 | Exterior massing derived from the plan | `src/game/meridianExterior.ts` (or the current builder) reads plates, wings, cores and heights from the module: no literal massing coordinates | **Partial.** The current three-wing precinct is hand-fitted to blocks; plates and cores exist in the module but are not the source of the city geometry |
 | M1.5 | Arrival axis, lit soffit, materials, signage | The exterior hero, arrival, aerial and night views are reviewed in a running client; signage names the building from `BUILDING_NAME` | **Partial**; the precinct exists and is branded, but not derived and not reviewed against the plan |
 | M1.6 | City map draws the real footprint | The city map portal, footprint and walkable edge come from the same parcel data as the exterior | **Partial**; the map marks the Meridian but draws three wings |
@@ -278,7 +278,10 @@ between them unless a product decision is named.
 
 1. **M1.1 + M1.2** — parcel-fit study script and the envelope invariant, with the chosen parcel
    exported from `shared/resort-architecture.mjs`. *Product input: none; G1 already constrains it.*
-2. **M1.3** — `check:meridian` gate wired into `verify`, initially asserting the truth it finds.
+2. ~~**M1.3** — `check:meridian` gate wired into `verify`, initially asserting the truth it finds.~~
+   **Structural half done 8 Dec 2026:** `scripts/check-meridian.mjs` is in `verify` and fails on a
+   wrong level, plate, lift service, suite plan, door slot or lobby stand point. The parcel half
+   lands with M1.2.
 3. ~~**M2.3 + M2.4** — rear gallery link and restroom stand point; remove both `todo` markers.~~
    **Done 8 Dec 2026.** Both assertions already passed; the stale `todo` markers were removed and
    the tests now gate the build.
