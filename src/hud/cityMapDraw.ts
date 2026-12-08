@@ -5,6 +5,13 @@ import {
   uzToWorldX,
 } from '../game/cityLayout';
 import { TRANSIT_LINES } from '../../shared/transit-lines.mjs';
+import { LEVEL_LOBBY, levelByNumber, levelPlates } from '../../shared/resort-architecture.mjs';
+import { buildingRectToWorld } from '../../shared/meridian-parcel.mjs';
+
+/** The Meridian's ground-floor plates in world space, from the plan and the parcel. */
+const MERIDIAN_FOOTPRINT = (levelPlates(levelByNumber(LEVEL_LOBBY)) as { x: number; z: number; w: number; d: number }[]).map(
+  (plate) => buildingRectToWorld(plate) as { x: number; z: number; w: number; d: number }
+);
 
 export interface MapPose {
   x: number;
@@ -199,6 +206,25 @@ export function drawCityMap(
     ctx.moveTo(left[0], left[1]);
     ctx.lineTo(right[0], right[1]);
     ctx.stroke();
+  }
+
+  // The Meridian precinct covers its retired streets; the building's real
+  // ground-floor footprint is drawn on it from the same data as the exterior.
+  const mp = CITY_LAYOUT.meridianPrecinct;
+  paintUz(
+    [
+      [mp.uMin, mp.zMin],
+      [mp.uMax, mp.zMin],
+      [mp.uMax, mp.zMax],
+      [mp.uMin, mp.zMax],
+    ],
+    '#2a3a30'
+  );
+  ctx.fillStyle = '#c9a46a';
+  for (const plate of MERIDIAN_FOOTPRINT) {
+    const [ax, ay] = toPx(plate.x, plate.z);
+    const [bx, by] = toPx(plate.x + plate.w, plate.z + plate.d);
+    ctx.fillRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay));
   }
 
   const railA = toPx(uzToWorldX(bounds.uMin, metroLineZ), metroLineZ);
