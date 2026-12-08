@@ -1155,6 +1155,20 @@ function buildPerimeter(
         const b = Math.min(to, oTo);
         if (b - a > 0.05) neighbourCuts.push([a, b]);
       }
+      // Plates overlap at their seams so a body can cross them. An edge that
+      // runs through the inside of an overlapping plate is interior too;
+      // walling it would split one floor into rooms joined by gaps.
+      for (const other of plates) {
+        if (other === plate) continue;
+        const lo = horizontal ? other.z : other.x;
+        const hi = horizontal ? other.z + other.d : other.x + other.w;
+        if (!(line > lo + 0.05 && line < hi - 0.05)) continue;
+        const oFrom = horizontal ? other.x : other.z;
+        const oTo = horizontal ? other.x + other.w : other.z + other.d;
+        const a = Math.max(from, oFrom);
+        const b = Math.min(to, oTo);
+        if (b - a > 0.05) neighbourCuts.push([a, b]);
+      }
       const doorCuts: [number, number][] = openings
         .filter((opening) => opening.side === side)
         .map((opening) => [opening.at - opening.width / 2, opening.at + opening.width / 2]);
