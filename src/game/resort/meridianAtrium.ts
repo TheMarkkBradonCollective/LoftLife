@@ -347,7 +347,7 @@ export function buildMeridianAtrium() {
     sign(
       ground,
       side < 0
-        ? [{ text: 'RECEPTION', size: 92, color: '#e9c98f' }, { text: 'Check-in · Keycards · Guest stays', size: 40, color: '#d9ccb5', weight: '400' }]
+        ? [{ text: 'RECEPTION', size: 92, color: '#e9c98f' }, { text: 'Check-out · Keycards · Guest stays', size: 40, color: '#d9ccb5', weight: '400' }]
         : [{ text: 'CONCIERGE', size: 92, color: '#e9c98f' }, { text: 'Journeys · Dining · The City', size: 40, color: '#d9ccb5', weight: '400' }],
       5.2,
       1.3,
@@ -359,7 +359,7 @@ export function buildMeridianAtrium() {
     blockers.push({ x: deskX, z: deskZ, hw: 0.7, hd: 3.3 }, { x: back, z: deskZ, hw: 0.3, hd: 4.2 });
     anchors.push(
       side < 0
-        ? { id: 'lobby-reception', label: 'Reception & Check-in', hint: 'Ask the front desk about your stay', x: deskX + 1.4, z: deskZ, range: 2.6 }
+        ? { id: 'lobby-reception', label: 'Check Out', hint: 'Check out at reception to leave The Meridian', x: deskX + 1.4, z: deskZ, range: 2.6 }
         : { id: 'lobby-concierge', label: 'Concierge & Journey Desk', hint: 'Plan a trip into the City', x: deskX - 1.4, z: deskZ, range: 2.6 }
     );
   }
