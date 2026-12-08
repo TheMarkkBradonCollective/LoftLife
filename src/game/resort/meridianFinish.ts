@@ -299,9 +299,9 @@ function floorMat(theme: Theme): THREE.Material | null {
     case 'casino': mat = tex(carpet('casino', '#5a1a24', '#c99a4a', '#7a2a30')); break;
     case 'highlimit': mat = tex(carpet('highlimit', '#123528', '#c99a4a', '#1d4a38')); break;
     case 'vip': mat = tex(carpet('vip', '#3a1a34', '#c99a4a', '#4e2446')); break;
-    case 'club': case 'dj': mat = std(0x101015, { roughness: 0.25, metalness: 0.2 }); break;
+    case 'club': case 'dj': mat = std(0x2c2638, { roughness: 0.3, metalness: 0.15, emissive: 0x1d1530, emissiveIntensity: 0.5 }); break;
     case 'music': mat = tex(planks('stage', '#3a2a1e', '#33251a', '#1a120c')); break;
-    case 'arena': mat = std(0x22252b, { roughness: 0.6 }); break;
+    case 'arena': mat = std(0x3b4048, { roughness: 0.6, emissive: 0x161a22, emissiveIntensity: 0.4 }); break;
     case 'lounge': mat = tex(carpet('lounge', '#6f5a4a', '#b8894a', '#7d6654')); break;
     case 'library': mat = tex(carpet('library', '#2f4a3f', '#b8894a', '#365646')); break;
     case 'garden': mat = tex(planks('teak', '#9a6b44', '#8a5c34', '#5a3a20'), 0xffffff, 0.8); break;

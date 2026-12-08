@@ -52,6 +52,8 @@ export interface HotelLobbyHandles {
   elevators: ElevatorBank[];
   streetDoorPos: { x: number; z: number };
   seats: HotelSeat[];
+  /** Plan-driven desks, shops and cafés: each is a range-gated E prompt. */
+  anchors: { id: string; label: string; hint: string; x: number; z: number; range?: number; serves?: 'meal' | 'drink' | 'both'; opens?: 'clothing' | 'furniture' }[];
   npcs: HotelNpc[];
   interactiveDoors: DoorRig[];
   ceilings: THREE.Object3D[];
