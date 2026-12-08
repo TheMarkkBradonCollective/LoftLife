@@ -27,6 +27,7 @@ import {
   DEFAULT_WORLD_ACCESS,
   type WorldAccessState,
   type BankOverview,
+  type CurrencyCode,
   type InventoryEntry,
   type MakeoverResult,
   type MicrophoneMode,
@@ -281,10 +282,16 @@ interface SessionValue {
   refresh: () => Promise<void>;
   buy: (
     catalogId: string,
-    paymentMethod?: 'wallet' | 'card' | 'cash'
+    paymentMethod?: 'wallet' | 'card'
   ) => Promise<{ wallet: Wallet; inventory: InventoryEntry[]; duplicate: boolean }>;
-  depositBank: (amount: number, source: 'wallet' | 'cash', atmId?: string) => Promise<void>;
-  withdrawBank: (amount: number, target: 'wallet' | 'cash', atmId?: string) => Promise<void>;
+  depositBank: (currency: CurrencyCode, amount: number, atmId?: string) => Promise<void>;
+  withdrawBank: (currency: CurrencyCode, amount: number, atmId?: string) => Promise<void>;
+  transfer: (
+    handle: string,
+    currency: CurrencyCode,
+    amount: number,
+    note?: string
+  ) => Promise<Wallet>;
   makeover: (avatar: AvatarConfig) => Promise<MakeoverResult>;
   saveOutfit: (name: string, config: OutfitConfig) => Promise<SavedOutfit>;
   renameOutfit: (id: string, name: string) => Promise<SavedOutfit>;
@@ -373,7 +380,7 @@ interface SessionValue {
   toggleChat: () => void;
 }
 
-const EMPTY_WALLET: Wallet = { marks: 0, cash: 0 };
+const EMPTY_WALLET: Wallet = { yuanzi: 0, tongbao: 0, retained: { marks: 0, cash: 0 } };
 // Voice preferences live on the device offline and mirror to the account online.
 const VOICE_PREFS_KEY = 'loftlife_voice_prefs_v1';
 const SOCIAL_AUDIO_KEY = 'loftlife_social_audio_v1';
@@ -1207,36 +1214,37 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [loadSession]);
 
   const buy = useCallback(
-    async (catalogId: string, paymentMethod: 'wallet' | 'card' | 'cash' = 'wallet') => {
+    async (catalogId: string, paymentMethod: 'wallet' | 'card' = 'wallet') => {
       const key = `buy_${catalogId}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
       const result = await api.purchase(catalogId, key, paymentMethod);
       setWallet(result.wallet);
       setInventory(result.inventory);
-      return result;
       if (paymentMethod !== 'wallet') setBank(await api.bank());
+      return result;
     },
     []
   );
 
-  const depositBank = useCallback(
-    async (amount: number, source: 'wallet' | 'cash', atmId?: string) => {
-      const key = `deposit_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-      const result = await api.bankDeposit({ amount, source, atmId, idempotencyKey: key });
-      setWallet(result.wallet);
-      setBank(result);
-    },
-    []
-  );
+  const depositBank = useCallback(async (currency: CurrencyCode, amount: number, atmId?: string) => {
+    const key = `deposit_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    const result = await api.bankDeposit({ currency, amount, atmId, idempotencyKey: key });
+    setWallet(result.wallet);
+    setBank(result);
+  }, []);
 
-  const withdrawBank = useCallback(
-    async (amount: number, target: 'wallet' | 'cash', atmId?: string) => {
-      const key = `withdraw_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-      const result = await api.bankWithdraw({ amount, target, atmId, idempotencyKey: key });
-      setWallet(result.wallet);
-      setBank(result);
-    },
-    []
-  );
+  const withdrawBank = useCallback(async (currency: CurrencyCode, amount: number, atmId?: string) => {
+    const key = `withdraw_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    const result = await api.bankWithdraw({ currency, amount, atmId, idempotencyKey: key });
+    setWallet(result.wallet);
+    setBank(result);
+  }, []);
+
+  const transfer = useCallback(async (handle: string, currency: CurrencyCode, amount: number, note?: string) => {
+    const key = `pay_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`;
+    const result = await api.transfer({ handle, currency, amount, note, idempotencyKey: key });
+    setWallet(result.wallet);
+    return result.wallet;
+  }, []);
 
   const makeover = useCallback(async (avatar: AvatarConfig) => {
     const key = `makeover_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
@@ -1697,6 +1705,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       user,
       profile,
       wallet,
+      transfer,
       bank,
       inventory,
       outfits,

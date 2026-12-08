@@ -260,21 +260,45 @@ export interface Profile {
   updatedAt: number;
 }
 
+/** The two active physical currencies. Neither converts into the other. */
+export type CurrencyCode = 'yuanzi' | 'tongbao';
+
+/** A retired currency tag that only survives in historical ledger rows. */
+export type LegacyCurrencyCode = 'marks' | 'cash' | 'cubits';
+
+export interface CurrencyInfo {
+  code: string;
+  name: string;
+  plural: string;
+  glyph: string;
+  form: 'banknote' | 'coin' | 'legacy';
+  unit: string;
+  color: string;
+  accent: string;
+  paper: string;
+  description: string;
+}
+
 export interface Wallet {
-  /** MARKS — LoftLife's one currency. */
-  marks: number;
-  /** Physical MARKS held outside the wallet; moves at a TG-Bank ATM only. */
-  cash: number;
+  /** Paper money, spendable. */
+  yuanzi: number;
+  /** Coins, spendable. */
+  tongbao: number;
+  /** Frozen MARKS balances kept for audit; never spendable, never converted. */
+  retained: { marks: number; cash: number };
 }
 
 export interface BankAccount {
   accountNumber: string;
-  balance: number;
   cardLast4: string;
   cardStatus: string;
   cardBrand: string;
   createdAt: number;
   updatedAt: number;
+  /** The live bank balances, one per currency. */
+  balances: { yuanzi: number; tongbao: number };
+  /** Frozen retired MARKS bank balance, kept for audit. */
+  retainedMarks: number;
 }
 
 export interface BankPayment {
@@ -282,7 +306,8 @@ export interface BankPayment {
   kind: 'deposit' | 'withdrawal' | 'payment';
   method: 'wallet' | 'card' | 'cash';
   amount: number;
-  currency: 'marks';
+  currency: CurrencyCode | LegacyCurrencyCode;
+  currencyLabel?: string;
   merchant: string | null;
   ref: string | null;
   atmId: string | null;
@@ -295,7 +320,151 @@ export interface BankOverview {
   wallet: Wallet;
   payments: BankPayment[];
   atms: Array<{ id: string; label: string; district: string }>;
+  currencies?: CurrencyInfo[];
   limits: { minAmount: number; maxAmount: number; dailyLimit: number };
+}
+
+/** Identity verification: an authenticity state, never a purchasable badge. */
+export interface VerificationState {
+  status: 'unverified' | 'pending' | 'verified' | 'rejected';
+  label: string;
+  description: string;
+  statement: string;
+  requestedAt: number | null;
+  reviewedAt: number | null;
+  reviewedBy: string | null;
+  note: string;
+  verified: boolean;
+  canRequest: boolean;
+  nextRequestAt: number | null;
+}
+
+export interface VerificationEvent {
+  action: string;
+  note: string;
+  actorId: string | null;
+  actorHandle: string | null;
+  createdAt: number;
+}
+
+export interface AuraSignal {
+  id: string;
+  label: string;
+  description: string;
+  points: number;
+  dailyCap: number;
+  earned: number;
+  events: number;
+}
+
+export interface PulseSignal {
+  id: string;
+  label: string;
+  description: string;
+  points: number;
+  dailyCap: number;
+  todayPoints: number;
+  todayEvents: number;
+}
+
+export interface StreakConnection {
+  id: string;
+  peerId: string;
+  handle: string;
+  displayName: string;
+  status: 'active' | 'expired';
+  startedAt: number;
+  lastInteractionAt: number;
+  bestDays: number;
+  activeDays: number;
+}
+
+export interface StreakSummary {
+  lifetime: number;
+  activeCount: number;
+  expiredCount: number;
+  totalTracked: number;
+  bestDays: number;
+  active: StreakConnection[];
+  expired: StreakConnection[];
+}
+
+export interface AchievementProgress {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  stages: string[];
+  thresholds: number[];
+  value: number;
+  stage: number;
+  maxStage: number;
+  next: number | null;
+  label: string | null;
+  progress: number;
+  awardedStage: number;
+}
+
+export interface AchievementAward {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  stage: number;
+  label: string;
+  awardedAt: number;
+}
+
+export interface IdentityStats {
+  furniture: number;
+  clothing: number;
+  friends: number;
+  connections: number;
+  messages: number;
+  worlds: number;
+  builds: number;
+  purchases: number;
+  aura: number;
+  pulse: number;
+  bestStreak: number;
+  verified: number;
+}
+
+export interface IdentityDashboard {
+  aura: {
+    value: number;
+    tier: string;
+    breakdown: AuraSignal[];
+    recent: Array<{ kind: string; label: string; points: number; createdAt: number }>;
+    rules: { dailyEarnCap: number; selfAward: boolean };
+  };
+  pulse: {
+    value: number;
+    tier: string;
+    today: number;
+    breakdown: PulseSignal[];
+    rules: { dailyEarnCap: number };
+  };
+  streaks: StreakSummary;
+  verified: VerificationState;
+  verificationHistory: VerificationEvent[];
+  membership: { tier: 'member' | 'city_creator' | 'staff'; label: string; description: string; since: number };
+  achievements: {
+    total: number;
+    unlocked: number;
+    definitions: number;
+    progress: AchievementProgress[];
+    recent: AchievementAward[];
+  };
+  stats: IdentityStats;
+}
+
+export interface ProfileDashboard {
+  profile: Profile;
+  identity: IdentityDashboard;
+  wallet: Wallet;
+  bank: BankOverview;
+  inventorySummary: { furniture: number; clothing: number };
 }
 
 /** Wardrobe-only content of a saved outfit; foundations are never included. */
@@ -349,6 +518,8 @@ export interface InventoryEntry {
   variations?: 'color' | 'fixed';
   variant?: string | null;
   pricePaid?: number | null;
+  /** Currency the item was bought with; historical rows may carry a retired tag. */
+  currency?: CurrencyCode | LegacyCurrencyCode;
 }
 
 export interface SuiteState {
@@ -558,7 +729,7 @@ export interface ShopEntry {
   id: string;
   kind: 'furniture' | 'clothing' | 'general';
   price: number;
-  currency: 'marks';
+  currency: CurrencyCode;
   label?: string;
   category?: string;
   subcategory?: string;
@@ -603,7 +774,8 @@ export interface FriendEntry {
 
 export interface LedgerEntry {
   id: string;
-  currency: 'marks';
+  currency: CurrencyCode | LegacyCurrencyCode;
+  currencyLabel?: string;
   account?: 'wallet' | 'bank' | 'cash';
   delta: number;
   balanceAfter: number;
@@ -749,6 +921,7 @@ export const api = {
       user: SessionUser;
       profile: Profile;
       wallet: Wallet;
+      identity?: IdentityDashboard;
       bank?: BankOverview;
       inventory: InventoryEntry[];
       outfits: SavedOutfit[];
@@ -784,14 +957,75 @@ export const api = {
 
   shop: () =>
     request<{
-      currency: 'marks';
-      brand?: { name: string; symbol: string; code: string };
+      currencies: CurrencyInfo[];
       furniture: ShopEntry[];
       clothing: ShopEntry[];
       general: ShopEntry[];
       clothingCategories?: Array<{ id: string; label: string; slot: string }>;
-      dailyReward?: number;
+      dailyReward?: { yuanzi: number; tongbao: number };
     }>('/shop', { auth: false }),
+
+  profileDashboard: () => request<ProfileDashboard>('/profile/dashboard'),
+
+  identity: () => request<IdentityDashboard>('/identity'),
+
+  achievements: () =>
+    request<{
+      total: number;
+      unlocked: number;
+      definitions: number;
+      progress: AchievementProgress[];
+      recent: AchievementAward[];
+      verified: VerificationState;
+      stats: IdentityStats;
+    }>('/achievements'),
+
+  verification: () =>
+    request<{ verification: VerificationState; history: VerificationEvent[] }>('/identity/verify'),
+
+  requestVerification: (statement: string) =>
+    request<{ verification: VerificationState; history: VerificationEvent[] }>(
+      '/identity/verify/request',
+      { method: 'POST', body: { statement } }
+    ),
+
+  transfer: (body: {
+    handle: string;
+    currency: CurrencyCode;
+    amount: number;
+    note?: string;
+    idempotencyKey: string;
+  }) =>
+    request<{
+      duplicate: boolean;
+      amount: number;
+      currency: CurrencyCode;
+      note?: string;
+      to: { handle: string };
+      wallet: Wallet;
+      ledgerId: string | null;
+      receipt?: BankPayment;
+    }>('/economy/transfer', { method: 'POST', body }),
+
+  adminVerificationQueue: (status: 'pending' | 'verified' | 'rejected' | 'unverified' = 'pending') =>
+    request<{
+      requests: Array<{
+        userId: string;
+        handle: string;
+        displayName: string;
+        status: string;
+        statement: string;
+        requestedAt: number | null;
+        reviewedAt: number | null;
+        note: string;
+      }>;
+    }>(`/admin/console/verification?status=${status}`),
+
+  adminReviewVerification: (userId: string, decision: 'verified' | 'rejected', note = '') =>
+    request<{ verification: VerificationState }>(
+      `/admin/console/verification/${encodeURIComponent(userId)}`,
+      { method: 'POST', body: { decision, note } }
+    ),
 
   wallet: () => request<Wallet>('/economy/wallet'),
 
@@ -801,7 +1035,7 @@ export const api = {
     request<SavedOutfit>(`/outfits/${encodeURIComponent(id)}`, { method: 'PATCH', body: { name } }),
 
   adminEconomyPlayers: (q = '') =>
-    request<Array<{ id: string; handle: string; email: string; marks: number; cash: number }>>(
+    request<Array<{ id: string; handle: string; email: string; yuanzi: number; tongbao: number; retained_marks: number }>>(
       `/admin/console/economy/players?q=${encodeURIComponent(q)}`
     ),
 
@@ -832,17 +1066,24 @@ export const api = {
       }>;
     }>(`/admin/console/economy/players/${encodeURIComponent(id)}`),
 
-  adminEconomyAdjust: (body: { userId: string; delta: number; reason: string; kind?: string }) =>
-    request<{ adjusted: number; wallet: Wallet; duplicate: boolean }>('/admin/console/economy/adjust', {
-      method: 'POST',
-      body,
-    }),
+  adminEconomyAdjust: (body: {
+    userId: string;
+    currency: CurrencyCode;
+    delta: number;
+    reason: string;
+    kind?: string;
+  }) =>
+    request<{ adjusted: number; currency: CurrencyCode; wallet: Wallet; duplicate: boolean }>(
+      '/admin/console/economy/adjust',
+      { method: 'POST', body }
+    ),
 
   adminEconomyGrant: (body: {
     userId: string;
     catalogId?: string;
     qty?: number;
-    marks?: number;
+    currency?: CurrencyCode;
+    amount?: number;
     reason: string;
   }) => request<Record<string, unknown>>('/admin/console/economy/grant', { method: 'POST', body }),
 
@@ -869,7 +1110,7 @@ export const api = {
       method: 'DELETE',
     }),
 
-  purchase: (catalogId: string, idempotencyKey: string, paymentMethod: 'wallet' | 'card' | 'cash' = 'wallet') =>
+  purchase: (catalogId: string, idempotencyKey: string, paymentMethod: 'wallet' | 'card' = 'wallet') =>
     request<{
       item: ShopEntry;
       duplicate: boolean;
@@ -883,21 +1124,25 @@ export const api = {
   bank: () => request<BankOverview>('/bank'),
 
   bankDeposit: (body: {
+    currency: CurrencyCode;
     amount: number;
-    source: 'wallet' | 'cash';
     atmId?: string;
     idempotencyKey: string;
   }) => request<BankOverview & { receipt: BankPayment; duplicate: boolean }>('/bank/deposit', { method: 'POST', body }),
 
   bankWithdraw: (body: {
+    currency: CurrencyCode;
     amount: number;
-    target: 'wallet' | 'cash';
     atmId?: string;
     idempotencyKey: string;
   }) => request<BankOverview & { receipt: BankPayment; duplicate: boolean }>('/bank/withdraw', { method: 'POST', body }),
 
   claimDaily: () =>
-    request<{ wallet: Wallet; nextClaimAt: number }>('/economy/daily', { method: 'POST' }),
+    request<{
+      wallet: Wallet;
+      awarded: Partial<Record<CurrencyCode, { amount: number; ledgerId: string }>>;
+      nextClaimAt: number;
+    }>('/economy/daily', { method: 'POST' }),
 
   history: () => request<LedgerEntry[]>('/economy/history'),
 

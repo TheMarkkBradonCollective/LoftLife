@@ -13,6 +13,7 @@ import { MessagesPage } from './MessagesPage';
 import { FriendsPage } from './FriendsPage';
 import { MyLoftPage } from './MyLoftPage';
 import { ProfilePage } from './ProfilePage';
+import { AchievementsPage } from './AchievementsPage';
 import { SettingsPage } from './SettingsPage';
 import type { GameEntry, PlatformPage, PlatformRoute } from './types';
 import { btnGhost, btnPrimary, btnSecondary } from './ui';
@@ -34,7 +35,16 @@ function parseHash(hash: string): PlatformRoute {
     }
     return { name: 'page', page: 'home' };
   }
-  const pages: PlatformPage[] = ['home', 'explore', 'messages', 'friends', 'loft', 'profile', 'settings'];
+  const pages: PlatformPage[] = [
+    'home',
+    'explore',
+    'messages',
+    'friends',
+    'loft',
+    'profile',
+    'achievements',
+    'settings',
+  ];
   if (pages.includes(path as PlatformPage)) return { name: 'page', page: path as PlatformPage };
   return { name: 'page', page: 'home' };
 }
@@ -183,7 +193,10 @@ export function PlatformApp() {
         {route.page === 'loft' && (
           <MyLoftPage onNavigate={go} onEnter={(entry) => navigate(entryPath(entry))} />
         )}
-        {route.page === 'profile' && <ProfilePage onNavigate={go} />}
+        {route.page === 'profile' && (
+          <ProfilePage onNavigate={go} onEnter={() => navigate('play/city')} />
+        )}
+        {route.page === 'achievements' && <AchievementsPage onNavigate={go} />}
         {route.page === 'settings' && <SettingsPage onNavigate={go} />}
       </PlatformLayout>
     </PlatformDataProvider>

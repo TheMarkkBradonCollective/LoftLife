@@ -726,6 +726,19 @@ button:active:not(:disabled),
   border-color: var(--lav);
   box-shadow: 0 0 0 4px rgba(167, 139, 250, 0.22);
 }
+/* The platform shell is dark; fields there must not flash a white card. */
+.ll-field--dark {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+}
+.ll-field--dark::placeholder {
+  color: rgba(226, 232, 240, 0.38);
+}
+.ll-field--dark:focus {
+  border-color: rgba(167, 139, 250, 0.65);
+  box-shadow: 0 0 0 4px rgba(167, 139, 250, 0.18);
+}
 
 .ll-btn {
   display: inline-flex;

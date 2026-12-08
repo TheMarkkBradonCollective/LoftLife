@@ -6,6 +6,7 @@ import {
   LogOut,
   MessageCircle,
   Settings as SettingsIcon,
+  Trophy,
   UserRound,
   Users,
   Building2,
@@ -21,6 +22,7 @@ import { useSettings } from './settings';
 import { useIdentity } from './identity';
 import { OPEN_AUTH_EVENT, type GameEntry, type PlatformPage } from './types';
 import { AvatarCircle, Badge, StatusDot, btnPrimary } from './ui';
+import { CurrencyChip } from '../components/CurrencyArt';
 
 const primaryNav: { id: PlatformPage; label: string; icon: React.ReactNode }[] = [
   { id: 'home', label: 'Home', icon: <Home className="h-4 w-4" /> },
@@ -32,6 +34,7 @@ const primaryNav: { id: PlatformPage; label: string; icon: React.ReactNode }[] =
 
 const secondaryNav: { id: PlatformPage; label: string; icon: React.ReactNode }[] = [
   { id: 'profile', label: 'Profile', icon: <UserRound className="h-4 w-4" /> },
+  { id: 'achievements', label: 'Achievements', icon: <Trophy className="h-4 w-4" /> },
   { id: 'settings', label: 'Settings', icon: <SettingsIcon className="h-4 w-4" /> },
 ];
 
@@ -41,7 +44,8 @@ const pageTitles: Record<PlatformPage, { title: string; subtitle: string }> = {
   messages: { title: 'Messages', subtitle: 'Direct messages and party chat without entering a world.' },
   friends: { title: 'Friends', subtitle: 'Requests, your list, and the worlds they share with you.' },
   loft: { title: 'My Loft', subtitle: 'Your suite, furniture and saved room.' },
-  profile: { title: 'Profile', subtitle: 'Your character, bio and account card.' },
+  profile: { title: 'Profile', subtitle: 'Your identity, reputation and social home.' },
+  achievements: { title: 'Achievements', subtitle: 'Every milestone you have earned.' },
   settings: { title: 'Settings', subtitle: 'Account, privacy, voice, controls and accessibility.' },
 };
 
@@ -189,16 +193,23 @@ export function PlatformLayout({
                 <LogOut className="h-3.5 w-3.5" />
               </button>
             </div>
-            <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
               <StatusDot tone={online ? (session.connection === 'connected' ? 'green' : 'amber') : 'slate'} />
-              {online
-                ? session.connection === 'connected'
-                  ? 'Realtime connected'
-                  : session.connection === 'reconnecting'
-                  ? 'Reconnecting…'
-                  : 'Connecting…'
-                : 'Offline mode'}
-              {online && <span className="ml-auto font-mono-tabular">₥ {session.wallet.marks.toLocaleString()}</span>}
+              <span className="min-w-0 truncate">
+                {online
+                  ? session.connection === 'connected'
+                    ? 'Realtime connected'
+                    : session.connection === 'reconnecting'
+                    ? 'Reconnecting…'
+                    : 'Connecting…'
+                  : 'Offline mode'}
+              </span>
+              {online && (
+                <span className="ml-auto flex items-center gap-1">
+                  <CurrencyChip currency="yuanzi" amount={session.wallet.yuanzi} />
+                  <CurrencyChip currency="tongbao" amount={session.wallet.tongbao} />
+                </span>
+              )}
             </div>
           </div>
           <ButtonRow onNavigate={go} />

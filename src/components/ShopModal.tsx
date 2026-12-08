@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Banknote,
   Check,
   CreditCard,
   Loader2,
@@ -22,8 +21,7 @@ import { useSession } from '../session';
 import type { AvatarConfig, ShoeStyleId } from '../game/types';
 import { CharacterPreview } from './CharacterPreview';
 import { Dialog } from '../hud/primitives';
-
-const MARKS = '₥';
+import { CurrencyChip, moneyLabel } from './CurrencyArt';
 
 const labelFor = (item: ShopEntry) =>
   item.label ??
@@ -35,7 +33,8 @@ const labelFor = (item: ShopEntry) =>
 const slotLabel = (slot: string | undefined) =>
   CLOTHING_CATEGORIES.find((entry) => entry.slot === slot)?.label ?? 'Wardrobe';
 
-const money = (value: number) => `${MARKS} ${Math.trunc(value).toLocaleString('en-US')}`;
+/** The price in the currency the server quotes it in. */
+const priceLabel = (item: ShopEntry) => moneyLabel(item.currency, item.price);
 
 /** The shop is where pieces are browsed and bought; outfits change at home. */
 type Tab = 'wardrobe' | 'furniture' | 'general';
@@ -53,7 +52,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
   const [clothing, setClothing] = useState<ShopEntry[]>([]);
   const [general, setGeneral] = useState<ShopEntry[]>([]);
   const [tab, setTab] = useState<Tab>(initialTab === 'clothing' ? 'wardrobe' : initialTab);
-  const [payment, setPayment] = useState<'wallet' | 'card' | 'cash'>('wallet');
+  const [payment, setPayment] = useState<'wallet' | 'card'>('wallet');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
@@ -170,10 +169,13 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
   if (!open) return null;
 
   const affordable = (item: ShopEntry) => {
-    if (item.kind !== 'general') return wallet.marks >= item.price;
-    if (payment === 'card') return (bank?.account.balance ?? 0) >= item.price;
-    if (payment === 'cash') return wallet.cash >= item.price;
-    return wallet.marks >= item.price;
+    const currency = item.currency;
+    // Catalogue items are always paid from the wallet in their own currency;
+    // only the general store also accepts the TG-Bank card.
+    if (item.kind === 'general' && payment === 'card') {
+      return (bank?.account.balances?.[currency] ?? 0) >= item.price;
+    }
+    return wallet[currency] >= item.price;
   };
 
   const purchase = async (item: ShopEntry) => {
@@ -187,15 +189,17 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
     setConfirming(null);
     try {
       const result = await buy(item.id, item.kind === 'general' ? payment : 'wallet');
-      const balance = result?.wallet?.marks;
+      const balance = result?.wallet?.[item.currency];
       setFlash(
-        `${labelFor(item)} · ${money(item.price)} paid. ${
+        `${labelFor(item)} · ${priceLabel(item)} paid. ${
           item.kind === 'clothing'
             ? 'It is in your inventory — wear it at your home closet.'
             : item.kind === 'furniture'
               ? 'Place it from Edit Room → Furniture.'
               : 'Receipt saved to your wallet.'
-        }${typeof balance === 'number' ? ` Balance ${money(balance)}.` : ''}`
+        }${
+          typeof balance === 'number' ? ` Balance ${moneyLabel(item.currency, balance)}.` : ''
+        }`
       );
       window.setTimeout(() => setFlash(null), 4000);
     } catch (caught) {
@@ -222,8 +226,9 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
       eyebrow="Browsing and buying · outfits change at home"
       icon={<ShoppingBag className="h-5 w-5" />}
       headerExtra={
-        <span className="hidden items-center rounded-lg bg-black/35 px-2.5 py-1.5 font-mono-tabular text-xs font-bold text-[var(--ll-lamp)] sm:inline-flex">
-          {money(wallet.marks)}
+        <span className="hidden items-center gap-1.5 sm:inline-flex">
+          <CurrencyChip currency="yuanzi" amount={wallet.yuanzi} />
+          <CurrencyChip currency="tongbao" amount={wallet.tongbao} />
         </span>
       }
       bodyClassName="!p-0"
@@ -231,10 +236,11 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
       testId="shop-modal"
     >
       <div className="flex min-h-0 flex-col">
-        <div className="flex min-h-[44px] items-center justify-between border-b border-white/10 px-4 py-2 sm:hidden">
-          <span className="text-xs font-semibold text-slate-400">Wallet balance</span>
-          <span className="font-mono-tabular text-xs font-bold text-[var(--ll-lamp)]">
-            {money(wallet.marks)}
+        <div className="flex min-h-[44px] items-center justify-between gap-2 border-b border-white/10 px-4 py-2 sm:hidden">
+          <span className="text-xs font-semibold text-slate-400">Wallet</span>
+          <span className="flex items-center gap-1.5">
+            <CurrencyChip currency="yuanzi" amount={wallet.yuanzi} />
+            <CurrencyChip currency="tongbao" amount={wallet.tongbao} />
           </span>
         </div>
         <div className="flex items-center gap-1 overflow-x-auto border-b border-white/10 px-4 py-2 no-scrollbar">
@@ -311,9 +317,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
               Pay with
             </span>
             {([
-              ['wallet', 'Wallet MARKS', Wallet],
+              ['wallet', 'Wallet', Wallet],
               ['card', 'TG-Bank card', CreditCard],
-              ['cash', 'Cash', Banknote],
             ] as const).map(([method, label, Icon]) => (
               <button
                 key={method}
@@ -374,7 +379,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
               )}
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <span className="font-mono-tabular text-sm font-bold text-[var(--ll-lamp)]">
-                  {money(preview.price)}
+                  {priceLabel(preview)}
                 </span>
                 {(owned.get(preview.id) ?? 0) > 0 && (
                   <span className="rounded-full bg-emerald-400/12 px-2 py-0.5 text-xs font-bold uppercase tracking-[0.1em] text-emerald-200">
@@ -415,7 +420,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
                       ) : (
                         <Check className="h-3 w-3" />
                       )}
-                      Confirm {money(preview.price)}
+                      Confirm {priceLabel(preview)}
                     </button>
                     <button
                       type="button"
@@ -443,7 +448,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
                         ? 'Owned'
                         : affordable(preview)
                           ? 'Buy'
-                          : 'Not enough MARKS'}
+                          : `Not enough ${preview.currency === 'yuanzi' ? 'Yuanzi' : 'Tongbao'}`}
                   </button>
                 )}
                 <span className="text-xs text-slate-500">Server-validated price</span>
@@ -506,8 +511,14 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
                   </p>
                 </button>
                 <div className="mt-auto flex items-center justify-between gap-1 pt-1">
-                  <span className="font-mono-tabular text-xs font-semibold text-[var(--ll-lamp)]">
-                    {money(item.price)}
+                  <span className="flex items-center gap-1 font-mono-tabular text-xs font-semibold text-[var(--ll-lamp)]">
+                    <span aria-hidden="true" className="font-serif">
+                      {item.currency === 'yuanzi' ? '元' : '通'}
+                    </span>
+                    {item.price.toLocaleString('en-US')}
+                    <span className="text-xs font-normal text-slate-500">
+                      {item.currency === 'yuanzi' ? 'Yuanzi' : 'Tongbao'}
+                    </span>
                   </span>
                   {count > 1 && <span className="font-mono-tabular text-xs text-slate-400">×{count}</span>}
                   <button
@@ -538,8 +549,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
         </div>
 
         <p className="border-t border-white/10 px-4 py-3 text-xs text-slate-400">
-          All prices are in MARKS and validated by the server. Clothing lands in your inventory; wearing it happens
-          at your home closet, and furniture is placed from the room editor.
+          Every price is quoted in Yuanzi banknotes or Tongbao coins and validated by the server. Clothing lands in
+          your inventory; wearing it happens at your home closet, and furniture is placed from the room editor.
         </p>
       </div>
     </Dialog>

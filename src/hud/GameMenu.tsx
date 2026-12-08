@@ -688,8 +688,12 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                     ) : (
                       <>
                         <div className="flex flex-wrap items-center gap-2">
-                          <HudBadge tone="dark">₥ {session.wallet.marks.toLocaleString()} MARKS</HudBadge>
-                          <HudBadge>Cash ₥ {session.wallet.cash.toLocaleString()}</HudBadge>
+                          <HudBadge tone="dark">
+                            元 {session.wallet.yuanzi.toLocaleString()} Yuanzi
+                          </HudBadge>
+                          <HudBadge>
+                            通 {session.wallet.tongbao.toLocaleString()} Tongbao
+                          </HudBadge>
                           <HudButton
                             theme="light"
                             icon={<Wallet className="w-4 h-4" />}

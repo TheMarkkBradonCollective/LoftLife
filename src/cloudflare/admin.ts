@@ -11,6 +11,7 @@ import {
   roleColor,
   roleDisplayName,
 } from '../../shared/staff-permissions.mjs';
+import { currencyLabel, isWalletCurrency, YUANZI, TONGBAO } from '../../shared/finance.mjs';
 
 type Sql = { query(query: string, params?: unknown[]): Promise<unknown[]> };
 type User = { id: string; handle: string; role: string };
@@ -29,6 +30,18 @@ function parseList(value: unknown): string[] {
 }
 function safeDetail(value: unknown): Row {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Row : {};
+}
+/** The two spendable balances, plus the frozen retired MARKS balance. */
+function walletView(row?: Row) {
+  return {
+    yuanzi: Number(row?.yuanzi ?? 0),
+    tongbao: Number(row?.tongbao ?? 0),
+    retained: { marks: Number(row?.marks ?? 0), cash: Number(row?.cash ?? 0) },
+  };
+}
+function activeCurrency(value: unknown): string {
+  const code = String(value ?? '');
+  return isWalletCurrency(code) ? code : YUANZI;
 }
 async function audit(sql: Sql, actorId: string, targetId: string | null, action: string, detail: Row = {}) {
   await sql.query(
@@ -288,8 +301,9 @@ export async function handleAdminRoute(request: Request, sql: Sql, user: User | 
   }
 
   /* ------------------------------ economy tools --------------------------
-   * MARKS corrections, refunds and promotional grants. Restricted to money-
-   * handling staff roles and every action is written to ll_admin_audit.
+   * Yuanzi and Tongbao corrections, refunds and promotional grants. Restricted
+   * to money-handling staff roles; every action is written to ll_admin_audit.
+   * The retired MARKS columns are read for audit only and never written.
    */
   if (url.pathname.startsWith('/api/admin/console/economy')) {
     if (!can(actor.role, PERMISSIONS.MANAGE_ECONOMY)) return fail('Economy access required.', 403, 'forbidden');
@@ -297,7 +311,8 @@ export async function handleAdminRoute(request: Request, sql: Sql, user: User | 
     if (url.pathname === '/api/admin/console/economy/players' && request.method === 'GET') {
       const q = (url.searchParams.get('q') ?? '').trim().toLowerCase().slice(0, 64);
       const rows = (await sql.query(
-        `SELECT a.id,a.handle,a.email,COALESCE(w.marks,0) AS marks,COALESCE(w.cash,0) AS cash
+        `SELECT a.id,a.handle,a.email,COALESCE(w.yuanzi,0) AS yuanzi,COALESCE(w.tongbao,0) AS tongbao,
+                COALESCE(w.marks,0) AS retained_marks
          FROM ll_accounts a LEFT JOIN ll_wallets w ON w.user_id=a.id
          WHERE ($1='' OR lower(a.handle) LIKE $2 OR lower(a.email) LIKE $2)
          ORDER BY a.created_at DESC LIMIT 25`,
@@ -305,35 +320,78 @@ export async function handleAdminRoute(request: Request, sql: Sql, user: User | 
       )) as Array<Row>;
       return json(rows.map((row) => ({
         id: String(row.id), handle: String(row.handle), email: String(row.email ?? ''),
-        marks: Number(row.marks), cash: Number(row.cash),
+        yuanzi: Number(row.yuanzi), tongbao: Number(row.tongbao), retained_marks: Number(row.retained_marks),
       })));
     }
 
     const economyMatch = url.pathname.match(/^\/api\/admin\/console\/economy\/players\/([^/]+)$/);
     if (economyMatch && request.method === 'GET') {
       const userId = decodeURIComponent(economyMatch[1]);
-      const [accountRows, walletRows, inventoryRows, historyRows, promoRows] = (await Promise.all([
+      const [accountRows, walletRows, bankRows, inventoryRows, historyRows, promoRows] = (await Promise.all([
         sql.query('SELECT id,handle,email FROM ll_accounts WHERE id=$1 LIMIT 1', [userId]),
-        sql.query('SELECT marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1', [userId]),
-        sql.query(`SELECT kind,catalog_id,qty,price_paid,acquired_at FROM ll_inventory WHERE user_id=$1 ORDER BY acquired_at DESC`, [userId]),
+        sql.query('SELECT yuanzi,tongbao,marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1', [userId]),
+        sql.query('SELECT balance,yuanzi_balance,tongbao_balance FROM ll_bank_accounts WHERE user_id=$1 LIMIT 1', [userId]),
+        sql.query(`SELECT kind,catalog_id,qty,price_paid,currency,acquired_at FROM ll_inventory WHERE user_id=$1 ORDER BY acquired_at DESC`, [userId]),
         sql.query(`SELECT id,currency,account,delta,balance_after,reason,ref,status,failure_code,created_at
                    FROM ll_ledger WHERE user_id=$1 ORDER BY created_at DESC LIMIT 60`, [userId]),
-        sql.query(`SELECT id,kind,catalog_id,item_kind,qty,marks,reason,created_at FROM ll_promo_grants
+        sql.query(`SELECT id,kind,catalog_id,item_kind,qty,currency,amount,marks,reason,created_at FROM ll_promo_grants
                    WHERE user_id=$1 ORDER BY created_at DESC LIMIT 40`, [userId]),
       ])) as Array<Array<Row>>;
       if (!accountRows[0]) return fail('Player not found.', 404, 'not_found');
       return json({
         user: { id: String(accountRows[0].id), handle: String(accountRows[0].handle), email: String(accountRows[0].email ?? '') },
-        wallet: { marks: Number(walletRows[0]?.marks ?? 0), cash: Number(walletRows[0]?.cash ?? 0) },
-        inventory: inventoryRows.map((row) => ({ kind: row.kind, catalogId: row.catalog_id, qty: Number(row.qty), pricePaid: row.price_paid === null ? null : Number(row.price_paid), acquiredAt: Number(row.acquired_at) })),
-        history: historyRows.map((row) => ({ id: row.id, currency: 'marks', account: row.account ?? 'wallet', delta: Number(row.delta), balanceAfter: Number(row.balance_after), reason: row.reason, ref: row.ref, status: row.status ?? 'completed', failureCode: row.failure_code ?? null, createdAt: Number(row.created_at) })),
-        promos: promoRows.map((row) => ({ id: row.id, kind: row.kind, catalogId: row.catalog_id, itemKind: row.item_kind, qty: Number(row.qty), marks: Number(row.marks), reason: row.reason, createdAt: Number(row.created_at) })),
+        wallet: walletView(walletRows[0]),
+        bank: bankRows[0]
+          ? {
+              balances: {
+                yuanzi: Number(bankRows[0].yuanzi_balance ?? 0),
+                tongbao: Number(bankRows[0].tongbao_balance ?? 0),
+              },
+              retainedMarks: Number(bankRows[0].balance ?? 0),
+            }
+          : null,
+        inventory: inventoryRows.map((row) => ({
+          kind: row.kind,
+          catalogId: row.catalog_id,
+          qty: Number(row.qty),
+          pricePaid: row.price_paid === null ? null : Number(row.price_paid),
+          currency: row.currency ?? null,
+          acquiredAt: Number(row.acquired_at),
+        })),
+        history: historyRows.map((row) => ({
+          id: row.id,
+          currency: row.currency,
+          currencyLabel: currencyLabel(String(row.currency ?? '')),
+          account: row.account ?? 'wallet',
+          delta: Number(row.delta),
+          balanceAfter: Number(row.balance_after),
+          reason: row.reason,
+          ref: row.ref,
+          status: row.status ?? 'completed',
+          failureCode: row.failure_code ?? null,
+          createdAt: Number(row.created_at),
+        })),
+        promos: promoRows.map((row) => ({
+          id: row.id,
+          kind: row.kind,
+          catalogId: row.catalog_id,
+          itemKind: row.item_kind,
+          qty: Number(row.qty),
+          currency: row.currency,
+          amount: Number(row.amount ?? 0),
+          marks: Number(row.marks ?? 0),
+          reason: row.reason,
+          createdAt: Number(row.created_at),
+        })),
       });
     }
 
     if (url.pathname === '/api/admin/console/economy/adjust' && request.method === 'POST') {
       const body = safeDetail(await request.json().catch(() => ({})));
       const userId = typeof body.userId === 'string' ? body.userId : '';
+      const currency = activeCurrency(body.currency);
+      // Wallet columns are named exactly after the active currencies.
+      const column = currency;
       const delta = Number(body.delta);
       const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 280) : '';
       if (!Number.isInteger(delta) || delta === 0 || Math.abs(delta) > 1_000_000) return fail('Adjustment must be a non-zero integer within ±1,000,000.', 400, 'invalid_input');
@@ -342,18 +400,21 @@ export async function handleAdminRoute(request: Request, sql: Sql, user: User | 
         `WITH lock AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtextextended($1,0))),
          target AS MATERIALIZED (SELECT user_id FROM ll_wallets WHERE user_id=$1 AND EXISTS(SELECT 1 FROM lock)),
          updated AS (
-           UPDATE ll_wallets SET marks=marks+$2 WHERE user_id=$1 AND EXISTS(SELECT 1 FROM target) AND (marks+$2)>=0 RETURNING marks
+           UPDATE ll_wallets SET ${column}=${column}+$2
+           WHERE user_id=$1 AND EXISTS(SELECT 1 FROM target) AND (${column}+$2)>=0
+           RETURNING ${column} AS balance
          ),
          ledger AS (
            INSERT INTO ll_ledger(id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at)
-           SELECT $3,$1,'marks','wallet',$2,updated.marks,$4,$5,NULL,'completed',$6 FROM updated RETURNING id
+           SELECT $3,$1,$7,'wallet',$2,updated.balance,$4,$5,NULL,'completed',$6 FROM updated RETURNING id
          )
-         SELECT (SELECT marks FROM updated) AS marks,(SELECT id FROM ledger) AS ledger_id`,
-        [userId, delta, crypto.randomUUID(), body.kind === 'promo_grant' ? 'promo_grant' : 'admin_adjustment', `staff:${user.id}`, Date.now()]
+         SELECT (SELECT balance FROM updated) AS balance,(SELECT id FROM ledger) AS ledger_id`,
+        [userId, delta, crypto.randomUUID(), body.kind === 'promo_grant' ? 'promo_grant' : 'admin_adjustment', `staff:${user.id}`, Date.now(), currency]
       )) as Array<Row>;
       if (!rows[0]?.ledger_id) return fail('That adjustment would take the balance below zero, or the wallet does not exist.', 402, 'rejected');
-      await audit(sql, user.id, userId, delta > 0 ? 'economy.adjustment_credit' : 'economy.adjustment_debit', { delta, reason, balanceAfter: Number(rows[0].marks) });
-      return json({ ok: true, userId, adjusted: delta, marks: Number(rows[0].marks), ledgerId: rows[0].ledger_id });
+      const walletRows = (await sql.query('SELECT yuanzi,tongbao,marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1', [userId])) as Array<Row>;
+      await audit(sql, user.id, userId, delta > 0 ? 'economy.adjustment_credit' : 'economy.adjustment_debit', { currency, delta, reason, balanceAfter: Number(rows[0].balance) });
+      return json({ ok: true, userId, currency, adjusted: delta, wallet: walletView(walletRows[0]), ledgerId: rows[0].ledger_id });
     }
 
     if (url.pathname === '/api/admin/console/economy/adjust') return fail('Use POST.', 405, 'method_not_allowed');
@@ -368,25 +429,31 @@ export async function handleAdminRoute(request: Request, sql: Sql, user: User | 
     if (reason.length < 3) return fail('A reason of at least 3 characters is required.', 400, 'invalid_input');
     const account = (await sql.query('SELECT id FROM ll_accounts WHERE id=$1 LIMIT 1', [userId])) as Array<Row>;
     if (!account[0]) return fail('Player not found.', 404, 'not_found');
-    const marks = Number(body.marks);
-    if (Number.isInteger(marks) && marks > 0) {
+    const currency = activeCurrency(body.currency);
+    const amount = Number(body.amount ?? body.marks);
+    if (Number.isInteger(amount) && amount > 0) {
+      if (amount > 1_000_000) return fail('Grant must be a positive integer up to 1,000,000.', 400, 'invalid_input');
       const grantId = crypto.randomUUID();
       const at = Date.now();
       const rows = (await sql.query(
         `WITH lock AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtextextended($1,0))),
-         updated AS (UPDATE ll_wallets SET marks=marks+$2 WHERE user_id=$1 AND EXISTS(SELECT 1 FROM lock) RETURNING marks),
+         updated AS (
+           UPDATE ll_wallets SET ${currency}=${currency}+$2
+           WHERE user_id=$1 AND EXISTS(SELECT 1 FROM lock) RETURNING ${currency} AS balance
+         ),
          ledger AS (
            INSERT INTO ll_ledger(id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at)
-           SELECT $3,$1,'marks','wallet',$2,updated.marks,'promo_grant',$4,$5,'completed',$6 FROM updated RETURNING id
+           SELECT $3,$1,$6,'wallet',$2,updated.balance,'promo_grant',$4,$5,'completed',$7 FROM updated RETURNING id
          ),
-         promo AS (INSERT INTO ll_promo_grants(id,user_id,actor_id,kind,catalog_id,item_kind,qty,marks,reason,created_at)
-           VALUES($4,$1,$7,'marks',NULL,NULL,1,$2,$8,$6) RETURNING id)
-         SELECT (SELECT marks FROM updated) AS marks,(SELECT id FROM ledger) AS ledger_id,(SELECT id FROM promo) AS promo_id`,
-        [userId, marks, crypto.randomUUID(), grantId, `promo:${grantId}`, at, user.id, reason]
+         promo AS (INSERT INTO ll_promo_grants(id,user_id,actor_id,kind,catalog_id,item_kind,qty,currency,amount,marks,reason,created_at)
+           VALUES($4,$1,$9,'currency',NULL,NULL,1,$6,$2,0,$8,$7) RETURNING id)
+         SELECT (SELECT balance FROM updated) AS balance,(SELECT id FROM ledger) AS ledger_id,(SELECT id FROM promo) AS promo_id`,
+        [userId, amount, crypto.randomUUID(), grantId, `promo:${grantId}`, currency, at, reason, user.id]
       )) as Array<Row>;
       if (!rows[0]?.ledger_id) return fail('The wallet could not be credited.', 400, 'rejected');
-      await audit(sql, user.id, userId, 'economy.promo_marks', { marks, reason });
-      return json({ ok: true, grantId, marks, wallet: { marks: Number(rows[0].marks) } });
+      const walletRows = (await sql.query('SELECT yuanzi,tongbao,marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1', [userId])) as Array<Row>;
+      await audit(sql, user.id, userId, 'economy.promo_currency', { currency, amount, reason });
+      return json({ ok: true, grantId, currency, amount, wallet: walletView(walletRows[0]) });
     }
     const catalogId = typeof body.catalogId === 'string' ? body.catalogId : '';
     const { CLOTHING_CATALOG } = await import('../../shared/character.mjs');
@@ -399,13 +466,13 @@ export async function handleAdminRoute(request: Request, sql: Sql, user: User | 
     const grantId = crypto.randomUUID();
     await sql.query(
       `INSERT INTO ll_inventory(id,user_id,kind,catalog_id,qty,price_paid,currency,acquired_at)
-       VALUES($1,$2,$3,$4,$5,0,'marks',$6)
+       VALUES($1,$2,$3,$4,$5,0,NULL,$6)
        ON CONFLICT(user_id,kind,catalog_id) DO UPDATE SET qty=ll_inventory.qty+EXCLUDED.qty`,
       [crypto.randomUUID(), userId, kind, catalogId, qty, at]
     );
     await sql.query(
-      `INSERT INTO ll_promo_grants(id,user_id,actor_id,kind,catalog_id,item_kind,qty,marks,reason,created_at)
-       VALUES($1,$2,$3,'item',$4,$5,$6,0,$7,$8)`,
+      `INSERT INTO ll_promo_grants(id,user_id,actor_id,kind,catalog_id,item_kind,qty,currency,amount,marks,reason,created_at)
+       VALUES($1,$2,$3,'item',$4,$5,$6,NULL,0,0,$7,$8)`,
       [grantId, userId, user.id, catalogId, kind, qty, reason, at]
     );
     await audit(sql, user.id, userId, 'economy.promo_item', { catalogId, kind, qty, reason });
@@ -419,25 +486,35 @@ export async function handleAdminRoute(request: Request, sql: Sql, user: User | 
     const ledgerId = typeof body.ledgerId === 'string' ? body.ledgerId : '';
     const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 280) : 'authorised refund';
     if (!ledgerId) return fail('A ledgerId is required.', 400, 'invalid_input');
+    const originalRows = (await sql.query(
+      'SELECT currency FROM ll_ledger WHERE id=$1 AND user_id=$2 LIMIT 1',
+      [ledgerId, userId]
+    )) as Array<Row>;
+    if (!originalRows[0]) return fail('That transaction cannot be refunded.', 409, 'rejected');
+    const originalCurrency = String(originalRows[0].currency ?? '');
+    if (!isWalletCurrency(originalCurrency)) {
+      return fail('That transaction used a retired currency and cannot be refunded into the current economy.', 409, 'retired_currency');
+    }
+    const column = originalCurrency === TONGBAO ? 'tongbao' : 'yuanzi';
     const rows = (await sql.query(
       `WITH lock AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtextextended($1,0))),
        original AS MATERIALIZED (
          SELECT id,user_id,currency,delta,reason,ref FROM ll_ledger
          WHERE id=$1 AND user_id=$2 AND status='completed' AND delta<0 AND reason LIKE 'purchase:%'
-           AND EXISTS(SELECT 1 FROM lock)
+           AND currency=$5 AND EXISTS(SELECT 1 FROM lock)
        ),
        already AS MATERIALIZED (
          SELECT 1 FROM ll_ledger WHERE user_id=$2 AND reason LIKE 'refund:%' AND ref=$1
            AND EXISTS(SELECT 1 FROM lock)
        ),
        credit AS (
-         UPDATE ll_wallets SET marks=marks+(-(SELECT delta FROM original))
+         UPDATE ll_wallets SET ${column}=${column}+(-(SELECT delta FROM original))
          WHERE user_id=$2 AND EXISTS(SELECT 1 FROM original) AND NOT EXISTS(SELECT 1 FROM already)
-         RETURNING marks
+         RETURNING ${column} AS balance
        ),
        ledger AS (
          INSERT INTO ll_ledger(id,user_id,currency,account,delta,balance_after,reason,ref,idempotency_key,status,created_at)
-         SELECT $3,$2,'marks','wallet',-(SELECT delta FROM original),credit.marks,
+         SELECT $3,$2,$5,'wallet',-(SELECT delta FROM original),credit.balance,
                 'refund:'||split_part((SELECT reason FROM original),':',2),(SELECT id FROM original),
                 'refund:'||$1,'completed',$4
          FROM credit RETURNING id
@@ -452,13 +529,14 @@ export async function handleAdminRoute(request: Request, sql: Sql, user: User | 
        cleanup AS (
          DELETE FROM ll_inventory WHERE user_id=$2 AND qty<=0 AND EXISTS(SELECT 1 FROM ledger) RETURNING id
        )
-       SELECT (SELECT marks FROM credit) AS marks,(SELECT id FROM ledger) AS ledger_id,
-              (SELECT ref FROM original) AS item,(SELECT currency FROM original) AS original_currency`,
-      [ledgerId, userId, crypto.randomUUID(), Date.now()]
+       SELECT (SELECT balance FROM credit) AS balance,(SELECT id FROM ledger) AS ledger_id,
+              (SELECT ref FROM original) AS item`,
+      [ledgerId, userId, crypto.randomUUID(), Date.now(), originalCurrency]
     )) as Array<Row>;
     if (!rows[0]?.ledger_id) return fail('That transaction cannot be refunded.', 409, 'rejected');
-    await audit(sql, user.id, userId, 'economy.refund', { ledgerId, item: rows[0].item, reason });
-    return json({ ok: true, refund: rows[0].ledger_id, userId, item: rows[0].item, marks: Number(rows[0].marks) });
+    const walletRows = (await sql.query('SELECT yuanzi,tongbao,marks,cash FROM ll_wallets WHERE user_id=$1 LIMIT 1', [userId])) as Array<Row>;
+    await audit(sql, user.id, userId, 'economy.refund', { ledgerId, currency: originalCurrency, item: rows[0].item, reason });
+    return json({ ok: true, refund: rows[0].ledger_id, userId, currency: originalCurrency, item: rows[0].item, wallet: walletView(walletRows[0]) });
   }
 
   const reportMatch = url.pathname.match(/^\/api\/admin\/console\/reports\/([^/]+)$/);
