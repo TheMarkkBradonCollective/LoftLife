@@ -49,6 +49,10 @@ export const LIFT_BANK_CONFIG = Object.freeze({
   'lift-east': { units: 2, capacity: 8 },
   'lift-rear': { units: 1, capacity: 8 },
   'lift-service': { units: 1, capacity: 6 },
+  // Approved Floor 1 banks: four cars each, ten people per car. Bank A runs
+  // Lower Level to Roof; Bank B serves L2 to Roof only.
+  'lift-l1-bank-a': { units: 4, capacity: 10 },
+  'lift-l1-bank-b': { units: 4, capacity: 10 },
 });
 
 /**
@@ -76,7 +80,10 @@ export function createMeridianElevators() {
   for (const [bankId, config] of Object.entries(LIFT_BANK_CONFIG)) {
     const core = CORES[bankId];
     if (!core || core.kind !== 'elevator') continue;
-    const served = levels.filter((level) => core.serves.includes(level.number));
+    // The geometry validates the floors a core physically sits on; a bank's
+    // full service range is declared in `serviceLevels`.
+    const stops = core.serviceLevels ?? core.serves;
+    const served = levels.filter((level) => stops.includes(level.number));
     if (served.length < 2) continue;
     const target = arrivalShells[served[0].number]?.centre ?? { x: 0, z: 0 };
     const outward = doorFacing(core, target);

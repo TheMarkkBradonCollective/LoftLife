@@ -84,14 +84,14 @@ test('every shell id is unique, well formed and has a capacity and an access rul
     assert.ok(shell.interactions.length > 0, `${shell.id} has no interactions`);
     assert.ok(shell.exits.length > 0, `${shell.id} has no exit`);
   }
-  assert.equal(SHELLS.length, 483);
+  assert.equal(SHELLS.length, 471);
 });
 
 test('the building inventory matches the brief per level', () => {
   const summary = shellSummary();
   assert.equal(summary.suites, 281, 'all residential suites are shells');
   assert.equal(summary.byLevel.B1, 50);
-  assert.equal(summary.byLevel.L1, 53);
+  assert.equal(summary.byLevel.L1, 41);
   assert.equal(summary.byLevel.L2, 29);
   assert.equal(summary.byLevel.L9, 21);
   for (const floor of [3, 4, 5, 6, 7, 8]) {
@@ -102,11 +102,14 @@ test('the building inventory matches the brief per level', () => {
     'meridian.b1.beauty-salon',
     'meridian.b1.market-food-hall',
     'meridian.b1.market-metro-hall',
+    'meridian.l1.grand-atrium',
     'meridian.l1.reception',
     'meridian.l1.concierge',
-    'meridian.l1.lobby-bar',
-    'meridian.l1.grand-restaurant',
-    'meridian.l1.gathering-hall',
+    'meridian.l1.atrium-bar',
+    'meridian.l1.fashion-atelier',
+    'meridian.l1.dining-grill',
+    'meridian.l1.ent-arcade',
+    'meridian.l1.life-home',
     'meridian.l2.gaming-hall',
     'meridian.l2.nightclub',
     'meridian.l2.private-room-1',
@@ -158,7 +161,7 @@ test('access rules protect private suites and staff-only rooms', () => {
   assert.equal(shellCanEnter(suite, null), false);
   assert.equal(shellCanEnter(suite, STAFF), true);
 
-  const service = shellById('meridian.l1.back-of-house');
+  const service = shellById('meridian.b1.market-storage');
   assert.equal(shellCanEnter(service, RESIDENT), false);
   assert.equal(shellCanEnter(service, STAFF), true);
 
@@ -168,14 +171,14 @@ test('access rules protect private suites and staff-only rooms', () => {
   assert.equal(shellCanEnter(gallery, { ...GUEST, guestRoomNumber: '436' }), false, 'a Level 4 guest may not walk Level 3');
   assert.equal(shellCanEnter(shellById('meridian.l4.gallery-4-spine'), { ...GUEST, guestRoomNumber: '436' }), true);
 
-  const arrival = shellById('meridian.l1.arrival-hall');
+  const arrival = shellById('meridian.l1.grand-atrium');
   assert.equal(shellCanEnter(arrival, GUEST), true, 'the public lobby is open to guests');
   assert.equal(shellCanEnter(arrival, null), true, 'public rooms need no account');
 });
 
 test('presence is fenced by shell, so rooms never merge', () => {
-  const a = { location: 'lobby', floor: 1, shell: 'meridian.l1.cafe' };
-  const b = { location: 'lobby', floor: 1, shell: 'meridian.l1.grand-restaurant' };
+  const a = { location: 'lobby', floor: 1, shell: 'meridian.l1.dining-grill' };
+  const b = { location: 'lobby', floor: 1, shell: 'meridian.l1.dining-wine-room' };
   assert.equal(isSameScene(a, b), false);
   assert.equal(isSameScene(a, { ...a, connId: 'other' }), true);
   const b1 = { location: 'marketplace', floor: 1, shell: 'meridian.b1.market-promenade' };
@@ -194,28 +197,28 @@ test('the same rule applies to Android and desktop presence', () => {
 });
 
 test('occupancy counts real occupants and drops on disconnect', () => {
-  const shellId = 'meridian.l1.arrival-hall';
+  const shellId = 'meridian.l1.grand-atrium';
   const players = [
     { connId: 'a1', userId: 'u1', shell: shellId },
     { connId: 'a2', userId: 'u1', shell: shellId }, // duplicate device
     { connId: 'b1', userId: 'u2', shell: shellId },
-    { connId: 'c1', userId: 'u3', shell: 'meridian.l1.cafe' },
+    { connId: 'c1', userId: 'u3', shell: 'meridian.l1.dining-grill' },
   ];
   assert.equal(shellOccupants(players, shellId), 2);
-  assert.deepEqual(shellOccupancy(players), { [shellId]: 2, 'meridian.l1.cafe': 1 });
+  assert.deepEqual(shellOccupancy(players), { [shellId]: 2, 'meridian.l1.dining-grill': 1 });
   const afterDisconnect = players.filter((player) => player.userId !== 'u2');
   assert.equal(shellOccupants(afterDisconnect, shellId), 1, 'a closed socket leaves no ghost occupant');
   assert.deepEqual(shellOccupancy([]), {});
 });
 
 test('a shell is resolved from a live pose, with door-threshold hysteresis', () => {
-  const cafePoint = { x: 85, z: -18 };
-  const inside = shellAt(1, cafePoint.x, cafePoint.z);
-  assert.equal(inside.id, 'meridian.l1.cafe');
-  const kept = shellAt(1, 92.2, -18, { current: 'meridian.l1.cafe' });
-  assert.equal(kept.id, 'meridian.l1.cafe', 'the current shell is kept within the slack band');
-  const outside = shellAt(1, -20, 30, { current: 'meridian.l1.cafe' });
-  assert.equal(outside.id, 'meridian.l1.arrival-hall', 'well away from the cafe the arrival hall wins');
+  const roomPoint = { x: 26, z: -13 };
+  const inside = shellAt(1, roomPoint.x, roomPoint.z);
+  assert.equal(inside.id, 'meridian.l1.dining-grill');
+  const kept = shellAt(1, 32.6, -13, { current: 'meridian.l1.dining-grill' });
+  assert.equal(kept.id, 'meridian.l1.dining-grill', 'the current shell is kept within the slack band');
+  const outside = shellAt(1, 0, 5, { current: 'meridian.l1.dining-grill' });
+  assert.equal(outside.id, 'meridian.l1.grand-atrium', 'well away from the destination the atrium wins');
   assert.equal(shellAt(0, -104, -40).id, 'meridian.b1.market-promenade');
   assert.equal(shellAt(9, -2, 2).id, 'meridian.l9.roof-pool');
 });
@@ -232,7 +235,7 @@ test('every shell connects to every level arrival and to its neighbours', () => 
   }
   assert.equal(shellsConnected('meridian.l4.suite-402', 'meridian.l4.gallery-4-spine'), true);
   assert.equal(shellsConnected('meridian.l4.suite-402', 'meridian.l4.suite-403'), false);
-  assert.ok(shellNeighbours('meridian.l1.arrival-hall').some((shell) => shell.id === 'meridian.l1.reception'));
+  assert.ok(shellNeighbours('meridian.l1.grand-atrium').some((shell) => shell.id === 'meridian.l1.reception'));
 });
 
 test('doors resolve to the right shell and floor', () => {
@@ -241,7 +244,10 @@ test('doors resolve to the right shell and floor', () => {
   assert.equal(suite.from.id, 'meridian.l4.gallery-4-spine');
   const rearSuite = shellForDoor('suite-entry:336');
   assert.equal(rearSuite.from.id, 'meridian.l3.gallery-3-rear');
-  assert.equal(shellForDoor('lobby:food-court').shell.id, 'meridian.l1.food-hall');
+  assert.equal(shellForDoor('lobby:dining').shell.id, 'meridian.l1.dining-wing');
+  const grill = shellForDoor('meridian.l1.dining-grill');
+  assert.equal(grill.shell.id, 'meridian.l1.dining-grill');
+  assert.equal(grill.from.id, 'meridian.l1.dining-wing', 'the entrance returns to the same wing');
   assert.equal(shellForDoor('suite-entry:999'), null);
 });
 
@@ -274,17 +280,17 @@ test('one room can be redesigned without changing a neighbour', () => {
 
 test('a redesign cannot leave its shell, invent a finish or steal a script', () => {
   assert.deepEqual(
-    validateShellDesign('meridian.l1.cafe', { roomRect: { x: -1000, z: 0, w: 5, d: 5 } }).errors,
+    validateShellDesign('meridian.l1.dining-grill', { roomRect: { x: -1000, z: 0, w: 5, d: 5 } }).errors,
     ['room_rect_outside_shell']
   );
-  assert.ok(validateShellDesign('meridian.l1.cafe', { materials: { floor: 'glitter' } }).errors.includes('unknown_floor_finish'));
+  assert.ok(validateShellDesign('meridian.l1.dining-grill', { materials: { floor: 'glitter' } }).errors.includes('unknown_floor_finish'));
   assert.ok(
-    validateShellDesign('meridian.l1.cafe', { scriptOverrides: ['gaming.table'] }).errors.includes(
+    validateShellDesign('meridian.l1.dining-grill', { scriptOverrides: ['gaming.table'] }).errors.includes(
       'script_not_owned:gaming.table'
     )
   );
-  assert.ok(validateShellDesign('meridian.l1.cafe', { mystery: true }).errors.includes('unknown_field:mystery'));
-  assert.equal(validateShellDesign('meridian.l1.cafe', { lighting: { lux: 99999 } }).ok, false);
+  assert.ok(validateShellDesign('meridian.l1.dining-grill', { mystery: true }).errors.includes('unknown_field:mystery'));
+  assert.equal(validateShellDesign('meridian.l1.dining-grill', { lighting: { lux: 99999 } }).ok, false);
   assert.equal(validateShellDesign('not-a-shell', {}).ok, false);
 });
 

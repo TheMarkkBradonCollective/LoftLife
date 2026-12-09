@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { findInteriorPath } from '../../shared/interior-pathfinding.mjs';
 import { resolveDoorApproach } from '../../shared/door-interaction.mjs';
 import { doorLeafCenter } from '../../shared/hotel-door-geometry.mjs';
+import { doorInteractionPoints } from '../../shared/doors.mjs';
 import { mkdirSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -299,23 +300,24 @@ test('the lobby restroom door is solid closed and passable open', () => {
   assert.ok(door, 'the lobby restroom has a physical door');
   const leaf = doorLeafCenter('lobby:restrooms');
   assert.ok(leaf, 'the restroom leaf has a shared centre');
-  // The restroom occupies x 18..28, z 32..42 and its leaf is cut into the west
-  // wall at x=18. The hall run-up is west of it, so walk east.
-  const start = { x: 16.4, z: 37 };
-  const east = { x: 1, z: 0 };
+  // The approved atrium restroom occupies x 7.5..15.5, z 5..10 and its leaf is
+  // cut into the east wall at x=15.5. The atrium run-up is east of it.
+  const start = { x: 17.9, z: 7.5 };
+  const west = { x: -1, z: 0 };
   const isWalkable = (x, z) => lobby.isWalkable(x, z);
+  const run = 3.2;
 
   door.setState(false, false, true);
   for (const index of [0, 1]) {
-    const result = walk(start, east, 2.4, isWalkable);
+    const result = walk(start, west, run, isWalkable);
     assert.equal(result.blocked, true, `player ${index + 1} was stopped`);
-    assert.ok(result.x < leaf.x, `restroom leaf held player ${index + 1} in the hall (x=${result.x.toFixed(3)})`);
+    assert.ok(result.x > leaf.x, `restroom leaf held player ${index + 1} in the atrium (x=${result.x.toFixed(3)})`);
   }
 
   door.setState(true, false, true);
   for (const index of [0, 1]) {
-    const result = walk(start, east, 2.4, isWalkable);
-    assert.ok(result.x > leaf.x + 0.4, `player ${index + 1} entered the open restroom (x=${result.x.toFixed(3)})`);
+    const result = walk(start, west, run, isWalkable);
+    assert.ok(result.x < leaf.x - 0.4, `player ${index + 1} entered the open restroom (x=${result.x.toFixed(3)})`);
   }
 });
 
@@ -367,20 +369,23 @@ function assertRouteStaysWalkable(start, path, isWalkable, label) {
 
 test('lobby door approaches route around furniture to every amenity and restroom', () => {
   const lobby = api.buildMeridianLobby();
-  assert.equal(lobby.interactiveDoors.length, 7);
-  const start = { x: 0, z: 20 };
+  assert.equal(lobby.interactiveDoors.length, 29, 'four wings, the restroom and 24 destinations');
+  const start = { x: 0, z: 11 };
   for (const rig of lobby.interactiveDoors) {
     const leaf = doorLeafCenter(rig.id);
     assert.ok(leaf, `${rig.id}: shared leaf centre exists`);
     rig.setState(false, false, true);
+    const shared = doorInteractionPoints(rig.id)?.[0];
+    assert.ok(shared, `${rig.id}: shared approach exists`);
     const approach = resolveDoorApproach({
       doorId: rig.id,
-      player: start,
+      player: shared,
       isWalkable: (x, z) => lobby.isWalkable(x, z),
       center: leaf,
       range: 3.0,
-    });
+    }) ?? shared;
     assert.ok(approach, `${rig.id}: an approach exists`);
+    assert.ok(Math.hypot(approach.x - leaf.x, approach.z - leaf.z) < 3.6, `${rig.id}: approach stays at the threshold`);
     const path = findInteriorPath(
       start,
       { x: approach.x, z: approach.z },

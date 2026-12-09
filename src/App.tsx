@@ -347,6 +347,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     // inside their own room; capture mode is the only outdoor boot.
     if (devCaptureCity) return 'world';
     if (devCaptureInterior && devCaptureShot === 'lobby') return 'lobby';
+    // Floor 1 destination stills (atrium and each wing) are lobby shots.
+    if (devCaptureInterior && devCaptureShot?.startsWith('floor1-')) return 'lobby';
     if (devCaptureInterior && devCaptureShot === 'airport') return 'airport';
     if (devCaptureInterior && devCaptureShot === 'store') return 'clothing_store';
     if (devCaptureInterior && devCaptureShot === 'casino') return 'casino';
@@ -809,6 +811,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     // Lobby, airport and store shots own their location. Pulling them back
     // into the suite would undo that framing.
     if (shot === 'lobby' || shot === 'airport' || shot === 'store' || shot === 'suite-tv') return;
+    if (shot.startsWith('floor1-')) return;
     const nextMood = shot === 'day' || shot === 'window-out' ? 'morning' : 'night';
     if (location !== 'room') setLocation('room');
     if (mood !== nextMood) setMood(nextMood);

@@ -6485,6 +6485,26 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         av.x = 5.15;
         av.z = -4.9;
         av.yaw = Math.PI;
+      } else if (interiorShot === 'floor1-atrium') {
+        av.x = 0;
+        av.z = -8;
+        av.yaw = 0;
+      } else if (interiorShot === 'floor1-fashion') {
+        av.x = -40;
+        av.z = 0;
+        av.yaw = -Math.PI / 2;
+      } else if (interiorShot === 'floor1-dining') {
+        av.x = 40;
+        av.z = 0;
+        av.yaw = Math.PI / 2;
+      } else if (interiorShot === 'floor1-entertainment') {
+        av.x = 0;
+        av.z = -40;
+        av.yaw = Math.PI;
+      } else if (interiorShot === 'floor1-lifestyle') {
+        av.x = 0;
+        av.z = 40;
+        av.yaw = 0;
       } else if (interiorShot === 'guest-tv' || interiorShot === 'guest-dresser') {
         av.x = -2.2;
         av.z = -2.4;

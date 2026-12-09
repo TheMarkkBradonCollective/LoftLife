@@ -98,7 +98,7 @@ L7 kitchen, L8 club lounge). Suite types are distinguished by
 
 ## Networked shells
 
-Every independently enterable space is also its own networked location: 483 shells (50 B1, 53
+Every independently enterable space is also its own networked location: 471 shells (50 B1, 41
 L1, 29 L2, 55 per residential floor, 21 L9), each with a unique id (`meridian.l4.suite-402`), a
 configurable capacity, an access mode, its own scripts and exits, and an independent room design.
 Shells are scenes inside the one `city:main` instance, not separate servers; presence, chat and

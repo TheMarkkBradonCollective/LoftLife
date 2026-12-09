@@ -438,8 +438,8 @@ test('multiplayer: a client cannot move the car by pressing while it travels', (
 
 test('shells: every Meridian car is one unique networked shell with doors on every level', () => {
   const built = createMeridianElevators();
-  assert.equal(built.banks.length, 6, 'six lift banks in the plan');
-  assert.equal(built.cars.length, 10, 'two cars per public/residential wing, one rear, one service');
+  assert.equal(built.banks.length, 8, 'the plan banks, including the two Floor 1 banks');
+  assert.equal(built.cars.length, 18, 'old banks plus eight Floor 1 cars of ten people');
   assert.equal(built.shells.length, built.cars.length);
   assert.equal(new Set(built.shells.map((shell) => shell.id)).size, built.shells.length);
   for (const shell of built.shells) {
@@ -455,12 +455,18 @@ test('shells: every Meridian car is one unique networked shell with doors on eve
   assert.deepEqual(validateMeridianElevators(built), []);
 });
 
-test('shells: the six banks serve the levels the master plan says', () => {
+test('shells: the banks serve the levels the master plan says', () => {
   const built = createMeridianElevators();
   const byId = Object.fromEntries(built.banks.map((bank) => [bank.id, bank]));
-  assert.deepEqual(byId['lift-atrium-north'].levels, [0, 1, 2, 9]);
-  assert.deepEqual(byId['lift-west'].levels, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
-  assert.deepEqual(byId['lift-service'].levels, [0, 1, 2]);
+  assert.deepEqual(byId['lift-atrium-north'].levels, [0, 2, 9]);
+  assert.deepEqual(byId['lift-west'].levels, [0, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(byId['lift-service'].levels, [0, 2]);
+  // The approved Floor 1 banks: four cars each, ten people per car.
+  assert.deepEqual(byId['lift-l1-bank-a'].levels, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(byId['lift-l1-bank-b'].levels, [2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.equal(byId['lift-l1-bank-a'].units.length, 4);
+  assert.equal(byId['lift-l1-bank-a'].capacity, 10);
+  assert.equal(byId['lift-l1-bank-b'].units.length, 4);
   assert.deepEqual(
     built.levels.map((level) => level.label),
     ['B1', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9']

@@ -40,6 +40,12 @@ import {
   roomsOnFloor,
 } from './hotel-layout.mjs';
 import { RESIDENTIAL_DOOR_SLOTS } from './hotel-door-geometry.mjs';
+import {
+  FLOOR1_LIFT_BANKS,
+  FLOOR1_PLATES,
+  FLOOR1_SPACES,
+  validateFloor1,
+} from './meridian-floor1.mjs';
 
 export const LEVEL_BASEMENT = BASEMENT_FLOOR;
 export const LEVEL_LOBBY = 1;
@@ -104,7 +110,8 @@ export const CORES = Object.freeze({
     z: -24,
     w: 8,
     d: 3,
-    serves: [0, 1, 2, 9],
+    // L1 is served by its own approved atrium banks, not this core.
+    serves: [0, 2, 9],
   },
   'lift-atrium-south': {
     id: 'lift-atrium-south',
@@ -115,7 +122,7 @@ export const CORES = Object.freeze({
     z: 21,
     w: 8,
     d: 3,
-    serves: [0, 1, 2],
+    serves: [0, 2],
   },
   'lift-west': {
     id: 'lift-west',
@@ -126,7 +133,7 @@ export const CORES = Object.freeze({
     z: -4.2,
     w: 8,
     d: 3,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    serves: [0, 2, 3, 4, 5, 6, 7, 8],
   },
   'lift-east': {
     id: 'lift-east',
@@ -137,7 +144,7 @@ export const CORES = Object.freeze({
     z: -4.2,
     w: 8,
     d: 3,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    serves: [0, 2, 3, 4, 5, 6, 7, 8],
   },
   'lift-rear': {
     id: 'lift-rear',
@@ -148,7 +155,7 @@ export const CORES = Object.freeze({
     z: -44,
     w: 7.2,
     d: 3.6,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    serves: [0, 2, 3, 4, 5, 6, 7, 8, 9],
   },
   'lift-service': {
     id: 'lift-service',
@@ -159,8 +166,30 @@ export const CORES = Object.freeze({
     z: -50,
     w: 4,
     d: 4,
-    serves: [0, 1, 2],
+    serves: [0, 2],
   },
+  // The approved Floor 1 atrium banks. Each is four cars of ten people.
+  ...Object.fromEntries(
+    FLOOR1_LIFT_BANKS.map((bank) => [
+      bank.id,
+      {
+        id: bank.id,
+        name: bank.name,
+        kind: 'elevator',
+        bank: bank.bank === 'a' ? 'public' : 'public-front',
+        x: bank.rect.x,
+        z: bank.rect.z,
+        w: bank.rect.w,
+        d: bank.rect.d,
+        // Geometry validation only claims Floor 1; the full service range is in
+        // `serviceLevels` and is used by the lift module and the map.
+        serves: [1],
+        cars: bank.cars,
+        capacity: bank.cpuCapacity,
+        serviceLevels: [...bank.levels],
+      },
+    ])
+  ),
   'stair-west': {
     id: 'stair-west',
     name: 'Fashion Wing Stair',
@@ -169,7 +198,7 @@ export const CORES = Object.freeze({
     z: 1.2,
     w: 4,
     d: 3,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    serves: [0, 2, 3, 4, 5, 6, 7, 8, 9],
   },
   'stair-east': {
     id: 'stair-east',
@@ -179,7 +208,7 @@ export const CORES = Object.freeze({
     z: 1.2,
     w: 4,
     d: 3,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    serves: [0, 2, 3, 4, 5, 6, 7, 8, 9],
   },
   'stair-rear': {
     id: 'stair-rear',
@@ -189,7 +218,7 @@ export const CORES = Object.freeze({
     z: -40,
     w: 3.8,
     d: 4,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    serves: [0, 2, 3, 4, 5, 6, 7, 8, 9],
   },
   'stair-atrium': {
     id: 'stair-atrium',
@@ -199,41 +228,16 @@ export const CORES = Object.freeze({
     z: -26,
     w: 4,
     d: 4,
-    serves: [0, 1, 2],
+    serves: [0, 2],
   },
 });
 
 /**
- * Escalators between the Marketplace and the Grand Lobby. They are separate
- * from the lift banks: an escalator is a walkable circulation element with a
- * landing pair, and it is tested as its own vertical route.
+ * No escalators. The approved building has none: lifts are the only vertical
+ * transport on every level, and the old B1 ↔ L1 escalator pair is removed.
+ * The export stays so existing consumers do not break.
  */
-export const ESCALATORS = Object.freeze({
-  'esc-west': {
-    id: 'esc-west',
-    name: 'Fashion Row Escalator',
-    from: 0,
-    to: 1,
-    x: -22,
-    z: 14,
-    w: 4,
-    d: 10,
-    upLanding: { x: -20, z: 22 },
-    downLanding: { x: -20, z: 16 },
-  },
-  'esc-east': {
-    id: 'esc-east',
-    name: 'Beauty Row Escalator',
-    from: 0,
-    to: 1,
-    x: 18,
-    z: 14,
-    w: 4,
-    d: 10,
-    upLanding: { x: 20, z: 22 },
-    downLanding: { x: 20, z: 16 },
-  },
-});
+export const ESCALATORS = Object.freeze({});
 
 /* ───────────────────────────── B1 · Marketplace ───────────────────────── */
 
@@ -668,30 +672,20 @@ export const LEVELS = [
       'stair-rear',
       'stair-atrium',
     ],
-    escalators: ['esc-west', 'esc-east'],
   },
   {
     number: 1,
     label: 'L1',
-    name: 'Grand Lobby, Retail & Dining',
+    name: 'Grand Atrium, Fashion, Dining, Entertainment & Lifestyle',
     use: 'public',
-    plate: rect(-36, -28, 72, 56),
-    plates: LOBBY_PLATES,
+    // The approved plus footprint: a 36 x 36 m atrium at the crossing and four
+    // equal 44 x 36 m wings. The plates live in shared/meridian-floor1.mjs.
+    plate: rect(-18, -18, 36, 36),
+    plates: FLOOR1_PLATES,
     height: LOBBY_HEIGHT,
-    spaces: [...LOBBY_SPACES, ...RETAIL_SPACES, ...DINING_SPACES, ...SERVICE_SPACES],
-    cores: [
-      'lift-atrium-north',
-      'lift-atrium-south',
-      'lift-west',
-      'lift-east',
-      'lift-rear',
-      'lift-service',
-      'stair-west',
-      'stair-east',
-      'stair-rear',
-      'stair-atrium',
-    ],
-    escalators: ['esc-west', 'esc-east'],
+    spaces: FLOOR1_SPACES,
+    // Lifts only. The approved plan has no stairs or escalators on L1.
+    cores: ['lift-l1-bank-a', 'lift-l1-bank-b'],
   },
   {
     number: 2,
@@ -1114,14 +1108,17 @@ export function validateArchitecture() {
     if (covered >= bounds.w * bounds.d * 0.9) {
       problems.push(`level ${number} fills its bounding box; it is a box, not a composition`);
     }
-    if (covered < 10000) problems.push(`level ${number} is too small to be the Meridian podium`);
+    // L1 is the approved plus footprint (about 7,776 m2 of plates). The old
+    // 10,000 m2 stepped-podium minimum belongs to the superseded plan.
+    const minimum = number === LEVEL_LOBBY ? 7600 : 10000;
+    if (covered < minimum) problems.push(`level ${number} is too small to be the Meridian podium`);
   }
 
-  // Footprints must change with elevation.
+  // Footprints must change with elevation. L2 has its own separate assignment;
+  // L1 only has to sit inside the marketplace footprint above it.
   const b1 = levelArea(levelByNumber(0));
   const l1 = levelArea(levelByNumber(1));
-  const l2 = levelArea(levelByNumber(2));
-  if (!(b1 > l1 && l1 > l2)) problems.push('podium footprints must step back with height');
+  if (!(b1 > l1)) problems.push('the lobby footprint must sit inside the marketplace footprint');
 
   for (const level of LEVELS) {
     const plates = levelPlates(level);
@@ -1240,13 +1237,22 @@ export function validateArchitecture() {
     void wings;
   }
 
-  // Vertical circulation: four full-height stair routes and five lift banks.
+  // Vertical circulation. The approved plan removes every stair and escalator
+  // from the public floors: L1 is lifts only, and the two atrium banks are four
+  // cars of ten people each.
   const stairs = Object.values(CORES).filter((core) => core.kind === 'stair');
   for (const stair of stairs) {
-    const fullHeight = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].every((level) => stair.serves.includes(level));
-    if (['stair-west', 'stair-east', 'stair-rear'].includes(stair.id) && !fullHeight) {
-      problems.push(`${stair.id} must serve every level`);
-    }
+    // Floor 1 is delivered without stairs. The other floors adopt the same
+    // approved decision in their own assignments.
+    if (stair.serves.includes(LEVEL_LOBBY)) problems.push(`${stair.id} must not serve Floor 1`);
+  }
+  const lobbyCores = levelByNumber(LEVEL_LOBBY).cores;
+  if (lobbyCores.some((id) => CORES[id].kind !== 'elevator')) {
+    problems.push('Floor 1 must use lifts only');
+  }
+  for (const id of lobbyCores) {
+    if (CORES[id].cars !== 4) problems.push(`${id}: the approved Floor 1 bank has four cars`);
+    if (CORES[id].capacity !== 10) problems.push(`${id}: each lift carries ten people`);
   }
   for (const floor of HOTEL_FLOORS) {
     if (!Object.values(CORES).some((core) => core.kind === 'elevator' && core.serves.includes(floor))) {
@@ -1264,6 +1270,8 @@ export function validateArchitecture() {
       problems.push(`${esc.id} must connect the marketplace to the lobby`);
     }
   }
+  const floor1 = validateFloor1();
+  for (const problem of floor1) problems.push(`Floor 1: ${problem}`);
 
   // The rooftop must have a real resort pool and a deck ring around it.
   const roof = levelByNumber(LEVEL_ROOFTOP);

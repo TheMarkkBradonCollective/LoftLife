@@ -213,7 +213,7 @@ export const SHELL_DESIGN_OVERRIDES = Object.freeze({
     lighting: { mood: 'day', lux: 1100, colorTemp: 5400 },
     features: ['pool_tile', 'lane_markers', 'pool_ladder', 'lifeguard_post'],
   },
-  'meridian.l1.arrival-hall': {
+  'meridian.l1.grand-atrium': {
     materials: { floor: 'veined_marble', wall: 'ivory', ceiling: 'skylit' },
     lighting: { mood: 'day', lux: 520, colorTemp: 4200 },
     furniture: ['reception_sofa', 'planter', 'luggage_cart'],

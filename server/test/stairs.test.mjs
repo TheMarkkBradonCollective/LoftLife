@@ -53,7 +53,7 @@ test('the marketplace is one flight below the lobby and back up again', () => {
 test('every stair landing sits inside a plate of the level it belongs to', () => {
   const levels = {
     marketplace: levelByNumber(0),
-    lobby: levelByNumber(1),
+    // Floor 1 has no stairs: the approved plan is lifts only.
     casino: levelByNumber(2),
     hallway: levelByNumber(4),
     rooftop: levelByNumber(9),

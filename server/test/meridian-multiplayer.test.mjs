@@ -140,8 +140,11 @@ async function joinCity(token) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const shellOccupancy = async () => (await api('GET', '/api/presence')).json.shells ?? {};
 
-const ARRIVAL = 'meridian.l1.arrival-hall';
-const ATRIUM = 'meridian.l1.atrium-hall';
+const ARRIVAL = 'meridian.l1.grand-atrium';
+// Two ordinary Floor 1 destinations, away from the shared arrival shell, so an
+// occupancy count cannot include players who joined the lobby by default.
+const ATRIUM = 'meridian.l1.fashion-atelier';
+const SECOND_ROOM = 'meridian.l1.dining-roastery';
 
 /* ───────────────────────── real room co-presence ───────────────────────── */
 
@@ -211,21 +214,21 @@ test('shells: leaving and disconnecting clean occupancy with no ghost', async ()
   const { client: clientA, ready: readyA } = await joinCity(a.token);
   const { client: clientB } = await joinCity(b.token);
 
-  clientA.send({ t: 'shell', shell: ARRIVAL });
-  await clientA.waitFor((m) => m.t === 'shell_state' && m.shell === ARRIVAL);
-  clientB.send({ t: 'shell', shell: ARRIVAL });
-  await clientB.waitFor((m) => m.t === 'shell_state' && m.shell === ARRIVAL && m.count === 2);
+  clientA.send({ t: 'shell', shell: SECOND_ROOM });
+  await clientA.waitFor((m) => m.t === 'shell_state' && m.shell === SECOND_ROOM);
+  clientB.send({ t: 'shell', shell: SECOND_ROOM });
+  await clientB.waitFor((m) => m.t === 'shell_state' && m.shell === SECOND_ROOM && m.count === 2);
 
   // Explicit exit: the other occupant is told, and the count drops.
   clientA.send({ t: 'shell', shell: null });
   const left = await clientB.waitFor((m) => m.t === 'shell' && m.shell === null);
   assert.equal(left.connId, readyA.you.connId);
   await sleep(120);
-  assert.equal((await shellOccupancy())[ARRIVAL], 1, 'an explicit exit frees the slot');
+  assert.equal((await shellOccupancy())[SECOND_ROOM], 1, 'an explicit exit frees the slot');
 
   // Re-enter: the room accepts the returning player with the right count.
-  clientA.send({ t: 'shell', shell: ARRIVAL });
-  const back = await clientA.waitFor((m) => m.t === 'shell_state' && m.shell === ARRIVAL);
+  clientA.send({ t: 'shell', shell: SECOND_ROOM });
+  const back = await clientA.waitFor((m) => m.t === 'shell_state' && m.shell === SECOND_ROOM);
   assert.equal(back.count, 2, 're-entering restores the correct state');
 
   // Disconnect: the socket close removes the occupant.
@@ -233,11 +236,11 @@ test('shells: leaving and disconnecting clean occupancy with no ghost', async ()
   clientA.close();
   await clientB.waitFor((m) => m.t === 'leave' && m.connId === connA);
   await sleep(120);
-  assert.equal((await shellOccupancy())[ARRIVAL], 1, 'a disconnect leaves no ghost occupant');
+  assert.equal((await shellOccupancy())[SECOND_ROOM], 1, 'a disconnect leaves no ghost occupant');
 
   clientB.close();
   await sleep(120);
-  assert.equal((await shellOccupancy())[ARRIVAL], undefined, 'the last occupant is gone');
+  assert.equal((await shellOccupancy())[SECOND_ROOM], undefined, 'the last occupant is gone');
 });
 
 /* ───────────────────────── capacity and permissions ───────────────────────── */
@@ -253,8 +256,8 @@ test('shells: a full room refuses the next player and keeps them in their old ro
   // This gallery is staff-only and holds exactly two.
   const FULL = 'meridian.l3.gallery-3-ice';
   // B waits in another room, so a refused transition has a previous room to keep.
-  clientB.send({ t: 'shell', shell: ARRIVAL });
-  await clientB.waitFor((m) => m.t === 'shell_state' && m.shell === ARRIVAL);
+  clientB.send({ t: 'shell', shell: SECOND_ROOM });
+  await clientB.waitFor((m) => m.t === 'shell_state' && m.shell === SECOND_ROOM);
 
   clientA.send({ t: 'shell', shell: FULL });
   const one = await clientA.waitFor((m) => m.t === 'shell_state' && m.shell === FULL);
@@ -276,9 +279,9 @@ test('shells: a full room refuses the next player and keeps them in their old ro
   );
 
   // The previous valid room is kept on refusal.
-  clientB.send({ t: 'pose', x: 0, z: 0, y: 0, yaw: 0, location: 'lobby', floor: 1, shell: ARRIVAL });
+  clientB.send({ t: 'pose', x: 26, z: -13, y: 0, yaw: 0, location: 'lobby', floor: 1, shell: SECOND_ROOM });
   await sleep(200);
-  assert.equal((await shellOccupancy())[ARRIVAL], 1, 'a failed transition leaves the player where they were');
+  assert.equal((await shellOccupancy())[SECOND_ROOM], 1, 'a failed transition leaves the player where they were');
   assert.equal((await shellOccupancy())[FULL], 2);
 
   clientA.close();
@@ -318,12 +321,8 @@ test('transitions: plan, arrivals, galleries, lifts and rooftop routes resolve',
     suiteShellForRoom,
   } = await import('../../shared/meridian-shells.mjs');
 
-  const arrival = shellById(ARRIVAL);
-  const point = {
-    x: arrival.rect.x + arrival.rect.w / 2,
-    z: arrival.rect.z + arrival.rect.d / 2,
-  };
-  assert.equal(shellAt(1, point.x, point.z)?.id, ARRIVAL, 'a lobby position resolves to its own room');
+  assert.ok(shellById(ARRIVAL));
+  assert.equal(shellAt(1, 0, -8)?.id, ARRIVAL, 'an open atrium position resolves to the atrium shell');
 
   assert.equal(arrivalShellForLevel(4).id, 'meridian.l4.gallery-4-spine');
   assert.equal(suiteShellForRoom('402')?.id, 'meridian.l4.suite-402');
