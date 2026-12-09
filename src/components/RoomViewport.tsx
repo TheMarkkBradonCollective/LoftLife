@@ -1429,6 +1429,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       rooftop: rooftopContainer,
     };
     for (const id of AMENITY_IDS) shellManagerContainers[`amenity:${id}`] = amenityContainers[id];
+    const shellManagerRaycast: Record<string, THREE.Object3D> = {
+      lobby: lobbyHandles.groundRaycastPlane,
+      rooftop: rooftopHandles.groundRaycastPlane,
+    };
+    for (const id of AMENITY_IDS) {
+      shellManagerRaycast[`amenity:${id}`] = amenities[id].groundRaycastPlane;
+    }
     const allInteriorContainers = [
       roomContainer,
       lobbyContainer,
@@ -6151,6 +6158,12 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           if (ownerContainer) {
             for (const container of allInteriorContainers) container.visible = container === ownerContainer;
           }
+          for (const [key, manager] of Object.entries(handles.shellManagers)) {
+            manager.isolate(
+              unitNow?.key === key ? unitNow.unitId : null,
+              unitNow?.key === key && shellManagerRaycast[key] ? [shellManagerRaycast[key]] : []
+            );
+          }
           const volume = unitNow?.shell ? shellVolume(unitNow.shell) : null;
           if (volume) {
             const cx = volume.x + volume.w / 2;
@@ -6294,6 +6307,39 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
                         return { north: false, south: false, east: false, west: false };
                       })()
                     : { north: false, south: false, east: false, west: false };
+
+      // The isolated room has its own four wall groups, so the camera can orbit
+      // around that room without exposing a neighbouring shell.
+      if (!propsRef.current.designStudio?.active && propsRef.current.shellId) {
+        const roomShell = shellById(propsRef.current.shellId);
+        const managerKey =
+          currentLoc === 'lobby'
+            ? 'lobby'
+            : currentLoc === 'rooftop'
+              ? 'rooftop'
+              : amenityIdFor(currentLoc)
+                ? `amenity:${amenityIdFor(currentLoc)}`
+                : null;
+        const manager = managerKey ? handles.shellManagers[managerKey] : null;
+        const unitId = roomShell ? geometryIdForShell(roomShell.id) : null;
+        const wallRoot = unitId ? manager?.group(unitId)?.getObjectByName('shell-walls') : null;
+        if (roomShell && roomShell.category !== 'circulation' && wallRoot) {
+          const rect = roomShell.rect;
+          const shellCut = cutawayAroundSubject(
+            camPoint,
+            subject,
+            { x: rect.x + rect.w / 2, z: rect.z + rect.d / 2 },
+            rect.w / 2,
+            rect.d / 2,
+            handles.wallCut
+          );
+          for (const side of ['north', 'south', 'east', 'west'] as const) {
+            const wall = wallRoot.getObjectByName(`shell-wall-${side}`);
+            if (wall) wall.visible = !shellCut[side];
+          }
+        }
+      }
+
       if (
         cut.north !== handles.wallCut.north ||
         cut.south !== handles.wallCut.south ||
@@ -6622,9 +6668,42 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       if (!propsRef.current.designStudio?.active) {
         if (currentLoc === 'lobby') {
           handles.shellManagers.lobby?.setFocus(av.x, av.z);
+        } else if (currentLoc === 'rooftop') {
+          handles.shellManagers.rooftop?.setFocus(av.x, av.z);
         } else {
           const shellAmenity = amenityIdFor(currentLoc);
           if (shellAmenity) handles.shellManagers[`amenity:${shellAmenity}`]?.setFocus(av.x, av.z);
+        }
+
+        // A network shell is also a visual boundary. Retail, dining, lounge,
+        // service and other room shells render as their own complete interior;
+        // circulation shells intentionally retain their shared concourse.
+        const currentShell = propsRef.current.shellId
+          ? shellById(propsRef.current.shellId)
+          : null;
+        const shellManagerKey =
+          currentLoc === 'lobby'
+            ? 'lobby'
+            : currentLoc === 'rooftop'
+              ? 'rooftop'
+              : amenityIdFor(currentLoc)
+                ? `amenity:${amenityIdFor(currentLoc)}`
+                : null;
+        const shellUnitId = currentShell ? geometryIdForShell(currentShell.id) : null;
+        for (const [key, manager] of Object.entries(handles.shellManagers)) {
+          if (
+            key === shellManagerKey &&
+            currentShell &&
+            currentShell.category !== 'circulation' &&
+            shellUnitId
+          ) {
+            manager.isolate(
+              shellUnitId,
+              shellManagerRaycast[key] ? [shellManagerRaycast[key]] : []
+            );
+          } else {
+            manager.isolate(null);
+          }
         }
       }
 
