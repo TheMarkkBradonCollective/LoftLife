@@ -94,11 +94,21 @@ import { canManageAssetLibrary, isStudioStaff } from '../shared/meridian-assets.
 import { createDiscordRouter } from './discord.mjs';
 import {
   attachRealtime,
+  broadcastRoomState,
   broadcastWorldEdit,
   presenceSnapshot,
   worldHasPlayer,
   worldPlayerCount,
 } from './realtime.mjs';
+import {
+  applySuiteTemplate,
+  grantSuiteEditor,
+  listSuiteEditors,
+  listSuiteTemplates,
+  resetSuiteToTemplate,
+  revokeSuiteEditor,
+  suiteAccessForOwner,
+} from './suiteRooms.mjs';
 import { partyFor, partyView, pendingInvitesFor } from './parties.mjs';
 import { transitHubs, transitLines } from './transit.mjs';
 import { travelDestinations } from './travel.mjs';
@@ -829,7 +839,96 @@ export function createApp() {
     '/api/suite',
     requireAuth,
     writeLimiter,
-    handler((req, res) => res.json(saveSuite(req.user.id, req.body ?? {})))
+    handler((req, res) => {
+      const saved = saveSuite(req.user.id, req.body ?? {});
+      // An occupant already in this suite (or the same account on another
+      // device) receives the accepted layout without reloading.
+      broadcastRoomState(saved.number, saved, {
+        by: req.user.id,
+        revision: saved.layoutRevision,
+      });
+      res.json(saved);
+    })
+  );
+
+  /* ------------------------- room templates ---------------------------- */
+
+  /** The five furnished defaults. Public read: they are a starting point. */
+  app.get(
+    '/api/suite/templates',
+    optionalAuth,
+    handler((_req, res) => res.json({ templates: listSuiteTemplates() }))
+  );
+
+  /** This account's role in its own room, plus its authorized editors. */
+  app.get(
+    '/api/suite/access',
+    requireAuth,
+    handler((req, res) => {
+      const access = suiteAccessForOwner(req.user.id, req.user.id);
+      if (!access) throw notFound('Suite not found');
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ access, editors: listSuiteEditors(req.user.id, req.user.id) });
+    })
+  );
+
+  /** Assign a template and furnish the room from it (owner or staff). */
+  app.post(
+    '/api/suite/template',
+    requireAuth,
+    writeLimiter,
+    handler((req, res) => {
+      const result = applySuiteTemplate(req.user.id, String(req.body?.templateId ?? ''));
+      broadcastRoomState(result.state.number, result.state, {
+        by: req.user.id,
+        revision: result.state.layoutRevision,
+      });
+      res.status(201).json(result);
+    })
+  );
+
+  /** Back to the default furnished room. Never run automatically. */
+  app.post(
+    '/api/suite/reset-template',
+    requireAuth,
+    writeLimiter,
+    handler((req, res) => {
+      const result = resetSuiteToTemplate(req.user.id);
+      broadcastRoomState(result.state.number, result.state, {
+        by: req.user.id,
+        revision: result.state.layoutRevision,
+      });
+      res.status(201).json(result);
+    })
+  );
+
+  app.get(
+    '/api/suite/editors',
+    requireAuth,
+    handler((req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ editors: listSuiteEditors(req.user.id, req.user.id) });
+    })
+  );
+
+  app.post(
+    '/api/suite/editors',
+    requireAuth,
+    writeLimiter,
+    handler((req, res) => {
+      res
+        .status(201)
+        .json({ editors: grantSuiteEditor(req.user.id, String(req.body?.handle ?? '')) });
+    })
+  );
+
+  app.delete(
+    '/api/suite/editors/:userId',
+    requireAuth,
+    writeLimiter,
+    handler((req, res) => {
+      res.json({ editors: revokeSuiteEditor(req.user.id, String(req.params.userId)) });
+    })
   );
 
   app.post(
@@ -846,7 +945,10 @@ export function createApp() {
         .prepare('SELECT id FROM users WHERE handle = ?')
         .get(String(req.params.handle).toLowerCase());
       if (!row) throw notFound('No player with that handle');
-      res.json(getSuiteFor(req.user.id, row.id));
+      // The visitor's own role travels with the room, so the UI can show
+      // "view only" or the edit tools without guessing.
+      const access = suiteAccessForOwner(req.user.id, row.id);
+      res.json({ ...getSuiteFor(req.user.id, row.id), access });
     })
   );
 

@@ -548,6 +548,41 @@ export interface InventoryEntry {
   currency?: CurrencyCode | LegacyCurrencyCode;
 }
 
+/** The actor's role in a room. Mirrors shared/room-permissions.mjs. */
+export interface RoomAccess {
+  role: 'owner' | 'editor' | 'staff' | 'viewer';
+  label: string;
+  canEdit: boolean;
+  canReset: boolean;
+  canGrant: boolean;
+  canAssignTemplate: boolean;
+  isOwner: boolean;
+  isStaff: boolean;
+  isEditor: boolean;
+  ownerId: string;
+  roomNumber: string;
+  templateId: string | null;
+  revision: number;
+}
+
+/** One furnished default, shaped by shared/room-templates.mjs. */
+export interface RoomTemplateSummary {
+  id: string;
+  name: string;
+  blurb: string;
+  suiteTypes: string[];
+  surfaces: { floor: RoomSurfaceConfig['floor']; wall: RoomSurfaceConfig['wall'] };
+  mood: LightingMood;
+  itemCount: number;
+}
+
+export interface RoomEditor {
+  userId: string;
+  handle: string;
+  name: string;
+  grantedAt: number;
+}
+
 export interface SuiteState {
   id: string;
   ownerId: string;
@@ -561,6 +596,12 @@ export interface SuiteState {
   items: PlacedItem[];
   surfaces: RoomSurfaceConfig;
   mood: LightingMood;
+  /** The furnished template this room starts from. */
+  templateId?: string | null;
+  /** Monotonic layout revision, for conflict-safe saves. */
+  layoutRevision?: number;
+  /** Present when the room was fetched for a visitor. */
+  access?: RoomAccess;
   updatedAt: number;
 }
 
@@ -1423,7 +1464,40 @@ export const api = {
     items: PlacedItem[];
     surfaces: RoomSurfaceConfig;
     mood: LightingMood;
+    /** The revision this client loaded; a stale value is refused. */
+    expectedRevision?: number;
   }) => request<SuiteState>('/suite', { method: 'PUT', body }),
+
+  /** The five furnished defaults, as a starting point only. */
+  suiteTemplates: () =>
+    request<{ templates: RoomTemplateSummary[] }>('/suite/templates'),
+
+  /** This account's role in its own room, plus its authorized editors. */
+  suiteAccess: () =>
+    request<{ access: RoomAccess; editors: RoomEditor[] }>('/suite/access'),
+
+  /** Assign a default template and furnish the room from it (owner or staff). */
+  applySuiteTemplate: (templateId: string) =>
+    request<{ state: SuiteState; access: RoomAccess }>('/suite/template', {
+      method: 'POST',
+      body: { templateId },
+    }),
+
+  /** Back to the default furnished room. Authorized users only. */
+  resetSuiteTemplate: () =>
+    request<{ state: SuiteState; access: RoomAccess }>('/suite/reset-template', {
+      method: 'POST',
+    }),
+
+  suiteEditors: () => request<{ editors: RoomEditor[] }>('/suite/editors'),
+
+  grantSuiteEditor: (handle: string) =>
+    request<{ editors: RoomEditor[] }>('/suite/editors', { method: 'POST', body: { handle } }),
+
+  revokeSuiteEditor: (userId: string) =>
+    request<{ editors: RoomEditor[] }>(`/suite/editors/${encodeURIComponent(userId)}`, {
+      method: 'DELETE',
+    }),
 
   setSuiteVisibility: (isPublic: boolean) =>
     request<SuiteState>('/suite/visibility', { method: 'POST', body: { isPublic } }),

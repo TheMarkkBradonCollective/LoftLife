@@ -66,6 +66,12 @@ import { PlatformNotice } from './components/PlatformNotice';
 import { useDeviceEnvironment } from './game/platform';
 import { touchInput } from './game/touchInput';
 import { resolveHudPresentation } from '../shared/hud-presentation.mjs';
+import {
+  ROOM_TEMPLATES,
+  roomTemplateById,
+  roomTemplateForSuiteType,
+  roomTemplateState,
+} from '../shared/room-templates.mjs';
 import { MOBILE_GAMEPLAY_MESSAGE } from '../shared/device-platform.mjs';
 
 // Three.js is only needed once the world renders; lazy-loading keeps the
@@ -3234,8 +3240,54 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     setMovingUid(null);
   }, [items, pushHistory]);
 
+  /**
+   * Furnish the room from one of the five default templates. The template is
+   * copied into this room's own items, so the next change is the player's and
+   * the shared template is never modified.
+   */
+  const applyRoomTemplate = useCallback(
+    (templateId: string) => {
+      const template = roomTemplateById(templateId) ?? ROOM_TEMPLATES[0];
+      if (!template) return;
+      const state = roomTemplateState(template) as {
+        items: PlacedItem[];
+        surfaces: { floor: RoomSurfaceConfig['floor']; wall: RoomSurfaceConfig['wall'] };
+        mood: LightingMood;
+      } | null;
+      if (!state) return;
+      sfx.playPlace();
+      pushHistory(items);
+      setItems(state.items.map((entry: PlacedItem) => ({ ...entry, level: 0 })));
+      setSurfaces({
+        floor: state.surfaces.floor,
+        wall: state.surfaces.wall,
+        floors: [{ ...state.surfaces }],
+      } as RoomSurfaceConfig);
+      setMood(state.mood);
+      // A template furnishes the room; it does not rename the player's home.
+      setActiveLevel(0);
+      clearBuildSelection();
+      setPlacingCatalogId(null);
+      setMovingUid(null);
+    },
+    [items, pushHistory, clearBuildSelection]
+  );
+
+  /**
+   * Authorized reset-to-default. The build panel hides it for viewers, and the
+   * server refuses the same reset for anyone without edit rights.
+   */
+  const handleResetToTemplate = useCallback(() => {
+    const assigned = roomTemplateById(session.suite?.templateId ?? '');
+    applyRoomTemplate((assigned ?? ROOM_TEMPLATES[0]).id);
+  }, [applyRoomTemplate, session.suite?.templateId]);
+
   const handleApplyPreset = useCallback(
     (presetId: string) => {
+      if (roomTemplateById(presetId)) {
+        applyRoomTemplate(presetId);
+        return;
+      }
       const theme = CREATOR_THEME_PRESETS.find((entry) => entry.id === presetId);
       const preset = theme ? null : ROOM_PRESETS.find((entry) => entry.id === presetId);
       if (!theme && !preset) return;
@@ -3382,6 +3434,13 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     onFloorChange: (floor) => setLevelSurface({ floor }),
     onWallChange: (wall) => setLevelSurface({ wall }),
     presets: [
+      ...ROOM_TEMPLATES.map((template) => ({
+        id: template.id,
+        name: template.name,
+        description: template.blurb,
+        count: template.items.length,
+        active: session.suite?.templateId === template.id,
+      })),
       ...CREATOR_THEME_PRESETS.map((theme) => ({
         id: theme.id,
         name: theme.name,
@@ -3397,6 +3456,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       })),
     ],
     onPreset: handleApplyPreset,
+    onResetTemplate: handleResetToTemplate,
+    templateName: roomTemplateById(session.suite?.templateId ?? '')?.name ?? null,
 
     snap,
     onToggleSnap: handleToggleSnap,
