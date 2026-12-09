@@ -310,6 +310,12 @@ piece was rotated with the +15° button and scaled to 1.25× with the slider, th
 published as revision 5 and confirmed after a reload. The slider controls are
 unchanged.
 
+**Limitation:** the library has no drag-and-drop. Staff place an asset with
+**Place in room**, then move the placement with a real pointer drag in the 3D
+view. Dragging a card from the library panel into the room is not supported.
+Touch input uses the same pointer path and was not tested on a physical touch
+screen.
+
 ### Devices
 
 | Viewport | Result |
@@ -328,24 +334,24 @@ Server timings, measured with `curl` against the local API:
 
 | Request | Time | Size |
 | --- | --- | --- |
-| Asset list | 1.2–1.4 ms | 3.3 KB |
-| Model v4 | 1.1–1.4 ms | 17 KB |
-| Thumbnail v4 | 1.0–1.3 ms | 9.9 KB |
-| Level 1 designs | 0.8–1.1 ms | 1.4 KB |
+| Asset list | 1.2 to 1.4 ms | 3.3 KB |
+| Model v4 | 1.1 to 1.4 ms | 17 KB |
+| Thumbnail v4 | 1.0 to 1.3 ms | 9.9 KB |
+| Level 1 designs | 0.8 to 1.1 ms | 1.4 KB |
 
-Browser memory (CDP `Performance.getMetrics`, after a forced GC):
+The library list holds metadata and thumbnail links only. A model file is fetched only when a 3D preview is opened.
+
+Browser memory, measured with CDP `Performance.getMetrics` after a forced GC:
 
 | State | JS heap | DOM nodes | Event listeners |
 | --- | --- | --- | --- |
-| Studio open | 138.1 MB | 2,694 | 2,269 |
-| 3D asset preview open | 131.3 MB | 2,455 | 1,075 |
-| Preview closed | 123.2 MB | 2,418 | 367 |
+| Studio open, no dialog | 126.4 MB | 2,603 | 367 |
+| 3D asset preview open | 134.6 MB | 2,642 | 1,659 |
+| Preview closed again | 126.4 MB | 2,603 | 367 |
 
-Closing the preview released about 8 MB and 708 listeners, so the preview does
-not leak. Browser wall-clock timings are not usable from this session: the cloud
-browser tab is background-throttled (under 2 animation frames per second), so a
-17 KB fetch measured 12 s and the 3D preview took 19.5 s to report ready. Those
-numbers say nothing about a normal desktop.
+The preview adds about 8 MB and its own objects while it is open. After it is closed, heap, DOM nodes and listeners return to the same values as before it was opened, so the preview does not leak.
+
+The same 17 KB GLB was also supplied to the Import dialog to time the thumbnail step; that import was cancelled, so no asset was created. The thumbnail appeared about 12 s after the file was supplied. The 3D preview needed 19.5 s to report ready. These two numbers are inflated by the throttled cloud browser tab and are not a performance claim. The server side is fast; the browser tab was not.
 
 ### Storage
 
