@@ -110,9 +110,22 @@ export function placementHalfExtents(entry, yaw, scale = 1) {
  * @param {{ catalogId:string, x:number, z:number, yaw:number, scale:number }} placement
  */
 export function placementInsideVolume(volume, placement) {
-  if (!volume || !placement) return false;
-  const entry = furnitureById(placement.catalogId);
-  if (!entry) return false;
+  const entry = furnitureById(placement?.catalogId);
+  return entry ? placementInsideVolumeFor(volume, entry, placement) : false;
+}
+
+/**
+ * Boundary check for any piece with `w`, `d` and `h` — a catalogue proxy, a
+ * custom GLB asset, or a version of one. Custom asset dimensions come from the
+ * uploaded model's own POSITION bounds, never from the client.
+ *
+ * @param {{ x:number, z:number, w:number, d:number }} volume
+ * @param {{ w:number, d:number }} entry
+ * @param {{ x:number, z:number, yaw?:number, scale?:number }} placement
+ */
+export function placementInsideVolumeFor(volume, entry, placement) {
+  if (!volume || !entry || !placement) return false;
+  if (!(Number(entry.w) > 0 && Number(entry.d) > 0)) return false;
   const scale = Number.isFinite(placement.scale) ? placement.scale : 1;
   const { hw, hd } = placementHalfExtents(entry, placement.yaw ?? 0, scale);
   const clear = 0.05;
@@ -134,8 +147,9 @@ export function volumeCentre(volume) {
  * Clamp a free position into the volume for the given piece. Drag input uses
  * this so the piece follows the pointer but never leaves the room.
  */
-export function clampPlacementToVolume(volume, placement) {
-  const entry = furnitureById(placement.catalogId);
+/** @param {{w:number,d:number,h?:number}|null} [size] */
+export function clampPlacementToVolume(volume, placement, size = null) {
+  const entry = size ?? furnitureById(placement.catalogId);
   if (!volume || !entry) return { x: placement.x, z: placement.z };
   const { hw, hd } = placementHalfExtents(entry, placement.yaw ?? 0, placement.scale ?? 1);
   const clear = 0.06;

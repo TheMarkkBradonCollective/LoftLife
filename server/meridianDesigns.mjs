@@ -24,8 +24,41 @@ import {
   shellDesign,
   validateShellDesign,
 } from '../shared/meridian-room-design.mjs';
+import { resolveAssetPlacement } from './meridianAssets.mjs';
+import { isStudioStaff } from '../shared/meridian-assets.mjs';
+import { furnitureById, normalizeYaw } from '../shared/meridian-furniture-catalogue.mjs';
 
-const STAFF_ROLES = new Set(['admin', 'founder', 'moderator', 'staff']);
+/** One resolver shared by validation and storage, so dimensions cannot drift. */
+function resolvePlacementAsset(assetId, version) {
+  return resolveAssetPlacement(assetId, version);
+}
+
+/** Only the fields a placement may own. Version and dimensions are server-owned. */
+function sanitisePlacements(placements) {
+  if (!Array.isArray(placements)) return [];
+  return placements.map((entry) => {
+    const base = {
+      uid: String(entry.uid),
+      x: Number(entry.x),
+      z: Number(entry.z),
+      yaw: normalizeYaw(entry.yaw ?? 0),
+      scale: Number.isFinite(entry.scale) ? Math.round(Number(entry.scale) * 100) / 100 : 1,
+    };
+    if (entry.assetId) {
+      const asset = resolvePlacementAsset(String(entry.assetId), Number(entry.assetVersion));
+      return {
+        ...base,
+        assetId: String(entry.assetId),
+        assetVersion: asset ? asset.version : Number(entry.assetVersion),
+        w: asset ? asset.w : 0,
+        d: asset ? asset.d : 0,
+        h: asset ? asset.h : 0,
+      };
+    }
+    const catalogue = furnitureById(entry.catalogId);
+    return catalogue ? { ...base, catalogId: catalogue.id } : base;
+  });
+}
 
 function designRow(shellId) {
   return db
@@ -96,9 +129,10 @@ export function listShellDesigns(level) {
  */
 export function editableShellsFor(actor) {
   if (!actor?.id) return [];
-  const rows = db.prepare('SELECT shell_id, revision FROM meridian_room_designs').all();
+  const rows = db.prepare('SELECT shell_id, revision, updated_at FROM meridian_room_designs').all();
   const revisions = new Map(rows.map((row) => [row.shell_id, Number(row.revision)]));
-  const isStaff = STAFF_ROLES.has(String(actor.role ?? '').toLowerCase());
+  const updated = new Map(rows.map((row) => [row.shell_id, Number(row.updated_at)]));
+  const isStaff = isStudioStaff(actor.role);
   const owned = new Set(
     isStaff
       ? []
@@ -120,9 +154,59 @@ export function editableShellsFor(actor) {
     capacity: shell.capacity,
     access: shell.access.mode,
     revision: revisions.get(shell.id) ?? 0,
-    /** Only the plan-built interiors (B1, L1, L2) have shell geometry units. */
-    previewable: !shell.roomNumber && [0, 1, 2].includes(shell.level),
+    updatedAt: updated.get(shell.id) ?? null,
+    /**
+     * Only plan-built rooms have shell geometry units. Circulation halls and
+     * concourses are part of the shared plate, not an independent unit, so the
+     * studio would frame empty space for them.
+     */
+    previewable:
+      !shell.roomNumber && [0, 1, 2].includes(shell.level) && shell.category !== 'circulation',
   }));
+}
+
+/**
+ * The room management dashboard. Floors, room identity, type, published
+ * revision, last edit, capacity and live occupancy. Occupancy is passed in by
+ * the gateway from the live instance; it is zero when no one is connected.
+ *
+ * @param {{ id: string, role?: string } | null | undefined} actor
+ * @param {Record<string, number>} occupancy
+ */
+export function meridianRoomDashboard(actor, occupancy = {}) {
+  const editable = new Map(editableShellsFor(actor).map((shell) => [shell.id, shell]));
+  const floors = [];
+  for (let level = 9; level >= 0; level -= 1) {
+    const rooms = shellsForLevel(level).map((shell) => {
+      const entry = editable.get(shell.id);
+      return {
+        id: shell.id,
+        name: shell.name,
+        label: shell.label,
+        level,
+        roomNumber: shell.roomNumber ?? null,
+        roomType: shell.category,
+        capacity: shell.capacity,
+        access: shell.access.mode,
+        revision: entry?.revision ?? 0,
+        updatedAt: entry?.updatedAt ?? null,
+        previewable: entry?.previewable ?? false,
+        occupancy: Number(occupancy[shell.id] ?? 0),
+        editable: Boolean(entry),
+      };
+    });
+    floors.push({ level, rooms, editable: rooms.filter((room) => room.editable).length });
+  }
+  const rooms = floors.flatMap((floor) => floor.rooms);
+  return {
+    floors,
+    totals: {
+      rooms: rooms.length,
+      editable: rooms.filter((room) => room.editable).length,
+      occupied: rooms.filter((room) => room.occupancy > 0).length,
+      revisions: rooms.reduce((sum, room) => sum + (room.revision > 0 ? 1 : 0), 0),
+    },
+  };
 }
 
 function suiteOwnerFor(shell) {
@@ -141,7 +225,7 @@ function suiteOwnerFor(shell) {
 export function canEditShellDesign(shellId, actor) {
   const shell = shellById(shellId);
   if (!shell || !actor?.id) return false;
-  if (STAFF_ROLES.has(String(actor.role ?? ''))) return true;
+  if (isStudioStaff(actor.role)) return true;
   const owner = suiteOwnerFor(shell);
   return Boolean(owner && owner === actor.id);
 }
@@ -200,7 +284,7 @@ export function publishShellDesign(shellId, patch, actor, options = {}) {
     );
   }
   const candidate = mergedCandidate(current, patch);
-  const checked = validateShellDesign(shellId, candidate);
+  const checked = validateShellDesign(shellId, candidate, { resolveAsset: resolvePlacementAsset });
   if (!checked.ok) {
     throw new ApiError(422, 'invalid_design', 'This design does not fit the room.', {
       errors: checked.errors,
@@ -210,6 +294,7 @@ export function publishShellDesign(shellId, patch, actor, options = {}) {
   const at = Number.isFinite(options.at) ? Number(options.at) : now();
   const design = {
     ...checked.design,
+    placements: sanitisePlacements(checked.design.placements),
     shellId,
     revision,
     updatedBy: actor.id,

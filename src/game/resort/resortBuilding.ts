@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createDoorRig, doorsBlockPoint, type DoorRig } from '../doorRig';
 import { buildInteriorCeiling } from '../interiorOcclusion';
 import { MERIDIAN_ATRIUM, MERIDIAN_DRESSED_HALLS, MERIDIAN_OPEN_LOBBY_ROOMS, buildMeridianAtrium, isolateMaterials, oliveTree as atriumOlive, planterBed as atriumPlanterBed, ringSlabGeometry, sign as atriumSign, sofa as atriumSofa } from './meridianAtrium';
@@ -1260,7 +1261,14 @@ function roomsWithin(plates: Rect[], rooms: PlanSpace[]): PlanSpace[] {
  */
 export interface ShellDesignPlacement {
   uid: string;
-  catalogId: string;
+  catalogId?: string;
+  /** Original library asset; the version is pinned by the published design. */
+  assetId?: string;
+  assetVersion?: number;
+  /** Dimensions read from the asset model, stored by the server. */
+  w?: number;
+  d?: number;
+  h?: number;
   x: number;
   z: number;
   yaw?: number;
@@ -1370,7 +1378,10 @@ export function shellDesignMaterialCount(): number {
 function disposeShellTree(root: THREE.Object3D) {
   root.traverse((object) => {
     const mesh = object as THREE.Mesh;
-    if (mesh.geometry) mesh.geometry.dispose();
+    // Uploaded GLB geometry and materials live in the shared asset cache, not
+    // in this room. Disposing them here would break every other room that
+    // reuses the same asset.
+    if (!mesh.userData?.assetShared && mesh.geometry) mesh.geometry.dispose();
     const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
     if (!material) return;
     for (const entry of Array.isArray(material) ? material : [material]) {
@@ -1691,6 +1702,89 @@ function shellPlacementMesh(
 }
 
 /**
+ * Uploaded models are loaded once per asset version and cloned per placement.
+ * The cache is shared by every room, so the rooftop lounge and a suite use the
+ * same sofa file and GPU upload. Geometry is marked `assetShared`, and the
+ * room disposer skips it.
+ */
+const ASSET_GLTF_LOADER = new GLTFLoader();
+const ASSET_MODEL_CACHE = new Map<string, Promise<THREE.Group>>();
+
+function loadAssetTemplate(assetId: string, version: number): Promise<THREE.Group> {
+  const key = `${assetId}:${version}`;
+  const cached = ASSET_MODEL_CACHE.get(key);
+  if (cached) return cached;
+  const url = `/api/meridian/assets/${encodeURIComponent(assetId)}/model?v=${encodeURIComponent(String(version))}`;
+  const pending = new Promise<THREE.Group>((resolve, reject) => {
+    ASSET_GLTF_LOADER.load(
+      url,
+      (gltf) => {
+        const scene = gltf.scene;
+        const bounds = new THREE.Box3().setFromObject(scene);
+        if (!Number.isFinite(bounds.min.x) || bounds.isEmpty()) {
+          reject(new Error('empty asset'));
+          return;
+        }
+        // Furniture sits on the floor and is centred on its placement point.
+        const centre = bounds.getCenter(new THREE.Vector3());
+        scene.position.set(-centre.x, -bounds.min.y, -centre.z);
+        scene.updateMatrixWorld(true);
+        scene.traverse((object) => {
+          const mesh = object as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.userData.assetShared = true;
+          mesh.frustumCulled = true;
+        });
+        resolve(scene);
+      },
+      undefined,
+      reject
+    );
+  });
+  ASSET_MODEL_CACHE.set(key, pending);
+  pending.catch(() => ASSET_MODEL_CACHE.delete(key));
+  return pending;
+}
+
+/** A placed original asset. The proxy box holds the room until the GLB loads. */
+function shellAssetPlacementMesh(
+  placement: ShellDesignPlacement,
+  entry: { w: number; d: number; h: number }
+): THREE.Group {
+  const group = new THREE.Group();
+  group.name = `shell-asset:${placement.uid}`;
+  group.userData.designUid = placement.uid;
+  group.userData.assetId = placement.assetId;
+  group.userData.assetVersion = placement.assetVersion;
+  const proxyMaterial = shellDesignMaterial(`asset:${placement.assetId}:proxy`, 0x6f8f88, 0.9);
+  const proxy = box(entry.w * 0.7, entry.h * 0.7, entry.d * 0.7, proxyMaterial);
+  proxy.position.y = entry.h * 0.35;
+  proxy.userData.designUid = placement.uid;
+  group.add(proxy);
+  if (!placement.assetId || !placement.assetVersion) return group;
+  void loadAssetTemplate(placement.assetId, placement.assetVersion)
+    .then((template) => {
+      // The room may have unloaded while the file was in flight.
+      if (!group.parent) return;
+      proxy.geometry.dispose();
+      group.clear();
+      const model = template.clone(true);
+      model.traverse((object) => {
+        object.userData.designUid = placement.uid;
+        const mesh = object as THREE.Mesh;
+        if (mesh.isMesh) mesh.userData.assetShared = true;
+      });
+      group.add(model);
+    })
+    .catch(() => {
+      // Keep the proxy; a deleted asset must not blank out the room.
+    });
+  return group;
+}
+
+/**
  * Apply one room's design on top of its own walls and furniture.
  *
  * The finish overlays are new geometry, not visibility toggles: a floor slab,
@@ -1764,11 +1858,24 @@ function applyShellDesign(
   // neighbour. Geometry is disposed with the room; the coloured finishes are
   // shared by the design-material cache.
   for (const placement of design.placements ?? []) {
-    const entry = furnitureById(placement.catalogId);
-    if (!entry) continue;
     const yaw = normalizeYaw(placement.yaw ?? 0);
     const scale = Number.isFinite(placement.scale) ? Math.max(0.5, Math.min(2, Number(placement.scale))) : 1;
-    const group = shellPlacementMesh(entry, placement.uid);
+    let entry = furnitureById(placement.catalogId);
+    if (!entry && placement.assetId) {
+      // The published record carries the dimensions the server read from the
+      // pinned model version. The renderer still waits for the real file, but
+      // the boundary check has a real size before the GLB arrives.
+      const w = Number(placement.w ?? 0);
+      const d = Number(placement.d ?? 0);
+      const h = Number(placement.h ?? 0);
+      if (w > 0 && d > 0 && h > 0) {
+        entry = { id: placement.assetId, label: placement.assetId, kind: 'asset', w, d, h, color: '#8ea6a0' };
+      }
+    }
+    if (!entry) continue;
+    const group = placement.assetId
+      ? shellAssetPlacementMesh(placement, entry)
+      : shellPlacementMesh(entry, placement.uid);
     group.position.set(placement.x, 0, placement.z);
     group.rotation.y = (yaw * Math.PI) / 180;
     group.scale.setScalar(scale);

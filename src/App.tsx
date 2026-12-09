@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PencilRuler } from 'lucide-react';
 import { AuthGate } from './components/AuthGate';
 import { AvatarModal } from './components/AvatarModal';
 import { CityMapModal } from './components/CityMapModal';
@@ -1282,11 +1283,17 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     studioShellId,
   ]);
 
+  // The studio is a staff management workspace. The server re-checks every
+  // read and write; hiding the entry point is convenience, not authority.
+  const studioRole = String(session.user?.role ?? '').toLowerCase();
   const canOpenDesignStudio =
     session.status === 'online' &&
+    ['founder', 'director', 'management', 'administrator', 'admin', 'staff'].includes(studioRole) &&
     location !== 'world' &&
     location !== 'airport' &&
     location !== 'clothing_store';
+  const canManageStudioAssets = ['founder', 'director', 'management', 'administrator', 'admin', 'staff'].includes(studioRole);
+  const studioRoleLabel = studioRole ? studioRole.replace(/_/g, ' ').replace(/^./, (letter) => letter.toUpperCase()) : 'Staff';
 
   const showHint = useCallback((text: string | null) => {
     setWalkHint(text);
@@ -3960,9 +3967,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         <button
           type="button"
           onClick={openStudio}
-          className="fixed right-4 top-24 z-30 rounded-full border border-cyan-300/40 bg-slate-950/80 px-3 py-1.5 text-[11px] font-semibold text-cyan-100 shadow-lg backdrop-blur hover:bg-cyan-400/20"
+          className="fixed right-4 top-24 z-30 flex items-center gap-1.5 rounded-lg border border-cyan-300/40 bg-slate-950/85 px-3 py-2 text-[11px] font-semibold text-cyan-100 shadow-lg backdrop-blur hover:bg-cyan-400/20"
+          title="Open the Meridian Design Studio (staff)"
         >
-          Design studio
+          <PencilRuler className="h-3.5 w-3.5" /> Meridian Studio
         </button>
       )}
 
@@ -3972,6 +3980,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         shellId={studioShellId}
         draft={studioDraft}
         selectedUid={studioSelectedUid}
+        canManageAssets={canManageStudioAssets}
+        studioRoleLabel={studioRoleLabel}
         onSelectShell={selectStudioShell}
         onDraftChange={applyStudioDraft}
         onSelectUid={setStudioSelectedUid}

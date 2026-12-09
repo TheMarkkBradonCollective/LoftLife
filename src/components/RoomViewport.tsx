@@ -4150,17 +4150,36 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         const shellNow = shellById(studioMove.shellId);
         const volume = shellNow ? shellVolume(shellNow) : null;
         const design = studioMove.design as
-          | { placements?: Array<{ uid: string; catalogId: string; yaw?: number; scale?: number }> }
+          | {
+              placements?: Array<{
+                uid: string;
+                catalogId?: string;
+                assetId?: string;
+                w?: number;
+                d?: number;
+                h?: number;
+                yaw?: number;
+                scale?: number;
+              }>;
+            }
           | null;
         const placement = design?.placements?.find((entry) => entry.uid === drag.uid);
         if (!volume || !placement) return;
-        const clamped = clampPlacementToVolume(volume, {
-          catalogId: placement.catalogId,
-          x: studioHitPoint.x,
-          z: studioHitPoint.z,
-          yaw: Number(placement.yaw ?? 0),
-          scale: Number(placement.scale ?? 1),
-        });
+        const assetSize =
+          placement.assetId && Number(placement.w) > 0 && Number(placement.d) > 0
+            ? { w: Number(placement.w), d: Number(placement.d), h: Number(placement.h ?? 0) }
+            : null;
+        const clamped = clampPlacementToVolume(
+          volume,
+          {
+            catalogId: placement.catalogId ?? '',
+            x: studioHitPoint.x,
+            z: studioHitPoint.z,
+            yaw: Number(placement.yaw ?? 0),
+            scale: Number(placement.scale ?? 1),
+          },
+          assetSize
+        );
         drag.x = clamped.x;
         drag.z = clamped.z;
         const unitNow = studioUnitFor(studioMove.shellId);

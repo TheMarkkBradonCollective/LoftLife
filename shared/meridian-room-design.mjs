@@ -38,7 +38,7 @@ import {
   MIN_FURNITURE_SCALE,
   furnitureById,
   normalizeYaw,
-  placementInsideVolume,
+  placementInsideVolumeFor,
 } from './meridian-furniture-catalogue.mjs';
 
 export const DESIGN_VERSION = 1;
@@ -312,15 +312,21 @@ export function rectInsideShell(shellId, rect) {
 /**
  * Validate a placements list against the shell's own usable volume.
  *
- * A placement is independent furniture, not a plan change: the piece must use
- * a catalogue id, have a unique short uid, and keep its rotated footprint
- * inside the room volume. Nothing here can touch a neighbour or a wall.
+ * A placement is independent furniture, not a plan change: the piece must be
+ * a catalogue id or a stored asset id + version, have a unique short uid, and
+ * keep its rotated footprint inside the room volume. Nothing here can touch a
+ * neighbour or a wall.
+ *
+ * `options.resolveAsset(assetId, version)` returns `{w, d, h}` from the asset
+ * database. Without it, custom asset placements are rejected — the shared
+ * validator never trusts client-supplied dimensions.
  *
  * @param {object} shell
  * @param {unknown} value
+ * @param {{ resolveAsset?: (assetId: string, version: number) => ({w:number,d:number,h:number}|null) }} [options]
  * @returns {string[]}
  */
-export function validatePlacements(shell, value) {
+export function validatePlacements(shell, value, options = {}) {
   const errors = [];
   if (!Array.isArray(value)) return ['placements_must_be_an_array'];
   if (value.length > MAX_PLACEMENTS) errors.push('placements_too_many');
@@ -336,11 +342,41 @@ export function validatePlacements(shell, value) {
     if (!uid || uid.length > 32) errors.push(`placement_${index}_bad_uid`);
     else if (seen.has(uid)) errors.push(`placement_${index}_duplicate_uid`);
     else seen.add(uid);
-    const catalogue = furnitureById(entry.catalogId);
-    if (!catalogue) {
-      errors.push(`placement_${index}_unknown_furniture`);
-      return;
+
+    let piece = null;
+    if (entry.assetId !== undefined) {
+      if (entry.catalogId !== undefined && entry.catalogId !== '') {
+        errors.push(`placement_${index}_asset_conflict`);
+      }
+      const assetId = typeof entry.assetId === 'string' ? entry.assetId.trim() : '';
+      const assetVersion = Number(entry.assetVersion);
+      if (!/^ast_[a-z0-9]{6,24}$/.test(assetId)) {
+        errors.push(`placement_${index}_bad_asset_id`);
+        return;
+      }
+      if (!Number.isInteger(assetVersion) || assetVersion < 1) {
+        errors.push(`placement_${index}_bad_asset_version`);
+        return;
+      }
+      const resolved = options.resolveAsset?.(assetId, assetVersion) ?? null;
+      if (!resolved) {
+        errors.push(`placement_${index}_unknown_asset`);
+        return;
+      }
+      if (!(Number(resolved.w) > 0 && Number(resolved.d) > 0)) {
+        errors.push(`placement_${index}_asset_has_no_size`);
+        return;
+      }
+      piece = { id: assetId, w: Number(resolved.w), d: Number(resolved.d), h: Number(resolved.h) };
+    } else {
+      const catalogue = furnitureById(entry.catalogId);
+      if (!catalogue) {
+        errors.push(`placement_${index}_unknown_furniture`);
+        return;
+      }
+      piece = catalogue;
     }
+
     if (!inRange(entry.x, -1e6, 1e6) || !inRange(entry.z, -1e6, 1e6)) {
       errors.push(`placement_${index}_bad_position`);
     }
@@ -354,8 +390,7 @@ export function validatePlacements(shell, value) {
       volume &&
       inRange(entry.x, -1e6, 1e6) &&
       inRange(entry.z, -1e6, 1e6) &&
-      !placementInsideVolume(volume, {
-        catalogId: catalogue.id,
+      !placementInsideVolumeFor(volume, piece, {
         x: Number(entry.x),
         z: Number(entry.z),
         yaw: normalizeYaw(entry.yaw ?? 0),
@@ -376,7 +411,7 @@ export function validatePlacements(shell, value) {
  * @param {Record<string, unknown>} patch
  * @returns {{ ok: boolean, errors: string[], design: object|null }}
  */
-export function validateShellDesign(shellId, patch) {
+export function validateShellDesign(shellId, patch, options = {}) {
   const shell = shellById(shellId);
   const errors = [];
   if (!shell) return { ok: false, errors: ['unknown_shell'], design: null };
@@ -427,7 +462,7 @@ export function validateShellDesign(shellId, patch) {
     }
   }
   if (patch.placements !== undefined) {
-    errors.push(...validatePlacements(shell, patch.placements));
+    errors.push(...validatePlacements(shell, patch.placements, options));
   }
   if (patch.roomRect !== undefined && !rectInsideShell(shell.id, patch.roomRect)) {
     errors.push('room_rect_outside_shell');

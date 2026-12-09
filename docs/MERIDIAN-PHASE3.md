@@ -1,5 +1,10 @@
 # Meridian Phase 3 — room design studio and multiplayer shells
 
+> Phase 4 builds on this studio. It moves the entry point into the building HUD
+> for staff, adds a management workspace, a room dashboard and an original asset
+> library. See [`MERIDIAN-PHASE4.md`](MERIDIAN-PHASE4.md). The persistence,
+> validation, revisions and shell integration below are unchanged.
+
 Phase 2 gave every Meridian shell its own geometry unit, load manager and
 versioned design record. Phase 3 makes that architecture usable:
 
