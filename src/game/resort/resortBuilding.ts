@@ -23,6 +23,11 @@ import {
 import { roomNumberForSlot } from '../../../shared/hotel-layout.mjs';
 import { geometryIdForShell, hasShell, shellIdForSpace } from '../../../shared/meridian-shells.mjs';
 import { SHELL_DESIGN_OVERRIDES } from '../../../shared/meridian-room-design.mjs';
+import {
+  furnitureById,
+  normalizeYaw,
+  placementHalfExtents,
+} from '../../../shared/meridian-furniture-catalogue.mjs';
 import { WALL_THICKNESS, roomWallHeight as contractWallHeight } from '../../../shared/meridian-coordinates.mjs';
 import {
   housekeepingDoorId,
@@ -1253,10 +1258,21 @@ function roomsWithin(plates: Rect[], rooms: PlanSpace[]): PlanSpace[] {
  * design record (`shared/meridian-room-design.mjs`); the persisted record is
  * validated there before it reaches this builder.
  */
+export interface ShellDesignPlacement {
+  uid: string;
+  catalogId: string;
+  x: number;
+  z: number;
+  yaw?: number;
+  scale?: number;
+}
+
 export interface ShellDesignInput {
   materials?: { floor?: string; wall?: string; ceiling?: string };
   lighting?: { mood?: string; lux?: number; colorTemp?: number };
   features?: string[];
+  /** The room's own furniture. Each piece is drawn inside this shell only. */
+  placements?: ShellDesignPlacement[];
 }
 
 /**
@@ -1602,6 +1618,79 @@ function buildPlanInterior(options: {
 }
 
 /**
+ * A real mesh for one placed piece. Kind picks a cheap proxy shape; the piece
+ * carries its placement uid so the design studio can pick and drag it.
+ * @param {{ id: string, kind: string, w: number, d: number, h: number, color: string }} entry
+ * @param {string} uid
+ */
+function shellPlacementMesh(
+  entry: { id: string; kind: string; w: number; d: number; h: number; color: string },
+  uid: string
+): THREE.Group {
+  const group = new THREE.Group();
+  group.name = `shell-placement:${uid}`;
+  group.userData.designUid = uid;
+  group.userData.catalogId = entry.id;
+  const material = shellDesignMaterial(`furniture:${entry.id}`, new THREE.Color(entry.color).getHex(), 0.72);
+  const accent = shellDesignMaterial(`furniture:${entry.id}:accent`, 0x2f3233, 0.5);
+  const { w, d, h } = entry;
+  const add = (mesh: THREE.Mesh, y: number, x = 0, z = 0) => {
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.userData.designUid = uid;
+    group.add(mesh);
+    return mesh;
+  };
+
+  if (entry.kind === 'rug') {
+    add(box(w, Math.max(0.02, h), d, material), Math.max(0.01, h / 2));
+  } else if (entry.kind === 'light') {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, h * 0.82, 8), accent);
+    add(pole, h * 0.41);
+    const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, h * 0.18, 10), material);
+    add(shade, h * 0.9);
+  } else if (entry.kind === 'plant') {
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.3, w * 0.36, h * 0.28, 10), accent);
+    add(pot, h * 0.14);
+    const leaves = new THREE.Mesh(new THREE.SphereGeometry(w * 0.5, 10, 8), material);
+    add(leaves, h * 0.62);
+  } else if (entry.kind === 'bed') {
+    add(box(w, h * 0.5, d, material), h * 0.25);
+    add(box(w * 0.9, h * 0.24, d * 0.3, accent), h * 0.62, 0, d * 0.28);
+  } else if (entry.kind === 'screen') {
+    add(box(w, h, Math.max(0.08, d), accent), h / 2);
+    add(box(w * 0.35, 0.05, d * 2.4, material), 0.025);
+  } else if (entry.kind === 'counter') {
+    add(box(w, h * 0.92, d, accent), h * 0.46);
+    add(box(w * 1.02, h * 0.08, d * 1.04, material), h * 0.96);
+  } else if (entry.kind === 'storage') {
+    add(box(w, h, d, material), h / 2);
+    for (let shelf = 1; shelf <= 3; shelf += 1) {
+      add(box(w * 0.92, 0.03, d * 0.92, accent), (h * shelf) / 4);
+    }
+  } else if (entry.kind === 'seat') {
+    add(box(w, h * 0.22, d, material), h * 0.35);
+    add(box(w, h * 0.62, Math.max(0.08, d * 0.16), material), h * 0.55, 0, -d * 0.42);
+    for (const side of [-1, 1]) {
+      add(box(0.06, h * 0.24, d * 0.8, accent), h * 0.12, (side * w) / 2 * 0.86, 0);
+    }
+  } else if (entry.kind === 'table' || entry.kind === 'game') {
+    add(box(w, h * 0.12, d, material), h * 0.94);
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        add(box(0.07, h * 0.88, 0.07, accent), h * 0.44, (sx * w) / 2 * 0.86, (sz * d) / 2 * 0.82);
+      }
+    }
+  } else if (entry.kind === 'stage') {
+    add(box(w, h, d, accent), h / 2);
+    add(box(w * 0.98, 0.04, d * 0.98, material), h + 0.02);
+  } else {
+    add(box(w, h, d, material), h / 2);
+  }
+  return group;
+}
+
+/**
  * Apply one room's design on top of its own walls and furniture.
  *
  * The finish overlays are new geometry, not visibility toggles: a floor slab,
@@ -1668,6 +1757,24 @@ function applyShellDesign(
     light.userData.shellDesignLight = true;
     if (color) light.color.lerp(color, 0.15);
     unit.decor.add(light);
+  }
+
+  // The design's own furniture. Every piece is built into this shell's decor
+  // group and gets its own blocker, so adding or removing one never touches a
+  // neighbour. Geometry is disposed with the room; the coloured finishes are
+  // shared by the design-material cache.
+  for (const placement of design.placements ?? []) {
+    const entry = furnitureById(placement.catalogId);
+    if (!entry) continue;
+    const yaw = normalizeYaw(placement.yaw ?? 0);
+    const scale = Number.isFinite(placement.scale) ? Math.max(0.5, Math.min(2, Number(placement.scale))) : 1;
+    const group = shellPlacementMesh(entry, placement.uid);
+    group.position.set(placement.x, 0, placement.z);
+    group.rotation.y = (yaw * Math.PI) / 180;
+    group.scale.setScalar(scale);
+    unit.decor.add(group);
+    const { hw, hd } = placementHalfExtents(entry, yaw, scale);
+    unit.blockers.push({ x: placement.x, z: placement.z, hw, hd });
   }
 
   const features = new Set(design.features ?? []);

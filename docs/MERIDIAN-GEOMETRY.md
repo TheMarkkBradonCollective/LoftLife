@@ -85,10 +85,14 @@ The committed `SHELL_DESIGN_OVERRIDES` are applied to the live geometry (for
 example the nightclub's concrete floor and night lighting). Persisted designs
 take the same path through `ShellGeometryManager.setDesigns`.
 
-**Limit:** the design record's full `furniture` list is validated and persisted,
-but only the feature fit-out above is drawn. The theme's own furniture is still
-built by `finishRoom`/`furnishRoom`. Replacing the theme furniture from a design
-catalogue is not implemented.
+Phase 3 adds the design studio's own furniture: `design.placements` is drawn as
+one real mesh per piece inside the same `shell-decor` group, with the piece's
+rotated footprint in that room's collision list. See
+[`MERIDIAN-PHASE3.md`](MERIDIAN-PHASE3.md).
+
+**Limit:** the design record's `furniture` string list is still the theme list
+and is not a placement list. The theme's own furniture is built by
+`finishRoom`/`furnishRoom`; replacing it from the catalogue is not implemented.
 
 ## 4. Shell-aware loading
 
@@ -141,9 +145,9 @@ venue shells are staff-only. Reads are public.
 Client methods: `api.meridianDesigns`, `api.meridianDesign`, `api.publishMeridianDesign`,
 `api.meridianDesignHistory`, `api.revertMeridianDesign`.
 
-**Limit:** there is no editor UI. Designs are published through the API; the
-renderer fetches and applies them on entry. That is deliberate: the architecture
-came first.
+Phase 3 adds the visual editor and the live draft: see
+[`MERIDIAN-PHASE3.md`](MERIDIAN-PHASE3.md). The API, revisions, permissions and
+the renderer path are unchanged.
 
 ## 6. B1 floor mapping
 
@@ -203,7 +207,9 @@ Not verified:
   multiplayer claim is made.
 - Walking between shells in the live browser. Geometry load/unload was exercised
   through the renderer's own focus entry point, not by walking.
-- Persisted design application in the live browser. The API routes and the
-  manager were verified separately; the running preview used the old API server,
-  so the fetch returned 404 and the committed overrides stayed visible.
+- Persisted design application after a page reload. Phase 3 verified a studio
+  publish and the stored placement, but not reloading the page and seeing the
+  published room from the stored record.
 - Furniture-list replacement from a design (see section 3).
+- The Phase 3 studio, its drag interaction and real two-client multiplayer are
+  recorded in [`MERIDIAN-PHASE3.md`](MERIDIAN-PHASE3.md).

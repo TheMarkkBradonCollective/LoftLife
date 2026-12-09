@@ -58,6 +58,7 @@ import {
   type TravelEvent,
   type GuestRoomLayout,
   type DoorUpdate,
+  type ShellState,
 } from './net/realtime';
 import { VoiceManager, type VoiceDevice, type VoiceStatus } from './net/voice';
 import {
@@ -322,6 +323,13 @@ interface SessionValue {
     destination?: string | null;
     emote: string;
   }) => void;
+  /** Server-confirmed room: name, occupancy and capacity. */
+  shellState: ShellState | null;
+  /** Last refused room transition, so the UI can explain it. */
+  shellRejection: { shell: string; message: string; at: number } | null;
+  clearShellRejection: () => void;
+  /** Explicit room transition; the gateway still validates it. */
+  enterShell: (shellId: string | null) => boolean;
   /** `false` when TheCity is under development and this account may not enter. */
   enterCity: () => boolean;
   exitCity: () => void;
@@ -499,6 +507,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [connection, setConnection] = useState<ConnectionStatus>('idle');
   const [instance, setInstance] = useState<InstanceInfo | null>(null);
   const [remotePlayers, setRemotePlayers] = useState<RemotePlayer[]>([]);
+  const [shellState, setShellState] = useState<ShellState | null>(null);
+  const [shellRejection, setShellRejection] = useState<{
+    shell: string;
+    message: string;
+    at: number;
+  } | null>(null);
   const [messages, setMessages] = useState<ChatEvent[]>([]);
   const [chatError, setChatError] = useState<string | null>(null);
   const [hotelEvent, setHotelEvent] = useState<HotelEvent | null>(null);
@@ -767,6 +781,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       realtimeRef.current = null;
       setRemotePlayers([]);
       setConnection('idle');
+      setShellState(null);
+      setShellRejection(null);
       // No server, no voice: stop capturing and pause transmission. Preferences
       // stay on the device and sync on the next sign-in.
       voiceRef.current?.disable();
@@ -796,6 +812,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           realtimeRef.current?.switchPlace({ kind: 'world', worldId });
         }
         setRemotePlayers(players.filter((player) => player.connId !== you.connId));
+        setShellState(null);
+        setShellRejection(null);
         setTransitVehicles([]);
         setRiding(null);
         setTaxiTrip(null);
@@ -828,6 +846,42 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           if (layout.reset) return without;
           return [...without, layout];
         });
+      },
+      onShellState: (state) => {
+        setShellState(state);
+        setShellRejection(null);
+      },
+      onShell: (event) => {
+        // Keep the room chip live for everyone already inside: a join updates
+        // the count, and a leave from this room lowers it. The transitioner's
+        // own state arrives as the authoritative `shell_state`.
+        setShellState((current) => {
+          if (!current) return current;
+          if (event.connId === selfConnRef.current) {
+            return {
+              ...current,
+              shell: event.shell ?? current.shell,
+              name: event.name ?? current.name,
+              count: event.count ?? current.count,
+              capacity: event.capacity ?? current.capacity,
+            };
+          }
+          if (event.shell && event.shell === current.shell && Number.isFinite(event.count)) {
+            return {
+              ...current,
+              count: Number(event.count),
+              capacity: event.capacity ?? current.capacity,
+            };
+          }
+          if (!event.shell && event.from === current.shell) {
+            return { ...current, count: Math.max(1, current.count - 1) };
+          }
+          return current;
+        });
+      },
+      onShellRejected: (code, message, shellId) => {
+        setShellRejection({ shell: shellId, message, at: Date.now() });
+        setChatError(message || (code === 'shell_full' ? 'That room is full.' : 'You cannot enter that room.'));
       },
       onSnapshot: (players, _instanceId, vehicles) => {
         const self = selfConnRef.current;
@@ -1444,6 +1498,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const enterShell = useCallback((shellId: string | null) => {
+    return realtimeRef.current?.enterShell(shellId) ?? false;
+  }, []);
+
+  const clearShellRejection = useCallback(() => setShellRejection(null), []);
+
   const enterCity = useCallback(() => {
     // This is the shared transport: it also carries hotel, hallway and room
     // presence. The main world itself is gated by `worldAccess` on the client
@@ -1763,6 +1823,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       syncMedia,
       clearMediaError,
       setPose,
+      shellState,
+      shellRejection,
+      clearShellRejection,
+      enterShell,
       enterCity,
       worldAccess,
       worldAccessError,
@@ -1879,6 +1943,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       syncMedia,
       clearMediaError,
       setPose,
+      shellState,
+      shellRejection,
+      clearShellRejection,
+      enterShell,
       enterCity,
       enterWorld,
       setRelocateHandler,

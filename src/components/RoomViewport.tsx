@@ -164,6 +164,14 @@ import {
 } from '../game/transitBuilder';
 import { touchInput } from '../game/touchInput';
 import { createShellGeometryManager, type ShellGeometryManager } from '../game/resort/shellGeometry';
+import type { DesignStudioBridge } from '../game/resort/types';
+import type { ShellDesignInput } from '../game/resort/resortBuilding';
+import { shellById, geometryIdForShell } from '../../shared/meridian-shells.mjs';
+import { shellVolume } from '../../shared/meridian-coordinates.mjs';
+import {
+  clampPlacementToVolume,
+  furnitureById,
+} from '../../shared/meridian-furniture-catalogue.mjs';
 import { api } from '../net/api';
 import { dampValue } from '../../shared/camera-zoom.mjs';
 import {
@@ -370,6 +378,8 @@ interface RoomViewportProps {
   hallwayFloor: number;
   /** The networked Meridian location the local player is in. */
   shellId?: string | null;
+  /** Live room-design studio: frames one shell and applies its draft. */
+  designStudio?: DesignStudioBridge | null;
   playerSuiteNumber: string;
   playerSuiteFloor: number;
   unlockedRooms: string[];
@@ -614,6 +624,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   guestMode,
   hallwayFloor,
   shellId = null,
+  designStudio = null,
   playerSuiteNumber,
   playerSuiteFloor,
   unlockedRooms,
@@ -763,6 +774,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     guestMode,
     hallwayFloor,
     shellId,
+    designStudio,
     playerSuiteNumber,
     playerSuiteFloor,
     unlockedRooms,
@@ -857,6 +869,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     guestMode,
     hallwayFloor,
     shellId,
+    designStudio,
     playerSuiteNumber,
     playerSuiteFloor,
     unlockedRooms,
@@ -1411,10 +1424,59 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         mobile: touchFirst,
       });
     }
+    // The roof deck is a real Meridian level too: its rooms load and unload by
+    // the same focus rule as the lobby and the amenity wings.
+    if (rooftopHandles.shells) {
+      shellManagers.rooftop = createShellGeometryManager({
+        level: 9,
+        units: rooftopHandles.shells,
+        radius: touchFirst ? 30 : 48,
+        unloadRadius: touchFirst ? 40 : 62,
+        mobile: touchFirst,
+      });
+    }
+    // The studio edits a room that may be in another interior of this level.
+    // Each shell manager owns one container, so the studio can show exactly
+    // that interior while it frames the room, and restore normal visibility
+    // when it closes.
+    const shellManagerContainers: Record<string, THREE.Group> = {
+      lobby: lobbyContainer,
+      rooftop: rooftopContainer,
+    };
+    for (const id of AMENITY_IDS) shellManagerContainers[`amenity:${id}`] = amenityContainers[id];
+    const allInteriorContainers = [
+      roomContainer,
+      lobbyContainer,
+      hallwayContainer,
+      worldContainer,
+      airportContainer,
+      clothingStoreContainer,
+      boutiqueContainer,
+      rooftopContainer,
+      ...Object.values(amenityContainers),
+    ];
+    const syncInteriorContainers = () => {
+      const loc = propsRef.current.location;
+      roomContainer.visible = loc === 'room' || loc === 'resident_room';
+      lobbyContainer.visible = loc === 'lobby';
+      hallwayContainer.visible = loc === 'hallway';
+      worldContainer.visible = loc === 'world';
+      airportContainer.visible = loc === 'airport';
+      clothingStoreContainer.visible = loc === 'clothing_store';
+      boutiqueContainer.visible = loc === 'boutique';
+      rooftopContainer.visible = loc === 'rooftop';
+      for (const id of AMENITY_IDS) amenityContainers[id].visible = loc === id;
+    };
+
     // Persisted designs are applied on top of the committed defaults. A fetch
     // failure leaves the committed geometry in place; the room is never blank.
     for (const [key, manager] of Object.entries(shellManagers)) {
-      const level = key === 'lobby' ? 1 : amenityShellLevel[key.slice('amenity:'.length) as AmenityId];
+      const level =
+        key === 'lobby'
+          ? 1
+          : key === 'rooftop'
+            ? 9
+            : amenityShellLevel[key.slice('amenity:'.length) as AmenityId];
       if (level === undefined) continue;
       void api
         .meridianDesigns(level)
@@ -3744,6 +3806,42 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     } | null = null;
     let dragGhostGroup: THREE.Group | null = null;
 
+    // Design studio state: the last applied draft, and the piece being dragged.
+    let lastStudioKey = '';
+    let studioDrag: {
+      uid: string;
+      startX: number;
+      startY: number;
+      active: boolean;
+      x: number;
+      z: number;
+    } | null = null;
+    const studioFloor = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.02);
+    const studioHitPoint = new THREE.Vector3();
+    const studioOutline = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
+      new THREE.LineBasicMaterial({ color: 0x6ee7f9, transparent: true, opacity: 0.95, depthTest: false })
+    );
+    studioOutline.name = 'design-studio-selection';
+    studioOutline.visible = false;
+    scene.add(studioOutline);
+    // The player's location lighting stays on their current room; the studio
+    // may edit another interior, so it brings its own soft fill light.
+    const studioFill = new THREE.HemisphereLight(0xf4f7ff, 0x6a5f52, 0);
+    studioFill.name = 'design-studio-fill';
+    scene.add(studioFill);
+
+    /** Manager and unit that draw one shell, if that interior is loaded here. */
+    const studioUnitFor = (shellId: string) => {
+      const shell = shellById(shellId);
+      if (!shell) return null;
+      const unitId = geometryIdForShell(shell.id);
+      for (const [key, manager] of Object.entries(shellManagers)) {
+        if (manager.unitIds().includes(unitId)) return { key, manager, unitId, shell };
+      }
+      return null;
+    };
+
     function clearDragGhost() {
       if (dragGhostGroup) {
         scene.remove(dragGhostGroup);
@@ -3984,6 +4082,23 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       downY = e.clientY;
       lastLookX = e.clientX;
       lastLookY = e.clientY;
+      const studioNow = propsRef.current.designStudio;
+      if (studioNow?.active) {
+        if (e.button !== 0) return;
+        updateNDC(e.clientX, e.clientY);
+        raycaster.setFromCamera(pointerNDC, camera);
+        const unitNow = studioUnitFor(studioNow.shellId);
+        const groupNow = unitNow?.manager.group(unitNow.unitId) ?? null;
+        const hits = groupNow ? raycaster.intersectObjects(groupNow.children, true) : [];
+        let node: THREE.Object3D | null = hits[0]?.object ?? null;
+        while (node && !node.userData.designUid) node = node.parent;
+        const uid = (node?.userData.designUid as string | undefined) ?? null;
+        studioNow.onPick?.(uid);
+        studioDrag = uid
+          ? { uid, startX: e.clientX, startY: e.clientY, active: false, x: 0, z: 0 }
+          : null;
+        return;
+      }
       if (propsRef.current.viewMode === 'play') {
         draggingLook = true;
         return;
@@ -4021,6 +4136,43 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      const studioMove = propsRef.current.designStudio;
+      if (studioMove?.active) {
+        const drag = studioDrag;
+        if (!drag) return;
+        if (!drag.active) {
+          if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) <= 3) return;
+          drag.active = true;
+        }
+        updateNDC(e.clientX, e.clientY);
+        raycaster.setFromCamera(pointerNDC, camera);
+        if (!raycaster.ray.intersectPlane(studioFloor, studioHitPoint)) return;
+        const shellNow = shellById(studioMove.shellId);
+        const volume = shellNow ? shellVolume(shellNow) : null;
+        const design = studioMove.design as
+          | { placements?: Array<{ uid: string; catalogId: string; yaw?: number; scale?: number }> }
+          | null;
+        const placement = design?.placements?.find((entry) => entry.uid === drag.uid);
+        if (!volume || !placement) return;
+        const clamped = clampPlacementToVolume(volume, {
+          catalogId: placement.catalogId,
+          x: studioHitPoint.x,
+          z: studioHitPoint.z,
+          yaw: Number(placement.yaw ?? 0),
+          scale: Number(placement.scale ?? 1),
+        });
+        drag.x = clamped.x;
+        drag.z = clamped.z;
+        const unitNow = studioUnitFor(studioMove.shellId);
+        const groupNow = unitNow?.manager.group(unitNow.unitId) ?? null;
+        const matches: THREE.Object3D[] = [];
+        groupNow?.traverse((object) => {
+          if (object.userData.designUid === drag.uid) matches.push(object);
+        });
+        const piece = matches[0];
+        if (piece) piece.position.set(clamped.x, piece.position.y, clamped.z);
+        return;
+      }
       if (propsRef.current.modalOpen) return;
       if (propsRef.current.viewMode === 'play') {
         const isLocked = document.pointerLockElement === renderer.domElement;
@@ -4149,6 +4301,14 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     }
 
     const onPointerUp = (e: PointerEvent) => {
+      const studioUp = propsRef.current.designStudio;
+      if (studioUp?.active) {
+        const drag = studioDrag;
+        studioDrag = null;
+        controls.enabled = false;
+        if (drag?.active) studioUp.onMove?.(drag.uid, drag.x, drag.z);
+        return;
+      }
       draggingLook = false;
       if (propsRef.current.viewMode !== 'play') {
         controls.enabled = true;
@@ -5957,6 +6117,85 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         controls.update();
       }
 
+      // Design studio: frame the edited room and apply the draft to that one
+      // shell unit. This is a camera and a local draft; it never changes the
+      // player's position, location or network shell.
+      const studioTick = propsRef.current.designStudio;
+      if (studioTick) {
+        const unitNow = studioUnitFor(studioTick.shellId);
+        const studioKey = unitNow ? `${studioTick.shellId}|${studioTick.revision}` : '';
+        if (unitNow && studioKey !== lastStudioKey) {
+          lastStudioKey = studioKey;
+          unitNow.manager.load(unitNow.unitId);
+          unitNow.manager.rebuild(unitNow.unitId, studioTick.design as ShellDesignInput);
+        }
+        if (studioTick.active) {
+          // Show the interior that owns the edited room and hide the rest, so a
+          // studio opened from a suite still frames the public room.
+          const ownerContainer = unitNow ? shellManagerContainers[unitNow.key] ?? null : null;
+          if (ownerContainer) {
+            for (const container of allInteriorContainers) container.visible = container === ownerContainer;
+          }
+          const volume = unitNow?.shell ? shellVolume(unitNow.shell) : null;
+          if (volume) {
+            const cx = volume.x + volume.w / 2;
+            const cz = volume.z + volume.d / 2;
+            const span = Math.max(volume.w, volume.d, 6);
+            // A close, readable view of one room, even in a very long hall.
+            const reach = Math.min(18, Math.max(6, span * 0.7));
+            handles.cameraAnim.active = false;
+            controls.enabled = false;
+            controls.target.set(cx, 0.7, cz);
+            camera.position.set(cx + reach * 0.78, Math.max(6.5, reach), cz + reach * 0.95);
+            camera.lookAt(cx, 0.7, cz);
+            studioFill.position.set(cx, Math.max(8, reach), cz);
+          }
+          studioFill.intensity = 1.15;
+          avatarRig.root.visible = false;
+          const groupNow = unitNow?.manager.group(unitNow.unitId) ?? null;
+          // Open-dollhouse view, like the rest of the interiors: the room's own
+          // walls and ceiling stay in the model but do not block the camera.
+          const wallsNow = groupNow?.getObjectByName('shell-walls');
+          if (wallsNow) wallsNow.visible = false;
+          const matches: THREE.Object3D[] = [];
+          if (groupNow && studioTick.selectedUid) {
+            groupNow.traverse((object) => {
+              if (object.userData.designUid === studioTick.selectedUid) matches.push(object);
+            });
+          }
+          const target = matches[0] ?? null;
+          if (target) {
+            const box = new THREE.Box3().setFromObject(target);
+            if (!box.isEmpty()) {
+              const size = box.getSize(new THREE.Vector3());
+              const middle = box.getCenter(new THREE.Vector3());
+              studioOutline.position.copy(middle);
+              studioOutline.scale.set(size.x + 0.1, size.y + 0.1, size.z + 0.1);
+              studioOutline.visible = true;
+            }
+          } else {
+            studioOutline.visible = false;
+          }
+        } else {
+          // Inactive bridge: the published design was rebuilt after exit, so
+          // the camera and the avatar return to normal play.
+          studioOutline.visible = false;
+          studioFill.intensity = 0;
+          avatarRig.root.visible = true;
+          controls.enabled = propsRef.current.viewMode !== 'play';
+          const wallsNow = unitNow?.manager.group(unitNow.unitId)?.getObjectByName('shell-walls');
+          if (wallsNow) wallsNow.visible = true;
+          syncInteriorContainers();
+        }
+      } else if (lastStudioKey) {
+        lastStudioKey = '';
+        studioOutline.visible = false;
+        studioFill.intensity = 0;
+        avatarRig.root.visible = true;
+        controls.enabled = propsRef.current.viewMode !== 'play';
+        syncInteriorContainers();
+      }
+
       // Rotating four-wall cutaway. Computed from the camera's final position in
       // BOTH modes, so a 360° orbit works at either zoom distance: any wall the
       // camera has passed outside of is hidden, and returns when it comes back.
@@ -6363,11 +6602,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
       // Room geometry follows the player, not the network: this only attaches
       // or detaches shell groups and never changes location or presence.
-      if (currentLoc === 'lobby') {
-        handles.shellManagers.lobby?.setFocus(av.x, av.z);
-      } else {
-        const shellAmenity = amenityIdFor(currentLoc);
-        if (shellAmenity) handles.shellManagers[`amenity:${shellAmenity}`]?.setFocus(av.x, av.z);
+      // The studio may frame a room far from the player. Focus loading follows
+      // the player, so it must not unload the room being edited underneath it.
+      if (!propsRef.current.designStudio?.active) {
+        if (currentLoc === 'lobby') {
+          handles.shellManagers.lobby?.setFocus(av.x, av.z);
+        } else {
+          const shellAmenity = amenityIdFor(currentLoc);
+          if (shellAmenity) handles.shellManagers[`amenity:${shellAmenity}`]?.setFocus(av.x, av.z);
+        }
       }
 
       syncTransit();
@@ -6491,6 +6734,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       postFX?.dispose();
       windowPortals.dispose();
       mirrors.dispose();
+      studioOutline.geometry.dispose();
+      (studioOutline.material as THREE.Material).dispose();
+      studioFill.dispose();
       for (const manager of Object.values(shellManagers)) manager.dispose();
       mediaStage.dispose();
       cityEnv.dispose();

@@ -42,6 +42,8 @@ export interface ShellGeometryManager {
   designFor(id: string): ShellDesignInput | null;
   loadedIds(): string[];
   unitIds(): string[];
+  /** The live group of one unit, for the design studio's picking. */
+  group(id: string): import('three').Group | null;
   stats(): ShellGeometryStats;
   dispose(): void;
 }
@@ -238,6 +240,9 @@ export function createShellGeometryManager(options: ShellGeometryOptions): Shell
     designFor,
     loadedIds,
     unitIds: () => [...units.keys()],
+    group(id) {
+      return units.get(String(id))?.group ?? null;
+    },
     stats() {
       const all = [...units.values()];
       const assets = ledger.stats();

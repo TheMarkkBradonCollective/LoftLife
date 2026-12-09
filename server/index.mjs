@@ -69,9 +69,11 @@ import {
 } from './creatorAssets.mjs';
 import { createGuestSession, guestForToken, revokeGuestSession } from './guests.mjs';
 import {
+  editableShellsFor,
   getShellDesign,
   listShellDesigns,
   publishShellDesign,
+  resetShellDesign,
   revertShellDesign,
   shellDesignHistory,
 } from './meridianDesigns.mjs';
@@ -841,6 +843,18 @@ export function createApp() {
     })
   );
 
+  /** Rooms this account may redesign. The studio lists exactly these. */
+  app.get(
+    '/api/meridian/editable',
+    requireAuth,
+    handler((req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        shells: editableShellsFor({ id: req.user.id, role: req.user.role }),
+      });
+    })
+  );
+
   /** Rollback publishes the old payload as a new revision; nothing is erased. */
   app.post(
     '/api/meridian/designs/:shellId/revert',
@@ -854,6 +868,21 @@ export function createApp() {
       const design = revertShellDesign(
         String(req.params.shellId),
         revision,
+        { id: req.user.id, role: req.user.role },
+        { expectedRevision: req.body?.expectedRevision }
+      );
+      res.status(201).json({ design });
+    })
+  );
+
+  /** Reset publishes the compiled default as a new revision; history stays. */
+  app.post(
+    '/api/meridian/designs/:shellId/reset',
+    requireAuth,
+    writeLimiter,
+    handler((req, res) => {
+      const design = resetShellDesign(
+        String(req.params.shellId),
         { id: req.user.id, role: req.user.role },
         { expectedRevision: req.body?.expectedRevision }
       );

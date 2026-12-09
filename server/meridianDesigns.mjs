@@ -17,7 +17,7 @@
 
 import { db, now, tx } from './db.mjs';
 import { ApiError, badRequest, forbidden, notFound } from './errors.mjs';
-import { shellById, shellsForLevel } from '../shared/meridian-shells.mjs';
+import { SHELLS, shellById, shellsForLevel } from '../shared/meridian-shells.mjs';
 import {
   DESIGN_FIELDS,
   applyShellDesign,
@@ -83,6 +83,46 @@ export function listShellDesigns(level) {
     };
   }
   return { level: Number(level), designs };
+}
+
+/**
+ * Shells this actor may redesign, for the studio's room list.
+ *
+ * Staff get every shell; a player gets only the suites they own. The list is a
+ * convenience, never a permission: every publish still re-checks the actor, so
+ * editing one room cannot grant access to another.
+ *
+ * @param {{ id: string, role?: string } | null | undefined} actor
+ */
+export function editableShellsFor(actor) {
+  if (!actor?.id) return [];
+  const rows = db.prepare('SELECT shell_id, revision FROM meridian_room_designs').all();
+  const revisions = new Map(rows.map((row) => [row.shell_id, Number(row.revision)]));
+  const isStaff = STAFF_ROLES.has(String(actor.role ?? '').toLowerCase());
+  const owned = new Set(
+    isStaff
+      ? []
+      : db
+          .prepare('SELECT number FROM suites WHERE owner_id = ?')
+          .all(actor.id)
+          .map((row) => String(row.number))
+  );
+  return SHELLS.filter((shell) => {
+    if (isStaff) return true;
+    return Boolean(shell.roomNumber && owned.has(String(shell.roomNumber)));
+  }).map((shell) => ({
+    id: shell.id,
+    name: shell.name,
+    label: shell.label,
+    level: shell.level,
+    category: shell.category,
+    roomNumber: shell.roomNumber,
+    capacity: shell.capacity,
+    access: shell.access.mode,
+    revision: revisions.get(shell.id) ?? 0,
+    /** Only the plan-built interiors (B1, L1, L2) have shell geometry units. */
+    previewable: !shell.roomNumber && [0, 1, 2].includes(shell.level),
+  }));
 }
 
 function suiteOwnerFor(shell) {
@@ -237,6 +277,24 @@ export function revertShellDesign(shellId, revision, actor, options = {}) {
   const patch = {};
   for (const key of DESIGN_FIELDS) {
     if (stored[key] !== undefined) patch[key] = stored[key];
+  }
+  return publishShellDesign(shellId, patch, actor, options);
+}
+
+/**
+ * Reset a room to its compiled original design.
+ *
+ * The reset is a normal publish of the default record, so it creates a new
+ * revision and the old design stays in the history. Nothing is deleted.
+ */
+export function resetShellDesign(shellId, actor, options = {}) {
+  assertCanEdit(shellId, actor);
+  const defaults = shellDesign(shellId);
+  if (!defaults) throw notFound('Unknown Meridian shell.');
+  /** @type {Record<string, unknown>} */
+  const patch = {};
+  for (const key of DESIGN_FIELDS) {
+    if (defaults[key] !== undefined) patch[key] = defaults[key];
   }
   return publishShellDesign(shellId, patch, actor, options);
 }

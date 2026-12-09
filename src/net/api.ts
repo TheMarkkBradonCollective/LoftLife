@@ -908,6 +908,33 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
 /* --------------------------------- auth ---------------------------------- */
 
+/** One piece of a room's own furniture, inside the room's own volume. */
+export interface MeridianFurniturePlacement {
+  uid: string;
+  catalogId: string;
+  /** Plan coordinates, metres, level-local. */
+  x: number;
+  z: number;
+  /** Degrees, normalised to (-180, 180]. */
+  yaw: number;
+  /** 0.5 to 2. */
+  scale: number;
+}
+
+export interface MeridianEditableShell {
+  id: string;
+  name: string;
+  label: string;
+  level: number;
+  category: string;
+  roomNumber: string | null;
+  capacity: number;
+  access: string;
+  revision: number;
+  /** True when the shell-geometry studio can render this room's 3D preview. */
+  previewable: boolean;
+}
+
 export interface MeridianRoomDesign {
   shellId: string;
   version?: number;
@@ -916,6 +943,7 @@ export interface MeridianRoomDesign {
   materials: { floor?: string; wall?: string; ceiling?: string };
   lighting: { mood?: string; lux?: number; colorTemp?: number };
   furniture: string[];
+  placements?: MeridianFurniturePlacement[];
   features: string[];
   signage?: string;
   ambience?: string;
@@ -981,6 +1009,9 @@ export const api = {
       `/meridian/designs?level=${encodeURIComponent(String(level))}`,
       { auth: false }
     ),
+  /** Rooms this account may redesign. The studio never offers another room. */
+  meridianEditable: () =>
+    request<{ shells: MeridianEditableShell[] }>('/meridian/editable'),
   meridianDesign: (shellId: string) =>
     request<{ design: MeridianRoomDesign }>(
       `/meridian/designs/${encodeURIComponent(shellId)}`,
@@ -995,10 +1026,16 @@ export const api = {
     request<{ shellId: string; revisions: MeridianRoomDesignRevision[] }>(
       `/meridian/designs/${encodeURIComponent(shellId)}/history`
     ),
-  revertMeridianDesign: (shellId: string, revision: number) =>
+  revertMeridianDesign: (shellId: string, revision: number, expectedRevision?: number) =>
     request<{ design: MeridianRoomDesign }>(
       `/meridian/designs/${encodeURIComponent(shellId)}/revert`,
-      { method: 'POST', body: { revision } }
+      { method: 'POST', body: { revision, expectedRevision } }
+    ),
+  /** Reset is a publish of the compiled default; the history is kept. */
+  resetMeridianDesign: (shellId: string, expectedRevision?: number) =>
+    request<{ design: MeridianRoomDesign }>(
+      `/meridian/designs/${encodeURIComponent(shellId)}/reset`,
+      { method: 'POST', body: { expectedRevision } }
     ),
 
   me: () =>

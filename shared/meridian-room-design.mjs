@@ -31,6 +31,15 @@ import {
   shellById,
   shellSitsOnPlan,
 } from './meridian-shells.mjs';
+import { shellVolume } from './meridian-coordinates.mjs';
+import {
+  MAX_FURNITURE_SCALE,
+  MAX_PLACEMENTS,
+  MIN_FURNITURE_SCALE,
+  furnitureById,
+  normalizeYaw,
+  placementInsideVolume,
+} from './meridian-furniture-catalogue.mjs';
 
 export const DESIGN_VERSION = 1;
 
@@ -72,6 +81,7 @@ export const DESIGN_FIELDS = Object.freeze([
   'materials',
   'lighting',
   'furniture',
+  'placements',
   'features',
   'signage',
   'ambience',
@@ -259,6 +269,9 @@ export function shellDesign(shellId) {
     materials: { ...merged.materials },
     lighting: { ...merged.lighting },
     furniture: [...(merged.furniture ?? [])],
+    // Placements are the room's own furniture with a position, rotation and
+    // scale. They are empty until the design studio places a piece.
+    placements: Array.isArray(merged.placements) ? merged.placements.map((entry) => ({ ...entry })) : [],
     features: [...(merged.features ?? [])],
     signage: String(merged.signage ?? shell.name),
     ambience: String(merged.ambience ?? 'quiet'),
@@ -294,6 +307,65 @@ export function rectInsideShell(shellId, rect) {
     rect.x + rect.w <= shell.rect.x + shell.rect.w + 0.02 &&
     rect.z + rect.d <= shell.rect.z + shell.rect.d + 0.02
   );
+}
+
+/**
+ * Validate a placements list against the shell's own usable volume.
+ *
+ * A placement is independent furniture, not a plan change: the piece must use
+ * a catalogue id, have a unique short uid, and keep its rotated footprint
+ * inside the room volume. Nothing here can touch a neighbour or a wall.
+ *
+ * @param {object} shell
+ * @param {unknown} value
+ * @returns {string[]}
+ */
+export function validatePlacements(shell, value) {
+  const errors = [];
+  if (!Array.isArray(value)) return ['placements_must_be_an_array'];
+  if (value.length > MAX_PLACEMENTS) errors.push('placements_too_many');
+  const volume = shell ? shellVolume(shell) : null;
+  if (!volume) errors.push('placements_room_has_no_volume');
+  const seen = new Set();
+  value.forEach((entry, index) => {
+    if (!isPlainObject(entry)) {
+      errors.push(`placement_${index}_must_be_an_object`);
+      return;
+    }
+    const uid = typeof entry.uid === 'string' ? entry.uid.trim() : '';
+    if (!uid || uid.length > 32) errors.push(`placement_${index}_bad_uid`);
+    else if (seen.has(uid)) errors.push(`placement_${index}_duplicate_uid`);
+    else seen.add(uid);
+    const catalogue = furnitureById(entry.catalogId);
+    if (!catalogue) {
+      errors.push(`placement_${index}_unknown_furniture`);
+      return;
+    }
+    if (!inRange(entry.x, -1e6, 1e6) || !inRange(entry.z, -1e6, 1e6)) {
+      errors.push(`placement_${index}_bad_position`);
+    }
+    if (entry.yaw !== undefined && !inRange(entry.yaw, -3600, 3600)) {
+      errors.push(`placement_${index}_bad_rotation`);
+    }
+    if (entry.scale !== undefined && !inRange(entry.scale, MIN_FURNITURE_SCALE, MAX_FURNITURE_SCALE)) {
+      errors.push(`placement_${index}_bad_scale`);
+    }
+    if (
+      volume &&
+      inRange(entry.x, -1e6, 1e6) &&
+      inRange(entry.z, -1e6, 1e6) &&
+      !placementInsideVolume(volume, {
+        catalogId: catalogue.id,
+        x: Number(entry.x),
+        z: Number(entry.z),
+        yaw: normalizeYaw(entry.yaw ?? 0),
+        scale: entry.scale === undefined ? 1 : Number(entry.scale),
+      })
+    ) {
+      errors.push(`placement_${index}_outside_room`);
+    }
+  });
+  return errors;
 }
 
 /**
@@ -354,6 +426,9 @@ export function validateShellDesign(shellId, patch) {
       if (!shell.scripts.includes(script)) errors.push(`script_not_owned:${script}`);
     }
   }
+  if (patch.placements !== undefined) {
+    errors.push(...validatePlacements(shell, patch.placements));
+  }
   if (patch.roomRect !== undefined && !rectInsideShell(shell.id, patch.roomRect)) {
     errors.push('room_rect_outside_shell');
   }
@@ -389,6 +464,7 @@ export function applyShellDesign(shellId, patch, options = {}) {
     materials: { ...current.materials },
     lighting: { ...current.lighting },
     furniture: [...current.furniture],
+    placements: [...(current.placements ?? [])],
     features: [...current.features],
     scriptOverrides: [...current.scriptOverrides],
   };
@@ -424,6 +500,9 @@ export function validateShellDesigns() {
     if (!inRange(design.lighting.colorTemp, 1800, 7000)) problems.push(`${shell.id}: bad colour temperature`);
     if (!Array.isArray(design.furniture) || design.furniture.some((id) => typeof id !== 'string')) {
       problems.push(`${shell.id}: furniture is not a string list`);
+    }
+    for (const error of validatePlacements(shell, design.placements ?? [])) {
+      problems.push(`${shell.id}: ${error}`);
     }
     if (!rectInsideShell(shell.id, shell.rect)) problems.push(`${shell.id}: plan rect is outside its own shell`);
     if (!shellSitsOnPlan(shell)) problems.push(`${shell.id}: shell leaves the building's real floor`);
