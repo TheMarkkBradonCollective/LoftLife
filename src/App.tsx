@@ -15,7 +15,7 @@ import { DoorActionsModal } from './components/DoorActionsModal';
 import { TravelModal } from './components/TravelModal';
 import { TaxiDestinationModal } from './components/TaxiDestinationModal';
 import { TravelTransition, type TransitionMode } from './components/TravelTransition';
-import { roomRangeLabel } from '../shared/hotel-layout.mjs';
+import { isHousekeepingFloor, roomRangeLabel } from '../shared/hotel-layout.mjs';
 import { outfitFromAvatar } from '../shared/character.mjs';
 import {
   applyDoorAction,
@@ -732,7 +732,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   // path the UI uses, so a headless browser can place two players and then
   // exercise real keyboard movement against authoritative door state.
   useEffect(() => {
-    if (!devQaDoorway) return;
+    if (!devQaDoorway && !devCaptureFloor) return;
     const target = window as unknown as Record<string, unknown>;
     target.__loftlife_qa = {
       get status() {
@@ -766,6 +766,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     };
   }, [
     devQaDoorway,
+    devCaptureFloor,
     location,
     viewMode,
     playerSuiteNumber,
@@ -1819,7 +1820,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         setLocation('hallway');
         setActiveResident(null);
         setMode('walk');
-        showHint(`Arrived on Level ${floor} · Walk the gallery to Suites ${roomRangeLabel(floor)}`);
+        showHint(
+          `Arrived on Level ${floor} · Walk the gallery to Suites ${roomRangeLabel(floor)}` +
+            (isHousekeepingFloor(floor) ? ' · 711 is housekeeping' : '')
+        );
       }
     },
     [gameplayAllowed, handleChangeLocation, session.status, showHint]
@@ -3758,7 +3762,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     : location === 'rooftop'
     ? 'Level 9 · Pool, cabanas & bar'
     : location === 'hallway'
-    ? `Suites ${roomRangeLabel(hallwayFloor)}`
+    ? `Suites ${roomRangeLabel(hallwayFloor)}${isHousekeepingFloor(hallwayFloor) ? ' · 711 housekeeping' : ''}`
     : location === 'resident_room' && activeResident
     ? `Floor ${activeResident.floor}`
     : `Floor ${playerSuiteFloor}`;
