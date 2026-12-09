@@ -124,14 +124,17 @@ function hallwayOnFloor(floor, unlockedRooms = []) {
 }
 
 /**
- * A walkable point inside the gallery a door belongs to. The residential floor
- * is four galleries (central, west, east, rear), each with its own corridor.
+ * A walkable point on the loop corridor, two metres clear of the suite wall and
+ * six metres along it, so a route to the door has to follow the ring.
  */
 function wingStart(slot) {
-  if (slot.side === 'west' || slot.side === 'east') return { x: -30, z: -20 };
-  if (slot.x < -40) return { x: -64, z: 0 };
-  if (slot.x > 40) return { x: 64, z: 0 };
-  return { x: -9.2, z: 0 };
+  // Six metres along the wall, kept inside the loop's inner band so a corner
+  // suite's start point never lands outside the ring.
+  const along = (value) => Math.max(-46, Math.min(46, value));
+  if (slot.side === 'north') return { x: along(slot.x + (slot.x >= 0 ? -6 : 6)), z: slot.z - 2 };
+  if (slot.side === 'south') return { x: along(slot.x + (slot.x >= 0 ? -6 : 6)), z: slot.z + 2 };
+  if (slot.side === 'west') return { x: slot.x - 2, z: along(slot.z + (slot.z >= 0 ? -6 : 6)) };
+  return { x: slot.x + 2, z: along(slot.z + (slot.z >= 0 ? -6 : 6)) };
 }
 
 /** A point on the leaf's own plane, at the centre of the door. */
@@ -143,10 +146,10 @@ test('two independent players are stopped by a closed suite door and pass when i
   const hallway = hallwayOnFloor(3, ['301']);
   const slot = hallway.doors.find((door) => door.roomNumber === '301');
   assert.ok(slot, 'suite 301 has a physical door');
-  assert.equal(slot.side, 'north', 'suite 301 is on the north wall of the central gallery');
-  assert.equal(slot.z, -4.2, 'its leaf sits in the corridor wall');
+  assert.equal(slot.side, 'south', 'suite 301 opens off the loop north corridor');
+  assert.equal(slot.z, -48, 'its leaf sits in the suite wall on the loop');
 
-  const start = { x: slot.x, z: -2.0 };
+  const start = { x: slot.x, z: -46 };
   const into = { x: 0, z: -1 };
   const isWalkable = (x, z) => hallway.isWalkable(x, z);
 
@@ -224,43 +227,39 @@ test('closed leaves block the whole opening; an open leaf only clears its own do
   );
 });
 
-test('rotated south and end doors use their world rotation for collision', () => {
+test('rotated suite doors use their world rotation for collision', () => {
   const hallway = hallwayOnFloor(3);
-  const south = hallway.doors.find((door) => door.side === 'south');
-  const end = hallway.doors.find((door) => door.side === 'end');
-  assert.ok(south && end, 'floor has south and end doors');
+  const alongX = hallway.doors.find((door) => door.side === 'south');
+  const alongZ = hallway.doors.find((door) => door.side === 'west' || door.side === 'east');
+  assert.ok(alongX && alongZ, 'the loop has doors in both wall directions');
 
-  south.doorRig.setState(false, false, true);
+  alongX.doorRig.setState(false, false, true);
   assert.equal(
-    api.doorsBlockPoint([south.doorRig], south.x, south.z, 0.28),
+    api.doorsBlockPoint([alongX.doorRig], alongX.x, alongX.z, 0.28),
     true,
-    'south leaf blocks across its rotated plane, not in world X'
+    'a south-wall leaf blocks its threshold'
   );
   assert.equal(
-    api.doorsBlockPoint([south.doorRig], south.x + 1.4, south.z, 0.28),
+    api.doorsBlockPoint([alongX.doorRig], alongX.x + 1.4, alongX.z, 0.28),
     false,
-    'points along the south wall beyond the leaf stay open'
+    'points along the wall beyond the leaf stay open'
   );
-  south.doorRig.setState(true, false, true);
-  assert.equal(api.doorsBlockPoint([south.doorRig], south.x, south.z, 0.28), false);
+  alongX.doorRig.setState(true, false, true);
+  assert.equal(api.doorsBlockPoint([alongX.doorRig], alongX.x, alongX.z, 0.28), false);
 
-  end.doorRig.setState(false, false, true);
+  alongZ.doorRig.setState(false, false, true);
   assert.equal(
-    api.doorsBlockPoint([end.doorRig], end.x, end.z, 0.28),
+    api.doorsBlockPoint([alongZ.doorRig], alongZ.x, alongZ.z, 0.28),
     true,
-    'end leaf blocks along the east end wall'
+    'a west- or east-wall leaf blocks along Z, not world X'
   );
-  end.doorRig.setState(true, false, true);
-  assert.equal(api.doorsBlockPoint([end.doorRig], end.x, end.z, 0.28), false);
-
-  // The rear gallery doors are rotated the other way: a west leaf blocks in X.
-  const west = hallway.doors.find((door) => door.side === 'west');
-  assert.ok(west, 'the rear gallery has west doors');
-  west.doorRig.setState(false, false, true);
-  assert.equal(api.doorsBlockPoint([west.doorRig], west.x, west.z, 0.28), true);
-  assert.equal(api.doorsBlockPoint([west.doorRig], west.x, west.z + 1.4, 0.28), false);
-  west.doorRig.setState(true, false, true);
-  assert.equal(api.doorsBlockPoint([west.doorRig], west.x, west.z, 0.28), false);
+  assert.equal(
+    api.doorsBlockPoint([alongZ.doorRig], alongZ.x, alongZ.z + 1.4, 0.28),
+    false,
+    'points along that wall beyond the leaf stay open'
+  );
+  alongZ.doorRig.setState(true, false, true);
+  assert.equal(api.doorsBlockPoint([alongZ.doorRig], alongZ.x, alongZ.z, 0.28), false);
 });
 
 test('suite entry and bathroom doors collide in the suite with two bodies', () => {

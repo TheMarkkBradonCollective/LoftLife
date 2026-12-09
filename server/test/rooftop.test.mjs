@@ -93,12 +93,16 @@ test('the roof programme: pool, bar, large lounge, decks, cabanas and garden', (
   ]) {
     assert.ok(roofSpace(id), `the roof has ${id}`);
   }
-  // The bar is back to back with Bank A and beside the pool.
+  // The bar fronts the Bank A arrival lobby, so a guest steps off the lift and
+  // into it.
   const bar = roofSpace('roof-bar');
-  const bay = CORES['lift-atrium-north'];
-  const gap = Math.max(0, bar.rect.z - (bay.z + bay.d), bay.z - (bar.rect.z + bar.rect.d));
-  assert.ok(gap <= 1.6, `the bar shares the Bank A wall (gap ${gap} m)`);
-  assert.ok(Math.abs(bar.rect.z + bar.rect.d - (bay.z)) <= 2.2 || gap <= 1.6);
+  const lobby = roofSpace('roof-arrival');
+  const gap = Math.max(
+    0,
+    bar.rect.z - (lobby.rect.z + lobby.rect.d),
+    lobby.rect.z - (bar.rect.z + bar.rect.d)
+  );
+  assert.ok(gap <= 6, `the bar fronts the Bank A arrival lobby (gap ${gap} m)`);
   // The large lounge is one big room on the same plate.
   const lounge = roofSpace('roof-social-lounge');
   assert.ok(lounge.rect.w * lounge.rect.d >= 1200, 'the rooftop lounge is large');
@@ -109,18 +113,18 @@ test('Bank A is the only way to the Roof: no other lift, no stair', () => {
   const lifts = liftBanksForLevel(LEVEL_ROOFTOP);
   assert.deepEqual(
     lifts.map((core) => core.id),
-    ['lift-atrium-north']
+    ['lift-bank-a']
   );
   for (const core of Object.values(CORES)) {
     if (core.kind === 'elevator' && core.serves.includes(LEVEL_ROOFTOP)) {
-      assert.equal(core.id, 'lift-atrium-north', `${core.id} must not stop at the Roof`);
+      assert.equal(core.id, 'lift-bank-a', `${core.id} must not stop at the Roof`);
     }
     if (core.kind === 'stair') {
       assert.ok(!core.serves.includes(LEVEL_ROOFTOP), `${core.id} must not reach the Roof`);
     }
   }
   // The plan's roof core list agrees with the lift service.
-  assert.deepEqual(ROOF.cores, ['lift-atrium-north']);
+  assert.deepEqual(ROOF.cores, ['lift-bank-a']);
   // The elevator panel shows the Roof at the top with the R designation.
   const stops = elevatorStops();
   assert.equal(stops[0].id, LEVEL_ROOFTOP);
@@ -163,7 +167,7 @@ test('the Roof is reachable, mapped and in the directory', () => {
   const arrival = arrivalShellForLevel(LEVEL_ROOFTOP);
   assert.equal(arrival.id, 'meridian.r.roof');
   // Bank A route from the lobby to the roof.
-  assert.ok(routeBetween('meridian.l1.arrival-hall', 'meridian.r.roof'));
+  assert.ok(routeBetween('meridian.l1.grand-atrium', 'meridian.r.roof'));
   // Every shell in the building still reaches the roof.
   for (const shell of SHELLS) {
     assert.ok(routeBetween(shell.id, arrival.id), `${shell.id} reaches the Roof`);
@@ -174,7 +178,7 @@ test('the Roof is reachable, mapped and in the directory', () => {
   const route = planMapRouteBetween(
     LEVEL_ROOFTOP,
     'roof-arrival',
-    `${MAP_BUILDING_ID}/floor:9/space:roof-pool`
+    `${MAP_BUILDING_ID}/floor:10/space:roof-pool`
   );
   assert.ok(route.ok, `the roof map routes to the pool (${route.reason})`);
   const directory = directoryForLevel(LEVEL_ROOFTOP);
@@ -187,7 +191,9 @@ test('the Roof is R on the wire, the lift panel and the lift banks', () => {
   // The shell tag is the canonical designation, never the raw storey number.
   assert.equal(levelTag(LEVEL_ROOFTOP), 'r');
   assert.equal(levelFromTag('r'), LEVEL_ROOFTOP);
-  assert.equal(levelFromTag('l9'), null, 'L9 is not a floor tag any more');
+  assert.equal(levelTag(9), 'l9');
+  assert.equal(levelFromTag('l9'), 9, 'L9 is a residential floor, not the Roof');
+  assert.equal(levelFromTag('l10'), null, 'the Roof is R, not L10');
   assert.ok(
     shellsForLevel(LEVEL_ROOFTOP).every((shell) => shell.id.startsWith('meridian.r.')),
     'every roof shell id uses the r tag'

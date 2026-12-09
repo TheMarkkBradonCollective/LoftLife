@@ -458,11 +458,11 @@ test('shells: every Meridian car is one unique networked shell with doors on eve
 test('shells: the banks serve the levels the master plan says', () => {
   const built = createMeridianElevators();
   const byId = Object.fromEntries(built.banks.map((bank) => [bank.id, bank]));
-  // Bank A is the only bank that reaches the Lower Level and the Roof. The
-  // wing lifts open on L1 only, so they leave the car module.
+  // The two atrium banks link the Lower Level, the lobby and L2; the service
+  // lift is a staff shuttle between the Lower Level and L2 only.
   assert.deepEqual(byId['lift-atrium-north'].levels, [0, 1, 2]);
   assert.deepEqual(byId['lift-atrium-south'].levels, [0, 1, 2]);
-  assert.deepEqual(byId['lift-service'].levels, [0, 1, 2]);
+  assert.deepEqual(byId['lift-service'].levels, [0, 2]);
   assert.deepEqual(byId['lift-bank-a'].levels, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.deepEqual(byId['lift-bank-b'].levels, [2, 3, 4, 5, 6, 7, 8, 9]);
   assert.equal(byId['lift-bank-a'].units.length, 4, 'Bank A has four cars');
@@ -471,7 +471,7 @@ test('shells: the banks serve the levels the master plan says', () => {
   assert.equal(byId['lift-bank-b'].capacity, 10);
   assert.deepEqual(
     built.levels.map((level) => level.label),
-    ['LL', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'Roof']
+    ['LL', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'R']
   );
   assert.equal(built.levels[1].elevation, 5, 'L1 sits above the 5 m basement');
   assert.equal(built.levels[2].elevation, 14.6, 'L2 sits above the 9.6 m lobby');
@@ -556,7 +556,7 @@ test('interface: the hardware is branded, sized and always transient', () => {
 test('interface: a bank panel lists cars but still offers no destination', () => {
   const built = createMeridianElevators();
   const system = createElevatorSystem({ cars: built.cars, now: () => 1 });
-  const view = bankPanelView(system, { bankId: 'lift-west', floor: 4 });
+  const view = bankPanelView(system, { bankId: 'lift-atrium-north', floor: 1 });
   assert.equal(view.cars.length, 2);
   assert.equal(view.destinations, null);
   assert.deepEqual(view.buttons.map((button) => button.action), ['up', 'down']);

@@ -129,7 +129,7 @@ test('two banks of four lifts, ten people per car, no stairs', () => {
   assert.ok(FLOOR1_LIFTS.every((lift) => lift.capacity === 10));
   const bankA = FLOOR1_LIFT_BANKS.find((bank) => bank.bank === 'a');
   const bankB = FLOOR1_LIFT_BANKS.find((bank) => bank.bank === 'b');
-  assert.deepEqual(bankA.levels, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(bankA.levels, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.deepEqual(bankB.levels, [2, 3, 4, 5, 6, 7, 8, 9]);
   const built = createMeridianElevators();
   assert.deepEqual(validateMeridianElevators(built), []);

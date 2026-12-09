@@ -25,23 +25,25 @@ import {
 import { doorLeafCenter } from '../../shared/hotel-door-geometry.mjs';
 
 /**
- * A walkable point inside the gallery a door belongs to. The residential floor
- * is four galleries (central, west, east, rear); routing is asserted inside
- * each gallery's own corridor, which is what a player actually walks.
+ * A walkable point on the loop corridor, two metres clear of the suite wall and
+ * six metres along it, so a route to the door has to follow the ring.
  */
 function wingStart(slot) {
-  if (slot.side === 'west' || slot.side === 'east') return { x: -30, z: -20 };
-  if (slot.x < -40) return { x: -64, z: 0 };
-  if (slot.x > 40) return { x: 64, z: 0 };
-  return { x: -9.2, z: 0 };
+  // Six metres along the wall, kept inside the loop's inner band so a corner
+  // suite's start point never lands outside the ring.
+  const along = (value) => Math.max(-46, Math.min(46, value));
+  if (slot.side === 'north') return { x: along(slot.x + (slot.x >= 0 ? -6 : 6)), z: slot.z - 2 };
+  if (slot.side === 'south') return { x: along(slot.x + (slot.x >= 0 ? -6 : 6)), z: slot.z + 2 };
+  if (slot.side === 'west') return { x: slot.x - 2, z: along(slot.z + (slot.z >= 0 ? -6 : 6)) };
+  return { x: slot.x + 2, z: along(slot.z + (slot.z >= 0 ? -6 : 6)) };
 }
 
-/** The gallery corridor lies on the far side of the leaf from the suite. */
+/** The loop corridor lies on the far side of the leaf from the suite. */
 function onCorridorSide(slot, point) {
-  if (slot.side === 'north') return point.z > slot.z;
-  if (slot.side === 'south') return point.z < slot.z;
-  if (slot.side === 'west') return point.x > slot.x;
-  return point.x < slot.x;
+  if (slot.side === 'north') return point.z < slot.z;
+  if (slot.side === 'south') return point.z > slot.z;
+  if (slot.side === 'west') return point.x < slot.x;
+  return point.x > slot.x;
 }
 
 /**
@@ -207,22 +209,21 @@ test('every hallway suite door has a reachable corridor-side approach, open or s
   }
 });
 
-test('the four residential galleries are joined by walkable corridor', () => {
-  // The rear gallery (336-347) links to the spine through its own opening, so
-  // a player can walk from the atrium galleries to the rear suites. This was a
-  // recorded gap until the link was built; the assertion is now a real gate.
+test('the residential loop joins every wing in one walkable corridor', () => {
+  // One continuous 4 m ring: every suite door on every wall opens onto the same
+  // corridor, and a player can walk from the north side to any corner.
   const hallway = hallwayOnFloor(4);
   const isWalkable = (x, z) => hallway.isWalkable(x, z);
-  const atrium = { x: -9.2, z: 0 };
+  const start = { x: 0, z: -46 };
   for (const [label, target] of [
-    ['west gallery', { x: -64, z: 0 }],
-    ['east gallery', { x: 64, z: 0 }],
+    ['north-west corner', { x: -46, z: -46 }],
+    ['north-east corner', { x: 46, z: -46 }],
+    ['south-east corner', { x: 46, z: 46 }],
+    ['south-west corner', { x: -46, z: 46 }],
   ]) {
-    const route = findInteriorPath(atrium, target, isWalkable);
-    assertAxisRoute(atrium, route, isWalkable, label);
+    const route = findInteriorPath(start, target, isWalkable);
+    assertAxisRoute(start, route, isWalkable, label);
   }
-  const rear = findInteriorPath(atrium, { x: -30, z: -20 }, isWalkable);
-  assertAxisRoute(atrium, rear, isWalkable, 'rear gallery');
 });
 
 test('the lobby restroom door stands on the hall side of its leaf', () => {
@@ -244,20 +245,20 @@ test('a shut leaf still lets the player reach its approach, and blocks only the 
 
   const approach = resolveDoorApproach({
     doorId: slot.doorId,
-    player: { x: -9.2, z: 0 },
+    player: { x: slot.x, z: -46 },
     isWalkable,
     center: { x: slot.x, z: slot.z },
     range: 3.2,
   });
   assert.ok(approach);
-  assert.ok(approach.z > -3.9, 'the approach is outside the closed leaf');
-  assert.equal(api.doorsBlockPoint([slot.doorRig], slot.x, -4.2, 0.28), true);
+  assert.ok(approach.z > -47.9, 'the approach is outside the closed leaf');
+  assert.equal(api.doorsBlockPoint([slot.doorRig], slot.x, slot.z, 0.28), true);
 
   // The player can stand at the approach and open the door there.
   assert.equal(isWalkable(approach.x, approach.z), true);
 
   slot.doorRig.setState(true, false, true);
-  assert.equal(api.doorsBlockPoint([slot.doorRig], slot.x, -4.2, 0.28), false);
+  assert.equal(api.doorsBlockPoint([slot.doorRig], slot.x, slot.z, 0.28), false);
 });
 
 test('a guest suite exit is physically reachable and crosses through the doorway', () => {

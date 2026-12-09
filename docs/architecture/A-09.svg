@@ -240,14 +240,14 @@
 <line x1="600.71" y1="146.69" x2="600.71" y2="151.89" stroke="#555" stroke-width="0.9" opacity="1"/>
 <line x1="609.29" y1="146.69" x2="609.29" y2="151.89" stroke="#555" stroke-width="0.9" opacity="1"/>
 <line x1="617.86" y1="146.69" x2="617.86" y2="151.89" stroke="#555" stroke-width="0.9" opacity="1"/>
-<rect x="506.43" y="346.43" width="137.14" height="51.43" fill="#ddd" stroke="#000" stroke-width="1.8" opacity="1"/>
-<line x1="508.43" y1="348.43" x2="641.57" y2="395.86" stroke="#000" stroke-width="1" opacity="1"/>
-<line x1="641.57" y1="348.43" x2="508.43" y2="395.86" stroke="#000" stroke-width="1" opacity="1"/>
-<rect x="506.43" y="432.14" width="137.14" height="51.43" fill="#ddd" stroke="#000" stroke-width="1.8" opacity="1"/>
-<line x1="508.43" y1="434.14" x2="641.57" y2="481.57" stroke="#000" stroke-width="1" opacity="1"/>
-<line x1="641.57" y1="434.14" x2="508.43" y2="481.57" stroke="#000" stroke-width="1" opacity="1"/>
-<text x="575" y="407.86" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.5" font-weight="400" fill="#555" text-anchor="middle" letter-spacing="0.3" opacity="1">RESIDENTIAL LIFT BANK A</text>
-<text x="575" y="493.57" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.5" font-weight="400" fill="#555" text-anchor="middle" letter-spacing="0.3" opacity="1">RESIDENTIAL LIFT BANK B</text>
+<rect x="501.29" y="340.43" width="48" height="11.14" fill="#ddd" stroke="#000" stroke-width="1.8" opacity="1"/>
+<line x1="503.29" y1="342.43" x2="547.29" y2="349.57" stroke="#000" stroke-width="1" opacity="1"/>
+<line x1="547.29" y1="342.43" x2="503.29" y2="349.57" stroke="#000" stroke-width="1" opacity="1"/>
+<rect x="600.71" y="478.43" width="48" height="11.14" fill="#ddd" stroke="#000" stroke-width="1.8" opacity="1"/>
+<line x1="602.71" y1="480.43" x2="646.71" y2="487.57" stroke="#000" stroke-width="1" opacity="1"/>
+<line x1="646.71" y1="480.43" x2="602.71" y2="487.57" stroke="#000" stroke-width="1" opacity="1"/>
+<text x="525.29" y="361.57" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.5" font-weight="400" fill="#555" text-anchor="middle" letter-spacing="0.3" opacity="1">GRAND ATRIUM LIFT BANK A</text>
+<text x="624.71" y="499.57" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.5" font-weight="400" fill="#555" text-anchor="middle" letter-spacing="0.3" opacity="1">GRAND ATRIUM LIFT BANK B</text>
 <rect x="565.43" y="280.43" width="19.14" height="12" fill="#fff" stroke="none" stroke-width="1" opacity="1"/>
 <line x1="566.43" y1="282.43" x2="566.43" y2="290.43" stroke="#bbb" stroke-width="1" opacity="1"/>
 <line x1="583.57" y1="282.43" x2="583.57" y2="290.43" stroke="#bbb" stroke-width="1" opacity="1"/>
@@ -307,9 +307,9 @@
 <text x="575" y="691.71" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#1a1a1a" text-anchor="middle" opacity="1">124 m MAIN PLATE</text>
 <text x="1120" y="470" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="700" fill="#000" text-anchor="start" letter-spacing="1" opacity="1">VERTICAL CIRCULATION</text>
 <line x1="1120" y1="477" x2="1560" y2="477" stroke="#000" stroke-width="0.8" opacity="1"/>
-<text x="1120" y="494" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Residential Lift Bank A</text>
+<text x="1120" y="494" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Grand Atrium Lift Bank A</text>
 <text x="1560" y="494" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">LIFT</text>
-<text x="1120" y="509" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Residential Lift Bank B</text>
+<text x="1120" y="509" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Grand Atrium Lift Bank B</text>
 <text x="1560" y="509" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">LIFT</text>
 <rect x="70" y="790" width="21.43" height="8" fill="#fff" stroke="#000" stroke-width="1" opacity="1"/>
 <rect x="91.43" y="790" width="21.43" height="8" fill="#000" stroke="#000" stroke-width="1" opacity="1"/>
@@ -357,9 +357,5 @@
 <text x="1132" y="990" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.7" opacity="1">ARCHITECTURAL · BLACK &amp; WHITE PRESENTATION</text>
 <text x="1132" y="1008" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#999" text-anchor="start" opacity="1">Do not scale from this drawing. All dimensions in metres.</text>
 <text x="1132" y="1024" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#999" text-anchor="start" opacity="1">Original LoftLife design. Suites 14.0 × 14.0 m; gallery levels as drawn.</text>
-<<<<<<< HEAD
-<text x="1132" y="1038" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.6" font-weight="400" fill="#999" text-anchor="start" opacity="1">Level heights: B1 5 m · L1 9.6 m · L2 7.2 m · L3 3.6 m · L4 3.6 m · L5 3.6 m · L6 3.6 m · L7 3.6 m · L8 3.6 m · L9 3.6 m · Roof 5.4 m</text>
-=======
-<text x="1132" y="1038" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.6" font-weight="400" fill="#999" text-anchor="start" opacity="1">Level heights: B1 5 m · L1 9.6 m · L2 12 m · L3 3.6 m · L4 3.6 m · L5 3.6 m · L6 3.6 m · L7 3.6 m · L8 3.6 m · L9 5.4 m</text>
->>>>>>> origin/freebuff/3cbab2a35250f78b8f65d36a
+<text x="1132" y="1038" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.6" font-weight="400" fill="#999" text-anchor="start" opacity="1">Level heights: LL 5 m · L1 9.6 m · L2 12 m · L3 3.6 m · L4 3.6 m · L5 3.6 m · L6 3.6 m · L7 3.6 m · L8 3.6 m · L9 3.6 m · R 5.4 m</text>
 </svg>

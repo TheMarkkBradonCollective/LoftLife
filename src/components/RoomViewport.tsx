@@ -620,8 +620,8 @@ function syncOutdoorExposure(
  */
 const L2_CAPTURE_VIEWS: Record<string, { x: number; z: number; h: number; tx: number; tz: number; th?: number }> = {
   'casino-entry': { x: 2, z: 18, h: 6.5, tx: 0, tz: -10, th: 1.6 },
-  'arcade-hall': { x: -24, z: -34, h: 4.5, tx: -33, tz: -20 },
-  'music-venue': { x: 23.5, z: -24, h: 6.0, tx: 33, tz: -26 },
+  'arcade-hall': { x: -22.4, z: -24, h: 6.2, tx: -32, tz: -24, th: 1.0 },
+  'music-venue': { x: 23.6, z: -24, h: 3.6, tx: 33, tz: -24, th: 1.6 },
   'ent-event-space': { x: -29, z: 14, h: 2.8, tx: -29, tz: 32 },
   'ent-bar': { x: 29, z: 32, h: 2.6, tx: 29, tz: 15 },
   'theatre-foyer': { x: 18, z: -45.5, h: 4, tx: -30, tz: -45.5 },

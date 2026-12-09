@@ -8,21 +8,16 @@ suite numbers and door slots are runtime values, not an illustration.
 
 > Regenerate with `npm run plans:render` (or `node scripts/render-architecture-plans.mjs`).
 
-<<<<<<< HEAD
-**LoftLife Meridian** · City Resort, Marketplace & Residences · 11 levels · 305 suites · 52.4 m · 212 × 144 m envelope.
-=======
-**LoftLife Meridian** · City Resort, Marketplace & Residences · 10 levels · 281 suites · 53.6 m · 212 × 144 m envelope.
->>>>>>> origin/freebuff/3cbab2a35250f78b8f65d36a
+**LoftLife Meridian** · City Resort, Marketplace & Residences · 11 levels · 305 suites · 57.2 m · 212 × 144 m envelope.
 
 ## Drawing index
 
 | Drawing | Title | Content |
 | --- | --- | --- |
 | [A-10](A-10-overview.svg) | Building overview & section | Eleven stacked levels to scale, core shafts, heights, building data |
-| [A-00](A-00.svg) | B1 — The Marketplace | Complete floor plan, 18632 m², 9 plate(s) |
-| [A-01](A-01.svg) | L1 — Grand Lobby, Retail & Dining | Complete floor plan, 17360 m², 7 plate(s) |
-<<<<<<< HEAD
-| [A-02](A-02.svg) | L2 — Casino & Entertainment | Complete floor plan, 14080 m², 4 plate(s) |
+| [A-00](A-00.svg) | LL — Lower Level Marketplace | Complete floor plan, 15376 m², 1 plate(s) |
+| [A-01](A-01.svg) | L1 — Grand Atrium, Fashion, Dining, Entertainment & Lifestyle | Complete floor plan, 7776 m², 5 plate(s) |
+| [A-02](A-02.svg) | L2 — Entertainment: Theatre, Nightclub, Casino & Cannabis Lounge | Complete floor plan, 12960 m², 5 plate(s) |
 | [A-03](A-03.svg) | L3 — Resident Suites 301 – 347 & Winter Garden | Complete floor plan, 15376 m², 1 plate(s) |
 | [A-04](A-04.svg) | L4 — Resident Suites 401 – 447 & Reading Library | Complete floor plan, 15376 m², 1 plate(s) |
 | [A-05](A-05.svg) | L5 — Resident Suites 501 – 547 & Residents Fitness | Complete floor plan, 15376 m², 1 plate(s) |
@@ -30,19 +25,8 @@ suite numbers and door slots are runtime values, not an illustration.
 | [A-07](A-07.svg) | L7 — Resident Suites 701 – 747 & Residents Kitchen | Complete floor plan, 15376 m², 1 plate(s) |
 | [A-08](A-08.svg) | L8 — Resident Suites 801 – 847 & Club Lounge | Complete floor plan, 15376 m², 1 plate(s) |
 | [A-09](A-09.svg) | L9 — Sky Residences · Penthouses 901 – 924 & Sky Lounge | Complete floor plan, 15376 m², 1 plate(s) |
-| [A-10](A-10.svg) | Roof — Roof Resort | Complete floor plan, 10496 m², 4 plate(s) |
+| [A-10](A-10.svg) | R — Roof · Pool, Bar & Lounge | Complete floor plan, 15376 m², 1 plate(s) |
 | [A-11](A-11-directory.svg) | Building directory | Level directory, circulation schedule and all 305 suite numbers |
-=======
-| [A-02](A-02.svg) | L2 — Entertainment: Theatre, Nightclub, Casino & Cannabis Lounge | Complete floor plan, 12960 m², 5 plate(s) |
-| [A-03](A-03.svg) | L3 — Resident Suites 301 – 347 & Winter Garden | Complete floor plan, 2475.6 m², 4 plate(s) |
-| [A-04](A-04.svg) | L4 — Resident Suites 401 – 447 & Residents Library | Complete floor plan, 2475.6 m², 4 plate(s) |
-| [A-05](A-05.svg) | L5 — Resident Suites 501 – 547 & Residents Fitness | Complete floor plan, 2475.6 m², 4 plate(s) |
-| [A-06](A-06.svg) | L6 — Resident Suites 601 – 647 & Sky Terrace | Complete floor plan, 2475.6 m², 4 plate(s) |
-| [A-07](A-07.svg) | L7 — Resident Suites 701 – 747 & Housekeeping | Complete floor plan, 2475.6 m², 4 plate(s) |
-| [A-08](A-08.svg) | L8 — Resident Suites 801 – 847 & Club Lounge | Complete floor plan, 2475.6 m², 4 plate(s) |
-| [A-09](A-09.svg) | L9 — Rooftop Resort | Complete floor plan, 10496 m², 4 plate(s) |
-| [A-11](A-11-directory.svg) | Building directory | Level directory, circulation schedule and all 281 suite numbers |
->>>>>>> origin/freebuff/3cbab2a35250f78b8f65d36a
 
 ## Suite room plans
 
@@ -62,13 +46,8 @@ Every private suite has its own 1:50 plan in [rooms/](rooms/): **305 drawings**.
 
 | Item | Value |
 | --- | --- |
-<<<<<<< HEAD
 | Levels | 11 (B1 + L1 + L2 + 7 residential + rooftop) |
-| Overall height | 52.4 m |
-=======
-| Levels | 10 (B1 + L1 + L2 + 6 residential + rooftop) |
-| Overall height | 53.6 m |
->>>>>>> origin/freebuff/3cbab2a35250f78b8f65d36a
+| Overall height | 57.2 m |
 | Typical floor-to-floor | 4.05 m |
 | Building envelope | 212 × 144 m |
 | Suite module | 14.0 × 14.0 m (196 m²) |
@@ -77,17 +56,16 @@ Every private suite has its own 1:50 plan in [rooms/](rooms/): **305 drawings**.
 | Guest rooms | 24 designated, allocated before resident rooms |
 | Lift banks | 8 |
 | Stairs | 4 |
-| Escalators | 2 (B1 ↔ L1) |
+| Escalators | 0 (B1 ↔ L1) |
 | Structure | 9 m grid, 0.6 m composite columns |
 
 ### Level areas and heights
 
 | Level | Name | Use | Plates | Area m² | Clear height m |
 | --- | --- | --- | --- | --- | --- |
-| B1 | The Marketplace | retail | 9 | 18632 | 5 |
-| L1 | Grand Lobby, Retail & Dining | public | 7 | 17360 | 9.6 |
-<<<<<<< HEAD
-| L2 | Casino & Entertainment | entertainment | 4 | 14080 | 7.2 |
+| LL | Lower Level Marketplace | retail | 1 | 15376 | 5 |
+| L1 | Grand Atrium, Fashion, Dining, Entertainment & Lifestyle | public | 5 | 7776 | 9.6 |
+| L2 | Entertainment: Theatre, Nightclub, Casino & Cannabis Lounge | entertainment | 5 | 12960 | 12 |
 | L3 | Resident Suites 301 – 347 & Winter Garden | residential | 1 | 15376 | 3.6 |
 | L4 | Resident Suites 401 – 447 & Reading Library | residential | 1 | 15376 | 3.6 |
 | L5 | Resident Suites 501 – 547 & Residents Fitness | residential | 1 | 15376 | 3.6 |
@@ -95,17 +73,7 @@ Every private suite has its own 1:50 plan in [rooms/](rooms/): **305 drawings**.
 | L7 | Resident Suites 701 – 747 & Residents Kitchen | residential | 1 | 15376 | 3.6 |
 | L8 | Resident Suites 801 – 847 & Club Lounge | residential | 1 | 15376 | 3.6 |
 | L9 | Sky Residences · Penthouses 901 – 924 & Sky Lounge | residential | 1 | 15376 | 3.6 |
-| Roof | Roof Resort | recreation | 4 | 10496 | 5.4 |
-=======
-| L2 | Entertainment: Theatre, Nightclub, Casino & Cannabis Lounge | entertainment | 5 | 12960 | 12 |
-| L3 | Resident Suites 301 – 347 & Winter Garden | residential | 4 | 2475.6 | 3.6 |
-| L4 | Resident Suites 401 – 447 & Residents Library | residential | 4 | 2475.6 | 3.6 |
-| L5 | Resident Suites 501 – 547 & Residents Fitness | residential | 4 | 2475.6 | 3.6 |
-| L6 | Resident Suites 601 – 647 & Sky Terrace | residential | 4 | 2475.6 | 3.6 |
-| L7 | Resident Suites 701 – 747 & Housekeeping | residential | 4 | 2475.6 | 3.6 |
-| L8 | Resident Suites 801 – 847 & Club Lounge | residential | 4 | 2475.6 | 3.6 |
-| L9 | Rooftop Resort | recreation | 4 | 10496 | 5.4 |
->>>>>>> origin/freebuff/3cbab2a35250f78b8f65d36a
+| R | Roof · Pool, Bar & Lounge | recreation | 1 | 15376 | 5.4 |
 
 ## Vertical circulation
 
@@ -113,29 +81,16 @@ Every private suite has its own 1:50 plan in [rooms/](rooms/): **305 drawings**.
 | --- | --- | --- |
 | Atrium North Lift Bank | elevator | B1, L1, L2 |
 | Atrium South Lift Bank | elevator | B1, L1, L2 |
-<<<<<<< HEAD
-| Fashion Wing Lift Bank | elevator | B1, L1, L2 |
-| Dining Wing Lift Bank | elevator | B1, L1, L2 |
-| Garden Wing Lift Bank | elevator | B1, L1, L2 |
-| Service Lift | elevator | B1, L1, L2 |
-| Residential Lift Bank A | elevator | B1, L1, L2, L3, L4, L5, L6, L7, L8, L9, L10 |
-| Residential Lift Bank B | elevator | L2, L3, L4, L5, L6, L7, L8, L9 |
-| Fashion Wing Stair | stair | B1, L1, L2 |
-| Dining Wing Stair | stair | B1, L1, L2 |
-| Garden Wing Stair | stair | B1, L1, L2 |
-| Grand Atrium Stair | stair | B1, L1, L2 |
-=======
-| Fashion Wing Lift Bank | elevator | B1, L1, L3, L4, L5, L6, L7, L8 |
-| Dining Wing Lift Bank | elevator | B1, L1, L3, L4, L5, L6, L7, L8 |
-| Garden Wing Lift Bank | elevator | B1, L1, L3, L4, L5, L6, L7, L8, L9 |
-| Service Lift | elevator | B1, L1 |
-| Fashion Wing Stair | stair | B1, L1, L3, L4, L5, L6, L7, L8, L9 |
-| Dining Wing Stair | stair | B1, L1, L3, L4, L5, L6, L7, L8, L9 |
-| Garden Wing Stair | stair | B1, L1, L3, L4, L5, L6, L7, L8, L9 |
-| Grand Atrium Stair | stair | B1, L1 |
->>>>>>> origin/freebuff/3cbab2a35250f78b8f65d36a
-| Fashion Row Escalator | escalator | B1 ↔ L1 at x -22, z 14 |
-| Beauty Row Escalator | escalator | B1 ↔ L1 at x 18, z 14 |
+| Fashion Wing Lift Bank | elevator |  |
+| Dining Wing Lift Bank | elevator |  |
+| Garden Wing Lift Bank | elevator |  |
+| Service Lift | elevator | B1, L2 |
+| Grand Atrium Lift Bank A | elevator | B1, L1, L2, L3, L4, L5, L6, L7, L8, L9, L10 |
+| Grand Atrium Lift Bank B | elevator | L2, L3, L4, L5, L6, L7, L8, L9 |
+| Fashion Wing Stair | stair |  |
+| Dining Wing Stair | stair |  |
+| Garden Wing Stair | stair |  |
+| Grand Atrium Stair | stair |  |
 
 ## Room numbering
 

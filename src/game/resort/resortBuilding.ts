@@ -15,6 +15,7 @@ import {
   RESIDENTIAL_PLATES,
   RESIDENTIAL_FLOOR_BOUNDS,
   RESIDENTIAL_PLANS,
+  LEVEL_ROOFTOP,
   levelByNumber,
   levelPlates,
   levelSpaces,
@@ -664,35 +665,46 @@ function addSeat(ctx: FurnishContext, mesh: THREE.Group, spec: Omit<SeatSpec, 'i
   ctx.seats.push({ ...spec, y: spec.y ?? 0.46 });
 }
 
-function furnishLounge(ctx: FurnishContext, room: Rect, dense = false) {
+function furnishLounge(ctx: FurnishContext, room: Rect, dense = false, front?: Opening | null) {
   // A lounge is a row of seats along its back wall with a coffee table in
-  // front of each. The count and the table offset follow the real depth, so a
-  // shallow 10 × 5 room cannot push furniture through its wall.
+  // front of each. The wall opposite the door is the back wall: a room whose
+  // door is on its north wall must not put the row over the doorway. The count
+  // and the table offset follow the real depth, so a shallow room cannot push
+  // furniture through its wall.
+  const side = front?.side ?? 'south';
+  const alongX = side === 'north' || side === 'south';
   const inset = 1.1;
-  const usable = Math.max(1.2, room.w - inset * 2);
+  const span = alongX ? room.w : room.d;
+  const usable = Math.max(1.2, span - inset * 2);
   const count = Math.max(1, Math.min(dense ? 4 : 2, Math.floor(usable / 2.6)));
-  const backZ = room.z + Math.min(1.0, room.d * 0.22);
+  const back = side === 'north' ? room.z + room.d - 1.0 : side === 'south' ? room.z + 1.0 : side === 'west' ? room.x + room.w - 1.0 : room.x + 1.0;
+  const yaw = side === 'north' ? Math.PI : side === 'west' ? -Math.PI / 2 : side === 'east' ? Math.PI / 2 : 0;
   for (let i = 0; i < count; i += 1) {
     const t = count === 1 ? 0.5 : (i + 0.5) / count;
-    const x = room.x + inset + usable * t;
-    const z = backZ;
-    addSeat(ctx, place(new THREE.Group(), sofa(i % 2 ? MAT.fabricSage : MAT.fabricForest), x, 0, z, 0), {
+    const u = (alongX ? room.x : room.z) + inset + usable * t;
+    const x = alongX ? u : back;
+    const z = alongX ? back : u;
+    addSeat(ctx, place(new THREE.Group(), sofa(i % 2 ? MAT.fabricSage : MAT.fabricForest), x, 0, z, yaw), {
       id: `sofa-${Math.round(x)}-${Math.round(z)}`,
       label: 'Lounge Sofa',
       x,
       z,
-      yaw: 0,
+      yaw,
       kind: 'sofa',
     });
-    const tableZ = Math.min(room.z + room.d - 1.2, z + 1.25);
-    if (tableZ - z > 0.9) {
-      place(ctx.group, diningTable(1.1, 0.6), x, 0, tableZ);
-      ctx.blockers.push({ x, z: tableZ, hw: 0.6, hd: 0.35 });
+    const toward = side === 'north' ? -1 : side === 'south' ? 1 : side === 'west' ? 1 : -1;
+    const tableX = alongX ? x : Math.max(room.x + 1.2, Math.min(room.x + room.w - 1.2, x + toward * 1.25));
+    const tableZ = alongX ? Math.max(room.z + 1.2, Math.min(room.z + room.d - 1.2, z + toward * 1.25)) : z;
+    if (Math.hypot(tableX - x, tableZ - z) > 0.9) {
+      place(ctx.group, diningTable(1.1, 0.6), tableX, 0, tableZ, alongX ? 0 : Math.PI / 2);
+      ctx.blockers.push({ x: tableX, z: tableZ, hw: alongX ? 0.6 : 0.35, hd: alongX ? 0.35 : 0.6 });
     }
   }
+  const cornerZ = side === 'north' ? room.z + room.d - 0.8 : room.z + 0.8;
+  const cornerX = side === 'west' ? room.x + room.w - 0.8 : room.x + 0.8;
   for (const corner of [
-    { x: room.x + 0.8, z: room.z + 0.8 },
-    { x: room.x + room.w - 0.8, z: room.z + 0.8 },
+    { x: cornerX, z: cornerZ },
+    { x: side === 'west' ? cornerX : room.x + room.w - 0.8, z: side === 'north' || side === 'south' ? cornerZ : room.z + room.d - 0.8 },
   ]) {
     place(ctx.group, planter(), corner.x, 0, corner.z);
     ctx.blockers.push({ x: corner.x, z: corner.z, hw: 0.42, hd: 0.42 });
@@ -1004,43 +1016,67 @@ function furnishSlots(ctx: FurnishContext, room: Rect) {
   });
 }
 
-function furnishBar(ctx: FurnishContext, room: Rect, name: string) {
-  const length = Math.min(room.w - 3, 9);
-  const cx = room.x + room.w / 2;
-  const cz = room.z + 2.2;
-  place(ctx.group, counter(length, MAT.walnut, MAT.stone), cx, 0, cz);
-  place(ctx.group, barBack(length), cx, 0, cz - 1.1, Math.PI);
-  ctx.blockers.push({ x: cx, z: cz, hw: length / 2, hd: 0.5 });
-  ctx.blockers.push({ x: cx, z: cz - 1.1, hw: length / 2, hd: 0.3 });
+function furnishBar(ctx: FurnishContext, room: Rect, name: string, front?: Opening | null) {
+  // The counter stands on the wall opposite the door, with its bottle shelf
+  // against that wall. A north-facing door must not put the back bar in the
+  // doorway. `u` runs along the counter, `v` runs from the door into the room.
+  const side = front?.side ?? 'south';
+  const horizontal = side === 'north' || side === 'south';
+  const vIn = side === 'north' || side === 'west' ? 1 : -1;
+  const depth = horizontal ? room.d : room.w;
+  const doorV = side === 'north' ? room.z : side === 'south' ? room.z + room.d : side === 'west' ? room.x : room.x + room.w;
+  const backV = doorV + vIn * depth;
+  const span = horizontal ? room.w : room.d;
+  const length = Math.min(span - 3, 9);
+  const cu = (horizontal ? room.x : room.z) + span / 2;
+  const cv = backV - vIn * 2.2;
+  const at = (u: number, v: number) => (horizontal ? { x: u, z: v } : { x: v, z: u });
+  const box = (a: number, b: number) => (horizontal ? { hw: a, hd: b } : { hw: b, hd: a });
+  const yawAlong = horizontal ? 0 : Math.PI / 2;
+  place(ctx.group, counter(length, MAT.walnut, MAT.stone), at(cu, cv).x, 0, at(cu, cv).z, yawAlong);
+  const shelf = at(cu, backV - vIn * 0.6);
+  place(ctx.group, barBack(length), shelf.x, 0, shelf.z, yawAlong + (vIn > 0 ? 0 : Math.PI));
+  ctx.blockers.push({ x: at(cu, cv).x, z: at(cu, cv).z, ...box(length / 2, 0.5) });
+  ctx.blockers.push({ x: shelf.x, z: shelf.z, ...box(length / 2, 0.3) });
   for (let i = 0; i < Math.floor(length / 1.1); i += 1) {
-    const x = cx - length / 2 + 0.8 + i * 1.1;
-    place(ctx.group, diningChair(MAT.fabricForest), x, 0, cz + 0.95, Math.PI);
-    ctx.seats.push({ id: `bar-${Math.round(x)}`, label: 'Bar Stool', x, z: cz + 0.95, yaw: Math.PI, kind: 'chair' });
+    const u = cu - length / 2 + 0.8 + i * 1.1;
+    const seat = at(u, cv - vIn * 0.95);
+    place(ctx.group, diningChair(MAT.fabricForest), seat.x, 0, seat.z, horizontal ? (vIn > 0 ? Math.PI : 0) : vIn > 0 ? Math.PI / 2 : -Math.PI / 2);
+    ctx.seats.push({ id: `bar-${Math.round(u)}`, label: 'Bar Stool', x: seat.x, z: seat.z, yaw: horizontal ? (vIn > 0 ? Math.PI : 0) : vIn > 0 ? Math.PI / 2 : -Math.PI / 2, kind: 'chair' });
   }
-  // Side banquettes and two high tables keep the floor from reading empty.
-  const rows = Math.max(1, Math.min(2, Math.floor((room.d - 6) / 6)));
+  // Side banquettes and high tables fill the floor between the bar and the
+  // door. They stop 2.6 m short of the door wall, so the doorway stays clear.
+  const limitV = doorV + vIn * 2.6;
+  const firstRow = cv - vIn * 4.2;
+  const gap = Math.abs(limitV - firstRow);
+  const rows = gap < 4.2 ? 0 : Math.min(2, Math.floor(gap / 5.2) + 1);
   for (let i = 0; i < rows; i += 1) {
-    const z = cz + 4.2 + i * 5.2;
-    for (const side of [-1, 1]) {
-      const x = cx + side * Math.min(4.6, room.w / 2 - 1.6);
-      const sofaMesh = sofa(side > 0 ? MAT.fabricSage : MAT.fabricForest);
-      sofaMesh.position.set(x, 0, z);
-      sofaMesh.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+    const raw = cv - vIn * (4.2 + i * 5.2);
+    const v = vIn > 0 ? Math.max(limitV, raw) : Math.min(limitV, raw);
+    for (const dir of [-1, 1]) {
+      const u = cu + dir * Math.min(4.6, span / 2 - 1.6);
+      const sofaAt = at(u, v);
+      const sofaMesh = sofa(dir > 0 ? MAT.fabricSage : MAT.fabricForest);
+      sofaMesh.position.set(sofaAt.x, 0, sofaAt.z);
+      sofaMesh.rotation.y = horizontal ? (dir > 0 ? -Math.PI / 2 : Math.PI / 2) : dir > 0 ? Math.PI : 0;
       ctx.group.add(sofaMesh);
-      ctx.blockers.push({ x, z, hw: 0.6, hd: 1.1 });
-      ctx.seats.push({ id: `bar-sofa-${i}-${side}`, label: 'Bar Banquette', x, z, yaw: side > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'sofa', y: 0.45 });
+      ctx.blockers.push({ x: sofaAt.x, z: sofaAt.z, ...box(0.6, 1.1) });
+      ctx.seats.push({ id: `bar-sofa-${i}-${dir}`, label: 'Bar Banquette', x: sofaAt.x, z: sofaAt.z, yaw: sofaMesh.rotation.y, kind: 'sofa', y: 0.45 });
+      const tableAt = at(u - dir * 1.3, v);
       const table = diningTable(1.0, 0.6);
-      table.position.set(x - side * 1.3, 0, z);
+      table.position.set(tableAt.x, 0, tableAt.z);
+      table.rotation.y = yawAlong;
       ctx.group.add(table);
-      ctx.blockers.push({ x: x - side * 1.3, z, hw: 0.5, hd: 0.35 });
+      ctx.blockers.push({ x: tableAt.x, z: tableAt.z, ...box(0.5, 0.35) });
     }
   }
+  const anchor = at(cu, cv - vIn * 0.9);
   ctx.anchors.push({
     id: `bar-${Math.round(room.x)}`,
     label: name,
     hint: 'Order a drink',
-    x: cx,
-    z: cz + 0.9,
+    x: anchor.x,
+    z: anchor.z,
     range: 3,
     serves: 'drink',
   });
@@ -1084,13 +1120,22 @@ function furnishSpa(ctx: FurnishContext, room: Rect) {
   });
 }
 
-function furnishArcade(ctx: FurnishContext, room: Rect) {
+function furnishArcade(ctx: FurnishContext, room: Rect, front?: Opening | null) {
   const rows = Math.max(1, Math.floor(room.d / 3));
   const cols = Math.max(2, Math.floor(room.w / 2.2));
+  // Keep the doorway apron clear: a cabinet never stands in the 1.9 m strip in
+  // front of the opening, so a player can walk in and turn.
+  const apron = front
+    ? { x0: front.side === 'west' ? room.x : front.side === 'east' ? room.x + room.w - 1.9 : front.at - front.width / 2 - 0.4,
+        x1: front.side === 'west' ? room.x + 1.9 : front.side === 'east' ? room.x + room.w : front.at + front.width / 2 + 0.4,
+        z0: front.side === 'north' ? room.z : front.side === 'south' ? room.z + room.d - 1.9 : front.at - front.width / 2 - 0.4,
+        z1: front.side === 'north' ? room.z + 1.9 : front.side === 'south' ? room.z + room.d : front.at + front.width / 2 + 0.4 }
+    : null;
   for (let cx = 0; cx < cols; cx += 1) {
     for (let cz = 0; cz < rows; cz += 1) {
       const x = room.x + 1.2 + cx * 2.0;
       const z = room.z + 2 + cz * 2.4;
+      if (apron && x + 0.45 > apron.x0 && x - 0.45 < apron.x1 && z + 0.4 > apron.z0 && z - 0.4 < apron.z1) continue;
       place(ctx.group, arcadeMachine(), x, 0, z, 0);
       ctx.blockers.push({ x, z, hw: 0.45, hd: 0.4 });
     }
@@ -1190,7 +1235,7 @@ export function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string
   }
   // A plan category is more reliable than a room name: a "Game Lounge" is
   // still the arcade floor, not a sofa lounge.
-  if (space.kind === 'arcade') return furnishArcade(ctx, room);
+  if (space.kind === 'arcade') return furnishArcade(ctx, room, front);
   if (space.kind === 'event') return furnishLounge(ctx, room, true);
   if (space.kind === 'service' || space.kind === 'circulation') {
     if (label.includes('office')) furnishOffice(ctx, room);
@@ -1198,7 +1243,7 @@ export function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string
   }
   if (tiny) return;
   if (label.includes('cannabis')) return furnishCannabisLounge(ctx, room);
-  if (label.includes('bar') && !label.includes('restroom')) return furnishBar(ctx, room, space.name);
+  if (/\bbar\b/.test(label) && !label.includes('restroom')) return furnishBar(ctx, room, space.name, front);
   if (label.includes('cafeteria') || label.includes('dining') || label.includes('grill')) return furnishDining(ctx, room);
   if (label.includes('boutique') || label.includes('gift') || label.includes('provisions') || label.includes('jeweller') || label.includes('florist')) {
     return furnishShops(ctx, room, space.name, front);
@@ -1218,7 +1263,7 @@ export function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string
   }
   if (label.includes('gaming hall') || label.includes('high-limit') || label.includes('poker')) return furnishCasino(ctx, room);
   if (label.includes('slot')) return furnishSlots(ctx, room);
-  if (label.includes('arcade')) return furnishArcade(ctx, room);
+  if (label.includes('arcade')) return furnishArcade(ctx, room, front);
   if (label.includes('theatre')) return furnishTheatre(ctx, room);
   if (label.includes('bowling')) return furnishBowling(ctx, room);
   if (label.includes('fitness') || label.includes('gym')) return furnishGym(ctx, room);
@@ -1226,12 +1271,12 @@ export function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string
   // spa. A plain includes() check furnished the Event Space with treatment beds.
   if (/\bspa\b/.test(label) || label.includes('treatment') || label.includes('wellness') || label.includes('sauna')) return furnishSpa(ctx, room);
   if (label.includes('lounge') || label.includes('reception') || label.includes('concierge') || label.includes('winter garden') || label.includes('reading')) {
-    return furnishLounge(ctx, room, label.includes('lounge'));
+    return furnishLounge(ctx, room, label.includes('lounge'), front);
   }
   if (label.includes('theatre')) return furnishTheatre(ctx, room);
-  if (label.includes('stage')) return furnishArcade(ctx, room);
+  if (label.includes('stage')) return furnishArcade(ctx, room, front);
   if (label.includes('pool bar')) return furnishPoolBar(ctx, room);
-  furnishLounge(ctx, room, false);
+  furnishLounge(ctx, room, false, front);
 }
 
 function buildCeiling(group: THREE.Group, plates: Rect[], height: number, lights: number) {
@@ -2448,6 +2493,9 @@ export function buildMeridianLobby(): HotelLobbyHandles {
   // module: no leaf, no frame rig, and nothing to open. Only the restroom
   // entrance is a real door here.
   {
+    // The leaf must fill the 2.4 m opening the plan cuts into the restroom's
+    // east wall, or a strip of the parlour shows through beside the door.
+    const restroom = level.spaces.find((space) => space.id === 'atrium-restrooms');
     const spec = { id: 'lobby:restrooms', side: 'east' as const, x: 15.5, z: 7.5, label: 'Atrium Restrooms' };
     const rig = placePlanDoor(
       group,
@@ -2455,7 +2503,7 @@ export function buildMeridianLobby(): HotelLobbyHandles {
       'bathroom',
       { x: spec.x, z: spec.z },
       spec.side,
-      { width: 1.2, height: 2.2 },
+      { width: restroom?.door?.width ?? 2.4, height: 2.3 },
       { frame: PALETTE.walnut, leaf: PALETTE.walnut },
       spec.label
     );
@@ -4237,6 +4285,7 @@ function roofPalm(height = 5.6, lean = 0, seeds = 3) {
 export function buildMeridianRooftop(): RooftopHandles {
   const level = levelByNumber(LEVEL_ROOFTOP)!;
   const plates = levelPlates(level) as Rect[];
+  const plate = plates[0] as Rect;
   const group = new THREE.Group();
   const blockers: Blocker[] = [];
   const seats: RooftopSeat[] = [];

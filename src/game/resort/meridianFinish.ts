@@ -726,13 +726,16 @@ function furnishEvent(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanR
     range: 3.4,
   });
 
-  // Banquet rounds, leaving the aisles and the entrance clear.
+  // Banquet rounds, leaving the aisles and the entrance clear. A shallow
+  // gathering room holds the stage only; a round placed past its depth would
+  // sit in the next room.
   const twoColumns = W >= 11;
   const radius = twoColumns ? 0.85 : 0.75;
   const fromBack = 6.4;
-  const rows = Math.max(1, Math.floor((D - fromBack - 1.8) / 3.4));
+  const lastRow = D - 1.8;
+  const rows = lastRow < fromBack ? 0 : Math.max(1, Math.floor((lastRow - fromBack) / 3.4) + 1);
   for (let row = 0; row < rows; row += 1) {
-    const v = fromBack + row * 3.4;
+    const v = Math.min(lastRow, fromBack + row * 3.4);
     const columns = twoColumns ? [0.3, 0.7] : [0.5];
     for (const u of columns) {
       const p = roomPoint(room, options, u, v);

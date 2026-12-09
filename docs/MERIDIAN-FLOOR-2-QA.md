@@ -109,22 +109,27 @@ Hall (#15), Cannabis Lounge (#21), Arcade (#2), Live Music Venue (#3), Event Spa
 
 ![Mobile lobby](./screenshots/floor2-mobile-lobby.png)
 
-Mobile defects found, not all fixed:
+Mobile defects found in this pass, now fixed by the integrated HUD:
 
-- The location title wraps to two lines at 390 px and sits close to the voice control.
-- The bottom-centre interaction hint overlaps the vitals panel.
-- The minimap action row is tight against the vitals panel.
+- The location title wraps to two lines at 390 px and sits close to the voice control. It is one
+  line in the integrated build, clear of the voice control.
+- The bottom-centre interaction hint overlapped the vitals panel. The touch HUD places the prompt
+  in the action cluster, clear of vitals.
+- The minimap action row sat tight against the vitals panel. Vitals are bottom-right and the
+  minimap with its MAP/FLOOR row is bottom-left at 390 × 844 and 844 × 390.
 
-These are HUD layout issues, not room issues. Fixing them needs a phone layout pass on the shared
-HUD, which is outside this Floor 2 change.
+Re-checked on the integrated branch at 390 × 844 portrait and 844 × 390 landscape: no overlap,
+no horizontal scroll (`scrollWidth` equals the viewport width).
 
 ## Remaining visual gaps
 
 - Theatre still is the auditorium from the back rows; the stage is above the frame.
-- Live Music Venue and Arcade stills are close views; they show the stage or cabinets but not the
-  whole room.
 - Theatre Restrooms still is a plain white service room with no visible fixture.
 - The private salon table top reads as a crescent from the capture angle.
+
+The Arcade capture now uses its own shell id (`arcade-hall`), so the still frames the cabinet hall
+instead of the gaming-hall arrival. The Live Music Venue camera stands at the door and looks down
+the room instead of at the stage from one side.
 
 ## Checks
 

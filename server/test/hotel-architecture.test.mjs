@@ -206,8 +206,8 @@ test('the elevator serves every level from the marketplace to the rooftop', () =
   assert.ok(ids.includes('B1'));
   // A guest sees the lobby, the marketplace, the casino level, the shared
   // Roof and the residential floor that holds the suite they were allocated.
-  assert.deepEqual(guestElevatorStops('311').map((stop) => stop.id), [9, 3, 2, 'L', 'B1']);
-  assert.deepEqual(guestElevatorStops('811').map((stop) => stop.id), [9, 8, 2, 'L', 'B1']);
+  assert.deepEqual(guestElevatorStops('311').map((stop) => stop.id), [10, 3, 2, 'L', 'B1']);
+  assert.deepEqual(guestElevatorStops('811').map((stop) => stop.id), [10, 8, 2, 'L', 'B1']);
 });
 
 test('the marketplace is a full underground shopping level', () => {
@@ -346,7 +346,7 @@ test('Level 2 is the approved plus footprint with four destination wings', () =>
   assert.ok(byId('nightclub').z >= 0, 'the Nightclub is the south arm');
   assert.ok(byId('gaming-hall').x + byId('gaming-hall').w <= 0, 'the Casino is the west wing');
   assert.ok(byId('cannabis-lounge').x >= 0, 'the Cannabis Lounge is the east wing');
-  assert.deepEqual(level.cores.sort(), ['lift-atrium-north', 'lift-atrium-south']);
+  assert.deepEqual(level.cores.sort(), ['lift-atrium-north', 'lift-atrium-south', 'lift-bank-a', 'lift-bank-b']);
   assert.equal(level.plates.reduce((sum, plate) => sum + plate.w * plate.d, 0), levelArea(level));
 });
 

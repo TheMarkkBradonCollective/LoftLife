@@ -170,7 +170,9 @@ test('access rules protect private suites and staff-only rooms', () => {
   assert.equal(shellCanEnter(suite, null), false);
   assert.equal(shellCanEnter(suite, STAFF), true);
 
-  const service = shellById('meridian.b1.market-storage');
+  // The Marketplace support rooms are approved Lower Level destinations, but
+  // the backstage rooms stay staff-only.
+  const service = shellById('meridian.l2.theatre-backstage');
   assert.equal(shellCanEnter(service, RESIDENT), false);
   assert.equal(shellCanEnter(service, STAFF), true);
 

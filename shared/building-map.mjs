@@ -1532,7 +1532,9 @@ export function validateBuildingMap() {
   }
   for (const floor of FLOOR_CACHE) {
     for (const core of floor.cores) {
-      if (!core.serves.includes(floor.level)) problems.push(`${core.coreId} is drawn on level ${floor.level} but does not serve it`);
+      if (!core.serves.includes(floor.level) && !CORES[core.coreId]?.passThrough) {
+        problems.push(`${core.coreId} is drawn on level ${floor.level} but does not serve it`);
+      }
     }
     const suites = floor.spaces.filter((space) => space.suiteNumber);
     if (floor.use === 'residential' && suites.length !== suiteNumbersOnLevel(floor.level).length) {

@@ -78,8 +78,8 @@ test('the catalog covers every suite, both doors, the lobby and housekeeping', (
   // Every suite has an entry and an ensuite door, Floor 1 has four wing
   // openings, the atrium restroom and 24 destinations, and Level 7 has the one
   // housekeeping store.
-  // 269 booked room slots x 2, 29 Floor 1 doors, one housekeeping store.
-  assert.equal(doors.length, 568);
+  // 305 suite doors plus their ensuites (305 x 2), six lobby wing doors.
+  assert.equal(doors.length, 616);
   assert.ok(isKnownDoorId(ENTRY));
   assert.ok(isKnownDoorId(BATH));
   for (const id of [
@@ -372,9 +372,9 @@ test('the authority rejects an action from outside the door range', () => {
   assert.equal(refused.ok, false);
   assert.equal(refused.error, 'out_of_range');
 
-  // Suite 402 is the second north door of the central gallery: leaf (-4.6,-4.2),
-  // corridor-side stand point (-4.6,-3).
-  const near = { ...owner, x: -4.6, z: -2.6, location: 'hallway' };
+  // Suite 402 opens off the loop's north corridor: leaf (-41,-48), stand
+  // point (-41,-46.8).
+  const near = { ...owner, x: -41, z: -46, location: 'hallway' };
   const allowed = applyDoorActionForPlayer(near, ENTRY, 'open');
   assert.equal(allowed.ok, true);
   assert.equal(allowed.state.open, true);
