@@ -8,21 +8,34 @@
  * rule so the screen, the server and the audio graph cannot disagree.
  */
 
-/** Every scene has a floor; city poses omit it and are on floor 1. */
+/**
+ * Every scene has a floor; city poses omit it and are on floor 1.
+ * The marketplace is B1, so 0 is a real floor, not an invalid value.
+ */
 export function normalizedFloor(value) {
   const floor = Number(value);
-  return Number.isFinite(floor) ? Math.min(9, Math.max(1, Math.floor(floor))) : 1;
+  return Number.isFinite(floor) ? Math.min(9, Math.max(0, Math.floor(floor))) : 1;
 }
 
 const SUITE_LOCATIONS = new Set(['room', 'resident_room']);
 
 /**
  * True when two presence records describe the same walkable scene.
+ *
+ * A Meridian shell (`meridian.l4.suite-402`) is its own networked location. Two
+ * players are together only when they report the same shell, so a shop, a
+ * corridor, a cabana and the suite next door never merge just because their
+ * local coordinates repeat. Records without a shell keep the location / floor /
+ * room rule, which is what the city, transit and older clients use.
+ *
  * Transit riders sit in TheCity's coordinate space, so they stay in the city
  * scene for visibility (their location is `transit` on the wire).
  */
 export function isSameScene(a, b) {
   if (!a || !b) return false;
+  const aShell = String(a.shell ?? '');
+  const bShell = String(b.shell ?? '');
+  if (aShell || bShell) return aShell !== '' && aShell === bShell;
   const aLocation = String(a.location ?? '');
   const bLocation = String(b.location ?? '');
   const aCity = aLocation === 'world' || aLocation === 'transit';
@@ -33,6 +46,11 @@ export function isSameScene(a, b) {
     return String(a.room ?? '') === String(b.room ?? '') && Boolean(a.room);
   }
   return true;
+}
+
+/** The canonical networked shell of a presence record, or '' in the city. */
+export function sceneShell(record) {
+  return String(record?.shell ?? '');
 }
 
 /** A suite can only be shared when both records name the same numeric room. */

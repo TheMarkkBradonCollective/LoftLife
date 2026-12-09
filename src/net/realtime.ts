@@ -36,6 +36,8 @@ export interface RemotePlayer {
   zone?: string;
   /** Hotel suite number while inside one; suites share local coordinates. */
   room?: string | null;
+  /** Networked Meridian shell; only players in the same shell are co-present. */
+  shell?: string | null;
   /** Opt-in map destination shared with nearby players for group navigation. */
   destination?: string | null;
   voice?: boolean;
@@ -243,6 +245,26 @@ export interface InstanceInfo {
   count: number;
 }
 
+/** The authoritative answer to a shell transition (one networked Meridian room). */
+export interface ShellState {
+  shell: string;
+  name: string;
+  count: number;
+  capacity: number;
+  exits: string[];
+}
+
+/** Another player's shell transition, used to keep room occupancy live. */
+export interface ShellEvent {
+  connId: string;
+  userId: string;
+  shell: string | null;
+  name?: string;
+  count?: number;
+  capacity?: number;
+  from?: string | null;
+}
+
 export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'offline';
 
 export interface RealtimeOptions {
@@ -269,6 +291,12 @@ export interface RealtimeOptions {
     brightness: number;
     colorTemp: 'warm' | 'neutral' | 'cool';
   }) => void;
+  /** The server accepted a room transition and reports its live occupancy. */
+  onShellState?: (state: ShellState) => void;
+  /** Any player in this instance changed room. */
+  onShell?: (event: ShellEvent) => void;
+  /** A transition was refused (forbidden, full, unknown). */
+  onShellRejected?: (code: string, message: string, shellId: string) => void;
   onSnapshot?: (players: RemotePlayer[], instanceId: string, vehicles: TransitVehicle[]) => void;
   onJoin?: (player: RemotePlayer) => void;
   onLeave?: (connId: string) => void;
@@ -325,6 +353,7 @@ export class RealtimeClient {
     floor: number;
     zone: string;
     room: string | null;
+    shell: string | null;
     destination: string | null;
     voice: boolean;
     voiceMode: 'whisper' | 'say' | 'shout';
@@ -338,6 +367,7 @@ export class RealtimeClient {
     floor: 1,
     zone: 'city',
     room: null,
+    shell: null,
     destination: null,
     voice: false,
     voiceMode: 'say',
@@ -471,6 +501,26 @@ export class RealtimeClient {
               msg.colorTemp === 'cool' || msg.colorTemp === 'neutral' ? msg.colorTemp : 'warm',
           });
           break;
+        case 'shell_state':
+          this.options.onShellState?.({
+            shell: String(msg.shell ?? ''),
+            name: String(msg.name ?? ''),
+            count: Number(msg.count ?? 0),
+            capacity: Number(msg.capacity ?? 0),
+            exits: Array.isArray(msg.exits) ? (msg.exits as string[]) : [],
+          });
+          break;
+        case 'shell':
+          this.options.onShell?.({
+            connId: String(msg.connId ?? ''),
+            userId: String(msg.userId ?? ''),
+            shell: msg.shell === null || msg.shell === undefined ? null : String(msg.shell),
+            name: msg.name === undefined ? undefined : String(msg.name),
+            count: msg.count === undefined ? undefined : Number(msg.count),
+            capacity: msg.capacity === undefined ? undefined : Number(msg.capacity),
+            from: msg.from === undefined ? undefined : (msg.from as string | null),
+          });
+          break;
         case 'snapshot':
           this.options.onSnapshot?.(
             (msg.players as RemotePlayer[]) ?? [],
@@ -555,6 +605,13 @@ export class RealtimeClient {
           );
           break;
         case 'error':
+          if (msg.shell) {
+            this.options.onShellRejected?.(
+              String(msg.code ?? 'error'),
+              String(msg.message ?? ''),
+              String(msg.shell)
+            );
+          }
           this.options.onError?.(String(msg.code ?? 'error'), String(msg.message ?? ''));
           break;
         default:
@@ -621,6 +678,17 @@ export class RealtimeClient {
   setPose(next: Partial<RealtimeClient['pose']>) {
     this.pose = { ...this.pose, ...next };
     this.hasPose = true;
+  }
+
+  /**
+   * Explicit network-location transition. The gateway validates access and
+   * capacity and can refuse it; a refusal keeps the previous shell.
+   */
+  enterShell(shellId: string | null) {
+    if (this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.pose = { ...this.pose, shell: shellId };
+    this.socket.send(JSON.stringify({ t: 'shell', shell: shellId }));
+    return true;
   }
 
   /**

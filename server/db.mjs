@@ -233,6 +233,28 @@ CREATE TABLE IF NOT EXISTS suites (
   updated_at   INTEGER NOT NULL
 );
 
+-- Independent Meridian room designs: one current record per shell, plus an
+-- append-only revision history for rollback. The design payload is the same
+-- JSON the renderer and the shared validator use, so no second schema exists.
+CREATE TABLE IF NOT EXISTS meridian_room_designs (
+  shell_id     TEXT PRIMARY KEY,
+  design_json  TEXT NOT NULL,
+  revision     INTEGER NOT NULL,
+  updated_by   TEXT,
+  updated_at   INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS meridian_room_design_revisions (
+  shell_id     TEXT NOT NULL,
+  revision     INTEGER NOT NULL,
+  design_json  TEXT NOT NULL,
+  updated_by   TEXT,
+  created_at   INTEGER NOT NULL,
+  PRIMARY KEY (shell_id, revision)
+);
+CREATE INDEX IF NOT EXISTS meridian_design_revisions_shell
+  ON meridian_room_design_revisions(shell_id, revision DESC);
+
 CREATE TABLE IF NOT EXISTS worlds (
   id           TEXT PRIMARY KEY,
   owner_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -470,6 +492,49 @@ CREATE TABLE IF NOT EXISTS asset_overrides (
   updated_at   INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS asset_overrides_updated ON asset_overrides(updated_at DESC);
+
+-- Meridian original asset library. The shipped catalog above stays code-owned;
+-- these tables hold files the team uploads. One asset has immutable versions:
+-- a published room pins an asset id + version, so a new version never rewrites
+-- a published design. The files live in LOFTLIFE_DATA_DIR/meridian-assets.
+CREATE TABLE IF NOT EXISTS meridian_asset_categories (
+  id         TEXT PRIMARY KEY,
+  name       TEXT NOT NULL,
+  custom     INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS meridian_assets (
+  id              TEXT PRIMARY KEY,
+  name            TEXT NOT NULL,
+  category        TEXT NOT NULL,
+  tags_json       TEXT NOT NULL DEFAULT '[]',
+  collection      TEXT NOT NULL DEFAULT '',
+  description     TEXT NOT NULL DEFAULT '',
+  status          TEXT NOT NULL DEFAULT 'available'
+                    CHECK (status IN ('available','archived')),
+  current_version INTEGER NOT NULL DEFAULT 1,
+  created_by      TEXT,
+  created_at      INTEGER NOT NULL,
+  updated_at      INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS meridian_assets_category ON meridian_assets(category, status);
+CREATE INDEX IF NOT EXISTS meridian_assets_updated ON meridian_assets(updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS meridian_asset_versions (
+  asset_id     TEXT NOT NULL REFERENCES meridian_assets(id) ON DELETE CASCADE,
+  version      INTEGER NOT NULL,
+  source_path  TEXT NOT NULL,
+  model_path   TEXT NOT NULL,
+  preview_path TEXT,
+  bytes        INTEGER NOT NULL,
+  sha256       TEXT NOT NULL,
+  stats_json   TEXT NOT NULL DEFAULT '{}',
+  created_by   TEXT,
+  created_at   INTEGER NOT NULL,
+  PRIMARY KEY (asset_id, version)
+);
+CREATE INDEX IF NOT EXISTS meridian_asset_versions_sha ON meridian_asset_versions(sha256);
 `);
 
 /* ---------------------- profile and social identity ----------------------

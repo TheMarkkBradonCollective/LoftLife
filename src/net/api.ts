@@ -908,6 +908,143 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
 /* --------------------------------- auth ---------------------------------- */
 
+/** One piece of a room's own furniture, inside the room's own volume. */
+export interface MeridianFurniturePlacement {
+  uid: string;
+  /** Built-in proxy piece. Exactly one of catalogId or assetId is set. */
+  catalogId?: string;
+  /** Original library asset. The version is pinned when the room is published. */
+  assetId?: string;
+  assetVersion?: number;
+  /** Server-read dimensions of the pinned asset version, metres. */
+  w?: number;
+  d?: number;
+  h?: number;
+  /** Plan coordinates, metres, level-local. */
+  x: number;
+  z: number;
+  /** Degrees, normalised to (-180, 180]. */
+  yaw: number;
+  /** 0.5 to 2. */
+  scale: number;
+}
+
+export interface MeridianAssetCategory {
+  id: string;
+  name: string;
+  custom: boolean;
+}
+
+export interface MeridianAssetVersion {
+  version: number;
+  bytes: number;
+  sha256: string;
+  dimensions: { w: number; h: number; d: number };
+  createdAt: number;
+  createdBy: string | null;
+  previewUrl: string;
+  modelUrl: string;
+}
+
+export interface MeridianAsset {
+  id: string;
+  name: string;
+  category: string;
+  tags: string[];
+  collection: string;
+  description: string;
+  status: 'available' | 'archived';
+  currentVersion: number;
+  version: number;
+  dimensions: { w: number; h: number; d: number };
+  stats: Record<string, number>;
+  bytes: number;
+  sha256: string;
+  createdBy: string | null;
+  createdAt: number;
+  updatedAt: number;
+  usedByCurrent: number;
+  modelUrl: string;
+  previewUrl: string;
+  versions?: MeridianAssetVersion[];
+}
+
+export interface MeridianAssetLibrary {
+  assets: MeridianAsset[];
+  categories: MeridianAssetCategory[];
+  collections: string[];
+  tags: string[];
+}
+
+export interface MeridianAssetUsage {
+  assetId: string;
+  currentRooms: { shellId: string; revision: number; current: boolean; version: number }[];
+  revisions: { shellId: string; revision: number; current: boolean; version: number }[];
+  usedByCurrent: number;
+  totalReferences: number;
+}
+
+export interface MeridianRoomRow {
+  id: string;
+  name: string;
+  label: string;
+  level: number;
+  roomNumber: string | null;
+  roomType: string;
+  capacity: number;
+  access: string;
+  revision: number;
+  updatedAt: number | null;
+  previewable: boolean;
+  occupancy: number;
+  editable: boolean;
+}
+
+export interface MeridianRoomDashboard {
+  floors: { level: number; editable: number; rooms: MeridianRoomRow[] }[];
+  totals: { rooms: number; editable: number; occupied: number; revisions: number };
+}
+
+export interface MeridianEditableShell {
+  id: string;
+  name: string;
+  label: string;
+  level: number;
+  category: string;
+  roomNumber: string | null;
+  capacity: number;
+  access: string;
+  revision: number;
+  updatedAt: number | null;
+  /** True when the shell-geometry studio can render this room's 3D preview. */
+  previewable: boolean;
+}
+
+export interface MeridianRoomDesign {
+  shellId: string;
+  version?: number;
+  revision: number;
+  category?: string;
+  materials: { floor?: string; wall?: string; ceiling?: string };
+  lighting: { mood?: string; lux?: number; colorTemp?: number };
+  furniture: string[];
+  placements?: MeridianFurniturePlacement[];
+  features: string[];
+  signage?: string;
+  ambience?: string;
+  scriptOverrides?: string[];
+  roomRect?: { x: number; z: number; w: number; d: number };
+  updatedBy?: string | null;
+  updatedAt?: number;
+}
+
+export interface MeridianRoomDesignRevision {
+  revision: number;
+  design: MeridianRoomDesign | null;
+  updatedBy: string | null;
+  createdAt: number;
+}
+
 export interface AuthResult {
   user: SessionUser;
   token: string;
@@ -949,6 +1086,96 @@ export const api = {
     }),
 
   worldAccess: () => request<WorldAccessState>('/world-access', { auth: false }),
+
+  // Independent Meridian room designs. Reads are public; publishing is the
+  // suite owner or staff, and every publish is a new revision.
+  meridianDesigns: (level: number) =>
+    request<{ level: number; designs: Record<string, MeridianRoomDesign> }>(
+      `/meridian/designs?level=${encodeURIComponent(String(level))}`,
+      { auth: false }
+    ),
+  /** Rooms this account may redesign. The studio never offers another room. */
+  meridianEditable: () =>
+    request<{ shells: MeridianEditableShell[] }>('/meridian/editable'),
+  // Meridian original asset library. Listing and management are staff-only;
+  // model and preview files are public because every visitor draws the room.
+  meridianAssets: (params: { q?: string; category?: string; tag?: string; collection?: string; archived?: boolean } = {}) => {
+    const query = new URLSearchParams();
+    if (params.q) query.set('q', params.q);
+    if (params.category) query.set('category', params.category);
+    if (params.tag) query.set('tag', params.tag);
+    if (params.collection) query.set('collection', params.collection);
+    if (params.archived) query.set('archived', '1');
+    const suffix = query.toString();
+    return request<MeridianAssetLibrary>(`/meridian/assets${suffix ? `?${suffix}` : ''}`);
+  },
+  meridianAssetCategories: () =>
+    request<{ categories: MeridianAssetCategory[] }>('/meridian/asset-categories'),
+  createMeridianAssetCategory: (name: string) =>
+    request<{ category: MeridianAssetCategory }>('/meridian/asset-categories', {
+      method: 'POST',
+      body: { name },
+    }),
+  meridianAsset: (id: string) =>
+    request<{ asset: MeridianAsset }>(`/meridian/assets/${encodeURIComponent(id)}`),
+  importMeridianAsset: (body: {
+    fileName: string;
+    dataBase64?: string;
+    text?: string;
+    previewBase64?: string;
+    assetId?: string;
+    meta: { name: string; category: string; tags?: string[]; collection?: string; description?: string };
+  }) => {
+    const { assetId, ...payload } = body;
+    return request<{ duplicate: boolean; asset: MeridianAsset; version: number }>(
+      assetId
+        ? `/meridian/assets/${encodeURIComponent(assetId)}/versions`
+        : '/meridian/assets',
+      { method: 'POST', body: payload }
+    );
+  },
+  updateMeridianAsset: (id: string, patch: Partial<Pick<MeridianAsset, 'name' | 'category' | 'tags' | 'collection' | 'description' | 'status'>>) =>
+    request<{ asset: MeridianAsset }>(`/meridian/assets/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: patch,
+    }),
+  duplicateMeridianAsset: (id: string) =>
+    request<{ asset: MeridianAsset }>(`/meridian/assets/${encodeURIComponent(id)}/duplicate`, {
+      method: 'POST',
+    }),
+  deleteMeridianAsset: (id: string) =>
+    request<{ ok: boolean; id: string }>(`/meridian/assets/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+  meridianAssetUsage: (id: string) =>
+    request<MeridianAssetUsage>(`/meridian/assets/${encodeURIComponent(id)}/usage`),
+  meridianRooms: () => request<MeridianRoomDashboard>('/meridian/rooms'),
+
+  meridianDesign: (shellId: string) =>
+    request<{ design: MeridianRoomDesign }>(
+      `/meridian/designs/${encodeURIComponent(shellId)}`,
+      { auth: false }
+    ),
+  publishMeridianDesign: (shellId: string, design: Partial<MeridianRoomDesign>, expectedRevision?: number) =>
+    request<{ design: MeridianRoomDesign }>(`/meridian/designs/${encodeURIComponent(shellId)}`, {
+      method: 'POST',
+      body: { design, expectedRevision },
+    }),
+  meridianDesignHistory: (shellId: string) =>
+    request<{ shellId: string; revisions: MeridianRoomDesignRevision[] }>(
+      `/meridian/designs/${encodeURIComponent(shellId)}/history`
+    ),
+  revertMeridianDesign: (shellId: string, revision: number, expectedRevision?: number) =>
+    request<{ design: MeridianRoomDesign }>(
+      `/meridian/designs/${encodeURIComponent(shellId)}/revert`,
+      { method: 'POST', body: { revision, expectedRevision } }
+    ),
+  /** Reset is a publish of the compiled default; the history is kept. */
+  resetMeridianDesign: (shellId: string, expectedRevision?: number) =>
+    request<{ design: MeridianRoomDesign }>(
+      `/meridian/designs/${encodeURIComponent(shellId)}/reset`,
+      { method: 'POST', body: { expectedRevision } }
+    ),
 
   me: () =>
     request<{

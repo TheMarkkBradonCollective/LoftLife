@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PencilRuler } from 'lucide-react';
 import { AuthGate } from './components/AuthGate';
 import { AvatarModal } from './components/AvatarModal';
 import { CityMapModal } from './components/CityMapModal';
@@ -26,6 +27,7 @@ import {
 import type { DoorState } from '../shared/doors.d.ts';
 import { localDoorFallbackAllowed, mergeDoorRecord } from '../shared/door-interaction.mjs';
 import { RoomSettingsModal } from './components/RoomSettingsModal';
+import { MeridianDesignEditor } from './components/MeridianDesignEditor';
 import { SyncConflictModal } from './components/SyncConflictModal';
 import { ShopModal } from './components/ShopModal';
 import { BankModal } from './components/BankModal';
@@ -45,6 +47,7 @@ import { FirstLoginPassword } from './components/FirstLoginPassword';
 import { SocialPanel } from './hud/SocialPanel';
 import { PlayerCard } from './hud/PlayerCard';
 import { isSameScene } from '../shared/presence.mjs';
+import { levelForLocation, shellAt, suiteShellForRoom } from '../shared/meridian-shells.mjs';
 import type { BuildAssetDetails, BuildController, SocialIntent } from './hud/types';
 import {
   CREATOR_THEME_PRESETS,
@@ -72,11 +75,13 @@ const RoomViewport = lazy(() =>
 );
 import {
   api,
+  type MeridianRoomDesign,
   type OutfitConfig,
   type SavedOutfit,
   type TravelDestination,
   type WorldSummary,
 } from './net/api';
+import type { DesignStudioBridge } from './game/resort/types';
 import { VOICE_RANGE_INFO } from '../shared/voice-controls.mjs';
 import {
   ENTERTAINMENT_FLOOR,
@@ -1004,11 +1009,35 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     setSyncPaused(false);
   }, [session.status]);
 
+  // The independently networked Meridian location this player is in. It is
+  // published with the 10 Hz pose stream; the gateway validates access and
+  // capacity and can refuse a transition, so the previous shell is kept.
+  const [shellId, setShellId] = useState<string | null>(null);
+  const shellIdRef = useRef<string | null>(null);
+  // One room at a time: the studio's draft is applied to that shell's own
+  // geometry unit by the renderer. It is not published until the user saves.
+  const [designStudioOpen, setDesignStudioOpen] = useState(false);
+  const [studioShellId, setStudioShellId] = useState<string | null>(null);
+  const [studioDraft, setStudioDraft] = useState<MeridianRoomDesign | null>(null);
+  const [studioRevision, setStudioRevision] = useState(0);
+  const [studioSelectedUid, setStudioSelectedUid] = useState<string | null>(null);
+  const shellLevel = useMemo(
+    () =>
+      levelForLocation(location, {
+        hallwayFloor,
+        suiteFloor: playerSuiteFloor,
+        guestFloor: activeResident?.floor,
+      }),
+    [location, hallwayFloor, playerSuiteFloor, activeResident?.floor]
+  );
+
   // Level used for presence. Hallway coordinates repeat on every residential
   // floor, so without this two players on different floors were drawn into the
   // same corridor.
   const presenceFloor = useMemo(() => {
     if (location === 'hallway') return hallwayFloor;
+    // The marketplace is B1. It is a real floor above no one and below L1.
+    if (location === 'marketplace') return 0;
     if (location === 'rooftop') return 9;
     if (location === 'casino' || location === 'entertainment-wing') return 2;
     if (location === 'resident_room') return activeResident?.floor ?? playerSuiteFloor;
@@ -1018,6 +1047,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
   // One floor number drives the map, minimap and building directory.
   const currentMapLevel = useMemo(() => {
+    if (location === 'marketplace') return 0;
     if (location === 'lobby' || location === 'food_court' || location === 'boutique' || location === 'offices' || location === 'restrooms' || location === 'resort-wing') return 1;
     if (location === 'casino' || location === 'entertainment-wing') return ENTERTAINMENT_FLOOR;
     if (location === 'rooftop') return ROOFTOP_FLOOR;
@@ -1083,6 +1113,36 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         if (speed > 0.4) locomotion = speed > 6 ? 'run' : 'walk';
       }
       previous = { x: pose.x, z: pose.z, at };
+      // Resolve the shell from the live pose. A suite is addressed by its room
+      // number; every other room by its plan rectangle on this level.
+      const sceneRoom =
+        location === 'resident_room'
+          ? activeResident?.roomNumber ?? null
+          : location === 'room'
+            ? playerSuiteNumber ?? null
+            : null;
+      const computedShell = sceneRoom
+        ? suiteShellForRoom(sceneRoom)?.id ?? null
+        : location === 'world' || location === 'airport' || location === 'clothing_store'
+          ? null
+          : shellAt(shellLevel, pose.x, pose.z, { current: shellIdRef.current })?.id ?? null;
+      // A full or forbidden room must never be reported as entered. While the
+      // server's refusal is fresh, keep publishing the last accepted shell so
+      // presence, voice and the 3D co-presence filter all stay in the room the
+      // player is really in.
+      const refusal = session.shellRejection;
+      const blocked =
+        Boolean(refusal) &&
+        refusal!.shell === computedShell &&
+        Date.now() - refusal!.at < 5000;
+      const sceneShell = blocked ? shellIdRef.current : computedShell;
+      if (sceneShell !== shellIdRef.current) {
+        shellIdRef.current = sceneShell;
+        setShellId(sceneShell);
+        // Explicit network-location transition. The pose stream repeats it, but
+        // this is the deliberate enter/exit the room transition is built on.
+        session.enterShell(sceneShell);
+      }
       session.setPose({
         x: pose.x,
         // Seated avatars sit slightly above the floor; streaming the real height
@@ -1092,6 +1152,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         yaw: pose.yaw,
         location,
         floor: presenceFloor,
+        shell: sceneShell,
         // Group navigation: only a destination the player chose to share is
         // published. It is a stable map id, never a raw position.
         destination: shareDestination && mapTarget ? mapTarget.id : null,
@@ -1117,6 +1178,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
             : location === 'room'
               ? playerSuiteNumber ?? null
               : null,
+        // Voice is fenced by the same shell as visibility.
+        shell: sceneShell,
       });
     }, 100);
     return () => window.clearInterval(timer);
@@ -1126,12 +1189,111 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     session.setVoiceAnchor,
     location,
     presenceFloor,
+    shellLevel,
+    playerSuiteNumber,
+    activeResident?.roomNumber,
     activeEmote,
+    session.shellRejection,
+    session.enterShell,
     activeResident?.roomNumber,
     playerSuiteNumber,
     shareDestination,
     mapTarget,
   ]);
+
+  /* --------------------------- room design studio --------------------------- */
+
+  const applyStudioDraft = useCallback((design: MeridianRoomDesign) => {
+    setStudioDraft(design);
+    setStudioRevision((value) => value + 1);
+  }, []);
+
+  const moveStudioPlacement = useCallback((uid: string, x: number, z: number) => {
+    setStudioDraft((current) =>
+      current
+        ? {
+            ...current,
+            placements: (current.placements ?? []).map((entry) =>
+              entry.uid === uid ? { ...entry, x, z } : entry
+            ),
+          }
+        : current
+    );
+    setStudioRevision((value) => value + 1);
+  }, []);
+
+  const selectStudioShell = useCallback((id: string) => {
+    setStudioShellId(id);
+    setStudioDraft(null);
+    setStudioSelectedUid(null);
+  }, []);
+
+  const openStudio = useCallback(() => {
+    setStudioSelectedUid(null);
+    setStudioDraft(null);
+    setStudioShellId(shellIdRef.current ?? null);
+    setDesignStudioOpen(true);
+  }, []);
+
+  /**
+   * Closing the studio discards the draft: the published design is fetched
+   * again and rebuilt into the room, then the preview bridge is released. A
+   * failed fetch leaves the draft on screen rather than blanking the room.
+   */
+  const closeStudio = useCallback(() => {
+    setDesignStudioOpen(false);
+    setStudioSelectedUid(null);
+    const target = studioShellId;
+    if (!target) {
+      setStudioDraft(null);
+      return;
+    }
+    void api
+      .meridianDesign(target)
+      .then((payload) => {
+        setStudioDraft(payload.design);
+        setStudioRevision((value) => value + 1);
+      })
+      .catch(() => {})
+      .finally(() => {
+        window.setTimeout(() => {
+          setStudioShellId(null);
+          setStudioDraft(null);
+        }, 350);
+      });
+  }, [studioShellId]);
+
+  const studioBridge = useMemo<DesignStudioBridge | null>(() => {
+    if (!studioShellId || !studioDraft) return null;
+    return {
+      active: designStudioOpen,
+      shellId: studioShellId,
+      design: studioDraft,
+      revision: studioRevision,
+      selectedUid: studioSelectedUid,
+      onPick: setStudioSelectedUid,
+      onMove: moveStudioPlacement,
+    };
+  }, [
+    designStudioOpen,
+    moveStudioPlacement,
+    studioDraft,
+    studioRevision,
+    studioSelectedUid,
+    studioShellId,
+  ]);
+
+  // The studio is a staff management workspace. The server re-checks every
+  // read and write; hiding the entry point is convenience, not authority.
+  const studioRole = String(session.user?.role ?? '').toLowerCase();
+  const canOpenDesignStudio =
+    session.status === 'online' &&
+    ['founder', 'director', 'management', 'administrator', 'admin', 'staff'].includes(studioRole) &&
+    location !== 'world' &&
+    location !== 'airport' &&
+    location !== 'clothing_store';
+  const canManageStudioAssets = ['founder', 'director', 'management', 'administrator', 'admin', 'staff'].includes(studioRole);
+  const studioRoleLabel = studioRole ? studioRole.replace(/_/g, ' ').replace(/^./, (letter) => letter.toUpperCase()) : 'Staff';
 
   const showHint = useCallback((text: string | null) => {
     setWalkHint(text);
@@ -3541,7 +3703,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     } else if (session.instance?.kind === 'world') {
       return [];
     }
-    const self = { location, floor: presenceFloor, room: sceneRoom };
+    const self = { location, floor: presenceFloor, room: sceneRoom, shell: shellId };
     return session.remotePlayers.filter(
       (player) =>
         isSameScene(self, player) ||
@@ -3556,6 +3718,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     location,
     presenceFloor,
     sceneRoom,
+    shellId,
   ]);
 
   // Deliberate character selection replaces permanent overhead nameplates.
@@ -3582,6 +3745,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       >
       <RoomViewport
         location={location}
+        shellId={shellId}
+        designStudio={studioBridge}
         devCaptureSpawn={devCaptureCity ? devCaptureShot : null}
         devGraphicsQuality={devCaptureQuality}
         guestMode={session.status === 'guest'}
@@ -3788,6 +3953,39 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         buildingTarget={mapTarget}
         remotePlayers={session.remotePlayers}
         suiteNumber={playerSuiteNumber}
+      />
+
+      {/* Live room occupancy: the server's own count for the shell you are in. */}
+      {session.shellState && !designStudioOpen && (
+        <div className="pointer-events-none fixed left-1/2 top-16 z-20 -translate-x-1/2 rounded-full border border-white/15 bg-slate-950/70 px-3 py-1 text-[11px] text-slate-200 shadow-lg backdrop-blur">
+          {session.shellState.name} · {session.shellState.count}/{session.shellState.capacity} here
+        </div>
+      )}
+
+      {/* Authorized users open the studio for the room they are standing in. */}
+      {canOpenDesignStudio && !designStudioOpen && (
+        <button
+          type="button"
+          onClick={openStudio}
+          className="fixed right-4 top-24 z-30 flex items-center gap-1.5 rounded-lg border border-cyan-300/40 bg-slate-950/85 px-3 py-2 text-[11px] font-semibold text-cyan-100 shadow-lg backdrop-blur hover:bg-cyan-400/20"
+          title="Open the Meridian Design Studio (staff)"
+        >
+          <PencilRuler className="h-3.5 w-3.5" /> Meridian Studio
+        </button>
+      )}
+
+      <MeridianDesignEditor
+        open={designStudioOpen}
+        currentShellId={shellId}
+        shellId={studioShellId}
+        draft={studioDraft}
+        selectedUid={studioSelectedUid}
+        canManageAssets={canManageStudioAssets}
+        studioRoleLabel={studioRoleLabel}
+        onSelectShell={selectStudioShell}
+        onDraftChange={applyStudioDraft}
+        onSelectUid={setStudioSelectedUid}
+        onClose={closeStudio}
       />
 
       {/* One consistent game menu: map, world, inventory, character, social,

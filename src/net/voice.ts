@@ -51,6 +51,8 @@ export interface VoiceSyncContext {
   zone?: string;
   floor?: number;
   room?: string | null;
+  /** Networked Meridian shell; voice never crosses a shell wall. */
+  shell?: string | null;
 }
 
 export class VoiceManager {
@@ -67,7 +69,7 @@ export class VoiceManager {
   private peers = new Map<string, PeerEntry>();
   private sendSignal: (to: string, kind: 'offer' | 'answer' | 'ice', data: unknown) => boolean;
   private onChange: () => void;
-  private anchor: VoiceSyncContext = { selfConnId: null, x: 0, z: 0, location: 'world', zone: 'city', floor: 1, room: null };
+  private anchor: VoiceSyncContext = { selfConnId: null, x: 0, z: 0, location: 'world', zone: 'city', floor: 1, room: null, shell: null };
   private lastPlayers: RemotePlayer[] = [];
   /** Players this device muted; they are never connected or heard. */
   private mutedUsers = new Set<string>();

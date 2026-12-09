@@ -68,6 +68,29 @@ import {
   listOverrides,
 } from './creatorAssets.mjs';
 import { createGuestSession, guestForToken, revokeGuestSession } from './guests.mjs';
+import {
+  editableShellsFor,
+  getShellDesign,
+  listShellDesigns,
+  meridianRoomDashboard,
+  publishShellDesign,
+  resetShellDesign,
+  revertShellDesign,
+  shellDesignHistory,
+} from './meridianDesigns.mjs';
+import {
+  assetFile,
+  assetUsage,
+  createCategory,
+  deleteAsset,
+  duplicateAsset,
+  getAsset,
+  importAsset,
+  listAssetLibrary,
+  listCategories,
+  updateAsset,
+} from './meridianAssets.mjs';
+import { canManageAssetLibrary, isStudioStaff } from '../shared/meridian-assets.mjs';
 import { createDiscordRouter } from './discord.mjs';
 import {
   attachRealtime,
@@ -142,6 +165,65 @@ const ROOT = process.cwd();
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
+
+  // Set before the large-upload route so every response carries the headers.
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    next();
+  });
+
+  const requireStudioStaff = (req, res, next) => {
+    if (!req.user) return next(unauthorized());
+    if (!isStudioStaff(req.user.role)) return next(forbidden('Only Meridian staff can open the design studio.'));
+    return next();
+  };
+  const requireAssetManager = (req, res, next) => {
+    if (!req.user) return next(unauthorized());
+    if (!canManageAssetLibrary(req.user.role)) {
+      return next(forbidden('Your staff role cannot change the asset library.'));
+    }
+    return next();
+  };
+
+  // Asset import is the one large JSON route. It is registered before the
+  // global 512 kB parser so a GLB (base64) can arrive without weakening every
+  // other endpoint. The route still validates the file itself.
+  const uploadLimiter = rateLimiter({ windowMs: 60_000, max: 30 });
+  const importBody = express.json({ limit: '32mb' });
+  const handleImport = handler((req, res) => {
+    const result = importAsset({
+      fileName: req.body?.fileName,
+      dataBase64: req.body?.dataBase64,
+      text: req.body?.text,
+      meta: req.body?.meta,
+      previewBase64: req.body?.previewBase64,
+      actorId: req.user.id,
+    });
+    res.status(result.duplicate ? 200 : 201).json(result);
+  });
+  app.post('/api/meridian/assets', requireAuth, requireAssetManager, importBody, uploadLimiter, handleImport);
+  app.post(
+    '/api/meridian/assets/:id/versions',
+    requireAuth,
+    requireAssetManager,
+    importBody,
+    uploadLimiter,
+    handler((req, res) => {
+      const result = importAsset({
+        fileName: req.body?.fileName,
+        dataBase64: req.body?.dataBase64,
+        text: req.body?.text,
+        meta: req.body?.meta,
+        previewBase64: req.body?.previewBase64,
+        actorId: req.user.id,
+        assetId: String(req.params.id),
+      });
+      res.status(result.duplicate ? 200 : 201).json(result);
+    })
+  );
+
   app.use(
     express.json({
       limit: '512kb',
@@ -151,13 +233,6 @@ export function createApp() {
       },
     })
   );
-
-  app.use((_req, res, next) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Referrer-Policy', 'no-referrer');
-    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-    next();
-  });
 
   const authLimiter = rateLimiter({
     windowMs: 60_000,
@@ -775,6 +850,271 @@ export function createApp() {
     })
   );
 
+  /* -------------------------- Meridian designs -------------------------- */
+
+  /** Persisted room designs for one level. Public read: a room looks the same
+   *  to its visitors, and the payload is one shell's finishes, not account data. */
+  app.get(
+    '/api/meridian/designs',
+    optionalAuth,
+    handler((req, res) => {
+      const level = Number(req.query.level);
+      if (!Number.isInteger(level) || level < 0 || level > 9) {
+        throw new ApiError(400, 'bad_request', 'level must be an integer from 0 to 9.');
+      }
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(listShellDesigns(level));
+    })
+  );
+
+  app.get(
+    '/api/meridian/designs/:shellId',
+    optionalAuth,
+    handler((req, res) => {
+      const design = getShellDesign(String(req.params.shellId));
+      if (!design) throw notFound('Unknown Meridian shell.');
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ design });
+    })
+  );
+
+  /** Publish one room's design. Staff any shell, a suite owner their own suite. */
+  app.post(
+    '/api/meridian/designs/:shellId',
+    requireAuth,
+    writeLimiter,
+    handler((req, res) => {
+      const design = publishShellDesign(
+        String(req.params.shellId),
+        req.body?.design ?? req.body ?? {},
+        { id: req.user.id, role: req.user.role },
+        { expectedRevision: req.body?.expectedRevision }
+      );
+      res.status(201).json({ design });
+    })
+  );
+
+  app.get(
+    '/api/meridian/designs/:shellId/history',
+    requireAuth,
+    handler((req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        shellId: String(req.params.shellId),
+        revisions: shellDesignHistory(String(req.params.shellId), {
+          id: req.user.id,
+          role: req.user.role,
+        }),
+      });
+    })
+  );
+
+  /** Rooms this account may redesign. The studio lists exactly these. */
+  app.get(
+    '/api/meridian/editable',
+    requireAuth,
+    handler((req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        shells: editableShellsFor({ id: req.user.id, role: req.user.role }),
+      });
+    })
+  );
+
+  /** Rollback publishes the old payload as a new revision; nothing is erased. */
+  app.post(
+    '/api/meridian/designs/:shellId/revert',
+    requireAuth,
+    writeLimiter,
+    handler((req, res) => {
+      const revision = Number(req.body?.revision);
+      if (!Number.isInteger(revision) || revision < 1) {
+        throw new ApiError(400, 'bad_request', 'revision must be a positive integer.');
+      }
+      const design = revertShellDesign(
+        String(req.params.shellId),
+        revision,
+        { id: req.user.id, role: req.user.role },
+        { expectedRevision: req.body?.expectedRevision }
+      );
+      res.status(201).json({ design });
+    })
+  );
+
+  /** Reset publishes the compiled default as a new revision; history stays. */
+  app.post(
+    '/api/meridian/designs/:shellId/reset',
+    requireAuth,
+    writeLimiter,
+    handler((req, res) => {
+      const design = resetShellDesign(
+        String(req.params.shellId),
+        { id: req.user.id, role: req.user.role },
+        { expectedRevision: req.body?.expectedRevision }
+      );
+      res.status(201).json({ design });
+    })
+  );
+
+  /* -------------------------- Meridian asset library --------------------- */
+
+  app.get(
+    '/api/meridian/asset-categories',
+    requireAuth,
+    requireStudioStaff,
+    handler((_req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ categories: listCategories() });
+    })
+  );
+
+  app.post(
+    '/api/meridian/asset-categories',
+    requireAuth,
+    requireAssetManager,
+    writeLimiter,
+    handler((req, res) => {
+      res.status(201).json({ category: createCategory(req.body?.name, req.user.id) });
+    })
+  );
+
+  app.get(
+    '/api/meridian/assets',
+    requireAuth,
+    requireStudioStaff,
+    handler((req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(
+        listAssetLibrary({
+          q: req.query.q,
+          category: req.query.category,
+          tag: req.query.tag,
+          collection: req.query.collection,
+          status: req.query.status,
+          includeArchived: req.query.archived === '1',
+        })
+      );
+    })
+  );
+
+  app.get(
+    '/api/meridian/assets/:id',
+    requireAuth,
+    requireStudioStaff,
+    handler((req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ asset: getAsset(String(req.params.id)) });
+    })
+  );
+
+  app.patch(
+    '/api/meridian/assets/:id',
+    requireAuth,
+    requireAssetManager,
+    writeLimiter,
+    handler((req, res) => {
+      res.json({ asset: updateAsset(String(req.params.id), req.body ?? {}, req.user.id) });
+    })
+  );
+
+  app.post(
+    '/api/meridian/assets/:id/duplicate',
+    requireAuth,
+    requireAssetManager,
+    writeLimiter,
+    handler((req, res) => {
+      res.status(201).json({ asset: duplicateAsset(String(req.params.id), req.user.id) });
+    })
+  );
+
+  app.delete(
+    '/api/meridian/assets/:id',
+    requireAuth,
+    requireAssetManager,
+    writeLimiter,
+    handler((req, res) => {
+      res.json(deleteAsset(String(req.params.id)));
+    })
+  );
+
+  app.get(
+    '/api/meridian/assets/:id/usage',
+    requireAuth,
+    requireStudioStaff,
+    handler((req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(assetUsage(String(req.params.id)));
+    })
+  );
+
+  /** Immutable runtime model. Public: every visitor must render the room. */
+  app.get(
+    '/api/meridian/assets/:id/model',
+    handler((req, res) => {
+      const version = Number(req.query.v) || null;
+      const file = assetFile(String(req.params.id), version, 'model');
+      if (!file) throw notFound('That asset has no stored model.');
+      res.setHeader('Content-Type', file.type);
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.sendFile(file.absolute);
+    })
+  );
+
+  app.get(
+    '/api/meridian/assets/:id/preview',
+    handler((req, res) => {
+      const version = Number(req.query.v) || null;
+      const file = assetFile(String(req.params.id), version, 'preview');
+      if (file) {
+        res.setHeader('Content-Type', 'image/png');
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        return res.sendFile(file.absolute);
+      }
+      const asset = getAsset(String(req.params.id), { includeVersions: false });
+      const name = String(asset.name)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      res.setHeader('Content-Type', 'image/svg+xml');
+      res.setHeader('Cache-Control', 'no-store');
+      return res.send(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#0e1726"/><path d="M60 210h280M80 210v-70h240v70" fill="none" stroke="#2dd4bf" stroke-width="3"/><text x="200" y="255" fill="#e2e8f0" font-family="sans-serif" font-size="18" text-anchor="middle">${name}</text></svg>`
+      );
+    })
+  );
+
+  /** Original upload. Staff only: the source is never public. */
+  app.get(
+    '/api/meridian/assets/:id/source',
+    requireAuth,
+    requireStudioStaff,
+    handler((req, res) => {
+      const version = Number(req.query.v) || null;
+      const file = assetFile(String(req.params.id), version, 'source');
+      if (!file) throw notFound('That asset has no stored source.');
+      res.setHeader('Content-Type', file.type);
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Disposition', `attachment; filename="${path.basename(file.absolute)}"`);
+      res.sendFile(file.absolute);
+    })
+  );
+
+  /** Room management dashboard: plan rooms, revisions and live occupancy. */
+  app.get(
+    '/api/meridian/rooms',
+    requireAuth,
+    requireStudioStaff,
+    handler((req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(
+        meridianRoomDashboard(
+          { id: req.user.id, role: req.user.role },
+          presenceSnapshot().shells ?? {}
+        )
+      );
+    })
+  );
+
   /* -------------------------------- worlds ------------------------------ */
 
   app.get(
@@ -1203,6 +1543,9 @@ export function createApp() {
     }
     if (error?.type === 'entity.parse.failed') {
       return res.status(400).json({ error: 'Malformed JSON body', code: 'bad_json' });
+    }
+    if (error?.type === 'entity.too.large') {
+      return res.status(413).json({ error: 'That file is too large.', code: 'too_large' });
     }
     console.error('[loftlife] unhandled error:', error);
     return res.status(500).json({ error: 'Internal server error', code: 'internal' });

@@ -38,6 +38,47 @@ export interface HotelNpc {
   greetTimer: number;
 }
 
+/**
+ * One independently loadable shell geometry unit, as the builder returns it.
+ * The renderer never rebuilds a whole floor to change one room.
+ */
+/**
+ * Live bridge between the design studio UI and the renderer.
+ *
+ * The renderer frames the chosen room, applies the draft design to that one
+ * shell unit, highlights the selected piece, and reports a drag back. It never
+ * changes the player's network location: the studio is a camera and a draft,
+ * not a second world.
+ */
+export interface DesignStudioBridge {
+  active: boolean;
+  /** Shell being edited. */
+  shellId: string;
+  /** Draft design record applied to the room while editing. */
+  design: unknown;
+  /** Bumped on every draft change so the renderer reapplies it. */
+  revision: number;
+  selectedUid: string | null;
+  /** Pick a placed piece in the 3D view (null clears). */
+  onPick?: (uid: string | null) => void;
+  /** Commit a drag: plan coordinates inside the room volume. */
+  onMove?: (uid: string, x: number, z: number) => void;
+}
+
+export interface ShellGeometryUnitHandle {
+  id: string;
+  /** Shell ids that draw this one geometry unit (cabanas share a block). */
+  shellIds?: string[];
+  group: THREE.Group;
+  attached: boolean;
+  alwaysLoaded: boolean;
+  design?: unknown;
+  build: (design?: unknown) => void;
+  attach: () => void;
+  detach: () => void;
+  dispose: () => void;
+}
+
 export interface HotelLobbyHandles {
   lobbyGroup: THREE.Group;
   groundRaycastPlane: THREE.Mesh;
@@ -57,6 +98,8 @@ export interface HotelLobbyHandles {
   npcs: HotelNpc[];
   interactiveDoors: DoorRig[];
   ceilings: THREE.Object3D[];
+  /** Per-room geometry units; the renderer loads and unloads them by focus. */
+  shells?: Map<string, ShellGeometryUnitHandle>;
   updateLobby: (elapsed: number, delta: number, px: number, pz: number) => void;
   isWalkable: (x: number, z: number, radius?: number) => boolean;
   setWallCutaway: (hidden: WallCutState) => void;
@@ -138,6 +181,7 @@ export interface RooftopHandles {
   seats: RooftopSeat[];
   anchors: RooftopAnchor[];
   ceilings: THREE.Object3D[];
+  shells?: Map<string, ShellGeometryUnitHandle>;
   update: (elapsed: number, delta: number, px: number, pz: number) => void;
   isWalkable: (x: number, z: number, radius?: number) => boolean;
   setWallCutaway: (hidden: WallCutState) => void;
