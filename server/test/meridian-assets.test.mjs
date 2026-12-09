@@ -151,7 +151,7 @@ async function importAsset(token, { name, bytes = modelGlb(), fileName = 'sofa.g
 }
 
 const NIGHTCLUB = 'meridian.l2.nightclub';
-const NEIGHBOUR = 'meridian.l2.player-club';
+const NEIGHBOUR = 'meridian.l2.club-lounge';
 
 /* --------------------------------- import --------------------------------- */
 

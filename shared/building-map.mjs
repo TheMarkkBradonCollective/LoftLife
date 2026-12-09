@@ -96,7 +96,7 @@ const LOCATION_SCENES = Object.freeze({
     label: 'The Marketplace (B1)',
     anchorSpaceId: 'market-promenade',
   },
-  casino: { level: 2, kind: 'floor', label: 'Casino & Entertainment', anchorSpaceId: 'casino-entry' },
+  casino: { level: 2, kind: 'floor', label: 'Entertainment Floor 2', anchorSpaceId: 'casino-entry' },
   rooftop: { level: 9, kind: 'floor', label: 'Rooftop Resort', anchorSpaceId: 'roof-arrival' },
   'resort-wing': {
     level: 1,
@@ -108,9 +108,9 @@ const LOCATION_SCENES = Object.freeze({
   'entertainment-wing': {
     level: 2,
     kind: 'interior',
-    label: 'Nightlife Promenade',
-    anchorSpaceId: 'ent-promenade',
-    rooms: ['ent-promenade', 'nightclub', 'music-venue', 'dj-stage', 'nightlife-lounge', 'ent-event-space', 'ent-bar'],
+    label: 'Nightclub & Live Music',
+    anchorSpaceId: 'club-entry',
+    rooms: ['club-entry', 'nightclub', 'club-lounge', 'vip-lounge', 'music-venue', 'ent-event-space', 'ent-bar'],
   },
   food_court: {
     level: 1,
@@ -1071,7 +1071,8 @@ function levelForStairLocation(location) {
 
 function stairLandingFor(level) {
   if (level === 1) return STAIR_POINTS.lobby?.[0] ?? null;
-  if (level === 2) return STAIR_POINTS.casino?.[0] ?? null;
+  // L2 has no stairwell; its vertical link is the two atrium lift banks.
+  if (level === 2) return null;
   if (level >= 3 && level <= 8) return STAIR_POINTS.hallway?.[0] ?? null;
   if (level === 9) return STAIR_POINTS.rooftop?.[0] ?? null;
   return null;

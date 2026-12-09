@@ -62,7 +62,7 @@ authorities and the client scene pipeline. The shell layer was designed around w
 `shared/meridian-shells.mjs` derives every shell from `LEVELS` and `HOTEL_FLOORS`. It is generated,
 never hand-listed, so a plan change cannot silently create an unnetworked room.
 
-**483 shells**: 50 on B1, 53 on L1, 29 on L2, 55 on each residential floor (47 suites plus the
+**479 shells**: 50 on B1, 53 on L1, 25 on L2, 55 on each residential floor (47 suites plus the
 galleries, lift lobbies and amenity spaces; L7 has 46 suites because its central end slot is
 housekeeping), 21 on L9. 281 of them are residential suites.
 
@@ -70,7 +70,7 @@ housekeeping), 21 on L9. 281 of them are residential suites.
 | --- | --- | --- |
 | B1 Marketplace | 50 | retail, beauty, food hall, arcade, service, circulation, metro |
 | L1 Grand Lobby | 53 | lobby, reception, concierge, retail halls, dining, spa, event hall, service |
-| L2 Entertainment | 29 | gaming, players club, arcade, arena, nightclub, music, event, lounges, service |
+| L2 Entertainment | 25 | gaming, arcade, nightclub, music, event, lounges, circulation, service |
 | L3–L8 Residential | 55 each | galleries, lift lobbies, 47 suites (46 on L7), floor amenities |
 | L9 Rooftop | 21 | pool, four decks, four cabanas, bar, sky lounge, dining, event deck, garden, service |
 
@@ -287,10 +287,10 @@ definitions.
 
 | Check | Result |
 | --- | --- |
-| `node --test server/test/meridian-shells.test.mjs` | 17 tests, all pass |
-| `npm test` (full suite, including the 17 new tests) | 572 pass, 0 fail, 3 todo |
+| `node --test server/test/meridian-shells.test.mjs` | 18 tests, all pass |
+| `npm test` (full suite, including the L2 and shell tests) | 626 pass, 0 fail |
 | `npx tsc --noEmit` | exit 0 |
-| `node scripts/check-meridian-shells.mjs` | exit 0, 483 shells, 0 problems |
+| `node scripts/check-meridian-shells.mjs` | exit 0, 479 shells, 0 problems |
 | `npm run check:docs` | exit 0 |
 | `npm run check:meridian` | exit 0 |
 | `validateArchitecture()` | empty problem list |
@@ -315,7 +315,7 @@ device. Those remain unchecked.
 
 ### Completed
 
-- 483 shells, each with a unique id, category, capacity, access mode, scripts, interactions, exits
+- 479 shells, each with a unique id, category, capacity, access mode, scripts, interactions, exits
   and design.
 - Master-plan gate that fails if a shell leaves its floor, loses an exit or cannot reach the
   building's arrivals.
@@ -370,7 +370,7 @@ device. Those remain unchecked.
 | `src/components/RoomViewport.tsx` | Shell in the local scene test |
 | `server/test/meridian-shells.test.mjs` | **New.** 17 acceptance tests |
 | `scripts/check-meridian-shells.mjs` | **New.** Plan/registry/design gate and registry export |
-| `docs/meridian-shells.json` | **New.** Generated registry for all 483 shells |
+| `docs/meridian-shells.json` | **New.** Generated registry for all 479 shells |
 | `package.json` | `check:meridian-shells` |
 | `docs/MERIDIAN-SHELLS.md` | This document |
 | `docs/MERIDIAN-BUILDING.md`, `README.md` | Links and the shell summary |

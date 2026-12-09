@@ -39,12 +39,12 @@
 <text x="900" y="218" font-family="'Courier New', Courier, monospace" font-size="8" font-weight="400" fill="#000" text-anchor="start" opacity="1">17360</text>
 <text x="1000" y="218" font-family="'Courier New', Courier, monospace" font-size="8" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">A-01.svg</text>
 <text x="60" y="242" font-family="'Courier New', Courier, monospace" font-size="10" font-weight="700" fill="#000" text-anchor="start" opacity="1">L2</text>
-<text x="120" y="242" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">Casino &amp; Entertainment</text>
+<text x="120" y="242" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">Entertainment: Theatre, Nightclub, Casino &amp; Cannabis Lounge</text>
 <text x="430" y="242" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.2" font-weight="400" fill="#555" text-anchor="start" opacity="1">ENTERTAINMENT</text>
-<text x="560" y="242" font-family="'Courier New', Courier, monospace" font-size="8" font-weight="400" fill="#555" text-anchor="start" opacity="1">4</text>
+<text x="560" y="242" font-family="'Courier New', Courier, monospace" font-size="8" font-weight="400" fill="#555" text-anchor="start" opacity="1">5</text>
 <text x="650" y="242" font-family="'Courier New', Courier, monospace" font-size="8.5" font-weight="400" fill="#000" text-anchor="start" opacity="1">—</text>
 <text x="730" y="242" font-family="'Courier New', Courier, monospace" font-size="7.6" font-weight="400" fill="#000" text-anchor="start" opacity="1">—</text>
-<text x="900" y="242" font-family="'Courier New', Courier, monospace" font-size="8" font-weight="400" fill="#000" text-anchor="start" opacity="1">14080</text>
+<text x="900" y="242" font-family="'Courier New', Courier, monospace" font-size="8" font-weight="400" fill="#000" text-anchor="start" opacity="1">12960</text>
 <text x="1000" y="242" font-family="'Courier New', Courier, monospace" font-size="8" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">A-02.svg</text>
 <rect x="60" y="251" width="1030" height="24" fill="#fafafa" stroke="none" stroke-width="0" opacity="1"/>
 <text x="60" y="266" font-family="'Courier New', Courier, monospace" font-size="10" font-weight="700" fill="#000" text-anchor="start" opacity="1">L3</text>
@@ -118,21 +118,21 @@
 <text x="1130" y="207" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.2" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Atrium South Lift Bank</text>
 <text x="1560" y="207" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">B1 L1 L2</text>
 <text x="1130" y="224" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.2" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Fashion Wing Lift Bank</text>
-<text x="1560" y="224" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">B1 L1 L2 L3 L4 L5 L6 L7 L8</text>
+<text x="1560" y="224" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">B1 L1 L3 L4 L5 L6 L7 L8</text>
 <text x="1130" y="241" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.2" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Dining Wing Lift Bank</text>
-<text x="1560" y="241" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">B1 L1 L2 L3 L4 L5 L6 L7 L8</text>
+<text x="1560" y="241" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">B1 L1 L3 L4 L5 L6 L7 L8</text>
 <text x="1130" y="258" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.2" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Garden Wing Lift Bank</text>
-<text x="1560" y="258" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">B1 L1 L2 L3 L4 L5 L6 L7 L8 L9</text>
+<text x="1560" y="258" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">B1 L1 L3 L4 L5 L6 L7 L8 L9</text>
 <text x="1130" y="275" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.2" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Service Lift</text>
-<text x="1560" y="275" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">B1 L1 L2</text>
+<text x="1560" y="275" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">B1 L1</text>
 <text x="1130" y="292" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.2" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Fashion Wing Stair</text>
-<text x="1560" y="292" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">B1 L1 L2 L3 L4 L5 L6 L7 L8 L9</text>
+<text x="1560" y="292" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">B1 L1 L3 L4 L5 L6 L7 L8 L9</text>
 <text x="1130" y="309" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.2" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Dining Wing Stair</text>
-<text x="1560" y="309" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">B1 L1 L2 L3 L4 L5 L6 L7 L8 L9</text>
+<text x="1560" y="309" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">B1 L1 L3 L4 L5 L6 L7 L8 L9</text>
 <text x="1130" y="326" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.2" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Garden Wing Stair</text>
-<text x="1560" y="326" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">B1 L1 L2 L3 L4 L5 L6 L7 L8 L9</text>
+<text x="1560" y="326" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">B1 L1 L3 L4 L5 L6 L7 L8 L9</text>
 <text x="1130" y="343" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.2" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Grand Atrium Stair</text>
-<text x="1560" y="343" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">B1 L1 L2</text>
+<text x="1560" y="343" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">B1 L1</text>
 <text x="1130" y="360" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.2" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Fashion Row Escalator</text>
 <text x="1560" y="360" font-family="'Courier New', Courier, monospace" font-size="7" font-weight="400" fill="#555" text-anchor="end" opacity="1">B1 ↔ L1 · x -22 z 14</text>
 <text x="1130" y="377" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.2" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">Beauty Row Escalator</text>
@@ -1134,7 +1134,7 @@
 <text x="1065" y="882" font-family="'Courier New', Courier, monospace" font-size="6.4" font-weight="400" fill="#1a1a1a" text-anchor="end" opacity="1">A-847</text>
 <line x1="60" y1="978" x2="1082" y2="978" stroke="#000" stroke-width="0.8" opacity="1"/>
 <text x="60" y="992" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#000" text-anchor="start" letter-spacing="0.8" opacity="1">TOTAL SUITES 281</text>
-<text x="1082" y="992" font-family="'Courier New', Courier, monospace" font-size="7.6" font-weight="400" fill="#555" text-anchor="end" opacity="1">10 LEVELS · 48.8 m · 212 × 144 m</text>
+<text x="1082" y="992" font-family="'Courier New', Courier, monospace" font-size="7.6" font-weight="400" fill="#555" text-anchor="end" opacity="1">10 LEVELS · 53.6 m · 212 × 144 m</text>
 <text x="60" y="1010" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#555" text-anchor="start" opacity="1">NOT TO SCALE · DIMENSIONS IN METRES · THIS SHEET IS THE INDEX TO THE SET</text>
 <rect x="1118" y="800" width="442" height="246" fill="#fff" stroke="#000" stroke-width="1.6" opacity="1"/>
 <line x1="1118" y1="834" x2="1560" y2="834" stroke="#000" stroke-width="0.9" opacity="1"/>
@@ -1160,5 +1160,5 @@
 <text x="1132" y="990" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.7" opacity="1">ARCHITECTURAL · BLACK &amp; WHITE PRESENTATION</text>
 <text x="1132" y="1008" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#999" text-anchor="start" opacity="1">Do not scale from this drawing. All dimensions in metres.</text>
 <text x="1132" y="1024" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#999" text-anchor="start" opacity="1">Original LoftLife design. Suites 14.0 × 14.0 m; gallery levels as drawn.</text>
-<text x="1132" y="1038" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.6" font-weight="400" fill="#999" text-anchor="start" opacity="1">Level heights: B1 5 m · L1 9.6 m · L2 7.2 m · L3 3.6 m · L4 3.6 m · L5 3.6 m · L6 3.6 m · L7 3.6 m · L8 3.6 m · L9 5.4 m</text>
+<text x="1132" y="1038" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.6" font-weight="400" fill="#999" text-anchor="start" opacity="1">Level heights: B1 5 m · L1 9.6 m · L2 12 m · L3 3.6 m · L4 3.6 m · L5 3.6 m · L6 3.6 m · L7 3.6 m · L8 3.6 m · L9 5.4 m</text>
 </svg>

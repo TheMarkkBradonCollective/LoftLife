@@ -349,7 +349,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     if (devCaptureInterior && devCaptureShot === 'lobby') return 'lobby';
     if (devCaptureInterior && devCaptureShot === 'airport') return 'airport';
     if (devCaptureInterior && devCaptureShot === 'store') return 'clothing_store';
-    if (devCaptureInterior && devCaptureShot === 'casino') return 'casino';
+    if (devCaptureInterior && (devCaptureShot === 'casino' || devCaptureShot?.startsWith('l2-'))) return 'casino';
     if (devCaptureInterior && devCaptureShot === 'hallway') return 'hallway';
     if (devCaptureInterior && devCaptureShot === 'resort-wing') return 'resort-wing';
     if (devCaptureInterior && devCaptureShot === 'entertainment-wing') return 'entertainment-wing';
@@ -696,7 +696,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     if (devCaptureShot === 'lobby') setLocation('lobby');
     else if (devCaptureShot === 'airport') setLocation('airport');
     else if (devCaptureShot === 'store') setLocation('clothing_store');
-    else if (devCaptureShot === 'casino') setLocation('casino');
+    else if (devCaptureShot === 'casino' || devCaptureShot?.startsWith('l2-')) setLocation('casino');
     else if (devCaptureShot === 'hallway') setLocation('hallway');
     else if (devCaptureShot === 'resort-wing') setLocation('resort-wing');
     else if (devCaptureShot === 'entertainment-wing') setLocation('entertainment-wing');
@@ -808,7 +808,18 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     }
     // Lobby, airport and store shots own their location. Pulling them back
     // into the suite would undo that framing.
-    if (shot === 'lobby' || shot === 'airport' || shot === 'store' || shot === 'suite-tv') return;
+    if (
+      shot === 'lobby' ||
+      shot === 'airport' ||
+      shot === 'store' ||
+      shot === 'suite-tv' ||
+      shot === 'casino' ||
+      shot?.startsWith('l2-') ||
+      shot === 'entertainment-wing' ||
+      shot === 'resort-wing' ||
+      shot === 'hallway' ||
+      shot === 'rooftop'
+    ) return;
     const nextMood = shot === 'day' || shot === 'window-out' ? 'morning' : 'night';
     if (location !== 'room') setLocation('room');
     if (mood !== nextMood) setMood(nextMood);
@@ -1464,7 +1475,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         );
       } else if (next === 'casino') {
         showHint(
-          'Meridian Gaming Floor · Social gaming, arcade, poker, VIP salons and the nightclub'
+          'Entertainment Floor 2 · Theatre, nightclub, free-chip casino, cannabis lounge, arcade and live music'
         );
       } else if (next === 'marketplace') {
         showHint(
@@ -1792,7 +1803,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         handleChangeLocation('lobby');
       } else if (floor === ENTERTAINMENT_FLOOR) {
         handleChangeLocation('casino');
-        showHint('Casino & Entertainment · Gaming floor, poker, VIP rooms and the Cascade sky lounge');
+        showHint('Entertainment Floor 2 · Theatre (north), Nightclub (south), Casino (west), Cannabis Lounge (east)');
       } else if (floor === ROOFTOP_FLOOR) {
         handleChangeLocation('rooftop');
         showHint('Rooftop Pool · Deck, cabanas, poolside bar and changing rooms');
@@ -3688,7 +3699,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     : location === 'marketplace'
     ? 'Meridian Marketplace'
     : location === 'casino'
-    ? 'Meridian Gaming Floor'
+    ? 'Entertainment Floor 2'
     : location === 'food_court'
     ? 'Meridian Cafeteria'
     : location === 'restrooms'
@@ -3724,7 +3735,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     : location === 'marketplace'
     ? 'Level B1 · Shops, food hall & metro'
     : location === 'casino'
-    ? 'Gaming floor'
+    ? 'Theatre · Nightclub · Casino · Cannabis Lounge'
     : location === 'food_court'
     ? 'Five restaurants'
     : location === 'restrooms'

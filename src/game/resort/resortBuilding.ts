@@ -2502,20 +2502,23 @@ export function buildMeridianAmenity(location: AmenityKey): AmenityInterior {
       level: 2,
       plates: levelPlates(levelByNumber(2)!) as Rect[],
       match: () => true,
-      entry: { x: 0, z: 26.5 },
+      // The plus-shaped floor arrives in the central Entertainment Lobby and
+      // leaves at the south front, beside the nightclub.
+      entry: { x: 0, z: 0 },
       exitTo: 'lobby',
-      exitLine: 27.6,
-      halfWidth: 2.8,
+      exitLine: 62.4,
+      halfWidth: 3,
     },
     'entertainment-wing': {
       level: 2,
-      plates: [{ x: 36, z: -28, w: 56, d: 64 }],
-      match: (space) => space.id.startsWith('ent-') || ['nightclub', 'music-venue', 'dj-stage', 'nightlife-lounge'].includes(space.id),
-      entry: { x: 44, z: 20 },
+      plates: [{ x: -36, z: -36, w: 72, d: 72 }, { x: -36, z: 35, w: 72, d: 27 }],
+      match: (space) =>
+        ['nightclub', 'club-lounge', 'vip-lounge', 'music-venue', 'ent-bar', 'ent-event-space', 'arcade-hall'].includes(space.id),
+      entry: { x: 0, z: 32 },
       exitTo: 'casino',
-      exitLine: 30,
+      exitLine: 34.6,
       halfWidth: 2.6,
-      exitSide: 'east',
+      exitSide: 'south',
     },
     boutique: {
       level: 1,
@@ -2570,18 +2573,22 @@ export function buildMeridianAmenity(location: AmenityKey): AmenityInterior {
   };
   const config = specs[location];
   const level = levelByNumber(config.level)!;
+  // L2 is 12.0 m floor-to-floor with 10.2 m clear; the 1.8 m above the clear
+  // height is structure and services. Other levels use their full height.
+  const roomHeight = Number(level.clear ?? level.height);
   const allRooms = planRoomList(level as unknown as { spaces: PlanSpace[] });
   const rooms = roomsWithin(config.plates, allRooms.filter((space) => config.match(space)));
   const built = buildPlanInterior({
     plates: config.plates,
     rooms,
-    height: level.height,
+    height: roomHeight,
     level: config.level,
-    floor: config.level === 2 ? MAT.deck : MAT.floorWarm,
-    ceilingLights: config.level === 2 ? 18 : 8,
+    floor: config.level === 2 ? MAT.floorWarm : MAT.floorWarm,
+    ceilingLights: config.level === 2 ? 22 : 8,
     openings: [{ side: config.exitSide ?? 'south', at: config.entry.x, width: 4 }],
   });
   const group = built.group;
+  if (config.level === 2 && location === 'casino') decorateEntertainmentFloor(group, built.blockers, built.seats);
   const elevators: ElevatorBank[] = [];
   for (const def of Object.values(CORES) as { id: string; kind: string; x: number; z: number; w: number; d: number; serves: number[] }[]) {
     if (def.kind !== 'elevator' || !def.serves.includes(config.level)) continue;
@@ -2613,8 +2620,138 @@ export function buildMeridianAmenity(location: AmenityKey): AmenityInterior {
     update: () => {},
     isWalkable: makeWalkable(config.plates, built.blockers),
     setWallCutaway: cutawayControl(group, built.wallGroups, {}),
-    ...amenityOcclusion(built, config.plates, level.height),
+    ...amenityOcclusion(built, config.plates, roomHeight),
   };
+}
+
+/**
+ * Floor 2 set pieces that belong to the level, not to a single plan room:
+ * the nightclub DJ stage and dance floor, the theatre proscenium, the casino
+ * chip bar and the cannabis lounge planters.
+ */
+function decorateEntertainmentFloor(
+  group: THREE.Group,
+  blockers: { x: number; z: number; hw: number; hd: number }[],
+  seats: { id: string; label: string; x: number; z: number; y?: number; yaw: number; kind: 'sofa' | 'chair' | 'lounger' | 'bench' }[]
+) {
+  // ── Nightclub: raised DJ stage on the south wall, dance floor in front ──
+  {
+    const cx = -14;
+    const stageZ = 59.6;
+    const stage = box(24, 0.5, 3.4, MAT.charcoal);
+    stage.position.set(cx, 0.25, stageZ);
+    group.add(stage);
+    blockers.push({ x: cx, z: stageZ, hw: 12, hd: 1.7 });
+    const desk = box(7.0, 1.05, 0.75, MAT.walnut);
+    desk.position.set(cx, 0.85, stageZ - 0.2);
+    group.add(desk);
+    for (const dx of [-2.2, 0, 2.2]) {
+      const deck = box(1.1, 0.08, 0.9, MAT.glass);
+      deck.position.set(cx + dx, 1.42, stageZ - 0.2);
+      group.add(deck);
+    }
+    const screen = box(8.0, 3.0, 0.14, MAT.charcoal);
+    screen.position.set(cx, 2.6, stageZ + 1.5);
+    group.add(screen);
+    for (let i = 0; i < 28; i += 1) {
+      const tile = box(1.15, 0.03, 1.15, MAT.charcoal);
+      tile.position.set(-24 + (i % 7) * 1.35, 0.02, 44 + Math.floor(i / 7) * 1.35);
+      group.add(tile);
+    }
+    for (const side of [-1, 1]) {
+      const stack = box(1.2, 2.6, 1.2, MAT.charcoal);
+      stack.position.set(cx + side * 13.4, 1.3, stageZ - 2.2);
+      group.add(stack);
+      blockers.push({ x: cx + side * 13.4, z: stageZ - 2.2, hw: 0.6, hd: 0.6 });
+    }
+    blockers.push({ x: cx, z: stageZ - 0.2, hw: 3.5, hd: 0.45 });
+    seats.push({ id: 'dj-booth-seat', label: 'DJ Booth', x: cx, z: stageZ - 1.4, yaw: 0, kind: 'chair' });
+  }
+  // ── Theatre: proscenium arch, stage lip and a lit sign ──
+  {
+    const stageZ = -59.2;
+    const proscenium = box(34, 0.9, 0.5, MAT.bronze);
+    proscenium.position.set(-7, 7.4, stageZ + 3.4);
+    group.add(proscenium);
+    for (const side of [-1, 1]) {
+      const leg = box(0.9, 7.0, 0.5, MAT.bronze);
+      leg.position.set(-7 + side * 16.4, 3.5, stageZ + 3.4);
+      group.add(leg);
+      blockers.push({ x: -7 + side * 16.4, z: stageZ + 3.4, hw: 0.45, hd: 0.25 });
+    }
+    for (let i = 0; i < 6; i += 1) {
+      const lamp = box(0.7, 0.3, 0.7, MAT.bulb);
+      lamp.position.set(-22 + i * 6, 7.0, stageZ + 2.6);
+      group.add(lamp);
+    }
+    const rail = box(50, 0.08, 0.08, MAT.bronze);
+    rail.position.set(-7, 4.2, -44.5);
+    group.add(rail);
+    const sign = box(12, 1.1, 0.16, MAT.bronze);
+    sign.position.set(-7, 4.7, -42.06);
+    group.add(sign);
+  }
+  // ── Casino: free-chip cashier counter and a chips-only notice board ──
+  {
+    const counterMesh = counter(7.0, MAT.walnut, MAT.stone);
+    counterMesh.position.set(-39, 0, 31.0);
+    group.add(counterMesh);
+    blockers.push({ x: -39, z: 31.0, hw: 3.5, hd: 0.6 });
+    const board = box(5.2, 1.2, 0.12, MAT.charcoal);
+    board.position.set(-39, 2.4, 35.4);
+    group.add(board);
+  }
+  // ── Cannabis lounge: low seating groups, planters and a vapour counter ──
+  {
+    for (let i = 0; i < 5; i += 1) {
+      const z = -2 + i * 8;
+      for (const x of [48.5, 56.5]) {
+        const sofaMesh = sofa(i % 2 ? MAT.fabricSage : MAT.fabricForest);
+        sofaMesh.position.set(x, 0, z);
+        sofaMesh.rotation.y = Math.PI / 2;
+        group.add(sofaMesh);
+        blockers.push({ x, z, hw: 0.6, hd: 1.1 });
+        seats.push({ id: `cannabis-sofa-${i}-${x}`, label: 'Lounge Sofa', x, z, yaw: Math.PI / 2, kind: 'sofa', y: 0.45 });
+        const table = diningTable(1.1, 0.6);
+        table.position.set(x - 1.3, 0, z);
+        table.rotation.y = Math.PI / 2;
+        group.add(table);
+        blockers.push({ x: x - 1.3, z, hw: 0.35, hd: 0.6 });
+      }
+      for (const x of [43.2, 60.4]) {
+        const planterMesh = planter(1.2);
+        planterMesh.position.set(x, 0, z);
+        group.add(planterMesh);
+        blockers.push({ x, z, hw: 0.6, hd: 0.6 });
+      }
+    }
+    const bench = box(9.0, 0.45, 1.2, MAT.fabricSage);
+    bench.position.set(56.5, 0.22, 33);
+    group.add(bench);
+    blockers.push({ x: 56.5, z: 33, hw: 4.5, hd: 0.6 });
+  }
+  // ── Entertainment Lobby: central gathering ring and a hanging lighting rig ──
+  {
+    for (let i = 0; i < 8; i += 1) {
+      const angle = (i / 8) * Math.PI * 2;
+      const x = Math.cos(angle) * 6.5;
+      const z = Math.sin(angle) * 6.5;
+      const sofaMesh = sofa(i % 2 ? MAT.fabricSage : MAT.fabricForest);
+      sofaMesh.position.set(x, 0, z);
+      sofaMesh.rotation.y = -angle + Math.PI / 2;
+      group.add(sofaMesh);
+      blockers.push({ x, z, hw: 0.6, hd: 1.1 });
+      seats.push({ id: `l2-lobby-${i}`, label: 'Lobby Sofa', x, z, yaw: -angle + Math.PI / 2, kind: 'sofa', y: 0.45 });
+    }
+    const rig = box(5.0, 0.14, 5.0, MAT.bronze);
+    rig.position.set(0, 8.4, 0);
+    group.add(rig);
+    for (let i = 0; i < 12; i += 1) {
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), MAT.bulb);
+      lamp.position.set(-2.1 + (i % 4) * 1.4, 8.1, -2.1 + Math.floor(i / 4) * 1.4);
+      group.add(lamp);
+    }
+  }
 }
 
 /* ─────────────────────────── residential galleries ────────────────────── */

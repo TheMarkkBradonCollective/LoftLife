@@ -6785,7 +6785,21 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       } else if (interiorShot === 'suite-tv') {
         camera.position.set(1.4, 2.05, 0.6);
         camera.lookAt(-1.2, 1.05, -5.6);
-      } else if (interiorShot) {
+      } else if (interiorShot?.startsWith('l2-') && currentLoc === 'casino') {
+        // Floor 2 destination still: frame the room from above its entrance,
+        // looking at its centre. Capture only; movement and network state are
+        // untouched.
+        const roomId = new URLSearchParams(window.location.search).get('room');
+        const capShell = roomId ? shellById(`meridian.l2.${roomId}`) : null;
+        if (capShell) {
+          const c = capShell.centre;
+          const len = Math.hypot(c.x, c.z) || 1;
+          const ux = Math.abs(c.x) < 0.1 && Math.abs(c.z) < 0.1 ? 0 : -c.x / len;
+          const uz = Math.abs(c.x) < 0.1 && Math.abs(c.z) < 0.1 ? 1 : -c.z / len;
+          camera.position.set(c.x + ux * 8, 3.4, c.z + uz * 8);
+          camera.lookAt(c.x - ux * 5, 1.3, c.z - uz * 5);
+        }
+      } else if (interiorShot && currentLoc === 'room') {
         camera.position.set(3.8, 4.6, 5.4);
         camera.lookAt(-1.4, 0.9, -2.2);
       }
@@ -7130,7 +7144,32 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.avatarState.yaw = Math.PI;
       h.avatarState.y = 0;
       h.playCam.yaw = 0;
+      // Capture-only: `?dev=capture-interior&shot=casino&room=theatre` frames
+      // one Floor 2 destination. It moves the avatar and the still camera; it
+      // never changes the network location.
+      const captureRoom =
+        new URLSearchParams(window.location.search).get('dev') === 'capture-interior'
+          ? new URLSearchParams(window.location.search).get('room')
+          : null;
+      const captureShell = captureRoom ? shellById(`meridian.l2.${captureRoom}`) : null;
+      if (captureShell && amenityIdFor(location) === 'casino') {
+        h.avatarState.x = captureShell.centre.x;
+        h.avatarState.z = captureShell.centre.z;
+        h.avatarState.yaw = 0;
+      }
       frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, AMENITY_FRAME[amenityIdFor(location)!].half, vm === 'isometric', h.camera.aspect);
+      if (captureShell && amenityIdFor(location) === 'casino') {
+        h.captureCameraLock = true;
+        const c = captureShell.centre;
+        // Stand just inside the destination on the lobby side and look across
+        // it, so its floor, furniture and stage all read in one still.
+        const len = Math.hypot(c.x, c.z) || 1;
+        const ux = Math.abs(c.x) < 0.1 && Math.abs(c.z) < 0.1 ? 0 : -c.x / len;
+        const uz = Math.abs(c.x) < 0.1 && Math.abs(c.z) < 0.1 ? 1 : -c.z / len;
+        h.cameraAnim.pos.set(c.x + ux * 8, 3.4, c.z + uz * 8);
+        h.cameraAnim.target.set(c.x - ux * 5, 1.3, c.z - uz * 5);
+        h.cameraAnim.active = true;
+      }
       // Full-plate floors (B1, Level 2) frame far wider than a pavilion.
       fog.near = Math.max(18, AMENITY_FRAME[amenityIdFor(location)!].half * 0.9);
       fog.far = Math.max(72, AMENITY_FRAME[amenityIdFor(location)!].half * 3);

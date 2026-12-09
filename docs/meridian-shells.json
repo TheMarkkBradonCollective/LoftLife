@@ -3,12 +3,12 @@
   "building": "LoftLife Meridian",
   "summary": {
     "building": "LoftLife Meridian",
-    "shells": 483,
+    "shells": 479,
     "suites": 281,
     "byLevel": {
       "B1": 50,
       "L1": 53,
-      "L2": 29,
+      "L2": 25,
       "L3": 55,
       "L4": 55,
       "L5": 55,
@@ -20,19 +20,19 @@
     "byCategory": {
       "circulation": 54,
       "retail": 37,
-      "service": 49,
-      "dining": 23,
-      "wellness": 5,
-      "arcade": 5,
-      "event": 2,
-      "gaming": 6,
-      "nightlife": 5,
+      "service": 44,
+      "lounge": 18,
+      "dining": 13,
+      "wellness": 4,
+      "arcade": 3,
+      "event": 3,
+      "nightlife": 3,
+      "gaming": 4,
       "residential": 281,
       "outdoor": 9,
-      "lounge": 1,
       "pool": 6
     },
-    "totalCapacity": 9776
+    "totalCapacity": 9607
   },
   "capacities": {
     "meridian.b1.market-promenade": 90,
@@ -45,9 +45,15 @@
     "meridian.l1.gathering-hall": 140,
     "meridian.l2.gaming-hall": 100,
     "meridian.l2.nightclub": 120,
-    "meridian.l2.music-venue": 110,
+    "meridian.l2.theatre": 160,
+    "meridian.l2.cannabis-lounge": 90,
+    "meridian.l2.music-venue": 80,
     "meridian.l2.ent-event-space": 120,
-    "meridian.l2.competition-arena": 80,
+    "meridian.l2.arcade-hall": 80,
+    "meridian.l2.high-limit": 60,
+    "meridian.l2.ent-bar": 60,
+    "meridian.l2.club-lounge": 50,
+    "meridian.l2.vip-lounge": 40,
     "meridian.l9.roof-pool": 80,
     "meridian.l9.roof-arrival": 60,
     "meridian.l9.roof-garden": 80,
@@ -73,6 +79,211 @@
         "vip_booth"
       ],
       "signage": "MERIDIAN · Nightclub"
+    },
+    "meridian.l2.theatre": {
+      "materials": {
+        "floor": "dark_walnut",
+        "wall": "clay",
+        "ceiling": "coffered"
+      },
+      "lighting": {
+        "mood": "evening",
+        "lux": 120,
+        "colorTemp": 2600
+      },
+      "features": [
+        "stage",
+        "lighting_rig",
+        "balcony",
+        "orchestra_pit",
+        "sound_desk"
+      ],
+      "signage": "MERIDIAN THEATRE",
+      "ambience": "performance"
+    },
+    "meridian.l2.gaming-hall": {
+      "materials": {
+        "floor": "wool_carpet",
+        "wall": "glazed_brick",
+        "ceiling": "coffered"
+      },
+      "lighting": {
+        "mood": "evening",
+        "lux": 150,
+        "colorTemp": 2700
+      },
+      "features": [
+        "scoreboard",
+        "rules_plaque",
+        "free_chip_table"
+      ],
+      "signage": "FREE-PLAY SOCIAL GAMING"
+    },
+    "meridian.l2.high-limit": {
+      "materials": {
+        "floor": "veined_marble",
+        "wall": "bronze",
+        "ceiling": "coffered"
+      },
+      "lighting": {
+        "mood": "evening",
+        "lux": 110,
+        "colorTemp": 2600
+      },
+      "features": [
+        "free_chip_table",
+        "private_host"
+      ],
+      "signage": "HIGH-LIMIT SOCIAL SALON"
+    },
+    "meridian.l2.cannabis-lounge": {
+      "materials": {
+        "floor": "pale_ash",
+        "wall": "sage",
+        "ceiling": "timber_slat"
+      },
+      "lighting": {
+        "mood": "evening",
+        "lux": 90,
+        "colorTemp": 2700
+      },
+      "features": [
+        "planter_wall",
+        "vapour_lounge",
+        "low_seating"
+      ],
+      "signage": "CANNABIS LOUNGE · 21+",
+      "ambience": "mellow"
+    },
+    "meridian.l2.cannabis-salon": {
+      "materials": {
+        "floor": "pale_ash",
+        "wall": "sage",
+        "ceiling": "timber_slat"
+      },
+      "lighting": {
+        "mood": "evening",
+        "lux": 70,
+        "colorTemp": 2600
+      },
+      "features": [
+        "planter_wall",
+        "gathering_booth"
+      ],
+      "signage": "CANNABIS SOCIAL LOUNGE",
+      "ambience": "mellow"
+    },
+    "meridian.l2.music-venue": {
+      "materials": {
+        "floor": "polished_concrete",
+        "wall": "ink",
+        "ceiling": "exposed_concrete"
+      },
+      "lighting": {
+        "mood": "night",
+        "lux": 55,
+        "colorTemp": 2300
+      },
+      "features": [
+        "stage",
+        "lighting_rig",
+        "sound_desk",
+        "standing_floor"
+      ],
+      "signage": "LIVE MUSIC · MERIDIAN",
+      "ambience": "loud"
+    },
+    "meridian.l2.arcade-hall": {
+      "materials": {
+        "floor": "polished_concrete",
+        "wall": "charcoal",
+        "ceiling": "exposed_concrete"
+      },
+      "lighting": {
+        "mood": "evening",
+        "lux": 190,
+        "colorTemp": 3600
+      },
+      "features": [
+        "scoreboard",
+        "tournament_bracket",
+        "arcade_cabinet"
+      ],
+      "signage": "ARCADE & COMPETITION"
+    },
+    "meridian.l2.ent-event-space": {
+      "materials": {
+        "floor": "oak_parquet",
+        "wall": "linen",
+        "ceiling": "coffered"
+      },
+      "lighting": {
+        "mood": "evening",
+        "lux": 240,
+        "colorTemp": 3200
+      },
+      "features": [
+        "stage",
+        "screen",
+        "sound_desk",
+        "banquet_table"
+      ],
+      "signage": "EVENT SPACE"
+    },
+    "meridian.l2.ent-bar": {
+      "materials": {
+        "floor": "dark_walnut",
+        "wall": "bronze",
+        "ceiling": "timber_slat"
+      },
+      "lighting": {
+        "mood": "evening",
+        "lux": 100,
+        "colorTemp": 2700
+      },
+      "features": [
+        "bar_counter",
+        "banquette",
+        "back_bar"
+      ],
+      "signage": "SOCIAL BAR",
+      "ambience": "conversation"
+    },
+    "meridian.l2.vip-lounge": {
+      "materials": {
+        "floor": "veined_marble",
+        "wall": "ink",
+        "ceiling": "coffered"
+      },
+      "lighting": {
+        "mood": "night",
+        "lux": 60,
+        "colorTemp": 2400
+      },
+      "features": [
+        "vip_booth",
+        "bottle_service",
+        "balcony"
+      ],
+      "signage": "VIP LOUNGE"
+    },
+    "meridian.l2.club-lounge": {
+      "materials": {
+        "floor": "dark_walnut",
+        "wall": "ink",
+        "ceiling": "exposed_concrete"
+      },
+      "lighting": {
+        "mood": "night",
+        "lux": 55,
+        "colorTemp": 2300
+      },
+      "features": [
+        "banquette",
+        "high_table",
+        "dj_booth"
+      ],
+      "signage": "NIGHTCLUB LOUNGE"
     },
     "meridian.l9.roof-pool": {
       "lighting": {
@@ -245,36 +456,42 @@
     {
       "number": 2,
       "label": "L2",
-      "name": "Casino & Entertainment",
+      "name": "Entertainment: Theatre, Nightclub, Casino & Cannabis Lounge",
       "use": "entertainment",
-      "height": 7.2,
+      "height": 12,
       "plates": [
         {
           "x": -36,
-          "z": -28,
+          "z": -36,
           "w": 72,
-          "d": 56
+          "d": 72
         },
         {
-          "x": -92,
-          "z": -28,
-          "w": 56,
-          "d": 64
+          "x": -36,
+          "z": -62,
+          "w": 72,
+          "d": 27
         },
         {
-          "x": 36,
-          "z": -28,
-          "w": 56,
-          "d": 64
+          "x": -36,
+          "z": 35,
+          "w": 72,
+          "d": 27
         },
         {
-          "x": -48,
-          "z": -58,
-          "w": 96,
-          "d": 30
+          "x": -62,
+          "z": -36,
+          "w": 27,
+          "d": 72
+        },
+        {
+          "x": 35,
+          "z": -36,
+          "w": 27,
+          "d": 72
         }
       ],
-      "shells": 29,
+      "shells": 25,
       "arrival": "meridian.l2.casino-entry"
     },
     {
@@ -652,11 +869,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l3.gallery-3-spine",
           "via": "lift",
           "vertical": true
@@ -720,11 +932,6 @@
         },
         {
           "to": "meridian.l1.arrival-hall",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
         },
@@ -802,11 +1009,6 @@
         },
         {
           "to": "meridian.l1.arrival-hall",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
         },
@@ -1348,21 +1550,19 @@
       "name": "Fashion Lounge",
       "level": 0,
       "label": "B1",
-      "category": "dining",
+      "category": "lounge",
       "role": "room",
       "room": null,
-      "capacity": 40,
+      "capacity": 36,
       "access": "public",
       "private": false,
       "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
+        "lounge.seat",
+        "lounge.social"
       ],
       "interactions": [
-        "view-menu",
         "sit",
-        "order"
+        "chat"
       ],
       "exits": [
         {
@@ -1786,21 +1986,19 @@
       "name": "Prow Beauty Lounge",
       "level": 0,
       "label": "B1",
-      "category": "dining",
+      "category": "lounge",
       "role": "room",
       "room": null,
       "capacity": 27,
       "access": "public",
       "private": false,
       "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
+        "lounge.seat",
+        "lounge.social"
       ],
       "interactions": [
-        "view-menu",
         "sit",
-        "order"
+        "chat"
       ],
       "exits": [
         {
@@ -2658,21 +2856,19 @@
       "name": "Meridian Lounge",
       "level": 1,
       "label": "L1",
-      "category": "dining",
+      "category": "lounge",
       "role": "room",
       "room": null,
-      "capacity": 40,
+      "capacity": 36,
       "access": "public",
       "private": false,
       "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
+        "lounge.seat",
+        "lounge.social"
       ],
       "interactions": [
-        "view-menu",
         "sit",
-        "order"
+        "chat"
       ],
       "exits": [
         {
@@ -2877,11 +3073,6 @@
         },
         {
           "to": "meridian.b1.market-promenade",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
         },
@@ -3362,11 +3553,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l3.gallery-3-spine",
           "via": "lift",
           "vertical": true
@@ -3430,11 +3616,6 @@
         },
         {
           "to": "meridian.b1.market-promenade",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
         },
@@ -3514,21 +3695,19 @@
       "name": "Dining Lounge",
       "level": 1,
       "label": "L1",
-      "category": "dining",
+      "category": "lounge",
       "role": "room",
       "room": null,
-      "capacity": 40,
+      "capacity": 36,
       "access": "public",
       "private": false,
       "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
+        "lounge.seat",
+        "lounge.social"
       ],
       "interactions": [
-        "view-menu",
         "sit",
-        "order"
+        "chat"
       ],
       "exits": [
         {
@@ -3840,11 +4019,6 @@
         },
         {
           "to": "meridian.b1.market-promenade",
-          "via": "stair",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l2.casino-entry",
           "via": "stair",
           "vertical": true
         }
@@ -4182,11 +4356,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l3.gallery-3-spine",
           "via": "lift",
           "vertical": true
@@ -4262,21 +4431,19 @@
       "name": "Spa Relaxation Lounge",
       "level": 1,
       "label": "L1",
-      "category": "wellness",
+      "category": "lounge",
       "role": "room",
       "room": null,
-      "capacity": 24,
+      "capacity": 36,
       "access": "public",
       "private": false,
       "scripts": [
-        "spa.treatment",
-        "spa.relax",
-        "fitness.session"
+        "lounge.seat",
+        "lounge.social"
       ],
       "interactions": [
-        "book",
-        "relax",
-        "exercise"
+        "sit",
+        "chat"
       ],
       "exits": [
         {
@@ -4352,8 +4519,8 @@
       ]
     },
     {
-      "id": "meridian.l2.casino-promenade",
-      "name": "Gaming Promenade",
+      "id": "meridian.l2.casino-entry",
+      "name": "Entertainment Lobby",
       "level": 2,
       "label": "L2",
       "category": "circulation",
@@ -4372,59 +4539,25 @@
       ],
       "exits": [
         {
-          "to": "meridian.l2.casino-cross",
+          "to": "meridian.l2.theatre-foyer",
           "via": "concourse",
           "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.casino-cross",
-      "name": "Gaming Cross Gallery",
-      "level": 2,
-      "label": "L2",
-      "category": "circulation",
-      "role": "circulation",
-      "room": null,
-      "capacity": 60,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "circulation.navigate"
-      ],
-      "interactions": [
-        "walk",
-        "use-lift",
-        "use-stair"
-      ],
-      "exits": [
+        },
+        {
+          "to": "meridian.l2.club-entry",
+          "via": "concourse",
+          "vertical": false
+        },
         {
           "to": "meridian.l2.casino-promenade",
           "via": "concourse",
           "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.casino-entry",
-      "name": "Gaming Hall Arrival",
-      "level": 2,
-      "label": "L2",
-      "category": "circulation",
-      "role": "circulation",
-      "room": null,
-      "capacity": 60,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "circulation.navigate"
-      ],
-      "interactions": [
-        "walk",
-        "use-lift",
-        "use-stair"
-      ],
-      "exits": [
+        },
+        {
+          "to": "meridian.l2.cannabis-entry",
+          "via": "concourse",
+          "vertical": false
+        },
         {
           "to": "meridian.b1.market-promenade",
           "via": "lift",
@@ -4432,6 +4565,11 @@
         },
         {
           "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         },
@@ -4464,11 +4602,420 @@
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
           "vertical": true
+        }
+      ]
+    },
+    {
+      "id": "meridian.l2.arcade-hall",
+      "name": "Arcade & Competition Hall",
+      "level": 2,
+      "label": "L2",
+      "category": "arcade",
+      "role": "room",
+      "room": null,
+      "capacity": 80,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "arcade.cabinet",
+        "arcade.match",
+        "arcade.scoreboard"
+      ],
+      "interactions": [
+        "play",
+        "watch",
+        "join-match"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "door",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l2.music-venue",
+      "name": "Live Music Venue",
+      "level": 2,
+      "label": "L2",
+      "category": "nightlife",
+      "role": "room",
+      "room": null,
+      "capacity": 80,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "nightlife.entry",
+        "nightlife.dance",
+        "nightlife.dj"
+      ],
+      "interactions": [
+        "dance",
+        "request-track",
+        "sit"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "door",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l2.ent-event-space",
+      "name": "Event Space",
+      "level": 2,
+      "label": "L2",
+      "category": "event",
+      "role": "room",
+      "room": null,
+      "capacity": 120,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "event.schedule",
+        "event.join",
+        "event.host"
+      ],
+      "interactions": [
+        "view-schedule",
+        "join",
+        "host"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "door",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l2.ent-bar",
+      "name": "Social Bar",
+      "level": 2,
+      "label": "L2",
+      "category": "nightlife",
+      "role": "room",
+      "room": null,
+      "capacity": 60,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "nightlife.entry",
+        "nightlife.dance",
+        "nightlife.dj"
+      ],
+      "interactions": [
+        "dance",
+        "request-track",
+        "sit"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "door",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l2.theatre-foyer",
+      "name": "Theatre Foyer",
+      "level": 2,
+      "label": "L2",
+      "category": "circulation",
+      "role": "circulation",
+      "room": null,
+      "capacity": 60,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "circulation.navigate"
+      ],
+      "interactions": [
+        "walk",
+        "use-lift",
+        "use-stair"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "concourse",
+          "vertical": false
         },
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "lift",
-          "vertical": true
+          "to": "meridian.l2.casino-promenade",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l2.cannabis-entry",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l2.theatre-restrooms",
+      "name": "Theatre Restrooms",
+      "level": 2,
+      "label": "L2",
+      "category": "service",
+      "role": "room",
+      "room": null,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "service.request"
+      ],
+      "interactions": [
+        "request"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "door",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l2.theatre",
+      "name": "Meridian Theatre",
+      "level": 2,
+      "label": "L2",
+      "category": "event",
+      "role": "room",
+      "room": null,
+      "capacity": 160,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "event.schedule",
+        "event.join",
+        "event.host"
+      ],
+      "interactions": [
+        "view-schedule",
+        "join",
+        "host"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.theatre-foyer",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l2.theatre-backstage",
+      "name": "Theatre Backstage & Dressing",
+      "level": 2,
+      "label": "L2",
+      "category": "service",
+      "role": "room",
+      "room": null,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "service.request"
+      ],
+      "interactions": [
+        "request"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.theatre-foyer",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l2.club-entry",
+      "name": "Nightclub Entrance",
+      "level": 2,
+      "label": "L2",
+      "category": "circulation",
+      "role": "circulation",
+      "room": null,
+      "capacity": 60,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "circulation.navigate"
+      ],
+      "interactions": [
+        "walk",
+        "use-lift",
+        "use-stair"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l2.casino-promenade",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l2.cannabis-entry",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l2.nightclub",
+      "name": "Meridian Nightclub",
+      "level": 2,
+      "label": "L2",
+      "category": "nightlife",
+      "role": "room",
+      "room": null,
+      "capacity": 120,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "nightlife.entry",
+        "nightlife.dance",
+        "nightlife.dj"
+      ],
+      "interactions": [
+        "dance",
+        "request-track",
+        "sit"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.club-entry",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l2.club-lounge",
+      "name": "Nightclub Lounge",
+      "level": 2,
+      "label": "L2",
+      "category": "lounge",
+      "role": "room",
+      "room": null,
+      "capacity": 50,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "lounge.seat",
+        "lounge.social"
+      ],
+      "interactions": [
+        "sit",
+        "chat"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.club-entry",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l2.vip-lounge",
+      "name": "VIP Lounge",
+      "level": 2,
+      "label": "L2",
+      "category": "lounge",
+      "role": "room",
+      "room": null,
+      "capacity": 40,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "lounge.seat",
+        "lounge.social"
+      ],
+      "interactions": [
+        "sit",
+        "chat"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.club-entry",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l2.casino-promenade",
+      "name": "Casino Promenade",
+      "level": 2,
+      "label": "L2",
+      "category": "circulation",
+      "role": "circulation",
+      "room": null,
+      "capacity": 60,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "circulation.navigate"
+      ],
+      "interactions": [
+        "walk",
+        "use-lift",
+        "use-stair"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l2.theatre-foyer",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l2.club-entry",
+          "via": "concourse",
+          "vertical": false
         }
       ]
     },
@@ -4481,35 +5028,6 @@
       "role": "room",
       "room": null,
       "capacity": 100,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "gaming.table",
-        "gaming.players-club",
-        "gaming.high-limit"
-      ],
-      "interactions": [
-        "join-table",
-        "sit",
-        "view-rules"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.casino-entry",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.player-club",
-      "name": "Players Club Reception",
-      "level": 2,
-      "label": "L2",
-      "category": "gaming",
-      "role": "room",
-      "room": null,
-      "capacity": 80,
       "access": "public",
       "private": false,
       "scripts": [
@@ -4543,7 +5061,7 @@
       "category": "gaming",
       "role": "room",
       "room": null,
-      "capacity": 80,
+      "capacity": 60,
       "access": "public",
       "private": false,
       "scripts": [
@@ -4570,260 +5088,8 @@
       ]
     },
     {
-      "id": "meridian.l2.cashier",
-      "name": "Cashier & Cage",
-      "level": 2,
-      "label": "L2",
-      "category": "service",
-      "role": "room",
-      "room": null,
-      "capacity": 10,
-      "access": "staff",
-      "private": true,
-      "scripts": [
-        "service.request"
-      ],
-      "interactions": [
-        "request"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.casino-promenade",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l2.casino-entry",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.cage-office",
-      "name": "Cage Office",
-      "level": 2,
-      "label": "L2",
-      "category": "service",
-      "role": "room",
-      "room": null,
-      "capacity": 10,
-      "access": "staff",
-      "private": true,
-      "scripts": [
-        "service.request"
-      ],
-      "interactions": [
-        "request"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.casino-promenade",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l2.casino-entry",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.casino-restrooms",
-      "name": "Gaming Restrooms",
-      "level": 2,
-      "label": "L2",
-      "category": "service",
-      "role": "room",
-      "room": null,
-      "capacity": 10,
-      "access": "staff",
-      "private": true,
-      "scripts": [
-        "service.request"
-      ],
-      "interactions": [
-        "request"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.casino-promenade",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l2.casino-entry",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.arcade-hall",
-      "name": "Arcade & Competition Hall",
-      "level": 2,
-      "label": "L2",
-      "category": "arcade",
-      "role": "room",
-      "room": null,
-      "capacity": 50,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "arcade.cabinet",
-        "arcade.match",
-        "arcade.scoreboard"
-      ],
-      "interactions": [
-        "play",
-        "watch",
-        "join-match"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.casino-cross",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l2.casino-entry",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.competition-arena",
-      "name": "Competition Arena",
-      "level": 2,
-      "label": "L2",
-      "category": "arcade",
-      "role": "room",
-      "room": null,
-      "capacity": 80,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "arcade.cabinet",
-        "arcade.match",
-        "arcade.scoreboard"
-      ],
-      "interactions": [
-        "play",
-        "watch",
-        "join-match"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.casino-cross",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l2.casino-entry",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.game-lounge",
-      "name": "Game Lounge",
-      "level": 2,
-      "label": "L2",
-      "category": "arcade",
-      "role": "room",
-      "room": null,
-      "capacity": 50,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "arcade.cabinet",
-        "arcade.match",
-        "arcade.scoreboard"
-      ],
-      "interactions": [
-        "play",
-        "watch",
-        "join-match"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.casino-cross",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l2.casino-entry",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.arcade-storage",
-      "name": "Arcade Storage",
-      "level": 2,
-      "label": "L2",
-      "category": "service",
-      "role": "room",
-      "room": null,
-      "capacity": 10,
-      "access": "staff",
-      "private": true,
-      "scripts": [
-        "service.request"
-      ],
-      "interactions": [
-        "request"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.casino-cross",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l2.casino-entry",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.arcade-restrooms",
-      "name": "Arcade Restrooms",
-      "level": 2,
-      "label": "L2",
-      "category": "service",
-      "role": "room",
-      "room": null,
-      "capacity": 10,
-      "access": "staff",
-      "private": true,
-      "scripts": [
-        "service.request"
-      ],
-      "interactions": [
-        "request"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.casino-cross",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l2.casino-entry",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
       "id": "meridian.l2.private-room-1",
-      "name": "Private Salon 1",
+      "name": "Private Gaming Salon 1",
       "level": 2,
       "label": "L2",
       "category": "gaming",
@@ -4857,7 +5123,7 @@
     },
     {
       "id": "meridian.l2.private-room-2",
-      "name": "Private Salon 2",
+      "name": "Private Gaming Salon 2",
       "level": 2,
       "label": "L2",
       "category": "gaming",
@@ -4890,29 +5156,89 @@
       ]
     },
     {
-      "id": "meridian.l2.vip-lounge",
-      "name": "VIP Lounge",
+      "id": "meridian.l2.cashier",
+      "name": "Chip Cashier",
       "level": 2,
       "label": "L2",
-      "category": "gaming",
+      "category": "service",
       "role": "room",
       "room": null,
-      "capacity": 80,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "service.request"
+      ],
+      "interactions": [
+        "request"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "door",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l2.cannabis-entry",
+      "name": "Cannabis Lounge Promenade",
+      "level": 2,
+      "label": "L2",
+      "category": "circulation",
+      "role": "circulation",
+      "room": null,
+      "capacity": 60,
       "access": "public",
       "private": false,
       "scripts": [
-        "gaming.table",
-        "gaming.players-club",
-        "gaming.high-limit"
+        "circulation.navigate"
       ],
       "interactions": [
-        "join-table",
+        "walk",
+        "use-lift",
+        "use-stair"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l2.theatre-foyer",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l2.club-entry",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l2.cannabis-lounge",
+      "name": "Cannabis Lounge",
+      "level": 2,
+      "label": "L2",
+      "category": "lounge",
+      "role": "room",
+      "room": null,
+      "capacity": 90,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "lounge.seat",
+        "lounge.social"
+      ],
+      "interactions": [
         "sit",
-        "view-rules"
+        "chat"
       ],
       "exits": [
         {
-          "to": "meridian.l2.casino-promenade",
+          "to": "meridian.l2.cannabis-entry",
           "via": "door",
           "vertical": false
         },
@@ -4924,8 +5250,104 @@
       ]
     },
     {
-      "id": "meridian.l2.gaming-operations",
-      "name": "Gaming Operations",
+      "id": "meridian.l2.cannabis-salon",
+      "name": "Cannabis Social Lounge",
+      "level": 2,
+      "label": "L2",
+      "category": "lounge",
+      "role": "room",
+      "room": null,
+      "capacity": 36,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "lounge.seat",
+        "lounge.social"
+      ],
+      "interactions": [
+        "sit",
+        "chat"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.cannabis-entry",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l2.cannabis-private-1",
+      "name": "Cannabis Gathering Room 1",
+      "level": 2,
+      "label": "L2",
+      "category": "lounge",
+      "role": "room",
+      "room": null,
+      "capacity": 36,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "lounge.seat",
+        "lounge.social"
+      ],
+      "interactions": [
+        "sit",
+        "chat"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.cannabis-entry",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l2.cannabis-private-2",
+      "name": "Cannabis Gathering Room 2",
+      "level": 2,
+      "label": "L2",
+      "category": "lounge",
+      "role": "room",
+      "room": null,
+      "capacity": 36,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "lounge.seat",
+        "lounge.social"
+      ],
+      "interactions": [
+        "sit",
+        "chat"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.cannabis-entry",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l2.cannabis-service",
+      "name": "Cannabis Lounge Store",
       "level": 2,
       "label": "L2",
       "category": "service",
@@ -4942,406 +5364,8 @@
       ],
       "exits": [
         {
-          "to": "meridian.l2.ent-cross",
-          "via": "door",
-          "vertical": false
-        },
-        {
           "to": "meridian.l2.casino-entry",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.ent-storage",
-      "name": "Entertainment Storage",
-      "level": 2,
-      "label": "L2",
-      "category": "service",
-      "role": "room",
-      "room": null,
-      "capacity": 10,
-      "access": "staff",
-      "private": true,
-      "scripts": [
-        "service.request"
-      ],
-      "interactions": [
-        "request"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.ent-cross",
           "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l2.casino-entry",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.ent-offices",
-      "name": "Entertainment Offices",
-      "level": 2,
-      "label": "L2",
-      "category": "service",
-      "role": "room",
-      "room": null,
-      "capacity": 10,
-      "access": "staff",
-      "private": true,
-      "scripts": [
-        "service.request"
-      ],
-      "interactions": [
-        "request"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.casino-promenade",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l2.casino-entry",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.ent-restrooms",
-      "name": "Entertainment Restrooms",
-      "level": 2,
-      "label": "L2",
-      "category": "service",
-      "role": "room",
-      "room": null,
-      "capacity": 10,
-      "access": "staff",
-      "private": true,
-      "scripts": [
-        "service.request"
-      ],
-      "interactions": [
-        "request"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.casino-promenade",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l2.casino-entry",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.ent-promenade",
-      "name": "Nightlife Promenade",
-      "level": 2,
-      "label": "L2",
-      "category": "circulation",
-      "role": "circulation",
-      "room": null,
-      "capacity": 60,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "circulation.navigate"
-      ],
-      "interactions": [
-        "walk",
-        "use-lift",
-        "use-stair"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.ent-cross",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.ent-cross",
-      "name": "Nightlife Cross Gallery",
-      "level": 2,
-      "label": "L2",
-      "category": "circulation",
-      "role": "circulation",
-      "room": null,
-      "capacity": 60,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "circulation.navigate"
-      ],
-      "interactions": [
-        "walk",
-        "use-lift",
-        "use-stair"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.ent-promenade",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.b1.market-promenade",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l1.arrival-hall",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l3.gallery-3-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l4.gallery-4-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l5.gallery-5-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l6.gallery-6-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l7.gallery-7-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l8.gallery-8-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
-          "vertical": true
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.nightclub",
-      "name": "Meridian Nightclub",
-      "level": 2,
-      "label": "L2",
-      "category": "nightlife",
-      "role": "room",
-      "room": null,
-      "capacity": 120,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "nightlife.entry",
-        "nightlife.dance",
-        "nightlife.dj"
-      ],
-      "interactions": [
-        "dance",
-        "request-track",
-        "sit"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.casino-cross",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l2.casino-entry",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.music-venue",
-      "name": "Live Music Venue",
-      "level": 2,
-      "label": "L2",
-      "category": "nightlife",
-      "role": "room",
-      "room": null,
-      "capacity": 110,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "nightlife.entry",
-        "nightlife.dance",
-        "nightlife.dj"
-      ],
-      "interactions": [
-        "dance",
-        "request-track",
-        "sit"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.casino-cross",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l2.casino-entry",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.dj-stage",
-      "name": "DJ Stage & Dance Floor",
-      "level": 2,
-      "label": "L2",
-      "category": "nightlife",
-      "role": "room",
-      "room": null,
-      "capacity": 100,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "nightlife.entry",
-        "nightlife.dance",
-        "nightlife.dj"
-      ],
-      "interactions": [
-        "dance",
-        "request-track",
-        "sit"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.ent-cross",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l2.casino-entry",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.nightlife-lounge",
-      "name": "Nightlife Lounge",
-      "level": 2,
-      "label": "L2",
-      "category": "nightlife",
-      "role": "room",
-      "room": null,
-      "capacity": 100,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "nightlife.entry",
-        "nightlife.dance",
-        "nightlife.dj"
-      ],
-      "interactions": [
-        "dance",
-        "request-track",
-        "sit"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.ent-cross",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l2.casino-entry",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.ent-event-space",
-      "name": "Event Space",
-      "level": 2,
-      "label": "L2",
-      "category": "event",
-      "role": "room",
-      "room": null,
-      "capacity": 120,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "event.schedule",
-        "event.join",
-        "event.host"
-      ],
-      "interactions": [
-        "view-schedule",
-        "join",
-        "host"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.ent-promenade",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l2.casino-entry",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l2.ent-bar",
-      "name": "Nightlife Bar",
-      "level": 2,
-      "label": "L2",
-      "category": "nightlife",
-      "role": "room",
-      "room": null,
-      "capacity": 93,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "nightlife.entry",
-        "nightlife.dance",
-        "nightlife.dj"
-      ],
-      "interactions": [
-        "dance",
-        "request-track",
-        "sit"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l2.ent-promenade",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l2.casino-entry",
-          "via": "concourse",
           "vertical": false
         }
       ]
@@ -5392,11 +5416,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l4.gallery-4-spine",
           "via": "lift",
           "vertical": true
@@ -5424,6 +5443,11 @@
         {
           "to": "meridian.l9.roof-arrival",
           "via": "stair",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
           "vertical": true
         }
       ]
@@ -5465,11 +5489,6 @@
         },
         {
           "to": "meridian.l1.arrival-hall",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
         },
@@ -5541,11 +5560,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l4.gallery-4-spine",
           "via": "lift",
           "vertical": true
@@ -5613,11 +5627,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l4.gallery-4-spine",
           "via": "lift",
           "vertical": true
@@ -5681,11 +5690,6 @@
         },
         {
           "to": "meridian.l1.arrival-hall",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
         },
@@ -7114,21 +7118,19 @@
       "name": "Winter Garden Lounge",
       "level": 3,
       "label": "L3",
-      "category": "dining",
+      "category": "lounge",
       "role": "room",
       "room": null,
-      "capacity": 40,
+      "capacity": 36,
       "access": "residents",
       "private": false,
       "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
+        "lounge.seat",
+        "lounge.social"
       ],
       "interactions": [
-        "view-menu",
         "sit",
-        "order"
+        "chat"
       ],
       "exits": [
         {
@@ -7216,11 +7218,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l3.gallery-3-spine",
           "via": "lift",
           "vertical": true
@@ -7248,6 +7245,11 @@
         {
           "to": "meridian.l9.roof-arrival",
           "via": "stair",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
           "vertical": true
         }
       ]
@@ -7289,11 +7291,6 @@
         },
         {
           "to": "meridian.l1.arrival-hall",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
         },
@@ -7365,11 +7362,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l3.gallery-3-spine",
           "via": "lift",
           "vertical": true
@@ -7437,11 +7429,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l3.gallery-3-spine",
           "via": "lift",
           "vertical": true
@@ -7505,11 +7492,6 @@
         },
         {
           "to": "meridian.l1.arrival-hall",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
         },
@@ -8938,21 +8920,19 @@
       "name": "Reading Library",
       "level": 4,
       "label": "L4",
-      "category": "dining",
+      "category": "lounge",
       "role": "room",
       "room": null,
-      "capacity": 40,
+      "capacity": 36,
       "access": "residents",
       "private": false,
       "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
+        "lounge.seat",
+        "lounge.social"
       ],
       "interactions": [
-        "view-menu",
         "sit",
-        "order"
+        "chat"
       ],
       "exits": [
         {
@@ -9040,11 +9020,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l3.gallery-3-spine",
           "via": "lift",
           "vertical": true
@@ -9072,6 +9047,11 @@
         {
           "to": "meridian.l9.roof-arrival",
           "via": "stair",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
           "vertical": true
         }
       ]
@@ -9113,11 +9093,6 @@
         },
         {
           "to": "meridian.l1.arrival-hall",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
         },
@@ -9189,11 +9164,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l3.gallery-3-spine",
           "via": "lift",
           "vertical": true
@@ -9261,11 +9231,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l3.gallery-3-spine",
           "via": "lift",
           "vertical": true
@@ -9329,11 +9294,6 @@
         },
         {
           "to": "meridian.l1.arrival-hall",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
         },
@@ -10866,11 +10826,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l3.gallery-3-spine",
           "via": "lift",
           "vertical": true
@@ -10898,6 +10853,11 @@
         {
           "to": "meridian.l9.roof-arrival",
           "via": "stair",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
           "vertical": true
         }
       ]
@@ -10939,11 +10899,6 @@
         },
         {
           "to": "meridian.l1.arrival-hall",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
         },
@@ -11015,11 +10970,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l3.gallery-3-spine",
           "via": "lift",
           "vertical": true
@@ -11087,11 +11037,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l3.gallery-3-spine",
           "via": "lift",
           "vertical": true
@@ -11155,11 +11100,6 @@
         },
         {
           "to": "meridian.l1.arrival-hall",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
         },
@@ -12615,21 +12555,19 @@
       "name": "Terrace Lounge",
       "level": 6,
       "label": "L6",
-      "category": "dining",
+      "category": "lounge",
       "role": "room",
       "room": null,
-      "capacity": 40,
+      "capacity": 36,
       "access": "residents",
       "private": false,
       "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
+        "lounge.seat",
+        "lounge.social"
       ],
       "interactions": [
-        "view-menu",
         "sit",
-        "order"
+        "chat"
       ],
       "exits": [
         {
@@ -12690,11 +12628,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l3.gallery-3-spine",
           "via": "lift",
           "vertical": true
@@ -12722,6 +12655,11 @@
         {
           "to": "meridian.l9.roof-arrival",
           "via": "stair",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
           "vertical": true
         }
       ]
@@ -12763,11 +12701,6 @@
         },
         {
           "to": "meridian.l1.arrival-hall",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
         },
@@ -12839,11 +12772,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l3.gallery-3-spine",
           "via": "lift",
           "vertical": true
@@ -12911,11 +12839,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l3.gallery-3-spine",
           "via": "lift",
           "vertical": true
@@ -12979,11 +12902,6 @@
         },
         {
           "to": "meridian.l1.arrival-hall",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
         },
@@ -14508,11 +14426,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l3.gallery-3-spine",
           "via": "lift",
           "vertical": true
@@ -14540,6 +14453,11 @@
         {
           "to": "meridian.l9.roof-arrival",
           "via": "stair",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
           "vertical": true
         }
       ]
@@ -14581,11 +14499,6 @@
         },
         {
           "to": "meridian.l1.arrival-hall",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
         },
@@ -14657,11 +14570,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l3.gallery-3-spine",
           "via": "lift",
           "vertical": true
@@ -14729,11 +14637,6 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
-          "via": "lift",
-          "vertical": true
-        },
-        {
           "to": "meridian.l3.gallery-3-spine",
           "via": "lift",
           "vertical": true
@@ -14797,11 +14700,6 @@
         },
         {
           "to": "meridian.l1.arrival-hall",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
         },
@@ -16230,21 +16128,19 @@
       "name": "Club Lounge",
       "level": 8,
       "label": "L8",
-      "category": "dining",
+      "category": "lounge",
       "role": "room",
       "room": null,
-      "capacity": 40,
+      "capacity": 36,
       "access": "residents",
       "private": false,
       "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
+        "lounge.seat",
+        "lounge.social"
       ],
       "interactions": [
-        "view-menu",
         "sit",
-        "order"
+        "chat"
       ],
       "exits": [
         {
@@ -16721,21 +16617,19 @@
       "name": "Sky Lounge",
       "level": 9,
       "label": "L9",
-      "category": "dining",
+      "category": "lounge",
       "role": "room",
       "room": null,
-      "capacity": 40,
+      "capacity": 36,
       "access": "public",
       "private": false,
       "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
+        "lounge.seat",
+        "lounge.social"
       ],
       "interactions": [
-        "view-menu",
         "sit",
-        "order"
+        "chat"
       ],
       "exits": [
         {
@@ -16806,21 +16700,19 @@
       "name": "Social Lounge",
       "level": 9,
       "label": "L9",
-      "category": "dining",
+      "category": "lounge",
       "role": "room",
       "room": null,
-      "capacity": 40,
+      "capacity": 36,
       "access": "public",
       "private": false,
       "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
+        "lounge.seat",
+        "lounge.social"
       ],
       "interactions": [
-        "view-menu",
         "sit",
-        "order"
+        "chat"
       ],
       "exits": [
         {

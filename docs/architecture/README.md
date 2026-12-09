@@ -8,7 +8,7 @@ suite numbers and door slots are runtime values, not an illustration.
 
 > Regenerate with `npm run plans:render` (or `node scripts/render-architecture-plans.mjs`).
 
-**LoftLife Meridian** · City Resort, Marketplace & Residences · 10 levels · 281 suites · 48.8 m · 212 × 144 m envelope.
+**LoftLife Meridian** · City Resort, Marketplace & Residences · 10 levels · 281 suites · 53.6 m · 212 × 144 m envelope.
 
 ## Drawing index
 
@@ -17,7 +17,7 @@ suite numbers and door slots are runtime values, not an illustration.
 | [A-10](A-10-overview.svg) | Building overview & section | Ten stacked levels to scale, core shafts, heights, building data |
 | [A-00](A-00.svg) | B1 — The Marketplace | Complete floor plan, 18632 m², 9 plate(s) |
 | [A-01](A-01.svg) | L1 — Grand Lobby, Retail & Dining | Complete floor plan, 17360 m², 7 plate(s) |
-| [A-02](A-02.svg) | L2 — Casino & Entertainment | Complete floor plan, 14080 m², 4 plate(s) |
+| [A-02](A-02.svg) | L2 — Entertainment: Theatre, Nightclub, Casino & Cannabis Lounge | Complete floor plan, 12960 m², 5 plate(s) |
 | [A-03](A-03.svg) | L3 — Resident Suites 301 – 347 & Winter Garden | Complete floor plan, 2475.6 m², 4 plate(s) |
 | [A-04](A-04.svg) | L4 — Resident Suites 401 – 447 & Residents Library | Complete floor plan, 2475.6 m², 4 plate(s) |
 | [A-05](A-05.svg) | L5 — Resident Suites 501 – 547 & Residents Fitness | Complete floor plan, 2475.6 m², 4 plate(s) |
@@ -45,7 +45,7 @@ Every private suite has its own 1:50 plan in [rooms/](rooms/): **281 drawings**.
 | Item | Value |
 | --- | --- |
 | Levels | 10 (B1 + L1 + L2 + 6 residential + rooftop) |
-| Overall height | 48.8 m |
+| Overall height | 53.6 m |
 | Typical floor-to-floor | 4.05 m |
 | Building envelope | 212 × 144 m |
 | Suite module | 14.0 × 14.0 m (196 m²) |
@@ -63,7 +63,7 @@ Every private suite has its own 1:50 plan in [rooms/](rooms/): **281 drawings**.
 | --- | --- | --- | --- | --- | --- |
 | B1 | The Marketplace | retail | 9 | 18632 | 5 |
 | L1 | Grand Lobby, Retail & Dining | public | 7 | 17360 | 9.6 |
-| L2 | Casino & Entertainment | entertainment | 4 | 14080 | 7.2 |
+| L2 | Entertainment: Theatre, Nightclub, Casino & Cannabis Lounge | entertainment | 5 | 12960 | 12 |
 | L3 | Resident Suites 301 – 347 & Winter Garden | residential | 4 | 2475.6 | 3.6 |
 | L4 | Resident Suites 401 – 447 & Residents Library | residential | 4 | 2475.6 | 3.6 |
 | L5 | Resident Suites 501 – 547 & Residents Fitness | residential | 4 | 2475.6 | 3.6 |
@@ -78,14 +78,14 @@ Every private suite has its own 1:50 plan in [rooms/](rooms/): **281 drawings**.
 | --- | --- | --- |
 | Atrium North Lift Bank | elevator | B1, L1, L2, L9 |
 | Atrium South Lift Bank | elevator | B1, L1, L2 |
-| Fashion Wing Lift Bank | elevator | B1, L1, L2, L3, L4, L5, L6, L7, L8 |
-| Dining Wing Lift Bank | elevator | B1, L1, L2, L3, L4, L5, L6, L7, L8 |
-| Garden Wing Lift Bank | elevator | B1, L1, L2, L3, L4, L5, L6, L7, L8, L9 |
-| Service Lift | elevator | B1, L1, L2 |
-| Fashion Wing Stair | stair | B1, L1, L2, L3, L4, L5, L6, L7, L8, L9 |
-| Dining Wing Stair | stair | B1, L1, L2, L3, L4, L5, L6, L7, L8, L9 |
-| Garden Wing Stair | stair | B1, L1, L2, L3, L4, L5, L6, L7, L8, L9 |
-| Grand Atrium Stair | stair | B1, L1, L2 |
+| Fashion Wing Lift Bank | elevator | B1, L1, L3, L4, L5, L6, L7, L8 |
+| Dining Wing Lift Bank | elevator | B1, L1, L3, L4, L5, L6, L7, L8 |
+| Garden Wing Lift Bank | elevator | B1, L1, L3, L4, L5, L6, L7, L8, L9 |
+| Service Lift | elevator | B1, L1 |
+| Fashion Wing Stair | stair | B1, L1, L3, L4, L5, L6, L7, L8, L9 |
+| Dining Wing Stair | stair | B1, L1, L3, L4, L5, L6, L7, L8, L9 |
+| Garden Wing Stair | stair | B1, L1, L3, L4, L5, L6, L7, L8, L9 |
+| Grand Atrium Stair | stair | B1, L1 |
 | Fashion Row Escalator | escalator | B1 ↔ L1 at x -22, z 14 |
 | Beauty Row Escalator | escalator | B1 ↔ L1 at x 18, z 14 |
 
@@ -117,4 +117,4 @@ the suite you enter.
 - All dimensions in metres. Do not scale from the drawing.
 - Sheet size A3, level plans 1:250, suite plans 1:50.
 
-_Generated 2026-12-07 from the shared building data._
+_Generated 2026-12-09 from the shared building data._

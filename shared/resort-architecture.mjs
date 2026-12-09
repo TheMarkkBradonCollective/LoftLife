@@ -56,7 +56,9 @@ export const BUILDING_TAGLINE = 'City Resort, Marketplace & Residences';
 export const FLOOR_TO_FLOOR = 4.05;
 export const BASEMENT_HEIGHT = 5.0;
 export const LOBBY_HEIGHT = 9.6;
-export const ENTERTAINMENT_HEIGHT = 7.2;
+/** L2 is taller than L1: 12.0 m floor-to-floor with 10.2 m clear (approved). */
+export const ENTERTAINMENT_HEIGHT = 12.0;
+export const ENTERTAINMENT_CLEAR = 10.2;
 export const SUITE_SIZE = 14;
 export const SUITE_HEIGHT = 3.6;
 export const ROOFTOP_HEIGHT = 5.4;
@@ -126,7 +128,9 @@ export const CORES = Object.freeze({
     z: -4.2,
     w: 8,
     d: 3,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    // The plus-shaped L2 does not reach this bank; L2 is served by the two
+    // central atrium banks only (approved Floor 2 plan).
+    serves: [0, 1, 3, 4, 5, 6, 7, 8],
   },
   'lift-east': {
     id: 'lift-east',
@@ -137,7 +141,7 @@ export const CORES = Object.freeze({
     z: -4.2,
     w: 8,
     d: 3,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    serves: [0, 1, 3, 4, 5, 6, 7, 8],
   },
   'lift-rear': {
     id: 'lift-rear',
@@ -148,7 +152,7 @@ export const CORES = Object.freeze({
     z: -44,
     w: 7.2,
     d: 3.6,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    serves: [0, 1, 3, 4, 5, 6, 7, 8, 9],
   },
   'lift-service': {
     id: 'lift-service',
@@ -159,7 +163,7 @@ export const CORES = Object.freeze({
     z: -50,
     w: 4,
     d: 4,
-    serves: [0, 1, 2],
+    serves: [0, 1],
   },
   'stair-west': {
     id: 'stair-west',
@@ -169,7 +173,8 @@ export const CORES = Object.freeze({
     z: 1.2,
     w: 4,
     d: 3,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    // No stairwell serves L2: Floor 2 changes level by lift only.
+    serves: [0, 1, 3, 4, 5, 6, 7, 8, 9],
   },
   'stair-east': {
     id: 'stair-east',
@@ -179,7 +184,7 @@ export const CORES = Object.freeze({
     z: 1.2,
     w: 4,
     d: 3,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    serves: [0, 1, 3, 4, 5, 6, 7, 8, 9],
   },
   'stair-rear': {
     id: 'stair-rear',
@@ -189,7 +194,7 @@ export const CORES = Object.freeze({
     z: -40,
     w: 3.8,
     d: 4,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    serves: [0, 1, 3, 4, 5, 6, 7, 8, 9],
   },
   'stair-atrium': {
     id: 'stair-atrium',
@@ -199,7 +204,7 @@ export const CORES = Object.freeze({
     z: -26,
     w: 4,
     d: 4,
-    serves: [0, 1, 2],
+    serves: [0, 1],
   },
 });
 
@@ -397,47 +402,67 @@ const SERVICE_SPACES = [
 
 /* ───────────────────────────── L2 · Entertainment ─────────────────────── */
 
-const CASINO_PLATES = [
-  rect(-36, -28, 72, 56),
-  rect(-92, -28, 56, 64),
-  rect(36, -28, 56, 64),
-  rect(-48, -58, 96, 30),
-];
-
-const CASINO_SPACES = [
-  { id: 'casino-atrium-void', name: 'Atrium Void over Lobby', kind: 'void', rect: rect(-14, -22, 28, 14), note: 'Open to the Grand Lobby below; balustrade on all four sides' },
-  { id: 'casino-promenade', name: 'Gaming Promenade', kind: 'circulation', rect: rect(-30, -8, 60, 10) },
-  { id: 'casino-cross', name: 'Gaming Cross Gallery', kind: 'circulation', rect: rect(-44, -4, 88, 8) },
-  { id: 'casino-entry', name: 'Gaming Hall Arrival', kind: 'circulation', rect: rect(-14, 22, 28, 6) },
-  { id: 'gaming-hall', name: 'Gaming Hall', kind: 'amenity', rect: rect(-30, 8, 60, 20), note: 'Open social gaming floor, no wagering' },
-  { id: 'player-club', name: 'Players Club Reception', kind: 'amenity', rect: rect(-34, -26, 18, 12) },
-  { id: 'high-limit', name: 'High-Limit Salon', kind: 'amenity', rect: rect(-34, -12, 18, 8) },
-  { id: 'cashier', name: 'Cashier & Cage', kind: 'service', rect: rect(14, -26, 18, 12) },
-  { id: 'cage-office', name: 'Cage Office', kind: 'service', rect: rect(14, -12, 18, 8) },
-  { id: 'casino-restrooms', name: 'Gaming Restrooms', kind: 'service', rect: rect(-34, -4, 8, 8), door: { wall: 'east', at: 0, width: 1 } },
-  { id: 'arcade-hall', name: 'Arcade & Competition Hall', kind: 'amenity', rect: rect(-88, -24, 46, 18) },
-  { id: 'competition-arena', name: 'Competition Arena', kind: 'amenity', rect: rect(-88, 4, 22, 22) },
-  { id: 'game-lounge', name: 'Game Lounge', kind: 'amenity', rect: rect(-64, 4, 22, 22) },
-  { id: 'arcade-storage', name: 'Arcade Storage', kind: 'service', rect: rect(-42, 4, 6, 22) },
-  { id: 'arcade-restrooms', name: 'Arcade Restrooms', kind: 'service', rect: rect(-42, -24, 6, 18) },
-  { id: 'private-room-1', name: 'Private Salon 1', kind: 'amenity', rect: rect(-44, -56, 20, 13), door: { wall: 'south', at: -34, width: 1.2 } },
-  { id: 'private-room-2', name: 'Private Salon 2', kind: 'amenity', rect: rect(-22, -56, 20, 13), door: { wall: 'south', at: -12, width: 1.2 } },
-  { id: 'vip-lounge', name: 'VIP Lounge', kind: 'amenity', rect: rect(0, -56, 20, 13) },
-  { id: 'gaming-operations', name: 'Gaming Operations', kind: 'service', rect: rect(22, -56, 24, 13) },
-  { id: 'ent-storage', name: 'Entertainment Storage', kind: 'service', rect: rect(22, -42, 24, 8) },
-  { id: 'ent-offices', name: 'Entertainment Offices', kind: 'service', rect: rect(-44, -42, 18, 8) },
-  { id: 'ent-restrooms', name: 'Entertainment Restrooms', kind: 'service', rect: rect(-22, -42, 16, 8) },
+/*
+ * L2 · Entertainment — the approved plus footprint.
+ *
+ * Bounding box 124 x 124 m: a 72 m wide north-south arm and a 72 m deep
+ * east-west arm cross in the centre. The centre is the Entertainment Lobby
+ * (arrival, gathering and shared circulation). The four arms hold the approved
+ * destinations: Theatre north, Nightclub south, Casino west, Cannabis Lounge
+ * east. Each destination is its own networked shell, entered through a real
+ * portal from the lobby or from its wing concourse.
+ *
+ * The plates overlap by 1 m at every seam so a body can cross without a gap.
+ */
+const ENTERTAINMENT_PLATES = [
+  rect(-36, -36, 72, 72), // centre · Entertainment Lobby
+  rect(-36, -62, 72, 27), // north arm · Theatre
+  rect(-36, 35, 72, 27), // south arm · Nightclub
+  rect(-62, -36, 27, 72), // west wing · Casino
+  rect(35, -36, 27, 72), // east wing · Cannabis Lounge
 ];
 
 const ENTERTAINMENT_SPACES = [
-  { id: 'ent-promenade', name: 'Nightlife Promenade', kind: 'circulation', rect: rect(42, 30, 46, 6) },
-  { id: 'ent-cross', name: 'Nightlife Cross Gallery', kind: 'circulation', rect: rect(70, -26, 12, 56) },
-  { id: 'nightclub', name: 'Meridian Nightclub', kind: 'amenity', rect: rect(42, 2, 28, 22) },
-  { id: 'music-venue', name: 'Live Music Venue', kind: 'amenity', rect: rect(42, -26, 28, 26) },
-  { id: 'dj-stage', name: 'DJ Stage & Dance Floor', kind: 'amenity', rect: rect(70, 2, 12, 22) },
-  { id: 'nightlife-lounge', name: 'Nightlife Lounge', kind: 'amenity', rect: rect(70, -26, 12, 26) },
-  { id: 'ent-event-space', name: 'Event Space', kind: 'amenity', rect: rect(82, -26, 10, 56) },
-  { id: 'ent-bar', name: 'Nightlife Bar', kind: 'amenity', rect: rect(42, 24, 28, 6) },
+  // ── Centre · Entertainment Lobby (arrival and shared circulation) ──
+  {
+    id: 'casino-entry',
+    name: 'Entertainment Lobby',
+    kind: 'circulation',
+    rect: rect(-36, -36, 72, 72),
+    note: 'L2 arrival: gathering space, both lift banks and access to all four wings',
+  },
+  { id: 'arcade-hall', name: 'Arcade & Competition Hall', kind: 'amenity', rect: rect(-36, -36, 14, 24), door: { wall: 'east', at: -24, width: 2.6 } },
+  { id: 'music-venue', name: 'Live Music Venue', kind: 'amenity', rect: rect(22, -36, 14, 24), door: { wall: 'west', at: -24, width: 2.6 } },
+  { id: 'ent-event-space', name: 'Event Space', kind: 'amenity', rect: rect(-36, 12, 14, 24), door: { wall: 'north', at: -29, width: 2.6 } },
+  { id: 'ent-bar', name: 'Social Bar', kind: 'amenity', rect: rect(22, 12, 14, 24), door: { wall: 'north', at: 29, width: 2.6 } },
+
+  // ── North arm · Theatre ──
+  { id: 'theatre-foyer', name: 'Theatre Foyer', kind: 'circulation', rect: rect(-36, -42, 58, 7) },
+  { id: 'theatre-restrooms', name: 'Theatre Restrooms', kind: 'service', rect: rect(22, -42, 14, 6), door: { wall: 'south', at: 29, width: 1 } },
+  { id: 'theatre', name: 'Meridian Theatre', kind: 'amenity', rect: rect(-36, -62, 58, 20), note: 'Stage, stalls and balcony; 600 seats' },
+  { id: 'theatre-backstage', name: 'Theatre Backstage & Dressing', kind: 'service', rect: rect(22, -62, 14, 20), door: { wall: 'west', at: -52, width: 1.4 } },
+
+  // ── South arm · Nightclub ──
+  { id: 'club-entry', name: 'Nightclub Entrance', kind: 'circulation', rect: rect(-36, 35, 72, 7) },
+  { id: 'nightclub', name: 'Meridian Nightclub', kind: 'amenity', rect: rect(-36, 42, 44, 20), note: 'Dance floor, DJ stage and social gathering areas' },
+  { id: 'club-lounge', name: 'Nightclub Lounge', kind: 'amenity', rect: rect(8, 42, 18, 20) },
+  { id: 'vip-lounge', name: 'VIP Lounge', kind: 'amenity', rect: rect(26, 42, 10, 20) },
+
+  // ── West wing · Casino (free virtual chips only, no wagering) ──
+  { id: 'casino-promenade', name: 'Casino Promenade', kind: 'circulation', rect: rect(-42, -36, 6, 60) },
+  { id: 'gaming-hall', name: 'Gaming Hall', kind: 'amenity', rect: rect(-62, -6, 20, 42), note: 'Free-chip virtual entertainment only; no cash in or out' },
+  { id: 'high-limit', name: 'High-Limit Salon', kind: 'amenity', rect: rect(-62, -20, 20, 14), note: 'Free-chip virtual tables' },
+  { id: 'private-room-1', name: 'Private Gaming Salon 1', kind: 'amenity', rect: rect(-62, -36, 20, 8) },
+  { id: 'private-room-2', name: 'Private Gaming Salon 2', kind: 'amenity', rect: rect(-62, -28, 20, 8) },
+  { id: 'cashier', name: 'Chip Cashier', kind: 'service', rect: rect(-42, 24, 6, 12), note: 'Free entertainment chips only; no cash gaming' },
+
+  // ── East wing · Cannabis Lounge ──
+  { id: 'cannabis-entry', name: 'Cannabis Lounge Promenade', kind: 'circulation', rect: rect(36, -36, 6, 60) },
+  { id: 'cannabis-lounge', name: 'Cannabis Lounge', kind: 'amenity', rect: rect(42, -6, 20, 42) },
+  { id: 'cannabis-salon', name: 'Cannabis Social Lounge', kind: 'amenity', rect: rect(42, -24, 20, 18) },
+  { id: 'cannabis-private-1', name: 'Cannabis Gathering Room 1', kind: 'amenity', rect: rect(42, -36, 20, 6) },
+  { id: 'cannabis-private-2', name: 'Cannabis Gathering Room 2', kind: 'amenity', rect: rect(42, -30, 20, 6) },
+  { id: 'cannabis-service', name: 'Cannabis Lounge Store', kind: 'service', rect: rect(36, 24, 6, 12) },
 ];
 
 /* ─────────────────────── residential floors · 3-8 ─────────────────────── */
@@ -645,7 +670,7 @@ const ROOFTOP_SPACES = [
  * }} BuildingSpace
  */
 
-/** @type {{number:number,label:string,name:string,use:string,plate:object,plates:object[],height:number,spaces:BuildingSpace[],cores:string[],escalators?:string[]}[]} */
+/** @type {{number:number,label:string,name:string,use:string,plate:object,plates:object[],height:number,clear?:number,spaces:BuildingSpace[],cores:string[],escalators?:string[]}[]} */
 export const LEVELS = [
   {
     number: 0,
@@ -696,24 +721,17 @@ export const LEVELS = [
   {
     number: 2,
     label: 'L2',
-    name: 'Casino & Entertainment',
+    name: 'Entertainment: Theatre, Nightclub, Casino & Cannabis Lounge',
     use: 'entertainment',
-    plate: rect(-36, -28, 72, 56),
-    plates: CASINO_PLATES,
+    plate: rect(-36, -36, 72, 72),
+    plates: ENTERTAINMENT_PLATES,
     height: ENTERTAINMENT_HEIGHT,
-    spaces: [...CASINO_SPACES, ...ENTERTAINMENT_SPACES],
-    cores: [
-      'lift-atrium-north',
-      'lift-atrium-south',
-      'lift-west',
-      'lift-east',
-      'lift-rear',
-      'lift-service',
-      'stair-west',
-      'stair-east',
-      'stair-rear',
-      'stair-atrium',
-    ],
+    clear: ENTERTAINMENT_CLEAR,
+    spaces: ENTERTAINMENT_SPACES,
+    // L2 is served by the two central atrium lift banks only. The plus shape
+    // does not reach the west, east, rear or service cores, and the approved
+    // design has no stairwell on this floor.
+    cores: ['lift-atrium-north', 'lift-atrium-south'],
   },
   ...HOTEL_FLOORS.map((floor) => {
     const annex = RESIDENTIAL_ANNEXES[floor];
@@ -1240,12 +1258,16 @@ export function validateArchitecture() {
     void wings;
   }
 
-  // Vertical circulation: four full-height stair routes and five lift banks.
+  // Vertical circulation: three full-height stair routes, skipping L2, which
+  // the approved Floor 2 plan serves by lift only. No stair may reach L2.
   const stairs = Object.values(CORES).filter((core) => core.kind === 'stair');
   for (const stair of stairs) {
-    const fullHeight = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].every((level) => stair.serves.includes(level));
+    if (stair.serves.includes(LEVEL_ENTERTAINMENT)) {
+      problems.push(`${stair.id} must not serve L2; Floor 2 is lift-only`);
+    }
+    const fullHeight = [0, 1, 3, 4, 5, 6, 7, 8, 9].every((level) => stair.serves.includes(level));
     if (['stair-west', 'stair-east', 'stair-rear'].includes(stair.id) && !fullHeight) {
-      problems.push(`${stair.id} must serve every level`);
+      problems.push(`${stair.id} must serve every level except L2`);
     }
   }
   for (const floor of HOTEL_FLOORS) {
@@ -1280,6 +1302,51 @@ export function validateArchitecture() {
     if (!market.spaces.some((space) => space.id === required)) problems.push(`marketplace is missing ${required}`);
   }
   if (levelArea(market) < 15000) problems.push('the marketplace is too small for the underground brief');
+
+  // L2 · the approved plus footprint and its four destination wings.
+  const entertainment = levelByNumber(LEVEL_ENTERTAINMENT);
+  const entBounds = levelBounds(entertainment);
+  if (entBounds.w !== 124 || entBounds.d !== 124) {
+    problems.push(`L2 plus footprint must be 124 x 124 m (found ${entBounds.w} x ${entBounds.d})`);
+  }
+  if (entertainment.plates.length !== 5) problems.push('L2 plus must be made of five plates');
+  if (!(entertainment.height > levelByNumber(LEVEL_LOBBY).height)) {
+    problems.push('L2 must be taller than L1');
+  }
+  if (entertainment.clear !== ENTERTAINMENT_CLEAR || entertainment.height !== ENTERTAINMENT_HEIGHT) {
+    problems.push('L2 must be 12.0 m floor-to-floor with 10.2 m clear');
+  }
+  const entSpaces = new Map(entertainment.spaces.map((space) => [space.id, space]));
+  for (const id of [
+    'theatre',
+    'nightclub',
+    'gaming-hall',
+    'cannabis-lounge',
+    'arcade-hall',
+    'music-venue',
+    'ent-event-space',
+    'ent-bar',
+    'vip-lounge',
+    'high-limit',
+    'private-room-1',
+    'private-room-2',
+  ]) {
+    if (!entSpaces.has(id)) problems.push(`L2 is missing approved destination ${id}`);
+  }
+  const wingOf = (id) => entSpaces.get(id)?.rect;
+  const theatre = wingOf('theatre');
+  const nightclub = wingOf('nightclub');
+  const casino = wingOf('gaming-hall');
+  const cannabis = wingOf('cannabis-lounge');
+  if (theatre && theatre.z + theatre.d > 0) problems.push('the Theatre must sit in the north arm of L2');
+  if (nightclub && nightclub.z < 0) problems.push('the Nightclub must sit in the south arm of L2');
+  if (casino && casino.x + casino.w > 0) problems.push('the Casino must sit in the west wing of L2');
+  if (cannabis && cannabis.x < 0) problems.push('the Cannabis Lounge must sit in the east wing of L2');
+  for (const core of Object.values(CORES)) {
+    if (core.kind === 'stair' && core.serves.includes(LEVEL_ENTERTAINMENT)) {
+      problems.push(`${core.id} reaches L2, but L2 is lift-only`);
+    }
+  }
 
   return problems;
 }

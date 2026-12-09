@@ -90,7 +90,7 @@ const KIND_DOT: Record<string, string> = {
 
 function levelButtonLabel(number: number) {
   if (number === 1) return 'Grand Lobby';
-  if (number === 2) return 'Casino & Entertainment';
+  if (number === 2) return 'Entertainment Floor 2';
   if (number === 9) return 'Rooftop Pool';
   return `Suites ${number}01–${number}${number === 7 ? '10' : '11'}`;
 }

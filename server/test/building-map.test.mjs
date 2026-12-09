@@ -171,10 +171,10 @@ test('every architecture space and core appears on its floor at the same rectang
   }
 });
 
-test('the stair graph is a continuous chain from the lobby to the roof', () => {
+test('the stair graph runs from gallery 3 to the roof, without Floor 2', () => {
   const graph = mapNavigationGraph();
   assert.equal(graph.length, graph.filter((entry) => entry.node).length);
-  for (let level = 1; level < 9; level += 1) {
+  for (let level = 3; level < 9; level += 1) {
     const stair = graph.find((entry) => entry.key === `stair:${level}`);
     assert.ok(stair, `stair node ${level} exists`);
     assert.ok(
@@ -182,6 +182,16 @@ test('the stair graph is a continuous chain from the lobby to the roof', () => {
       `stairs connect ${level} to ${level + 1}`
     );
   }
+  // L2 is lift-only: no stair node connects level 1 or level 3 to level 2.
+  for (const key of ['stair:1', 'stair:3']) {
+    const stair = graph.find((entry) => entry.key === key);
+    if (!stair) continue;
+    assert.ok(
+      !stair.neighbours.some((edge) => edge.to === 'stair:2' && edge.vertical),
+      `${key} must not connect to L2`
+    );
+  }
+  assert.ok(graph.some((entry) => entry.key === 'core:2:lift-atrium-north'), 'L2 has a lift node');
   // The basement joins the vertical chain through a real shaft, not a tube.
   const basement = graph.find((entry) => entry.key === 'core:0:stair-west');
   assert.ok(basement, 'the B1 stair node exists');

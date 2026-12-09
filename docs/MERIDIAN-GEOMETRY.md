@@ -191,7 +191,7 @@ Verified in this workspace:
 - `npx tsc --noEmit` — 0 errors.
 - `npm run build` — success.
 - `npm test` — 587 pass, 0 fail.
-- `node scripts/check-meridian-shells.mjs` — 483 shells, 0 problems.
+- `node scripts/check-meridian-shells.mjs` — 479 shells, 0 problems.
 - Live browser: the suite renders; the scene contains **162 shell groups**;
   the lobby manager reports **50 units, 11 always loaded**.
 - Live focus: moving geometry focus to the atrium unloaded **2 rooms**

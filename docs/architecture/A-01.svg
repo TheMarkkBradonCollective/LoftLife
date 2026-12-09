@@ -313,8 +313,9 @@
 <text x="267.4" y="576.56" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.06" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">ROOM</text>
 <text x="766.09" y="273.63" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.99" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">MAINTENANCE</text>
 <text x="766.09" y="284.05" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.99" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">ACCESS</text>
-<text x="505.09" y="521.76" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.06" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">RECEPTION</text>
-<text x="505.09" y="529.95" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.06" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">&amp; CHECK-IN</text>
+<text x="505.09" y="516.75" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.85" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">RECEPTION</text>
+<text x="505.09" y="525.86" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.85" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">&amp;</text>
+<text x="505.09" y="534.96" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.85" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">CHECK-OUT</text>
 <text x="644.91" y="516.75" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.85" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">CONCIERGE</text>
 <text x="644.91" y="525.86" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.85" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">&amp; JOURNEY</text>
 <text x="644.91" y="534.96" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.85" font-weight="600" fill="#1a1a1a" text-anchor="middle" opacity="1">DESK</text>
@@ -468,5 +469,5 @@
 <text x="1132" y="990" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8" font-weight="400" fill="#555" text-anchor="start" letter-spacing="0.7" opacity="1">ARCHITECTURAL · BLACK &amp; WHITE PRESENTATION</text>
 <text x="1132" y="1008" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#999" text-anchor="start" opacity="1">Do not scale from this drawing. All dimensions in metres.</text>
 <text x="1132" y="1024" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="7.5" font-weight="400" fill="#999" text-anchor="start" opacity="1">Original LoftLife design. Suites 14.0 × 14.0 m; gallery levels as drawn.</text>
-<text x="1132" y="1038" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.6" font-weight="400" fill="#999" text-anchor="start" opacity="1">Level heights: B1 5 m · L1 9.6 m · L2 7.2 m · L3 3.6 m · L4 3.6 m · L5 3.6 m · L6 3.6 m · L7 3.6 m · L8 3.6 m · L9 5.4 m</text>
+<text x="1132" y="1038" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="6.6" font-weight="400" fill="#999" text-anchor="start" opacity="1">Level heights: B1 5 m · L1 9.6 m · L2 12 m · L3 3.6 m · L4 3.6 m · L5 3.6 m · L6 3.6 m · L7 3.6 m · L8 3.6 m · L9 5.4 m</text>
 </svg>
