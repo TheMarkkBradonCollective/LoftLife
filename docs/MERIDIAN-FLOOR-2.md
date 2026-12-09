@@ -200,6 +200,6 @@ Tests and artefacts:
 - `npm test` — 626 tests, 626 pass, 0 fail (includes the L2, shells, stairs, map and multiplayer
   suites).
 - `npm run build` and `npm run lint` pass.
-- Commit: `136f0f7` on `freebuff/3cbab2a35250f78b8f65d36a`.
+- Commit: `6acd50d` on `freebuff/3cbab2a35250f78b8f65d36a`.
 
 Not deployed and not merged.
