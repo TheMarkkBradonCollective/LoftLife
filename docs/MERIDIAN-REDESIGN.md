@@ -45,7 +45,7 @@ leave a band no player can cross.
 | --- | --- | --- | --- | --- | --- |
 | B1 (`0`) | Retail | 9 | 18,632 | 5.0 m | Marketplace promenade, Fashion Row, Beauty Row, Home & Living, food hall, arcade, metro concourse |
 | L1 (`1`) | Public | 7 | 17,360 | 9.6 m | Arrival porch and hall, atrium, reception, concierge, Fashion Hall, Dining Hall, spa, back of house |
-| L2 (`2`) | Entertainment | 4 | 14,080 | 7.2 m | Gaming floor, arcade, poker room, nightclub, music venue, VIP salons, event space |
+| L2 (`2`) | Entertainment | 5 | 12,960 | 12.0 m | Plus plan: theatre, nightclub, casino, cannabis lounge, arcade, live music, event space, VIP lounge, social bar |
 | L3–L8 | Residential | 4 each | 2,476 each | 3.6 m | Four suite galleries, lift lobbies, stair, one residents' annex per floor |
 | L9 (`9`) | Recreation | 4 | 10,496 | 5.4 m | 36 × 20 m pool, deck, cabanas, sky lounge, rooftop dining, event deck, garden |
 

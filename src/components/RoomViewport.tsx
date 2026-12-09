@@ -612,6 +612,43 @@ function syncOutdoorExposure(
       : CITY_ENVIRONMENT.indoorExposure;
 }
 
+/**
+ * Capture-only camera positions for the 25 Floor 2 shells. Each view stands
+ * inside the room on its entrance side and looks at the furniture the room
+ * actually holds, so a still shows the room as a player sees it. Positions are
+ * plan coordinates (metres); they never change movement or network state.
+ */
+const L2_CAPTURE_VIEWS: Record<string, { x: number; z: number; h: number; tx: number; tz: number; th?: number }> = {
+  'casino-entry': { x: 2, z: 18, h: 6.5, tx: 0, tz: -10, th: 1.6 },
+  'arcade-hall': { x: -24, z: -34, h: 4.5, tx: -33, tz: -20 },
+  'music-venue': { x: 23.5, z: -24, h: 6.0, tx: 33, tz: -26 },
+  'ent-event-space': { x: -29, z: 14, h: 2.8, tx: -29, tz: 32 },
+  'ent-bar': { x: 29, z: 32, h: 2.6, tx: 29, tz: 15 },
+  'theatre-foyer': { x: 18, z: -45.5, h: 4, tx: -30, tz: -45.5 },
+  'theatre-restrooms': { x: 23.5, z: -43.4, h: 2.6, tx: 33, tz: -46.5 },
+  'theatre': { x: -7, z: -43.5, h: 7.0, tx: -7, tz: -58 },
+  'theatre-backstage': { x: 29, z: -44, h: 2.4, tx: 29, tz: -58 },
+  'club-entry': { x: 0, z: 38.5, h: 4, tx: -30, tz: 38.5 },
+  'nightclub': { x: -14, z: 44, h: 3.4, tx: -14, tz: 58 },
+  'club-lounge': { x: 17, z: 44, h: 2.8, tx: 17, tz: 58 },
+  'vip-lounge': { x: 31, z: 44, h: 2.8, tx: 31, tz: 58 },
+  'casino-promenade': { x: -39, z: -32, h: 3, tx: -39, tz: 20 },
+  'gaming-hall': { x: -43, z: 33, h: 6.5, tx: -55, tz: 8 },
+  'high-limit': { x: -44, z: -13, h: 3, tx: -58, tz: -13 },
+  'private-room-1': { x: -44, z: -32, h: 2.4, tx: -58, tz: -32 },
+  'private-room-2': { x: -44, z: -24, h: 2.4, tx: -58, tz: -24 },
+  'cashier': { x: -39, z: 25, h: 2.4, tx: -39, tz: 35 },
+  'cannabis-entry': { x: 39, z: -32, h: 3, tx: 39, tz: 20 },
+  'cannabis-lounge': { x: 52, z: 33, h: 3.6, tx: 52, tz: 8 },
+  'cannabis-salon': { x: 44, z: -15, h: 2.6, tx: 58, tz: -15 },
+  'cannabis-private-1': { x: 44, z: -33, h: 2.4, tx: 58, tz: -33 },
+  'cannabis-private-2': { x: 44, z: -27, h: 2.4, tx: 58, tz: -27 },
+  'cannabis-service': { x: 39, z: 25, h: 2.4, tx: 39, tz: 35 },
+};
+function l2CaptureView(roomId: string | null | undefined) {
+  return roomId ? L2_CAPTURE_VIEWS[roomId] : undefined;
+}
+
 export const RoomViewport: React.FC<RoomViewportProps> = ({
   onRingDoorbell,
   mediaWorldId = null,
@@ -6860,7 +6897,24 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       } else if (interiorShot === 'suite-tv') {
         camera.position.set(1.4, 2.05, 0.6);
         camera.lookAt(-1.2, 1.05, -5.6);
-      } else if (interiorShot) {
+      } else if (interiorShot?.startsWith('l2-') && currentLoc === 'casino') {
+        // Floor 2 destination still: use its recorded in-room view. Capture
+        // only; movement and network state are untouched. The player model is
+        // hidden so the room is the subject and a late-loading guest outfit
+        // never appears in a still.
+        avatarRig.root.visible = false;
+        const roomId = new URLSearchParams(window.location.search).get('room');
+        const view = l2CaptureView(roomId);
+        const capShell = roomId ? shellById(`meridian.l2.${roomId}`) : null;
+        if (view) {
+          camera.position.set(view.x, view.h, view.z);
+          camera.lookAt(view.tx, view.th ?? 1.2, view.tz);
+        } else if (capShell) {
+          const c = capShell.centre;
+          camera.position.set(c.x, 6, c.z + 8);
+          camera.lookAt(c.x, 1.2, c.z - 4);
+        }
+      } else if (interiorShot && currentLoc === 'room') {
         camera.position.set(3.8, 4.6, 5.4);
         camera.lookAt(-1.4, 0.9, -2.2);
       }
@@ -7411,7 +7465,35 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.avatarState.yaw = Math.PI;
       h.avatarState.y = 0;
       h.playCam.yaw = 0;
+      // Capture-only: `?dev=capture-interior&shot=casino&room=theatre` frames
+      // one Floor 2 destination. It moves the avatar and the still camera; it
+      // never changes the network location.
+      const captureRoom =
+        new URLSearchParams(window.location.search).get('dev') === 'capture-interior'
+          ? new URLSearchParams(window.location.search).get('room')
+          : null;
+      const captureShell = captureRoom ? shellById(`meridian.l2.${captureRoom}`) : null;
+      if (captureShell && amenityIdFor(location) === 'casino') {
+        h.avatarState.x = captureShell.centre.x;
+        h.avatarState.z = captureShell.centre.z;
+        h.avatarState.yaw = 0;
+      }
       frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, AMENITY_FRAME[amenityIdFor(location)!].half, vm === 'isometric', h.camera.aspect);
+      if (captureShell && amenityIdFor(location) === 'casino') {
+        h.captureCameraLock = true;
+        // Use the recorded in-room view for this shell; fall back to a general
+        // room view if the id has no entry yet.
+        const view = l2CaptureView(captureRoom);
+        const c = captureShell.centre;
+        if (view) {
+          h.cameraAnim.pos.set(view.x, view.h, view.z);
+          h.cameraAnim.target.set(view.tx, view.th ?? 1.2, view.tz);
+        } else {
+          h.cameraAnim.pos.set(c.x, 6, c.z + 8);
+          h.cameraAnim.target.set(c.x, 1.2, c.z - 4);
+        }
+        h.cameraAnim.active = true;
+      }
       // Full-plate floors (B1, Level 2) frame far wider than a pavilion.
       fog.near = Math.max(18, AMENITY_FRAME[amenityIdFor(location)!].half * 0.9);
       fog.far = Math.max(72, AMENITY_FRAME[amenityIdFor(location)!].half * 3);

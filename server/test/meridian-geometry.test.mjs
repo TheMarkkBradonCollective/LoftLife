@@ -228,14 +228,14 @@ test('asset ledger: one instance is shared, and it is released only by its last 
 
 test('room design: a patch changes one shell and no neighbour, and stays valid', () => {
   assert.deepEqual(validateShellDesigns(), []);
-  const before = shellDesign('meridian.l2.player-club');
+  const before = shellDesign('meridian.l2.club-lounge');
   const isolation = designIsIsolated(NIGHTCLUB, {
     materials: { floor: 'veined_marble' },
     lighting: { mood: 'night', lux: 70 },
   });
   assert.equal(isolation.ok, true);
   assert.deepEqual(isolation.changed, []);
-  assert.equal(shellDesign('meridian.l2.player-club').materials.floor, before.materials.floor);
+  assert.equal(shellDesign('meridian.l2.club-lounge').materials.floor, before.materials.floor);
 });
 
 /* ─────────────────────────── persistence, versions, rollback ─────────────────────────── */
@@ -272,7 +272,7 @@ test('design storage: publish, revision history, rollback and neighbour isolatio
   assert.equal(shellDesignHistory(NIGHTCLUB, actor).length, 3, 'rollback is a new revision');
 
   assert.equal(
-    getShellDesign('meridian.l2.player-club').revision,
+    getShellDesign('meridian.l2.club-lounge').revision,
     0,
     'the neighbouring room has its own record'
   );
@@ -280,7 +280,7 @@ test('design storage: publish, revision history, rollback and neighbour isolatio
   const level = listShellDesigns(2);
   assert.equal(level.level, 2);
   assert.equal(level.designs[NIGHTCLUB].revision, 3);
-  assert.equal(level.designs['meridian.l2.player-club'], undefined);
+  assert.equal(level.designs['meridian.l2.club-lounge'], undefined);
 });
 
 test('design storage: only the suite owner or staff may publish; visitors cannot', () => {

@@ -41,7 +41,7 @@ const { shellVolume } = await import('../../shared/meridian-coordinates.mjs');
 const { SHELLS, shellById } = await import('../../shared/meridian-shells.mjs');
 
 const NIGHTCLUB = 'meridian.l2.nightclub';
-const NEIGHBOUR = 'meridian.l2.player-club';
+const NEIGHBOUR = 'meridian.l2.club-lounge';
 const SUITE = 'meridian.l4.suite-402';
 
 function seedActor(id, role) {

@@ -32,7 +32,7 @@ export function meridianLevels() {
   return ordered.map((level) => {
     const entry = {
       number: level.number,
-      label: level.number === 0 ? 'LL' : `L${level.number}`,
+      label: level.number === 0 ? 'LL' : level.number === 10 ? 'Roof' : `L${level.number}`,
       name: level.name,
       elevation: Math.round(elevation * 100) / 100,
     };
@@ -45,6 +45,10 @@ export function meridianLevels() {
 export const LIFT_BANK_CONFIG = Object.freeze({
   'lift-atrium-north': { units: 2, capacity: 10 },
   'lift-atrium-south': { units: 2, capacity: 10 },
+  // The two residential banks: four cars each (approved plan). Bank A runs
+  // Lower Level to Roof, Bank B serves Floor 2 to Floor 9.
+  'lift-bank-a': { units: 4, capacity: 10 },
+  'lift-bank-b': { units: 4, capacity: 10 },
   'lift-west': { units: 2, capacity: 8 },
   'lift-east': { units: 2, capacity: 8 },
   'lift-rear': { units: 1, capacity: 8 },

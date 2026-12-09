@@ -84,7 +84,7 @@ test('every shell id is unique, well formed and has a capacity and an access rul
     assert.ok(shell.interactions.length > 0, `${shell.id} has no interactions`);
     assert.ok(shell.exits.length > 0, `${shell.id} has no exit`);
   }
-  assert.equal(SHELLS.length, 517);
+  assert.equal(SHELLS.length, 515);
 });
 
 test('the building inventory matches the brief per level', () => {
@@ -92,7 +92,7 @@ test('the building inventory matches the brief per level', () => {
   assert.equal(summary.suites, 305, '281 approved suites plus 24 Sky Penthouses');
   assert.equal(summary.byLevel.LL, 52);
   assert.equal(summary.byLevel.L1, 53);
-  assert.equal(summary.byLevel.L2, 29);
+  assert.equal(summary.byLevel.L2, 25);
   assert.equal(summary.byLevel.L9, 34);
   assert.equal(summary.byLevel.Roof, 21);
   for (const floor of [3, 4, 5, 6, 7, 8]) {
@@ -110,6 +110,8 @@ test('the building inventory matches the brief per level', () => {
     'meridian.l1.gathering-hall',
     'meridian.l2.gaming-hall',
     'meridian.l2.nightclub',
+    'meridian.l2.theatre',
+    'meridian.l2.cannabis-lounge',
     'meridian.l2.private-room-1',
     'meridian.l2.private-room-2',
     'meridian.l3.winter-garden-3',

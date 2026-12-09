@@ -21,9 +21,15 @@ tests all read the same data, so a plan cannot drift from the building.
 | --- | --- | --- | --- | --- |
 | B1 (`0`) | Marketplace: Fashion Row, Beauty Row, Home & Living, food hall, arcade, metro | 9 | 18,632 m² | 5.0 m |
 | L1 (`1`) | Arrival porch and hall, atrium, reception, Fashion Hall, Dining Hall, spa, BOH | 7 | 17,360 m² | 9.6 m |
+<<<<<<< HEAD
 | L2 (`2`) | Gaming floor, arcade, poker, nightclub, music venue, VIP salons, events | 4 | 14,080 m² | 7.2 m |
 | L3–L9 | Seven 124 × 124 m residential floors: central lift core, continuous loop, suites, one amenity per floor | 1 each | 15,376 m² | 3.6 m |
 | Roof (`10`) | Pool deck, cabanas, sky lounge, rooftop dining, event deck, garden | 4 | 10,496 m² | 5.4 m |
+=======
+| L2 (`2`) | Plus-shaped entertainment floor: theatre, nightclub, casino, cannabis lounge, arcade, music, events | 5 | 12,960 m² | 12.0 m |
+| L3–L8 | Four suite galleries, lift lobbies, stair, one residents' annex per floor | 4 each | 2,476 m² | 3.6 m |
+| L9 (`9`) | Pool deck, cabanas, sky lounge, rooftop dining, event deck, garden | 4 | 10,496 m² | 5.4 m |
+>>>>>>> origin/freebuff/3cbab2a35250f78b8f65d36a
 
 Building height 52.4 m, floor-to-floor 4.05 m, 9 m column grid.
 
@@ -97,8 +103,8 @@ L7 kitchen, L8 club lounge). Suite types are distinguished by
 
 ## Networked shells
 
-Every independently enterable space is also its own networked location: 483 shells (50 B1, 53
-L1, 29 L2, 55 per residential floor, 21 L9), each with a unique id (`meridian.l4.suite-402`), a
+Every independently enterable space is also its own networked location: 479 shells (50 B1, 53
+L1, 25 L2, 55 per residential floor, 21 L9), each with a unique id (`meridian.l4.suite-402`), a
 configurable capacity, an access mode, its own scripts and exits, and an independent room design.
 Shells are scenes inside the one `city:main` instance, not separate servers; presence, chat and
 voice are fenced by the shell id. The master plan in this document still owns every rectangle,

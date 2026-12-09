@@ -338,3 +338,38 @@ test('transitions: plan, arrivals, galleries, lifts and rooftop routes resolve',
   assert.ok(nightclub.exits.length > 0);
   for (const exit of nightclub.exits) assert.ok(shellById(exit.to), `${exit.to} is a real shell`);
 });
+
+test('floor 2 QA: all 25 shells accept occupancy and publish their exits', async () => {
+  const { shellsForLevel, shellById } = await import('../../shared/meridian-shells.mjs');
+  const a = await newAccount('staff');
+  const b = await newAccount('staff');
+  const { client: clientA } = await joinCity(a.token);
+  const { client: clientB } = await joinCity(b.token);
+
+  const shells = shellsForLevel(2);
+  assert.equal(shells.length, 25);
+  for (const shell of shells) {
+    clientA.send({ t: 'shell', shell: shell.id });
+    const first = await clientA.waitFor((m) => m.t === 'shell_state' && m.shell === shell.id);
+    assert.equal(first.count, 1, `${shell.id} accepts the first occupant`);
+    assert.equal(first.capacity, shell.capacity, `${shell.id} publishes its capacity`);
+    assert.ok(first.exits.length > 0, `${shell.id} publishes an exit`);
+    for (const exitId of first.exits) {
+      assert.ok(shellById(exitId), `${shell.id} exit ${exitId} is a real shell`);
+    }
+
+    clientB.send({ t: 'shell', shell: shell.id });
+    const second = await clientB.waitFor((m) => m.t === 'shell_state' && m.shell === shell.id);
+    assert.equal(second.count, 2, `${shell.id} counts both occupants`);
+    const noticed = await clientA.waitFor((m) => m.t === 'shell' && m.shell === shell.id && m.count === 2);
+    assert.equal(noticed.userId, b.user.id, `${shell.id} tells the room who joined`);
+
+    clientB.send({ t: 'shell', shell: ARRIVAL });
+    await clientB.waitFor((m) => m.t === 'shell_state' && m.shell === ARRIVAL);
+    clientA.send({ t: 'shell', shell: ARRIVAL });
+    await clientA.waitFor((m) => m.t === 'shell_state' && m.shell === ARRIVAL);
+  }
+
+  clientA.close();
+  clientB.close();
+});

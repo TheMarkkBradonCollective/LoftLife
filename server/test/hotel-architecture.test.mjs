@@ -36,6 +36,7 @@ import {
   escalatorsForLevel,
   gallerySpaces,
   levelArea,
+  levelBounds,
   levelByNumber,
   levelPlates,
   roomPlanFor,
@@ -163,17 +164,21 @@ test('vertical cores align and every core fits every level it serves', () => {
   // down. Legacy wing lifts serve the lobby and the entertainment floor.
   assert.deepEqual(CORES['lift-atrium-north'].serves, [0, 1, 2]);
   assert.deepEqual(CORES['lift-atrium-south'].serves, [0, 1, 2]);
+  // The plus-shaped L2 does not reach the wing banks: they open on L1 only.
   for (const id of ['lift-west', 'lift-east', 'lift-rear']) {
-    assert.deepEqual(CORES[id].serves, [1, 2]);
+    assert.deepEqual(CORES[id].serves, [1]);
   }
   assert.deepEqual(CORES['lift-service'].serves, [0, 1, 2]);
   assert.deepEqual(CORES['lift-bank-a'].serves, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.deepEqual(CORES['lift-bank-b'].serves, [2, 3, 4, 5, 6, 7, 8, 9]);
 
-  // No stairs serve the residential floors or the Roof, and the Lower Level is
+  // No stairs serve the entertainment floor or above, and the Lower Level is
   // reached by lift only.
   for (const id of ['stair-west', 'stair-east', 'stair-rear', 'stair-atrium']) {
-    assert.deepEqual(CORES[id].serves, [1, 2]);
+    assert.deepEqual(CORES[id].serves, [1]);
+  }
+  for (const core of Object.values(CORES)) {
+    if (core.kind === 'stair') assert.ok(!core.serves.includes(2), `${core.id} must not reach L2`);
   }
 
   // Every level is served by at least one lift that also serves the lobby.
@@ -304,36 +309,48 @@ test('Level 1 is a non-square composite of public plates', () => {
   assert.ok(publicPlates.size >= 6, 'the plates are at distinct positions, not one box');
 });
 
-test('Level 2 is a non-square gaming and entertainment composition', () => {
+test('Level 2 is the approved plus footprint with four destination wings', () => {
   const level = levelByNumber(LEVEL_ENTERTAINMENT);
-  assert.ok(level.plates.length >= 3, 'level 2 is composed of several plates');
+  assert.equal(level.plates.length, 5, 'the plus is the centre plus four arms');
+  const bounds = levelBounds(level);
+  assert.equal(bounds.w, 124, 'the plus is 124 m east-west');
+  assert.equal(bounds.d, 124, 'the plus is 124 m north-south');
+  assert.equal(level.height, 12, 'L2 is 12.0 m floor-to-floor');
+  assert.equal(level.clear, 10.2, 'L2 has 10.2 m clear');
+  assert.ok(level.height > levelByNumber(LEVEL_LOBBY).height, 'L2 is taller than L1');
+
   const ids = new Set(level.spaces.map((space) => space.id));
   for (const id of [
     'casino-entry',
-    'casino-promenade',
+    'theatre',
+    'theatre-foyer',
+    'nightclub',
+    'club-lounge',
+    'vip-lounge',
     'gaming-hall',
-    'player-club',
+    'casino-promenade',
     'high-limit',
-    'cashier',
-    'casino-restrooms',
-    'arcade-hall',
-    'competition-arena',
-    'game-lounge',
     'private-room-1',
     'private-room-2',
-    'vip-lounge',
-    'gaming-operations',
-    'ent-offices',
-    'ent-promenade',
-    'nightclub',
+    'cashier',
+    'cannabis-lounge',
+    'cannabis-salon',
+    'cannabis-entry',
+    'arcade-hall',
     'music-venue',
-    'dj-stage',
-    'nightlife-lounge',
     'ent-event-space',
     'ent-bar',
   ]) {
     assert.ok(ids.has(id), `entertainment level has ${id}`);
   }
+
+  const byId = (id) => level.spaces.find((space) => space.id === id).rect;
+  assert.ok(byId('theatre').z + byId('theatre').d <= 0, 'the Theatre is the north arm');
+  assert.ok(byId('nightclub').z >= 0, 'the Nightclub is the south arm');
+  assert.ok(byId('gaming-hall').x + byId('gaming-hall').w <= 0, 'the Casino is the west wing');
+  assert.ok(byId('cannabis-lounge').x >= 0, 'the Cannabis Lounge is the east wing');
+  assert.deepEqual(level.cores.sort(), ['lift-atrium-north', 'lift-atrium-south']);
+  assert.equal(level.plates.reduce((sum, plate) => sum + plate.w * plate.d, 0), levelArea(level));
 });
 
 test('the rooftop is a full resort deck: pool, cabanas, bar, changing and restrooms', () => {

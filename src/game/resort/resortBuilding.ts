@@ -707,7 +707,7 @@ function furnishLounge(ctx: FurnishContext, room: Rect, dense = false) {
 }
 
 /**
- * The two signature residential lounges. The generic lounge puts a short row
+* The two signature residential lounges. The generic lounge puts a short row
  * of sofas on the back wall, which reads as an empty room in a 58 x 14 m
  * space. This builds three seating islands in the sight line from the door,
  * a bar, a feature wall and the lighting that makes them readable.
@@ -838,6 +838,59 @@ function furnishSignatureLounge(ctx: FurnishContext, room: Rect, sky: boolean) {
   });
 }
 
+/**
+ * The cannabis lounge: low seating pairs that face each other over a table,
+ * a vapour counter along the outer wall and planters at the corners. It keeps
+ * the middle walk clear so a group can reach every seat.
+ */
+function furnishCannabisLounge(ctx: FurnishContext, room: Rect) {
+  const cols = Math.max(1, Math.min(2, Math.floor(room.w / 8)));
+  const rows = Math.max(1, Math.min(3, Math.floor(room.d / 11)));
+  for (let i = 0; i < cols; i += 1) {
+    for (let j = 0; j < rows; j += 1) {
+      const x = room.x + (room.w / cols) * (i + 0.5);
+      const z = room.z + (room.d / rows) * (j + 0.5);
+      for (const side of [-1, 1]) {
+        const seatX = x + side * 1.9;
+        const sofaMesh = sofa(side > 0 ? MAT.fabricSage : MAT.fabricForest);
+        sofaMesh.position.set(seatX, 0, z);
+        sofaMesh.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+        ctx.group.add(sofaMesh);
+        ctx.blockers.push({ x: seatX, z, hw: 0.6, hd: 1.1 });
+        ctx.seats.push({ id: `cannabis-sofa-${i}-${j}-${side}`, label: 'Lounge Sofa', x: seatX, z, yaw: side > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'sofa', y: 0.45 });
+      }
+      const table = diningTable(1.2, 0.7);
+      table.position.set(x, 0, z);
+      ctx.group.add(table);
+      ctx.blockers.push({ x, z, hw: 0.6, hd: 0.4 });
+    }
+  }
+  for (const corner of [
+    { x: room.x + 1.1, z: room.z + 1.1 },
+    { x: room.x + room.w - 1.1, z: room.z + 1.1 },
+    { x: room.x + 1.1, z: room.z + room.d - 1.1 },
+    { x: room.x + room.w - 1.1, z: room.z + room.d - 1.1 },
+  ]) {
+    place(ctx.group, planter(1.2), corner.x, 0, corner.z);
+    ctx.blockers.push({ x: corner.x, z: corner.z, hw: 0.6, hd: 0.6 });
+  }
+  if (room.w >= 12 && room.d >= 12) {
+    const counterMesh = counter(Math.min(room.d - 6, 10), MAT.walnut, MAT.stone);
+    counterMesh.position.set(room.x + room.w - 1.3, 0, room.z + room.d / 2);
+    counterMesh.rotation.y = Math.PI / 2;
+    ctx.group.add(counterMesh);
+    ctx.blockers.push({ x: room.x + room.w - 1.3, z: room.z + room.d / 2, hw: 0.6, hd: Math.min(room.d - 6, 10) / 2 });
+  }
+  ctx.anchors.push({
+    id: `cannabis-${Math.round(room.x)}`,
+    label: 'Cannabis Lounge',
+    hint: 'Take a seat or visit the vapour counter',
+    x: room.x + room.w / 2,
+    z: room.z + room.d / 2,
+    range: 3.2,
+  });
+}
+
 function furnishDining(ctx: FurnishContext, room: Rect) {
   const cols = Math.max(2, Math.floor(room.w / 4));
   const rows = Math.max(2, Math.floor(room.d / 4));
@@ -962,6 +1015,24 @@ function furnishBar(ctx: FurnishContext, room: Rect, name: string) {
     const x = cx - length / 2 + 0.8 + i * 1.1;
     place(ctx.group, diningChair(MAT.fabricForest), x, 0, cz + 0.95, Math.PI);
     ctx.seats.push({ id: `bar-${Math.round(x)}`, label: 'Bar Stool', x, z: cz + 0.95, yaw: Math.PI, kind: 'chair' });
+  }
+  // Side banquettes and two high tables keep the floor from reading empty.
+  const rows = Math.max(1, Math.min(2, Math.floor((room.d - 6) / 6)));
+  for (let i = 0; i < rows; i += 1) {
+    const z = cz + 4.2 + i * 5.2;
+    for (const side of [-1, 1]) {
+      const x = cx + side * Math.min(4.6, room.w / 2 - 1.6);
+      const sofaMesh = sofa(side > 0 ? MAT.fabricSage : MAT.fabricForest);
+      sofaMesh.position.set(x, 0, z);
+      sofaMesh.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+      ctx.group.add(sofaMesh);
+      ctx.blockers.push({ x, z, hw: 0.6, hd: 1.1 });
+      ctx.seats.push({ id: `bar-sofa-${i}-${side}`, label: 'Bar Banquette', x, z, yaw: side > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'sofa', y: 0.45 });
+      const table = diningTable(1.0, 0.6);
+      table.position.set(x - side * 1.3, 0, z);
+      ctx.group.add(table);
+      ctx.blockers.push({ x: x - side * 1.3, z, hw: 0.5, hd: 0.35 });
+    }
   }
   ctx.anchors.push({
     id: `bar-${Math.round(room.x)}`,
@@ -1125,6 +1196,7 @@ export function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string
     return;
   }
   if (tiny) return;
+  if (label.includes('cannabis')) return furnishCannabisLounge(ctx, room);
   if (label.includes('bar') && !label.includes('restroom')) return furnishBar(ctx, room, space.name);
   if (label.includes('cafeteria') || label.includes('dining') || label.includes('grill')) return furnishDining(ctx, room);
   if (label.includes('boutique') || label.includes('gift') || label.includes('provisions') || label.includes('jeweller') || label.includes('florist')) {
@@ -1149,7 +1221,9 @@ export function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string
   if (label.includes('theatre')) return furnishTheatre(ctx, room);
   if (label.includes('bowling')) return furnishBowling(ctx, room);
   if (label.includes('fitness') || label.includes('gym')) return furnishGym(ctx, room);
-  if (label.includes('treatment') || label.includes('spa') || label.includes('wellness') || label.includes('sauna')) return furnishSpa(ctx, room);
+  // Word-boundary test: "event space" contains the letters "spa" but is not a
+  // spa. A plain includes() check furnished the Event Space with treatment beds.
+  if (/\bspa\b/.test(label) || label.includes('treatment') || label.includes('wellness') || label.includes('sauna')) return furnishSpa(ctx, room);
   if (label.includes('lounge') || label.includes('reception') || label.includes('concierge') || label.includes('winter garden') || label.includes('reading')) {
     return furnishLounge(ctx, room, label.includes('lounge'));
   }
@@ -1669,12 +1743,33 @@ function buildPlanInterior(options: {
       disposeShellTree(upper);
 
       const opening = circulationOpening(room.rect, circulation);
+      // A room's declared door is the authority for its front. The old
+      // circulation guess could pick a wall with no door (L2 centre rooms are
+      // surrounded by the lobby plate), so the stage and shopfront faced the
+      // wrong wall. Fall back to the circulation opening only when no door is
+      // declared.
+      const declared = room.door
+        ? { side: room.door.wall, at: room.door.at, width: room.door.width }
+        : null;
+      // Keep the circulation opening as well as the door: a centre room can
+      // open to the hall on one wall and have its own door on another. The
+      // declared door becomes the front, but it must not seal the other way
+      // through the room.
       const openings: Opening[] = opening ? [opening] : [];
-      if (room.door && !openings.some((entry) => entry.side === room.door!.wall)) {
-        openings.push({ side: room.door.wall, at: room.door.at, width: room.door.width });
+      if (declared) {
+        if (options.level === 2) {
+          // Floor 2 centre rooms sit inside the lobby plate: the circulation
+          // guess can name the outer wall and cut a hole to the sky, so the
+          // declared door is the only opening there.
+          openings.length = 0;
+          openings.push(declared);
+        } else {
+          const index = openings.findIndex((entry) => entry.side === declared.side);
+          if (index >= 0) openings[index] = declared;
+          else openings.push(declared);
+        }
       }
-      const front =
-        opening ?? (room.door ? { side: room.door.wall, at: room.door.at, width: room.door.width } : null);
+      const front = declared ?? opening;
 
       if (room.kind === 'circulation') {
         if (options.furnish !== false && !options.dressedHalls?.has(room.id)) {
@@ -3019,20 +3114,23 @@ export function buildMeridianAmenity(location: AmenityKey): AmenityInterior {
       level: 2,
       plates: levelPlates(levelByNumber(2)!) as Rect[],
       match: () => true,
-      entry: { x: 0, z: 26.5 },
+      // The plus-shaped floor arrives in the central Entertainment Lobby and
+      // leaves at the south front, beside the nightclub.
+      entry: { x: 0, z: 0 },
       exitTo: 'lobby',
-      exitLine: 27.6,
-      halfWidth: 2.8,
+      exitLine: 62.4,
+      halfWidth: 3,
     },
     'entertainment-wing': {
       level: 2,
-      plates: [{ x: 36, z: -28, w: 56, d: 64 }],
-      match: (space) => space.id.startsWith('ent-') || ['nightclub', 'music-venue', 'dj-stage', 'nightlife-lounge'].includes(space.id),
-      entry: { x: 44, z: 20 },
+      plates: [{ x: -36, z: -36, w: 72, d: 72 }, { x: -36, z: 35, w: 72, d: 27 }],
+      match: (space) =>
+        ['nightclub', 'club-lounge', 'vip-lounge', 'music-venue', 'ent-bar', 'ent-event-space', 'arcade-hall'].includes(space.id),
+      entry: { x: 0, z: 32 },
       exitTo: 'casino',
-      exitLine: 30,
+      exitLine: 34.6,
       halfWidth: 2.6,
-      exitSide: 'east',
+      exitSide: 'south',
     },
     boutique: {
       level: 1,
@@ -3087,18 +3185,22 @@ export function buildMeridianAmenity(location: AmenityKey): AmenityInterior {
   };
   const config = specs[location];
   const level = levelByNumber(config.level)!;
+  // L2 is 12.0 m floor-to-floor with 10.2 m clear; the 1.8 m above the clear
+  // height is structure and services. Other levels use their full height.
+  const roomHeight = Number(level.clear ?? level.height);
   const allRooms = planRoomList(level as unknown as { spaces: PlanSpace[] });
   const rooms = roomsWithin(config.plates, allRooms.filter((space) => config.match(space)));
   const built = buildPlanInterior({
     plates: config.plates,
     rooms,
-    height: level.height,
+    height: roomHeight,
     level: config.level,
-    floor: config.level === 2 ? MAT.deck : MAT.floorWarm,
-    ceilingLights: config.level === 2 ? 18 : 8,
+    floor: config.level === 2 ? MAT.floorWarm : MAT.floorWarm,
+    ceilingLights: config.level === 2 ? 22 : 8,
     openings: [{ side: config.exitSide ?? 'south', at: config.entry.x, width: 4 }],
   });
   const group = built.group;
+  if (config.level === 2 && location === 'casino') decorateEntertainmentFloor(group, built.blockers, built.seats);
   const elevators: ElevatorBank[] = [];
   for (const def of Object.values(CORES) as { id: string; kind: string; x: number; z: number; w: number; d: number; serves: number[] }[]) {
     if (def.kind !== 'elevator' || !def.serves.includes(config.level)) continue;
@@ -3130,8 +3232,196 @@ export function buildMeridianAmenity(location: AmenityKey): AmenityInterior {
     update: () => {},
     isWalkable: makeWalkable(config.plates, built.blockers),
     setWallCutaway: cutawayControl(group, built.wallGroups, {}),
-    ...amenityOcclusion(built, config.plates, level.height),
+    ...amenityOcclusion(built, config.plates, roomHeight),
   };
+}
+
+/**
+ * Floor 2 set pieces that belong to the level, not to a single plan room:
+ * the nightclub DJ stage and dance floor, the theatre proscenium, the casino
+ * chip bar and the cannabis lounge planters.
+ */
+function decorateEntertainmentFloor(
+  group: THREE.Group,
+  blockers: { x: number; z: number; hw: number; hd: number }[],
+  seats: { id: string; label: string; x: number; z: number; y?: number; yaw: number; kind: 'sofa' | 'chair' | 'lounger' | 'bench' }[]
+) {
+  // ── Nightclub: raised DJ stage on the south wall, dance floor in front ──
+  {
+    const cx = -14;
+    const stageZ = 59.6;
+    const stage = box(24, 0.5, 3.4, MAT.charcoal);
+    stage.position.set(cx, 0.25, stageZ);
+    group.add(stage);
+    blockers.push({ x: cx, z: stageZ, hw: 12, hd: 1.7 });
+    const desk = box(7.0, 1.05, 0.75, MAT.walnut);
+    desk.position.set(cx, 0.85, stageZ - 0.2);
+    group.add(desk);
+    for (const dx of [-2.2, 0, 2.2]) {
+      const deck = box(1.1, 0.08, 0.9, MAT.glass);
+      deck.position.set(cx + dx, 1.42, stageZ - 0.2);
+      group.add(deck);
+    }
+    const screen = box(8.0, 3.0, 0.14, MAT.charcoal);
+    screen.position.set(cx, 2.6, stageZ + 1.5);
+    group.add(screen);
+    for (let i = 0; i < 28; i += 1) {
+      const tile = box(1.15, 0.03, 1.15, MAT.charcoal);
+      tile.position.set(-24 + (i % 7) * 1.35, 0.02, 44 + Math.floor(i / 7) * 1.35);
+      group.add(tile);
+    }
+    for (const side of [-1, 1]) {
+      const stack = box(1.2, 2.6, 1.2, MAT.charcoal);
+      stack.position.set(cx + side * 13.4, 1.3, stageZ - 2.2);
+      group.add(stack);
+      blockers.push({ x: cx + side * 13.4, z: stageZ - 2.2, hw: 0.6, hd: 0.6 });
+    }
+    blockers.push({ x: cx, z: stageZ - 0.2, hw: 3.5, hd: 0.45 });
+    seats.push({ id: 'dj-booth-seat', label: 'DJ Booth', x: cx, z: stageZ - 1.4, yaw: 0, kind: 'chair' });
+  }
+  // ── Theatre: proscenium arch, stage lip and a lit sign ──
+  {
+    const stageZ = -59.2;
+    const proscenium = box(34, 0.9, 0.5, MAT.bronze);
+    proscenium.position.set(-7, 7.4, stageZ + 3.4);
+    group.add(proscenium);
+    for (const side of [-1, 1]) {
+      const leg = box(0.9, 7.0, 0.5, MAT.bronze);
+      leg.position.set(-7 + side * 16.4, 3.5, stageZ + 3.4);
+      group.add(leg);
+      blockers.push({ x: -7 + side * 16.4, z: stageZ + 3.4, hw: 0.45, hd: 0.25 });
+    }
+    for (let i = 0; i < 6; i += 1) {
+      const lamp = box(0.7, 0.3, 0.7, MAT.bulb);
+      lamp.position.set(-22 + i * 6, 7.0, stageZ + 2.6);
+      group.add(lamp);
+    }
+    const rail = box(50, 0.08, 0.08, MAT.bronze);
+    rail.position.set(-7, 4.2, -44.5);
+    group.add(rail);
+    const sign = box(12, 1.1, 0.16, MAT.bronze);
+    sign.position.set(-7, 4.7, -42.06);
+    group.add(sign);
+  }
+  // ── Casino: free-chip cashier counter and a chips-only notice board ──
+  {
+    const counterMesh = counter(7.0, MAT.walnut, MAT.stone);
+    counterMesh.position.set(-39, 0, 31.0);
+    group.add(counterMesh);
+    blockers.push({ x: -39, z: 31.0, hw: 3.5, hd: 0.6 });
+    const board = box(5.2, 1.2, 0.12, MAT.charcoal);
+    board.position.set(-39, 2.4, 35.4);
+    group.add(board);
+  }
+  // ── Cannabis lounge: low seating groups, planters and a vapour counter ──
+  {
+    for (let i = 0; i < 5; i += 1) {
+      const z = -2 + i * 8;
+      for (const x of [48.5, 56.5]) {
+        const sofaMesh = sofa(i % 2 ? MAT.fabricSage : MAT.fabricForest);
+        sofaMesh.position.set(x, 0, z);
+        sofaMesh.rotation.y = Math.PI / 2;
+        group.add(sofaMesh);
+        blockers.push({ x, z, hw: 0.6, hd: 1.1 });
+        seats.push({ id: `cannabis-sofa-${i}-${x}`, label: 'Lounge Sofa', x, z, yaw: Math.PI / 2, kind: 'sofa', y: 0.45 });
+        const table = diningTable(1.1, 0.6);
+        table.position.set(x - 1.3, 0, z);
+        table.rotation.y = Math.PI / 2;
+        group.add(table);
+        blockers.push({ x: x - 1.3, z, hw: 0.35, hd: 0.6 });
+      }
+      for (const x of [43.2, 60.4]) {
+        const planterMesh = planter(1.2);
+        planterMesh.position.set(x, 0, z);
+        group.add(planterMesh);
+        blockers.push({ x, z, hw: 0.6, hd: 0.6 });
+      }
+    }
+    const bench = box(9.0, 0.45, 1.2, MAT.fabricSage);
+    bench.position.set(56.5, 0.22, 33);
+    group.add(bench);
+    blockers.push({ x: 56.5, z: 33, hw: 4.5, hd: 0.6 });
+  }
+  // ── Entertainment Lobby: central gathering ring and a hanging lighting rig ──
+  {
+    for (let i = 0; i < 8; i += 1) {
+      const angle = (i / 8) * Math.PI * 2;
+      const x = Math.cos(angle) * 6.5;
+      const z = Math.sin(angle) * 6.5;
+      const sofaMesh = sofa(i % 2 ? MAT.fabricSage : MAT.fabricForest);
+      sofaMesh.position.set(x, 0, z);
+      sofaMesh.rotation.y = -angle + Math.PI / 2;
+      group.add(sofaMesh);
+      blockers.push({ x, z, hw: 0.6, hd: 1.1 });
+      seats.push({ id: `l2-lobby-${i}`, label: 'Lobby Sofa', x, z, yaw: -angle + Math.PI / 2, kind: 'sofa', y: 0.45 });
+    }
+    const rig = box(5.0, 0.14, 5.0, MAT.bronze);
+    rig.position.set(0, 8.4, 0);
+    group.add(rig);
+    for (let i = 0; i < 12; i += 1) {
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), MAT.bulb);
+      lamp.position.set(-2.1 + (i % 4) * 1.4, 8.1, -2.1 + Math.floor(i / 4) * 1.4);
+      group.add(lamp);
+    }
+  }
+  // ── Social Bar: banquette wall, high tables and a lit bottle shelf ──
+  {
+    for (let i = 0; i < 3; i += 1) {
+      const z = 19 + i * 6;
+      const banquet = sofa(i % 2 ? MAT.fabricSage : MAT.fabricForest);
+      banquet.position.set(34.5, 0, z);
+      banquet.rotation.y = -Math.PI / 2;
+      group.add(banquet);
+      blockers.push({ x: 34.5, z, hw: 0.6, hd: 1.1 });
+      const table = diningTable(1.1, 0.7);
+      table.position.set(31.6, 0, z);
+      group.add(table);
+      blockers.push({ x: 31.6, z, hw: 0.55, hd: 0.4 });
+      const stool = box(0.5, 0.45, 0.5, MAT.walnut);
+      stool.position.set(30.2, 0.22, z);
+      group.add(stool);
+    }
+    const shelf = box(0.3, 2.2, 8.0, MAT.walnut);
+    shelf.position.set(35.6, 1.4, 24);
+    group.add(shelf);
+    blockers.push({ x: 35.6, z: 24, hw: 0.2, hd: 4.0 });
+  }
+  // ── Live Music Venue: side banquettes and extra standing tables ──
+  {
+    for (let i = 0; i < 3; i += 1) {
+      const x = 25 + i * 4.5;
+      const banquet = sofa(i % 2 ? MAT.fabricBlush : MAT.fabricForest);
+      banquet.position.set(x, 0, -33.4);
+      group.add(banquet);
+      blockers.push({ x, z: -33.4, hw: 1.1, hd: 0.6 });
+    }
+    for (let i = 0; i < 3; i += 1) {
+      const x = 26;
+      const z = -29 + i * 5;
+      const table = diningTable(1.0, 0.7);
+      table.position.set(x, 0, z);
+      group.add(table);
+      blockers.push({ x, z, hw: 0.5, hd: 0.4 });
+    }
+  }
+  // ── Cannabis Lounge: vapour counter with stools and a centre rug ──
+  {
+    const vapour = counter(9.0, MAT.walnut, MAT.stone);
+    vapour.position.set(59.2, 0, 16);
+    vapour.rotation.y = -Math.PI / 2;
+    group.add(vapour);
+    blockers.push({ x: 59.2, z: 16, hw: 0.6, hd: 4.5 });
+    for (let i = 0; i < 5; i += 1) {
+      const z = 12 + i * 2.0;
+      const stool = box(0.5, 0.5, 0.5, MAT.bronze);
+      stool.position.set(57.9, 0.25, z);
+      group.add(stool);
+      seats.push({ id: `cannabis-stool-${i}`, label: 'Vapour Bar Stool', x: 57.9, z, yaw: Math.PI / 2, kind: 'chair', y: 0.5 });
+    }
+    const rug = box(10, 0.02, 16, MAT.fabricSage);
+    rug.position.set(52, 0.01, 14);
+    group.add(rug);
+  }
 }
 
 /* ─────────────────────────── residential galleries ────────────────────── */

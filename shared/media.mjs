@@ -12,6 +12,7 @@
  */
 
 import { getAudioOcclusion } from './interior-zones.mjs';
+import { l2AudioZoneAt } from './meridian-l2.mjs';
 
 export const MEDIA_SOURCES = Object.freeze(['youtube']);
 
@@ -210,6 +211,11 @@ export function acousticZoneAt(spaceId, x, z) {
   if (spaceId.startsWith('venue:')) {
     const id = `city/venue/${spaceId.slice('venue:'.length)}`;
     return { id, parentId: id };
+  }
+  // Floor 2 is one building level with eight sound zones; the destination
+  // under the listener decides which set they hear.
+  if (spaceId === 'casino' || spaceId === 'entertainment-wing') {
+    return l2AudioZoneAt(x, z);
   }
   const mapped = {
     lobby: 'city/hotel/lobby',

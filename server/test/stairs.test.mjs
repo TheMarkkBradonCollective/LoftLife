@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { stairDestination, stairPointsAt } from '../../shared/stairs.mjs';
 import { levelByNumber, levelPlates, levelSpaces } from '../../shared/hotel-architecture.mjs';
 
-test('the stair chain reaches every level from the lobby to the rooftop', () => {
-  let location = 'lobby';
-  let floor = 1;
+test('the stair chain reaches every gallery from the lobby to the rooftop', () => {
+  let location = 'hallway';
+  let floor = 3;
   const visited = [floor];
-  for (let step = 0; step < 8; step += 1) {
+  for (let step = 0; step < 6; step += 1) {
     const next = stairDestination(location, floor, 'up');
     assert.ok(next, `an up flight exists from ${location} level ${floor}`);
     location = next.location;
@@ -15,25 +15,26 @@ test('the stair chain reaches every level from the lobby to the rooftop', () => 
     visited.push(floor);
   }
   assert.equal(location, 'rooftop');
-  assert.deepEqual(visited, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(visited, [3, 4, 5, 6, 7, 8, 9]);
 });
 
-test('the stair chain returns from the rooftop to the lobby', () => {
+test('the stair chain returns from the rooftop to gallery 3', () => {
   let location = 'rooftop';
   let floor = 9;
   const visited = [floor];
-  for (let step = 0; step < 8; step += 1) {
+  for (let step = 0; step < 6; step += 1) {
     const next = stairDestination(location, floor, 'down');
     assert.ok(next, `a down flight exists from ${location} level ${floor}`);
     location = next.location;
     floor = next.floor;
     visited.push(floor);
   }
-  assert.equal(location, 'lobby');
-  assert.deepEqual(visited, [9, 8, 7, 6, 5, 4, 3, 2, 1]);
+  assert.equal(location, 'hallway');
+  assert.equal(floor, 3);
+  assert.deepEqual(visited, [9, 8, 7, 6, 5, 4, 3]);
 });
 
-test('the marketplace is one flight below the lobby and back up again', () => {
+test('the marketplace is one escalator flight below the lobby and back up again', () => {
   assert.deepEqual(stairDestination('lobby', 1, 'down'), {
     location: 'marketplace',
     floor: 0,
@@ -46,15 +47,20 @@ test('the marketplace is one flight below the lobby and back up again', () => {
   });
   // The basement is the bottom of the chain: there is nothing below it.
   assert.equal(stairDestination('marketplace', 0, 'down'), null);
-  // The marketplace has no direct stair to the casino; the lobby is the node.
-  assert.equal(stairDestination('marketplace', 0, 'up').location, 'lobby');
+});
+
+test('no stair flight reaches Floor 2 — it is lift-only', () => {
+  assert.equal(stairDestination('lobby', 1, 'up'), null);
+  assert.equal(stairDestination('hallway', 3, 'down'), null);
+  assert.equal(stairDestination('casino', 2, 'up'), null);
+  assert.equal(stairDestination('casino', 2, 'down'), null);
+  assert.deepEqual(stairPointsAt('casino'), []);
 });
 
 test('every stair landing sits inside a plate of the level it belongs to', () => {
   const levels = {
     marketplace: levelByNumber(0),
     lobby: levelByNumber(1),
-    casino: levelByNumber(2),
     hallway: levelByNumber(4),
     rooftop: levelByNumber(9),
   };
@@ -102,6 +108,6 @@ test('closed stair directions return null instead of a wrong destination', () =>
   assert.equal(stairDestination('lobby', 1, 'sideways'), null);
   // The gallery stair reaches the rooftop from Level 8, and returns.
   assert.equal(stairDestination('hallway', 8, 'up').location, 'rooftop');
-  assert.equal(stairDestination('hallway', 3, 'down').location, 'casino');
-  assert.equal(stairDestination('casino', 2, 'down').location, 'lobby');
+  assert.equal(stairDestination('hallway', 4, 'down').location, 'hallway');
+  assert.equal(stairDestination('hallway', 4, 'down').floor, 3);
 });
