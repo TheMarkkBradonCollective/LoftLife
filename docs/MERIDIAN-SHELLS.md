@@ -288,7 +288,7 @@ definitions.
 | Check | Result |
 | --- | --- |
 | `node --test server/test/meridian-shells.test.mjs` | 18 tests, all pass |
-| `npm test` (full suite, including the L2 and shell tests) | 626 pass, 0 fail |
+| `npm test` (full suite, including the L2 and shell tests) | 627 pass, 0 fail |
 | `npx tsc --noEmit` | exit 0 |
 | `node scripts/check-meridian-shells.mjs` | exit 0, 479 shells, 0 problems |
 | `npm run check:docs` | exit 0 |

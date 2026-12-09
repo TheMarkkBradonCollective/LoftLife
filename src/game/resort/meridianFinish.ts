@@ -69,15 +69,20 @@ export function themeFor(space: { id: string; name: string; kind: string }): The
   if (n.includes('nightclub')) return 'club';
   if (n.includes('dj stage')) return 'dj';
   if (n.includes('music')) return 'music';
+  // "Arcade & Competition Hall" is an arcade, not an arena: check the arcade
+  // word first so the giant arena screen is not built in the cabinet hall.
+  if (n.includes('arcade') || n.includes('game lounge')) return 'arcade';
   if (n.includes('competition') || n.includes('arena')) return 'arena';
+  // "Private Gaming Salon" is a private table room, not a sofa salon: the
+  // hyphen-only check missed it and left the salons without a game.
+  if (n.includes('private') && (n.includes('gaming') || n.includes('poker'))) return 'highlimit';
   if (n.includes('vip') || n.includes('private salon') || n.includes('private-room') || n.includes('private dining')) return 'vip';
   if (n.includes('high-limit')) return 'highlimit';
   if (n.includes('gaming hall') || n.includes('poker')) return 'casino';
   if (n.includes('food hall') || n.includes('food-hall')) return 'foodhall';
   if (n.includes('bar') && !n.includes('barber')) return 'bar';
-  if (n.includes('arcade') || n.includes('game lounge')) return 'arcade';
   if (n.includes('café') || n.includes('cafe') || n.includes('dining') || n.includes('restaurant') || n.includes('grill') || n.includes('kitchen')) return 'dining';
-  if (n.includes('spa') || n.includes('treatment') || n.includes('wellness') || n.includes('sauna')) return 'spa';
+  if (/\bspa\b/.test(n) || n.includes('treatment') || n.includes('wellness') || n.includes('sauna')) return 'spa';
   if (n.includes('salon') || n.includes('barber') || n.includes('makeup') || n.includes('nail') || n.includes('beauty') || n.includes('fragrance') || n.includes('style studio')) return 'beauty';
   if (n.includes('furniture') || n.includes('living') || n.includes('lighting') || n.includes('interior design') || n.includes('home')) return 'home';
   if (
@@ -1208,7 +1213,13 @@ function furnishMusic(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanR
   const sw = Math.min(W - 3, 16);
   block(g, M.walnut, sw, 0.9, 5, 0, 0, 0);
   block(g, M.bronze, sw + 0.1, 0.06, 0.1, 0, 0.9, 2.5);
-  block(g, F.velvet, sw, Math.min(options.ceilingHeight - 1.5, 4.6), 0.12, 0, 0.9, -2.45);
+  block(g, F.charcoal, sw, Math.min(options.ceilingHeight - 1.5, 4.6), 0.12, 0, 0.9, -2.45);
+  // A dark projection screen with a bronze frame and a warm lit strip, so the
+  // back of the stage reads as a venue wall, not a blank board.
+  const screenW = Math.min(sw * 0.82, 10);
+  block(g, M.bronze, screenW + 0.24, 1.7, 0.1, 0, 3.3, -2.33);
+  block(g, F.charcoal, screenW, 1.46, 0.08, 0, 3.3, -2.38);
+  block(g, F.cove, screenW, 0.06, 0.06, 0, 2.5, -2.28);
   for (const sx of [-1, 1]) {
     block(g, F.black, 1.2, 2.6, 1.0, sx * (sw / 2 + 0.9), 0, 1.6);
     block(g, F.charcoal, 1.0, 0.7, 0.9, sx * (sw / 2 - 1.2), 0.9, 1.6);
@@ -1244,6 +1255,18 @@ function furnishMusic(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanR
     t.add(lamp);
   }
   upper.add(t);
+  // Dance floor between the stage and the door, with side banquettes. They
+  // give the venue a floor and a crowd edge instead of open boards.
+  const r = room.rect;
+  const dance = roomPoint(room, options, 0.5, D * 0.52);
+  flat(parent, F.charcoal, Math.min(W - 5, 9), Math.min(D - 9, 7), dance.x, 0.02, dance.z);
+  for (const [zWall, ry] of [[r.z + 1.3, 0], [r.z + r.d - 1.3, Math.PI]] as const) {
+    for (const x of [r.x + r.w * 0.32, r.x + r.w * 0.62]) {
+      sofaLong(parent, x, zWall, ry, F.velvet);
+      addBlockerRot(sink, x, zWall, 2.4, 1.0, ry);
+      sink.seats.push({ id: `${room.id}-banquette-${Math.round(x)}-${Math.round(zWall)}`, label: 'Venue Banquette', x, z: zWall, yaw: ry, kind: 'sofa' });
+    }
+  }
   sink.anchors.push({ id: `${room.id}-stage`, label: room.name, hint: 'Catch tonight’s live set', x: stage.x + Math.sin(stage.face) * 4.2, z: stage.z + Math.cos(stage.face) * 4.2, range: 4 });
   return true;
 }
@@ -1329,6 +1352,14 @@ function furnishVip(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRoo
     }
     block(parent, F.marbleWhite, 1.6, 0.4, 1.0, cx, 0, cz);
     sink.blockers.push({ x: cx, z: cz, hw: 0.85, hd: 0.55 });
+    // A private gaming salon needs its table: the general VIP kit only adds
+    // salon sofas, which left the private rooms without a game.
+    if (/gaming|poker/i.test(room.name)) {
+      block(parent, F.felt, 3.0, 0.06, 1.5, cx, 0.82, cz);
+      block(parent, M.walnut, 0.3, 0.8, 1.3, cx, 0, cz);
+      block(parent, F.cove, 3.0, 0.03, 0.04, cx, 0.86, cz - 0.75);
+      sink.blockers.push({ x: cx, z: cz, hw: 1.7, hd: 0.9 });
+    }
   }
   // Bar cabinet on the back wall.
   const back = roomPoint(room, options, 0.5, 0.45);

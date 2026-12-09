@@ -6,6 +6,9 @@ room is entered, what each shell owns, and the evidence from the gates and the p
 
 Status: implemented on this branch. Not deployed and not merged.
 
+Visual and runtime QA (all 25 shells, defect list, mobile result):
+[MERIDIAN-FLOOR-2-QA.md](./MERIDIAN-FLOOR-2-QA.md).
+
 ## Footprint
 
 | Part | Rectangle (x, z, w, d) | Use |
@@ -143,8 +146,10 @@ The rest of the suite and the gates are recorded in the delivery note at the end
 
 ## Screenshots
 
-All stills use the interior capture mode: `?dev=capture-interior&shot=l2-<room>&room=<shell>&tier=high#/play/city`.
-Each destination was captured in the running preview at 1280 × 720.
+All 25 room shells use the interior capture mode:
+`?dev=capture-interior&shot=l2-<room>&room=<shell>#/play/city`. Each still was captured in the
+running game at 1280 × 720. The full 25-shell table is in the
+[QA report](./MERIDIAN-FLOOR-2-QA.md#all-25-l2-shells).
 
 | Destination | Still |
 | --- | --- |
@@ -197,8 +202,8 @@ Tests and artefacts:
 ## Delivery note
 
 - `npm run check:meridian-shells` — 479 shells, 0 problems.
-- `npm test` — 626 tests, 626 pass, 0 fail (includes the L2, shells, stairs, map and multiplayer
-  suites).
+- `npm test` — 627 tests, 627 pass, 0 fail (includes the L2, shells, stairs, map, door-collision
+  and multiplayer suites).
 - `npm run build` and `npm run lint` pass.
 - Commit: `6acd50d` on `freebuff/3cbab2a35250f78b8f65d36a`.
 
