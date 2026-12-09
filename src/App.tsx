@@ -3807,6 +3807,13 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       <RoomViewport
         location={location}
         shellId={shellId}
+        shellSpawn={session.shellSpawn}
+        onEnterShell={(targetShell, doorId) => {
+          // A designed entrance: a real network-location transition through its
+          // own door. The gateway validates access, capacity and the door, then
+          // returns the landing point just inside it.
+          session.enterShell(targetShell, doorId ?? null);
+        }}
         designStudio={studioBridge}
         devCaptureSpawn={devCaptureCity ? devCaptureShot : null}
         devGraphicsQuality={devCaptureQuality}

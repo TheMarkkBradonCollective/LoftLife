@@ -108,7 +108,7 @@ test('the canonical architecture is internally consistent', () => {
       assert.ok(inside(cx, cz), `level ${level.number} ${space.id} sits on its plates`);
     }
   }
-  assert.equal(levelByNumber(LEVEL_BASEMENT).label, 'B1');
+  assert.equal(levelByNumber(LEVEL_BASEMENT).label, 'LL');
   assert.equal(levelByNumber(LEVEL_BASEMENT).use, 'retail');
   assert.equal(levelByNumber(LEVEL_LOBBY).use, 'public');
   assert.equal(levelByNumber(LEVEL_ENTERTAINMENT).use, 'entertainment');
@@ -133,11 +133,13 @@ test('the building is enormous, non-square and steps back as it rises', () => {
   const lobby = levelArea(levelByNumber(LEVEL_LOBBY));
   const casino = levelArea(levelByNumber(LEVEL_ENTERTAINMENT));
   const rooftop = levelArea(levelByNumber(LEVEL_ROOFTOP));
-  assert.ok(basement >= 15000, `the marketplace plate is substantial (${basement} m2)`);
-  assert.ok(basement > lobby && lobby > casino, 'the podium steps back with height');
+  // The approved plan: the Lower Level is a 124 × 124 m square, not a box of
+  // nine offset slabs, and the lobby is larger than the casino level above it.
+  assert.equal(basement, 124 * 124, 'the Lower Level is the approved square');
+  assert.equal(levelByNumber(LEVEL_BASEMENT).plates.length, 1, 'the Lower Level is one square plate');
+  assert.ok(lobby > casino, 'the podium steps back with height');
   assert.ok(casino > 12000, `the entertainment floor keeps a full plate (${casino} m2)`);
   assert.ok(rooftop > 8000, `the rooftop deck is a destination (${rooftop} m2)`);
-  assert.ok(levelByNumber(LEVEL_BASEMENT).plates.length >= 5, 'the basement is multi-wing');
   assert.ok(levelByNumber(LEVEL_LOBBY).plates.length >= 6, 'the lobby is multi-wing');
   assert.ok(levelByNumber(LEVEL_ENTERTAINMENT).plates.length >= 3, 'the casino is multi-wing');
 });
@@ -157,19 +159,21 @@ test('vertical cores align and every core fits every level it serves', () => {
     }
   }
   // Public lift banks at the atrium, one per residential wing, and a service lift.
+  // Bank A is the only bank that reaches the Lower Level (§11.0).
   assert.deepEqual(CORES['lift-atrium-north'].serves, [0, 1, 2, 9]);
   assert.deepEqual(CORES['lift-atrium-south'].serves, [0, 1, 2]);
   for (const id of ['lift-west', 'lift-east']) {
-    assert.deepEqual(CORES[id].serves, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    assert.deepEqual(CORES[id].serves, [1, 2, 3, 4, 5, 6, 7, 8]);
+    assert.equal(CORES[id].serves.includes(0), false, `${id} does not reach the Lower Level`);
   }
-  assert.deepEqual(CORES['lift-rear'].serves, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(CORES['lift-rear'].serves, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
   assert.deepEqual(CORES['lift-service'].serves, [0, 1, 2]);
 
-  // Stairs: three full-height escape stairs, plus the short atrium stair.
+  // Stairs start at the lobby: no level change below L1 uses stairs.
   for (const id of ['stair-west', 'stair-east', 'stair-rear']) {
-    assert.deepEqual(CORES[id].serves, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    assert.deepEqual(CORES[id].serves, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
   }
-  assert.deepEqual(CORES['stair-atrium'].serves, [0, 1, 2]);
+  assert.deepEqual(CORES['stair-atrium'].serves, [1, 2]);
 
   // Every level is served by at least one lift that also serves the lobby.
   for (const level of LEVELS) {
@@ -186,19 +190,10 @@ test('vertical cores align and every core fits every level it serves', () => {
   }
 });
 
-test('two escalators link the marketplace to the lobby', () => {
-  const escalators = Object.values(ESCALATORS);
-  assert.equal(escalators.length, 2);
-  for (const escalator of escalators) {
-    assert.equal(escalator.from, LEVEL_BASEMENT);
-    assert.equal(escalator.to, LEVEL_LOBBY);
-    assert.ok(escalatorsForLevel(LEVEL_BASEMENT).some((entry) => entry.id === escalator.id));
-    assert.ok(escalatorsForLevel(LEVEL_LOBBY).some((entry) => entry.id === escalator.id));
-    const below = ANY_PLATE(levelPlates(levelByNumber(LEVEL_BASEMENT)));
-    const above = ANY_PLATE(levelPlates(levelByNumber(LEVEL_LOBBY)));
-    assert.ok(below(escalator.downLanding.x, escalator.downLanding.z), `${escalator.id} lands on B1`);
-    assert.ok(above(escalator.upLanding.x, escalator.upLanding.z), `${escalator.id} lands in the lobby`);
-  }
+test('the approved design has no escalators between the marketplace and the lobby', () => {
+  assert.equal(Object.values(ESCALATORS).length, 0, 'no escalators remain');
+  assert.deepEqual(escalatorsForLevel(LEVEL_BASEMENT), []);
+  assert.deepEqual(escalatorsForLevel(LEVEL_LOBBY), []);
 });
 
 test('the elevator serves every level from the marketplace to the rooftop', () => {

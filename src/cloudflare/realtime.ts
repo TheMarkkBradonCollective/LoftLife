@@ -47,6 +47,8 @@ import {
 import { handleEdgeMedia, type EdgeMediaPlayer } from './media';
 import { LOCAL_CHAT_RANGES, isSameScene } from '../../shared/presence.mjs';
 import {
+  exitSpawnFor,
+  resolveDoorTransition,
   resolveShellEntry,
   shellById,
   shellCanEnter,
@@ -66,6 +68,10 @@ type Player = {
   avatarSignature?: string; lastAppearanceAt?: number;
   positioned?: boolean; teleportStrikes?: number; sessionExpiresAt?: number; joinedAt?: number;
   lastShellRejectedId?: string; lastShellRejectedAt?: number;
+  /** The door this connection came through, cleared on exit and disconnect. */
+  entry?: { doorId: string; fromShell: string | null } | null;
+  /** Server-chosen landing point of the last accepted door transition. */
+  shellSpawn?: { x: number; z: number; yaw?: number } | null;
   voice?: boolean; voiceMode?: 'whisper' | 'say' | 'shout'; voiceBudget?: number[];
   worldAccessNotified?: boolean;
   connectedAt?: number; departed?: boolean; guestRoom?: string;
@@ -672,7 +678,10 @@ export class LoftLifeRealtime {
     ws.serializeAttachment(player);
     switch (message.t) {
       case 'shell': {
-        await this.applyShell(ws, player, message.shell);
+        await this.applyShell(ws, player, message.shell, {
+          doorId: message.doorId,
+          exit: message.exit === true,
+        });
         return;
       }
       case 'appearance':
@@ -752,7 +761,17 @@ export class LoftLifeRealtime {
         // A shell change is a real network-location transition. Access and
         // capacity are resolved by the shared registry before the new shell is
         // committed; a refused room leaves the player where they were.
-        const shellChanged = await this.applyShell(ws, next, message.shell);
+        const shellChanged = await this.applyShell(ws, next, message.shell, {
+          doorId: message.doorId,
+          exit: message.exit === true,
+        });
+        if (shellChanged && next.shellSpawn) {
+          // The door owns the landing point, not the client's pre-transition pose.
+          next.x = next.shellSpawn.x;
+          next.z = next.shellSpawn.z;
+          if (Number.isFinite(next.shellSpawn.yaw)) next.yaw = Number(next.shellSpawn.yaw);
+          next.shellSpawn = null;
+        }
         if (!next.positioned || shellChanged || now - Number(next.joinedAt ?? 0) < SPAWN_GRACE_MS) {
           // The client owns its spawn point (TheCity arrival is at the airport,
           // far from the origin); placement only has to be inside the map.
@@ -879,12 +898,45 @@ export class LoftLifeRealtime {
    * The one shell transition on the Durable Object, shared rules with the Node
    * gateway. A refused room leaves the player in their current shell.
    */
-  private async applyShell(ws: HibernatableWebSocket, player: Player, raw: unknown): Promise<boolean> {
+  private async applyShell(
+    ws: HibernatableWebSocket,
+    player: Player,
+    raw: unknown,
+    options: { doorId?: unknown; exit?: boolean } = {},
+  ): Promise<boolean> {
+    const requestedDoor = typeof options.doorId === 'string' && options.doorId ? options.doorId : null;
+    // Leaving through the door that was used: the return point is that door's
+    // own outside point, so no default spawn is ever used.
+    if (options.exit === true) {
+      const stored = player.entry;
+      if (!stored?.doorId) return false;
+      const back = exitSpawnFor(stored.doorId);
+      player.entry = null;
+      if (!back?.shellId || back.shellId === player.shell) return false;
+      const shell = shellById(back.shellId);
+      if (!shell) return false;
+      const actor = await this.shellActor(player);
+      const result = resolveShellEntry({
+        shellId: back.shellId,
+        actor,
+        players: this.players(player.instanceId),
+        userId: player.userId,
+        connId: player.connId,
+      });
+      if (!result.ok) {
+        player.entry = stored;
+        this.rejectShell(ws, player, result.code ?? 'shell_blocked', back.shellId, result.message ?? 'You cannot return to that room.');
+        return false;
+      }
+      this.commitShell(ws, player, shell, result, { doorId: stored.doorId, fromShell: stored.fromShell, spawn: back.spawn });
+      return true;
+    }
     if (raw === undefined) return false;
     if (raw === null || raw === '') {
       if (!player.shell) return false;
       const previous = player.shell;
       player.shell = null;
+      player.entry = null;
       ws.serializeAttachment(player);
       this.broadcast(player.instanceId, { t: 'shell', connId: player.connId, userId: player.userId, shell: null, from: previous }, ws);
       return true;
@@ -903,8 +955,9 @@ export class LoftLifeRealtime {
       this.rejectShell(ws, player, 'shell_forbidden', shellId, `${shell.name} is not open to you.`);
       return false;
     }
-    const result = resolveShellEntry({
+    const result = resolveDoorTransition({
       shellId,
+      doorId: requestedDoor,
       actor,
       players: this.players(player.instanceId),
       userId: player.userId,
@@ -914,30 +967,69 @@ export class LoftLifeRealtime {
       this.rejectShell(ws, player, result.code ?? 'shell_blocked', shellId, result.message ?? 'You cannot enter that room.');
       return false;
     }
+    const accepted = result as {
+      count: number;
+      capacity: number;
+      doorId?: string | null;
+      fromShell?: string | null;
+      spawn?: { x: number; z: number; yaw?: number } | null;
+    };
+    player.entry = accepted.doorId
+      ? { doorId: String(accepted.doorId), fromShell: (accepted.fromShell ?? null) as string | null }
+      : null;
+    this.commitShell(ws, player, shell, accepted, {
+      doorId: accepted.doorId ?? null,
+      fromShell: accepted.fromShell ?? null,
+      spawn: accepted.spawn ?? null,
+    });
+    return true;
+  }
+
+  /**
+   * Commit an accepted transition and tell both the player and the room. The
+   * spawn is server-authoritative: the same point goes to the client and into
+   * the presence record.
+   */
+  private commitShell(
+    ws: HibernatableWebSocket,
+    player: Player,
+    shell: NonNullable<ReturnType<typeof shellById>>,
+    result: { count: number; capacity: number },
+    extra: { doorId?: string | null; fromShell?: string | null; spawn?: { x: number; z: number; yaw?: number } | null },
+  ) {
     const previous = player.shell ?? null;
-    player.shell = shellId;
+    player.shell = shell.id;
     player.lastShellRejectedId = '';
     player.lastShellRejectedAt = 0;
+    if (extra.spawn) {
+      player.shellSpawn = { ...extra.spawn };
+      player.x = extra.spawn.x;
+      player.z = extra.spawn.z;
+      if (Number.isFinite(extra.spawn.yaw)) player.yaw = Number(extra.spawn.yaw);
+    }
     ws.serializeAttachment(player);
     send(ws, {
       t: 'shell_state',
-      shell: shellId,
+      shell: shell.id,
       name: shell.name,
       count: result.count,
       capacity: result.capacity,
       exits: shell.exits.map((exit) => exit.to),
+      doorId: extra.doorId ?? null,
+      fromShell: extra.fromShell ?? previous,
+      spawn: extra.spawn ?? null,
     });
     this.broadcast(player.instanceId, {
       t: 'shell',
       connId: player.connId,
       userId: player.userId,
-      shell: shellId,
+      shell: shell.id,
       name: shell.name,
       count: result.count,
       capacity: result.capacity,
       from: previous,
+      doorId: extra.doorId ?? null,
     }, ws);
-    return true;
   }
 
   private rejectShell(ws: HibernatableWebSocket, player: Player, code: string, shellId: string, message: string) {

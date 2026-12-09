@@ -182,12 +182,15 @@ test('the stair graph is a continuous chain from the lobby to the roof', () => {
       `stairs connect ${level} to ${level + 1}`
     );
   }
-  // The basement joins the vertical chain through a real shaft, not a tube.
-  const basement = graph.find((entry) => entry.key === 'core:0:stair-west');
-  assert.ok(basement, 'the B1 stair node exists');
+  // The Lower Level has no stairs: it joins the building by lift only.
+  assert.equal(
+    graph.some((entry) => entry.key.startsWith('stair:0') || entry.key === 'core:0:stair-west'),
+    false,
+    'the Lower Level has no stair node'
+  );
   assert.ok(
-    basement.neighbours.some((edge) => edge.to === 'core:1:stair-west' && edge.vertical),
-    'the B1 stair rises to the lobby'
+    graph.some((entry) => entry.key === 'core:0:lift-atrium-north'),
+    'the Lower Level joins the lift chain at Bank A'
   );
   assert.ok(
     graph.some((entry) => entry.key.startsWith('walk:0:')),

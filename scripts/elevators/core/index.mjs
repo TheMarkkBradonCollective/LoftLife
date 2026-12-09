@@ -70,7 +70,7 @@ export function normalizeLevels(input) {
 
 /** @param {number} number */
 export function defaultLevelLabel(number) {
-  return Number(number) === 0 ? 'B1' : `L${number}`;
+  return Number(number) === 0 ? 'LL' : `L${number}`;
 }
 
 /**

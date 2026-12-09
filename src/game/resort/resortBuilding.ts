@@ -189,6 +189,9 @@ interface AnchorSpec {
   serves?: 'meal' | 'drink' | 'both';
   /** A real shop: using it opens the catalogue for that department. */
   opens?: 'clothing' | 'furniture';
+  /** A designed entrance: using it enters that shell through its own door. */
+  enters?: string;
+  doorId?: string;
 }
 
 /* ─────────────────────────── furniture ─────────────────────────── */
@@ -1147,6 +1150,8 @@ type PlanSpace = {
   kind: string;
   rect: Rect;
   door?: { wall: 'north' | 'south' | 'east' | 'west'; at: number; width: number };
+  /** Frontage type of the designed entrance (storefront, glazed, portal...). */
+  front?: { kind: string; width: number };
   note?: string;
 };
 
@@ -2320,59 +2325,132 @@ function buildMarketplace(): AmenityInterior {
     height: level.height,
     level: 0,
     floor: MAT.floorWarm,
-    ceilingLights: 26,
+    ceilingLights: 34,
     openings: [
-      { side: 'south', at: 0, width: 6 },
-      { side: 'west', at: -98, width: 4 },
-      { side: 'east', at: 98, width: 4 },
+      { side: 'south', at: 0, width: 12 },
     ],
   });
   const group = built.group;
 
-  // Rotating vendor kiosks along the promenade.
+  /**
+   * One designed entrance. It is the room's own plan door: two piers, a header
+   * and a leaf, in the finish the frontage calls for. The interaction anchor
+   * sits in front of it and enters the room's shell through this door.
+   */
+  const buildEntrance = (room: PlanSpace) => {
+    const door = room.door;
+    if (!door) return;
+    const r = room.rect;
+    const front = room.front ?? null;
+    const kind = front?.kind ?? 'storefront';
+    if (kind === 'service') return; // plain back-of-house leaf, no shopfront
+    const glazed = kind === 'glazed' || kind === 'storefront';
+    const pierMat = kind === 'portal' ? MAT.stone : MAT.bronze;
+    const half = door.width / 2;
+    const porch = 0.9;
+    if (door.wall === 'north' || door.wall === 'south') {
+      const z = door.wall === 'north' ? r.z : r.z + r.d;
+      const dir = door.wall === 'north' ? -1 : 1;
+      for (const side of [-1, 1]) {
+        const pier = box(0.5, 3.4, 0.5, pierMat);
+        pier.position.set(door.at + side * (half + 0.3), 1.7, z);
+        group.add(pier);
+        built.blockers.push({ x: door.at + side * (half + 0.3), z, hw: 0.3, hd: 0.3 });
+      }
+      const header = box(door.width + 1.1, 0.3, 0.45, pierMat);
+      header.position.set(door.at, 3.5, z);
+      group.add(header);
+      if (glazed) {
+        const glass = box(door.width, 3.4, 0.05, MAT.glass);
+        glass.position.set(door.at, 1.7, z + dir * 0.18);
+        group.add(glass);
+      }
+      const blade = box(door.width, 0.05, 0.9, FINISH.amber);
+      blade.position.set(door.at, 0.02, z + dir * porch / 2);
+      group.add(blade);
+      built.anchors.push({
+        id: `entrance:${room.id}`,
+        label: room.name,
+        hint: front?.kind === 'portal' ? `Step into ${room.name}` : `Enter ${room.name}`,
+        x: door.at,
+        z: z + dir * (porch + 1.1),
+        range: 3.2,
+        enters: shellIdForSpace(room.id, 0),
+        doorId: `${shellIdForSpace(room.id, 0)}#0`,
+      });
+    } else {
+      const x = door.wall === 'west' ? r.x : r.x + r.w;
+      const dir = door.wall === 'west' ? -1 : 1;
+      for (const side of [-1, 1]) {
+        const pier = box(0.5, 3.4, 0.5, pierMat);
+        pier.position.set(x, 1.7, door.at + side * (half + 0.3));
+        group.add(pier);
+        built.blockers.push({ x, z: door.at + side * (half + 0.3), hw: 0.3, hd: 0.3 });
+      }
+      const header = box(0.45, 0.3, door.width + 1.1, pierMat);
+      header.position.set(x, 3.5, door.at);
+      group.add(header);
+      if (glazed) {
+        const glass = box(0.05, 3.4, door.width, MAT.glass);
+        glass.position.set(x + dir * 0.18, 1.7, door.at);
+        group.add(glass);
+      }
+      built.anchors.push({
+        id: `entrance:${room.id}`,
+        label: room.name,
+        hint: `Enter ${room.name}`,
+        x: x + dir * (porch + 1.1),
+        z: door.at,
+        range: 3.2,
+        enters: shellIdForSpace(room.id, 0),
+        doorId: `${shellIdForSpace(room.id, 0)}#0`,
+      });
+    }
+  };
+
+  for (const room of rooms) buildEntrance(room);
+
+  // Rotating vendor kiosks along the central promenade.
   for (let i = 0; i < 5; i += 1) {
-    const z = -20 + i * 14;
-    const kiosk = counter(3.0, MAT.walnut, MAT.stone);
-    place(group, kiosk, -8.4, 0, z, Math.PI / 2);
-    place(group, kiosk.clone(), 8.4, 0, z, -Math.PI / 2);
-    built.blockers.push({ x: -8.4, z, hw: 0.5, hd: 1.6 }, { x: 8.4, z, hw: 0.5, hd: 1.6 });
-    built.anchors.push({
-      id: `market-kiosk-${i}`,
-      label: 'Rotating Vendor Kiosk',
-      hint: 'Browse this week’s makers',
-      x: -7.2,
-      z,
-      range: 2.6,
-    });
+    const z = -10 + i * 12;
+    for (const side of [-1, 1]) {
+      const x = side * 9.6;
+      const kiosk = counter(3.0, MAT.walnut, MAT.stone);
+      place(group, kiosk, x, 0, z, side > 0 ? -Math.PI / 2 : Math.PI / 2);
+      built.blockers.push({ x, z, hw: 0.6, hd: 1.6 });
+      built.anchors.push({
+        id: `market-kiosk-${side > 0 ? 'e' : 'w'}${i}`,
+        label: 'Rotating Vendor Kiosk',
+        hint: 'Browse this week’s makers',
+        x: x - side * 1.5,
+        z,
+        range: 2.6,
+      });
+    }
   }
 
-  // Escalators and the metro gates.
-  for (const esc of Object.values(ESCALATORS) as { id: string; x: number; z: number; w: number; d: number }[]) {
-    const arcade = buildEscalator({ x: esc.x + esc.w / 2, z: esc.z + esc.d / 2, w: esc.w, d: esc.d, direction: 1 });
-    group.add(arcade);
-    built.blockers.push({ x: esc.x + esc.w / 2, z: esc.z + esc.d / 2, hw: esc.w / 2 - 0.3, hd: esc.d / 2 });
-  }
+  // LoftLine Metro gates across the south hall, with the departures board over
+  // the gate line.
   for (let i = 0; i < 6; i += 1) {
+    const gx = -10 + i * 4;
     const gate = box(1.1, 1.1, 0.4, MAT.bronze);
-    gate.position.set(-10 + i * 4, 0.55, 62);
+    gate.position.set(gx, 0.55, 55);
     group.add(gate);
-    built.blockers.push({ x: -10 + i * 4, z: 62, hw: 0.6, hd: 0.3 });
-    // Glass paddles and a green go-light on each gate.
+    built.blockers.push({ x: gx, z: 55, hw: 0.6, hd: 0.3 });
     for (const side of [-1, 1]) {
       const paddle = box(0.7, 0.8, 0.04, MAT.glass);
-      paddle.position.set(-10 + i * 4 + side * 0.9, 0.85, 62);
+      paddle.position.set(gx + side * 0.9, 0.85, 55);
       group.add(paddle);
     }
     const go = box(0.5, 0.05, 0.2, FINISH.cyan);
-    go.position.set(-10 + i * 4, 1.12, 62);
+    go.position.set(gx, 1.12, 55);
     group.add(go);
   }
-  // LoftLine departures board hung over the gate line, and the line's name.
   {
     const frame = box(12.4, 1.9, 0.3, MAT.bronze);
-    frame.position.set(0, 3.6, 59);
+    frame.position.set(0, 3.6, 52);
     group.add(frame);
-    for (const [z, ry] of [[58.83, Math.PI], [59.17, 0]] as const) {
+    for (const [z, ry] of [[51.83, Math.PI], [52.17, 0]] as const) {
       atriumSign(
         group,
         [
@@ -2391,11 +2469,11 @@ function buildMarketplace(): AmenityInterior {
     }
     for (const x of [-5.8, 5.8]) {
       const rod = box(0.05, 1.6, 0.05, MAT.bronze);
-      rod.position.set(x, 5.3, 59);
+      rod.position.set(x, 5.3, 52);
       group.add(rod);
     }
     const band = box(40, 0.05, 0.3, FINISH.amber);
-    band.position.set(0, 0.03, 60.4);
+    band.position.set(0, 0.03, 53.4);
     group.add(band);
   }
   built.anchors.push({
@@ -2403,31 +2481,24 @@ function buildMarketplace(): AmenityInterior {
     label: 'LoftLine Metro Gates',
     hint: 'The metro concourse opens onto Meridian Boulevard',
     x: 0,
-    z: 66,
+    z: 58,
     range: 3,
   });
   built.anchors.push({
     id: 'market-food-hall',
     label: 'Marketplace Food Hall',
     hint: 'Order from the food hall counters',
-    x: 25,
-    z: -12,
+    x: 55,
+    z: 37,
     range: 3.4,
     serves: 'meal',
   });
-  built.anchors.push({
-    id: 'market-home-showroom',
-    label: 'Interior Design Showroom',
-    hint: 'Preview furniture for your suite',
-    x: 0,
-    z: -50,
-    range: 3.4,
-  });
 
-  // Every lift core reaches B1: model the banks so the marketplace has working
-  // lifts as well as the escalators.
+  // Bank A: the full-range lift bank. Two cars open into the Marketplace Lift
+  // Lobby and two into the promenade landing beside it, exactly as the plan
+  // records them, so the Lower Level is reached and left by lift only.
   const elevators: ElevatorBank[] = [];
-  for (const def of Object.values(CORES) as { id: string; kind: string; x: number; z: number; w: number; d: number; serves: number[] }[]) {
+  for (const def of Object.values(CORES) as { id: string; name: string; kind: string; x: number; z: number; w: number; d: number; serves: number[] }[]) {
     if (def.kind !== 'elevator' || !def.serves.includes(0)) continue;
     const cx = def.x + def.w / 2;
     const cz = def.z + def.d / 2;
@@ -2436,17 +2507,25 @@ function buildMarketplace(): AmenityInterior {
     group.add(bank.group);
     elevators.push({ id: def.id, group: bank.group, doors: bank.doors, pos: { x: cx, z: cz } });
     built.blockers.push({ x: cx, z: cz, hw: bank.width / 2, hd: 1 });
+    built.anchors.push({
+      id: `lift:${def.id}`,
+      label: `${def.name}`,
+      hint: 'Call the lift · Bank A serves every floor, Lower Level through Roof',
+      x: cx,
+      z: cz + 4.2,
+      range: 3.4,
+    });
   }
 
   return {
     group,
     groundRaycastPlane: built.floorRay as THREE.Mesh,
-    entrancePos: { x: 20, z: 16 },
+    entrancePos: { x: 0, z: 40 },
     elevators,
     exitTo: 'lobby',
-    exitLine: 18.5,
+    exitLine: 56,
     exitSide: 'south',
-    exitHalfWidth: 2.6,
+    exitHalfWidth: 6,
     seats: built.seats.map((seat) => ({
       id: seat.id,
       label: seat.label,

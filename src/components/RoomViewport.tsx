@@ -432,6 +432,10 @@ interface RoomViewportProps {
   devCaptureSpawn?: string | null;
   /** Dev capture: `quality` query, so screenshots can force a tier. */
   devGraphicsQuality?: string | null;
+  /** Server-chosen landing point of a door transition (id bumps per entry). */
+  shellSpawn?: { x: number; z: number; yaw?: number; id?: number } | null;
+  /** Enter a shell through its own door: a real network-location transition. */
+  onEnterShell?: (shellId: string, doorId?: string | null) => void;
   remotePlayers?: RemotePlayer[];
   /** Character click opens the player card; the selected player's tag shows. */
   selectedRemoteConnId?: string | null;
@@ -622,6 +626,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   guestMode,
   hallwayFloor,
   shellId = null,
+  shellSpawn = null,
+  onEnterShell,
   designStudio = null,
   playerSuiteNumber,
   playerSuiteFloor,
@@ -752,8 +758,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   const activeMood =
     location === 'resident_room' && activeResident ? activeResident.mood : mood;
 
+  const lastLandingIdRef = useRef<number | null>(null);
   const propsRef = useRef({
     location,
+    shellSpawn,
+    onEnterShell,
     cityAccessAllowed,
     cityUnderDevelopmentMessage,
     guestMode,
@@ -849,6 +858,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   });
   propsRef.current = {
     location,
+    shellSpawn,
+    onEnterShell,
     cityAccessAllowed,
     cityUnderDevelopmentMessage,
     guestMode,
@@ -2654,7 +2665,21 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
      * or drink to the live vitals store. The garden terrace counters, the sky
      * bar and the rooftop pool bar are the places hunger and thirst recover.
      */
-    function useAnchor(anchor: { id?: string; serves?: 'meal' | 'drink' | 'both'; opens?: 'clothing' | 'furniture'; hint: string }) {
+    function useAnchor(anchor: {
+      id?: string;
+      serves?: 'meal' | 'drink' | 'both';
+      opens?: 'clothing' | 'furniture';
+      /** Marketplace destination: using the frontage enters that shell. */
+      enters?: string | null;
+      doorId?: string | null;
+      hint: string;
+    }) {
+      // A designed entrance is a real transition: the room is a separate shell,
+      // entered at that door's own inside point and left back through it.
+      if (anchor.enters) {
+        propsRef.current.onEnterShell?.(anchor.enters, anchor.doorId ?? null);
+        return;
+      }
       releaseCursorForModal();
       // Reception is the in-world check-out: players spawn already checked in.
       if (anchor.id === 'lobby-reception') {
@@ -5833,6 +5858,19 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         inVehicle: Boolean(ride),
         suspended: Boolean(propsRef.current.modalOpen),
       });
+
+      // Apply a door transition's landing point once per accepted transition:
+      // the player stands just inside the door they used, not at a default spawn.
+      const landing = propsRef.current.shellSpawn;
+      if (landing && landing.id !== lastLandingIdRef.current) {
+        lastLandingIdRef.current = landing.id ?? null;
+        av.x = landing.x;
+        av.z = landing.z;
+        if (Number.isFinite(landing.yaw)) av.yaw = Number(landing.yaw);
+        av.path = [];
+        av.pendingDoorId = null;
+        avatarRig.root.position.set(av.x, av.y ?? 0, av.z);
+      }
 
       // Share player coords for live City Map & Street HUD
       if (propsRef.current.playerPoseRef) {

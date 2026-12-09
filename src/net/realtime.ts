@@ -252,6 +252,11 @@ export interface ShellState {
   count: number;
   capacity: number;
   exits: string[];
+  /** The door this player came through, and the room it belongs to. */
+  doorId?: string | null;
+  fromShell?: string | null;
+  /** Server-chosen landing point of the transition, in level metres. */
+  spawn?: { x: number; z: number; yaw?: number } | null;
 }
 
 /** Another player's shell transition, used to keep room occupancy live. */
@@ -508,6 +513,16 @@ export class RealtimeClient {
             count: Number(msg.count ?? 0),
             capacity: Number(msg.capacity ?? 0),
             exits: Array.isArray(msg.exits) ? (msg.exits as string[]) : [],
+            doorId: msg.doorId === undefined ? null : (msg.doorId as string | null),
+            fromShell: msg.fromShell === undefined ? null : (msg.fromShell as string | null),
+            spawn:
+              msg.spawn && typeof msg.spawn === 'object'
+                ? {
+                    x: Number((msg.spawn as { x?: unknown }).x ?? 0),
+                    z: Number((msg.spawn as { z?: unknown }).z ?? 0),
+                    yaw: Number((msg.spawn as { yaw?: unknown }).yaw ?? 0),
+                  }
+                : null,
           });
           break;
         case 'shell':
@@ -684,10 +699,22 @@ export class RealtimeClient {
    * Explicit network-location transition. The gateway validates access and
    * capacity and can refuse it; a refusal keeps the previous shell.
    */
-  enterShell(shellId: string | null) {
+  enterShell(shellId: string | null, doorId?: string | null) {
     if (this.socket?.readyState !== WebSocket.OPEN) return false;
     this.pose = { ...this.pose, shell: shellId };
-    this.socket.send(JSON.stringify({ t: 'shell', shell: shellId }));
+    this.socket.send(
+      JSON.stringify({ t: 'shell', shell: shellId, doorId: doorId ?? undefined })
+    );
+    return true;
+  }
+
+  /**
+   * Leave the current room through the door that was used. The gateway owns
+   * the return point (just outside that same door), so nothing is guessed here.
+   */
+  exitShell() {
+    if (this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.socket.send(JSON.stringify({ t: 'shell', exit: true }));
     return true;
   }
 
