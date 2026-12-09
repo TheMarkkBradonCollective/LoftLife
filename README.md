@@ -188,6 +188,23 @@ known gaps, priorities and long-term roadmap. The more implementation-specific s
   [docs/CITY-MASTERPLAN.md](docs/CITY-MASTERPLAN.md) and
   [docs/CHARACTERS-NPCS-VEHICLES.md](docs/CHARACTERS-NPCS-VEHICLES.md).
 
+**Whole-building architecture (planned, not built)**
+- Every independently enterable space is its own networked room, and entry and exit go through the
+  door that was used: the player spawns just inside that door and returns just outside it. This is
+  designed and not implemented; today the shell is resolved from the walked position.
+- Target circulation: one open Grand Lobby shell on L1, one open Entertainment Lobby shell on L2, and
+  one continuous rectangular hallway loop with the lifts in its centre on each residential floor.
+  These are plan changes; the current plan has several circulation shells per level and edge lifts.
+- Lifts become shared room shells with server-side capacity, one instance per car and a shared stop
+  queue. The module exists (`scripts/elevators/`, 34 tests) and is **not integrated**.
+- Room templates and saved furniture layouts reuse the existing `suites` and `meridian_room_designs`
+  stores. No second placement engine or persistence system is added.
+- Missing named spaces — Convention Centre with halls A/B/C, four breakouts and two boardrooms,
+  theatre, cinema, bowling, karaoke, esports, coworking, ballroom, chapel — are recorded, not built.
+- The QA PDF and Meridian blueprint were not supplied, so the naming comparison stays open.
+- Full plan, integration map, permissions, test matrix and decision gates:
+  [docs/WHOLE-BUILDING-ARCHITECTURE.md](docs/WHOLE-BUILDING-ARCHITECTURE.md).
+
 **Online (added in this build)**
 - Accounts, sessions, rate limiting; first account on a fresh database becomes admin.
 - Persistent character, wardrobe ownership, suite decoration, inventory, wallet.
@@ -270,6 +287,12 @@ CI/load testing. R2 upload and the Neon migration/seed are implemented as guarde
 **not applied** here — this environment has no `DATABASE_URL`, R2 bucket or Cloudflare token; the
 blockers and commands are in [docs/CATALOG-EXPANSION.md](docs/CATALOG-EXPANSION.md#storage-pipeline).
 
+The whole-building gaps are separate from that list: door-aware entry and exit, one open L1 and L2
+shell, rectangular hallway floors with centre lifts, lift integration, assignable room templates,
+saved layouts per shell and the missing venues. Each has an owner, a decision gate and a test row in
+[docs/WHOLE-BUILDING-ARCHITECTURE.md](docs/WHOLE-BUILDING-ARCHITECTURE.md); none is claimed as
+working.
+
 ---
 
 ## Layout
@@ -336,6 +359,9 @@ docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, 
   accessibility, testing procedures and results.
 - [docs/MERIDIAN-SHELLS.md](docs/MERIDIAN-SHELLS.md) — the 483 independently networked Meridian
   locations: ids, capacity, access, transitions, presence, scripts and per-room design.
+- [docs/WHOLE-BUILDING-ARCHITECTURE.md](docs/WHOLE-BUILDING-ARCHITECTURE.md) — the whole-building
+  plan: door transitions and spawns, room isolation, lift integration and capacity, floor inventory,
+  naming reconciliation, templates, saved layouts, permissions, camera rules and the test matrix.
 - [docs/BUILDING-MULTIFLOOR.md](docs/BUILDING-MULTIFLOOR.md) — storey model, editor controls,
   stairs and movement, persistence/Worker parity, wall joining and limits.
 - [plan.md](plan.md) — living status table: shipped, blocked storage, clothing expansion next.

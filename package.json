@@ -24,6 +24,7 @@
     "check:hotel": "node scripts/check-hotel-airport.mjs",
     "check:meridian": "node scripts/check-meridian.mjs",
     "check:meridian-shells": "node scripts/check-meridian-shells.mjs",
+    "check:elevators": "node --test scripts/elevators/tests/*.test.mjs",
     "check:transit": "node scripts/check-transit-network.mjs",
     "check:worlds": "node scripts/check-world-layout.mjs",
     "plans:render": "node scripts/render-architecture-plans.mjs",
