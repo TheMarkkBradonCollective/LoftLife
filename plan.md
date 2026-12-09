@@ -1,6 +1,8 @@
 # LoftLife — Product Vision & Development Plan
 
-_Last updated: 30 November 2026_
+_Last updated: 9 December 2026_
+
+> **Update — 9 December 2026 (owner-approved, docs-only):** the Meridian is plus / cross-shaped with the locked L1/L2 layout below (§11): L1 has five primary rooms — Grand Atrium centre plus Fashion Wing, Dining Wing, Entertainment Wing and Lifestyle Wing, all four wings equal size; L2 has 2 wings only, left Casino (free-chip virtual entertainment only) and right Cannabis Lounge, north arm Theatre, south arm Nightclub at the front; L2 is taller than L1; there are no stairs anywhere, elevators only; estimated total 131 people at once on L1/L2; currency is Yuanzi and Tongbao. Dimensions follow the LoftLife Meridian Blueprint (master plan); where a detail sheet and the master blueprint disagree, the master blueprint governs. No code, geometry, shell registry, tests or deployment were changed by this update, and no blueprint PDFs were uploaded to the repo.
 
 > **LoftLife is a living 3D social gaming world.** It combines immersive world exploration, responsive gameplay and multiplayer interaction with expressive avatars, personal spaces and player-created destinations. Players should have a great time without being required to roleplay.
 
@@ -117,7 +119,7 @@ LoftLife should support many kinds of player-created places, not just decorated 
 - Clothing shops are browse-and-purchase. Purchased clothing enters inventory; outfit changes happen at the home closet. Players can save unlimited outfits.
 - Personal hotel suite and player-owned worlds should feel like destinations, not admin screens.
 - Preserve the established hotel journey: enter through the lobby, use the elevator, reach the correct floor and visit a suite. Keep hotel navigation and room ownership coherent as the hotel expands.
-- The hotel foundation is now the ten-level LoftLife Meridian: B1 marketplace, L1 lobby, L2 gaming and entertainment, L3–L8 residences and L9 rooftop. Capacity and allocation are resolved in `shared/hotel-layout.mjs` (281 suites, 47 door slots per floor, 24 guest rooms); the earlier hotel target is superseded.
+- The hotel foundation is now the ten-level LoftLife Meridian: B1 marketplace, L1 lobby, L2 gaming and entertainment, L3–L8 residences and L9 rooftop — one plus / cross-shaped building, the same footprint on B1, L1, L2 and L3–L8, bounding 124.0 m east–west × 124.0 m north–south, L9 rooftop on top (see §11). L1 has five primary rooms: Grand Atrium at the centre plus Fashion Wing, Dining Wing, Entertainment Wing and Lifestyle Wing. Capacity and allocation are resolved in `shared/hotel-layout.mjs` (281 suites, 47 door slots per floor, 24 guest rooms); the earlier hotel target is superseded.
 
 Every independently enterable space is a networked room, and a room is entered and left through the door that was used. The circulation, template and layout requirements are in §11.
 
@@ -161,9 +163,9 @@ The current README and implementation documentation describe these foundations. 
 - **Accounts and identity:** account sessions, guest sessions, persistent character/profile and server-side validation.
 - **Social:** friends, requests, blocking, city/world/party chat, DMs, presence, parties and proximity voice signalling.
 - **Worlds:** player-owned spaces, publishing, access modes, collaborator permissions and building foundations.
-- **Economy:** one MARKS (₥) currency — wallet, TG-Banking account and card, physical cash, server-priced shop, inventory, append-only ledger and daily reward. Legacy ledger tags are read-only. Earning rates, pricing and real-money monetization remain explicit product decisions.
+- **Economy:** two currencies, Yuanzi and Tongbao — wallet, TG-Banking account and card, physical cash, server-priced shop, inventory, append-only ledger and daily reward. Legacy ledger tags are read-only. No MARKS currency. Earning rates, pricing and real-money monetization remain explicit product decisions; no rates are invented here.
 - **TheCity:** A–Z diagonal streets × 1st–30th streets, city map, procedural buildings, traffic and street signals.
-- **Hotel:** the ten-level Meridian, its suites and its circulation are implemented; footprint coherence, circulation wiring and verification are tracked in the [recovery plan](docs/RECOVERY-PLAN.md).
+- **Hotel:** the ten-level Meridian, its suites and its circulation are implemented; footprint coherence, circulation wiring and verification are tracked in the [recovery plan](docs/RECOVERY-PLAN.md). The approved building shape is the plus / cross shape in §11; the implementation status in §10/§11.8 is unchanged by this plan update.
 - **Transportation:** airport and travel flows plus two rideable LoftLine routes are documented in the current implementation.
 - **Testing:** automated API, permission, economy, voice, transit, city presence/capacity and Worker-path checks exist. Automated tests do not replace live two-device acceptance testing.
 
@@ -242,10 +244,10 @@ A release is ready when:
 
 ## 8. Product decisions that must not be guessed
 
-- MARKS earning rates, item pricing and any real-money purchase rules.
+- Yuanzi and Tongbao earning rates, item pricing and any real-money purchase rules.
 - Paid item catalogue and exact pricing beyond the existing server-defined prices.
 - Custom upload licensing, moderation and technical limits.
-- Activity stakes and reward values, including the casino's chip policy (gate G2).
+- Activity stakes and reward values. The casino's chip policy is decided (9 December 2026, owner-approved): the Casino is free-chip virtual entertainment only — no real-money gambling, no cash in or out, no buying chips with real money (gate G2 resolved on this point; other activity stakes/rewards remain undecided).
 - Activity reward values and any competitive ranking rules.
 - Any feature that creates recurring hosting, voice relay, storage or moderation costs.
 
@@ -326,6 +328,19 @@ matrix and test matrix are in
 [docs/WHOLE-BUILDING-ARCHITECTURE.md](docs/WHOLE-BUILDING-ARCHITECTURE.md). Nothing in this section
 is claimed as built.
 
+### 11.0 Locked building design — 9 December 2026 (owner-approved)
+
+- **Plus / cross shape:** one plus-shaped building — one long north–south arm and one long east–west arm crossing in the centre. The same plus footprint on B1, L1, L2 and L3–L8; L9 rooftop sits on top. Bounding 124.0 m east–west × 124.0 m north–south. Central gathering space and elevator bank at the crossing / centre of the plus. The rectangular hallway loop runs around the plus on each floor and is that floor's public room shell (§11.3).
+- **L1 — five primary rooms:** Grand Atrium at the centre plus four wings — Fashion Wing, Dining Wing, Entertainment Wing and Lifestyle Wing. **All four wings are equal size: 44.0 m long × 36.0 m wide each.** Each wing has shops / destination rooms on both sides behind wall doors / storefronts, a central lounge in the middle, and generous clear circulation on both sides of the lounge — wide enough for a good amount of people at once. Sized for an estimated total of **131 people at once** on L1/L2.
+- **Elevators back-to-back with the front desk:** the central elevator bank shares the same wall / core as the front desk / reception — the front desk faces the lobby on one side, the elevator doors face the central gathering space on the other side. Elevators are their own room / shell, with doors in the wall (§11.4).
+- **L2 — same plus footprint as L1, 2 wings only:** left wing = **Casino**, right wing = **Cannabis Lounge**; north arm = **Theatre**, south arm = **Nightclub** at the front — the south front window looks onto the Nightclub / nightlife, giving the front of the building a nice nightlife view. The centre covers the whole middle / atrium and the other wings and covers the north and south arms also, to keep the plus shape. The centre holds the gaming hall, arcade, live music venue, DJ stage / dance floor, social bar, event space and VIP lounge. L2 is sized for an estimated total of **131 people at once**.
+- **L2 taller than L1:** L2 is 12.0 m floor-to-floor, 10.2 m clear, versus L1 at 9.6 m floor-to-floor; L1 is already tall. Heights are from the Meridian Blueprint (master plan); the second-floor detail sheet states no metre height, and the master blueprint governs.
+- **Casino — free-chip only:** the Casino is free-chip virtual entertainment only — no real-money gambling, no cash in or out, no buying chips with real money. Gaming is virtual entertainment / multiplayer social gameplay only.
+- **No stairs anywhere:** every floor change in the whole building is by elevator only — B1, L1 to L2, the Theatre, and every venue and floor. This supersedes any earlier stair mentions in this plan (grand stairs, walkable stairs, stairwells).
+- **Every place its own shell:** every independently enterable room, venue, shop and space is its own networked shell with doors closed; tap a door to load in. Spawn in and out through the same door entered — just inside on entry, just outside that same door on exit; never a default spawn.
+- **Iso rule:** in iso / top-down view no ceiling shows, nothing hanging from the ceiling shows, and nothing on a gone wall shows; the only exception is third-person player mode.
+- **Currency:** Yuanzi and Tongbao, two currencies; no MARKS, no rates invented. **M3:** no local save of rooms / clothes — guest outfits / rooms stay temporary. **D9:** food / drink only from shops in the building; vitals are restored by eating / drinking bought items only, no reload reset, no free refill.
+
 ### 11.1 One world, independent rooms
 
 - Every enclosed space is one shell in the existing registry: suites, shops, restaurants, cafés,
@@ -349,16 +364,33 @@ bars, venues, amenities, private rooms, meeting rooms and every other room in th
 ### 11.3 Circulation
 
 - **L1** is one open Grand Lobby shell: arrival hall, atrium, reception, concierge, guest services,
-lounge, lobby bar and coffee, dining and gathering areas, and the grand stairs to L2. Enclosed shops,
-restaurants, treatment rooms and event halls are separate shells behind real doors.
-- **L2** is one open Entertainment Lobby shell with the gathering and circulation space. Enclosed
-venues are separate shells. The theatre and raised areas are reached by the specified walkable
-stairs.
+lounge, lobby bar and coffee, dining and gathering areas — one huge open room. Its five primary rooms
+are the Grand Atrium at the centre plus Fashion Wing, Dining Wing, Entertainment Wing and Lifestyle
+Wing. All four wings are equal size, 44.0 m long × 36.0 m wide each, with shops / destination rooms on
+both sides behind wall doors / storefronts, a central lounge in the middle, and generous clear
+circulation on both sides of the lounge. The central elevator bank sits back-to-back with the front
+desk / reception on the same wall / core: the front desk faces the lobby, the elevator doors face the
+central gathering space. Enclosed shops, restaurants, treatment rooms and event halls are separate
+shells behind real doors. Sized for an estimated total of 131 people at once.
+- **L2** is one open Entertainment Lobby shell with the gathering and circulation space, on the same
+plus / cross footprint as L1. Its centre covers the whole middle / atrium and the other wings and
+covers the north arm and the south arm also, to keep the plus shape. Off the centre there are
+**2 wings only, left and right: the left wing is the Casino and the right wing is the Cannabis
+Lounge.** The north arm is the **Theatre** and the south arm is the **Nightclub** at the front — the
+south front window looks onto the Nightclub / nightlife. The centre holds the gaming hall, arcade,
+live music venue, DJ stage / dance floor, social bar, event space and VIP lounge. Enclosed venues are
+separate shells behind wall doors. The Casino is free-chip virtual entertainment only — no real-money
+gambling, no cash in or out, no buying chips with real money. The Theatre is entered through a wall
+door in the L2 lobby and any level change inside it is by elevator only. L2 is taller than L1: 12.0 m
+floor-to-floor, 10.2 m clear, versus L1 at 9.6 m floor-to-floor (Meridian Blueprint, master plan; the
+second-floor detail sheet states no metre height). Sized for an estimated total of 131 people at once.
 - **L3–L8** each have one continuous rectangular hallway loop, a central open gathering space, the
 lifts in the centre, and suites and amenities around the outside opening onto the loop. No side
-corridors, dead ends, stairwells or split hallway shells.
-- Connections: grand stairs L1 to L2; B1 by lift only; no residential stairs; rooftop access per the
-original specification.
+corridors, dead ends or split hallway shells. That rectangular loop is the floor's public room shell.
+- **Connections — elevators only, no stairs anywhere:** every floor change in the whole building is
+by elevator only — B1, L1 to L2, the Theatre, and every venue and residential floor. There are no
+stairs, stairwells, stair doors or escalators in the building. This supersedes the earlier grand-stairs
+and walkable-stairs wording in this plan. Rooftop access is by elevator.
 
 ### 11.4 Shared elevators
 
@@ -390,24 +422,24 @@ architecture document are done.
 
 ### 11.6 Missing and renamed spaces
 
-- Existing but renamed: Gift Shop → Gift Atelier; Pool Arrival → Lift & Stair Arrival; Social Bar →
+- Existing but renamed: Gift Shop → Gift Atelier; Pool Arrival → Lift Arrival; Social Bar →
   Nightlife Bar. Each needs a rename or sign-off.
 - Missing: Convention Centre, halls A/B/C, four breakouts, two boardrooms, theatre (600), cinema,
   bowling, karaoke, esports, coworking, ballroom, chapel, and a Private Social Lounge.
-- The QA PDF and Meridian blueprint were not available. The comparison is incomplete until they are
-  supplied, and no source document is claimed as reviewed.
+- The Meridian Blueprint (master plan, 25 pages) and Second Floor Blueprint (4 pages) were supplied and updated 9 December 2026 with the locked L1/L2 layout in §11.0; the blueprint PDFs themselves are not uploaded to this repo. The QA PDF is not in this repo. The comparison is incomplete until the QA PDF is supplied, and no source document is claimed as reviewed beyond the blueprints named here.
 - The missing spaces exceed the free floor area of the current envelope. Options (annex, new basement
   level, fewer suites) need a product decision before any geometry work.
 
 ### 11.7 Camera, economy and platform
 
-- Isometric view: no ceiling, no overhead fixtures, walls hidden by camera angle, attached items
-  hidden with their wall, avatar visible at every supported angle and zoom.
+- Isometric view: no ceiling, no overhead fixtures, nothing hanging from the ceiling, walls hidden by camera angle, attached items hidden with their wall — nothing on a gone wall shows (no doors, frames, windows, pictures, signs, shelves or fixtures left floating). Avatar visible at every supported angle and zoom. Exception only: third-person player mode, where the ceiling is present.
 - Third-person: ceiling present, camera stays inside the entered room, no view into neighbouring
   shells.
 - Currency stays Yuanzi and Tongbao. MARKS is not reintroduced and no conversion rate is invented.
 - Food and drink are bought in building shops, kept in inventory or room storage, and restore vitals.
   No free refill and no reload reset. Inventory persists.
+- M3 — no local save of rooms / clothes: guest outfits / rooms stay temporary, no local save allowed.
+- Casino: free-chip virtual entertainment only — no real-money gambling, no cash in or out, no buying chips with real money.
 
 ### 11.8 Verification state
 
@@ -417,11 +449,14 @@ architecture document are done.
   a device, lift multiplayer, iso ceiling and wall rules, ~360 px layouts, and the Android client.
 - Blocked: the missing venues (blueprint), lift integration (registry patch), and the L1/L2 and
   hallway plan changes (decision).
+- Note: §10's "Stairs as storey transitions" row and "animated stair traversal" item describe
+  earlier implementation/status, not the approved design — the approved design (§11.0/§11.3) has
+  no stairs anywhere, elevators only.
 
 ### 11.9 Decisions required before implementation
 
-1. **D1** Residential plan: replace the spine galleries with a rectangle loop and centre the lifts.
-2. **D2** L1 and L2: merge the circulation shells into one open room shell per level.
+1. **D1 — decided 9 December 2026:** residential plan is the rectangle loop with the lifts centred (§11.3); the loop is the floor's public room shell.
+2. **D2 — decided 9 December 2026:** L1 and L2 are each one open room shell per level, on the same plus footprint, with the locked L1 wings / L2 layout in §11.0/§11.3.
 3. **D3** Missing venues: annex, new basement level, or fewer suites.
 4. **D4** One furniture store: migrate suite items into shell layouts, or keep the legacy suite only.
 5. **D5** Door entry replaces position-derived entry, including during migration.
