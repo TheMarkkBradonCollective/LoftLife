@@ -4090,8 +4090,19 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         const unitNow = studioUnitFor(studioNow.shellId);
         const groupNow = unitNow?.manager.group(unitNow.unitId) ?? null;
         const hits = groupNow ? raycaster.intersectObjects(groupNow.children, true) : [];
-        let node: THREE.Object3D | null = hits[0]?.object ?? null;
-        while (node && !node.userData.designUid) node = node.parent;
+        // The shell's own walls and ceiling stay in the model but are hidden in
+        // the studio, and the raycaster still returns them. Walk the hits in
+        // order and take the first one that belongs to a placement, so a click
+        // on a piece selects the piece instead of the room around it.
+        let node: THREE.Object3D | null = null;
+        for (const hit of hits) {
+          let candidate: THREE.Object3D | null = hit.object;
+          while (candidate && !candidate.userData.designUid) candidate = candidate.parent;
+          if (candidate) {
+            node = candidate;
+            break;
+          }
+        }
         const uid = (node?.userData.designUid as string | undefined) ?? null;
         studioNow.onPick?.(uid);
         studioDrag = uid

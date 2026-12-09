@@ -24,6 +24,7 @@ import {
   type MeridianAsset,
   type MeridianAssetCategory,
   type MeridianAssetUsage,
+  type MeridianAssetVersion,
 } from '../net/api';
 
 /**
@@ -712,6 +713,9 @@ function ManageAssetDialog({
   const [description, setDescription] = useState(asset.description);
   const [status, setStatus] = useState(asset.status);
   const [usage, setUsage] = useState<MeridianAssetUsage | null>(null);
+  // The library list leaves versions out to stay small; the detail read fills
+  // the version history in so staff can see every stored version here.
+  const [versions, setVersions] = useState<MeridianAssetVersion[]>(asset.versions ?? []);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -719,6 +723,9 @@ function ManageAssetDialog({
     let cancelled = false;
     void api.meridianAssetUsage(asset.id).then((result) => {
       if (!cancelled) setUsage(result);
+    }).catch(() => {});
+    void api.meridianAsset(asset.id).then((result) => {
+      if (!cancelled) setVersions(result.asset.versions ?? []);
     }).catch(() => {});
     return () => { cancelled = true; };
   }, [asset.id]);
@@ -852,7 +859,7 @@ function ManageAssetDialog({
         <div className="mt-4 rounded-xl border border-white/10 bg-slate-950/50 p-3">
           <p className="mb-1 flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-slate-400"><Box className="h-3 w-3" /> Versions</p>
           <div className="space-y-1">
-            {(asset.versions ?? []).map((version) => (
+            {versions.map((version) => (
               <div key={version.version} className="flex items-center justify-between text-[11px] text-slate-300">
                 <span>v{version.version} · {version.dimensions.w.toFixed(2)} × {version.dimensions.d.toFixed(2)} m</span>
                 <span className="text-slate-500">{formatDate(version.createdAt)}{version.version === asset.currentVersion ? ' · current for new placements' : ''}</span>

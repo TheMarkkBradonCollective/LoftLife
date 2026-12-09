@@ -270,3 +270,104 @@ Screenshots:
 - [Library after reload](screenshots/meridian-phase4-library-v2.png)
 - [3D asset preview](screenshots/meridian-phase4-3d-preview.png)
 - [Published placement](screenshots/meridian-phase4-lobby-published.png)
+
+## 13. Phase 4.2 browser, pointer and device verification
+
+### Version management in the Studio
+
+A fourth version of **Meridian Desk Chair 4.1** was stored through **Manage →
+Upload new version**. The dialog's own handler read the file, made the
+thumbnail in the browser and posted the version; the OS file picker itself was
+driven by a scripted file object because the browser automation could not open
+the native picker. The result:
+
+| Field | Value |
+| --- | --- |
+| Version | 4 (current for new placements) |
+| File | 17,156-byte GLB, 280 triangles |
+| Thumbnail | 360 × 260 PNG, 9,932 bytes, generated in the browser |
+| Dimensions | 0.20 × 0.20 × 0.46 m |
+
+The Manage dialog now lists every stored version with its size and date. The
+library list leaves versions out to stay small, so the dialog reads the asset
+detail when it opens; before this change the Versions block was always empty.
+
+Version isolation held. Before **Use newest**, Lobby Bar & Coffee (revision 4)
+and Meridian Lounge (revision 1) both pinned v2. **Use newest** was used on the
+Lobby Bar chair only, the design was published as revision 5, and Meridian
+Lounge stayed on revision 1 with v2. A page reload showed revision 5, the chair
+at v4 and the moved table.
+
+### Pointer placement
+
+Pointer picking in the studio was broken: the raycaster returned the room's own
+hidden walls and ceiling first, so a click never reached a placement. The pick
+now walks the hits in order and takes the first one that belongs to a
+placement (`RoomViewport.tsx`). With that fix, a real mouse drag moved the
+Atrium Coffee Table from 28.00, −12.00 to 27.57, −11.96. A second drag aimed
+outside the room stopped at 24.16, −12.37, inside the allowed footprint. The
+piece was rotated with the +15° button and scaled to 1.25× with the slider, then
+published as revision 5 and confirmed after a reload. The slider controls are
+unchanged.
+
+### Devices
+
+| Viewport | Result |
+| --- | --- |
+| 1024 × 768 desktop | Full studio, library, preview and publish bar |
+| 834 × 1112 tablet | Two panels side by side, no horizontal overflow, library readable |
+| 390 × 844 phone | Studio becomes one column, library and publish bar usable, no horizontal overflow; the 3D room view is behind the panel |
+
+These are emulated viewports in one Chromium browser, not physical devices. The
+3D canvas sizes itself from the window when the app loads (390 × 844 on the
+phone viewport); a live viewport change did not resize it in this session.
+
+### Performance and memory
+
+Server timings, measured with `curl` against the local API:
+
+| Request | Time | Size |
+| --- | --- | --- |
+| Asset list | 1.2–1.4 ms | 3.3 KB |
+| Model v4 | 1.1–1.4 ms | 17 KB |
+| Thumbnail v4 | 1.0–1.3 ms | 9.9 KB |
+| Level 1 designs | 0.8–1.1 ms | 1.4 KB |
+
+Browser memory (CDP `Performance.getMetrics`, after a forced GC):
+
+| State | JS heap | DOM nodes | Event listeners |
+| --- | --- | --- | --- |
+| Studio open | 138.1 MB | 2,694 | 2,269 |
+| 3D asset preview open | 131.3 MB | 2,455 | 1,075 |
+| Preview closed | 123.2 MB | 2,418 | 367 |
+
+Closing the preview released about 8 MB and 708 listeners, so the preview does
+not leak. Browser wall-clock timings are not usable from this session: the cloud
+browser tab is background-throttled (under 2 animation frames per second), so a
+17 KB fetch measured 12 s and the 3D preview took 19.5 s to report ready. Those
+numbers say nothing about a normal desktop.
+
+### Storage
+
+Meridian assets keep the existing design: metadata and version pins in the
+SQLite database, files under `LOFTLIFE_DATA_DIR/meridian-assets`. The shipped
+catalogue still uses Cloudflare R2 through `npm run assets:upload` and the
+GitHub import workflows.
+
+R2 is **not** configured in this environment. The missing settings are:
+
+- `CATALOG_R2_BUCKET` (the `loftlife-assets` bucket)
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+- `VITE_ASSET_BASE_URL` for public delivery from the bucket
+
+No credentials were invented and no second storage service was added. Moving
+Meridian uploads to R2 needs a signed-upload or server-side upload path plus a
+public base URL; that is a separate change.
+
+Screenshots:
+
+- [Manage dialog with the full version history](screenshots/meridian-phase42-manage-versions.png)
+- [Published revision 5 with the pointer-placed table](screenshots/meridian-phase42-studio-rev5.png)
+- [Tablet viewport](screenshots/meridian-phase42-tablet.png)
+- [Phone viewport, studio](screenshots/meridian-phase42-phone-studio.png)
