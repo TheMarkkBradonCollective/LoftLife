@@ -16,6 +16,8 @@
  *   rear     Garden Gallery   xx36-xx47
  */
 
+import { FLOOR1_DESTINATIONS } from './meridian-floor1.mjs';
+
 /* ───────────────────── central Atrium Gallery (unchanged) ───────────────── */
 
 export const HALLWAY_HALF_X = 12;
@@ -193,14 +195,36 @@ export function hallwayDoorStandPoint(slot) {
  * the atrium). Deriving it from `side` alone put the restroom stand point
  * inside the room, behind a closed leaf.
  */
+/**
+ * Leaf and standing point for every Floor 1 destination entrance. The lobby
+ * builder, the door domains and the tests read the same numbers.
+ */
+const FLOOR1_DESTINATION_DOORS = Object.fromEntries(
+  FLOOR1_DESTINATIONS.map((destination) => {
+    const r = destination.rect;
+    const door = destination.door;
+    const horizontal = door.wall === 'north' || door.wall === 'south';
+    const x = horizontal ? door.at : door.wall === 'west' ? r.x : r.x + r.w;
+    const z = horizontal ? (door.wall === 'north' ? r.z : r.z + r.d) : door.at;
+    // The named wall is the side of the room the leaf sits in, so the public
+    // side of the threshold is the opposite direction.
+    const stand = {
+      x: x + (door.wall === 'west' ? -2.4 : door.wall === 'east' ? 2.4 : 0),
+      z: z + (door.wall === 'north' ? -2.4 : door.wall === 'south' ? 2.4 : 0),
+    };
+    return [`meridian.l1.${destination.id}`, { x, z, side: door.wall, stand }];
+  })
+);
+
 export const LOBBY_DOOR_GEOMETRY = Object.freeze({
-  'lobby:boutique': { x: -36, z: 0, side: 'west', stand: { x: -34.6, z: 0 } },
-  'lobby:resort-wing': { x: -38, z: -28, side: 'north', stand: { x: -38, z: -26.5 } },
-  'lobby:restrooms': { x: 18, z: 37, side: 'west', stand: { x: 16.6, z: 37 } },
-  'lobby:food-court': { x: 36, z: 0, side: 'east', stand: { x: 34.6, z: 0 } },
-  'lobby:casino': { x: 30, z: -28, side: 'north', stand: { x: 30, z: -26.5 } },
-  'lobby:offices': { x: -6, z: -28, side: 'north', stand: { x: -6, z: -26.5 } },
-  'lobby:marketplace': { x: -16, z: 28, side: 'south', stand: { x: -16, z: 26.5 } },
+  // Approved Floor 1: four broad wing openings and the atrium restroom.
+  'lobby:fashion': { x: -17.9, z: -6, side: 'west', stand: { x: -15.7, z: -6 } },
+  'lobby:dining': { x: 17.9, z: -6, side: 'east', stand: { x: 15.7, z: -6 } },
+  'lobby:entertainment': { x: -6, z: -17.9, side: 'north', stand: { x: -6, z: -15.7 } },
+  'lobby:lifestyle': { x: 8, z: 17.9, side: 'south', stand: { x: 8, z: 15.7 } },
+  'lobby:restrooms': { x: 15.5, z: 7.5, side: 'east', stand: { x: 17.9, z: 7.5 } },
+  // Every wall-fronted destination is addressed by its own shell id.
+  ...FLOOR1_DESTINATION_DOORS,
 });
 
 /** Legacy compatibility: the id -> z table the old code indexed. */

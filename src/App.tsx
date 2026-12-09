@@ -350,6 +350,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     if (devCaptureCity) return 'world';
     if (devCaptureFloor) return 'hallway';
     if (devCaptureInterior && devCaptureShot === 'lobby') return 'lobby';
+    // Floor 1 destination stills (atrium and each wing) are lobby shots.
+    if (devCaptureInterior && devCaptureShot?.startsWith('floor1-')) return 'lobby';
     if (devCaptureInterior && devCaptureShot === 'airport') return 'airport';
     if (devCaptureInterior && devCaptureShot === 'store') return 'clothing_store';
     if (devCaptureInterior && (devCaptureShot === 'casino' || devCaptureShot?.startsWith('l2-'))) return 'casino';
@@ -714,7 +716,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       setLocation('resident_room');
     }
     setMode('walk');
-    setViewMode('isometric');
+    // `&view=play` keeps the normal chase camera for QA shots of the ceiling.
+    const play = new URLSearchParams(window.location.search).get('view') === 'play';
+    setViewMode(play ? 'play' : 'isometric');
   }, [devCaptureInterior, devCaptureShot, gameplayAllowed, session.status]);
 
   // Dev-only still capture for each residential floor: land on the loop and
@@ -835,6 +839,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       shot === 'suite-tv' ||
       shot === 'casino' ||
       shot?.startsWith('l2-') ||
+      shot?.startsWith('floor1-') ||
       shot === 'entertainment-wing' ||
       shot === 'resort-wing' ||
       shot === 'hallway' ||

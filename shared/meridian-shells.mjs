@@ -132,11 +132,12 @@ export const SHELL_CAPACITY_OVERRIDES = Object.freeze({
   'meridian.b1.market-promenade': 90,
   'meridian.b1.market-metro-hall': 60,
   'meridian.b1.market-arcade': 60,
-  'meridian.l1.arrival-hall': 120,
-  'meridian.l1.atrium-hall': 90,
-  'meridian.l1.retail-hall': 70,
-  'meridian.l1.dining-hall': 70,
-  'meridian.l1.gathering-hall': 140,
+  // The approved Floor 1: one atrium and four equal wings, 131 people on the level.
+  'meridian.l1.grand-atrium': 131,
+  'meridian.l1.fashion-wing': 60,
+  'meridian.l1.dining-wing': 60,
+  'meridian.l1.entertainment-wing': 60,
+  'meridian.l1.lifestyle-wing': 60,
   'meridian.l2.gaming-hall': 100,
   'meridian.l2.nightclub': 120,
   'meridian.l2.theatre': 160,
@@ -414,6 +415,9 @@ const MARKETPLACE_SUPPORT_SPACES = new Set([
 /** Default access for a category, refined per space below. */
 function accessForSpace(space, level, category) {
   if (MARKETPLACE_SUPPORT_SPACES.has(space.id)) return { mode: 'public', private: false };
+  // A plan space may declare its own access (the approved Floor 1 desks and
+  // restrooms are public even though their category is service).
+  if (space.access === 'public') return { mode: 'public', private: false };
   if (STAFF_ONLY_SPACES.has(space.id)) return { mode: 'staff', private: true };
   if (space.kind === 'suite') return { mode: 'owner', private: true };
   if (category === 'service' || space.kind === 'service') {
@@ -440,7 +444,7 @@ function capacityFor(category, area, shellId) {
 /** Arrival shell for a level: the room a lift or the street lets you into. */
 const ARRIVAL_SPACE = Object.freeze({
   0: 'market-promenade',
-  1: 'arrival-hall',
+  1: 'grand-atrium',
   2: 'casino-entry',
   10: 'roof-arrival',
 });
@@ -474,6 +478,9 @@ function makeShell({ space, level, rect, id, parentSpaceId, geometrySpaceId, suf
     // rectangle parts and its hole, so a point test never falls in the core.
     parts: Array.isArray(space.parts) ? space.parts.map((part) => ({ ...part })) : null,
     hole: space.hole ? { ...space.hole } : null,
+    // Floor 1 destinations record the wing they open onto, for navigation.
+    wing: space.wing ?? null,
+    entrance: space.entrance ?? null,
     // The plan space whose geometry this shell draws. Four cabanas share the
     // one cabana block, so they share one geometry unit.
     geometrySpaceId: geometrySpaceId ?? space.id,
@@ -937,12 +944,13 @@ export function shellsConnected(fromId, toId) {
 /** Named doors that open directly into a Meridian venue shell. */
 export const DOOR_SHELLS = Object.freeze({
   'lobby:casino': 'meridian.l2.casino-entry',
-  'lobby:food-court': 'meridian.l1.food-hall',
-  'lobby:boutique': 'meridian.l1.retail-hall',
-  'lobby:resort-wing': 'meridian.l1.spa-lobby',
   'lobby:marketplace': 'meridian.b1.market-metro-hall',
-  'lobby:restrooms': 'meridian.l1.lobby-restrooms',
-  'lobby:offices': 'meridian.l1.back-of-house',
+  'lobby:restrooms': 'meridian.l1.atrium-restrooms',
+  // The four approved Floor 1 wing openings.
+  'lobby:fashion': 'meridian.l1.fashion-wing',
+  'lobby:dining': 'meridian.l1.dining-wing',
+  'lobby:entertainment': 'meridian.l1.entertainment-wing',
+  'lobby:lifestyle': 'meridian.l1.lifestyle-wing',
 });
 
 /**
@@ -959,6 +967,16 @@ export function shellForDoor(doorId) {
     if (!shell) return null;
     const loop = shellById(`${SHELL_PREFIX}.${levelTag(shell.level)}.residential-loop-${shell.level}`);
     return { shell, from: loop ?? null };
+  }
+  // Any Floor 1 destination entrance is addressed by its own shell id. The
+  // player returns through the same entrance, into the wing it opens onto.
+  if (id.startsWith(`${SHELL_PREFIX}.`)) {
+    const shell = shellById(id);
+    if (!shell || shell.level !== LEVEL_LOBBY) return null;
+    const from = shell.wing
+      ? shellById(`${SHELL_PREFIX}.${levelTag(shell.level)}.${slug(shell.wing)}`)
+      : arrivalShellForLevel(shell.level);
+    return { shell, from: from ?? arrivalShellForLevel(shell.level) };
   }
   const target = DOOR_SHELLS[id];
   if (!target) return null;

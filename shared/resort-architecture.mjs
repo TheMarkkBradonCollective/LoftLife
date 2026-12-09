@@ -49,6 +49,12 @@ import {
   validateLowerLevel,
 } from './lower-level-marketplace.mjs';
 import {
+  FLOOR1_LIFT_BANKS,
+  FLOOR1_PLATES,
+  FLOOR1_SPACES,
+  validateFloor1,
+} from './meridian-floor1.mjs';
+import {
   RESIDENTIAL_AMENITY,
   RESIDENTIAL_CORE,
   RESIDENTIAL_FLOOR_BOUNDS,
@@ -156,9 +162,12 @@ export const CORES = Object.freeze({
     z: -4.2,
     w: 8,
     d: 3,
-    // The plus-shaped L2 does not reach the wing banks, so they open on L1
-    // only. Every level change above L1 is a lift ride on Banks A or B.
-    serves: [1],
+    // The retired wing banks open on L1 only. Every level change above L1 is a
+    // lift ride on Banks A or B.
+    // Retired: the approved plan has no stairs and no wing lift banks. The
+    // shaft stays as static geometry for the exterior massing only.
+    serves: [],
+    retired: true,
   },
   'lift-east': {
     id: 'lift-east',
@@ -169,7 +178,10 @@ export const CORES = Object.freeze({
     z: -4.2,
     w: 8,
     d: 3,
-    serves: [1],
+    // Retired: the approved plan has no stairs and no wing lift banks. The
+    // shaft stays as static geometry for the exterior massing only.
+    serves: [],
+    retired: true,
   },
   'lift-rear': {
     id: 'lift-rear',
@@ -180,7 +192,10 @@ export const CORES = Object.freeze({
     z: -44,
     w: 7.2,
     d: 3.6,
-    serves: [1],
+    // Retired: the approved plan has no stairs and no wing lift banks. The
+    // shaft stays as static geometry for the exterior massing only.
+    serves: [],
+    retired: true,
   },
   'lift-service': {
     id: 'lift-service',
@@ -191,29 +206,41 @@ export const CORES = Object.freeze({
     z: -50,
     w: 4,
     d: 4,
-    serves: [0, 1],
+    // The service lift is a staff shuttle between the Lower Level and L2. It
+    // does not open on the plus-shaped lobby.
+    serves: [0, 2],
   },
+  // The approved Floor 1 atrium banks. Each is four cars of ten people. Bank A
+  // is the back-side bank behind the front desk and runs Lower Level to Roof;
+  // Bank B is the front-side bank and serves L2 to L9. The bank doors sit clear
+  // of the north and south wing mouths, so a body can walk in from either wing.
   'lift-bank-a': {
     id: 'lift-bank-a',
-    name: 'Residential Lift Bank A',
+    name: 'Grand Atrium Lift Bank A',
     kind: 'elevator',
     bank: 'residential-core-a',
-    x: -16,
-    z: -16,
-    w: 32,
-    d: 12,
+    x: -17.2,
+    z: -17.4,
+    w: 11.2,
+    d: 2.6,
     serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    cars: 4,
+    capacity: 10,
   },
   'lift-bank-b': {
     id: 'lift-bank-b',
-    name: 'Residential Lift Bank B',
+    name: 'Grand Atrium Lift Bank B',
     kind: 'elevator',
     bank: 'residential-core-b',
-    x: -16,
-    z: 4,
-    w: 32,
-    d: 12,
+    x: 6,
+    z: 14.8,
+    w: 11.2,
+    d: 2.6,
     serves: [2, 3, 4, 5, 6, 7, 8, 9],
+    cars: 4,
+    capacity: 10,
+    // The shaft passes through Floor 1 without opening there.
+    passThrough: true,
   },
   'stair-west': {
     id: 'stair-west',
@@ -225,7 +252,10 @@ export const CORES = Object.freeze({
     d: 3,
     // No stairs above the entertainment floor, and the Lower Level is
     // lift-only. The wing stairs exist as static cores on L1.
-    serves: [1],
+    // Retired: the approved plan has no stairs and no wing lift banks. The
+    // shaft stays as static geometry for the exterior massing only.
+    serves: [],
+    retired: true,
   },
   'stair-east': {
     id: 'stair-east',
@@ -235,7 +265,10 @@ export const CORES = Object.freeze({
     z: 1.2,
     w: 4,
     d: 3,
-    serves: [1],
+    // Retired: the approved plan has no stairs and no wing lift banks. The
+    // shaft stays as static geometry for the exterior massing only.
+    serves: [],
+    retired: true,
   },
   'stair-rear': {
     id: 'stair-rear',
@@ -245,7 +278,10 @@ export const CORES = Object.freeze({
     z: -40,
     w: 3.8,
     d: 4,
-    serves: [1],
+    // Retired: the approved plan has no stairs and no wing lift banks. The
+    // shaft stays as static geometry for the exterior massing only.
+    serves: [],
+    retired: true,
   },
   'stair-atrium': {
     id: 'stair-atrium',
@@ -255,14 +291,17 @@ export const CORES = Object.freeze({
     z: -26,
     w: 4,
     d: 4,
-    serves: [1],
+    // Retired: the approved plan has no stairs and no wing lift banks. The
+    // shaft stays as static geometry for the exterior massing only.
+    serves: [],
+    retired: true,
   },
 });
 
 /**
- * Escalators. The approved building design has no stairs or escalators: every
- * level change is by lift (§11.0). The table is kept as an empty record so the
- * drawing and check scripts keep one shape while they are migrated.
+ * No escalators. The approved building has none: lifts are the only vertical
+ * transport on every level, and the old B1 ↔ L1 escalator pair is removed.
+ * The export stays so existing consumers do not break.
  */
 export const ESCALATORS = Object.freeze({});
 
@@ -526,25 +565,16 @@ export const LEVELS = [
   {
     number: 1,
     label: 'L1',
-    name: 'Grand Lobby, Retail & Dining',
+    name: 'Grand Atrium, Fashion, Dining, Entertainment & Lifestyle',
     use: 'public',
-    plate: rect(-36, -28, 72, 56),
-    plates: LOBBY_PLATES,
+    // The approved plus footprint: a 36 x 36 m atrium at the crossing and four
+    // equal 44 x 36 m wings. The plates live in shared/meridian-floor1.mjs.
+    plate: rect(-18, -18, 36, 36),
+    plates: FLOOR1_PLATES,
     height: LOBBY_HEIGHT,
-    spaces: [...LOBBY_SPACES, ...RETAIL_SPACES, ...DINING_SPACES, ...SERVICE_SPACES],
-    cores: [
-      'lift-atrium-north',
-      'lift-atrium-south',
-      'lift-west',
-      'lift-east',
-      'lift-rear',
-      'lift-service',
-      'lift-bank-a',
-      'stair-west',
-      'stair-east',
-      'stair-rear',
-      'stair-atrium',
-    ],
+    spaces: FLOOR1_SPACES,
+    // Lifts only. The approved plan has no stairs or escalators on L1.
+    cores: ['lift-bank-a', 'lift-bank-b'],
   },
   {
     number: 2,
@@ -941,17 +971,23 @@ export function validateArchitecture() {
     if (covered >= bounds.w * bounds.d * 0.9) {
       problems.push(`level ${number} fills its bounding box; it is a box, not a composition`);
     }
-    if (covered < 10000) problems.push(`level ${number} is too small to be the Meridian podium`);
+    // L1 is the approved plus footprint (about 7,776 m2 of plates). The old
+    // 10,000 m2 stepped-podium minimum belongs to the superseded plan.
+    const minimum = number === LEVEL_LOBBY ? 7600 : 10000;
+    if (covered < minimum) problems.push(`level ${number} is too small to be the Meridian podium`);
   }
 
   // Footprints must change with elevation. The Lower Level is the full square
-  // and the lobby is larger than the casino level above it.
+  // and the approved plus-shaped lobby is larger than the casino level above it.
   const ll = levelArea(levelByNumber(0));
   const l1 = levelArea(levelByNumber(1));
   const l2 = levelArea(levelByNumber(2));
   if (ll !== LL_AREA) problems.push(`the Lower Level must be ${LL_AREA} m² (124 × 124 m)`);
-  if (!(l1 > l2)) problems.push('the lobby level must be larger than the casino level');
+  // The approved plan narrows as it rises: the 124 m square, then the 72 m
+  // entertainment cross, then the plus-shaped lobby.
+  if (!(ll > l2) || !(l2 > l1)) problems.push('each plate must be smaller than the one below it');
   problems.push(...validateLowerLevel());
+  problems.push(...validateFloor1());
 
   for (const level of LEVELS) {
     const plates = levelPlates(level);
@@ -980,7 +1016,9 @@ export function validateArchitecture() {
         problems.push(`level ${level.number}: unknown core ${id}`);
         continue;
       }
-      if (!core.serves.includes(level.number)) problems.push(`${id}: does not serve level ${level.number}`);
+      if (!core.serves.includes(level.number) && !core.passThrough) {
+        problems.push(`${id}: does not serve level ${level.number}`);
+      }
       const box = rect(core.x, core.z, core.w, core.d);
       if (!insideAnyPlate(plates, box)) {
         problems.push(`${id}: outside the level ${level.number} plates`);
@@ -1094,9 +1132,9 @@ export function validateArchitecture() {
     problems.push('Level 9 must follow the Sky Residences master-plan designation');
   }
 
-  // Vertical circulation: lifts only above L1; Bank A reaches the Roof and
-  // Bank B stops at L9. No stair or wing lift may serve L2 or above, and the
-  // residential floors are reached by Banks A and B alone.
+  // Vertical circulation. The approved plan removes every stair and escalator
+  // from the public floors: L1 is lifts only, and the two atrium banks are four
+  // cars of ten people each. Bank A reaches the Roof; Bank B stops at L9.
   const wingCores = ['lift-west', 'lift-east', 'lift-rear', 'stair-west', 'stair-east', 'stair-rear', 'stair-atrium'];
   for (const core of Object.values(CORES)) {
     if (core.kind === 'elevator' && ['lift-bank-a', 'lift-bank-b'].includes(core.id)) continue;
@@ -1116,6 +1154,14 @@ export function validateArchitecture() {
   if (bankB && bankB.serves.includes(LEVEL_ROOFTOP)) {
     problems.push('Bank B must not reach the Roof');
   }
+  const lobbyCores = levelByNumber(LEVEL_LOBBY).cores;
+  if (lobbyCores.some((id) => CORES[id].kind !== 'elevator')) {
+    problems.push('Floor 1 must use lifts only');
+  }
+  for (const id of lobbyCores) {
+    if (CORES[id].cars !== 4) problems.push(`${id}: the approved Floor 1 bank has four cars`);
+    if (CORES[id].capacity !== 10) problems.push(`${id}: each lift carries ten people`);
+  }
   for (const floor of HOTEL_FLOORS) {
     if (!Object.values(CORES).some((core) => core.kind === 'elevator' && core.serves.includes(floor))) {
       problems.push(`no lift serves residential floor ${floor}`);
@@ -1132,6 +1178,8 @@ export function validateArchitecture() {
       problems.push(`${esc.id} must connect the marketplace to the lobby`);
     }
   }
+  const floor1 = validateFloor1();
+  for (const problem of floor1) problems.push(`Floor 1: ${problem}`);
 
   // The rooftop must have a real resort pool and a deck ring around it.
   const roof = levelByNumber(LEVEL_ROOFTOP);

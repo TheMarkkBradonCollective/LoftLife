@@ -13,7 +13,7 @@ what changed, what is missing, and exactly what was and was not verified.
 | Area | Module | Finding |
 | --- | --- | --- |
 | Master plan | `shared/resort-architecture.mjs` | Ten levels. 54 circulation spaces, 89 amenities, 45 service rooms, 11 outdoor spaces, 281 suites, 6 cores. |
-| Shell registry | `shared/meridian-shells.mjs` | 483 independently enterable shells; 281 are suites. `meridian.<level>.<space>` ids. |
+| Shell registry | `shared/meridian-shells.mjs` | 471 independently enterable shells; 281 are suites. `meridian.<level>.<space>` ids. |
 | Room design layer | `shared/meridian-room-design.mjs` | Per-shell finishes, lighting, furniture list, features and placements. Only 4 shells have an override; placements are empty for every shell. |
 | Furniture catalogue | `shared/meridian-furniture-catalogue.mjs` | 43 placeable pieces in 12 kinds. Every piece is drawn by `shellPlacementMesh()` with its own blocker, and each new piece names the authored catalog item it stands for. |
 | Finish kit | `src/game/resort/meridianFinish.ts` | 28 themes, floor/wall/ceiling finishes, shopfronts, stocked walls, and the set pieces: club, DJ, music hall, arena, VIP salons, gaming, food hall, kitchen, loading dock, library, garden. |
@@ -79,7 +79,7 @@ Second pass (furniture catalogue and venue audit):
   pieces and from 11 to 12 kinds.
 - `shared/meridian-room-design.mjs` — `validateShellDesigns()` now fails when a design names a piece
   that is not in the catalogue, so this cannot drift again.
-- Re-run of `check:meridian-shells`: 483 shells, 0 problems, 43 catalogue pieces, 0 missing ids.
+- Re-run of `check:meridian-shells`: 471 shells, 0 problems, 43 catalogue pieces, 0 missing ids.
 
 First pass (furnishing):
 
@@ -117,7 +117,7 @@ a clear doorway strip, and at least 35 % of the floor reachable from the door wi
 walking radius and blocker rule. The rooftop pool, decks, cabanas and lounges are excluded because
 the rooftop set-piece builder places them; its service rooms are included.
 
-Also passing: `npx tsc --noEmit`; `npm run check:meridian-shells` (483 shells, plan, registry and
+Also passing: `npx tsc --noEmit`; `npm run check:meridian-shells` (471 shells, plan, registry and
 design records agree); `node --test server/test/meridian-*.test.mjs server/test/world-build.test.mjs`
 (51 tests).
 

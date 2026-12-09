@@ -317,8 +317,8 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
   // The Meridian Atrium lantern: a stepped glass skylight over the triple-
   // height atrium, read from the atrium space on the plan.
   const atrium = (levelSpaces(levelByNumber(LEVEL_LOBBY)) as { id: string; rect: Rect }[]).find(
-    (s) => s.id === 'atrium-hall'
-  )?.rect ?? { x: -20, z: -16, w: 40, d: 30 };
+    (s) => s.id === 'grand-atrium'
+  )?.rect ?? { x: -18, z: -18, w: 36, d: 36 };
   box('bronze', atrium.x, atrium.z, atrium.w, atrium.d, Y3, 0.45);
   box('bridgeGlass', atrium.x + 1, atrium.z + 1, atrium.w - 2, atrium.d - 2, Y3 + 0.45, 1.6);
   box('bridgeGlass', atrium.x + 6, atrium.z + 5, atrium.w - 12, atrium.d - 10, Y3 + 2.05, 1.4);

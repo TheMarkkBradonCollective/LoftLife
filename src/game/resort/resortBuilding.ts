@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createDoorRig, doorsBlockPoint, type DoorRig } from '../doorRig';
 import { buildInteriorCeiling } from '../interiorOcclusion';
-import { MERIDIAN_ATRIUM, MERIDIAN_DRESSED_HALLS, MERIDIAN_OPEN_LOBBY_ROOMS, buildMeridianAtrium, isolateMaterials, oliveTree as atriumOlive, planterBed as atriumPlanterBed, ringSlabGeometry, sign as atriumSign, sofa as atriumSofa } from './meridianAtrium';
+import { MERIDIAN_ATRIUM, MERIDIAN_DRESSED_HALLS, MERIDIAN_OPEN_LOBBY_ROOMS, buildMeridianAtrium, dressMeridianWingHall, isolateMaterials, oliveTree as atriumOlive, planterBed as atriumPlanterBed, ringSlabGeometry, sign as atriumSign, sofa as atriumSofa } from './meridianAtrium';
 import { F as FINISH, finishConcourse, finishRoom, floorFinish, shopfront, themeFor, type FinishSink, type PlanRoom } from './meridianFinish';
 import { createWallCutaway, type WallCutState } from '../wallCutaway';
 import {
@@ -32,6 +32,7 @@ import {
 } from '../../../shared/hotel-door-geometry.mjs';
 import { roomNumberForSlot } from '../../../shared/hotel-layout.mjs';
 import { geometryIdForShell, hasShell, shellIdForSpace } from '../../../shared/meridian-shells.mjs';
+import { FLOOR1_DESTINATIONS, FLOOR1_LIFT_BANKS, FLOOR1_WINGS } from '../../../shared/meridian-floor1.mjs';
 import { SHELL_DESIGN_OVERRIDES } from '../../../shared/meridian-room-design.mjs';
 import {
   furnitureById,
@@ -1368,6 +1369,10 @@ type PlanSpace = {
   /** Frontage type of the designed entrance (storefront, glazed, portal...). */
   front?: { kind: string; width: number };
   note?: string;
+  /** An open lounge or desk island: furnished, but no room walls. */
+  open?: boolean;
+  wing?: string;
+  entrance?: { style: string; label: string };
 };
 
 type Opening = { side: 'north' | 'south' | 'east' | 'west'; at: number; width: number };
@@ -1787,7 +1792,9 @@ function buildPlanInterior(options: {
         }
       }
 
-      roomWalls(roomWallsGroup, localBlockers, room.rect, wallHeight, openings);
+      // Open lounges and desk islands keep the floor continuous: they are
+      // furnished but never boxed in.
+      if (!room.open) roomWalls(roomWallsGroup, localBlockers, room.rect, wallHeight, openings);
       if (options.furnish !== false) {
         // A stable seed per room means rebuilding one shell never reshuffles a
         // neighbour's chairs.
@@ -1848,8 +1855,10 @@ function buildPlanInterior(options: {
     if (!hasShell(shellId)) {
       // Not a shell (the open lobby desks and the like): build it into the
       // shared concourse as before so no room is lost.
-      const opening = circulationOpening(room.rect, circulation);
-      roomWalls(group, blockers, room.rect, wallHeight, opening ? [opening] : []);
+      const opening = room.door
+        ? { side: room.door.wall, at: room.door.at, width: room.door.width }
+        : circulationOpening(room.rect, circulation);
+      if (!room.open) roomWalls(group, blockers, room.rect, wallHeight, opening ? [opening] : []);
       if (options.furnish !== false) {
         const front = opening;
         const sink: FinishSink = { blockers, seats, anchors };
@@ -1883,8 +1892,11 @@ function buildPlanInterior(options: {
     for (let i = 0; i < count; i += 1) {
       const alongX = hall.rect.w >= hall.rect.d;
       const t = (i + 0.5) / count;
-      const x = alongX ? hall.rect.x + hall.rect.w * t : hall.rect.x + hall.rect.w / 2;
-      const z = alongX ? hall.rect.z + hall.rect.d / 2 : hall.rect.z + hall.rect.d * t;
+      // Offset the planter islands from the centre line so the middle of the
+      // hall stays a clear walking route.
+      const side = i % 2 === 0 ? -1 : 1;
+      const x = alongX ? hall.rect.x + hall.rect.w * t : hall.rect.x + hall.rect.w / 2 + side * (hall.rect.w / 2 - 3.2);
+      const z = alongX ? hall.rect.z + hall.rect.d / 2 + side * (hall.rect.d / 2 - 3.2) : hall.rect.z + hall.rect.d * t;
       place(group, planter(1.1), x, 0, z);
       blockers.push({ x, z, hw: 0.5, hd: 0.5 });
       const bench = box(2.4, 0.14, 0.55, MAT.fabricLinen);
@@ -2322,26 +2334,20 @@ export function buildMeridianLobby(): HotelLobbyHandles {
 
   const built = buildPlanInterior({
     plates,
-    // Reception, concierge and the lounge are open desks in the hall.
-    rooms: rooms.filter((room) => !MERIDIAN_OPEN_LOBBY_ROOMS.has(room.id)),
+    // Every plan room is built. Open desks and lounges carry `open: true`, so
+    // they are furnished without walls and the floor stays continuous.
+    rooms,
     dressedHalls: MERIDIAN_DRESSED_HALLS,
     level: 1,
-    // Shops and service rooms on the 9.6 m floor are pavilions with an open
-    // clerestory above, so the hall reads as one volume from any camera.
+    // Shops and destination rooms on the 9.6 m floor are pavilions with an open
+    // clerestory above, so each wing reads as one volume from any camera.
     roomWallHeight: 4.4,
     height: level.height,
     floor: MAT.floor,
-    ceilingLights: 24,
-    openings: [
-      { side: 'south', at: 0, width: 8 },
-      { side: 'west', at: -6, width: 5 },
-      { side: 'west', at: 12, width: 5 },
-      { side: 'east', at: -6, width: 5 },
-      { side: 'north', at: -38, width: 4 },
-      { side: 'north', at: -6, width: 4 },
-      { side: 'north', at: 30, width: 4 },
-    ],
+    ceilingLights: 32,
+    openings: [{ side: 'south', at: 0, width: 8 }],
   });
+  void MERIDIAN_OPEN_LOBBY_ROOMS;
   const group = built.group;
 
   // The Meridian Atrium: the central plate's ceiling is cut open over the
@@ -2376,6 +2382,11 @@ export function buildMeridianLobby(): HotelLobbyHandles {
     built.blockers.push(...atrium.blockers);
     built.seats.push(...atrium.seats);
     built.anchors.push(...atrium.anchors);
+    // Each wing hall gets its own cove light, framed end wall and corner
+    // planting so the 44 m run reads as a designed concourse.
+    for (const wing of FLOOR1_WINGS) {
+      dressMeridianWingHall(atrium.ground, atrium.blockers, wing);
+    }
   }
 
   // Fixed atrium chandeliers over the triple-height hall. They hang inside
@@ -2385,11 +2396,10 @@ export function buildMeridianLobby(): HotelLobbyHandles {
   group.add(chandeliers);
   built.ceilings.push(chandeliers);
   for (const [x, z] of [
-    [-8, -4],
-    [8, -4],
-    [-10, 22],
-    [10, 22],
-    [0, 36],
+    [-10, -9],
+    [10, -9],
+    [-10, 9],
+    [10, 9],
   ] as const) {
     const chandelier = new THREE.Group();
     chandelier.position.set(x, 7.2, z);
@@ -2410,14 +2420,14 @@ export function buildMeridianLobby(): HotelLobbyHandles {
 
   // Lift banks on the plan's cores.
   const elevators: ElevatorBank[] = [];
-  const bankPositions: { id: string; x: number; z: number; ry: number; cars: number }[] = [
-    { id: 'lift-atrium-north', x: -6, z: -23.0, ry: 0, cars: 2 },
-    { id: 'lift-atrium-south', x: 6, z: 22.0, ry: Math.PI, cars: 2 },
-    { id: 'lift-west', x: -80, z: -2.6, ry: Math.PI, cars: 2 },
-    { id: 'lift-east', x: 80, z: -2.6, ry: Math.PI, cars: 2 },
-    { id: 'lift-rear', x: -30.2, z: -43.0, ry: Math.PI, cars: 2 },
-    { id: 'lift-service', x: 32, z: -47.6, ry: Math.PI, cars: 1 },
-  ];
+  // The approved Floor 1 banks: four cars each, doors facing the atrium.
+  const bankPositions = FLOOR1_LIFT_BANKS.map((bank) => ({
+    id: bank.id,
+    x: bank.rect.x + bank.rect.w / 2,
+    z: bank.rect.z + bank.rect.d / 2,
+    ry: bank.faces === 'south' ? Math.PI : 0,
+    cars: bank.cars,
+  }));
   for (const bank of bankPositions) {
     const builtBank = buildLiftBank({ x: bank.x, z: bank.z, ry: bank.ry, cars: bank.cars, label: bank.id });
     group.add(builtBank.group);
@@ -2430,30 +2440,51 @@ export function buildMeridianLobby(): HotelLobbyHandles {
     built.blockers.push({ x: bank.x, z: bank.z, hw: builtBank.width / 2, hd: 1.0 });
   }
 
-  // Pavilion entrance doors and the escalators down to the marketplace.
-  const doorSpecs: { id: string; side: 'north' | 'south' | 'east' | 'west'; x: number; z: number; label: string }[] = [
-    { id: 'lobby:boutique', side: 'west', x: -36, z: -6, label: 'Fashion Hall' },
-    { id: 'lobby:food-court', side: 'east', x: 36, z: -6, label: 'Dining Hall' },
-    { id: 'lobby:resort-wing', side: 'north', x: -38, z: -28, label: 'Spa & Wellness' },
-    { id: 'lobby:offices', side: 'north', x: -6, z: -28, label: 'Back of House' },
-    { id: 'lobby:casino', side: 'north', x: 30, z: -28, label: 'Gaming Hall' },
-    { id: 'lobby:marketplace', side: 'south', x: -16, z: 28, label: 'Marketplace Escalator' },
-    { id: 'lobby:restrooms', side: 'west', x: 18, z: 37, label: 'Public Restrooms' },
-  ];
+  // Broad wing portals and every destination entrance. A tap on any of them is
+  // a real shell transition: entry spawns just inside the entrance and exit
+  // returns to the same place in the wing.
   const interactiveDoors: DoorRig[] = [];
-  for (const spec of doorSpecs) {
+  // The four wing mouths are open architectural portals built by the atrium
+  // module: no leaf, no frame rig, and nothing to open. Only the restroom
+  // entrance is a real door here.
+  {
+    const spec = { id: 'lobby:restrooms', side: 'east' as const, x: 15.5, z: 7.5, label: 'Atrium Restrooms' };
     const rig = placePlanDoor(
       group,
       spec.id,
-      spec.id === 'lobby:restrooms' ? 'bathroom' : 'amenity',
+      'bathroom',
       { x: spec.x, z: spec.z },
       spec.side,
-      { width: spec.id === 'lobby:restrooms' ? 0.95 : 2.2, height: spec.id === 'lobby:restrooms' ? 2.1 : 3.0 },
+      { width: 1.2, height: 2.2 },
       { frame: PALETTE.walnut, leaf: PALETTE.walnut },
       spec.label
     );
-    const stand = lobbyDoorStandPoint(spec.id) ?? { x: spec.x, z: spec.z + 1.6 };
-    rig.setInteractionPoint(stand.x, stand.z, 3.1);
+    const stand = lobbyDoorStandPoint(spec.id) ?? { x: spec.x - 2.2, z: spec.z };
+    rig.setInteractionPoint(stand.x, stand.z, 2.4);
+    interactiveDoors.push(rig);
+  }
+  // One interactive entrance for each of the 24 wing destinations.
+  for (const destination of FLOOR1_DESTINATIONS) {
+    const r = destination.rect;
+    const door = destination.door!;
+    const horizontal = door.wall === 'north' || door.wall === 'south';
+    const x = horizontal ? door.at : door.wall === 'west' ? r.x : r.x + r.w;
+    const z = horizontal ? (door.wall === 'north' ? r.z : r.z + r.d) : door.at;
+    const rig = placePlanDoor(
+      group,
+      `meridian.l1.${destination.id}`,
+      'amenity',
+      { x, z },
+      door.wall,
+      { width: Math.min(door.width, 5.4), height: 4.2 },
+      { frame: PALETTE.walnut, leaf: PALETTE.walnut },
+      destination.name
+    );
+    const stand = lobbyDoorStandPoint(`meridian.l1.${destination.id}`) ?? {
+      x: x + (door.wall === 'west' ? 2.4 : door.wall === 'east' ? -2.4 : 0),
+      z: z + (door.wall === 'north' ? 2.4 : door.wall === 'south' ? -2.4 : 0),
+    };
+    rig.setInteractionPoint(stand.x, stand.z, 3.8);
     interactiveDoors.push(rig);
   }
   void LOBBY_DOOR_GEOMETRY;
@@ -2486,9 +2517,9 @@ export function buildMeridianLobby(): HotelLobbyHandles {
     built.blockers.push({ x: esc.x + esc.w / 2, z: esc.z + esc.d / 2, hw: esc.w / 2 - 0.3, hd: esc.d / 2 });
   }
 
-  // Grand arrival doors, hinged, at the porte-cochère.
+  // Grand arrival doors, hinged, at the street entrance of the Lifestyle Wing.
   const streetDoorGroup = new THREE.Group();
-  streetDoorGroup.position.set(0, 0, 53.8);
+  streetDoorGroup.position.set(0, 0, 61.4);
   const leftPivot = new THREE.Group();
   leftPivot.position.set(-4.1, 0, 0);
   const rightPivot = new THREE.Group();
@@ -2504,18 +2535,6 @@ export function buildMeridianLobby(): HotelLobbyHandles {
   streetDoorGroup.add(leftPivot, rightPivot);
   group.add(streetDoorGroup);
 
-  // The catalogue shops the old lobby's doors used to open now live inside the
-  // connected floor as real storefronts with their own interaction anchors.
-  built.anchors.push(
-    { id: 'lobby-boutique', label: 'Loft Boutique', hint: 'Browse clothing, shoes and accessories', x: -80, z: 17, range: 3, opens: 'clothing' },
-    { id: 'lobby-gifts', label: 'Gift Atelier', hint: 'Browse hotel gifts and keepsakes', x: -63, z: 17, range: 3 },
-    { id: 'lobby-shoes', label: 'Shoe Salon', hint: 'Try the new season footwear', x: -50, z: -17, range: 3 },
-    { id: 'lobby-home', label: 'Home & Living Showroom', hint: 'Preview furniture for your suite', x: 25, z: -12, range: 3.2, opens: 'furniture' },
-    { id: 'lobby-cafe', label: 'Atrium Café', hint: 'Order coffee and a pastry', x: 87, z: -17, range: 3, serves: 'meal' },
-    { id: 'lobby-dining', label: 'Meridian Grand Restaurant', hint: 'Reserve a table in the Dining Hall', x: 56, z: -17, range: 3.2, serves: 'meal' },
-    { id: 'lobby-terrace-dining', label: 'Terrace Dining', hint: 'Dine on the terrace', x: 87, z: 17, range: 3, serves: 'meal' },
-    { id: 'lobby-spa', label: 'Spa & Wellness', hint: 'Book a treatment', x: -38, z: -44, range: 3.2 }
-  );
 
   const seats: HotelSeat[] = built.seats.map((seat) => ({
     id: seat.id,
@@ -2541,7 +2560,7 @@ export function buildMeridianLobby(): HotelLobbyHandles {
         door.position.x = THREE.MathUtils.lerp(door.position.x, near ? (index % 2 === 0 ? -0.75 : 0.75) : closed, dk);
       });
     }
-    const porch = Math.hypot(px, pz - 52);
+    const porch = Math.hypot(px, pz - 60);
     const swing = porch < 4.2 ? 0.95 : 0;
     leftPivot.rotation.y = THREE.MathUtils.lerp(leftPivot.rotation.y, -swing, dk);
     rightPivot.rotation.y = THREE.MathUtils.lerp(rightPivot.rotation.y, swing, dk);
@@ -2557,7 +2576,7 @@ export function buildMeridianLobby(): HotelLobbyHandles {
     streetDoorLeftPivot: leftPivot,
     streetDoorRightPivot: rightPivot,
     elevatorPos: elevators[0].pos,
-    streetDoorPos: { x: 0, z: 52 },
+    streetDoorPos: { x: 0, z: 59 },
     elevators,
     seats,
     anchors: built.anchors,

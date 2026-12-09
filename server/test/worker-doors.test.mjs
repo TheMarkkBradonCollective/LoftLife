@@ -249,9 +249,10 @@ test('door: ready lists public lobby doors and the owner suite + bathroom', asyn
   const ready = firstMessage(sockets, 'ready');
   assert.ok(ready, JSON.stringify(sockets.client.messages));
   const ids = new Set((ready.doors ?? []).map((door) => door.id));
-  assert.ok(ids.has('lobby:casino'), 'lobby doors are public and always described');
-  assert.ok(ids.has('lobby:food-court'));
-  assert.ok(ids.has('lobby:offices'));
+  assert.ok(ids.has('lobby:fashion'), 'Floor 1 doors are public and always described');
+  assert.ok(ids.has('lobby:dining'));
+  assert.ok(ids.has('lobby:entertainment'));
+  assert.ok(ids.has('lobby:lifestyle'));
   assert.ok(ids.has('lobby:restrooms'));
   assert.ok(ids.has('suite-entry:402'), 'the owner suite door is described');
   assert.ok(ids.has('suite-bath:402'), 'the ensuite bathroom door is described');

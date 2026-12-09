@@ -81,12 +81,13 @@ test('all suites are on the correct floor with a corridor door', () => {
 test('floors expose the same room names as the level directory', () => {
   const lobby = mapFloor(1);
   for (const name of [
-    'Reception & Check-out',
-    'Grand Arrival Hall',
-    'Meridian Atrium',
-    'Lobby Restrooms',
-    'Fashion Hall',
-    'Dining Hall',
+    'Front Desk & Reception',
+    'Grand Central Atrium',
+    'Atrium Restrooms',
+    'Fashion Wing',
+    'Dining Wing',
+    'Entertainment Wing',
+    'Lifestyle Wing',
   ]) {
     assert.ok(lobby.spaces.some((space) => space.name === name), `lobby has ${name}`);
   }
@@ -109,9 +110,12 @@ test('floors expose the same room names as the level directory', () => {
   assert.equal(marketplace.spaces.filter((space) => space.kind === 'suite').length, 0);
 });
 
-test('lifts and stairs connect the correct floors', () => {
-  const main = mapFloor(1).cores.find((core) => core.coreId === 'lift-atrium-north');
-  assert.deepEqual(main.serves.slice().sort((a, b) => a - b), [0, 1, 2]);
+test('the approved lifts connect the correct floors', () => {
+  const bankA = mapFloor(1).cores.find((core) => core.coreId === 'lift-bank-a');
+  const bankB = mapFloor(1).cores.find((core) => core.coreId === 'lift-bank-b');
+  assert.deepEqual(bankA.serves.slice().sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(bankB.serves.slice().sort((a, b) => a - b), [2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.equal(mapFloor(1).cores.filter((core) => core.kind === 'stair').length, 0, 'Floor 1 has no stairs');
   assert.ok(
     mapFloor(0).cores.some((core) => core.coreId === 'lift-atrium-north'),
     'the marketplace is served by the atrium lift'
@@ -124,21 +128,21 @@ test('lifts and stairs connect the correct floors', () => {
     }
   }
   assert.ok(mapFloor(10).cores.some((core) => core.coreId === 'lift-bank-a'));
-  const lobbyToRoof = planMapRouteBetween(1, 'arrival-hall', 'floor:10');
+  const lobbyToRoof = planMapRouteBetween(1, 'grand-atrium', 'floor:10');
   assert.equal(lobbyToRoof.ok, true, lobbyToRoof.reason ?? '');
-  assert.ok(lobbyToRoof.usesElevator || lobbyToRoof.usesStairs);
+  assert.ok(lobbyToRoof.usesElevator);
   assert.ok(lobbyToRoof.pointsByLevel[10]?.length > 0);
   for (const level of LEVELS) {
     if (level.number === 1) continue;
-    const route = planMapRouteBetween(1, 'arrival-hall', `floor:${level.number}`);
+    const route = planMapRouteBetween(1, 'grand-atrium', `floor:${level.number}`);
     assert.equal(route.ok, true, `level ${level.number} is reachable: ${route.reason ?? ''}`);
   }
 });
 
 test('a marketplace route records its destination floor', () => {
-  const down = planMapRouteBetween(1, 'arrival-hall', `floor:0`);
+  const down = planMapRouteBetween(1, 'grand-atrium', `floor:0`);
   assert.equal(down.ok, true, down.reason ?? '');
-  assert.ok(down.usesElevator || down.usesStairs);
+  assert.ok(down.usesElevator);
   assert.ok(down.pointsByLevel[0]?.length > 0, 'the B1 leg of the route has points');
 
   const up = planMapRouteBetween(0, 'market-promenade', `floor:1`);
@@ -172,15 +176,15 @@ test('every architecture space and core appears on its floor at the same rectang
   }
 });
 
-test('the stair graph runs from gallery 3 to the roof, without Floor 2', () => {
+test('the lift graph is a continuous chain from the Lower Level to the Roof', () => {
   const graph = mapNavigationGraph();
   assert.equal(graph.length, graph.filter((entry) => entry.node).length);
-  for (let level = 3; level < 9; level += 1) {
-    const stair = graph.find((entry) => entry.key === `stair:${level}`);
-    assert.ok(stair, `stair node ${level} exists`);
+  const bankA = graph.find((entry) => entry.key === 'core:1:lift-bank-a');
+  assert.ok(bankA, 'the Floor 1 bank A node exists');
+  for (const level of [0, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
     assert.ok(
-      stair.neighbours.some((edge) => edge.to === `stair:${level + 1}` && edge.vertical),
-      `stairs connect ${level} to ${level + 1}`
+      bankA.neighbours.some((edge) => edge.to === `core:${level}:lift-bank-a` && edge.vertical),
+      `bank A connects Floor 1 to level ${level}`
     );
   }
   // The Lower Level has no stairs: it joins the building by lift only.
@@ -189,15 +193,6 @@ test('the stair graph runs from gallery 3 to the roof, without Floor 2', () => {
     false,
     'the Lower Level has no stair node'
   );
-  // L2 is lift-only: no stair node connects level 1 or level 3 to level 2.
-  for (const key of ['stair:1', 'stair:3']) {
-    const stair = graph.find((entry) => entry.key === key);
-    if (!stair) continue;
-    assert.ok(
-      !stair.neighbours.some((edge) => edge.to === 'stair:2' && edge.vertical),
-      `${key} must not connect to L2`
-    );
-  }
   assert.ok(graph.some((entry) => entry.key === 'core:2:lift-atrium-north'), 'L2 has a lift node');
   assert.ok(
     graph.some((entry) => entry.key === 'core:0:lift-atrium-north'),
@@ -256,14 +251,14 @@ test('coordinate conversion follows each interior, including suites and wings', 
   assert.deepEqual(sceneLocalPoint(suite, { x: 1.5, z: -2 }), { x: 1.5, z: -2 });
   // Every Meridian interior is modelled in building coordinates on its plate,
   // so the spa pavilion needs no offset and its plan is the real room bounds.
-  const wing = mapSceneForLocation('resort-wing', { floor: 1 });
+  const wing = mapSceneForLocation('fashion-wing', { floor: 1 });
   assert.equal(wing.kind, 'interior');
   assert.deepEqual(wing.offset, { x: 0, z: 0 });
   assert.deepEqual(scenePoint(wing, { x: -46, z: 4 }), { x: -46, z: 4 });
   assert.deepEqual(sceneLocalPoint(wing, { x: -46, z: 4 }), { x: -46, z: 4 });
-  assert.deepEqual(wing.bounds, { x: -46, z: -56, w: 24, d: 28 });
+  assert.deepEqual(wing.bounds, { x: -62, z: -18, w: 44, d: 36 });
   assert.ok(wing.spaces.length > 0);
-  assert.ok(wing.spaces.every((space) => space.spaceId.startsWith('spa-')));
+  assert.ok(wing.spaces.every((space) => space.spaceId.startsWith('fashion-') || space.spaceId === 'fashion-wing'));
 });
 
 test('search finds every floor type and identifies the right level', () => {
@@ -283,7 +278,7 @@ test('search finds every floor type and identifies the right level', () => {
   expect('Casino', 2, /Casino|Gaming/);
   expect('Rooftop pool', 10, /Pool/);
   expect('Elevators', 1, /Lift/);
-  expect('Boutique', 1, /Boutique/);
+  expect('Atelier', 1, /Atelier/);
   expect('Marketplace', 0, /Marketplace/);
   expect('Suite 710', 7, /Suite 710/);
   expect('Suite 811', 8, /Suite 811/);
@@ -292,7 +287,7 @@ test('search finds every floor type and identifies the right level', () => {
 });
 
 test('same-floor routes stay on walkable spaces', () => {
-  const route = planMapRouteBetween(1, 'arrival-hall', `${MAP_BUILDING_ID}/floor:1/space:reception`);
+  const route = planMapRouteBetween(1, 'grand-atrium', `${MAP_BUILDING_ID}/floor:1/space:reception`);
   assert.equal(route.ok, true, route.reason ?? '');
   assert.ok(route.pointsByLevel[1].length >= 2);
   const routeRoof = planMapRouteBetween(10, 'roof-arrival', `${MAP_BUILDING_ID}/floor:10/space:roof-pool`);

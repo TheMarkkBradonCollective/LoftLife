@@ -438,8 +438,13 @@ test('multiplayer: a client cannot move the car by pressing while it travels', (
 
 test('shells: every Meridian car is one unique networked shell with doors on every level', () => {
   const built = createMeridianElevators();
+<<<<<<< HEAD
   assert.equal(built.banks.length, 5, 'two atrium banks, the service lift and Banks A and B');
   assert.equal(built.cars.length, 13, 'two cars per atrium bank, one service car, four per residential bank');
+=======
+  assert.equal(built.banks.length, 8, 'the plan banks, including the two Floor 1 banks');
+  assert.equal(built.cars.length, 18, 'old banks plus eight Floor 1 cars of ten people');
+>>>>>>> origin/freebuff/f372ec24cd3b28e2d5fdf1c9
   assert.equal(built.shells.length, built.cars.length);
   assert.equal(new Set(built.shells.map((shell) => shell.id)).size, built.shells.length);
   for (const shell of built.shells) {
@@ -467,6 +472,8 @@ test('shells: the banks serve the levels the master plan says', () => {
   assert.deepEqual(byId['lift-bank-b'].levels, [2, 3, 4, 5, 6, 7, 8, 9]);
   assert.equal(byId['lift-bank-a'].units.length, 4, 'Bank A has four cars');
   assert.equal(byId['lift-bank-b'].units.length, 4, 'Bank B has four cars');
+  assert.equal(byId['lift-bank-a'].capacity, 10);
+  assert.equal(byId['lift-bank-b'].capacity, 10);
   assert.deepEqual(
     built.levels.map((level) => level.label),
     ['LL', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'Roof']

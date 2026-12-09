@@ -75,20 +75,21 @@ function stateOf(player, doorId) {
 
 test('the catalog covers every suite, both doors, the lobby and housekeeping', () => {
   const doors = listDoorStates(owner);
-  // Every suite has an entry and an ensuite door, the lobby has seven doors
-  // (including the marketplace escalator landing) and Level 7 has the one
+  // Every suite has an entry and an ensuite door, Floor 1 has four wing
+  // openings, the atrium restroom and 24 destinations, and Level 7 has the one
   // housekeeping store.
-  assert.equal(doors.length, HOTEL_TOTAL_ROOMS * 2 + 7 + 1);
+  // 269 booked room slots x 2, 29 Floor 1 doors, one housekeeping store.
+  assert.equal(doors.length, 568);
   assert.ok(isKnownDoorId(ENTRY));
   assert.ok(isKnownDoorId(BATH));
   for (const id of [
-    'lobby:casino',
-    'lobby:food-court',
-    'lobby:boutique',
-    'lobby:offices',
+    'lobby:fashion',
+    'lobby:dining',
+    'lobby:entertainment',
+    'lobby:lifestyle',
     'lobby:restrooms',
-    'lobby:resort-wing',
-    'lobby:marketplace',
+    'meridian.l1.fashion-atelier',
+    'meridian.l1.life-home',
   ]) {
     assert.ok(isKnownDoorId(id), id);
   }
@@ -173,7 +174,7 @@ test('housekeeping starts locked and needs staff or a key to enter', () => {
 });
 
 test('public lobby doors are open to everyone and lockable only by staff', () => {
-  const id = 'lobby:casino';
+  const id = 'lobby:restrooms';
   assert.equal(stateOf(other, id).public, true);
   assert.equal(applyDoorActionForPlayer(other, id, 'open').ok, true);
   assert.equal(applyDoorActionForPlayer(other, id, 'lock').ok, false, 'no owner to manage it');

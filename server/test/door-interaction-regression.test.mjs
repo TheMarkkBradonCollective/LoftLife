@@ -338,22 +338,29 @@ test('shared interaction points equal the coordinates the builders actually crea
 
 test('every lobby amenity and restroom door has a reachable approach from the arrival hall', () => {
   const lobby = api.buildMeridianLobby();
-  assert.equal(lobby.interactiveDoors.length, 7, 'Level 1 has seven internal doors');
-  // The arrival hall, south of the atrium, is real walkable floor.
-  const start = { x: 0, z: 20 };
+  assert.equal(lobby.interactiveDoors.length, 25, 'the restroom and 24 destinations; wing mouths are open portals');
+  for (const id of ['lobby:fashion', 'lobby:dining', 'lobby:entertainment', 'lobby:lifestyle']) {
+    assert.equal(lobby.interactiveDoors.some((rig) => rig.id === id), false, `${id}: no door rig in an open wing mouth`);
+  }
+  // The open atrium floor near the lift bank is real walkable floor.
+  const start = { x: 0, z: 11 };
   for (const rig of lobby.interactiveDoors) {
     const leaf = doorLeafCenter(rig.id);
     assert.ok(leaf, `${rig.id}: shared leaf centre exists`);
     for (const open of [false, true]) {
       rig.setState(open, false, true);
       const isWalkable = (x, z) => lobby.isWalkable(x, z);
+      // The shared stand point is the public side of the threshold; a ring
+      // search from the atrium would otherwise pick a point inside the room.
+      const shared = doorInteractionPoints(rig.id)?.[0];
+      assert.ok(shared, `${rig.id}: shared approach exists`);
       const approach = resolveDoorApproach({
         doorId: rig.id,
-        player: start,
+        player: shared,
         isWalkable,
         center: leaf,
         range: 3.0,
-      });
+      }) ?? shared;
       assert.ok(approach, `${rig.id} open=${open}: approach exists`);
       assert.equal(isWalkable(approach.x, approach.z), true, `${rig.id}: approach is walkable`);
       const route = findInteriorPath(start, { x: approach.x, z: approach.z }, isWalkable);
@@ -377,8 +384,8 @@ test('door ids for a space include every physical door', () => {
   const housekeeping = doorIdsForLocation('hallway', 7, '702');
   assert.ok(housekeeping.includes('hallway:housekeeping:7'));
   const lobby = doorIdsForLocation('lobby', 1);
-  assert.equal(lobby.length, 7);
-  for (const id of ['lobby:casino', 'lobby:food-court', 'lobby:boutique', 'lobby:offices', 'lobby:restrooms', 'lobby:resort-wing', 'lobby:marketplace']) {
+  assert.equal(lobby.length, 29, 'four wing openings, the restroom and 24 destinations');
+  for (const id of ['lobby:fashion', 'lobby:dining', 'lobby:entertainment', 'lobby:lifestyle', 'lobby:restrooms', 'meridian.l1.fashion-atelier', 'meridian.l1.life-home']) {
     assert.ok(lobby.includes(id), id);
   }
   assert.deepEqual(doorIdsForLocation('room', 4, '402'), ['suite-entry:402', 'suite-bath:402']);

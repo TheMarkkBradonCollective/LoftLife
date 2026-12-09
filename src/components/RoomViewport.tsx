@@ -2129,6 +2129,49 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     // same walkability function movement uses, and can place a body for a
     // scripted test. It is never installed outside the QA capture URL.
     const qaWindow = window as Window & { __loftlife_qa_view?: Record<string, unknown> };
+    if (captureParams?.get('dev') === 'capture-interior') {
+      // Still-camera probe for the Floor 1 visual QA pass: frame any view,
+      // render it and return the PNG without the slow browser screenshot path.
+      (window as Window & { __loftlife_capture?: Record<string, unknown> }).__loftlife_capture = {
+        setCamera(view: { pos: [number, number, number]; target: [number, number, number] } | null) {
+          qaCamera = view
+            ? { pos: new THREE.Vector3(...view.pos), target: new THREE.Vector3(...view.target) }
+            : null;
+        },
+        setPose(x: number, z: number, yaw?: number) {
+          const av = handles.avatarState;
+          av.x = x;
+          av.z = z;
+          if (typeof yaw === 'number') av.yaw = yaw;
+          av.path = [];
+        },
+        clearCamera() {
+          qaCamera = null;
+        },
+        openAllDoors() {
+          for (const rig of doorRigsHere()) rig.setState(true, false, true);
+        },
+        openDoor(id: string) {
+          activateDoor(id);
+        },
+        doors() {
+          return doorRigsHere().map((rig) => ({ id: rig.id, open: rig.isOpen() }));
+        },
+        canStand(x: number, z: number) {
+          return checkWalkableForLoc(x, z, propsRef.current.location, propsRef.current.items);
+        },
+        get location() {
+          return propsRef.current.location;
+        },
+        get ready() {
+          return (window as Window & { __LOFTLIFE_INTERIOR_CAPTURE_READY__?: boolean }).__LOFTLIFE_INTERIOR_CAPTURE_READY__ === true;
+        },
+        png() {
+          drawFrame();
+          return renderer.domElement.toDataURL('image/png');
+        },
+      };
+    }
     if (
       captureParams?.get('dev') === 'qa-doorway' ||
       captureParams?.get('dev') === 'capture-interior'
@@ -6600,6 +6643,26 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         av.x = 5.15;
         av.z = -4.9;
         av.yaw = Math.PI;
+      } else if (interiorShot === 'floor1-atrium') {
+        av.x = 0;
+        av.z = -8;
+        av.yaw = 0;
+      } else if (interiorShot === 'floor1-fashion') {
+        av.x = -40;
+        av.z = 0;
+        av.yaw = -Math.PI / 2;
+      } else if (interiorShot === 'floor1-dining') {
+        av.x = 40;
+        av.z = 0;
+        av.yaw = Math.PI / 2;
+      } else if (interiorShot === 'floor1-entertainment') {
+        av.x = 0;
+        av.z = -40;
+        av.yaw = Math.PI;
+      } else if (interiorShot === 'floor1-lifestyle') {
+        av.x = 0;
+        av.z = 40;
+        av.yaw = 0;
       } else if (interiorShot === 'guest-tv' || interiorShot === 'guest-dresser') {
         av.x = -2.2;
         av.z = -2.4;
