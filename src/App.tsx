@@ -709,7 +709,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       setLocation('resident_room');
     }
     setMode('walk');
-    setViewMode('isometric');
+    // `&view=play` keeps the normal chase camera for QA shots of the ceiling.
+    const play = new URLSearchParams(window.location.search).get('view') === 'play';
+    setViewMode(play ? 'play' : 'isometric');
   }, [devCaptureInterior, devCaptureShot, gameplayAllowed, session.status]);
 
   // Dev-only QA bridge for the two-client interior/door browser suite

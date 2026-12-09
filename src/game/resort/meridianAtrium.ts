@@ -23,13 +23,7 @@ export const MERIDIAN_ATRIUM = { x: -18, z: -18, w: 36, d: 36 } as const;
 /** Retained for compatibility; the approved plan marks open rooms with `open`. */
 export const MERIDIAN_OPEN_LOBBY_ROOMS = new Set<string>([]);
 /** Concourses whose generic bench-and-planter dressing the atrium replaces. */
-export const MERIDIAN_DRESSED_HALLS = new Set([
-  'grand-atrium',
-  'fashion-wing',
-  'dining-wing',
-  'entertainment-wing',
-  'lifestyle-wing',
-]);
+export const MERIDIAN_DRESSED_HALLS = new Set(['grand-atrium']);
 
 const L1_TOP = 9.6;
 const L2_TOP = L1_TOP + 7.2;
@@ -202,6 +196,88 @@ export function sofa(parent: THREE.Object3D, x: number, z: number, ry: number, m
   return g;
 }
 
+/** Hall rectangles of the four approved wings, in plan metres. */
+const WING_HALLS: Record<string, { x: number; z: number; w: number; d: number }> = {
+  west: { x: -62, z: -18, w: 44, d: 36 },
+  east: { x: 18, z: -18, w: 44, d: 36 },
+  north: { x: -18, z: -62, w: 36, d: 44 },
+  south: { x: -18, z: 18, w: 36, d: 44 },
+};
+
+/**
+ * Dress one wing concourse: a warm cove line down both long walls, a framed
+ * end wall and planting in the far corners. The centre of the hall stays
+ * clear for circulation; seating islands come from the concourse finish.
+ */
+export function dressMeridianWingHall(
+  parent: THREE.Object3D,
+  blockers: Blocker[],
+  wing: { id: string; name: string; direction: string }
+) {
+  const r = WING_HALLS[wing.direction];
+  if (!r) return;
+  const horizontal = wing.direction === 'west' || wing.direction === 'east';
+  const cx = r.x + r.w / 2;
+  const cz = r.z + r.d / 2;
+  const len = horizontal ? r.w : r.d;
+  const wid = horizontal ? r.d : r.w;
+
+  for (const side of [-1, 1]) {
+    const off = side * (wid / 2 - 0.3);
+    block(
+      parent,
+      M.cove,
+      horizontal ? len - 2 : 0.08,
+      0.06,
+      horizontal ? 0.08 : len - 2,
+      cx + (horizontal ? 0 : off),
+      4.35,
+      cz + (horizontal ? off : 0)
+    );
+  }
+
+  const farEnd =
+    wing.direction === 'west' ? r.x : wing.direction === 'east' ? r.x + r.w : wing.direction === 'north' ? r.z : r.z + r.d;
+  const inward = wing.direction === 'west' || wing.direction === 'north' ? 1 : -1;
+  const fx = horizontal ? farEnd + inward * 0.4 : cx;
+  const fz = horizontal ? cz : farEnd + inward * 0.4;
+
+  // Bronze end-wall frame around the concourse name panel.
+  for (const side of [-1, 1]) {
+    const px = horizontal ? fx : cx + side * 3.5;
+    const pz = horizontal ? cz + side * 3.5 : fz;
+    block(parent, M.bronzeDark, 0.26, 4.3, 0.26, px, 0, pz);
+    blockers.push({ x: px, z: pz, hw: 0.2, hd: 0.2 });
+  }
+  block(
+    parent,
+    M.bronzeDark,
+    horizontal ? 0.26 : 7.3,
+    0.3,
+    horizontal ? 7.3 : 0.26,
+    fx,
+    4.3,
+    fz
+  );
+  block(
+    parent,
+    M.cove,
+    horizontal ? 0.1 : 6.8,
+    0.06,
+    horizontal ? 6.8 : 0.1,
+    fx + (horizontal ? inward * 0.1 : 0),
+    4.18,
+    fz + (horizontal ? 0 : inward * 0.1)
+  );
+
+  for (const side of [-1, 1]) {
+    const px = horizontal ? fx + inward * 2.0 : cx + side * (wid / 2 - 2.4);
+    const pz = horizontal ? cz + side * (wid / 2 - 2.4) : fz + inward * 2.0;
+    planterBed(parent, 2.2, 1.2, px, pz);
+    blockers.push({ x: px, z: pz, hw: 1.1, hd: 0.6 });
+  }
+}
+
 export function planterBed(parent: THREE.Object3D, w: number, d: number, x: number, z: number) {
   block(parent, M.limestoneWarm, w, 0.82, d, x, 0, z);
   block(parent, M.bronze, w + 0.06, 0.05, d + 0.06, x, 0.82, z);
@@ -312,6 +388,8 @@ export function buildMeridianAtrium() {
     }
     block(frame, M.bronzeDark, along === 'x' ? 12.4 : 0.6, 0.9, along === 'x' ? 0.6 : 12.4, 0, 5.8, 0);
     block(frame, M.cove, along === 'x' ? 11.6 : 0.08, 0.06, along === 'x' ? 0.08 : 11.6, 0, 5.32, 0);
+    // Bronze threshold inlay marks the open mouth; there is no door leaf.
+    block(frame, M.bronzeDark, along === 'x' ? 11.6 : 0.9, 0.02, along === 'x' ? 0.9 : 11.6, 0, 0.002, 0);
     sign(
       frame,
       [
@@ -326,9 +404,9 @@ export function buildMeridianAtrium() {
       0
     );
   };
-  portal(0, az0, 'x', 0, 'FASHION WING', 'Boutiques · Shoes · Beauty · Salon');
+  portal(0, az0, 'x', 0, 'ENTERTAINMENT WING', 'Arcade · Karaoke · Cinema · Live Stage');
   portal(0, az1, 'x', Math.PI, 'LIFESTYLE WING', 'Home · Concept · Books · Wellness');
-  portal(ax0, 0, 'z', Math.PI / 2, 'FASHION WING', 'Open floor · six destinations');
+  portal(ax0, 0, 'z', Math.PI / 2, 'FASHION WING', 'Boutiques · Shoes · Beauty · Salon');
   portal(ax1, 0, 'z', -Math.PI / 2, 'DINING WING', 'Grill · Café · Patisserie · Food Court');
 
   /* Lift portals. Bank A is back-to-back with the front desk; Bank B faces it. */

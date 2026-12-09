@@ -55,6 +55,9 @@ export type Theme =
 /** What a plan room is, read from its id and name. */
 export function themeFor(space: { id: string; name: string; kind: string }): Theme {
   const n = `${space.id} ${space.name}`.toLowerCase();
+  // Reception and the service desks are front desks whether the plan files
+  // them as service or as an open amenity in the atrium.
+  if (/reception|front desk|frontdesk|concierge|guest services|journey desk/.test(n)) return 'frontdesk';
   if (space.kind === 'service') {
     if (n.includes('kitchen') || n.includes('bakery')) return 'kitchen';
     if (n.includes('loading')) return 'dock';
@@ -1080,6 +1083,30 @@ function furnishFrontDesk(parent: THREE.Object3D, room: PlanRoom, sink: FinishSi
   for (const sx of [-cw * 0.24, cw * 0.24]) {
     const seat = localPoint(p, sx, -0.62);
     stool(parent, seat.x, seat.z);
+  }
+  // Finished feature wall behind the desk: fluted walnut, bronze trim, a lit
+  // wordmark and two sconces. It gives reception a clear identity from the
+  // arrival hall instead of a blank masonry face.
+  {
+    const fw = roomPoint(room, options, 0.5, 0.14);
+    const wall = new THREE.Group();
+    wall.position.set(fw.x, 0, fw.z);
+    wall.rotation.y = fw.face;
+    const fwW = Math.min(W - 1.2, 7.2);
+    block(wall, M.walnut, fwW, 3.7, 0.16, 0, 0, 0.08);
+    for (let i = 0; i < 13; i += 1) {
+      const fx = -fwW / 2 + 0.3 + ((fwW - 0.6) / 12) * i;
+      block(wall, M.bronze, 0.045, 3.55, 0.05, fx, 0.05, 0.19);
+    }
+    block(wall, M.bronze, fwW + 0.12, 0.08, 0.22, 0, 3.7, 0.06);
+    block(wall, M.bronze, fwW + 0.12, 0.08, 0.22, 0, 0, 0.06);
+    block(wall, F.cove, fwW - 0.5, 0.06, 0.06, 0, 3.55, 0.23);
+    panel(wall, signMat('MERIDIAN', 'Front Desk · Check-in · Concierge'), Math.min(fwW - 1.4, 4.6), 0.9, 0, 2.62, 0.23, 0);
+    for (const sx of [-fwW / 2 + 0.75, fwW / 2 - 0.75]) {
+      block(wall, M.bronze, 0.16, 0.62, 0.1, sx, 2.1, 0.22);
+      block(wall, F.cove, 0.12, 0.5, 0.04, sx, 2.16, 0.29);
+    }
+    parent.add(wall);
   }
   // Fascia sign above the desk, on the back wall.
   const fs = roomPoint(room, options, 0.5, 0.32);

@@ -369,7 +369,10 @@ function assertRouteStaysWalkable(start, path, isWalkable, label) {
 
 test('lobby door approaches route around furniture to every amenity and restroom', () => {
   const lobby = api.buildMeridianLobby();
-  assert.equal(lobby.interactiveDoors.length, 29, 'four wings, the restroom and 24 destinations');
+  assert.equal(lobby.interactiveDoors.length, 25, 'the restroom and 24 destinations; wing mouths are open portals');
+  for (const id of ['lobby:fashion', 'lobby:dining', 'lobby:entertainment', 'lobby:lifestyle']) {
+    assert.equal(lobby.interactiveDoors.some((rig) => rig.id === id), false, `${id}: no door rig in an open wing mouth`);
+  }
   const start = { x: 0, z: 11 };
   for (const rig of lobby.interactiveDoors) {
     const leaf = doorLeafCenter(rig.id);

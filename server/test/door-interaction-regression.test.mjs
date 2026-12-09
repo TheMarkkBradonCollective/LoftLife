@@ -338,7 +338,10 @@ test('shared interaction points equal the coordinates the builders actually crea
 
 test('every lobby amenity and restroom door has a reachable approach from the arrival hall', () => {
   const lobby = api.buildMeridianLobby();
-  assert.equal(lobby.interactiveDoors.length, 29, 'four wings, the restroom and 24 destinations');
+  assert.equal(lobby.interactiveDoors.length, 25, 'the restroom and 24 destinations; wing mouths are open portals');
+  for (const id of ['lobby:fashion', 'lobby:dining', 'lobby:entertainment', 'lobby:lifestyle']) {
+    assert.equal(lobby.interactiveDoors.some((rig) => rig.id === id), false, `${id}: no door rig in an open wing mouth`);
+  }
   // The open atrium floor near the lift bank is real walkable floor.
   const start = { x: 0, z: 11 };
   for (const rig of lobby.interactiveDoors) {
