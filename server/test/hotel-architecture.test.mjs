@@ -157,17 +157,20 @@ test('vertical cores align and every core fits every level it serves', () => {
     }
   }
   // Public lift banks at the atrium, one per residential wing, and a service lift.
+  // Bank A (the main L1 bank) is the only lift that reaches the Roof.
   assert.deepEqual(CORES['lift-atrium-north'].serves, [0, 1, 2, 9]);
   assert.deepEqual(CORES['lift-atrium-south'].serves, [0, 1, 2]);
   for (const id of ['lift-west', 'lift-east']) {
     assert.deepEqual(CORES[id].serves, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
   }
-  assert.deepEqual(CORES['lift-rear'].serves, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  // The Roof is Bank A only: the rear bank and the stairs stop at L8.
+  assert.deepEqual(CORES['lift-rear'].serves, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
   assert.deepEqual(CORES['lift-service'].serves, [0, 1, 2]);
 
-  // Stairs: three full-height escape stairs, plus the short atrium stair.
+  // Stairs: three escape stairs to every level below the Roof, plus the short
+  // atrium stair. The Roof has no stair and no second lift.
   for (const id of ['stair-west', 'stair-east', 'stair-rear']) {
-    assert.deepEqual(CORES[id].serves, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    assert.deepEqual(CORES[id].serves, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
   }
   assert.deepEqual(CORES['stair-atrium'].serves, [0, 1, 2]);
 

@@ -36,6 +36,7 @@ import {
   LEVEL_RESIDENTIAL_LAST,
   LEVEL_ROOFTOP,
   LEVEL_BASEMENT,
+  ROOF_DESIGNATION,
   LEVELS,
   levelByNumber,
   levelPlates,
@@ -134,10 +135,8 @@ export const SHELL_CAPACITY_OVERRIDES = Object.freeze({
   'meridian.l2.music-venue': 110,
   'meridian.l2.ent-event-space': 120,
   'meridian.l2.competition-arena': 80,
-  'meridian.l9.roof-pool': 80,
-  'meridian.l9.roof-arrival': 60,
-  'meridian.l9.roof-garden': 80,
-  'meridian.l9.roof-event-deck': 100,
+  // The Roof is one shared shell, so its capacity is the whole deck's.
+  'meridian.l9.roof': 140,
 });
 
 /** Space ids that are circulation even though their slug mentions a room. */
@@ -408,7 +407,7 @@ const ARRIVAL_SPACE = Object.freeze({
   0: 'market-promenade',
   1: 'arrival-hall',
   2: 'casino-entry',
-  9: 'roof-arrival',
+  9: 'roof',
 });
 
 /**
@@ -430,7 +429,7 @@ function makeShell({ space, level, rect, id, parentSpaceId, geometrySpaceId, suf
     name,
     level,
     floor: level,
-    label: level === LEVEL_BASEMENT ? 'B1' : `L${level}`,
+    label: level === LEVEL_BASEMENT ? 'B1' : level === LEVEL_ROOFTOP ? ROOF_DESIGNATION : `L${level}`,
     kind: space.kind,
     category,
     role: roomNumber ? 'suite' : space.kind === 'circulation' ? 'circulation' : 'room',
@@ -462,6 +461,9 @@ const rawShells = [];
 for (const level of LEVELS) {
   for (const space of level.spaces ?? []) {
     if (space.kind === 'void' || space.kind === 'core') continue;
+    // A zone of the one shared Roof room is not a shell of its own: the pool,
+    // the bar and the lounge must keep every roof player in one scene.
+    if (space.subZone) continue;
     if (space.kind === 'suite') {
       const id = `${SHELL_PREFIX}.${levelTag(level.number)}.${slug(space.id)}`;
       rawShells.push(makeShell({ space, level: level.number, rect: space.rect, id }));
@@ -633,6 +635,17 @@ function exitsFor(shell) {
         : `${SHELL_PREFIX}.${levelTag(shell.level)}.gallery-${shell.level}-spine`;
     add(galleryId, 'door');
     // The suite door is the only physical exit; the gallery carries the building.
+    return exits;
+  }
+
+  // The Roof is one open room, so it is its own arrival: Bank A lands here and
+  // every roof player stays in this shell. Its lifts are the only vertical link.
+  if (shell.level === LEVEL_ROOFTOP && shell.spaceId === 'roof') {
+    for (const destination of LEVELS.map((entry) => entry.number)) {
+      if (destination === LEVEL_ROOFTOP) continue;
+      const arrival = arrivalShellForLevel(destination);
+      if (arrival) add(arrival.id, 'lift', true);
+    }
     return exits;
   }
 
@@ -1102,6 +1115,8 @@ export function validateShellRegistry() {
   for (const level of LEVELS) {
     for (const space of level.spaces ?? []) {
       if (space.kind === 'void' || space.kind === 'core') continue;
+      // A zone of the one shared Roof room is covered by that room's shell.
+      if (space.subZone) continue;
       const covered = SHELLS.some(
         (shell) => shell.level === level.number && shell.parentSpaceId === space.id
       );

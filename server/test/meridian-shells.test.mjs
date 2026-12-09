@@ -59,15 +59,18 @@ test('every independently enterable plan space has exactly one shell', () => {
   for (const level of LEVELS) {
     for (const space of level.spaces ?? []) {
       if (space.kind === 'void' || space.kind === 'core') continue;
+      // A zone of the one shared Roof room has no shell of its own by design.
+      if (space.subZone) {
+        const roofShell = SHELLS.find(
+          (shell) => shell.level === level.number && shell.parentSpaceId === 'roof'
+        );
+        assert.ok(roofShell, `${space.id} sits inside the shared roof shell`);
+        continue;
+      }
       const matches = SHELLS.filter(
         (shell) => shell.level === level.number && shell.parentSpaceId === space.id
       );
-      assert.ok(matches.length >= 1, `${space.id} has no shell`);
-      if (space.id !== 'roof-cabanas') {
-        assert.equal(matches.length, 1, `${space.id} has more than one shell`);
-      } else {
-        assert.equal(matches.length, 4, 'each cabana is its own shell');
-      }
+      assert.equal(matches.length, 1, `${space.id} has one shell`);
     }
   }
 });
@@ -84,7 +87,8 @@ test('every shell id is unique, well formed and has a capacity and an access rul
     assert.ok(shell.interactions.length > 0, `${shell.id} has no interactions`);
     assert.ok(shell.exits.length > 0, `${shell.id} has no exit`);
   }
-  assert.equal(SHELLS.length, 483);
+  // The Roof is one shared shell plus its four enclosed service rooms.
+  assert.equal(SHELLS.length, 467);
 });
 
 test('the building inventory matches the brief per level', () => {
@@ -93,7 +97,7 @@ test('the building inventory matches the brief per level', () => {
   assert.equal(summary.byLevel.B1, 50);
   assert.equal(summary.byLevel.L1, 53);
   assert.equal(summary.byLevel.L2, 29);
-  assert.equal(summary.byLevel.L9, 21);
+  assert.equal(summary.byLevel.R, 5, 'the Roof is one shared shell plus four service rooms');
   for (const floor of [3, 4, 5, 6, 7, 8]) {
     assert.equal(summary.byLevel[`L${floor}`], 55);
   }
@@ -114,10 +118,10 @@ test('the building inventory matches the brief per level', () => {
     'meridian.l3.winter-garden-lounge',
     'meridian.l4.library-study',
     'meridian.l8.club-dining',
-    'meridian.l9.roof-pool',
-    'meridian.l9.roof-cabanas-1',
-    'meridian.l9.roof-cabanas-4',
-    'meridian.l9.roof-dining',
+    'meridian.l9.roof',
+    'meridian.l9.roof-changing',
+    'meridian.l9.roof-restrooms',
+    'meridian.l9.roof-plant',
   ]) {
     assert.ok(hasShell(id), `${id} is a shell`);
   }
@@ -217,7 +221,8 @@ test('a shell is resolved from a live pose, with door-threshold hysteresis', () 
   const outside = shellAt(1, -20, 30, { current: 'meridian.l1.cafe' });
   assert.equal(outside.id, 'meridian.l1.arrival-hall', 'well away from the cafe the arrival hall wins');
   assert.equal(shellAt(0, -104, -40).id, 'meridian.b1.market-promenade');
-  assert.equal(shellAt(9, -2, 2).id, 'meridian.l9.roof-pool');
+  assert.equal(shellAt(9, -2, 2).id, 'meridian.l9.roof');
+  assert.equal(shellAt(9, 34, -37).id, 'meridian.l9.roof', 'the pool deck is the roof shell');
 });
 
 test('every shell connects to every level arrival and to its neighbours', () => {

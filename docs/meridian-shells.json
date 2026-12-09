@@ -3,7 +3,7 @@
   "building": "LoftLife Meridian",
   "summary": {
     "building": "LoftLife Meridian",
-    "shells": 483,
+    "shells": 467,
     "suites": 281,
     "byLevel": {
       "B1": 50,
@@ -15,24 +15,24 @@
       "L6": 55,
       "L7": 55,
       "L8": 55,
-      "L9": 21
+      "R": 5
     },
     "byCategory": {
-      "circulation": 54,
+      "circulation": 53,
       "retail": 37,
       "service": 49,
-      "dining": 23,
+      "dining": 19,
       "wellness": 5,
       "arcade": 5,
       "event": 2,
       "gaming": 6,
       "nightlife": 5,
       "residential": 281,
-      "outdoor": 9,
+      "outdoor": 3,
       "lounge": 1,
-      "pool": 6
+      "pool": 1
     },
-    "totalCapacity": 9776
+    "totalCapacity": 9057
   },
   "capacities": {
     "meridian.b1.market-promenade": 90,
@@ -48,10 +48,7 @@
     "meridian.l2.music-venue": 110,
     "meridian.l2.ent-event-space": 120,
     "meridian.l2.competition-arena": 80,
-    "meridian.l9.roof-pool": 80,
-    "meridian.l9.roof-arrival": 60,
-    "meridian.l9.roof-garden": 80,
-    "meridian.l9.roof-event-deck": 100
+    "meridian.l9.roof": 140
   },
   "designOverrides": {
     "meridian.l2.nightclub": {
@@ -74,18 +71,21 @@
       ],
       "signage": "MERIDIAN · Nightclub"
     },
-    "meridian.l9.roof-pool": {
+    "meridian.l9.roof": {
       "lighting": {
-        "mood": "day",
-        "lux": 1100,
-        "colorTemp": 5400
+        "mood": "evening",
+        "lux": 320,
+        "colorTemp": 3400
       },
       "features": [
         "pool_tile",
         "lane_markers",
         "pool_ladder",
-        "lifeguard_post"
-      ]
+        "bar_back",
+        "lounge_seating",
+        "festoon_strings"
+      ],
+      "signage": "MERIDIAN · Roof"
     },
     "meridian.l1.arrival-hall": {
       "materials": {
@@ -490,37 +490,19 @@
     {
       "number": 9,
       "label": "L9",
-      "name": "Rooftop Resort",
+      "name": "Roof · Pool, Bar & Lounge",
       "use": "recreation",
       "height": 5.4,
       "plates": [
         {
-          "x": -36,
-          "z": -28,
-          "w": 72,
-          "d": 56
-        },
-        {
-          "x": -48,
-          "z": -58,
-          "w": 96,
-          "d": 30
-        },
-        {
-          "x": -92,
-          "z": -8,
-          "w": 56,
-          "d": 32
-        },
-        {
-          "x": 36,
-          "z": -8,
-          "w": 56,
-          "d": 32
+          "x": -62,
+          "z": -62,
+          "w": 124,
+          "d": 124
         }
       ],
-      "shells": 21,
-      "arrival": "meridian.l9.roof-arrival"
+      "shells": 5,
+      "arrival": "meridian.l9.roof"
     }
   ],
   "shells": [
@@ -585,7 +567,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
+          "to": "meridian.l9.roof",
           "via": "lift",
           "vertical": true
         },
@@ -685,11 +667,6 @@
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
           "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
-          "vertical": true
         }
       ]
     },
@@ -756,11 +733,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -839,11 +811,6 @@
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
           "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "lift",
-          "vertical": true
         }
       ]
     },
@@ -893,7 +860,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
+          "to": "meridian.l9.roof",
           "via": "lift",
           "vertical": true
         }
@@ -2481,7 +2448,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
+          "to": "meridian.l9.roof",
           "via": "lift",
           "vertical": true
         }
@@ -2590,7 +2557,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
+          "to": "meridian.l9.roof",
           "via": "lift",
           "vertical": true
         }
@@ -2913,11 +2880,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -3395,11 +3357,6 @@
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
           "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
-          "vertical": true
         }
       ]
     },
@@ -3466,11 +3423,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -4051,7 +4003,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
+          "to": "meridian.l9.roof",
           "via": "lift",
           "vertical": true
         }
@@ -4213,11 +4165,6 @@
         },
         {
           "to": "meridian.l8.gallery-8-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         }
@@ -4466,7 +4413,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
+          "to": "meridian.l9.roof",
           "via": "lift",
           "vertical": true
         }
@@ -5134,11 +5081,6 @@
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
           "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
-          "vertical": true
         }
       ]
     },
@@ -5422,8 +5364,8 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
+          "to": "meridian.l9.roof",
+          "via": "lift",
           "vertical": true
         }
       ]
@@ -5497,11 +5439,6 @@
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
           "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "lift",
-          "vertical": true
         }
       ]
     },
@@ -5568,11 +5505,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -5641,11 +5573,6 @@
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
           "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
-          "vertical": true
         }
       ]
     },
@@ -5711,11 +5638,6 @@
         },
         {
           "to": "meridian.l8.gallery-8-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         }
@@ -7246,8 +7168,8 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
+          "to": "meridian.l9.roof",
+          "via": "lift",
           "vertical": true
         }
       ]
@@ -7321,11 +7243,6 @@
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
           "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "lift",
-          "vertical": true
         }
       ]
     },
@@ -7392,11 +7309,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -7465,11 +7377,6 @@
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
           "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
-          "vertical": true
         }
       ]
     },
@@ -7535,11 +7442,6 @@
         },
         {
           "to": "meridian.l8.gallery-8-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         }
@@ -9070,8 +8972,8 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
+          "to": "meridian.l9.roof",
+          "via": "lift",
           "vertical": true
         }
       ]
@@ -9145,11 +9047,6 @@
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
           "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "lift",
-          "vertical": true
         }
       ]
     },
@@ -9216,11 +9113,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -9289,11 +9181,6 @@
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
           "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
-          "vertical": true
         }
       ]
     },
@@ -9359,11 +9246,6 @@
         },
         {
           "to": "meridian.l8.gallery-8-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         }
@@ -10896,8 +10778,8 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
+          "to": "meridian.l9.roof",
+          "via": "lift",
           "vertical": true
         }
       ]
@@ -10971,11 +10853,6 @@
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
           "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "lift",
-          "vertical": true
         }
       ]
     },
@@ -11042,11 +10919,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -11115,11 +10987,6 @@
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
           "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
-          "vertical": true
         }
       ]
     },
@@ -11185,11 +11052,6 @@
         },
         {
           "to": "meridian.l8.gallery-8-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         }
@@ -12720,8 +12582,8 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
+          "to": "meridian.l9.roof",
+          "via": "lift",
           "vertical": true
         }
       ]
@@ -12795,11 +12657,6 @@
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
           "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "lift",
-          "vertical": true
         }
       ]
     },
@@ -12866,11 +12723,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -12939,11 +12791,6 @@
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
           "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
-          "vertical": true
         }
       ]
     },
@@ -13009,11 +12856,6 @@
         },
         {
           "to": "meridian.l8.gallery-8-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         }
@@ -14538,8 +14380,8 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
+          "to": "meridian.l9.roof",
+          "via": "lift",
           "vertical": true
         }
       ]
@@ -14613,11 +14455,6 @@
           "to": "meridian.l7.gallery-7-spine",
           "via": "lift",
           "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "lift",
-          "vertical": true
         }
       ]
     },
@@ -14684,11 +14521,6 @@
         {
           "to": "meridian.l7.gallery-7-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -14757,11 +14589,6 @@
           "to": "meridian.l7.gallery-7-spine",
           "via": "lift",
           "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
-          "vertical": true
         }
       ]
     },
@@ -14827,11 +14654,6 @@
         },
         {
           "to": "meridian.l7.gallery-7-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         }
@@ -16289,23 +16111,23 @@
       ]
     },
     {
-      "id": "meridian.l9.roof-arrival",
-      "name": "Lift & Stair Arrival",
+      "id": "meridian.l9.roof",
+      "name": "Roof · Pool, Bar & Lounge",
       "level": 9,
-      "label": "L9",
-      "category": "circulation",
-      "role": "circulation",
+      "label": "R",
+      "category": "outdoor",
+      "role": "room",
       "room": null,
-      "capacity": 60,
+      "capacity": 140,
       "access": "public",
       "private": false,
       "scripts": [
-        "circulation.navigate"
+        "outdoor.rest",
+        "outdoor.view"
       ],
       "interactions": [
-        "walk",
-        "use-lift",
-        "use-stair"
+        "sit",
+        "enjoy-view"
       ],
       "exits": [
         {
@@ -16356,321 +16178,14 @@
       ]
     },
     {
-      "id": "meridian.l9.roof-deck-west",
-      "name": "West Sun Deck",
-      "level": 9,
-      "label": "L9",
-      "category": "outdoor",
-      "role": "room",
-      "room": null,
-      "capacity": 60,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "outdoor.rest",
-        "outdoor.view"
-      ],
-      "interactions": [
-        "sit",
-        "enjoy-view"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-deck-east",
-      "name": "East Sun Deck",
-      "level": 9,
-      "label": "L9",
-      "category": "outdoor",
-      "role": "room",
-      "room": null,
-      "capacity": 60,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "outdoor.rest",
-        "outdoor.view"
-      ],
-      "interactions": [
-        "sit",
-        "enjoy-view"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-pool",
-      "name": "Meridian Sky Pool",
-      "level": 9,
-      "label": "L9",
-      "category": "pool",
-      "role": "room",
-      "room": null,
-      "capacity": 80,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "pool.swim",
-        "pool.cabana",
-        "pool.bar"
-      ],
-      "interactions": [
-        "swim",
-        "reserve-cabana",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-deck-north",
-      "name": "North Pool Deck",
-      "level": 9,
-      "label": "L9",
-      "category": "outdoor",
-      "role": "room",
-      "room": null,
-      "capacity": 60,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "outdoor.rest",
-        "outdoor.view"
-      ],
-      "interactions": [
-        "sit",
-        "enjoy-view"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-deck-south",
-      "name": "South Pool Deck",
-      "level": 9,
-      "label": "L9",
-      "category": "outdoor",
-      "role": "room",
-      "room": null,
-      "capacity": 60,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "outdoor.rest",
-        "outdoor.view"
-      ],
-      "interactions": [
-        "sit",
-        "enjoy-view"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-cabanas-1",
-      "name": "Private Cabana #1",
-      "level": 9,
-      "label": "L9",
-      "category": "pool",
-      "role": "room",
-      "room": null,
-      "capacity": 22,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "pool.swim",
-        "pool.cabana",
-        "pool.bar"
-      ],
-      "interactions": [
-        "swim",
-        "reserve-cabana",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-cabanas-2",
-      "name": "Private Cabana #2",
-      "level": 9,
-      "label": "L9",
-      "category": "pool",
-      "role": "room",
-      "room": null,
-      "capacity": 22,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "pool.swim",
-        "pool.cabana",
-        "pool.bar"
-      ],
-      "interactions": [
-        "swim",
-        "reserve-cabana",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-cabanas-3",
-      "name": "Private Cabana #3",
-      "level": 9,
-      "label": "L9",
-      "category": "pool",
-      "role": "room",
-      "room": null,
-      "capacity": 22,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "pool.swim",
-        "pool.cabana",
-        "pool.bar"
-      ],
-      "interactions": [
-        "swim",
-        "reserve-cabana",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-cabanas-4",
-      "name": "Private Cabana #4",
-      "level": 9,
-      "label": "L9",
-      "category": "pool",
-      "role": "room",
-      "room": null,
-      "capacity": 22,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "pool.swim",
-        "pool.cabana",
-        "pool.bar"
-      ],
-      "interactions": [
-        "swim",
-        "reserve-cabana",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-bar",
-      "name": "Skyline Pool Bar",
-      "level": 9,
-      "label": "L9",
-      "category": "dining",
-      "role": "room",
-      "room": null,
-      "capacity": 40,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
-      ],
-      "interactions": [
-        "view-menu",
-        "sit",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-plant",
-      "name": "Roof Plant & Maintenance",
-      "level": 9,
-      "label": "L9",
-      "category": "service",
-      "role": "room",
-      "room": null,
-      "capacity": 10,
-      "access": "staff",
-      "private": true,
-      "scripts": [
-        "service.request"
-      ],
-      "interactions": [
-        "request"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
       "id": "meridian.l9.roof-changing",
       "name": "Changing Rooms",
       "level": 9,
-      "label": "L9",
+      "label": "R",
       "category": "pool",
       "role": "room",
       "room": null,
-      "capacity": 35,
+      "capacity": 44,
       "access": "public",
       "private": false,
       "scripts": [
@@ -16685,8 +16200,8 @@
       ],
       "exits": [
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
+          "to": "meridian.l9.roof",
+          "via": "concourse",
           "vertical": false
         }
       ]
@@ -16695,7 +16210,7 @@
       "id": "meridian.l9.roof-restrooms",
       "name": "Rooftop Restrooms",
       "level": 9,
-      "label": "L9",
+      "label": "R",
       "category": "service",
       "role": "room",
       "room": null,
@@ -16710,176 +16225,33 @@
       ],
       "exits": [
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
+          "to": "meridian.l9.roof",
+          "via": "concourse",
           "vertical": false
         }
       ]
     },
     {
-      "id": "meridian.l9.roof-sky-lounge",
-      "name": "Sky Lounge",
+      "id": "meridian.l9.roof-plant",
+      "name": "Roof Plant & Maintenance",
       "level": 9,
-      "label": "L9",
-      "category": "dining",
+      "label": "R",
+      "category": "service",
       "role": "room",
       "room": null,
-      "capacity": 40,
-      "access": "public",
-      "private": false,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
       "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
+        "service.request"
       ],
       "interactions": [
-        "view-menu",
-        "sit",
-        "order"
+        "request"
       ],
       "exits": [
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-viewing-terrace",
-      "name": "Viewing Terrace",
-      "level": 9,
-      "label": "L9",
-      "category": "outdoor",
-      "role": "room",
-      "room": null,
-      "capacity": 60,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "outdoor.rest",
-        "outdoor.view"
-      ],
-      "interactions": [
-        "sit",
-        "enjoy-view"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-dining",
-      "name": "Rooftop Dining",
-      "level": 9,
-      "label": "L9",
-      "category": "dining",
-      "role": "room",
-      "room": null,
-      "capacity": 40,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
-      ],
-      "interactions": [
-        "view-menu",
-        "sit",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-social-lounge",
-      "name": "Social Lounge",
-      "level": 9,
-      "label": "L9",
-      "category": "dining",
-      "role": "room",
-      "room": null,
-      "capacity": 40,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
-      ],
-      "interactions": [
-        "view-menu",
-        "sit",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-event-deck",
-      "name": "Event Deck",
-      "level": 9,
-      "label": "L9",
-      "category": "outdoor",
-      "role": "room",
-      "room": null,
-      "capacity": 100,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "outdoor.rest",
-        "outdoor.view"
-      ],
-      "interactions": [
-        "sit",
-        "enjoy-view"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-garden",
-      "name": "Sky Garden",
-      "level": 9,
-      "label": "L9",
-      "category": "outdoor",
-      "role": "room",
-      "room": null,
-      "capacity": 80,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "outdoor.rest",
-        "outdoor.view"
-      ],
-      "interactions": [
-        "sit",
-        "enjoy-view"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
+          "to": "meridian.l9.roof",
+          "via": "concourse",
           "vertical": false
         }
       ]
@@ -16888,7 +16260,7 @@
       "id": "meridian.l9.roof-maintenance",
       "name": "Rooftop Service Store",
       "level": 9,
-      "label": "L9",
+      "label": "R",
       "category": "service",
       "role": "room",
       "room": null,
@@ -16903,8 +16275,8 @@
       ],
       "exits": [
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
+          "to": "meridian.l9.roof",
+          "via": "concourse",
           "vertical": false
         }
       ]

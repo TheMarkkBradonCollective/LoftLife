@@ -23,7 +23,7 @@
  *   restrooms          level 1 plate   (lobby restrooms)
  *   resort-wing        level 1 plate   (spa and wellness pavilion)
  *   entertainment-wing level 2 plate   (theatre, arcade, bowling, stage)
- *   rooftop            level 9 plate   (sky pool, decks, cabanas, bar)
+ *   rooftop            level 9 plate   (pool, bar, lounge, decks, cabanas)
  *   hallway            level 3-8       (double-loaded suite gallery)
  *   suite              x -7..7, z -7..7 (its own 14 m plan)
  *
@@ -97,7 +97,7 @@ const LOCATION_SCENES = Object.freeze({
     anchorSpaceId: 'market-promenade',
   },
   casino: { level: 2, kind: 'floor', label: 'Casino & Entertainment', anchorSpaceId: 'casino-entry' },
-  rooftop: { level: 9, kind: 'floor', label: 'Rooftop Resort', anchorSpaceId: 'roof-arrival' },
+  rooftop: { level: 9, kind: 'floor', label: 'Roof · Pool, Bar & Lounge', anchorSpaceId: 'roof-arrival' },
   'resort-wing': {
     level: 1,
     kind: 'interior',

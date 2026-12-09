@@ -353,7 +353,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     if (devCaptureInterior && devCaptureShot === 'hallway') return 'hallway';
     if (devCaptureInterior && devCaptureShot === 'resort-wing') return 'resort-wing';
     if (devCaptureInterior && devCaptureShot === 'entertainment-wing') return 'entertainment-wing';
-    if (devCaptureInterior && devCaptureShot === 'rooftop') return 'rooftop';
+    if (devCaptureInterior && devCaptureShot?.startsWith('roof')) return 'rooftop';
     if (devCaptureInterior && devCaptureShot === 'window-in') return 'world';
     return 'room';
   });
@@ -700,7 +700,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     else if (devCaptureShot === 'hallway') setLocation('hallway');
     else if (devCaptureShot === 'resort-wing') setLocation('resort-wing');
     else if (devCaptureShot === 'entertainment-wing') setLocation('entertainment-wing');
-    else if (devCaptureShot === 'rooftop') setLocation('rooftop');
+    else if (devCaptureShot?.startsWith('roof')) setLocation('rooftop');
     else if (devCaptureShot === 'suite-tv') {
       const marco = HOTEL_RESIDENTS.find((resident) => resident.roomNumber === '608');
       if (marco) setActiveResident(marco);
@@ -1471,7 +1471,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           'The Marketplace (B1) · Fashion Row, Beauty Row, Home & Living, the food hall and the metro concourse'
         );
       } else if (next === 'rooftop') {
-        showHint('Rooftop Pool · Deck, cabanas, poolside bar, changing rooms and restrooms');
+        showHint('The Roof · Pool, bar, lounge, cabanas, decks and sky garden');
       } else if (next === 'food_court') {
         showHint('Meridian Cafeteria · Service counters, shared seating and tray return');
       } else if (next === 'restrooms') {
@@ -1795,7 +1795,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         showHint('Casino & Entertainment · Gaming floor, poker, VIP rooms and the Cascade sky lounge');
       } else if (floor === ROOFTOP_FLOOR) {
         handleChangeLocation('rooftop');
-        showHint('Rooftop Pool · Deck, cabanas, poolside bar and changing rooms');
+        showHint('The Roof · Pool, bar and lounge, one shared rooftop');
       } else {
         setHallwayFloor(floor);
         setLocation('hallway');
@@ -3702,7 +3702,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     : location === 'entertainment-wing'
     ? 'Arcade & Theatre'
     : location === 'rooftop'
-    ? 'Rooftop Pool'
+    ? 'The Roof'
     : location === 'hallway'
     ? `Floor ${hallwayFloor}`
     : location === 'resident_room' && activeResident
@@ -3738,7 +3738,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     : location === 'entertainment-wing'
     ? 'Level 2 · Arcade, theatre & VIP'
     : location === 'rooftop'
-    ? 'Level 9 · Pool, cabanas & bar'
+    ? 'Roof (R) · Pool, bar & lounge'
     : location === 'hallway'
     ? `Suites ${roomRangeLabel(hallwayFloor)}`
     : location === 'resident_room' && activeResident

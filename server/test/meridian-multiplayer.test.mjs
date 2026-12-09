@@ -329,10 +329,10 @@ test('transitions: plan, arrivals, galleries, lifts and rooftop routes resolve',
   assert.equal(suiteShellForRoom('402')?.id, 'meridian.l4.suite-402');
   assert.equal(suiteShellForRoom('9999'), null);
 
-  const rooftop = routeBetween(ARRIVAL, 'meridian.l9.roof-pool');
-  assert.ok(rooftop && rooftop.length > 1, 'the lift/stair route reaches the roof');
-  const cabana = routeBetween(ARRIVAL, 'meridian.l9.roof-cabanas-2');
-  assert.ok(cabana && cabana.length > 1, 'the roof gallery reaches a cabana');
+  const rooftop = routeBetween(ARRIVAL, 'meridian.l9.roof');
+  assert.ok(rooftop && rooftop.length > 1, 'Bank A reaches the roof');
+  const restroom = routeBetween(ARRIVAL, 'meridian.l9.roof-restrooms');
+  assert.ok(restroom && restroom.length > 1, 'the roof reaches its service rooms');
 
   const nightclub = shellById('meridian.l2.nightclub');
   assert.ok(nightclub.exits.length > 0);

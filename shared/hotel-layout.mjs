@@ -243,7 +243,7 @@ export function levelPurpose(floor) {
   if (n === BASEMENT_FLOOR) return 'Marketplace · Fashion, beauty & home';
   if (n === LOBBY_FLOOR) return 'Grand lobby, retail & dining';
   if (n === ENTERTAINMENT_FLOOR) return 'Casino, nightlife & entertainment';
-  if (n === ROOFTOP_FLOOR) return 'Rooftop resort & sky pool';
+  if (n === ROOFTOP_FLOOR) return 'Roof · Pool, bar & lounge';
   if (n === HOUSEKEEPING_FLOOR) return `Resident suites ${roomRangeLabel(n)} · Housekeeping`;
   if (HOTEL_FLOORS.includes(n)) return `Resident suites ${roomRangeLabel(n)}`;
   return 'No public access';
@@ -257,8 +257,8 @@ export function elevatorStops() {
   const stops = [];
   stops.push({
     id: ROOFTOP_FLOOR,
-    label: 'Rooftop Resort (9)',
-    description: 'Sky pool · Cabanas · Roof garden · Rooftop dining',
+    label: 'Roof (R)',
+    description: 'Pool · Bar · Lounge · Cabanas · Sky garden',
   });
   for (const floor of [...HOTEL_FLOORS].reverse()) {
     stops.push({

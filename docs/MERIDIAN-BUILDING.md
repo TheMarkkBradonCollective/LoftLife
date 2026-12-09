@@ -23,7 +23,7 @@ tests all read the same data, so a plan cannot drift from the building.
 | L1 (`1`) | Arrival porch and hall, atrium, reception, Fashion Hall, Dining Hall, spa, BOH | 7 | 17,360 m² | 9.6 m |
 | L2 (`2`) | Gaming floor, arcade, poker, nightclub, music venue, VIP salons, events | 4 | 14,080 m² | 7.2 m |
 | L3–L8 | Four suite galleries, lift lobbies, stair, one residents' annex per floor | 4 each | 2,476 m² | 3.6 m |
-| L9 (`9`) | Pool deck, cabanas, sky lounge, rooftop dining, event deck, garden | 4 | 10,496 m² | 5.4 m |
+| R (`9`) | Roof: pool, bar and large lounge as one shared destination, decks, cabanas, garden, terrace, service rooms | 1 square plate | 15,376 m² | 5.4 m |
 
 Building height 48.8 m, floor-to-floor 4.05 m, 9 m column grid.
 
@@ -70,16 +70,16 @@ re-planned interior at the city scale. Neither is done. This is decision gate G1
 | `lift-atrium-south` | B1, L1, L2 |
 | `lift-west` | B1–L8 |
 | `lift-east` | B1–L8 |
-| `lift-rear` | B1–L9 |
+| `lift-rear` | B1–L8 |
 | `lift-service` | B1, L1, L2 |
-| `stair-west`, `stair-east`, `stair-rear` | B1–L9 |
+| `stair-west`, `stair-east`, `stair-rear` | B1–L8 |
 | `stair-atrium` | B1, L1, L2 |
 | `esc-west`, `esc-east` | B1 ↔ L1 |
 
 ## Scenes
 
 `lobby` = L1 (all seven plates, one continuous floor), `marketplace` = B1,
-`casino` = L2, `hallway` = one whole residential floor, `rooftop` = L9. The old
+`casino` = L2, `hallway` = one whole residential floor, `rooftop` = the Roof (R). The old
 `boutique`, `food_court`, `offices`, `resort-wing`, `restrooms` and
 `entertainment-wing` locations remain valid map aliases that draw subsets of the same
 floors; their doors open rooms rather than teleporting.
@@ -98,8 +98,8 @@ L7 kitchen, L8 club lounge). Suite types are distinguished by
 
 ## Networked shells
 
-Every independently enterable space is also its own networked location: 483 shells (50 B1, 53
-L1, 29 L2, 55 per residential floor, 21 L9), each with a unique id (`meridian.l4.suite-402`), a
+Every independently enterable space is also its own networked location: 467 shells (50 B1, 53
+L1, 29 L2, 55 per residential floor, 5 on the Roof), each with a unique id (`meridian.l4.suite-402`), a
 configurable capacity, an access mode, its own scripts and exits, and an independent room design.
 Shells are scenes inside the one `city:main` instance, not separate servers; presence, chat and
 voice are fenced by the shell id. The master plan in this document still owns every rectangle,

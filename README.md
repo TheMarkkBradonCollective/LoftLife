@@ -170,7 +170,7 @@ known gaps, priorities and long-term roadmap. The more implementation-specific s
   301–311 … 801–811 are unchanged, suites run to 347/447/…/847, and 24 Garden Gallery rooms are
   reserved for guests); and a rooftop resort with a 36 × 20 m pool, decks, cabanas, pool bar and
   sky garden. Six lift banks, four stairs and two B1↔L1 escalators, keycard door terminals,
-  numbered suite doors and resident greetings.   The 3D interiors, the architectural drawings, the suite plans and the map all read the same module (`shared/resort-architecture.mjs`). Every independently enterable space is also its own networked location: **483 shells** (`shared/meridian-shells.mjs`) with unique ids, configurable per-shell capacity, access rules, occupancy, scripts and an independent room design, all inside the one `city:main` instance. `npm run check:meridian-shells` validates the plan, the registry and the designs; see [docs/MERIDIAN-SHELLS.md](docs/MERIDIAN-SHELLS.md). **Current
+  numbered suite doors and resident greetings.   The 3D interiors, the architectural drawings, the suite plans and the map all read the same module (`shared/resort-architecture.mjs`). Every independently enterable space is also its own networked location: **467 shells** (`shared/meridian-shells.mjs`) with unique ids, configurable per-shell capacity, access rules, occupancy, scripts and an independent room design, all inside the one `city:main` instance. `npm run check:meridian-shells` validates the plan, the registry and the designs; see [docs/MERIDIAN-SHELLS.md](docs/MERIDIAN-SHELLS.md). **Current
   limitation:** the city exterior is still a 112.2 × 23.4 m three-wing composition while the
   interiors are planned at 212 × 144 m; resolving that footprint is decision gate G1 in the
   [recovery plan](docs/RECOVERY-PLAN.md). See
@@ -357,7 +357,7 @@ docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, 
 - [docs/PLATFORM-COMPATIBILITY.md](docs/PLATFORM-COMPATIBILITY.md) — the platform module: supported
   platforms, Windows app, Android/PWA, responsive rules, graphics profiles, performance, audio,
   accessibility, testing procedures and results.
-- [docs/MERIDIAN-SHELLS.md](docs/MERIDIAN-SHELLS.md) — the 483 independently networked Meridian
+- [docs/MERIDIAN-SHELLS.md](docs/MERIDIAN-SHELLS.md) — the 467 independently networked Meridian
   locations: ids, capacity, access, transitions, presence, scripts and per-room design.
 - [docs/WHOLE-BUILDING-ARCHITECTURE.md](docs/WHOLE-BUILDING-ARCHITECTURE.md) — the whole-building
   plan: door transitions and spawns, room isolation, lift integration and capacity, floor inventory,
