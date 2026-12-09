@@ -2,7 +2,7 @@
 
 _Last updated: 9 December 2026_
 
-> **Update — 9 December 2026 (owner-approved, docs-only):** the Meridian is plus / cross-shaped with the locked L1/L2 layout below (§11): L1 has five primary rooms — Grand Atrium centre plus Fashion Wing, Dining Wing, Entertainment Wing and Lifestyle Wing, all four wings equal size; L2 has 2 wings only, left Casino (free-chip virtual entertainment only) and right Cannabis Lounge, north arm Theatre, south arm Nightclub at the front; L2 is taller than L1; there are no stairs anywhere, elevators only; estimated total 131 people at once on L1/L2; currency is Yuanzi and Tongbao. Dimensions follow the LoftLife Meridian Blueprint (master plan); where a detail sheet and the master blueprint disagree, the master blueprint governs. No code, geometry, shell registry, tests or deployment were changed by this update, and no blueprint PDFs were uploaded to the repo.
+> **Update — 9 December 2026 (owner-approved, docs-only, supersedes the earlier 9 December 2026 note on footprint, levels, elevators and Roof):** one unified building plan — **LL → 1 → 2 → 3–9 → R** (§11). Lower Level (formerly B1 / basement, Marketplace), L3–L9 and Roof are huge and square, 124.0 m × 124.0 m covering the whole plus bounding box; only L1 and L2 are plus / cross-shaped, and the square's four corners overhang empty space outside L1/L2, leaving four corners of covered empty space below (shade from the sun). L9 is not the rooftop — Roof is a separate level after L9. Elevators: 4 per bank, 8 total; only the back-side bank (Bank A, main L1 bank) goes all the way up and down (Lower Level through Roof), the front-side bank (Bank B) serves L2–L9 only; each elevator is its own moving room, max 10 people per elevator. Roof is reached only by Bank A, with a bar back-to-back with that main elevator by the pool and pool + bar + large lounge as one big room. L1 has five primary rooms — Grand Atrium centre plus Fashion Wing, Dining Wing, Entertainment Wing and Lifestyle Wing, all four wings equal size; L2 has 2 wings only, left Casino (free-chip virtual entertainment only) and right Cannabis Lounge, north arm Theatre, south arm Nightclub at the front; L2 is taller than L1; there are no stairs anywhere, elevators only; estimated total 131 people at once on L1/L2; currency is Yuanzi and Tongbao. Dimensions follow the LoftLife Meridian Blueprint (master plan); where a detail sheet and the master blueprint disagree, the master blueprint governs. No code, geometry, shell registry, tests or deployment were changed by this update, and no blueprint PDFs were uploaded to the repo. Implementation is held off until all floor plans are finished; Freebuff is to follow this merged plan.
 
 > **LoftLife is a living 3D social gaming world.** It combines immersive world exploration, responsive gameplay and multiplayer interaction with expressive avatars, personal spaces and player-created destinations. Players should have a great time without being required to roleplay.
 
@@ -119,7 +119,7 @@ LoftLife should support many kinds of player-created places, not just decorated 
 - Clothing shops are browse-and-purchase. Purchased clothing enters inventory; outfit changes happen at the home closet. Players can save unlimited outfits.
 - Personal hotel suite and player-owned worlds should feel like destinations, not admin screens.
 - Preserve the established hotel journey: enter through the lobby, use the elevator, reach the correct floor and visit a suite. Keep hotel navigation and room ownership coherent as the hotel expands.
-- The hotel foundation is now the ten-level LoftLife Meridian: B1 marketplace, L1 lobby, L2 gaming and entertainment, L3–L8 residences and L9 rooftop — one plus / cross-shaped building, the same footprint on B1, L1, L2 and L3–L8, bounding 124.0 m east–west × 124.0 m north–south, L9 rooftop on top (see §11). L1 has five primary rooms: Grand Atrium at the centre plus Fashion Wing, Dining Wing, Entertainment Wing and Lifestyle Wing. Capacity and allocation are resolved in `shared/hotel-layout.mjs` (281 suites, 47 door slots per floor, 24 guest rooms); the earlier hotel target is superseded.
+- The hotel foundation is now the LoftLife Meridian — one unified stack, **LL → 1 → 2 → 3–9 → R**: Lower Level (LL) marketplace, L1 lobby, L2 gaming and entertainment, L3–L9 residences, and Roof on top as a separate level after L9. Lower Level, L3–L9 and Roof are huge and square, 124.0 m east–west × 124.0 m north–south, covering the whole plus bounding box; only L1 and L2 are plus / cross-shaped (see §11). L1 has five primary rooms: Grand Atrium at the centre plus Fashion Wing, Dining Wing, Entertainment Wing and Lifestyle Wing. Capacity and allocation are resolved in `shared/hotel-layout.mjs` (281 suites, 47 door slots per floor, 24 guest rooms); the earlier hotel target is superseded.
 
 Every independently enterable space is a networked room, and a room is entered and left through the door that was used. The circulation, template and layout requirements are in §11.
 
@@ -165,7 +165,7 @@ The current README and implementation documentation describe these foundations. 
 - **Worlds:** player-owned spaces, publishing, access modes, collaborator permissions and building foundations.
 - **Economy:** two currencies, Yuanzi and Tongbao — wallet, TG-Banking account and card, physical cash, server-priced shop, inventory, append-only ledger and daily reward. Legacy ledger tags are read-only. No MARKS currency. Earning rates, pricing and real-money monetization remain explicit product decisions; no rates are invented here.
 - **TheCity:** A–Z diagonal streets × 1st–30th streets, city map, procedural buildings, traffic and street signals.
-- **Hotel:** the ten-level Meridian, its suites and its circulation are implemented; footprint coherence, circulation wiring and verification are tracked in the [recovery plan](docs/RECOVERY-PLAN.md). The approved building shape is the plus / cross shape in §11; the implementation status in §10/§11.8 is unchanged by this plan update.
+- **Hotel:** the Meridian, its suites and its circulation are implemented; footprint coherence, circulation wiring and verification are tracked in the [recovery plan](docs/RECOVERY-PLAN.md). The approved building shape is the unified stack in §11 (Lower Level, L3–L9 and Roof square 124.0 m × 124.0 m; only L1 and L2 plus / cross-shaped); the implementation status in §10/§11.8 is unchanged by this plan update.
 - **Transportation:** airport and travel flows plus two rideable LoftLine routes are documented in the current implementation.
 - **Testing:** automated API, permission, economy, voice, transit, city presence/capacity and Worker-path checks exist. Automated tests do not replace live two-device acceptance testing.
 
@@ -322,7 +322,7 @@ names missing external access; **Next** is unstarted. Deeper detail lives in
 
 ## 11. Whole-building architecture — requirements (10 December 2026)
 
-This section records the complete building requirements on top of the ten-level Meridian and its
+This section records the complete building requirements on top of the LoftLife Meridian (unified stack LL → 1 → 2 → 3–9 → R) and its
 281 suites. The implementation plan, integration map, floor inventory, naming comparison, permission
 matrix and test matrix are in
 [docs/WHOLE-BUILDING-ARCHITECTURE.md](docs/WHOLE-BUILDING-ARCHITECTURE.md). Nothing in this section
@@ -330,13 +330,18 @@ is claimed as built.
 
 ### 11.0 Locked building design — 9 December 2026 (owner-approved)
 
-- **Plus / cross shape:** one plus-shaped building — one long north–south arm and one long east–west arm crossing in the centre. The same plus footprint on B1, L1, L2 and L3–L8; L9 rooftop sits on top. Bounding 124.0 m east–west × 124.0 m north–south. Central gathering space and elevator bank at the crossing / centre of the plus. The rectangular hallway loop runs around the plus on each floor and is that floor's public room shell (§11.3).
+- **Unified stack — LL → 1 → 2 → 3–9 → R:** one complete building blueprint — Lower Level, L1, L2, L3, L4, L5, L6, L7, L8, L9, then Roof. No conflicting layouts, duplicated destinations, or disconnected architecture. One building, one plan.
+- **Footprint — square above and below, plus only in the middle:** Lower Level, L3–L9 and Roof are **huge and square, 124.0 m east–west × 124.0 m north–south**, covering the whole plus bounding box. **Only L1 and L2 are plus / cross-shaped** — one long north–south arm and one long east–west arm crossing in the centre, with the central gathering space and elevator bank at the crossing / centre. The square's four corners overhang empty space outside L1/L2, leaving four corners of covered empty space below — shade from the sun.
+- **Lower Level (LL, formerly B1 / basement):** the Marketplace level, huge and square like L3–L9 and Roof. The name is Lower Level throughout this plan; B1 / basement is the old name for the same level.
 - **L1 — five primary rooms:** Grand Atrium at the centre plus four wings — Fashion Wing, Dining Wing, Entertainment Wing and Lifestyle Wing. **All four wings are equal size: 44.0 m long × 36.0 m wide each.** Each wing has shops / destination rooms on both sides behind wall doors / storefronts, a central lounge in the middle, and generous clear circulation on both sides of the lounge — wide enough for a good amount of people at once. Sized for an estimated total of **131 people at once** on L1/L2.
 - **Elevators back-to-back with the front desk:** the central elevator bank shares the same wall / core as the front desk / reception — the front desk faces the lobby on one side, the elevator doors face the central gathering space on the other side. Elevators are their own room / shell, with doors in the wall (§11.4).
+- **Elevators — 4 per bank, 8 total:** two banks back-to-back in the central core from L2 up (was 6 total, ELEV-1 to ELEV-6). **Only the back-side bank (Bank A, the main L1 bank, 4 elevators) goes all the way up and down** — full range Lower Level through Roof. The **front-side bank (Bank B, 4 elevators) serves L2–L9 only** — no Lower Level, no L1, no Roof. Each elevator is essentially its own moving up-and-down room, **max 10 people per elevator**.
 - **L2 — same plus footprint as L1, 2 wings only:** left wing = **Casino**, right wing = **Cannabis Lounge**; north arm = **Theatre**, south arm = **Nightclub** at the front — the south front window looks onto the Nightclub / nightlife, giving the front of the building a nice nightlife view. The centre covers the whole middle / atrium and the other wings and covers the north and south arms also, to keep the plus shape. The centre holds the gaming hall, arcade, live music venue, DJ stage / dance floor, social bar, event space and VIP lounge. L2 is sized for an estimated total of **131 people at once**.
 - **L2 taller than L1:** L2 is 12.0 m floor-to-floor, 10.2 m clear, versus L1 at 9.6 m floor-to-floor; L1 is already tall. Heights are from the Meridian Blueprint (master plan); the second-floor detail sheet states no metre height, and the master blueprint governs.
+- **L3–L9 — elevators surrounded by rooms, lounge and chill around the floor:** on each of L3–L9 the elevators sit in the centre, surrounded by rooms, with lounge and chill / hangout stuff around the floor so players can hang out there if they choose. Per-floor amenities stay as hangout anchors: L3 Winter Garden, L4 Reading Library, L5 Fitness, L6 Sky Terrace, L7 Residents Kitchen, L8 Club Lounge.
+- **Roof — Bank A only, bar + pool + lounge as one big room:** only the main elevator that runs from L1 (Bank A) can get to the Roof — no back-to-back elevators up there, Bank B does not go to the Roof. A bar sits back-to-back with that main elevator on the Roof, by the pool area, and the pool + bar + large lounge are all one big room for players to hang out.
 - **Casino — free-chip only:** the Casino is free-chip virtual entertainment only — no real-money gambling, no cash in or out, no buying chips with real money. Gaming is virtual entertainment / multiplayer social gameplay only.
-- **No stairs anywhere:** every floor change in the whole building is by elevator only — B1, L1 to L2, the Theatre, and every venue and floor. This supersedes any earlier stair mentions in this plan (grand stairs, walkable stairs, stairwells).
+- **No stairs anywhere:** every floor change in the whole building is by elevator only — Lower Level, L1 to L2, the Theatre, and every venue and floor. This supersedes any earlier stair mentions in this plan (grand stairs, walkable stairs, stairwells).
 - **Every place its own shell:** every independently enterable room, venue, shop and space is its own networked shell with doors closed; tap a door to load in. Spawn in and out through the same door entered — just inside on entry, just outside that same door on exit; never a default spawn.
 - **Iso rule:** in iso / top-down view no ceiling shows, nothing hanging from the ceiling shows, and nothing on a gone wall shows; the only exception is third-person player mode.
 - **Currency:** Yuanzi and Tongbao, two currencies; no MARKS, no rates invented. **M3:** no local save of rooms / clothes — guest outfits / rooms stay temporary. **D9:** food / drink only from shops in the building; vitals are restored by eating / drinking bought items only, no reload reset, no free refill.
@@ -384,16 +389,19 @@ gambling, no cash in or out, no buying chips with real money. The Theatre is ent
 door in the L2 lobby and any level change inside it is by elevator only. L2 is taller than L1: 12.0 m
 floor-to-floor, 10.2 m clear, versus L1 at 9.6 m floor-to-floor (Meridian Blueprint, master plan; the
 second-floor detail sheet states no metre height). Sized for an estimated total of 131 people at once.
-- **L3–L8** each have one continuous rectangular hallway loop, a central open gathering space, the
-lifts in the centre, and suites and amenities around the outside opening onto the loop. No side
+- **L3–L9** each have one continuous rectangular hallway loop, a central open gathering space, the
+elevators in the centre surrounded by rooms, and suites and amenities around the outside opening onto the loop, with lounge and chill / hangout stuff around the floor so players can hang out there if they choose. Per-floor amenities stay as hangout anchors: L3 Winter Garden, L4 Reading Library, L5 Fitness, L6 Sky Terrace, L7 Residents Kitchen, L8 Club Lounge. No side
 corridors, dead ends or split hallway shells. That rectangular loop is the floor's public room shell.
 - **Connections — elevators only, no stairs anywhere:** every floor change in the whole building is
-by elevator only — B1, L1 to L2, the Theatre, and every venue and residential floor. There are no
+by elevator only — Lower Level, L1 to L2, the Theatre, and every venue and residential floor. There are no
 stairs, stairwells, stair doors or escalators in the building. This supersedes the earlier grand-stairs
-and walkable-stairs wording in this plan. Rooftop access is by elevator.
+and walkable-stairs wording in this plan. Roof access is by the main (Bank A) elevator only — Bank B does not go to the Roof.
 
 ### 11.4 Shared elevators
 
+- **4 elevators per bank, 8 total** (was 6 total, ELEV-1 to ELEV-6). Two banks back-to-back in the central core from L2 up.
+- **Back-side bank (Bank A, the main L1 bank, 4 elevators) goes all the way up and down** — full range Lower Level through Roof. **Front-side bank (Bank B, 4 elevators) serves L2–L9 only** — no Lower Level, no L1, no Roof.
+- **Each elevator is essentially its own moving up-and-down room, max 10 people per elevator.**
 - Each cab is a shared shell: one instance per car, never one per passenger.
 - Server-side capacity, occupancy display, refusal at capacity, and slot release on exit and on
 disconnect. Waiting players outside do not count.
@@ -427,8 +435,8 @@ architecture document are done.
 - Missing: Convention Centre, halls A/B/C, four breakouts, two boardrooms, theatre (600), cinema,
   bowling, karaoke, esports, coworking, ballroom, chapel, and a Private Social Lounge.
 - The Meridian Blueprint (master plan, 25 pages) and Second Floor Blueprint (4 pages) were supplied and updated 9 December 2026 with the locked L1/L2 layout in §11.0; the blueprint PDFs themselves are not uploaded to this repo. The QA PDF is not in this repo. The comparison is incomplete until the QA PDF is supplied, and no source document is claimed as reviewed beyond the blueprints named here.
-- The missing spaces exceed the free floor area of the current envelope. Options (annex, new basement
-  level, fewer suites) need a product decision before any geometry work.
+- The missing spaces exceed the free floor area of the current envelope. Options (annex, new Lower Level
+  area, fewer suites) need a product decision before any geometry work.
 
 ### 11.7 Camera, economy and platform
 
@@ -455,9 +463,9 @@ architecture document are done.
 
 ### 11.9 Decisions required before implementation
 
-1. **D1 — decided 9 December 2026:** residential plan is the rectangle loop with the lifts centred (§11.3); the loop is the floor's public room shell.
+1. **D1 — decided 9 December 2026:** residential plan (L3–L9) is the rectangle loop with the elevators centred and surrounded by rooms, plus lounge / chill hangout around the floor (§11.3); the loop is the floor's public room shell.
 2. **D2 — decided 9 December 2026:** L1 and L2 are each one open room shell per level, on the same plus footprint, with the locked L1 wings / L2 layout in §11.0/§11.3.
-3. **D3** Missing venues: annex, new basement level, or fewer suites.
+3. **D3** Missing venues: annex, new Lower Level area, or fewer suites.
 4. **D4** One furniture store: migrate suite items into shell layouts, or keep the legacy suite only.
 5. **D5** Door entry replaces position-derived entry, including during migration.
 
