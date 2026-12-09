@@ -39,7 +39,8 @@
     "db:seed": "node scripts/seed-catalog-neon.mjs",
     "assets:upload": "node scripts/upload-catalog-r2.mjs",
     "assets:humanforge": "node scripts/import-humanforge-clothing.mjs",
-    "assets:humanforge:dry": "node scripts/import-humanforge-clothing.mjs --dry-run"
+    "assets:humanforge:dry": "node scripts/import-humanforge-clothing.mjs --dry-run",
+    "check:interiors": "node scripts/check-interior-design.mjs"
   },
   "dependencies": {
     "@fontsource/fraunces": "^5.3.0",
