@@ -23,7 +23,7 @@ tests all read the same data, so a plan cannot drift from the building.
 | L1 (`1`) | Grand Atrium and the Fashion, Dining, Entertainment and Lifestyle Wings | 5 | 7,776 m² | 9.6 m |
 | L2 (`2`) | Plus-shaped entertainment floor: theatre, nightclub, casino, cannabis lounge, arcade, music, events | 5 | 12,960 m² | 12.0 m |
 | L3–L9 | Seven 124 × 124 m residential floors: central lift core, continuous loop, suites, one amenity per floor | 1 each | 15,376 m² | 3.6 m |
-| Roof (`10`) | Pool deck, cabanas, sky lounge, rooftop dining, event deck, garden | 4 | 10,496 m² | 5.4 m |
+| R (`10`) | One shared pool, bar and large lounge; decks, cabanas, garden and four service rooms | 1 square plate | 15,376 m² | 5.4 m |
 
 Building height 52.4 m, floor-to-floor 4.05 m, 9 m column grid.
 
@@ -72,13 +72,14 @@ re-planned interior at the city scale. Neither is done. This is decision gate G1
 | `lift-west`, `lift-east`, `lift-rear`, `lift-service` | B1, L1, L2 |
 | `lift-bank-a` | B1, L1, L2, L3–L9, Roof (4 cars) |
 | `lift-bank-b` | L2, L3–L9 (4 cars) |
-| `stair-west`, `stair-east`, `stair-rear`, `stair-atrium` | B1, L1, L2 only; no stairs above L2 |
-| `esc-west`, `esc-east` | B1 ↔ L1 |
+| `stair-west`, `stair-east`, `stair-rear`, `stair-atrium` | retired: no level change (approved plan has no stairs) |
+| `lift-bank-a` | LL, L1, L2–L9, Roof: four cars of ten |
+| `lift-bank-b` | L2–L9: four cars of ten |
 
 ## Scenes
 
 `lobby` = L1 (all seven plates, one continuous floor), `marketplace` = B1,
-`casino` = L2, `hallway` = one whole residential floor, `rooftop` = L9. The old
+`casino` = L2, `hallway` = one whole residential floor, `rooftop` = the Roof (R). The old
 `boutique`, `food_court`, `offices`, `resort-wing`, `restrooms` and
 `entertainment-wing` locations remain valid map aliases that draw subsets of the same
 floors; their doors open rooms rather than teleporting.
@@ -116,7 +117,7 @@ lobby is a destination, never the spawn point.
 
 `validateArchitecture()` must return an empty problem list, and does: eleven levels,
 three podium plates on 0/1/2, seven 124 × 124 m residential plates, 305 suites,
-continuous residential loops, two residential lift banks, two B1↔L1 escalators,
+continuous residential loops, two four-car atrium lift banks, no stairs or escalators,
 a 36 × 20 m pool and the full Roof programme.
 
 `npm run plans:render` regenerates the drawings; `npm test` runs the acceptance

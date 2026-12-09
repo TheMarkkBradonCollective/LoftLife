@@ -203,7 +203,7 @@ cover any of that.
 
 ## 6. Floor-by-floor inventory
 
-Counts come from `shellSummary()`; names from `LEVELS[*].spaces`. 483 shells, 281 suites.
+Counts come from `shellSummary()`; names from `LEVELS[*].spaces`. 467 shells, 281 suites.
 
 ### B1 — Marketplace · 50 shells
 
@@ -261,12 +261,14 @@ amenities open onto it; lifts in the centre; no stairwell. Today the floor is a 
 plus an 8.4 × 43 m rear gallery, its five circulation shells, and a stairwell
 (`gallery-N-stairs`, `shared/stairs.mjs`).
 
-### L9 — Rooftop Resort · 21 shells
+### R — Roof · 5 shells
 
-Lift & Stair Arrival (60, named "Pool Arrival" in the brief), Meridian Sky Pool (80), West/East Sun
-Decks, North/South Pool Decks, four Private Cabanas, Skyline Pool Bar, Sky Lounge, Viewing Terrace,
-Rooftop Dining, Social Lounge, Event Deck (100), Sky Garden, Changing Rooms, plant, restrooms,
-service store.
+**Built 10 December 2026 (Assignment 5).** The Roof is its own level above the Residences: one
+124 m × 124 m square plate, reached by Bank A only. The pool, the bar and the large lounge are one
+shared shell (`meridian.r.roof`, capacity 140) so all roof players are in one scene; the four
+enclosed service rooms are separate shells. The named zones (arrival, pool, four decks, cabanas,
+lounge, sky lounge, viewing terrace, dining, event deck, garden) stay in the plan for the map and
+the directory. See [ROOFTOP.md](ROOFTOP.md).
 
 ### Footprint
 
@@ -301,7 +303,7 @@ Statuses: **correct** = exists with the brief's name; **renamed** = exists under
 | Gym (L2 list in the brief) | **conflict** | Residents Fitness Studio on L5 only | decide: L2 gym plus L5 studio, or one |
 | Gallery / Library | **conflict** | shops on B1/L1, Reading Library on L4 | decide which the brief means as a shell |
 | Music / DJ | correct | Live Music Venue, DJ Stage & Dance Floor | none |
-| Ten levels, 281 suites | correct | 483 shells, 281 suites | none |
+| Ten levels, 281 suites | correct | 467 shells, 281 suites | none |
 
 **Conflict that needs a decision first:** the missing spaces total far more floor area than the free
 plates on L2. A Convention Centre at 2,800 m² plus four breakouts, two boardrooms and a 600-seat

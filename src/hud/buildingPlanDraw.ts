@@ -742,7 +742,11 @@ export function drawBuildingPlan(
     ctx.fillText(drawingIdForLevel(level.number), 12, height - 30);
     ctx.font = "600 10px 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif";
     ctx.fillStyle = MID;
-    ctx.fillText(`LEVEL ${level.number} · ${level.name.toUpperCase()}`, 12, height - 17);
+    // The roof is level R, not the tenth number. Keep the tag canonical and
+    // trim a long name so it cannot run under the CLG line.
+    const tag =
+      (level as unknown as { label?: string }).label ?? (level.number === 0 ? 'B1' : `${level.number}`);
+    ctx.fillText(fitBlockText(ctx, `LEVEL ${tag} · ${level.name.toUpperCase()}`, 176), 12, height - 17);
     ctx.font = "400 9px 'JetBrains Mono', ui-monospace, monospace";
     ctx.fillStyle = SOFT;
     ctx.fillText(
@@ -1029,6 +1033,16 @@ export function hitTestPlan(
     }
   }
   return best;
+}
+
+/** Trim a caption so it fits the title block instead of running under the next line. */
+function fitBlockText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  let trimmed = text;
+  while (trimmed.length > 1 && ctx.measureText(`${trimmed}…`).width > maxWidth) {
+    trimmed = trimmed.slice(0, -1);
+  }
+  return `${trimmed.trimEnd()}…`;
 }
 
 export { SUITE_FIXTURES, SUITE_ZONES };

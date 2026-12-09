@@ -4177,147 +4177,374 @@ export function buildMeridianAnnex(): { group: THREE.Group; blockers: Blocker[];
   return null;
 }
 
-/* ─────────────────────────── Level 9 · Rooftop resort ─────────────────── */
+/* ───────────────────────────── R · The Roof ───────────────────────────── */
+
+/**
+ * The Roof (R) is one shared destination on one square 124 m × 124 m plate:
+ * the pool, the bar and the large lounge are one continuous open room, so a
+ * player at the pool, at the bar and in the lounge is in the same place and
+ * the same networked shell. The bar sits back to back with Bank A, the main L1
+ * lift, and Bank A is the only vertical route: no other bank stops here and the
+ * building has no stairs.
+ *
+ * Everything below reads its rectangles from shared/resort-architecture.mjs.
+ * The named zones are parts of the one roof room: they give the deck, the map
+ * and the directory place names, and only the four enclosed service rooms have
+ * walls and doors.
+ */
+
+/** A palm: ringed trunk, arching fronds and a few coconuts. */
+function roofPalm(height = 5.6, lean = 0, seeds = 3) {
+  const g = new THREE.Group();
+  const trunkMat = material(0x8a6a48, { roughness: 0.92 });
+  const ringMat = material(0x74563a, { roughness: 0.95 });
+  const frondMat = material(0x3d7a3c, { roughness: 0.84, side: THREE.DoubleSide });
+  const frondLight = material(0x4f8f45, { roughness: 0.82, side: THREE.DoubleSide });
+  const steps = 8;
+  const top = new THREE.Vector3();
+  for (let i = 0; i < steps; i += 1) {
+    const t = i / steps;
+    const r = 0.3 - t * 0.12;
+    const seg = box(r * 2, height / steps + 0.03, r * 2, i % 2 ? ringMat : trunkMat);
+    seg.position.set(lean * t * t * 1.6, (t + 0.5) * (height / steps), lean * t * t * 0.9);
+    g.add(seg);
+    top.set(lean * 1.6, height, lean * 0.9);
+  }
+  for (let i = 0; i < 11; i += 1) {
+    const a = (i / 11) * Math.PI * 2 + seeds * 0.21;
+    const droop = i % 2 ? 0.5 : 0.68;
+    const len = i % 3 === 0 ? 3.0 : 2.4;
+    const frond = box(0.36, 0.05, len, i % 2 ? frondMat : frondLight);
+    frond.position.set(top.x + Math.cos(a) * len * 0.44, top.y - 0.15 - droop * 0.4, top.z + Math.sin(a) * len * 0.44);
+    frond.rotation.y = -a + Math.PI / 2;
+    frond.rotation.x = droop;
+    g.add(frond);
+    const tip = box(0.22, 0.04, len * 0.62, frondMat);
+    tip.position.set(top.x + Math.cos(a) * len * 0.9, top.y - 0.5 - droop * 0.5, top.z + Math.sin(a) * len * 0.9);
+    tip.rotation.y = -a + Math.PI / 2;
+    tip.rotation.x = droop + 0.45;
+    g.add(tip);
+  }
+  for (let i = 0; i < 4; i += 1) {
+    const a = (i / 4) * Math.PI * 2;
+    const nut = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), material(0x5d4a25, { roughness: 0.8 }));
+    nut.position.set(top.x + Math.cos(a) * 0.24, top.y - 0.28, top.z + Math.sin(a) * 0.24);
+    g.add(nut);
+  }
+  return g;
+}
 
 export function buildMeridianRooftop(): RooftopHandles {
-  const level = levelByNumber(10)!;
+  const level = levelByNumber(LEVEL_ROOFTOP)!;
   const plates = levelPlates(level) as Rect[];
   const group = new THREE.Group();
   const blockers: Blocker[] = [];
-  // The pool basin: a real hole in the central deck, water, steps and coping.
-  // The central plate is decked and slabbed around the basin (below), so the
-  // ground pass covers only the other plates; otherwise the full floor and
-  // slab would lid the pool and the 36 × 20 m water would never show.
-  const pool = { x: -18, z: -6, w: 36, d: 20, depth: 1.4 };
-  const central = plates[0];
-  buildGround(group, plates.slice(1), MAT.deck, false);
-  const bounds = boundsOf(plates);
-  const floorRay = new THREE.Mesh(
-    new THREE.PlaneGeometry(bounds.w, bounds.d),
-    new THREE.MeshBasicMaterial({ visible: false })
-  );
-  floorRay.rotation.x = -Math.PI / 2;
-  floorRay.position.set(bounds.x + bounds.w / 2, 0.012, bounds.z + bounds.d / 2);
-  group.add(floorRay);
-  {
-    // Structural slab around the basin.
-    for (const r of [
-      { x: central.x, z: central.z, w: central.w, d: pool.z - central.z },
-      { x: central.x, z: pool.z + pool.d, w: central.w, d: central.z + central.d - (pool.z + pool.d) },
-      { x: central.x, z: pool.z, w: pool.x - central.x, d: pool.d },
-      { x: pool.x + pool.w, z: pool.z, w: central.x + central.w - (pool.x + pool.w), d: pool.d },
-    ]) {
-      const slab = box(r.w, 0.4, r.d, MAT.charcoal);
-      slab.position.set(r.x + r.w / 2, -0.21, r.z + r.d / 2);
-      group.add(slab);
-    }
-  }
-  const deck = new THREE.Shape();
-  deck.moveTo(central.x, central.z);
-  deck.lineTo(central.x + central.w, central.z);
-  deck.lineTo(central.x + central.w, central.z + central.d);
-  deck.lineTo(central.x, central.z + central.d);
-  deck.closePath();
-  const hole = new THREE.Path();
-  hole.moveTo(pool.x, pool.z);
-  hole.lineTo(pool.x, pool.z + pool.d);
-  hole.lineTo(pool.x + pool.w, pool.z + pool.d);
-  hole.lineTo(pool.x + pool.w, pool.z);
-  hole.closePath();
-  deck.holes.push(hole);
-  const deckMesh = new THREE.Mesh(new THREE.ShapeGeometry(deck), MAT.deck);
+  const seats: RooftopSeat[] = [];
+  const anchors: RooftopAnchor[] = [];
+  const zone = (id: string): Rect => {
+    const space = levelSpaces(level).find((entry: PlanSpace) => entry.id === id);
+    if (!space) throw new Error(`the roof plan is missing ${id}`);
+    return space.rect as Rect;
+  };
+
+  const lift = CORES['lift-atrium-north'];
+  const arrival = zone('roof-arrival');
+  const barRect = zone('roof-bar');
+  const pool = { ...zone('roof-pool'), depth: 1.4 };
+  const deckNorth = zone('roof-deck-north');
+  const deckSouth = zone('roof-deck-south');
+  const deckWest = zone('roof-deck-west');
+  const deckEast = zone('roof-deck-east');
+  const cabanas = zone('roof-cabanas');
+  const lounge = zone('roof-social-lounge');
+  const skyLounge = zone('roof-sky-lounge');
+  const terrace = zone('roof-viewing-terrace');
+  const garden = zone('roof-garden');
+  const dining = zone('roof-dining');
+  const eventDeck = zone('roof-event-deck');
+
+  const deckMat = material(0x8a5c34, { roughness: 0.72 });
+  const walkMat = material(0xc9bca4, { roughness: 0.62 });
+  const copingMat = material(0xe6dcc8, { roughness: 0.5 });
+  const tileMat = material(0xd9e6e4, { roughness: 0.4 });
+  const gravelMat = material(0xb9ab92, { roughness: 1 });
+  const planterMat = material(0x9a8a72, { roughness: 0.9 });
+  const soilMat = material(0x3d2d22, { roughness: 1 });
+  const bronzeMat = material(0x9a7340, { roughness: 0.35, metalness: 0.6 });
+  const steelMat = material(0x3a3d44, { roughness: 0.42, metalness: 0.55 });
+  const shadeMat = material(0xf1e8d8, { roughness: 0.92, side: THREE.DoubleSide });
+  const glowMat = new THREE.MeshStandardMaterial({
+    color: 0x2a2116,
+    roughness: 0.3,
+    emissive: 0xffd79a,
+    emissiveIntensity: 1.9,
+  });
+  const waterGlow = new THREE.MeshStandardMaterial({
+    color: 0x1d6f7e,
+    roughness: 0.2,
+    emissive: 0x2fa9b8,
+    emissiveIntensity: 0.8,
+  });
+  const fireGlow = new THREE.MeshStandardMaterial({
+    color: 0x2a1006,
+    roughness: 0.55,
+    emissive: 0xff8a3a,
+    emissiveIntensity: 2.2,
+  });
+
+  /* ── Structural slab and the teak deck with its pool cut-out ─────────── */
+
+  // A Shape is drawn in XY and then laid flat by rotating -90° about X, which
+  // maps shape Y to -Z. Author the outline in (x, -z) so the deck and its pool
+  // hole land on the plan's real coordinates.
+  const deckShape = new THREE.Shape();
+  deckShape.moveTo(plate.x, -plate.z);
+  deckShape.lineTo(plate.x + plate.w, -plate.z);
+  deckShape.lineTo(plate.x + plate.w, -(plate.z + plate.d));
+  deckShape.lineTo(plate.x, -(plate.z + plate.d));
+  deckShape.closePath();
+  const poolHole = new THREE.Path();
+  poolHole.moveTo(pool.x, -pool.z);
+  poolHole.lineTo(pool.x, -(pool.z + pool.d));
+  poolHole.lineTo(pool.x + pool.w, -(pool.z + pool.d));
+  poolHole.lineTo(pool.x + pool.w, -pool.z);
+  poolHole.closePath();
+  deckShape.holes.push(poolHole);
+  // The structural slab takes the same pool opening, so the basin is a real
+  // hole through the deck and not a dark patch on a solid plate.
+  const slab = new THREE.Mesh(new THREE.ShapeGeometry(deckShape), MAT.charcoal);
+  slab.rotation.x = -Math.PI / 2;
+  slab.position.y = -0.08;
+  group.add(slab);
+  const deckMesh = new THREE.Mesh(new THREE.ShapeGeometry(deckShape), deckMat);
   deckMesh.rotation.x = -Math.PI / 2;
   deckMesh.position.y = 0.02;
   deckMesh.receiveShadow = true;
   group.add(deckMesh);
 
+  // Plank joints: one strip per 3 m board, so the deck reads as teak. A strip
+  // over the pool is split into the boards north and south of the water.
+  {
+    const jointMat = material(0x6d4726, { roughness: 0.8 });
+    for (let x = plate.x + 1.5; x < plate.x + plate.w - 1; x += 3) {
+      const spans: [number, number][] = [];
+      if (x > pool.x - 0.1 && x < pool.x + pool.w + 0.1) {
+        spans.push([plate.z + 0.4, pool.z - plate.z - 0.4]);
+        spans.push([pool.z + pool.d, plate.z + plate.d - 0.4 - (pool.z + pool.d)]);
+      } else {
+        spans.push([plate.z + 0.4, plate.d - 0.8]);
+      }
+      for (const [z0, dz] of spans) {
+        if (dz <= 0.2) continue;
+        const joint = box(0.045, 0.012, dz, jointMat);
+        joint.position.set(x, 0.03, z0 + dz / 2);
+        group.add(joint);
+      }
+    }
+  }
+
+  // A stone promenade ring on the four edges: the safety walk behind the rail.
+  for (const strip of [
+    { x: plate.x, z: plate.z, w: plate.w, d: 3 },
+    { x: plate.x, z: plate.z + plate.d - 3, w: plate.w, d: 3 },
+    { x: plate.x, z: plate.z, w: 3, d: plate.d },
+    { x: plate.x + plate.w - 3, z: plate.z, w: 3, d: plate.d },
+  ] as Rect[]) {
+    const walk = box(strip.w, 0.06, strip.d, walkMat);
+    walk.position.set(strip.x + strip.w / 2, 0.025, strip.z + strip.d / 2);
+    group.add(walk);
+  }
+
+  // The pool basin: floor, four tiled walls, water, coping, steps and lights.
   for (const [w, h, d, x, y, z] of [
     [pool.w, 0.2, pool.d, pool.x + pool.w / 2, -pool.depth, pool.z + pool.d / 2],
-    [pool.w, pool.depth, 0.25, pool.x + pool.w / 2, -pool.depth / 2, pool.z],
-    [pool.w, pool.depth, 0.25, pool.x + pool.w / 2, -pool.depth / 2, pool.z + pool.d],
-    [0.25, pool.depth, pool.d, pool.x, -pool.depth / 2, pool.z + pool.d / 2],
-    [0.25, pool.depth, pool.d, pool.x + pool.w, -pool.depth / 2, pool.z + pool.d / 2],
+    [pool.w, pool.depth, 0.3, pool.x + pool.w / 2, -pool.depth / 2, pool.z],
+    [pool.w, pool.depth, 0.3, pool.x + pool.w / 2, -pool.depth / 2, pool.z + pool.d],
+    [0.3, pool.depth, pool.d, pool.x, -pool.depth / 2, pool.z + pool.d / 2],
+    [0.3, pool.depth, pool.d, pool.x + pool.w, -pool.depth / 2, pool.z + pool.d / 2],
   ] as const) {
-    const piece = box(w, h, d, material(0xd9e6e4, { roughness: 0.4 }));
+    const piece = box(w, h, d, tileMat);
     piece.position.set(x, y, z);
     group.add(piece);
   }
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(pool.w - 0.1, pool.d - 0.1), MAT.water);
+  // Liner and water: a light tiled floor under a shallow, lit sheet of water, so
+  // the sky pool reads as water and not as a hole in the deck.
+  const liner = new THREE.Mesh(new THREE.PlaneGeometry(pool.w - 0.4, pool.d - 0.4), tileMat);
+  liner.rotation.x = -Math.PI / 2;
+  liner.position.set(pool.x + pool.w / 2, -pool.depth + 0.12, pool.z + pool.d / 2);
+  group.add(liner);
+  const poolWater = new THREE.MeshPhysicalMaterial({
+    color: 0x2fa9b8,
+    emissive: 0x0d5f6e,
+    emissiveIntensity: 0.45,
+    roughness: 0.12,
+    metalness: 0.05,
+    transparent: true,
+    opacity: 0.82,
+    side: THREE.DoubleSide,
+  });
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(pool.w - 0.1, pool.d - 0.1), poolWater);
   water.rotation.x = -Math.PI / 2;
-  water.position.set(pool.x + pool.w / 2, -0.18, pool.z + pool.d / 2);
+  water.position.set(pool.x + pool.w / 2, -0.22, pool.z + pool.d / 2);
   group.add(water);
-  // The Meridian arc: a bronze half-ring spanning the sky pool, the
-  // building's signature on the skyline (the city exterior draws the same arc).
-  {
-    const arcR = pool.w / 2 + 1.2;
-    const arc = new THREE.Mesh(new THREE.TorusGeometry(arcR, 0.32, 10, 72, Math.PI), MAT.bronze);
-    arc.scale.set(1, 4.9 / arcR, 1);
-    arc.position.set(pool.x + pool.w / 2, 0.1, pool.z + pool.d / 2);
-    arc.castShadow = true;
-    group.add(arc);
-    for (const side of [-1, 1]) {
-      blockers.push({ x: pool.x + pool.w / 2 + side * arcR, z: pool.z + pool.d / 2, hw: 0.45, hd: 0.45 });
-    }
-  }
-  // Coping is a rim, not a lid: four strips round the basin edge.
-  const copingMat = material(0xe6dcc8, { roughness: 0.5 });
-  const rim = 0.45;
   for (const [w, d, x, z] of [
-    [pool.w + rim * 2, rim, pool.x + pool.w / 2, pool.z - rim / 2],
-    [pool.w + rim * 2, rim, pool.x + pool.w / 2, pool.z + pool.d + rim / 2],
-    [rim, pool.d, pool.x - rim / 2, pool.z + pool.d / 2],
-    [rim, pool.d, pool.x + pool.w + rim / 2, pool.z + pool.d / 2],
+    [pool.w + 1.0, 0.5, pool.x + pool.w / 2, pool.z - 0.25],
+    [pool.w + 1.0, 0.5, pool.x + pool.w / 2, pool.z + pool.d + 0.25],
+    [0.5, pool.d, pool.x - 0.25, pool.z + pool.d / 2],
+    [0.5, pool.d, pool.x + pool.w + 0.25, pool.z + pool.d / 2],
   ] as const) {
-    const coping = box(w, 0.12, d, copingMat);
-    coping.position.set(x, 0.06, z);
+    const coping = box(w, 0.14, d, copingMat);
+    coping.position.set(x, 0.07, z);
     group.add(coping);
   }
-  blockers.push({ x: pool.x + pool.w / 2, z: pool.z + pool.d / 2, hw: pool.w / 2, hd: pool.d / 2 });
-  // Shallow steps at the north-west corner.
+  // Lane markers, so the pool reads as a swimming pool and not a pond.
+  for (let i = 1; i < 4; i += 1) {
+    const lane = box(pool.w - 1.4, 0.02, 0.12, waterGlow);
+    lane.position.set(pool.x + pool.w / 2, -0.16, pool.z + (pool.d / 4) * i);
+    group.add(lane);
+  }
   for (let i = 0; i < 3; i += 1) {
-    const step = box(4, 0.18, 1.0 - i * 0.3, material(0xe4eeec, { roughness: 0.35 }));
-    step.position.set(pool.x + 3, -0.5 + i * 0.18, pool.z + 0.7);
+    const step = box(1.1, 0.18, 5.0 - i * 0.9, material(0xe4eeec, { roughness: 0.35 }));
+    step.position.set(pool.x + 0.9 + i * 0.55, -0.86 + i * 0.18, pool.z + pool.d / 2);
     group.add(step);
   }
+  for (const [x, z] of [
+    [pool.x + 1, pool.z + 1],
+    [pool.x + pool.w - 1, pool.z + 1],
+    [pool.x + 1, pool.z + pool.d - 1],
+    [pool.x + pool.w - 1, pool.z + pool.d - 1],
+  ] as const) {
+    const light = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), waterGlow);
+    light.position.set(x, -pool.depth + 0.35, z);
+    group.add(light);
+  }
+  blockers.push({ x: pool.x + pool.w / 2, z: pool.z + pool.d / 2, hw: pool.w / 2 + 0.1, hd: pool.d / 2 + 0.1 });
 
-  // Cabanas along the south deck.
+  /* ── Perimeter safety boundary: planter rail, glass, handrail ─────────── */
+
+  {
+    const posts: THREE.Vector3[] = [];
+    const edge = 0.35;
+    for (let x = plate.x + 1; x <= plate.x + plate.w - 1; x += 3) {
+      posts.push(new THREE.Vector3(x, 0, plate.z + edge), new THREE.Vector3(x, 0, plate.z + plate.d - edge));
+    }
+    for (let z = plate.z + 1; z <= plate.z + plate.d - 1; z += 3) {
+      posts.push(new THREE.Vector3(plate.x + edge, 0, z), new THREE.Vector3(plate.x + plate.w - edge, 0, z));
+    }
+    const postMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.08, 1.15, 0.08), bronzeMat, posts.length);
+    const m4 = new THREE.Matrix4();
+    posts.forEach((p, i) => {
+      m4.makeTranslation(p.x, 0.575, p.z);
+      postMesh.setMatrixAt(i, m4);
+    });
+    postMesh.instanceMatrix.needsUpdate = true;
+    group.add(postMesh);
+    for (const [w, d, x, z] of [
+      [plate.w, 0.06, plate.x + plate.w / 2, plate.z + edge],
+      [plate.w, 0.06, plate.x + plate.w / 2, plate.z + plate.d - edge],
+      [0.06, plate.d, plate.x + edge, plate.z + plate.d / 2],
+      [0.06, plate.d, plate.x + plate.w - edge, plate.z + plate.d / 2],
+    ] as const) {
+      const glass = box(w, 1.0, d, MAT.glass);
+      glass.position.set(x, 0.55, z);
+      group.add(glass);
+      const cap = box(w + 0.04, 0.06, d + 0.04, bronzeMat);
+      cap.position.set(x, 1.13, z);
+      group.add(cap);
+      blockers.push({ x, z, hw: Math.max(w / 2, 0.08), hd: Math.max(d / 2, 0.08) });
+    }
+  }
+
+  /* ── Bar, back to back with Bank A ────────────────────────────────────── */
+
+  const barCentre = { x: barRect.x + barRect.w / 2, z: barRect.z + barRect.d / 2 };
+  // The counter runs north-south on the pool side of the bar, so the lift court
+  // and Bank A stay clear and every stool looks across the water.
+  const counterX = barRect.x + barRect.w - 2;
+  const counterLen = barRect.d - 1.5;
+  place(group, counter(counterLen, MAT.walnut, MAT.stone), counterX, 0, barCentre.z, Math.PI / 2);
+  place(group, barBack(counterLen - 1.2), counterX - 3.4, 0, barCentre.z, Math.PI / 2);
+  blockers.push({ x: counterX, z: barCentre.z, hw: 0.5, hd: counterLen / 2 });
+  blockers.push({ x: counterX - 3.4, z: barCentre.z, hw: 0.4, hd: (counterLen - 1.2) / 2 });
   for (let i = 0; i < 6; i += 1) {
-    const x = -28 + i * 3.8;
-    const z = 22.6;
-    const canopy = box(3.0, 0.16, 2.6, MAT.fabricLinen);
-    canopy.position.set(x, 2.5, z);
+    const z = barCentre.z - 3.4 + i * 1.35;
+    addStool(counterX + 1.0, z, -Math.PI / 2);
+    seats.push({
+      id: `roof-bar-stool-${i}`,
+      label: 'Bar Stool',
+      seatPos: { x: counterX + 1.0, y: 0.62, z },
+      approachPos: { x: counterX + 2.2, z },
+      facingYaw: -Math.PI / 2,
+    });
+  }
+  anchors.push({ id: 'roof-bar', label: 'Rooftop Bar', hint: 'Order a drink by the pool', x: counterX + 2.6, z: barCentre.z + 4.6, range: 3.2, serves: 'drink' });
+  // Bar pergola and its pendant run.
+  for (const [x, z] of [
+    [barRect.x + 1, barRect.z + 1],
+    [barRect.x + barRect.w - 1, barRect.z + 1],
+    [barRect.x + 1, barRect.z + barRect.d - 1],
+    [barRect.x + barRect.w - 1, barRect.z + barRect.d - 1],
+  ] as const) {
+    const post = box(0.14, 3.1, 0.14, bronzeMat);
+    post.position.set(x, 1.55, z);
+    group.add(post);
+    blockers.push({ x, z, hw: 0.12, hd: 0.12 });
+  }
+  {
+    const canopy = box(barRect.w, 0.16, 4.4, shadeMat);
+    canopy.position.set(barCentre.x, 3.15, barRect.z + 2.4);
     group.add(canopy);
-    for (const sx of [-1.35, 1.35]) {
-      for (const sz of [-1.1, 1.1]) {
-        const post = box(0.1, 2.5, 0.1, MAT.brass);
+    for (let i = 0; i < 5; i += 1) {
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), glowMat);
+      lamp.position.set(barRect.x + 3 + i * 4.4, 2.6, barRect.z + barRect.d - 2.2);
+      group.add(lamp);
+    }
+  }
+
+  /* ── Cabanas along the south pool deck ────────────────────────────────── */
+
+  for (let i = 0; i < 6; i += 1) {
+    const x = cabanas.x + 2.6 + i * 5.6;
+    const z = cabanas.z + cabanas.d / 2;
+    const canopy = box(4.2, 0.16, 3.4, shadeMat);
+    canopy.position.set(x, 2.55, z);
+    group.add(canopy);
+    for (const sx of [-1.9, 1.9]) {
+      for (const sz of [-1.5, 1.5]) {
+        const post = box(0.1, 2.5, 0.1, bronzeMat);
         post.position.set(x + sx, 1.25, z + sz);
         group.add(post);
       }
     }
-    // Linen drapes at the back and sides, a daybed under the canopy.
-    const drape = box(3.0, 2.3, 0.05, MAT.fabricLinen);
-    drape.position.set(x, 1.3, z + 1.2);
-    group.add(drape);
-    for (const sx of [-1.4, 1.4]) {
-      const side = box(0.05, 2.3, 0.9, MAT.fabricLinen);
-      side.position.set(x + sx, 1.3, z + 0.7);
-      group.add(side);
-    }
-    const daybed = box(2.4, 0.42, 1.6, MAT.walnut);
-    daybed.position.set(x, 0.21, z + 0.2);
+    const back = box(4.2, 2.3, 0.06, shadeMat);
+    back.position.set(x, 1.3, z + 1.6);
+    group.add(back);
+    const daybed = box(3.2, 0.42, 2.0, MAT.walnut);
+    daybed.position.set(x, 0.21, z + 0.1);
     group.add(daybed);
-    const mattress = box(2.3, 0.18, 1.5, i % 2 ? MAT.fabricSage : MAT.fabricBlush);
-    mattress.position.set(x, 0.51, z + 0.2);
+    const mattress = box(3.1, 0.18, 1.9, i % 2 ? MAT.fabricSage : MAT.fabricLinen);
+    mattress.position.set(x, 0.51, z + 0.1);
     group.add(mattress);
-    blockers.push({ x, z, hw: 1.5, hd: 1.3 });
+    blockers.push({ x, z, hw: 2.1, hd: 1.7 });
+    seats.push({ id: `roof-cabana-${i}`, label: 'Cabana Daybed', seatPos: { x, y: 0.64, z: z + 0.1 }, approachPos: { x, z: z - 2.4 }, facingYaw: 0 });
   }
+  anchors.push({ id: 'roof-cabanas', label: 'Private Cabanas', hint: 'A daybed, shade and pool service', x: cabanas.x + cabanas.w - 2, z: cabanas.z - 1.2, range: 4 });
 
-  const seats: RooftopSeat[] = [];
-  for (let i = 0; i < 6; i += 1) {
-    const x = -28 + i * 3.8;
-    seats.push({ id: `roof-cabana-${i}`, label: 'Cabana Daybed', seatPos: { x, y: 0.62, z: 22.8 }, approachPos: { x, z: 20.9 }, facingYaw: Math.PI });
+  /* ── Pool seating: loungers and shade sails ───────────────────────────── */
+
+  function addStool(x: number, z: number, yaw: number) {
+    const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.1, 14), MAT.fabricForest);
+    seat.position.set(x, 0.68, z);
+    group.add(seat);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.68, 10), MAT.bronze);
+    leg.position.set(x, 0.34, z);
+    group.add(leg);
+    const back = box(0.44, 0.34, 0.06, MAT.fabricForest);
+    back.position.set(x + Math.sin(yaw + Math.PI) * 0.22, 0.92, z + Math.cos(yaw + Math.PI) * 0.22);
+    back.rotation.y = yaw;
+    group.add(back);
+    blockers.push({ x, z, hw: 0.28, hd: 0.28 });
   }
-  const anchors: RooftopAnchor[] = [];
   const addLounger = (x: number, z: number, yaw: number) => {
     place(group, lounger(), x, 0, z, yaw);
     blockers.push({ x, z, hw: 0.42, hd: 1.0 });
@@ -4329,155 +4556,373 @@ export function buildMeridianRooftop(): RooftopHandles {
       facingYaw: yaw,
     });
   };
-  for (let i = 0; i < 7; i += 1) {
-    addLounger(-26 + i * 2.4, -10.5, Math.PI);
-    addLounger(-26 + i * 2.4, 16.4, 0);
+  for (let i = 0; i < 8; i += 1) {
+    addLounger(deckNorth.x + 2.4 + i * 4.2, deckNorth.z + 3, 0);
+    addLounger(deckSouth.x + 2.4 + i * 4.2, deckSouth.z + 3, Math.PI);
   }
   for (let i = 0; i < 4; i += 1) {
-    addLounger(-29.4, -4 + i * 3.6, -Math.PI / 2);
-    addLounger(29.4, -4 + i * 3.6, Math.PI / 2);
+    addLounger(deckWest.x + 3, deckWest.z + 3 + i * 4.4, -Math.PI / 2);
+    addLounger(deckEast.x + 3, deckEast.z + 3 + i * 4.4, Math.PI / 2);
   }
-  for (let i = 0; i < 6; i += 1) {
-    addLounger(-80 + i * 3.0, 6, -Math.PI / 2);
-    addLounger(48 + i * 3.0, 6, Math.PI / 2);
-  }
-
-  // Rooms: the plan's enclosed rooftop programme.
-  const rooms = planRoomList(level as unknown as { spaces: PlanSpace[] });
-  const circulation = rooms.filter((room) => room.kind === 'circulation').map((room) => room.rect);
-  const rnd = seededRandom(23);
-  // Back-of-house and desk rooms on the roof get the same fit-out as the rest
-  // of the building. The decks, pool, cabanas and lounges keep their rooftop
-  // set pieces below.
-  const ROOF_FIT_OUT = new Set(['restroom', 'store', 'service', 'office', 'frontdesk']);
-  for (const room of rooms) {
-    if (room.kind === 'circulation' || room.kind === 'outdoor') continue;
-    const opening = circulationOpening(room.rect, circulation) ?? { side: 'south' as const, at: room.rect.x + room.rect.w / 2, width: 1.4 };
-    const openings: Opening[] = [opening];
-    if (room.door) openings.push({ side: room.door.wall, at: room.door.at, width: room.door.width });
-    roomWalls(group, blockers, room.rect, 3.0, openings);
-    // Finish: floor, name fascia, bronze portal and lit windows on its deck face.
-    const roofTheme = themeFor(room);
-    floorFinish(group, roofTheme, room.rect);
-    if (room.kind === 'amenity') shopfront(group, room, opening, 3.0, roofTheme);
-    if (!ROOF_FIT_OUT.has(roofTheme)) continue;
-    const roofSink: FinishSink = { blockers: [], seats: [], anchors: [] };
-    finishRoom(group, group, room, roofSink, { front: opening, wallHeight: 3.0, ceilingHeight: 3.0 });
-    blockers.push(...roofSink.blockers);
-    for (const seat of roofSink.seats) {
-      seats.push({
-        id: seat.id,
-        label: seat.label,
-        seatPos: { x: seat.x, y: seat.y ?? 0.46, z: seat.z },
-        approachPos: { x: seat.x + Math.sin(seat.yaw) * 1.2, z: seat.z + Math.cos(seat.yaw) * 1.2 },
-        facingYaw: seat.yaw,
-      });
-    }
-    for (const anchor of roofSink.anchors) {
-      anchors.push({
-        id: anchor.id,
-        label: anchor.label,
-        hint: anchor.hint,
-        x: anchor.x,
-        z: anchor.z,
-        range: anchor.range,
-        serves: anchor.serves,
-        opens: anchor.opens,
-      });
+  // Two sail shades over the north loungers.
+  for (const x of [deckNorth.x + 9, deckNorth.x + 26]) {
+    const sail = box(7.2, 0.1, 5.6, shadeMat);
+    sail.position.set(x, 3.0, deckNorth.z + 3);
+    sail.rotation.z = 0.06;
+    group.add(sail);
+    for (const sx of [-3.4, 3.4]) {
+      const post = box(0.12, 3.0, 0.12, steelMat);
+      post.position.set(x + sx, 1.5, deckNorth.z + 3);
+      group.add(post);
     }
   }
-  // Teak on the sun decks, cabanas, viewing terrace and event deck.
-  for (const room of rooms) {
-    // The west and east sun decks overlap the changing rooms and the bar in
-    // the plan, so they keep their limestone.
-    if (!['roof-cabanas', 'roof-viewing-terrace', 'roof-event-deck'].includes(room.id)) continue;
-    floorFinish(group, 'garden', room.rect, 0.3, 2.4);
-  }
+  anchors.push({ id: 'roof-pool', label: 'Meridian Sky Pool', hint: 'Swim above the city', x: deckSouth.x + 6, z: deckSouth.z + 1.6, range: 3.4 });
 
-  // Skyline pool bar.
-  const bar = { x: 18, z: -26, w: 10, d: 12 };
-  place(group, counter(7.4, MAT.walnut, MAT.stone), bar.x + bar.w / 2, 0, bar.z + 7.4);
-  place(group, barBack(7.4), bar.x + bar.w / 2, 0, bar.z + 6.2, Math.PI);
-  blockers.push({ x: bar.x + bar.w / 2, z: bar.z + 7.4, hw: 3.7, hd: 0.5 });
-  for (let i = 0; i < 6; i += 1) {
-    seats.push({
-      id: `roof-bar-stool-${i}`,
-      label: 'Bar Stool',
-      seatPos: { x: bar.x + 2 + i * 1.1, y: 0.46, z: bar.z + 8.4 },
-      approachPos: { x: bar.x + 2 + i * 1.1, z: bar.z + 9.5 },
-      facingYaw: Math.PI,
-    });
-  }
-  anchors.push({ id: 'roof-bar', label: 'Skyline Pool Bar', hint: 'Order a drink by the pool', x: bar.x + 5, z: bar.z + 8.6, range: 3, serves: 'drink' });
+  /* ── The large rooftop lounge ─────────────────────────────────────────── */
 
-  // Sky lounge and rooftop dining seating.
-  for (const space of rooms) {
-    if (!['roof-sky-lounge', 'roof-dining', 'roof-social-lounge'].includes(space.id)) continue;
-    const cx = space.rect.x + space.rect.w / 2;
-    const cz = space.rect.z + space.rect.d / 2;
-    for (let i = 0; i < 3; i += 1) {
-      place(group, sofa(i % 2 ? MAT.fabricSage : MAT.fabricForest), cx, 0, cz + (i - 1) * 4.6, i % 2 ? 0 : Math.PI);
-      blockers.push({ x: cx, z: cz + (i - 1) * 4.6, hw: 1.15, hd: 0.55 });
-    }
-    place(group, diningTable(2.4, 1.1), cx + 4.6, 0, cz);
-    blockers.push({ x: cx + 4.6, z: cz, hw: 1.3, hd: 0.65 });
-  }
-  void rnd;
-  anchors.push({ id: 'roof-sky-lounge', label: 'Sky Lounge', hint: 'Look out over the city', x: -75, z: 8, range: 4 });
-  anchors.push({ id: 'roof-dining', label: 'Rooftop Dining', hint: 'Reserve a table above the city', x: 55, z: 8, range: 3.4, serves: 'meal' });
-  anchors.push({ id: 'roof-social-lounge', label: 'Social Lounge', hint: 'Settle in for the evening', x: 78, z: 8, range: 3.4, serves: 'drink' });
-  anchors.push({ id: 'roof-event-deck', label: 'Event Deck', hint: 'Host a rooftop gathering', x: -26, z: -43, range: 4 });
-
-  // Sky Garden: limestone planter beds with olive trees round a gravel walk,
-  // benches facing the beds.
   {
-    const gravel = material(0xb9ab92, { roughness: 1 });
-    const walk = new THREE.Mesh(new THREE.PlaneGeometry(27, 4), gravel);
-    walk.rotation.x = -Math.PI / 2;
-    walk.position.set(8, 0.03, -43);
+    const cx = lounge.x + lounge.w / 2;
+    const cz = lounge.z + lounge.d / 2;
+    // A sunken fire lounge in the middle of the room.
+    const rug = box(16, 0.03, 12, material(0x7d6a55, { roughness: 0.95 }));
+    rug.position.set(cx, 0.03, cz);
+    group.add(rug);
+    const pit = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, 0.44, 22), MAT.stone);
+    pit.position.set(cx, 0.22, cz);
+    group.add(pit);
+    const coal = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.06, 20), fireGlow);
+    coal.position.set(cx, 0.46, cz);
+    group.add(coal);
+    blockers.push({ x: cx, z: cz, hw: 1.2, hd: 1.2 });
+    const sofas: [number, number, number][] = [
+      [cx - 5.4, cz, Math.PI / 2],
+      [cx + 5.4, cz, -Math.PI / 2],
+      [cx, cz - 4.6, Math.PI],
+      [cx, cz + 4.6, 0],
+    ];
+    sofas.forEach(([x, z, yaw], index) => {
+      place(group, sofa(index % 2 ? MAT.fabricSage : MAT.fabricForest), x, 0, z, yaw);
+      blockers.push({ x, z, hw: 1.15, hd: 0.55 });
+      for (const offset of [-0.55, 0.55]) {
+        seats.push({
+          id: `roof-lounge-sofa-${index}-${offset}`,
+          label: 'Lounge Sofa',
+          seatPos: { x: x + Math.sin(yaw) * offset, y: 0.52, z: z + Math.cos(yaw) * offset },
+          approachPos: { x: x + Math.sin(yaw) * offset, z: z + Math.cos(yaw) * 1.6 },
+          facingYaw: yaw,
+        });
+      }
+    });
+    // Side tables and low lamps.
+    for (const [x, z] of [
+      [cx - 4.2, cz - 2.6],
+      [cx + 4.2, cz + 2.6],
+    ] as const) {
+      const table = box(1.2, 0.42, 1.2, MAT.walnut);
+      table.position.set(x, 0.21, z);
+      group.add(table);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8), glowMat);
+      lamp.position.set(x, 0.62, z);
+      group.add(lamp);
+      blockers.push({ x, z, hw: 0.6, hd: 0.6 });
+    }
+    // A second cluster and planting along the west edge, so the room reads as a
+    // large lounge and not four sofas on a deck.
+    const westCluster: [number, number, number][] = [
+      [lounge.x + 5, lounge.z + 14, 0],
+      [lounge.x + 5, lounge.z + 24, Math.PI],
+      [lounge.x + 12.5, lounge.z + 19, -Math.PI / 2],
+    ];
+    westCluster.forEach(([x, z, yaw], index) => {
+      place(group, sofa(index % 2 ? MAT.fabricLinen : MAT.fabricSage), x, 0, z, yaw);
+      blockers.push({ x, z, hw: 0.6, hd: 1.1 });
+      seats.push({
+        id: `roof-lounge-west-${index}`,
+        label: 'Lounge Sofa',
+        seatPos: { x: x + Math.cos(yaw) * 0.5, y: 0.52, z: z + Math.sin(yaw) * 0.5 },
+        approachPos: { x: x + Math.cos(yaw) * 1.6, z: z + Math.sin(yaw) * 1.6 },
+        facingYaw: yaw + Math.PI,
+      });
+    });
+    const westTable = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.44, 20), MAT.walnut);
+    westTable.position.set(lounge.x + 8.6, 0.22, lounge.z + 19);
+    group.add(westTable);
+    blockers.push({ x: lounge.x + 8.6, z: lounge.z + 19, hw: 1.1, hd: 1.1 });
+    for (let i = 0; i < 3; i += 1) {
+      const z = lounge.z + 3 + i * 10;
+      place(group, planter(1.2), lounge.x + 1.4, 0, z);
+      blockers.push({ x: lounge.x + 1.4, z, hw: 0.5, hd: 0.5 });
+    }
+    // A lounge bar along the south edge of the room, so the large lounge has
+    // its own drinks without crossing to the pool bar.
+    const loungeBarX = cx - 4;
+    const loungeBarZ = lounge.z + lounge.d - 1.6;
+    place(group, counter(14, MAT.walnut, MAT.stone), loungeBarX, 0, loungeBarZ);
+    place(group, barBack(12.5), loungeBarX, 0, loungeBarZ + 1.4, 0);
+    blockers.push({ x: loungeBarX, z: loungeBarZ, hw: 7, hd: 0.5 });
+    blockers.push({ x: loungeBarX, z: loungeBarZ + 1.4, hw: 6.2, hd: 0.4 });
+    for (let i = 0; i < 7; i += 1) {
+      const x = loungeBarX - 5.4 + i * 1.8;
+      addStool(x, loungeBarZ - 1.0, Math.PI);
+      seats.push({
+        id: `roof-lounge-bar-stool-${i}`,
+        label: 'Lounge Bar Stool',
+        seatPos: { x, y: 0.62, z: loungeBarZ - 1.0 },
+        approachPos: { x, z: loungeBarZ - 2.2 },
+        facingYaw: 0,
+      });
+    }
+    anchors.push({ id: 'roof-social-lounge-bar', label: 'Lounge Bar', hint: 'A quieter drink in the lounge', x: loungeBarX + 8.4, z: loungeBarZ - 1.4, range: 3.2, serves: 'drink' });
+    // Long communal table on the north side of the lounge.
+    const table = diningTable(9, 1.5, MAT.oak);
+    table.position.set(cx, 0, lounge.z + 4.6);
+    group.add(table);
+    blockers.push({ x: cx, z: lounge.z + 4.6, hw: 4.5, hd: 0.8 });
+    for (let i = 0; i < 8; i += 1) {
+      const x = cx - 3.6 + i * 1.05;
+      seats.push({
+        id: `roof-lounge-table-${i}`,
+        label: 'Communal Table Seat',
+        seatPos: { x, y: 0.5, z: lounge.z + 5.9 },
+        approachPos: { x, z: lounge.z + 6.8 },
+        facingYaw: Math.PI,
+      });
+    }
+    anchors.push({ id: 'roof-social-lounge', label: 'Rooftop Lounge', hint: 'Settle in with a drink above the city', x: cx + 8.4, z: cz + 6.2, range: 4 });
+  }
+
+  // Sky lounge: quieter seating and views on the west side.
+  {
+    const cx = skyLounge.x + skyLounge.w / 2;
+    for (let i = 0; i < 4; i += 1) {
+      const x = skyLounge.x + 5 + i * 9.2;
+      place(group, sofa(MAT.fabricLinen), x, 0, skyLounge.z + 5, 0);
+      blockers.push({ x, z: skyLounge.z + 5, hw: 1.15, hd: 0.55 });
+      seats.push({
+        id: `roof-sky-sofa-${i}`,
+        label: 'Sky Lounge Sofa',
+        seatPos: { x: x - 0.7, y: 0.5, z: skyLounge.z + 5 },
+        approachPos: { x: x - 0.7, z: skyLounge.z + 6.4 },
+        facingYaw: Math.PI,
+      });
+    }
+    void cx;
+    anchors.push({ id: 'roof-sky-lounge', label: 'Sky Lounge', hint: 'Look out over the city', x: skyLounge.x + skyLounge.w - 4, z: skyLounge.z + 9, range: 4 });
+  }
+
+  /* ── Viewing terrace, fire bowl and benches ───────────────────────────── */
+
+  {
+    const pit = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.1, 0.42, 20), MAT.stone);
+    pit.position.set(terrace.x + terrace.w / 2, 0.21, terrace.z + 9);
+    group.add(pit);
+    const flame = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.05, 20), fireGlow);
+    flame.position.set(terrace.x + terrace.w / 2, 0.45, terrace.z + 9);
+    group.add(flame);
+    blockers.push({ x: terrace.x + terrace.w / 2, z: terrace.z + 9, hw: 1.1, hd: 1.1 });
+    for (let i = 0; i < 3; i += 1) {
+      const x = terrace.x + 4 + i * 8;
+      const bench = box(3.0, 0.14, 0.7, MAT.oak);
+      bench.position.set(x, 0.45, terrace.z + 15);
+      group.add(bench);
+      const legs = box(2.6, 0.38, 0.5, MAT.bronze);
+      legs.position.set(x, 0.2, terrace.z + 15);
+      group.add(legs);
+      blockers.push({ x, z: terrace.z + 15, hw: 1.5, hd: 0.35 });
+      seats.push({
+        id: `roof-terrace-bench-${i}`,
+        label: 'Terrace Bench',
+        seatPos: { x, y: 0.52, z: terrace.z + 15 },
+        approachPos: { x, z: terrace.z + 13.4 },
+        facingYaw: 0,
+      });
+    }
+    anchors.push({ id: 'roof-viewing-terrace', label: 'Viewing Terrace', hint: 'Warm up by the fire and watch the skyline', x: terrace.x + terrace.w / 2, z: terrace.z + 5, range: 4 });
+  }
+
+  /* ── Sky garden: planting, palms, gravel walk, benches ────────────────── */
+
+  {
+    const walk = box(garden.w - 2, 0.03, 2.6, gravelMat);
+    walk.position.set(garden.x + garden.w / 2, 0.05, garden.z + garden.d / 2);
     group.add(walk);
-    // Beds stop at x 21: the plant room takes the garden's east end.
-    for (const [x, z, w, d] of [[0, -50, 9, 4.4], [13, -50, 9, 4.4], [0, -36.4, 9, 3.6], [13, -36.4, 9, 3.6]] as const) {
-      atriumPlanterBed(group, w, d, x, z);
-      blockers.push({ x, z, hw: w / 2 + 0.1, hd: d / 2 + 0.1 });
-      if (d > 4) {
-        const tree = atriumOlive(0.9);
-        tree.position.set(x, 0.85, z);
-        group.add(tree);
+    const beds: [number, number, number, number][] = [
+      [garden.x + 1, garden.z + 1, 18, 6],
+      [garden.x + 21, garden.z + 1, garden.w - 22, 6],
+      [garden.x + 1, garden.z + 13, 18, 6],
+      [garden.x + 21, garden.z + 13, garden.w - 22, 6],
+    ];
+    beds.forEach(([x, z, w, d], index) => {
+      const kerb = box(w, 0.55, d, planterMat);
+      kerb.position.set(x + w / 2, 0.275, z + d / 2);
+      group.add(kerb);
+      const soil = box(w - 0.4, 0.08, d - 0.4, soilMat);
+      soil.position.set(x + w / 2, 0.58, z + d / 2);
+      group.add(soil);
+      blockers.push({ x: x + w / 2, z: z + d / 2, hw: w / 2, hd: d / 2 });
+      if (index < 2) {
+        place(group, roofPalm(5.2 + index * 0.5, index ? 0.35 : -0.3, index), x + w / 2, 0.6, z + d / 2);
+      } else {
+        const shrub = new THREE.Mesh(new THREE.IcosahedronGeometry(1.0, 1), MAT.greenery);
+        shrub.position.set(x + w / 2, 1.1, z + d / 2);
+        group.add(shrub);
+      }
+    });
+    for (let i = 0; i < 3; i += 1) {
+      const x = garden.x + 8 + i * 10;
+      const bench = box(2.4, 0.14, 0.6, MAT.oak);
+      bench.position.set(x, 0.45, garden.z + 10);
+      group.add(bench);
+      blockers.push({ x, z: garden.z + 10, hw: 1.2, hd: 0.35 });
+      seats.push({ id: `roof-garden-bench-${i}`, label: 'Garden Bench', seatPos: { x, y: 0.52, z: garden.z + 10 }, approachPos: { x, z: garden.z + 8.4 }, facingYaw: 0 });
+    }
+    anchors.push({ id: 'roof-garden', label: 'Sky Garden', hint: 'Walk the palm garden above the city', x: garden.x + garden.w - 5, z: garden.z + 10, range: 4 });
+  }
+
+  /* ── Rooftop dining, east of the pool ─────────────────────────────────── */
+
+  {
+    for (let i = 0; i < 4; i += 1) {
+      const x = dining.x + 4 + (i % 2) * 11;
+      const z = dining.z + 4 + Math.floor(i / 2) * 8;
+      place(group, diningTable(2.4, 1.2), x, 0, z);
+      blockers.push({ x, z, hw: 1.3, hd: 0.7 });
+      for (const [dx, dz] of [
+        [-0.6, -1.1],
+        [0.6, -1.1],
+        [-0.6, 1.1],
+        [0.6, 1.1],
+      ] as const) {
+        seats.push({
+          id: `roof-dining-chair-${i}-${dx}-${dz}`,
+          label: 'Dining Chair',
+          seatPos: { x: x + dx, y: 0.5, z: z + dz },
+          approachPos: { x: x + dx, z: z + dz + (dz < 0 ? -0.9 : 0.9) },
+          facingYaw: dz < 0 ? 0 : Math.PI,
+        });
       }
     }
-    for (const x of [-2.5, 6.5, 18.5]) {
-      const bench = box(2.4, 0.14, 0.6, MAT.oak);
-      bench.position.set(x, 0.45, -43);
-      group.add(bench);
-      const legs = box(2.0, 0.38, 0.4, MAT.bronze);
-      legs.position.set(x, 0.2, -43);
-      group.add(legs);
-      blockers.push({ x, z: -43, hw: 1.2, hd: 0.35 });
-      seats.push({ id: `roof-garden-bench-${x}`, label: 'Garden Bench', seatPos: { x, y: 0.5, z: -43 }, approachPos: { x, z: -41.8 }, facingYaw: 0 });
-    }
-    anchors.push({ id: 'roof-garden', label: 'Sky Garden', hint: 'Walk the olive garden above the city', x: 8, z: -41, range: 4 });
+    anchors.push({ id: 'roof-dining', label: 'Rooftop Dining', hint: 'Reserve a table above the city', x: dining.x + dining.w - 2, z: dining.z + dining.d / 2, range: 3.4, serves: 'meal' });
   }
 
-  // Viewing terrace: two fire pits with lounge sofas.
-  for (const [x, z] of [[-56, 2], [-44, 14]] as const) {
-    const pit = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.1, 0.42, 20), MAT.stone);
-    pit.position.set(x, 0.21, z);
-    group.add(pit);
-    const flame = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.05, 20), FINISH.amber);
-    flame.position.set(x, 0.45, z);
-    group.add(flame);
-    blockers.push({ x, z, hw: 1.1, hd: 1.1 });
-    for (const [dx, dz, ry] of [[0, -2.6, 0], [0, 2.6, Math.PI]] as const) {
-      atriumSofa(group, x + dx, z + dz, ry, MAT.fabricLinen, 2.6);
-      blockers.push({ x: x + dx, z: z + dz, hw: 1.3, hd: 0.5 });
-      seats.push({ id: `roof-firepit-${x}-${dz}`, label: 'Fire Pit Sofa', seatPos: { x: x + dx, y: 0.46, z: z + dz }, approachPos: { x: x + dx, z: z + dz * 0.6 }, facingYaw: ry });
-    }
-  }
-  anchors.push({ id: 'roof-viewing-terrace', label: 'Viewing Terrace', hint: 'Warm up by the fire and watch the skyline', x: -50, z: 8, range: 4 });
+  /* ── Event deck: stage, truss and festoon lights ──────────────────────── */
 
-  // Festoon lights over the cabanas, the viewing terrace and the event deck:
-  // one instanced draw for every bulb.
+  {
+    const stage = box(12, 0.6, 5, MAT.charcoal);
+    stage.position.set(eventDeck.x + eventDeck.w / 2, 0.3, eventDeck.z + eventDeck.d - 4);
+    group.add(stage);
+    blockers.push({ x: eventDeck.x + eventDeck.w / 2, z: eventDeck.z + eventDeck.d - 4, hw: 6, hd: 2.5 });
+    for (const dx of [-5.6, 5.6]) {
+      const leg = box(0.28, 4.4, 0.28, steelMat);
+      leg.position.set(eventDeck.x + eventDeck.w / 2 + dx, 2.2, eventDeck.z + eventDeck.d - 5.8);
+      group.add(leg);
+    }
+    const beam = box(12, 0.28, 0.28, steelMat);
+    beam.position.set(eventDeck.x + eventDeck.w / 2, 4.4, eventDeck.z + eventDeck.d - 5.8);
+    group.add(beam);
+    const backdrop = box(11.4, 3.0, 0.08, MAT.fabricForest);
+    backdrop.position.set(eventDeck.x + eventDeck.w / 2, 2.1, eventDeck.z + eventDeck.d - 5.9);
+    group.add(backdrop);
+    for (let i = 0; i < 4; i += 1) {
+      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.4, 10), glowMat);
+      lamp.position.set(eventDeck.x + 4 + i * 4.4, 4.1, eventDeck.z + eventDeck.d - 5.8);
+      group.add(lamp);
+    }
+    anchors.push({ id: 'roof-event-deck', label: 'Event Deck', hint: 'Host a rooftop gathering', x: eventDeck.x + eventDeck.w / 2, z: eventDeck.z + 6, range: 4 });
+  }
+
+  /* ── Palm court between the arrival and the garden ────────────────────── */
+
+  for (const [x, z, lean] of [
+    [-10, -6, 0.4],
+    [4, -4, -0.4],
+    [-6, 10, 0.3],
+    [6, 12, -0.3],
+  ] as const) {
+    place(group, planter(1.1), x, 0, z);
+    blockers.push({ x, z, hw: 0.45, hd: 0.45 });
+    place(group, roofPalm(6.2 + Math.abs(lean), lean, Math.round(x + z)), x, 0.55, z);
+  }
+  for (let i = 0; i < 6; i += 1) {
+    const x = -12 + i * 5.2;
+    const bench = box(2.2, 0.14, 0.6, MAT.oak);
+    bench.position.set(x, 0.45, 2);
+    group.add(bench);
+    blockers.push({ x, z: 2, hw: 1.1, hd: 0.35 });
+    seats.push({ id: `roof-court-bench-${i}`, label: 'Court Bench', seatPos: { x, y: 0.52, z: 2 }, approachPos: { x, z: 3.5 }, facingYaw: Math.PI });
+  }
+
+  /* ── Enclosed service rooms: changing, restrooms, plant, store ────────── */
+
+  const SERVICE_ROOMS = [
+    { id: 'roof-changing', name: 'Changing Rooms', kind: 'amenity', theme: 'wellness' },
+    { id: 'roof-restrooms', name: 'Rooftop Restrooms', kind: 'service', theme: 'service' },
+    { id: 'roof-plant', name: 'Roof Plant & Maintenance', kind: 'service', theme: 'service' },
+    { id: 'roof-maintenance', name: 'Rooftop Service Store', kind: 'service', theme: 'service' },
+  ] as const;
+  for (const room of SERVICE_ROOMS) {
+    const rect = zone(room.id);
+    const wallHeight = 3.2;
+    const doorAt = rect.x + rect.w / 2;
+    roomWalls(group, blockers, rect, wallHeight, [{ side: 'south', at: doorAt, width: 1.2 }]);
+    const floor = box(rect.w, 0.05, rect.d, MAT.floorWarm);
+    floor.position.set(rect.x + rect.w / 2, 0.03, rect.z + rect.d / 2);
+    group.add(floor);
+    const roof = box(rect.w + 0.5, 0.24, rect.d + 0.5, MAT.stone);
+    roof.position.set(rect.x + rect.w / 2, wallHeight + 0.12, rect.z + rect.d / 2);
+    group.add(roof);
+    if (room.id === 'roof-plant') {
+      for (let i = 0; i < 3; i += 1) {
+        const unit = box(2.6, 1.5, 2.0, steelMat);
+        unit.position.set(rect.x + 4 + i * 5.6, 0.75, rect.z + 4);
+        group.add(unit);
+        blockers.push({ x: rect.x + 4 + i * 5.6, z: rect.z + 4, hw: 1.3, hd: 1.0 });
+      }
+    }
+    anchors.push({
+      id: room.id,
+      label: room.name,
+      hint: room.id === 'roof-changing' ? 'Change before a swim' : room.id === 'roof-restrooms' ? 'Rooftop restrooms' : 'Staff only',
+      x: doorAt,
+      z: rect.z + rect.d + 1.4,
+      range: 3,
+    });
+  }
+
+  /* ── Bank A arrival: canopy, mat and the lift itself ──────────────────── */
+
+  const elevators: ElevatorBank[] = [];
+  {
+    const bank = buildLiftBank({ x: lift.x + lift.w / 2, z: lift.z + lift.d / 2, ry: 0, cars: 4, label: lift.id });
+    group.add(bank.group);
+    elevators.push({ id: lift.id, group: bank.group, doors: bank.doors, pos: { x: lift.x + lift.w / 2, z: lift.z + lift.d / 2 } });
+    blockers.push({ x: lift.x + lift.w / 2, z: lift.z + lift.d / 2, hw: bank.width / 2, hd: 1.2 });
+    // Arrival mat and sign, so the lift always reads as the way off the roof.
+    const mat = box(8, 0.03, 2.4, material(0x2d3138, { roughness: 0.9 }));
+    mat.position.set(lift.x + lift.w / 2, 0.035, lift.z + lift.d + 2.6);
+    group.add(mat);
+    // A slim, high canopy: the arrival view must show the deck, not a roof.
+    const canopy = box(9, 0.16, 3.2, MAT.stone);
+    canopy.position.set(lift.x + lift.w / 2, 4.8, lift.z + lift.d + 1.1);
+    group.add(canopy);
+    for (const dx of [-4.1, 4.1]) {
+      const post = box(0.18, 4.8, 0.18, bronzeMat);
+      post.position.set(lift.x + lift.w / 2 + dx, 2.4, lift.z + lift.d + 2.6);
+      group.add(post);
+      blockers.push({ x: lift.x + lift.w / 2 + dx, z: lift.z + lift.d + 2.6, hw: 0.13, hd: 0.13 });
+    }
+    const sign = box(4.2, 0.5, 0.1, bronzeMat);
+    sign.position.set(lift.x + lift.w / 2, 4.3, lift.z + lift.d + 2.58);
+    group.add(sign);
+    const signFace = box(3.8, 0.24, 0.04, glowMat);
+    signFace.position.set(lift.x + lift.w / 2, 4.3, lift.z + lift.d + 2.64);
+    group.add(signFace);
+    blockers.push({ x: lift.x + lift.w / 2, z: lift.z + lift.d + 2.6, hw: 2.1, hd: 0.1 });
+    void arrival;
+  }
+
+  /* ── Ambient lighting: festoon runs and bollards ──────────────────────── */
+
   {
     const bulbs: [number, number, number][] = [];
     const run = (x0: number, z0: number, x1: number, z1: number, y: number, sag: number) => {
@@ -4487,10 +4932,11 @@ export function buildMeridianRooftop(): RooftopHandles {
         bulbs.push([x0 + (x1 - x0) * t, y - Math.sin(Math.PI * t) * sag, z0 + (z1 - z0) * t]);
       }
     };
-    for (let k = 0; k < 4; k += 1) run(-31, 20.5 + k * 2.4, -9, 20.5 + k * 2.4, 3.4, 0.4);
-    for (let k = 0; k < 4; k += 1) run(-62, -2 + k * 6, -38, -2 + k * 6, 3.6, 0.5);
-    for (let k = 0; k < 5; k += 1) run(-44, -50 + k * 4, -8, -50 + k * 4, 4.4, 0.6);
-    const festoon = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 6, 5), FINISH.bulb, bulbs.length);
+    // Lounge, garden and cabana runs.
+    for (let k = 0; k < 3; k += 1) run(lounge.x + 3, lounge.z + 6 + k * 11, lounge.x + lounge.w - 3, lounge.z + 6 + k * 11, 3.6, 0.5);
+    for (let k = 0; k < 2; k += 1) run(garden.x + 3, garden.z + 4 + k * 10, garden.x + garden.w - 3, garden.z + 4 + k * 10, 3.4, 0.45);
+    for (let k = 0; k < 2; k += 1) run(cabanas.x + 2, cabanas.z + 1 + k * 5, cabanas.x + cabanas.w - 2, cabanas.z + 1 + k * 5, 3.3, 0.4);
+    const festoon = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 6, 5), glowMat, bulbs.length);
     const m4 = new THREE.Matrix4();
     bulbs.forEach((b, i) => {
       m4.makeTranslation(b[0], b[1], b[2]);
@@ -4498,104 +4944,45 @@ export function buildMeridianRooftop(): RooftopHandles {
     });
     festoon.instanceMatrix.needsUpdate = true;
     group.add(festoon);
-    for (const [x, z] of [[-31, 20.5], [-9, 20.5], [-31, 27.7], [-9, 27.7], [-62, -2], [-38, -2], [-62, 16], [-38, 16], [-44, -50], [-8, -50], [-44, -34], [-8, -34]] as const) {
-      const pole = box(0.08, 4.4, 0.08, MAT.bronze);
-      pole.position.set(x, 2.2, z);
+    for (const [x, z] of [
+      [lounge.x + 3, lounge.z + 6],
+      [lounge.x + lounge.w - 3, lounge.z + 6],
+      [lounge.x + 3, lounge.z + 28],
+      [lounge.x + lounge.w - 3, lounge.z + 28],
+      [garden.x + 3, garden.z + 4],
+      [garden.x + garden.w - 3, garden.z + 4],
+      [cabanas.x + 2, cabanas.z + 1],
+      [cabanas.x + cabanas.w - 2, cabanas.z + 1],
+    ] as const) {
+      const pole = box(0.08, 4.0, 0.08, bronzeMat);
+      pole.position.set(x, 2.0, z);
       group.add(pole);
     }
   }
-
-  // Bollard uplights round the balustrade.
+  // Bollard uplights round the promenade ring.
   {
-    const spots: [number, number, number][] = [];
-    for (const plate of plates) {
-      for (let x = plate.x + 2; x < plate.x + plate.w - 1; x += 6) {
-        spots.push([x, 0.3, plate.z + 0.6], [x, 0.3, plate.z + plate.d - 0.6]);
-      }
-    }
-    const bollards = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.11, 0.6, 8), FINISH.amber, spots.length);
+    const spots: [number, number][] = [];
+    for (let x = plate.x + 3; x < plate.x + plate.w - 2; x += 9) spots.push([x, plate.z + 1.6], [x, plate.z + plate.d - 1.6]);
+    for (let z = plate.z + 5; z < plate.z + plate.d - 4; z += 9) spots.push([plate.x + 1.6, z], [plate.x + plate.w - 1.6, z]);
+    const bollards = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.11, 0.6, 8), glowMat, spots.length);
     const m4 = new THREE.Matrix4();
     spots.forEach((p, i) => {
-      m4.makeTranslation(p[0], p[1], p[2]);
+      m4.makeTranslation(p[0], 0.3, p[1]);
       bollards.setMatrixAt(i, m4);
     });
     bollards.instanceMatrix.needsUpdate = true;
     group.add(bollards);
   }
-  for (let i = 0; i < 5; i += 1) {
-    place(group, planter(1.2), -88 + i * 6, 0, -6 + i * 5);
-    blockers.push({ x: -88 + i * 6, z: -6 + i * 5, hw: 0.5, hd: 0.5 });
-  }
 
-  // Event deck stage.
-  const stage = box(18, 0.6, 6, MAT.charcoal);
-  stage.position.set(-26, 0.3, -51);
-  group.add(stage);
-  blockers.push({ x: -26, z: -51, hw: 9, hd: 3 });
-  for (let i = 0; i < 4; i += 1) {
-    const light = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.4, 10), MAT.bulb);
-    light.position.set(-35 + i * 6, 4.2, -52);
-    group.add(light);
-  }
-  // Truss portal over the event stage and the deck's name.
-  for (const x of [-35, -17]) {
-    const leg = box(0.3, 4.6, 0.3, FINISH.steel);
-    leg.position.set(x, 2.3, -53.6);
-    group.add(leg);
-  }
-  {
-    const top = box(18.3, 0.3, 0.3, FINISH.steel);
-    top.position.set(-26, 4.6, -53.6);
-    group.add(top);
-    const backdrop = box(17.4, 3.2, 0.08, FINISH.velvetNavy);
-    backdrop.position.set(-26, 2.2, -53.9);
-    group.add(backdrop);
-    shopfront(group, { id: 'roof-event-sign', name: 'Event Deck', kind: 'amenity', rect: { x: -35, z: -60, w: 18, d: 6.3 } }, { side: 'south', at: -26, width: 6 }, 4.4, 'event');
-  }
+  /* ── Walkable ground and the invisible picking plane ──────────────────── */
 
-  // Perimeter glass balustrade around the real outline.
-  for (const plate of plates) {
-    const edges: Rect[] = [
-      { x: plate.x, z: plate.z, w: plate.w, d: 0.12 },
-      { x: plate.x, z: plate.z + plate.d, w: plate.w, d: 0.12 },
-      { x: plate.x, z: plate.z, w: 0.12, d: plate.d },
-      { x: plate.x + plate.w, z: plate.z, w: 0.12, d: plate.d },
-    ];
-    for (const edge of edges) {
-      const rail = box(edge.w, 1.2, edge.d, MAT.glass);
-      rail.position.set(edge.x + edge.w / 2, 0.6, edge.z + edge.d / 2);
-      group.add(rail);
-      blockers.push({ x: edge.x + edge.w / 2, z: edge.z + edge.d / 2, hw: Math.max(edge.w / 2, 0.1), hd: Math.max(edge.d / 2, 0.1) });
-    }
-  }
-
-  // Lift and stair arrival.
-  const elevators: ElevatorBank[] = [];
-  for (const def of [
-    { id: 'lift-atrium-north', x: -6, z: -23.0 },
-    { id: 'lift-rear', x: -30.2, z: -43.0 },
-  ] as const) {
-    const bank = buildLiftBank({ x: def.x, z: def.z, ry: 0, cars: 2, label: def.id });
-    group.add(bank.group);
-    elevators.push({ id: def.id, group: bank.group, doors: bank.doors, pos: { x: def.x, z: def.z } });
-    blockers.push({ x: def.x, z: def.z, hw: bank.width / 2, hd: 1 });
-  }
-  for (const [x, z] of [
-    [-86, 2.6],
-    [86, 2.6],
-    [-31.8, -38],
-  ] as const) {
-    group.add(buildStairBlock(x, z, 3.6, 2.8, 3.4));
-    blockers.push({ x, z, hw: 1.8, hd: 1.4 });
-  }
-  const canopy = box(12, 0.18, 5.4, MAT.stone);
-  canopy.position.set(-6, 3.6, -20.4);
-  group.add(canopy);
+  const floorRay = new THREE.Mesh(new THREE.PlaneGeometry(plate.w, plate.d), new THREE.MeshBasicMaterial({ visible: false }));
+  floorRay.rotation.x = -Math.PI / 2;
+  floorRay.position.set(plate.x + plate.w / 2, 0.012, plate.z + plate.d / 2);
+  group.add(floorRay);
 
   const isWalkable = (x: number, z: number, radius = 0.28) => {
-    const onDeck = plates.some((plate) => insideRect(plate, x, z, radius + 0.2));
-    if (!onDeck) return false;
-    if (insideRect({ x: pool.x - 0.1, z: pool.z - 0.1, w: pool.w + 0.2, d: pool.d + 0.2 }, x, z, 0.05)) return false;
+    if (!insideRect({ x: plate.x + 0.5, z: plate.z + 0.5, w: plate.w - 1, d: plate.d - 1 }, x, z, radius)) return false;
     for (const blocker of blockers) {
       if (Math.abs(x - blocker.x) < blocker.hw + radius && Math.abs(z - blocker.z) < blocker.hd + radius) return false;
     }
@@ -4612,7 +4999,7 @@ export function buildMeridianRooftop(): RooftopHandles {
     anchors,
     ceilings: [],
     update: (elapsed: number) => {
-      water.position.y = -0.18 + Math.sin(elapsed * 0.9) * 0.015;
+      water.position.y = -0.22 + Math.sin(elapsed * 0.9) * 0.015;
     },
     isWalkable,
     setWallCutaway: cutawayControl(group, {}, {}),

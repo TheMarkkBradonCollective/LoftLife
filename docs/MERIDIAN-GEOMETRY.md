@@ -59,7 +59,7 @@ into the live arrays. Rebuilding one room cannot touch a neighbour because the
 neighbour is a different group with its own arrays and its own RNG seed.
 
 Four cabanas share one plan space, so `geometryIdForShell()` maps all four shell
-ids to one `meridian.l9.roof-cabanas` geometry block. Loading one loads the
+ids to one `meridian.r.roof-cabanas` geometry block. Loading one loads the
 block; unloading the last cabana releases it.
 
 Everything structural stays outside the units: floor plates, the exterior

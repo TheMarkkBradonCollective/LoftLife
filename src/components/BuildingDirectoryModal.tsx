@@ -89,9 +89,10 @@ const KIND_DOT: Record<string, string> = {
 };
 
 function levelButtonLabel(number: number) {
+  if (number === 0) return 'The Marketplace (B1)';
   if (number === 1) return 'Grand Lobby';
   if (number === 2) return 'Entertainment Floor 2';
-  if (number === 9) return 'Rooftop Pool';
+  if (number === 10) return 'The Roof (R)';
   return `Suites ${number}01–${number}${number === 7 ? '10' : '11'}`;
 }
 
@@ -450,7 +451,7 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                             : 'bg-white/8 text-[var(--ll-lamp)]'
                         }`}
                       >
-                        {number}
+                        {number === 0 ? 'B1' : number === 9 ? 'R' : number}
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate text-xs font-semibold text-slate-100">
@@ -704,7 +705,7 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                     className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--ll-lamp)] px-3 text-xs font-bold text-[var(--ll-lamp-ink)]"
                   >
                     <Layers className="h-4 w-4" />
-                    {level === 1 ? 'Go to the Grand Lobby' : level === 9 ? 'Go to the Rooftop Pool' : `Go to Level ${level}`}
+                    {level === 1 ? 'Go to the Grand Lobby' : level === 9 ? 'Go to the Roof' : `Go to Level ${level}`}
                   </button>
                 )}
 

@@ -194,6 +194,12 @@ test('the lift graph is a continuous chain from the Lower Level to the Roof', ()
     'the Lower Level has no stair node'
   );
   assert.ok(graph.some((entry) => entry.key === 'core:2:lift-atrium-north'), 'L2 has a lift node');
+  // The Roof is Bank A only, so no stair node or stair edge reaches it.
+  assert.ok(!graph.some((entry) => entry.key === 'stair:10'), 'no stair node for the Roof');
+  assert.ok(
+    !graph.some((entry) => entry.neighbours?.some((edge) => edge.to === 'stair:10')),
+    'no stair edge reaches the Roof'
+  );
   assert.ok(
     graph.some((entry) => entry.key === 'core:0:lift-atrium-north'),
     'the Lower Level joins the lift chain at Bank A'

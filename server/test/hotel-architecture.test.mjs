@@ -170,9 +170,10 @@ test('vertical cores align and every core fits every level it serves', () => {
   assert.equal(bankA.capacity, 10);
   assert.deepEqual(levelByNumber(LEVEL_LOBBY).cores, ['lift-bank-a', 'lift-bank-b']);
   assert.deepEqual(levelByNumber(LEVEL_LOBBY).escalators ?? [], []);
-  // The retired wing cores open on L1 only; no stair reaches L2 or above.
+  // The approved plan retires every stair and wing lift; the shafts stay as
+  // static geometry and serve no level.
   for (const id of ['lift-west', 'lift-east', 'lift-rear', 'stair-west', 'stair-east', 'stair-rear', 'stair-atrium']) {
-    assert.deepEqual(CORES[id].serves, [1]);
+    assert.deepEqual(CORES[id].serves, []);
   }
   for (const stair of Object.values(CORES).filter((core) => core.kind === 'stair')) {
     assert.equal(stair.serves.includes(LEVEL_LOBBY), false, `${stair.id} must not serve Floor 1`);
@@ -203,10 +204,10 @@ test('the elevator serves every level from the marketplace to the rooftop', () =
   }
   assert.ok(ids.includes('L'));
   assert.ok(ids.includes('B1'));
-  // A guest sees the lobby, the marketplace, the casino level and the
-  // residential floor that holds the suite they were allocated.
-  assert.deepEqual(guestElevatorStops('311').map((stop) => stop.id), [3, 2, 'L', 'B1']);
-  assert.deepEqual(guestElevatorStops('811').map((stop) => stop.id), [8, 2, 'L', 'B1']);
+  // A guest sees the lobby, the marketplace, the casino level, the shared
+  // Roof and the residential floor that holds the suite they were allocated.
+  assert.deepEqual(guestElevatorStops('311').map((stop) => stop.id), [9, 3, 2, 'L', 'B1']);
+  assert.deepEqual(guestElevatorStops('811').map((stop) => stop.id), [9, 8, 2, 'L', 'B1']);
 });
 
 test('the marketplace is a full underground shopping level', () => {

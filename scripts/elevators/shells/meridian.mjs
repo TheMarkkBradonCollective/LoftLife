@@ -32,7 +32,7 @@ export function meridianLevels() {
   return ordered.map((level) => {
     const entry = {
       number: level.number,
-      label: level.number === 0 ? 'LL' : level.number === 10 ? 'Roof' : `L${level.number}`,
+      label: level.number === 0 ? 'LL' : (level.label ?? `L${level.number}`),
       name: level.name,
       elevation: Math.round(elevation * 100) / 100,
     };

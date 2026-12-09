@@ -3,11 +3,11 @@
   "building": "LoftLife Meridian",
   "summary": {
     "building": "LoftLife Meridian",
-    "shells": 471,
+    "shells": 467,
     "suites": 281,
     "byLevel": {
       "B1": 50,
-      "L1": 41,
+      "L1": 53,
       "L2": 29,
       "L3": 55,
       "L4": 55,
@@ -15,43 +15,40 @@
       "L6": 55,
       "L7": 55,
       "L8": 55,
-      "L9": 21
+      "R": 5
     },
     "byCategory": {
-      "circulation": 50,
-      "retail": 41,
-      "service": 33,
-      "dining": 27,
-      "wellness": 4,
-      "arcade": 6,
-      "pool": 7,
+      "circulation": 53,
+      "retail": 37,
+      "service": 49,
+      "dining": 19,
+      "wellness": 5,
+      "arcade": 5,
+      "event": 2,
       "gaming": 6,
       "nightlife": 5,
-      "event": 1,
       "residential": 281,
-      "outdoor": 9,
-      "lounge": 1
+      "outdoor": 3,
+      "lounge": 1,
+      "pool": 1
     },
-    "totalCapacity": 9503
+    "totalCapacity": 9057
   },
   "capacities": {
     "meridian.b1.market-promenade": 90,
     "meridian.b1.market-metro-hall": 60,
     "meridian.b1.market-arcade": 60,
-    "meridian.l1.grand-atrium": 131,
-    "meridian.l1.fashion-wing": 60,
-    "meridian.l1.dining-wing": 60,
-    "meridian.l1.entertainment-wing": 60,
-    "meridian.l1.lifestyle-wing": 60,
+    "meridian.l1.arrival-hall": 120,
+    "meridian.l1.atrium-hall": 90,
+    "meridian.l1.retail-hall": 70,
+    "meridian.l1.dining-hall": 70,
+    "meridian.l1.gathering-hall": 140,
     "meridian.l2.gaming-hall": 100,
     "meridian.l2.nightclub": 120,
     "meridian.l2.music-venue": 110,
     "meridian.l2.ent-event-space": 120,
     "meridian.l2.competition-arena": 80,
-    "meridian.l9.roof-pool": 80,
-    "meridian.l9.roof-arrival": 60,
-    "meridian.l9.roof-garden": 80,
-    "meridian.l9.roof-event-deck": 100
+    "meridian.r.roof": 140
   },
   "designOverrides": {
     "meridian.l2.nightclub": {
@@ -74,20 +71,23 @@
       ],
       "signage": "MERIDIAN · Nightclub"
     },
-    "meridian.l9.roof-pool": {
+    "meridian.r.roof": {
       "lighting": {
-        "mood": "day",
-        "lux": 1100,
-        "colorTemp": 5400
+        "mood": "evening",
+        "lux": 320,
+        "colorTemp": 3400
       },
       "features": [
         "pool_tile",
         "lane_markers",
         "pool_ladder",
-        "lifeguard_post"
-      ]
+        "bar_back",
+        "lounge_seating",
+        "festoon_strings"
+      ],
+      "signage": "MERIDIAN · Roof"
     },
-    "meridian.l1.grand-atrium": {
+    "meridian.l1.arrival-hall": {
       "materials": {
         "floor": "veined_marble",
         "wall": "ivory",
@@ -192,43 +192,55 @@
     {
       "number": 1,
       "label": "L1",
-      "name": "Grand Atrium, Fashion, Dining, Entertainment & Lifestyle",
+      "name": "Grand Lobby, Retail & Dining",
       "use": "public",
       "height": 9.6,
       "plates": [
         {
-          "x": -18,
-          "z": -18,
-          "w": 36,
+          "x": -36,
+          "z": -28,
+          "w": 72,
+          "d": 56
+        },
+        {
+          "x": -30,
+          "z": 26,
+          "w": 60,
+          "d": 28
+        },
+        {
+          "x": -92,
+          "z": -28,
+          "w": 58,
+          "d": 64
+        },
+        {
+          "x": 34,
+          "z": -28,
+          "w": 58,
+          "d": 64
+        },
+        {
+          "x": -48,
+          "z": -58,
+          "w": 96,
+          "d": 32
+        },
+        {
+          "x": -106,
+          "z": -12,
+          "w": 16,
           "d": 36
         },
         {
-          "x": -62,
-          "z": -18,
-          "w": 45,
+          "x": 90,
+          "z": -12,
+          "w": 16,
           "d": 36
-        },
-        {
-          "x": 17,
-          "z": -18,
-          "w": 45,
-          "d": 36
-        },
-        {
-          "x": -18,
-          "z": -62,
-          "w": 36,
-          "d": 45
-        },
-        {
-          "x": -18,
-          "z": 17,
-          "w": 36,
-          "d": 45
         }
       ],
-      "shells": 41,
-      "arrival": "meridian.l1.grand-atrium"
+      "shells": 53,
+      "arrival": "meridian.l1.arrival-hall"
     },
     {
       "number": 2,
@@ -477,38 +489,20 @@
     },
     {
       "number": 9,
-      "label": "L9",
-      "name": "Rooftop Resort",
+      "label": "R",
+      "name": "Roof · Pool, Bar & Lounge",
       "use": "recreation",
       "height": 5.4,
       "plates": [
         {
-          "x": -36,
-          "z": -28,
-          "w": 72,
-          "d": 56
-        },
-        {
-          "x": -48,
-          "z": -58,
-          "w": 96,
-          "d": 30
-        },
-        {
-          "x": -92,
-          "z": -8,
-          "w": 56,
-          "d": 32
-        },
-        {
-          "x": 36,
-          "z": -8,
-          "w": 56,
-          "d": 32
+          "x": -62,
+          "z": -62,
+          "w": 124,
+          "d": 124
         }
       ],
-      "shells": 21,
-      "arrival": "meridian.l9.roof-arrival"
+      "shells": 5,
+      "arrival": "meridian.r.roof"
     }
   ],
   "shells": [
@@ -563,18 +557,18 @@
           "vertical": false
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
+          "to": "meridian.r.roof",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "escalator",
           "vertical": true
         },
         {
@@ -635,6 +629,11 @@
           "vertical": false
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -667,16 +666,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "escalator",
           "vertical": true
         }
       ]
@@ -707,6 +696,11 @@
           "vertical": false
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -739,16 +733,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "escalator",
           "vertical": true
         }
       ]
@@ -789,6 +773,11 @@
           "vertical": false
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -821,16 +810,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "escalator",
           "vertical": true
         }
       ]
@@ -871,18 +850,18 @@
           "vertical": false
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
+          "to": "meridian.r.roof",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "escalator",
           "vertical": true
         }
       ]
@@ -923,7 +902,7 @@
           "vertical": false
         },
         {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.l1.arrival-hall",
           "via": "escalator",
           "vertical": true
         }
@@ -955,7 +934,7 @@
           "vertical": false
         },
         {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.l1.arrival-hall",
           "via": "escalator",
           "vertical": true
         }
@@ -2367,14 +2346,14 @@
       ]
     },
     {
-      "id": "meridian.l1.grand-atrium",
-      "name": "Grand Central Atrium",
+      "id": "meridian.l1.arrival-porch",
+      "name": "Covered Arrival Porch",
       "level": 1,
       "label": "L1",
       "category": "circulation",
       "role": "circulation",
       "room": null,
-      "capacity": 131,
+      "capacity": 60,
       "access": "public",
       "private": false,
       "scripts": [
@@ -2387,28 +2366,50 @@
       ],
       "exits": [
         {
-          "to": "meridian.l1.fashion-wing",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.dining-wing",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.entertainment-wing",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.lifestyle-wing",
+          "to": "meridian.l1.arrival-hall",
           "via": "concourse",
           "vertical": false
         },
         {
           "to": "meridian.b1.market-promenade",
           "via": "escalator",
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.arrival-hall",
+      "name": "Grand Arrival Hall",
+      "level": 1,
+      "label": "L1",
+      "category": "circulation",
+      "role": "circulation",
+      "room": null,
+      "capacity": 120,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "circulation.navigate"
+      ],
+      "interactions": [
+        "walk",
+        "use-lift",
+        "use-stair"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.arrival-porch",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.atrium-hall",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.b1.market-promenade",
+          "via": "lift",
           "vertical": true
         },
         {
@@ -2447,7 +2448,116 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
+          "to": "meridian.r.roof",
+          "via": "lift",
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.atrium-hall",
+      "name": "Meridian Atrium",
+      "level": 1,
+      "label": "L1",
+      "category": "circulation",
+      "role": "circulation",
+      "room": null,
+      "capacity": 90,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "circulation.navigate"
+      ],
+      "interactions": [
+        "walk",
+        "use-lift",
+        "use-stair"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.lift-lobby",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.retail-hall",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.dining-hall",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.rear-concourse",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.back-of-house",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.b1.market-promenade",
+          "via": "escalator",
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.lift-lobby",
+      "name": "Atrium Lift Lobby",
+      "level": 1,
+      "label": "L1",
+      "category": "circulation",
+      "role": "circulation",
+      "room": null,
+      "capacity": 60,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "circulation.navigate"
+      ],
+      "interactions": [
+        "walk",
+        "use-lift",
+        "use-stair"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.atrium-hall",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.rear-concourse",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.back-of-house",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.b1.market-promenade",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         }
@@ -2455,15 +2565,15 @@
     },
     {
       "id": "meridian.l1.reception",
-      "name": "Front Desk & Reception",
+      "name": "Reception & Check-out",
       "level": 1,
       "label": "L1",
       "category": "service",
       "role": "room",
       "room": null,
       "capacity": 10,
-      "access": "public",
-      "private": false,
+      "access": "staff",
+      "private": true,
       "scripts": [
         "frontdesk.check-in",
         "frontdesk.keys",
@@ -2476,7 +2586,7 @@
       ],
       "exits": [
         {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.l1.arrival-hall",
           "via": "door",
           "vertical": false
         }
@@ -2484,15 +2594,15 @@
     },
     {
       "id": "meridian.l1.concierge",
-      "name": "Concierge Desk",
+      "name": "Concierge & Journey Desk",
       "level": 1,
       "label": "L1",
       "category": "service",
       "role": "room",
       "room": null,
       "capacity": 10,
-      "access": "public",
-      "private": false,
+      "access": "staff",
+      "private": true,
       "scripts": [
         "concierge.journeys",
         "concierge.bookings"
@@ -2504,7 +2614,95 @@
       ],
       "exits": [
         {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.l1.arrival-hall",
+          "via": "door",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.lobby-lounge",
+      "name": "Meridian Lounge",
+      "level": 1,
+      "label": "L1",
+      "category": "dining",
+      "role": "room",
+      "room": null,
+      "capacity": 40,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "dining.menu",
+        "dining.seat",
+        "dining.serve"
+      ],
+      "interactions": [
+        "view-menu",
+        "sit",
+        "order"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "door",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.lobby-bar",
+      "name": "Lobby Bar & Coffee",
+      "level": 1,
+      "label": "L1",
+      "category": "dining",
+      "role": "room",
+      "room": null,
+      "capacity": 40,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "dining.menu",
+        "dining.seat",
+        "bar.serve"
+      ],
+      "interactions": [
+        "view-menu",
+        "sit",
+        "order"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.atrium-hall",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.information",
+      "name": "Directory & Guest Services",
+      "level": 1,
+      "label": "L1",
+      "category": "service",
+      "role": "room",
+      "room": null,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "frontdesk.directory"
+      ],
+      "interactions": [
+        "view-directory"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.arrival-hall",
           "via": "door",
           "vertical": false
         }
@@ -2512,15 +2710,15 @@
     },
     {
       "id": "meridian.l1.guest-services",
-      "name": "Guest Services & Information",
+      "name": "Guest Services Desk",
       "level": 1,
       "label": "L1",
       "category": "service",
       "role": "room",
       "room": null,
       "capacity": 10,
-      "access": "public",
-      "private": false,
+      "access": "staff",
+      "private": true,
       "scripts": [
         "frontdesk.services"
       ],
@@ -2529,128 +2727,52 @@
       ],
       "exits": [
         {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.l1.arrival-hall",
           "via": "door",
           "vertical": false
         }
       ]
     },
     {
-      "id": "meridian.l1.atrium-lounge",
-      "name": "Atrium Social Lounge",
+      "id": "meridian.l1.family-room",
+      "name": "Family & Quiet Room",
       "level": 1,
       "label": "L1",
-      "category": "dining",
+      "category": "retail",
       "role": "room",
       "room": null,
-      "capacity": 40,
+      "capacity": 30,
       "access": "public",
       "private": false,
       "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
+        "shop.catalog",
+        "shop.purchase",
+        "shop.fitting"
       ],
       "interactions": [
-        "view-menu",
-        "sit",
-        "order"
+        "browse",
+        "purchase",
+        "try-on"
       ],
       "exits": [
         {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.l1.arrival-hall",
           "via": "door",
           "vertical": false
         }
       ]
     },
     {
-      "id": "meridian.l1.atrium-bar",
-      "name": "Atrium Bar & Coffee",
-      "level": 1,
-      "label": "L1",
-      "category": "dining",
-      "role": "room",
-      "room": null,
-      "capacity": 26,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
-      ],
-      "interactions": [
-        "view-menu",
-        "sit",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.atrium-stage",
-      "name": "Atrium Stage & Events",
-      "level": 1,
-      "label": "L1",
-      "category": "circulation",
-      "role": "room",
-      "room": null,
-      "capacity": 31,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "circulation.navigate"
-      ],
-      "interactions": [
-        "walk",
-        "use-lift",
-        "use-stair"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.fashion-wing",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.entertainment-wing",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.lifestyle-wing",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.b1.market-promenade",
-          "via": "escalator",
-          "vertical": true
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.atrium-restrooms",
-      "name": "Atrium Restrooms",
+      "id": "meridian.l1.lobby-restrooms",
+      "name": "Lobby Restrooms",
       "level": 1,
       "label": "L1",
       "category": "service",
       "role": "room",
       "room": null,
       "capacity": 10,
-      "access": "public",
-      "private": false,
+      "access": "staff",
+      "private": true,
       "scripts": [
         "service.request"
       ],
@@ -2659,887 +2781,112 @@
       ],
       "exits": [
         {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.l1.arrival-hall",
           "via": "door",
           "vertical": false
         }
       ]
     },
     {
-      "id": "meridian.l1.arrival-porch",
-      "name": "Covered Arrival Porch",
+      "id": "meridian.l1.luggage",
+      "name": "Luggage & Porters",
+      "level": 1,
+      "label": "L1",
+      "category": "service",
+      "role": "room",
+      "room": null,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "service.request"
+      ],
+      "interactions": [
+        "request"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "door",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.retail-hall",
+      "name": "Fashion Hall",
       "level": 1,
       "label": "L1",
       "category": "circulation",
       "role": "circulation",
-      "room": null,
-      "capacity": 33,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "circulation.navigate"
-      ],
-      "interactions": [
-        "walk",
-        "use-lift",
-        "use-stair"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.lifestyle-wing",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.b1.market-promenade",
-          "via": "escalator",
-          "vertical": true
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.fashion-wing",
-      "name": "Fashion Wing",
-      "level": 1,
-      "label": "L1",
-      "category": "circulation",
-      "role": "circulation",
-      "room": null,
-      "capacity": 60,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "circulation.navigate"
-      ],
-      "interactions": [
-        "walk",
-        "use-lift",
-        "use-stair"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.entertainment-wing",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.lifestyle-wing",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.b1.market-promenade",
-          "via": "escalator",
-          "vertical": true
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.fashion-lounge",
-      "name": "Fashion Wing Lounge",
-      "level": 1,
-      "label": "L1",
-      "category": "dining",
-      "role": "room",
-      "room": null,
-      "capacity": 40,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
-      ],
-      "interactions": [
-        "view-menu",
-        "sit",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.fashion-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.fashion-atelier",
-      "name": "Maison Atelier",
-      "level": 1,
-      "label": "L1",
-      "category": "retail",
-      "role": "room",
-      "room": null,
-      "capacity": 30,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "shop.catalog",
-        "shop.purchase",
-        "shop.fitting"
-      ],
-      "interactions": [
-        "browse",
-        "purchase",
-        "try-on"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.fashion-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.fashion-footwear",
-      "name": "Sole Studio",
-      "level": 1,
-      "label": "L1",
-      "category": "retail",
-      "role": "room",
-      "room": null,
-      "capacity": 30,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "shop.catalog",
-        "shop.purchase",
-        "shop.fitting"
-      ],
-      "interactions": [
-        "browse",
-        "purchase",
-        "try-on"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.fashion-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.fashion-accessories",
-      "name": "Vault Accessories",
-      "level": 1,
-      "label": "L1",
-      "category": "retail",
-      "role": "room",
-      "room": null,
-      "capacity": 30,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "shop.catalog",
-        "shop.purchase",
-        "shop.fitting"
-      ],
-      "interactions": [
-        "browse",
-        "purchase",
-        "try-on"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.fashion-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.fashion-beauty",
-      "name": "Glow Beauty Hall",
-      "level": 1,
-      "label": "L1",
-      "category": "retail",
-      "role": "room",
-      "room": null,
-      "capacity": 30,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "shop.catalog",
-        "shop.purchase",
-        "shop.fitting"
-      ],
-      "interactions": [
-        "browse",
-        "purchase",
-        "try-on"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.fashion-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.fashion-salon",
-      "name": "Velvet Salon & Barber",
-      "level": 1,
-      "label": "L1",
-      "category": "retail",
-      "role": "room",
-      "room": null,
-      "capacity": 30,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "shop.catalog",
-        "shop.purchase",
-        "shop.fitting"
-      ],
-      "interactions": [
-        "browse",
-        "purchase",
-        "try-on"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.fashion-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.fashion-fitting",
-      "name": "The Fitting Rooms",
-      "level": 1,
-      "label": "L1",
-      "category": "retail",
-      "role": "room",
-      "room": null,
-      "capacity": 30,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "shop.catalog",
-        "shop.purchase",
-        "shop.fitting"
-      ],
-      "interactions": [
-        "browse",
-        "purchase",
-        "try-on"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.fashion-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.dining-wing",
-      "name": "Dining Wing",
-      "level": 1,
-      "label": "L1",
-      "category": "circulation",
-      "role": "circulation",
-      "room": null,
-      "capacity": 60,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "circulation.navigate"
-      ],
-      "interactions": [
-        "walk",
-        "use-lift",
-        "use-stair"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.entertainment-wing",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.lifestyle-wing",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.b1.market-promenade",
-          "via": "escalator",
-          "vertical": true
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.dining-lounge",
-      "name": "Dining Wing Lounge",
-      "level": 1,
-      "label": "L1",
-      "category": "dining",
-      "role": "room",
-      "room": null,
-      "capacity": 40,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
-      ],
-      "interactions": [
-        "view-menu",
-        "sit",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.dining-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.dining-grill",
-      "name": "Ember Grill",
-      "level": 1,
-      "label": "L1",
-      "category": "dining",
-      "role": "room",
-      "room": null,
-      "capacity": 40,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
-      ],
-      "interactions": [
-        "view-menu",
-        "sit",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.dining-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.dining-noodle",
-      "name": "Noodle Bar",
-      "level": 1,
-      "label": "L1",
-      "category": "dining",
-      "role": "room",
-      "room": null,
-      "capacity": 40,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
-      ],
-      "interactions": [
-        "view-menu",
-        "sit",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.dining-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.dining-patisserie",
-      "name": "Patisserie Lumière",
-      "level": 1,
-      "label": "L1",
-      "category": "dining",
-      "role": "room",
-      "room": null,
-      "capacity": 40,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
-      ],
-      "interactions": [
-        "view-menu",
-        "sit",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.dining-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.dining-roastery",
-      "name": "Meridian Coffee Roastery",
-      "level": 1,
-      "label": "L1",
-      "category": "dining",
-      "role": "room",
-      "room": null,
-      "capacity": 40,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
-      ],
-      "interactions": [
-        "view-menu",
-        "sit",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.dining-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.dining-food-court",
-      "name": "Food Court",
-      "level": 1,
-      "label": "L1",
-      "category": "dining",
-      "role": "room",
-      "room": null,
-      "capacity": 40,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
-      ],
-      "interactions": [
-        "view-menu",
-        "sit",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.dining-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.dining-wine-room",
-      "name": "Cellar & Wine Room",
-      "level": 1,
-      "label": "L1",
-      "category": "dining",
-      "role": "room",
-      "room": null,
-      "capacity": 40,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
-      ],
-      "interactions": [
-        "view-menu",
-        "sit",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.dining-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.entertainment-wing",
-      "name": "Entertainment Wing",
-      "level": 1,
-      "label": "L1",
-      "category": "circulation",
-      "role": "circulation",
-      "room": null,
-      "capacity": 60,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "circulation.navigate"
-      ],
-      "interactions": [
-        "walk",
-        "use-lift",
-        "use-stair"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.fashion-wing",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.dining-wing",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.b1.market-promenade",
-          "via": "escalator",
-          "vertical": true
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.ent-lounge",
-      "name": "Entertainment Wing Lounge",
-      "level": 1,
-      "label": "L1",
-      "category": "dining",
-      "role": "room",
-      "room": null,
-      "capacity": 40,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
-      ],
-      "interactions": [
-        "view-menu",
-        "sit",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.entertainment-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.ent-arcade",
-      "name": "Arcade Hall",
-      "level": 1,
-      "label": "L1",
-      "category": "arcade",
-      "role": "room",
-      "room": null,
-      "capacity": 50,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "arcade.cabinet",
-        "arcade.match",
-        "arcade.scoreboard"
-      ],
-      "interactions": [
-        "play",
-        "watch",
-        "join-match"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.entertainment-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.ent-karaoke",
-      "name": "Karaoke Suites",
-      "level": 1,
-      "label": "L1",
-      "category": "retail",
-      "role": "room",
-      "room": null,
-      "capacity": 30,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "shop.catalog",
-        "shop.purchase",
-        "shop.fitting"
-      ],
-      "interactions": [
-        "browse",
-        "purchase",
-        "try-on"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.entertainment-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.ent-pool-hall",
-      "name": "Billiards & Pool Hall",
-      "level": 1,
-      "label": "L1",
-      "category": "pool",
-      "role": "room",
       "room": null,
       "capacity": 70,
       "access": "public",
       "private": false,
       "scripts": [
-        "pool.swim",
-        "pool.cabana",
-        "pool.bar"
+        "circulation.navigate"
       ],
       "interactions": [
-        "swim",
-        "reserve-cabana",
-        "order"
+        "walk",
+        "use-lift",
+        "use-stair"
       ],
       "exits": [
         {
-          "to": "meridian.l1.entertainment-wing",
-          "via": "door",
+          "to": "meridian.l1.atrium-hall",
+          "via": "concourse",
           "vertical": false
         },
         {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.l1.retail-cross",
           "via": "concourse",
           "vertical": false
+        },
+        {
+          "to": "meridian.b1.market-promenade",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l3.gallery-3-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l4.gallery-4-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l5.gallery-5-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l6.gallery-6-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l7.gallery-7-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l8.gallery-8-spine",
+          "via": "lift",
+          "vertical": true
         }
       ]
     },
     {
-      "id": "meridian.l1.ent-cinema",
-      "name": "Meridian Cinema",
-      "level": 1,
-      "label": "L1",
-      "category": "retail",
-      "role": "room",
-      "room": null,
-      "capacity": 30,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "shop.catalog",
-        "shop.purchase",
-        "shop.fitting"
-      ],
-      "interactions": [
-        "browse",
-        "purchase",
-        "try-on"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.entertainment-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.ent-live-stage",
-      "name": "Live Stage",
-      "level": 1,
-      "label": "L1",
-      "category": "retail",
-      "role": "room",
-      "room": null,
-      "capacity": 30,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "shop.catalog",
-        "shop.purchase",
-        "shop.fitting"
-      ],
-      "interactions": [
-        "browse",
-        "purchase",
-        "try-on"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.entertainment-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.ent-games-lounge",
-      "name": "Table Games Lounge",
-      "level": 1,
-      "label": "L1",
-      "category": "dining",
-      "role": "room",
-      "room": null,
-      "capacity": 40,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
-      ],
-      "interactions": [
-        "view-menu",
-        "sit",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.entertainment-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.lifestyle-wing",
-      "name": "Lifestyle Wing",
+      "id": "meridian.l1.retail-cross",
+      "name": "Fashion Cross Gallery",
       "level": 1,
       "label": "L1",
       "category": "circulation",
@@ -3558,22 +2905,12 @@
       ],
       "exits": [
         {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.l1.retail-hall",
           "via": "concourse",
           "vertical": false
         },
         {
-          "to": "meridian.l1.arrival-porch",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.fashion-wing",
-          "via": "concourse",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.dining-wing",
+          "to": "meridian.l1.spa-lobby",
           "via": "concourse",
           "vertical": false
         },
@@ -3585,8 +2922,514 @@
       ]
     },
     {
-      "id": "meridian.l1.life-lounge",
-      "name": "Lifestyle Wing Lounge",
+      "id": "meridian.l1.retail-showroom",
+      "name": "Main Clothing Showroom",
+      "level": 1,
+      "label": "L1",
+      "category": "retail",
+      "role": "room",
+      "room": null,
+      "capacity": 30,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "shop.catalog",
+        "shop.purchase",
+        "shop.fitting"
+      ],
+      "interactions": [
+        "browse",
+        "purchase",
+        "try-on"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.retail-hall",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.retail-shoes",
+      "name": "Shoe Salon",
+      "level": 1,
+      "label": "L1",
+      "category": "retail",
+      "role": "room",
+      "room": null,
+      "capacity": 30,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "shop.catalog",
+        "shop.purchase",
+        "shop.fitting"
+      ],
+      "interactions": [
+        "browse",
+        "purchase",
+        "try-on"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.retail-cross",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.retail-accessories",
+      "name": "Accessories Hall",
+      "level": 1,
+      "label": "L1",
+      "category": "retail",
+      "role": "room",
+      "room": null,
+      "capacity": 30,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "shop.catalog",
+        "shop.purchase",
+        "shop.fitting"
+      ],
+      "interactions": [
+        "browse",
+        "purchase",
+        "try-on"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.retail-hall",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.retail-boutique",
+      "name": "Loft Boutique",
+      "level": 1,
+      "label": "L1",
+      "category": "retail",
+      "role": "room",
+      "room": null,
+      "capacity": 30,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "shop.catalog",
+        "shop.purchase",
+        "shop.fitting"
+      ],
+      "interactions": [
+        "browse",
+        "purchase",
+        "try-on"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.retail-hall",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.retail-gifts",
+      "name": "Gift Atelier",
+      "level": 1,
+      "label": "L1",
+      "category": "retail",
+      "role": "room",
+      "room": null,
+      "capacity": 30,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "shop.catalog",
+        "shop.purchase",
+        "shop.fitting"
+      ],
+      "interactions": [
+        "browse",
+        "purchase",
+        "try-on"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.retail-cross",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.retail-specialty",
+      "name": "Specialty Shops",
+      "level": 1,
+      "label": "L1",
+      "category": "retail",
+      "role": "room",
+      "room": null,
+      "capacity": 30,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "shop.catalog",
+        "shop.purchase",
+        "shop.fitting"
+      ],
+      "interactions": [
+        "browse",
+        "purchase",
+        "try-on"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.retail-cross",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.retail-display",
+      "name": "Display Gallery",
+      "level": 1,
+      "label": "L1",
+      "category": "retail",
+      "role": "room",
+      "room": null,
+      "capacity": 30,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "shop.catalog",
+        "shop.purchase",
+        "shop.fitting"
+      ],
+      "interactions": [
+        "browse",
+        "purchase",
+        "try-on"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.retail-hall",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.retail-stock",
+      "name": "Retail Stockroom",
+      "level": 1,
+      "label": "L1",
+      "category": "service",
+      "role": "room",
+      "room": null,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "service.request"
+      ],
+      "interactions": [
+        "request"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.retail-cross",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.retail-staff",
+      "name": "Retail Staff Room",
+      "level": 1,
+      "label": "L1",
+      "category": "service",
+      "role": "room",
+      "room": null,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "service.request"
+      ],
+      "interactions": [
+        "request"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.retail-cross",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.retail-restrooms",
+      "name": "Retail Restrooms",
+      "level": 1,
+      "label": "L1",
+      "category": "service",
+      "role": "room",
+      "room": null,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "service.request"
+      ],
+      "interactions": [
+        "request"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.retail-cross",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.retail-prow",
+      "name": "Prow Showcase",
+      "level": 1,
+      "label": "L1",
+      "category": "retail",
+      "role": "room",
+      "room": null,
+      "capacity": 30,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "shop.catalog",
+        "shop.purchase",
+        "shop.fitting"
+      ],
+      "interactions": [
+        "browse",
+        "purchase",
+        "try-on"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.retail-hall",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.dining-hall",
+      "name": "Dining Hall",
+      "level": 1,
+      "label": "L1",
+      "category": "circulation",
+      "role": "circulation",
+      "room": null,
+      "capacity": 70,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "circulation.navigate"
+      ],
+      "interactions": [
+        "walk",
+        "use-lift",
+        "use-stair"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.atrium-hall",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.dining-cross",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.back-of-house",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.b1.market-promenade",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l3.gallery-3-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l4.gallery-4-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l5.gallery-5-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l6.gallery-6-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l7.gallery-7-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l8.gallery-8-spine",
+          "via": "lift",
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.dining-cross",
+      "name": "Dining Cross Gallery",
+      "level": 1,
+      "label": "L1",
+      "category": "circulation",
+      "role": "circulation",
+      "room": null,
+      "capacity": 60,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "circulation.navigate"
+      ],
+      "interactions": [
+        "walk",
+        "use-lift",
+        "use-stair"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.dining-hall",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.b1.market-promenade",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l3.gallery-3-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l4.gallery-4-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l5.gallery-5-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l6.gallery-6-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l7.gallery-7-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l8.gallery-8-spine",
+          "via": "lift",
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.grand-restaurant",
+      "name": "Meridian Grand Restaurant",
       "level": 1,
       "label": "L1",
       "category": "dining",
@@ -3607,88 +3450,729 @@
       ],
       "exits": [
         {
-          "to": "meridian.l1.lifestyle-wing",
+          "to": "meridian.l1.dining-cross",
           "via": "door",
           "vertical": false
         },
         {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.l1.arrival-hall",
           "via": "concourse",
           "vertical": false
         }
       ]
     },
     {
-      "id": "meridian.l1.life-home",
-      "name": "Home & Living",
+      "id": "meridian.l1.dining-lounge",
+      "name": "Dining Lounge",
       "level": 1,
       "label": "L1",
-      "category": "retail",
+      "category": "dining",
       "role": "room",
       "room": null,
-      "capacity": 30,
+      "capacity": 40,
       "access": "public",
       "private": false,
       "scripts": [
-        "shop.catalog",
-        "shop.purchase",
-        "shop.fitting"
+        "dining.menu",
+        "dining.seat",
+        "dining.serve"
       ],
       "interactions": [
-        "browse",
-        "purchase",
-        "try-on"
+        "view-menu",
+        "sit",
+        "order"
       ],
       "exits": [
         {
-          "to": "meridian.l1.lifestyle-wing",
+          "to": "meridian.l1.dining-cross",
           "via": "door",
           "vertical": false
         },
         {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.l1.arrival-hall",
           "via": "concourse",
           "vertical": false
         }
       ]
     },
     {
-      "id": "meridian.l1.life-concept",
-      "name": "Concept Store",
+      "id": "meridian.l1.cafe",
+      "name": "Atrium Café",
       "level": 1,
       "label": "L1",
-      "category": "retail",
+      "category": "dining",
       "role": "room",
       "room": null,
-      "capacity": 30,
+      "capacity": 40,
       "access": "public",
       "private": false,
       "scripts": [
-        "shop.catalog",
-        "shop.purchase",
-        "shop.fitting"
+        "dining.menu",
+        "dining.seat",
+        "dining.serve"
       ],
       "interactions": [
-        "browse",
-        "purchase",
-        "try-on"
+        "view-menu",
+        "sit",
+        "order"
       ],
       "exits": [
         {
-          "to": "meridian.l1.lifestyle-wing",
+          "to": "meridian.l1.dining-cross",
           "via": "door",
           "vertical": false
         },
         {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.l1.arrival-hall",
           "via": "concourse",
           "vertical": false
         }
       ]
     },
     {
-      "id": "meridian.l1.life-wellness",
-      "name": "Wellness Studio",
+      "id": "meridian.l1.food-hall",
+      "name": "Food Hall",
+      "level": 1,
+      "label": "L1",
+      "category": "dining",
+      "role": "room",
+      "room": null,
+      "capacity": 40,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "dining.menu",
+        "dining.seat",
+        "dining.serve"
+      ],
+      "interactions": [
+        "view-menu",
+        "sit",
+        "order"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.dining-cross",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.dining-bar",
+      "name": "Dining Bar",
+      "level": 1,
+      "label": "L1",
+      "category": "dining",
+      "role": "room",
+      "room": null,
+      "capacity": 40,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "dining.menu",
+        "dining.seat",
+        "dining.serve"
+      ],
+      "interactions": [
+        "view-menu",
+        "sit",
+        "order"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.dining-cross",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.dining-terrace",
+      "name": "Terrace Dining",
+      "level": 1,
+      "label": "L1",
+      "category": "dining",
+      "role": "room",
+      "room": null,
+      "capacity": 40,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "dining.menu",
+        "dining.seat",
+        "dining.serve"
+      ],
+      "interactions": [
+        "view-menu",
+        "sit",
+        "order"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.dining-cross",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.kitchen-hot",
+      "name": "Hot Kitchen",
+      "level": 1,
+      "label": "L1",
+      "category": "service",
+      "role": "room",
+      "room": null,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "service.request"
+      ],
+      "interactions": [
+        "request"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.dining-cross",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.kitchen-cold",
+      "name": "Cold Kitchen & Bakery",
+      "level": 1,
+      "label": "L1",
+      "category": "service",
+      "role": "room",
+      "room": null,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "service.request"
+      ],
+      "interactions": [
+        "request"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.dining-cross",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.dining-storage",
+      "name": "Dining Storage",
+      "level": 1,
+      "label": "L1",
+      "category": "service",
+      "role": "room",
+      "room": null,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "service.request"
+      ],
+      "interactions": [
+        "request"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.dining-cross",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.dining-prow",
+      "name": "Prow Dining Room",
+      "level": 1,
+      "label": "L1",
+      "category": "dining",
+      "role": "room",
+      "room": null,
+      "capacity": 40,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "dining.menu",
+        "dining.seat",
+        "dining.serve"
+      ],
+      "interactions": [
+        "view-menu",
+        "sit",
+        "order"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.dining-hall",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.rear-concourse",
+      "name": "Service Concourse",
+      "level": 1,
+      "label": "L1",
+      "category": "circulation",
+      "role": "circulation",
+      "room": null,
+      "capacity": 60,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "circulation.navigate"
+      ],
+      "interactions": [
+        "walk",
+        "use-lift",
+        "use-stair"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.atrium-hall",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.lift-lobby",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.back-of-house",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.b1.market-promenade",
+          "via": "stair",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "stair",
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.security",
+      "name": "Security & Lost Property",
+      "level": 1,
+      "label": "L1",
+      "category": "service",
+      "role": "room",
+      "room": null,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "service.request"
+      ],
+      "interactions": [
+        "request"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.rear-concourse",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.management",
+      "name": "Management Offices",
+      "level": 1,
+      "label": "L1",
+      "category": "service",
+      "role": "room",
+      "room": null,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "service.request"
+      ],
+      "interactions": [
+        "request"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.rear-concourse",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.staff-facilities",
+      "name": "Staff Facilities & Break Room",
+      "level": 1,
+      "label": "L1",
+      "category": "service",
+      "role": "room",
+      "room": null,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "service.request"
+      ],
+      "interactions": [
+        "request"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.rear-concourse",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.operations",
+      "name": "Building Operations",
+      "level": 1,
+      "label": "L1",
+      "category": "service",
+      "role": "room",
+      "room": null,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "service.request"
+      ],
+      "interactions": [
+        "request"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.rear-concourse",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.maintenance-access",
+      "name": "Maintenance Access",
+      "level": 1,
+      "label": "L1",
+      "category": "service",
+      "role": "room",
+      "room": null,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "service.request"
+      ],
+      "interactions": [
+        "request"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.rear-concourse",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.back-of-house",
+      "name": "Back of House Corridor",
+      "level": 1,
+      "label": "L1",
+      "category": "circulation",
+      "role": "circulation",
+      "room": null,
+      "capacity": 60,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "circulation.navigate"
+      ],
+      "interactions": [
+        "walk",
+        "use-lift",
+        "use-stair"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.atrium-hall",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.lift-lobby",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.dining-hall",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.rear-concourse",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.b1.market-promenade",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.r.roof",
+          "via": "lift",
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.gathering-hall",
+      "name": "Assembly & Event Hall",
+      "level": 1,
+      "label": "L1",
+      "category": "event",
+      "role": "room",
+      "room": null,
+      "capacity": 140,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "event.schedule",
+        "event.join",
+        "event.host"
+      ],
+      "interactions": [
+        "view-schedule",
+        "join",
+        "host"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.rear-concourse",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.rear-restrooms",
+      "name": "Rear Public Restrooms",
+      "level": 1,
+      "label": "L1",
+      "category": "service",
+      "role": "room",
+      "room": null,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "service.request"
+      ],
+      "interactions": [
+        "request"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.rear-concourse",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.storage-rear",
+      "name": "Building Storage",
+      "level": 1,
+      "label": "L1",
+      "category": "service",
+      "role": "room",
+      "room": null,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "service.request"
+      ],
+      "interactions": [
+        "request"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.rear-concourse",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.spa-lobby",
+      "name": "Spa & Wellness Lobby",
+      "level": 1,
+      "label": "L1",
+      "category": "circulation",
+      "role": "circulation",
+      "room": null,
+      "capacity": 60,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "circulation.navigate"
+      ],
+      "interactions": [
+        "walk",
+        "use-lift",
+        "use-stair"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.retail-cross",
+          "via": "concourse",
+          "vertical": false
+        },
+        {
+          "to": "meridian.b1.market-promenade",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l3.gallery-3-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l4.gallery-4-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l5.gallery-5-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l6.gallery-6-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l7.gallery-7-spine",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l8.gallery-8-spine",
+          "via": "lift",
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.spa-treatment",
+      "name": "Spa Treatment Rooms",
       "level": 1,
       "label": "L1",
       "category": "wellness",
@@ -3709,96 +4193,62 @@
       ],
       "exits": [
         {
-          "to": "meridian.l1.lifestyle-wing",
+          "to": "meridian.l1.spa-lobby",
           "via": "door",
           "vertical": false
         },
         {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.l1.arrival-hall",
           "via": "concourse",
           "vertical": false
         }
       ]
     },
     {
-      "id": "meridian.l1.life-bookshop",
-      "name": "Meridian Bookshop",
+      "id": "meridian.l1.spa-lounge",
+      "name": "Spa Relaxation Lounge",
       "level": 1,
       "label": "L1",
-      "category": "retail",
+      "category": "wellness",
       "role": "room",
       "room": null,
-      "capacity": 30,
+      "capacity": 24,
       "access": "public",
       "private": false,
       "scripts": [
-        "shop.catalog",
-        "shop.purchase",
-        "shop.fitting"
+        "spa.treatment",
+        "spa.relax",
+        "fitness.session"
       ],
       "interactions": [
-        "browse",
-        "purchase",
-        "try-on"
+        "book",
+        "relax",
+        "exercise"
       ],
       "exits": [
         {
-          "to": "meridian.l1.lifestyle-wing",
+          "to": "meridian.l1.spa-lobby",
           "via": "door",
           "vertical": false
         },
         {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.l1.arrival-hall",
           "via": "concourse",
           "vertical": false
         }
       ]
     },
     {
-      "id": "meridian.l1.life-convenience",
-      "name": "Corner Provisions",
-      "level": 1,
-      "label": "L1",
-      "category": "retail",
-      "role": "room",
-      "room": null,
-      "capacity": 30,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "shop.catalog",
-        "shop.purchase",
-        "shop.fitting"
-      ],
-      "interactions": [
-        "browse",
-        "purchase",
-        "try-on"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l1.lifestyle-wing",
-          "via": "door",
-          "vertical": false
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
-          "via": "concourse",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l1.life-services",
-      "name": "Services & Repairs",
+      "id": "meridian.l1.spa-locker-men",
+      "name": "Men's Locker Room",
       "level": 1,
       "label": "L1",
       "category": "service",
       "role": "room",
       "room": null,
       "capacity": 10,
-      "access": "public",
-      "private": false,
+      "access": "staff",
+      "private": true,
       "scripts": [
         "service.request"
       ],
@@ -3807,12 +4257,42 @@
       ],
       "exits": [
         {
-          "to": "meridian.l1.lifestyle-wing",
+          "to": "meridian.l1.spa-lobby",
           "via": "door",
           "vertical": false
         },
         {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.l1.arrival-hall",
+          "via": "concourse",
+          "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.l1.spa-locker-women",
+      "name": "Women's Locker Room",
+      "level": 1,
+      "label": "L1",
+      "category": "service",
+      "role": "room",
+      "room": null,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
+      "scripts": [
+        "service.request"
+      ],
+      "interactions": [
+        "request"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l1.spa-lobby",
+          "via": "door",
+          "vertical": false
+        },
+        {
+          "to": "meridian.l1.arrival-hall",
           "via": "concourse",
           "vertical": false
         }
@@ -3898,7 +4378,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.l1.arrival-hall",
           "via": "lift",
           "vertical": true
         },
@@ -3933,7 +4413,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         }
@@ -4568,6 +5048,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l3.gallery-3-spine",
           "via": "lift",
           "vertical": true
@@ -4595,11 +5080,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -4849,6 +5329,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -4879,12 +5364,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         }
@@ -4926,6 +5406,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -4952,11 +5437,6 @@
         },
         {
           "to": "meridian.l8.gallery-8-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         }
@@ -4993,6 +5473,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -5020,11 +5505,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -5060,6 +5540,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -5087,11 +5572,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -5127,6 +5607,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -5153,11 +5638,6 @@
         },
         {
           "to": "meridian.l8.gallery-8-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         }
@@ -6653,6 +7133,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -6683,12 +7168,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         }
@@ -6730,6 +7210,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -6756,11 +7241,6 @@
         },
         {
           "to": "meridian.l8.gallery-8-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         }
@@ -6797,6 +7277,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -6824,11 +7309,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -6864,6 +7344,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -6891,11 +7376,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -6931,6 +7411,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -6957,11 +7442,6 @@
         },
         {
           "to": "meridian.l8.gallery-8-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         }
@@ -8457,6 +8937,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -8487,12 +8972,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         }
@@ -8534,6 +9014,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -8560,11 +9045,6 @@
         },
         {
           "to": "meridian.l8.gallery-8-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         }
@@ -8601,6 +9081,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -8628,11 +9113,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -8668,6 +9148,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -8695,11 +9180,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -8735,6 +9215,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -8761,11 +9246,6 @@
         },
         {
           "to": "meridian.l8.gallery-8-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         }
@@ -10263,6 +10743,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -10293,12 +10778,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         }
@@ -10340,6 +10820,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -10366,11 +10851,6 @@
         },
         {
           "to": "meridian.l8.gallery-8-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         }
@@ -10407,6 +10887,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -10434,11 +10919,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -10474,6 +10954,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -10501,11 +10986,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -10541,6 +11021,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -10567,11 +11052,6 @@
         },
         {
           "to": "meridian.l8.gallery-8-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         }
@@ -12067,6 +12547,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -12097,12 +12582,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         }
@@ -12144,6 +12624,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -12170,11 +12655,6 @@
         },
         {
           "to": "meridian.l8.gallery-8-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         }
@@ -12211,6 +12691,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -12238,11 +12723,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -12278,6 +12758,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -12305,11 +12790,6 @@
         {
           "to": "meridian.l8.gallery-8-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -12345,6 +12825,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -12371,11 +12856,6 @@
         },
         {
           "to": "meridian.l8.gallery-8-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         }
@@ -13865,6 +14345,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -13895,12 +14380,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         }
@@ -13942,6 +14422,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -13968,11 +14453,6 @@
         },
         {
           "to": "meridian.l7.gallery-7-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         }
@@ -14009,6 +14489,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -14036,11 +14521,6 @@
         {
           "to": "meridian.l7.gallery-7-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -14076,6 +14556,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -14103,11 +14588,6 @@
         {
           "to": "meridian.l7.gallery-7-spine",
           "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "stair",
           "vertical": true
         }
       ]
@@ -14143,6 +14623,11 @@
           "vertical": true
         },
         {
+          "to": "meridian.l1.arrival-hall",
+          "via": "lift",
+          "vertical": true
+        },
+        {
           "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
@@ -14169,11 +14654,6 @@
         },
         {
           "to": "meridian.l7.gallery-7-spine",
-          "via": "lift",
-          "vertical": true
-        },
-        {
-          "to": "meridian.l9.roof-arrival",
           "via": "lift",
           "vertical": true
         }
@@ -15631,23 +16111,23 @@
       ]
     },
     {
-      "id": "meridian.l9.roof-arrival",
-      "name": "Lift & Stair Arrival",
+      "id": "meridian.r.roof",
+      "name": "Roof · Pool, Bar & Lounge",
       "level": 9,
-      "label": "L9",
-      "category": "circulation",
-      "role": "circulation",
+      "label": "R",
+      "category": "outdoor",
+      "role": "room",
       "room": null,
-      "capacity": 60,
+      "capacity": 140,
       "access": "public",
       "private": false,
       "scripts": [
-        "circulation.navigate"
+        "outdoor.rest",
+        "outdoor.view"
       ],
       "interactions": [
-        "walk",
-        "use-lift",
-        "use-stair"
+        "sit",
+        "enjoy-view"
       ],
       "exits": [
         {
@@ -15656,12 +16136,12 @@
           "vertical": true
         },
         {
-          "to": "meridian.l2.casino-entry",
+          "to": "meridian.l1.arrival-hall",
           "via": "lift",
           "vertical": true
         },
         {
-          "to": "meridian.l1.grand-atrium",
+          "to": "meridian.l2.casino-entry",
           "via": "lift",
           "vertical": true
         },
@@ -15698,321 +16178,14 @@
       ]
     },
     {
-      "id": "meridian.l9.roof-deck-west",
-      "name": "West Sun Deck",
-      "level": 9,
-      "label": "L9",
-      "category": "outdoor",
-      "role": "room",
-      "room": null,
-      "capacity": 60,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "outdoor.rest",
-        "outdoor.view"
-      ],
-      "interactions": [
-        "sit",
-        "enjoy-view"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-deck-east",
-      "name": "East Sun Deck",
-      "level": 9,
-      "label": "L9",
-      "category": "outdoor",
-      "role": "room",
-      "room": null,
-      "capacity": 60,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "outdoor.rest",
-        "outdoor.view"
-      ],
-      "interactions": [
-        "sit",
-        "enjoy-view"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-pool",
-      "name": "Meridian Sky Pool",
-      "level": 9,
-      "label": "L9",
-      "category": "pool",
-      "role": "room",
-      "room": null,
-      "capacity": 80,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "pool.swim",
-        "pool.cabana",
-        "pool.bar"
-      ],
-      "interactions": [
-        "swim",
-        "reserve-cabana",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-deck-north",
-      "name": "North Pool Deck",
-      "level": 9,
-      "label": "L9",
-      "category": "outdoor",
-      "role": "room",
-      "room": null,
-      "capacity": 60,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "outdoor.rest",
-        "outdoor.view"
-      ],
-      "interactions": [
-        "sit",
-        "enjoy-view"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-deck-south",
-      "name": "South Pool Deck",
-      "level": 9,
-      "label": "L9",
-      "category": "outdoor",
-      "role": "room",
-      "room": null,
-      "capacity": 60,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "outdoor.rest",
-        "outdoor.view"
-      ],
-      "interactions": [
-        "sit",
-        "enjoy-view"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-cabanas-1",
-      "name": "Private Cabana #1",
-      "level": 9,
-      "label": "L9",
-      "category": "pool",
-      "role": "room",
-      "room": null,
-      "capacity": 22,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "pool.swim",
-        "pool.cabana",
-        "pool.bar"
-      ],
-      "interactions": [
-        "swim",
-        "reserve-cabana",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-cabanas-2",
-      "name": "Private Cabana #2",
-      "level": 9,
-      "label": "L9",
-      "category": "pool",
-      "role": "room",
-      "room": null,
-      "capacity": 22,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "pool.swim",
-        "pool.cabana",
-        "pool.bar"
-      ],
-      "interactions": [
-        "swim",
-        "reserve-cabana",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-cabanas-3",
-      "name": "Private Cabana #3",
-      "level": 9,
-      "label": "L9",
-      "category": "pool",
-      "role": "room",
-      "room": null,
-      "capacity": 22,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "pool.swim",
-        "pool.cabana",
-        "pool.bar"
-      ],
-      "interactions": [
-        "swim",
-        "reserve-cabana",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-cabanas-4",
-      "name": "Private Cabana #4",
-      "level": 9,
-      "label": "L9",
-      "category": "pool",
-      "role": "room",
-      "room": null,
-      "capacity": 22,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "pool.swim",
-        "pool.cabana",
-        "pool.bar"
-      ],
-      "interactions": [
-        "swim",
-        "reserve-cabana",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-bar",
-      "name": "Skyline Pool Bar",
-      "level": 9,
-      "label": "L9",
-      "category": "dining",
-      "role": "room",
-      "room": null,
-      "capacity": 40,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
-      ],
-      "interactions": [
-        "view-menu",
-        "sit",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-plant",
-      "name": "Roof Plant & Maintenance",
-      "level": 9,
-      "label": "L9",
-      "category": "service",
-      "role": "room",
-      "room": null,
-      "capacity": 10,
-      "access": "staff",
-      "private": true,
-      "scripts": [
-        "service.request"
-      ],
-      "interactions": [
-        "request"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-changing",
+      "id": "meridian.r.roof-changing",
       "name": "Changing Rooms",
       "level": 9,
-      "label": "L9",
+      "label": "R",
       "category": "pool",
       "role": "room",
       "room": null,
-      "capacity": 35,
+      "capacity": 44,
       "access": "public",
       "private": false,
       "scripts": [
@@ -16027,17 +16200,17 @@
       ],
       "exits": [
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
+          "to": "meridian.r.roof",
+          "via": "concourse",
           "vertical": false
         }
       ]
     },
     {
-      "id": "meridian.l9.roof-restrooms",
+      "id": "meridian.r.roof-restrooms",
       "name": "Rooftop Restrooms",
       "level": 9,
-      "label": "L9",
+      "label": "R",
       "category": "service",
       "role": "room",
       "room": null,
@@ -16052,185 +16225,42 @@
       ],
       "exits": [
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
+          "to": "meridian.r.roof",
+          "via": "concourse",
           "vertical": false
         }
       ]
     },
     {
-      "id": "meridian.l9.roof-sky-lounge",
-      "name": "Sky Lounge",
+      "id": "meridian.r.roof-plant",
+      "name": "Roof Plant & Maintenance",
       "level": 9,
-      "label": "L9",
-      "category": "dining",
+      "label": "R",
+      "category": "service",
       "role": "room",
       "room": null,
-      "capacity": 40,
-      "access": "public",
-      "private": false,
+      "capacity": 10,
+      "access": "staff",
+      "private": true,
       "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
+        "service.request"
       ],
       "interactions": [
-        "view-menu",
-        "sit",
-        "order"
+        "request"
       ],
       "exits": [
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
+          "to": "meridian.r.roof",
+          "via": "concourse",
           "vertical": false
         }
       ]
     },
     {
-      "id": "meridian.l9.roof-viewing-terrace",
-      "name": "Viewing Terrace",
-      "level": 9,
-      "label": "L9",
-      "category": "outdoor",
-      "role": "room",
-      "room": null,
-      "capacity": 60,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "outdoor.rest",
-        "outdoor.view"
-      ],
-      "interactions": [
-        "sit",
-        "enjoy-view"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-dining",
-      "name": "Rooftop Dining",
-      "level": 9,
-      "label": "L9",
-      "category": "dining",
-      "role": "room",
-      "room": null,
-      "capacity": 40,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
-      ],
-      "interactions": [
-        "view-menu",
-        "sit",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-social-lounge",
-      "name": "Social Lounge",
-      "level": 9,
-      "label": "L9",
-      "category": "dining",
-      "role": "room",
-      "room": null,
-      "capacity": 40,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "dining.menu",
-        "dining.seat",
-        "dining.serve"
-      ],
-      "interactions": [
-        "view-menu",
-        "sit",
-        "order"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-event-deck",
-      "name": "Event Deck",
-      "level": 9,
-      "label": "L9",
-      "category": "outdoor",
-      "role": "room",
-      "room": null,
-      "capacity": 100,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "outdoor.rest",
-        "outdoor.view"
-      ],
-      "interactions": [
-        "sit",
-        "enjoy-view"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-garden",
-      "name": "Sky Garden",
-      "level": 9,
-      "label": "L9",
-      "category": "outdoor",
-      "role": "room",
-      "room": null,
-      "capacity": 80,
-      "access": "public",
-      "private": false,
-      "scripts": [
-        "outdoor.rest",
-        "outdoor.view"
-      ],
-      "interactions": [
-        "sit",
-        "enjoy-view"
-      ],
-      "exits": [
-        {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
-          "vertical": false
-        }
-      ]
-    },
-    {
-      "id": "meridian.l9.roof-maintenance",
+      "id": "meridian.r.roof-maintenance",
       "name": "Rooftop Service Store",
       "level": 9,
-      "label": "L9",
+      "label": "R",
       "category": "service",
       "role": "room",
       "room": null,
@@ -16245,8 +16275,8 @@
       ],
       "exits": [
         {
-          "to": "meridian.l9.roof-arrival",
-          "via": "door",
+          "to": "meridian.r.roof",
+          "via": "concourse",
           "vertical": false
         }
       ]

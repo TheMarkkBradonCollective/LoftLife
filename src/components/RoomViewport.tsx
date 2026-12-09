@@ -6671,6 +6671,36 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         av.x = 3.2;
         av.z = 2.4;
         av.yaw = Math.PI;
+      } else if (interiorShot === 'roof-pool') {
+        // South pool deck, looking north across the water.
+        av.x = 30;
+        av.z = -24.6;
+        av.yaw = 0;
+      } else if (interiorShot === 'roof-bar') {
+        // Bar terrace, back to the lift, looking along the counter.
+        av.x = 0;
+        av.z = -33.2;
+        av.yaw = Math.PI;
+      } else if (interiorShot === 'roof-lounge') {
+        // The large lounge, looking across the fire seat to the garden.
+        av.x = -37;
+        av.z = -9;
+        av.yaw = 0.35;
+      } else if (interiorShot === 'roof-cabanas') {
+        // Cabana row, looking north along the daybeds.
+        av.x = 28;
+        av.z = -9.5;
+        av.yaw = 0;
+      } else if (interiorShot === 'roof-arrival') {
+        // Arrival court, looking south from the Bank A mat.
+        av.x = -1;
+        av.z = -13.5;
+        av.yaw = Math.PI;
+      } else if (interiorShot === 'roof') {
+        // Arrival mat by Bank A, the roof's whole deck beyond.
+        av.x = -6;
+        av.z = -18;
+        av.yaw = 0;
       }
       avatarRig.root.position.set(av.x, av.y + (av.seatedUid ? 0 : storeyElevation), av.z);
       avatarRig.root.rotation.y = av.yaw;

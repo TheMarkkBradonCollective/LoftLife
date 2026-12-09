@@ -3,16 +3,18 @@
  *
  * One building, not a campus. The massing is a composite of offset and angled
  * plates rather than a box: a 212 m wide podium of seven connected wings, four
- * residential galleries rising through it on Levels 3-8, and a rooftop resort
- * spread across the tower roofs on Level 9. Basement Level B1 is the largest
- * floor in the building and holds the Marketplace.
+ * residential galleries rising through it on Levels 3-8, and the Roof on top as
+ * its own level. Basement Level B1 is the largest floor in the building and
+ * holds the Marketplace.
  *
  *   B1  Marketplace — central promenade, Fashion Row, Beauty Row, Home & Living
  *       food hall, arcade, metro concourse and loading dock
  *   1   Grand Lobby — arrival hall, atrium, reception, retail and dining halls
  *   2   Casino & Entertainment — gaming hall, arcade, nightclub, VIP salons
  *   3-8 Residential — four linked galleries per floor, 47 suites (46 on L7)
- *   9   Rooftop Resort — sky pool, cabanas, roof garden, dining, event deck
+ *   R   Roof — one square 124 x 124 m plate: pool, bar and large lounge as one
+ *       shared destination, with decks, cabanas, garden, terrace and service
+ *       rooms. Bank A (the main L1 lift) is the only way up.
  *
  * Coordinates are level-local metres: +X east, +Z south. A rectangle is
  * `{ x, z, w, d }` with x/z at the north-west corner. `plates` is the union of
@@ -77,6 +79,9 @@ export const LEVEL_ENTERTAINMENT = 2;
 export const LEVEL_RESIDENTIAL_FIRST = 3;
 export const LEVEL_RESIDENTIAL_LAST = 9;
 export const LEVEL_ROOFTOP = 10;
+/** The Roof's official designation. It is the top level, above the residences. */
+export const LEVEL_ROOF = LEVEL_ROOFTOP;
+export const ROOF_DESIGNATION = 'R';
 export const LEVEL_COUNT = 11;
 
 export const BUILDING_NAME = 'LoftLife Meridian';
@@ -92,6 +97,8 @@ export const ENTERTAINMENT_CLEAR = 10.2;
 export const SUITE_SIZE = 14;
 export const SUITE_HEIGHT = 3.6;
 export const ROOFTOP_HEIGHT = 5.4;
+/** The Roof is one square plate, 124.0 m east-west by 124.0 m north-south. */
+export const ROOF_SIZE = 124;
 
 /** Overall envelope, metres. */
 export const BUILDING_BOUNDS = Object.freeze({ x: -106, z: -72, w: 212, d: 144 });
@@ -508,34 +515,55 @@ export const RESIDENTIAL_PLANS = Object.freeze(residentialFloorPlans());
 /** Suite meta from the residential plan; used by the suite plan and drawings. */
 export { residentialSuiteMeta, suiteEntryPoint, suiteStandPoint };
 
-/* ───────────────────────────── L9 · Rooftop ───────────────────────────── */
+/* ───────────────────────────── R · The Roof ───────────────────────────── */
 
-const ROOFTOP_PLATES = [
-  rect(-36, -28, 72, 56),
-  rect(-48, -58, 96, 30),
-  rect(-92, -8, 56, 32),
-  rect(36, -8, 56, 32),
-];
+/**
+ * The Roof is one level and one shared destination. Its single square plate
+ * holds the pool, the bar and the large lounge as one continuous open area, so
+ * a player at the pool, at the bar and in the lounge is in the same room and
+ * the same networked shell. The bar sits back to back with Bank A, the main L1
+ * lift, and those lift doors are the only way up or down: Bank B stops at the
+ * residences and the building has no stairs.
+ *
+ * The named rectangles below are zones of that one room. They give the map, the
+ * directory and the geometry a place name for each part of the deck. Only the
+ * four enclosed service rooms are separate shells; every zone carries
+ * `subZone: true` so the registry does not fence a player out of the pool deck.
+ */
+const ROOF_PLATE = rect(-ROOF_SIZE / 2, -ROOF_SIZE / 2, ROOF_SIZE, ROOF_SIZE);
+const ROOFTOP_PLATES = [ROOF_PLATE];
 
 const ROOFTOP_SPACES = [
-  { id: 'roof-arrival', name: 'Lift & Stair Arrival', kind: 'circulation', rect: rect(-14, -26, 28, 10) },
-  { id: 'roof-deck-west', name: 'West Sun Deck', kind: 'outdoor', rect: rect(-30, -12, 12, 32) },
-  { id: 'roof-deck-east', name: 'East Sun Deck', kind: 'outdoor', rect: rect(18, -12, 12, 32) },
-  { id: 'roof-pool', name: 'Meridian Sky Pool', kind: 'outdoor', rect: rect(-18, -6, 36, 20), note: '36 m × 20 m, 1.4 m deep' },
-  { id: 'roof-deck-north', name: 'North Pool Deck', kind: 'outdoor', rect: rect(-18, -12, 36, 6) },
-  { id: 'roof-deck-south', name: 'South Pool Deck', kind: 'outdoor', rect: rect(-18, 14, 36, 6) },
-  { id: 'roof-cabanas', name: 'Private Cabanas', kind: 'outdoor', rect: rect(-30, 20, 20, 8) },
-  { id: 'roof-bar', name: 'Skyline Pool Bar', kind: 'amenity', rect: rect(18, -26, 10, 12) },
-  { id: 'roof-plant', name: 'Roof Plant & Maintenance', kind: 'service', rect: rect(30, -26, 6, 12) },
-  { id: 'roof-changing', name: 'Changing Rooms', kind: 'amenity', rect: rect(-34, -6, 8, 8), door: { wall: 'east', at: -2, width: 0.95 } },
-  { id: 'roof-restrooms', name: 'Rooftop Restrooms', kind: 'service', rect: rect(-34, 4, 8, 8), door: { wall: 'east', at: 8, width: 0.95 } },
-  { id: 'roof-sky-lounge', name: 'Sky Lounge', kind: 'amenity', rect: rect(-86, -4, 22, 24) },
-  { id: 'roof-viewing-terrace', name: 'Viewing Terrace', kind: 'outdoor', rect: rect(-62, -4, 24, 24) },
-  { id: 'roof-dining', name: 'Rooftop Dining', kind: 'amenity', rect: rect(42, -4, 26, 24) },
-  { id: 'roof-social-lounge', name: 'Social Lounge', kind: 'amenity', rect: rect(70, -4, 20, 24) },
-  { id: 'roof-event-deck', name: 'Event Deck', kind: 'outdoor', rect: rect(-44, -54, 36, 22) },
-  { id: 'roof-garden', name: 'Sky Garden', kind: 'outdoor', rect: rect(-6, -54, 46, 22) },
-  { id: 'roof-maintenance', name: 'Rooftop Service Store', kind: 'service', rect: rect(22, -54, 20, 16) },
+  {
+    id: 'roof',
+    name: 'Roof · Pool, Bar & Lounge',
+    kind: 'outdoor',
+    rect: ROOF_PLATE,
+    note: '124 m × 124 m shared rooftop: pool, bar, lounge, decks, cabanas and garden',
+  },
+  // Bank A arrival court, round the lift doors.
+  { id: 'roof-arrival', name: 'Lift Arrival', kind: 'circulation', rect: rect(-16, -21, 30, 13), subZone: true },
+  // The bar, back to back with Bank A and beside the pool.
+  { id: 'roof-bar', name: 'Rooftop Bar', kind: 'amenity', rect: rect(-16, -36, 24, 11), subZone: true },
+  // Pool and the deck ring around it.
+  { id: 'roof-pool', name: 'Meridian Sky Pool', kind: 'outdoor', rect: rect(16, -47, 36, 20), note: '36 m × 20 m, 1.4 m deep', subZone: true },
+  { id: 'roof-deck-north', name: 'North Pool Deck', kind: 'outdoor', rect: rect(16, -53, 36, 6), subZone: true },
+  { id: 'roof-deck-south', name: 'South Pool Deck', kind: 'outdoor', rect: rect(16, -27, 36, 6), subZone: true },
+  { id: 'roof-deck-west', name: 'West Pool Deck', kind: 'outdoor', rect: rect(10, -47, 6, 20), subZone: true },
+  { id: 'roof-deck-east', name: 'East Pool Deck', kind: 'outdoor', rect: rect(52, -47, 6, 20), subZone: true },
+  { id: 'roof-cabanas', name: 'Private Cabanas', kind: 'outdoor', rect: rect(16, -21, 36, 8), subZone: true },
+  // The large rooftop lounge, one open room with the pool and the bar.
+  { id: 'roof-social-lounge', name: 'Rooftop Lounge', kind: 'amenity', rect: rect(-58, -34, 42, 34), subZone: true },
+  { id: 'roof-sky-lounge', name: 'Sky Lounge', kind: 'amenity', rect: rect(-58, 0, 42, 18), subZone: true },
+  { id: 'roof-viewing-terrace', name: 'Viewing Terrace', kind: 'outdoor', rect: rect(-58, 20, 26, 20), subZone: true },
+  { id: 'roof-garden', name: 'Sky Garden', kind: 'outdoor', rect: rect(-28, 20, 42, 20), subZone: true },
+  { id: 'roof-dining', name: 'Rooftop Dining', kind: 'amenity', rect: rect(36, -21, 22, 18), subZone: true },
+  { id: 'roof-event-deck', name: 'Event Deck', kind: 'outdoor', rect: rect(36, -1, 22, 24), subZone: true },
+  // Enclosed service rooms: the only walled, separately networked spaces up here.
+  { id: 'roof-changing', name: 'Changing Rooms', kind: 'amenity', rect: rect(-58, 44, 10, 8), door: { wall: 'south', at: -53, width: 1.1 } },
+  { id: 'roof-restrooms', name: 'Rooftop Restrooms', kind: 'service', rect: rect(-46, 44, 10, 8), door: { wall: 'south', at: -41, width: 1.1 } },
+  { id: 'roof-plant', name: 'Roof Plant & Maintenance', kind: 'service', rect: rect(16, 40, 20, 14), door: { wall: 'south', at: 26, width: 1.2 } },
+  { id: 'roof-maintenance', name: 'Rooftop Service Store', kind: 'service', rect: rect(40, 30, 14, 10), door: { wall: 'south', at: 47, width: 1.1 } },
 ];
 
 /* ───────────────────────────── assembly ───────────────────────────── */
@@ -613,13 +641,15 @@ export const LEVELS = [
   })),
   {
     number: 10,
-    label: 'Roof',
-    name: 'Roof Resort',
+    label: ROOF_DESIGNATION,
+    code: ROOF_DESIGNATION,
+    name: 'Roof · Pool, Bar & Lounge',
     use: 'recreation',
-    plate: rect(-36, -28, 72, 56),
+    plate: ROOF_PLATE,
     plates: ROOFTOP_PLATES,
     height: ROOFTOP_HEIGHT,
     spaces: ROOFTOP_SPACES,
+    // Bank A only: the main L1 bank runs the full height, Lower Level to Roof.
     cores: ['lift-bank-a'],
   },
 ];
@@ -1181,13 +1211,22 @@ export function validateArchitecture() {
   const floor1 = validateFloor1();
   for (const problem of floor1) problems.push(`Floor 1: ${problem}`);
 
-  // The rooftop must have a real resort pool and a deck ring around it.
+  // The Roof is one square plate with the pool, bar and large lounge on it.
   const roof = levelByNumber(LEVEL_ROOFTOP);
+  const roofPlate = levelPlates(roof)[0];
+  if (!roofPlate || roofPlate.w !== ROOF_SIZE || roofPlate.d !== ROOF_SIZE) {
+    problems.push(`the roof plate must be ${ROOF_SIZE} x ${ROOF_SIZE} m`);
+  }
   const pool = roof.spaces.find((space) => space.id === 'roof-pool');
   if (!pool) problems.push('rooftop has no pool');
   else if (pool.rect.w < 30 || pool.rect.d < 16) problems.push('rooftop pool is too small to be a resort pool');
-  for (const required of ['roof-sky-lounge', 'roof-dining', 'roof-event-deck', 'roof-garden', 'roof-cabanas']) {
+  for (const required of ['roof', 'roof-bar', 'roof-social-lounge', 'roof-cabanas', 'roof-garden', 'roof-deck-north', 'roof-deck-south']) {
     if (!roof.spaces.some((space) => space.id === required)) problems.push(`rooftop is missing ${required}`);
+  }
+  // Bank A only: no other lift may stop at the Roof.
+  for (const core of Object.values(CORES)) {
+    if (core.kind !== 'elevator' || !core.serves.includes(LEVEL_ROOFTOP)) continue;
+    if (core.id !== 'lift-bank-a') problems.push(`${core.id} must not serve the roof: Bank A only`);
   }
 
   // The marketplace must have its three retail wings and a food hall.

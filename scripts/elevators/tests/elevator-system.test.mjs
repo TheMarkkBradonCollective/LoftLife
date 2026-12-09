@@ -438,13 +438,8 @@ test('multiplayer: a client cannot move the car by pressing while it travels', (
 
 test('shells: every Meridian car is one unique networked shell with doors on every level', () => {
   const built = createMeridianElevators();
-<<<<<<< HEAD
   assert.equal(built.banks.length, 5, 'two atrium banks, the service lift and Banks A and B');
   assert.equal(built.cars.length, 13, 'two cars per atrium bank, one service car, four per residential bank');
-=======
-  assert.equal(built.banks.length, 8, 'the plan banks, including the two Floor 1 banks');
-  assert.equal(built.cars.length, 18, 'old banks plus eight Floor 1 cars of ten people');
->>>>>>> origin/freebuff/f372ec24cd3b28e2d5fdf1c9
   assert.equal(built.shells.length, built.cars.length);
   assert.equal(new Set(built.shells.map((shell) => shell.id)).size, built.shells.length);
   for (const shell of built.shells) {

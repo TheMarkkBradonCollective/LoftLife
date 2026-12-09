@@ -36,6 +36,7 @@ import {
   LEVEL_RESIDENTIAL_LAST,
   LEVEL_ROOFTOP,
   LEVEL_BASEMENT,
+  ROOF_DESIGNATION,
   LEVELS,
   levelByNumber,
   levelPlates,
@@ -61,17 +62,20 @@ export const MIN_SHELL_CAPACITY = 2;
  * }} ShellRecord
  */
 
-/** Level tag used in shell ids. `0` (the marketplace) is `b1`. */
+/** Level tag used in shell ids. `0` (the marketplace) is `b1`, the roof is `r`. */
 export function levelTag(level) {
   const n = Number(level);
-  return n === LEVEL_BASEMENT ? 'b1' : `l${n}`;
+  if (n === LEVEL_BASEMENT) return 'b1';
+  if (n === LEVEL_ROOFTOP) return ROOF_DESIGNATION.toLowerCase();
+  return `l${n}`;
 }
 
 /** @param {number} level */
 export function levelFromTag(tag) {
   const value = String(tag ?? '').toLowerCase();
   if (value === 'b1') return LEVEL_BASEMENT;
-  const match = /^l(\d{1,2})$/.exec(value);
+  if (value === ROOF_DESIGNATION.toLowerCase() || value === 'roof') return LEVEL_ROOFTOP;
+  const match = /^l([1-9])$/.exec(value);
   return match ? Number(match[1]) : null;
 }
 
@@ -79,7 +83,7 @@ export function levelFromTag(tag) {
 export function levelLabel(level) {
   const n = Number(level);
   if (n === LEVEL_BASEMENT) return 'LL';
-  if (n === LEVEL_ROOFTOP) return 'Roof';
+  if (n === LEVEL_ROOFTOP) return ROOF_DESIGNATION;
   return `L${n}`;
 }
 
@@ -149,10 +153,8 @@ export const SHELL_CAPACITY_OVERRIDES = Object.freeze({
   'meridian.l2.ent-bar': 60,
   'meridian.l2.club-lounge': 50,
   'meridian.l2.vip-lounge': 40,
-  'meridian.l10.roof-pool': 80,
-  'meridian.l10.roof-arrival': 60,
-  'meridian.l10.roof-garden': 80,
-  'meridian.l10.roof-event-deck': 100,
+  // The Roof is one shared shell, so its capacity is the whole deck's.
+  'meridian.r.roof': 140,
 });
 
 /** Space ids that are circulation even though their slug mentions a room. */
@@ -446,7 +448,7 @@ const ARRIVAL_SPACE = Object.freeze({
   0: 'market-promenade',
   1: 'grand-atrium',
   2: 'casino-entry',
-  10: 'roof-arrival',
+  10: 'roof',
 });
 
 /**
@@ -510,6 +512,9 @@ const rawShells = [];
 for (const level of LEVELS) {
   for (const space of level.spaces ?? []) {
     if (space.kind === 'void' || space.kind === 'core') continue;
+    // A zone of the one shared Roof room is not a shell of its own: the pool,
+    // the bar and the lounge must keep every roof player in one scene.
+    if (space.subZone) continue;
     if (space.kind === 'suite') {
       const id = `${SHELL_PREFIX}.${levelTag(level.number)}.${slug(space.id)}`;
       rawShells.push(makeShell({ space, level: level.number, rect: space.rect, id }));
@@ -670,6 +675,17 @@ function exitsFor(shell) {
     const loopId = `${SHELL_PREFIX}.${levelTag(shell.level)}.residential-loop-${shell.level}`;
     add(loopId, 'door');
     // The suite door is the only physical exit; the loop carries the building.
+    return exits;
+  }
+
+  // The Roof is one open room, so it is its own arrival: Bank A lands here and
+  // every roof player stays in this shell. Its lifts are the only vertical link.
+  if (shell.level === LEVEL_ROOFTOP && shell.spaceId === 'roof') {
+    for (const destination of LEVELS.map((entry) => entry.number)) {
+      if (destination === LEVEL_ROOFTOP) continue;
+      const arrival = arrivalShellForLevel(destination);
+      if (arrival) add(arrival.id, 'lift', true);
+    }
     return exits;
   }
 
@@ -1297,7 +1313,7 @@ export function shellSummary() {
 
 /* ───────────────────────────── validation ───────────────────────────── */
 
-const SHELL_ID_RE = /^meridian\.(b1|l\d{1,2})\.[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SHELL_ID_RE = /^meridian\.(b1|r|l[1-9])\.[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
  * Acceptance gate for the shell layer. An empty list means every enterable
@@ -1351,6 +1367,8 @@ export function validateShellRegistry() {
   for (const level of LEVELS) {
     for (const space of level.spaces ?? []) {
       if (space.kind === 'void' || space.kind === 'core') continue;
+      // A zone of the one shared Roof room is covered by that room's shell.
+      if (space.subZone) continue;
       const covered = SHELLS.some(
         (shell) => shell.level === level.number && shell.parentSpaceId === space.id
       );

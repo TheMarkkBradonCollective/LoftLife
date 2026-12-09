@@ -255,7 +255,7 @@ export function levelPurpose(floor) {
   if (n === BASEMENT_FLOOR) return 'Marketplace · Fashion, beauty & home';
   if (n === LOBBY_FLOOR) return 'Grand lobby, retail & dining';
   if (n === ENTERTAINMENT_FLOOR) return 'Casino, nightlife & entertainment';
-  if (n === ROOFTOP_FLOOR) return 'Roof resort & sky pool';
+  if (n === ROOFTOP_FLOOR) return 'Roof · Pool, bar & lounge';
   if (n === SKY_RESIDENCE_FLOOR) return `Sky Residences ${roomRangeLabel(n)} · Penthouses & Sky Lounge`;
   if (n === HOUSEKEEPING_FLOOR) return `Resident suites ${roomRangeLabel(n)} · Housekeeping`;
   if (HOTEL_FLOORS.includes(n)) return `Resident suites ${roomRangeLabel(n)}`;
@@ -270,8 +270,8 @@ export function elevatorStops() {
   const stops = [];
   stops.push({
     id: ROOFTOP_FLOOR,
-    label: 'Roof Resort (10)',
-    description: 'Sky pool · Cabanas · Roof garden · Roof dining',
+    label: 'Roof (R)',
+    description: 'Pool · Bar · Lounge · Cabanas · Sky garden',
   });
   for (const floor of [...HOTEL_FLOORS].reverse()) {
     stops.push({
@@ -311,6 +311,11 @@ export function elevatorStops() {
 export function guestElevatorStops(guestRoomNumber) {
   const guestFloor = floorForRoom(guestRoomNumber ?? '');
   return elevatorStops().filter(
-    (stop) => stop.id === 'L' || stop.id === 'B1' || stop.id === ENTERTAINMENT_FLOOR || stop.id === guestFloor
+    (stop) =>
+      stop.id === 'L' ||
+      stop.id === 'B1' ||
+      stop.id === ENTERTAINMENT_FLOOR ||
+      stop.id === ROOFTOP_FLOOR ||
+      stop.id === guestFloor
   );
 }

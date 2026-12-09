@@ -62,8 +62,8 @@ authorities and the client scene pipeline. The shell layer was designed around w
 `shared/meridian-shells.mjs` derives every shell from `LEVELS` and `HOTEL_FLOORS`. It is generated,
 never hand-listed, so a plan change cannot silently create an unnetworked room.
 
-**503 shells**: 52 on the Lower Level, 41 on L1, 25 on L2, 55 on L3–L8, 34 on L9 and 21 on the
-Roof. Each residential floor carries 47 suites (L7 has 46 because its central end slot is
+**487 shells**: 52 on the Lower Level, 41 on L1, 25 on L2, 55 on L3–L8, 34 on L9 and 5 on the
+Roof (R). Each residential floor carries 47 suites (L7 has 46 because its central end slot is
 housekeeping), so the tower has 305 suites: 281 rooms plus 24 Sky Penthouses on L9.
 
 | Level | Shells | Categories present |
@@ -73,7 +73,7 @@ housekeeping), so the tower has 305 suites: 281 rooms plus 24 Sky Penthouses on 
 | L2 Entertainment | 25 | gaming, arcade, nightclub, music, event, lounges, circulation, service |
 | L3–L8 Residential | 55 each | residential loop, lift core, 47 suites (46 on L7), floor amenities |
 | L9 Sky Residences | 34 | residential loop, lift core, 24 Sky Penthouses, club and sky lounges |
-| Roof | 21 | pool, decks, four cabanas, bar, lounge, dining, event deck, garden, service |
+| R Roof | 5 | one shared roof shell (pool, bar and large lounge as one room) plus changing, restrooms, plant and service store |
 
 ### Identity
 
@@ -89,8 +89,8 @@ housekeeping), so the tower has 305 suites: 281 rooms plus 24 Sky Penthouses on 
 | `meridian.l2.private-room-2` | Private Salon 2 |
 | `meridian.l4.gallery-4-spine` | Level 4 central gallery (arrival) |
 | `meridian.l4.suite-402` | Signature suite 402 |
-| `meridian.l9.roof-cabanas-1` … `-4` | The four private cabanas |
-| `meridian.l9.roof-pool` | Meridian Sky Pool |
+| `meridian.r.roof` | The Roof: pool, bar, lounge, decks, cabanas and garden |
+| `meridian.r.roof-restrooms` | Rooftop restrooms (enclosed) |
 
 The complete registry, with every id, capacity, access mode, script, interaction and exit, is
 written to [`meridian-shells.json`](./meridian-shells.json) by
@@ -187,7 +187,7 @@ instance. A refused transition leaves the player in their previous shell.
 | L1 | `meridian.l1.grand-atrium` | both L1 lift banks, four wing openings |
 | L2 | `meridian.l2.casino-entry` | stairs, atrium lift banks, lift panel to every floor |
 | L3–L8 | `meridian.lN.gallery-N-spine` | west/east/rear galleries, lift lobbies, stairs |
-| L9 | `meridian.l9.roof-arrival` | atrium north lift, rear lift, three stairs |
+| R | `meridian.r.roof` | Bank A only (the atrium north lift); the rear lift and the stairs stop at L8 |
 
 Every room exits to its nearest circulation shell and to its level arrival. Every suite exits to
 the central gallery, or the rear garden gallery for rear-wing suites (336–347, 436–447).
@@ -291,7 +291,7 @@ definitions.
 | `node --test server/test/meridian-shells.test.mjs` | 18 tests, all pass |
 | `npm test` (full suite, including the L2 and shell tests) | 627 pass, 0 fail |
 | `npx tsc --noEmit` | exit 0 |
-| `node scripts/check-meridian-shells.mjs` | exit 0, 503 shells, 0 problems |
+| `node scripts/check-meridian-shells.mjs` | exit 0, 487 shells, 0 problems |
 | `npm run check:docs` | exit 0 |
 | `npm run check:meridian` | exit 0 |
 | `validateArchitecture()` | empty problem list |
@@ -316,7 +316,7 @@ device. Those remain unchecked.
 
 ### Completed
 
-- 503 shells, each with a unique id, category, capacity, access mode, scripts, interactions, exits
+- 487 shells, each with a unique id, category, capacity, access mode, scripts, interactions, exits
   and design.
 - Master-plan gate that fails if a shell leaves its floor, loses an exit or cannot reach the
   building's arrivals.
@@ -371,7 +371,7 @@ device. Those remain unchecked.
 | `src/components/RoomViewport.tsx` | Shell in the local scene test |
 | `server/test/meridian-shells.test.mjs` | **New.** 17 acceptance tests |
 | `scripts/check-meridian-shells.mjs` | **New.** Plan/registry/design gate and registry export |
-| `docs/meridian-shells.json` | **New.** Generated registry for all 503 shells |
+| `docs/meridian-shells.json` | **New.** Generated registry for all 487 shells |
 | `package.json` | `check:meridian-shells` |
 | `docs/MERIDIAN-SHELLS.md` | This document |
 | `docs/MERIDIAN-BUILDING.md`, `README.md` | Links and the shell summary |
