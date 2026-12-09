@@ -131,6 +131,7 @@ HUD, which is outside this Floor 2 change.
 - `npm test`: 627 tests, 627 pass, 0 fail.
 - `node --test server/test/meridian-multiplayer.test.mjs`: 7 pass.
 - `node --test server/test/door-collision.test.mjs`: 10 pass.
-- `npx tsc --noEmit`, `npm run lint`, `npm run build`: see the delivery note.
+- `npx tsc --noEmit`, `npm run lint`, `npm run build`: exit 0.
+- Commit: `b503a09` on `freebuff/3cbab2a35250f78b8f65d36a`.
 
 Not deployed, not merged.
