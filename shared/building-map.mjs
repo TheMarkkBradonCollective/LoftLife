@@ -43,7 +43,7 @@ import {
   levelSpaces,
   roomPlanFor,
   suiteNumbersOnLevel,
-} from './hotel-architecture.mjs';
+} from './resort-architecture.mjs';
 import {
   HOTEL_FLOORS,
   LOBBY_FLOOR,
@@ -53,7 +53,6 @@ import {
   roomRangeLabel,
   roomsOnFloor,
 } from './hotel-layout.mjs';
-import { hallwaySlotForRoom } from './hotel-door-geometry.mjs';
 import { STAIR_POINTS, stairDestination } from './stairs.mjs';
 
 export const MAP_BUILDING_ID = 'building:meridian';
@@ -97,7 +96,7 @@ const LOCATION_SCENES = Object.freeze({
     anchorSpaceId: 'market-promenade',
   },
   casino: { level: 2, kind: 'floor', label: 'Casino & Entertainment', anchorSpaceId: 'casino-entry' },
-  rooftop: { level: 9, kind: 'floor', label: 'Rooftop Resort', anchorSpaceId: 'roof-arrival' },
+  rooftop: { level: 10, kind: 'floor', label: 'Roof Resort', anchorSpaceId: 'roof-arrival' },
   'resort-wing': {
     level: 1,
     kind: 'interior',
@@ -320,8 +319,9 @@ function buildSuiteIndex() {
     if (!plan) continue;
     const level = floorForRoom(number);
     const floor = FLOOR_BY_LEVEL.get(level);
-    const door = hallwaySlotForRoom(number);
     const space = floor?.spaces.find((entry) => entry.spaceId === `suite-${number}`) ?? null;
+    const point = doorPoint(space);
+    const door = point ? { ...point, ...space.door, floor: level } : null;
     rows.push({
       id: `${MAP_BUILDING_ID}/suite:${number}`,
       number,
@@ -398,9 +398,9 @@ export function mapSceneForLocation(location, options = {}) {
       id: `${model.id}/scene:hallway`,
       kind: 'floor',
       location,
-      label: `Suite Gallery ${level}`,
+      label: `Residential Loop ${level}`,
       offset: { x: 0, z: 0 },
-      anchorSpaceId: `gallery-${level}-corridor`,
+      anchorSpaceId: `residential-loop-${level}`,
     };
   }
 
@@ -1477,12 +1477,12 @@ export function validateBuildingMap() {
   }
 
   const main = CORES['lift-atrium-north'];
-  if (!main.serves.includes(0) || !main.serves.includes(1) || !main.serves.includes(9)) {
-    problems.push('the atrium lift does not serve the marketplace, lobby and rooftop');
+  if (!main.serves.includes(0) || !main.serves.includes(1) || !main.serves.includes(2)) {
+    problems.push('the atrium lift does not serve the marketplace and public floors');
   }
-  const gallery = CORES['lift-rear'];
-  for (const level of HOTEL_FLOORS) {
-    if (!gallery.serves.includes(level)) problems.push(`the resident lift does not serve level ${level}`);
+  const resident = CORES['lift-bank-a'];
+  for (const level of [...HOTEL_FLOORS, ROOFTOP_FLOOR]) {
+    if (!resident.serves.includes(level)) problems.push(`the resident lift does not serve level ${level}`);
   }
   for (const floor of FLOOR_CACHE) {
     for (const core of floor.cores) {
@@ -1494,7 +1494,7 @@ export function validateBuildingMap() {
     }
   }
 
-  const lobbyToRoof = planMapRouteBetween(1, 'arrival-hall', `floor:9`, {});
+  const lobbyToRoof = planMapRouteBetween(1, 'arrival-hall', `floor:${ROOFTOP_FLOOR}`, {});
   if (!lobbyToRoof.ok) problems.push(`no arrival hall → rooftop route (${lobbyToRoof.reason})`);
   else if (!lobbyToRoof.usesElevator && !lobbyToRoof.usesStairs) problems.push('arrival hall → rooftop route uses no vertical core');
 

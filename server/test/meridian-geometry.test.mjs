@@ -142,8 +142,8 @@ test('geometry contract: real room openings land on their corridor and inside th
 });
 
 test('geometry contract: cabanas share one geometry unit; the registry owns the mapping', () => {
-  assert.equal(geometryIdForShell('meridian.l9.roof-cabanas-3'), 'meridian.l9.roof-cabanas');
-  assert.equal(registryGeometryId('meridian.l9.roof-cabanas-3'), 'meridian.l9.roof-cabanas');
+  assert.equal(geometryIdForShell('meridian.l10.roof-cabanas-3'), 'meridian.l10.roof-cabanas');
+  assert.equal(registryGeometryId('meridian.l10.roof-cabanas-3'), 'meridian.l10.roof-cabanas');
   assert.equal(geometryIdForShell('meridian.l2.gaming-hall'), 'meridian.l2.gaming-hall');
 });
 

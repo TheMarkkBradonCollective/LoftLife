@@ -71,8 +71,16 @@ export function levelTag(level) {
 export function levelFromTag(tag) {
   const value = String(tag ?? '').toLowerCase();
   if (value === 'b1') return LEVEL_BASEMENT;
-  const match = /^l([1-9])$/.exec(value);
+  const match = /^l(\d{1,2})$/.exec(value);
   return match ? Number(match[1]) : null;
+}
+
+/** Public label: B1, L1..L9, Roof. */
+export function levelLabel(level) {
+  const n = Number(level);
+  if (n === LEVEL_BASEMENT) return 'LL';
+  if (n === LEVEL_ROOFTOP) return 'Roof';
+  return `L${n}`;
 }
 
 /**
@@ -134,10 +142,10 @@ export const SHELL_CAPACITY_OVERRIDES = Object.freeze({
   'meridian.l2.music-venue': 110,
   'meridian.l2.ent-event-space': 120,
   'meridian.l2.competition-arena': 80,
-  'meridian.l9.roof-pool': 80,
-  'meridian.l9.roof-arrival': 60,
-  'meridian.l9.roof-garden': 80,
-  'meridian.l9.roof-event-deck': 100,
+  'meridian.l10.roof-pool': 80,
+  'meridian.l10.roof-arrival': 60,
+  'meridian.l10.roof-garden': 80,
+  'meridian.l10.roof-event-deck': 100,
 });
 
 /** Space ids that are circulation even though their slug mentions a room. */
@@ -425,7 +433,7 @@ const ARRIVAL_SPACE = Object.freeze({
   0: 'market-promenade',
   1: 'arrival-hall',
   2: 'casino-entry',
-  9: 'roof-arrival',
+  10: 'roof-arrival',
 });
 
 /**
@@ -447,12 +455,16 @@ function makeShell({ space, level, rect, id, parentSpaceId, geometrySpaceId, suf
     name,
     level,
     floor: level,
-    label: level === LEVEL_BASEMENT ? 'LL' : `L${level}`,
+    label: levelLabel(level),
     kind: space.kind,
     category,
     role: roomNumber ? 'suite' : space.kind === 'circulation' ? 'circulation' : 'room',
     spaceId: space.id,
     parentSpaceId: parentSpaceId ?? space.id,
+    // A ring-shaped circulation shell (the residential loop) carries its
+    // rectangle parts and its hole, so a point test never falls in the core.
+    parts: Array.isArray(space.parts) ? space.parts.map((part) => ({ ...part })) : null,
+    hole: space.hole ? { ...space.hole } : null,
     // The plan space whose geometry this shell draws. Four cabanas share the
     // one cabana block, so they share one geometry unit.
     geometrySpaceId: geometrySpaceId ?? space.id,
@@ -595,7 +607,7 @@ export function suiteShellForRoom(roomNumber) {
 export function arrivalShellForLevel(level) {
   const n = Number(level);
   if (n >= LEVEL_RESIDENTIAL_FIRST && n <= LEVEL_RESIDENTIAL_LAST) {
-    return shellById(`${SHELL_PREFIX}.${levelTag(n)}.gallery-${n}-spine`);
+    return shellById(`${SHELL_PREFIX}.${levelTag(n)}.residential-loop-${n}`);
   }
   const spaceId = ARRIVAL_SPACE[n];
   return spaceId ? shellById(`${SHELL_PREFIX}.${levelTag(n)}.${slug(spaceId)}`) ?? null : null;
@@ -627,12 +639,6 @@ function nearestCirculation(shell) {
   return best ? { shell: best, gap: bestGap } : null;
 }
 
-/** True when a suite's plan wing opens onto the rear gallery. */
-function suiteUsesRearGallery(roomNumber) {
-  const plan = roomPlanFor(roomNumber);
-  return plan ? plan.wing === 'rear' : false;
-}
-
 /** @param {string} shellId */
 function exitsFor(shell) {
   /** @type {{ to: string, via: 'door'|'concourse'|'gallery'|'lift'|'stair'|'escalator', vertical: boolean }[]} */
@@ -645,14 +651,9 @@ function exitsFor(shell) {
   };
 
   if (shell.roomNumber) {
-    const galleryId =
-      shell.level >= LEVEL_RESIDENTIAL_FIRST &&
-      shell.level <= LEVEL_RESIDENTIAL_LAST &&
-      suiteUsesRearGallery(shell.roomNumber)
-        ? `${SHELL_PREFIX}.${levelTag(shell.level)}.gallery-${shell.level}-rear`
-        : `${SHELL_PREFIX}.${levelTag(shell.level)}.gallery-${shell.level}-spine`;
-    add(galleryId, 'door');
-    // The suite door is the only physical exit; the gallery carries the building.
+    const loopId = `${SHELL_PREFIX}.${levelTag(shell.level)}.residential-loop-${shell.level}`;
+    add(loopId, 'door');
+    // The suite door is the only physical exit; the loop carries the building.
     return exits;
   }
 
@@ -947,12 +948,8 @@ export function shellForDoor(doorId) {
     const room = id.slice('suite-entry:'.length);
     const shell = suiteShellForRoom(room);
     if (!shell) return null;
-    const gallery = shellById(
-      `${SHELL_PREFIX}.${levelTag(shell.level)}.gallery-${shell.level}-${
-        suiteUsesRearGallery(room) ? 'rear' : 'spine'
-      }`
-    );
-    return { shell, from: gallery ?? null };
+    const loop = shellById(`${SHELL_PREFIX}.${levelTag(shell.level)}.residential-loop-${shell.level}`);
+    return { shell, from: loop ?? null };
   }
   const target = DOOR_SHELLS[id];
   if (!target) return null;
@@ -1147,26 +1144,40 @@ export function shellSitsOnPlan(shell) {
  * @param {{ current?: string|null, slack?: number }} [options]
  * @returns {ShellRecord|null}
  */
+/** Point-in-rectangle test with an optional threshold slack. */
+function rectHasPoint(rect, x, z, slack = 0) {
+  return (
+    x >= rect.x - slack &&
+    z >= rect.z - slack &&
+    x <= rect.x + rect.w + slack &&
+    z <= rect.z + rect.d + slack
+  );
+}
+
+/**
+ * Containment for any shell shape. A ring shell (the residential loop) owns its
+ * corridor parts and not the central hole.
+ */
+export function shellContains(shell, x, z, slack = 0) {
+  if (!shell) return false;
+  if (Array.isArray(shell.parts) && shell.parts.length > 0) {
+    return shell.parts.some((part) => rectHasPoint(part, x, z, slack));
+  }
+  return rectHasPoint(shell.rect, x, z, slack);
+}
+
 export function shellAt(level, x, z, options = {}) {
   const px = Number(x);
   const pz = Number(z);
   if (!Number.isFinite(px) || !Number.isFinite(pz)) return arrivalShellForLevel(level);
   const slack = Number.isFinite(options.slack) ? Math.max(0, Number(options.slack)) : 0.35;
   const current = options.current ? shellById(options.current) : null;
-  if (
-    current &&
-    current.level === Number(level) &&
-    px >= current.rect.x - slack &&
-    pz >= current.rect.z - slack &&
-    px <= current.rect.x + current.rect.w + slack &&
-    pz <= current.rect.z + current.rect.d + slack
-  ) {
+  if (current && current.level === Number(level) && shellContains(current, px, pz, slack)) {
     return current;
   }
   let best = null;
   for (const shell of shellsForLevel(level)) {
-    const r = shell.rect;
-    if (px < r.x || pz < r.z || px > r.x + r.w || pz > r.z + r.d) continue;
+    if (!shellContains(shell, px, pz, 0)) continue;
     if (!best || shell.area < best.area) best = shell;
   }
   return best ?? arrivalShellForLevel(level);
@@ -1235,10 +1246,7 @@ export const MASTER_PLAN = Object.freeze({
   ),
 });
 
-/** @param {number} level */
-function levelLabel(level) {
-  return level === LEVEL_BASEMENT ? 'LL' : `L${level}`;
-}
+
 
 /** Per-level counts, for the directory and the delivery report. */
 export function shellSummary() {
@@ -1262,7 +1270,7 @@ export function shellSummary() {
 
 /* ───────────────────────────── validation ───────────────────────────── */
 
-const SHELL_ID_RE = /^meridian\.(b1|l[1-9])\.[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SHELL_ID_RE = /^meridian\.(b1|l\d{1,2})\.[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
  * Acceptance gate for the shell layer. An empty list means every enterable

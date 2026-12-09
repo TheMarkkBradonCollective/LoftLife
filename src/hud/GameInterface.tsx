@@ -389,7 +389,7 @@ export const GameInterface: React.FC<GameInterfaceProps> = ({
       {/* Desktop has no action cluster, so the in-range door/furniture prompt
           is shown as one compact, clickable pill instead. */}
       {showOverlays && !touch && nearbyLabel && (
-        <div className="fixed inset-x-0 bottom-6 z-40 flex justify-center pointer-events-none">
+        <div className="ll-nearby-prompt fixed inset-x-0 bottom-6 z-40 flex justify-center pointer-events-none">
           <button
             type="button"
             onClick={onInteract}

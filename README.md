@@ -161,16 +161,16 @@ known gaps, priorities and long-term roadmap. The more implementation-specific s
   and staff-only asset retirement/administration. See
   [docs/CREATOR-ASSET-LIBRARY.md](docs/CREATOR-ASSET-LIBRARY.md).
 - Character studio: skin tones, 6 hairstyles, 4 tops, accessories, hair/outfit colours.
-- **LoftLife Meridian**: the ten-level city resort, marketplace and residence that replaced the
+- **LoftLife Meridian**: the eleven-level city resort, marketplace and residence that replaced the
   earlier casino hotel — a double-height arrival hall with reception, concierge, lounge, lobby bar,
   shops, garden terrace cafeteria, spa and back of house; the B1 Marketplace (fashion, beauty,
   home and living, food hall and metro concourse); a gaming hall with sky bar, VIP salons and a
-  full entertainment hall (arcade, theatre, bowling, live stage); six residential gallery levels
-  with **281 suites** (47 door slots per floor, 46 on Level 7 around housekeeping; the original
-  301–311 … 801–811 are unchanged, suites run to 347/447/…/847, and 24 Garden Gallery rooms are
-  reserved for guests); and a rooftop resort with a 36 × 20 m pool, decks, cabanas, pool bar and
-  sky garden. Six lift banks, four stairs and two B1↔L1 escalators, keycard door terminals,
-  numbered suite doors and resident greetings.   The 3D interiors, the architectural drawings, the suite plans and the map all read the same module (`shared/resort-architecture.mjs`). Every independently enterable space is also its own networked location: **483 shells** (`shared/meridian-shells.mjs`) with unique ids, configurable per-shell capacity, access rules, occupancy, scripts and an independent room design, all inside the one `city:main` instance. `npm run check:meridian-shells` validates the plan, the registry and the designs; see [docs/MERIDIAN-SHELLS.md](docs/MERIDIAN-SHELLS.md). **Current
+  full entertainment hall (arcade, theatre, bowling, live stage); seven 124 × 124 m residential
+  floors with **305 suites** (281 approved suites 301–347 … 801–847, 46 on Level 7 around
+  housekeeping, plus 24 Sky Penthouses 901–924; 24 Garden Gallery rooms are reserved for guests);
+  and a separate Roof level with a 36 × 20 m pool, decks, cabanas, pool bar and sky garden.
+  Eight lift banks, four stairs and two B1↔L1 escalators, keycard door terminals,
+  numbered suite doors and resident greetings.   The 3D interiors, the architectural drawings, the suite plans and the map all read the same module (`shared/resort-architecture.mjs`). Every independently enterable space is also its own networked location: **517 shells** (`shared/meridian-shells.mjs`) with unique ids, configurable per-shell capacity, access rules, occupancy, scripts and an independent room design, all inside the one `city:main` instance. `npm run check:meridian-shells` validates the plan, the registry and the designs; see [docs/MERIDIAN-SHELLS.md](docs/MERIDIAN-SHELLS.md). **Current
   limitation:** the city exterior is still a 112.2 × 23.4 m three-wing composition while the
   interiors are planned at 212 × 144 m; resolving that footprint is decision gate G1 in the
   [recovery plan](docs/RECOVERY-PLAN.md). See

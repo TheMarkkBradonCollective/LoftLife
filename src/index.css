@@ -2995,3 +2995,9 @@ button:active:not(:disabled),
   from { opacity: 0; transform: translateY(18px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* Narrow screens: keep the in-range action pill clear of the minimap and the
+   vitals card instead of stacking all three at the bottom edge. */
+@media (max-width: 640px) {
+  .ll-nearby-prompt { bottom: 7.5rem; }
+}

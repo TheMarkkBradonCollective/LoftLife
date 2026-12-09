@@ -250,8 +250,8 @@ test('shells: a full room refuses the next player and keeps them in their old ro
   const { client: clientB } = await joinCity(staffB.token);
   const { client: clientC } = await joinCity(staffC.token);
 
-  // This gallery is staff-only and holds exactly two.
-  const FULL = 'meridian.l3.gallery-3-ice';
+  // This service room is staff-only and holds exactly two.
+  const FULL = 'meridian.l3.ice-vending-3';
   // B waits in another room, so a refused transition has a previous room to keep.
   clientB.send({ t: 'shell', shell: ARRIVAL });
   await clientB.waitFor((m) => m.t === 'shell_state' && m.shell === ARRIVAL);
@@ -299,8 +299,8 @@ test('shells: unknown and private room transitions are refused honestly', async 
   assert.equal(forbidden.code, 'shell_forbidden');
 
   // A staff-only room is refused to a guest too.
-  client.send({ t: 'shell', shell: 'meridian.l3.gallery-3-ice' });
-  const staffOnly = await client.waitFor((m) => m.t === 'error' && m.shell === 'meridian.l3.gallery-3-ice');
+  client.send({ t: 'shell', shell: 'meridian.l3.ice-vending-3' });
+  const staffOnly = await client.waitFor((m) => m.t === 'error' && m.shell === 'meridian.l3.ice-vending-3');
   assert.equal(staffOnly.code, 'shell_forbidden');
   assert.equal((await shellOccupancy())['meridian.l4.suite-402'], undefined);
 
@@ -325,13 +325,13 @@ test('transitions: plan, arrivals, galleries, lifts and rooftop routes resolve',
   };
   assert.equal(shellAt(1, point.x, point.z)?.id, ARRIVAL, 'a lobby position resolves to its own room');
 
-  assert.equal(arrivalShellForLevel(4).id, 'meridian.l4.gallery-4-spine');
+  assert.equal(arrivalShellForLevel(4).id, 'meridian.l4.residential-loop-4');
   assert.equal(suiteShellForRoom('402')?.id, 'meridian.l4.suite-402');
   assert.equal(suiteShellForRoom('9999'), null);
 
-  const rooftop = routeBetween(ARRIVAL, 'meridian.l9.roof-pool');
-  assert.ok(rooftop && rooftop.length > 1, 'the lift/stair route reaches the roof');
-  const cabana = routeBetween(ARRIVAL, 'meridian.l9.roof-cabanas-2');
+  const rooftop = routeBetween(ARRIVAL, 'meridian.l10.roof-pool');
+  assert.ok(rooftop && rooftop.length > 1, 'the lift route reaches the Roof');
+  const cabana = routeBetween(ARRIVAL, 'meridian.l10.roof-cabanas-2');
   assert.ok(cabana && cabana.length > 1, 'the roof gallery reaches a cabana');
 
   const nightclub = shellById('meridian.l2.nightclub');

@@ -141,7 +141,7 @@ function levelTag(level) {
 }
 
 /** Sheet number inside the set: one sheet per level plus overview and schedule. */
-const SHEET_COUNT = 12;
+const SHEET_COUNT = 13;
 const OVERVIEW_ID = 'A-10';
 const DIRECTORY_ID = 'A-11';
 
@@ -398,7 +398,7 @@ function fillForKind(kind) {
 function drawLevel(level) {
   const out = [];
   const bounds = levelBounds(level);
-  const p = projector(bounds, { x: 60, y: 130, w: 1030, h: 570 }, level.number === 9 ? 5 : 4.5);
+  const p = projector(bounds, { x: 60, y: 130, w: 1030, h: 570 }, level.number === 10 ? 5 : 4.5);
   const labels = labelEngine();
   const plate = level.plate;
   const allSpaces = levelSpaces(level);
@@ -447,7 +447,9 @@ function drawLevel(level) {
           : r.x + r.w;
       doorMark(out, p, door.wall, door.at, door.width, coord, { label: null });
     }
-    const labelY = door && door.wall === 'south' ? y - 3 : y + h + 8;
+    // Keep the number inside the room so an outer suite at the plate edge
+    // cannot push its label off the sheet.
+    const labelY = y + h / 2 + 2.5;
     out.push(
       text(x + w / 2, labelY, number, {
         size: 7,
@@ -479,7 +481,7 @@ function drawLevel(level) {
   if (level.number === 1) glazing(out, p, 'south', 4.4, 18, plate.z + plate.d);
   if (level.number === 1) glazing(out, p, 'north', -17, -11, plate.z);
   if (level.number === 2) glazing(out, p, 'west', -11, 7, plate.x);
-  if (level.number === 9) {
+  if (level.number === 10) {
     glazing(out, p, 'south', -20, -6, plate.z + plate.d);
     glazing(out, p, 'east', -11, 7, plate.x + plate.w);
   }
@@ -627,7 +629,7 @@ function drawLevel(level) {
   if (level.use === 'residential') {
     const count = roomsOnFloor(level.number);
     out.push(
-      text(p.X(plate.x), p.Z(plate.z) - 20, `SUITE GALLERY · ${count} SUITES · ${roomRangeLabel(level.number)}`, {
+      text(p.X(plate.x), p.Z(plate.z) - 20, `RESIDENTIAL LOOP · ${count} SUITES · ${roomRangeLabel(level.number)}`, {
         size: 10,
         weight: 700,
         letter: 0.6,
@@ -955,7 +957,7 @@ function drawOverview() {
         ? FILL_SERVICE
         : level.use === 'residential'
         ? FILL_SUITE
-        : level.number === 9
+        : level.number === 10
         ? FILL_OUTDOOR
         : PAPER;
     out.push(rect(left, yTop, width, hPx, { fill, stroke: INK, width: 2 }));
@@ -1282,7 +1284,7 @@ function readme() {
   lines.push('');
   lines.push('| Drawing | Title | Content |');
   lines.push('| --- | --- | --- |');
-  lines.push(`| [${OVERVIEW_ID}](A-10-overview.svg) | Building overview & section | Ten stacked levels to scale, core shafts, heights, building data |`);
+  lines.push(`| [${OVERVIEW_ID}](A-10-overview.svg) | Building overview & section | Eleven stacked levels to scale, core shafts, heights, building data |`);
   LEVELS.forEach((level) => {
     lines.push(
       `| [${drawingIdForLevel(level.number)}](${drawingIdForLevel(level.number)}.svg) | ${levelTag(level)} — ${level.name} | Complete floor plan, ${n(levelArea(level))} m², ${levelPlates(level).length} plate(s) |`

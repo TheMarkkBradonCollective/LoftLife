@@ -1,23 +1,19 @@
 /**
  * Canonical LoftLife Meridian room layout.
  *
- * Ten levels: the Marketplace (B1), the Grand Lobby (1), the casino and
- * entertainment floor (2), six residential levels (3-8) and the rooftop resort
- * (9).
+ * Eleven levels: the Lower Level (0), the Grand Lobby (1), the casino and
+ * entertainment floor (2), seven residential levels (3-9) and the Roof (10).
  *
- * A residential level is no longer a single 24 m gallery. It holds four linked
- * suite galleries, one behind each face of the plan:
+ * A residential level is a 124 x 124 m square: one continuous rectangular
+ * public loop, suites outside and inside the loop, and the central lift core.
+ * Suite numbers keep their approved three-digit form, level digit plus slot:
  *
- *   central  the original Atrium Gallery, 24 m long (numbers xx01-xx11)
- *   west     Fashion Row residential gallery  (xx12-xx23)
- *   east     Dining Row residential gallery   (xx24-xx35)
- *   rear     Garden Row residential gallery   (xx36-xx47)
+ *   3-8  47 slots per floor (46 on Level 7, where slot 10 is housekeeping)
+ *   9    the Sky Residences penthouse collection, 24 suites (901-924)
  *
- * That is 47 door slots per floor. Level 7's central end slot is the
- * housekeeping room, so a standard floor carries 47 suites and Level 7 carries
- * 46: **281 suites in total**. The first eleven numbers on every floor are
- * unchanged (301-311, 401-411, ...), so every previously allocated suite keeps
- * both its number and its floor.
+ * The approved 281 suite numbers (301-347 ... 801-847) are unchanged. Level 9
+ * adds the 24 Sky Penthouses. Level 7 has 46 suites plus one housekeeping store,
+ * so the residential total is 305 keys.
  *
  * Guest accommodation is a *designated* reserve rather than a scramble for
  * whatever is unowned: the rear gallery on Levels 3 and 4 (336-347 and
@@ -30,9 +26,9 @@ export const LOBBY_FLOOR = 1;
 export const ENTERTAINMENT_FLOOR = 2;
 export const CASINO_FLOOR = 2;
 export const BASEMENT_FLOOR = 0;
-export const ROOFTOP_FLOOR = 9;
-export const HOTEL_TOP_FLOOR = 8;
-export const HOTEL_FLOOR_COUNT = 10;
+export const ROOFTOP_FLOOR = 10;
+export const HOTEL_TOP_FLOOR = 9;
+export const HOTEL_FLOOR_COUNT = 11;
 
 /** Up to 24 short-stay guests can be in the building at once. */
 export const GUEST_RESERVE_ROOMS = Object.freeze([
@@ -45,21 +41,26 @@ export const GUEST_ROOM_COUNT = MAX_GUEST_ROOMS;
 const GUEST_RESERVE = new Set(GUEST_RESERVE_ROOMS);
 
 /** Residential levels, low to high. All of them hold resident suites. */
-export const HOTEL_FLOORS = [3, 4, 5, 6, 7, 8];
+export const HOTEL_FLOORS = [3, 4, 5, 6, 7, 8, 9];
 
-/** Every level, low to high. */
-export const BUILDING_LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+/** Every level, low to high. The Roof is level 10, after L9. */
+export const BUILDING_LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
-/** Five north + five south + one end suite in the central gallery. */
+/** A standard residential floor has 47 numbered doors. */
 export const ROOMS_PER_STANDARD_FLOOR = 47;
-/** Level 7 has no central end suite; it is the housekeeping room. */
+/** Level 7 is the housekeeping floor and carries 46 suites. */
 export const HOUSEKEEPING_FLOOR = 7;
 export const HOUSEKEEPING_ROOM = 'HOUSEKEEPING';
+/** Level 9 is the Sky Residences penthouse collection. */
+export const SKY_RESIDENCE_FLOOR = 9;
+export const SKY_RESIDENCES = 24;
+/** The approved 281 suite numbers on Levels 3-8. */
+export const APPROVED_SUITE_COUNT = 281;
 
 export const PLAYER_SUITE_FLOOR = 4;
 export const PLAYER_SUITE_NUMBER = '402';
 
-/** Door slots per residential floor: 11 central + 12 west + 12 east + 12 rear. */
+/** Door slots per standard residential floor: the loop plan uses 47 slots. */
 export const ROOM_SLOTS_PER_FLOOR = 47;
 export const CENTRAL_SLOTS = 11;
 export const NORTH_SLOTS = 5;
@@ -75,6 +76,7 @@ export const WING_SLOTS = 12;
 export function roomsOnFloor(floor) {
   const n = Number(floor);
   if (!HOTEL_FLOORS.includes(n)) return 0;
+  if (n === SKY_RESIDENCE_FLOOR) return SKY_RESIDENCES;
   return n === HOUSEKEEPING_FLOOR ? ROOMS_PER_STANDARD_FLOOR - 1 : ROOMS_PER_STANDARD_FLOOR;
 }
 
@@ -92,6 +94,7 @@ export function roomNumberForSlot(floor, slot) {
     return null;
   }
   if (n === HOUSEKEEPING_FLOOR && index === END_SLOT) return null;
+  if (n === SKY_RESIDENCE_FLOOR && index >= SKY_RESIDENCES) return null;
   return `${n}${String(index + 1).padStart(2, '0')}`;
 }
 
@@ -106,6 +109,16 @@ export function roomNumbersForFloor(floor) {
   return rooms;
 }
 
+/** The approved Levels 3-8 suite numbers, unchanged. */
+export function approvedSuiteNumbers() {
+  return HOTEL_FLOORS.filter((floor) => floor <= 8).flatMap((floor) => roomNumbersForFloor(floor));
+}
+
+/** The Sky Residences penthouse numbers on Level 9. */
+export function skyPenthouseNumbers() {
+  return roomNumbersForFloor(SKY_RESIDENCE_FLOOR);
+}
+
 /**
  * "401 – 447" style range used by plaques and the elevator panel.
  * @param {number} floor
@@ -113,9 +126,8 @@ export function roomNumbersForFloor(floor) {
 export function roomRangeLabel(floor) {
   const count = roomsOnFloor(floor);
   if (!count) return 'No suites';
-  const first = `${floor}01`;
-  const last = `${floor}${String(count === ROOMS_PER_STANDARD_FLOOR ? count : count + 1).padStart(2, '0')}`;
-  return `${first} – ${last}`;
+  const numbers = roomNumbersForFloor(floor);
+  return `${numbers[0]} – ${numbers[numbers.length - 1]}`;
 }
 
 /** @param {string|number|null|undefined} roomNumber */
@@ -243,7 +255,8 @@ export function levelPurpose(floor) {
   if (n === BASEMENT_FLOOR) return 'Marketplace · Fashion, beauty & home';
   if (n === LOBBY_FLOOR) return 'Grand lobby, retail & dining';
   if (n === ENTERTAINMENT_FLOOR) return 'Casino, nightlife & entertainment';
-  if (n === ROOFTOP_FLOOR) return 'Rooftop resort & sky pool';
+  if (n === ROOFTOP_FLOOR) return 'Roof resort & sky pool';
+  if (n === SKY_RESIDENCE_FLOOR) return `Sky Residences ${roomRangeLabel(n)} · Penthouses & Sky Lounge`;
   if (n === HOUSEKEEPING_FLOOR) return `Resident suites ${roomRangeLabel(n)} · Housekeeping`;
   if (HOTEL_FLOORS.includes(n)) return `Resident suites ${roomRangeLabel(n)}`;
   return 'No public access';
@@ -257,17 +270,19 @@ export function elevatorStops() {
   const stops = [];
   stops.push({
     id: ROOFTOP_FLOOR,
-    label: 'Rooftop Resort (9)',
-    description: 'Sky pool · Cabanas · Roof garden · Rooftop dining',
+    label: 'Roof Resort (10)',
+    description: 'Sky pool · Cabanas · Roof garden · Roof dining',
   });
   for (const floor of [...HOTEL_FLOORS].reverse()) {
     stops.push({
       id: floor,
-      label: `Floor ${floor}`,
+      label: floor === SKY_RESIDENCE_FLOOR ? 'Sky Residences (9)' : `Floor ${floor}`,
       description:
-        floor === HOUSEKEEPING_FLOOR
-          ? `Suites ${roomRangeLabel(floor)} · Four residential wings`
-          : `Resident suites ${roomRangeLabel(floor)} · Four galleries`,
+        floor === SKY_RESIDENCE_FLOOR
+          ? `Sky Penthouses ${roomRangeLabel(floor)} · Sky Lounge`
+          : floor === HOUSEKEEPING_FLOOR
+            ? `Suites ${roomRangeLabel(floor)} · Residents kitchen`
+            : `Resident suites ${roomRangeLabel(floor)} · Loop floor`,
     });
   }
   stops.push({

@@ -416,11 +416,15 @@ export function shopfront(parent: THREE.Object3D, room: PlanRoom, front: Opening
   const faceOff = 0.125;
   const neon = ['club', 'dj', 'arcade', 'arena', 'music'].includes(theme);
   // Fascia sign.
-  const fw = Math.min(len - 0.6, Math.max(3.2, front.width + 2.6));
-  const fy = Math.min(wallHeight - 0.55, 3.25);
+  // Keep the sign inside the doorway sight line and close to the 512:96
+  // texture ratio. The old 6.6 m plate stretched the text and ran off both
+  // edges of the screen when the player stood at the door.
+  const fw = Math.min(len - 0.6, Math.max(3.0, front.width - 0.4));
+  const signHeight = Math.min(0.72, Math.max(0.4, fw / 5.33));
+  const fy = Math.min(wallHeight - signHeight / 2 - 0.06, 2.86);
   const fc = Math.min(Math.max(front.at, f.from + fw / 2 + 0.2), f.to - fw / 2 - 0.2);
   const sp = onFace(room.rect, front.side, fc, faceOff + 0.02);
-  panel(parent, signMat(room.name, undefined, neon ? 'neon' : 'walnut'), fw, 0.62, sp.x, fy, sp.z, sp.ry);
+  panel(parent, signMat(room.name, undefined, neon ? 'neon' : 'walnut'), fw, signHeight, sp.x, fy, sp.z, sp.ry);
   // Bronze portal.
   const jambs = [front.at - front.width / 2 - 0.07, front.at + front.width / 2 + 0.07];
   for (const t of jambs) {
