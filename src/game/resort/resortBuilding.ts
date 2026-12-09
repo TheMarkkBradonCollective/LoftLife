@@ -632,7 +632,7 @@ function seededRandom(seed: number) {
 
 /* ─────────────────────────── furnishing ─────────────────────────── */
 
-interface FurnishContext {
+export interface FurnishContext {
   group: THREE.Group;
   blockers: Blocker[];
   seats: SeatSpec[];
@@ -652,21 +652,30 @@ function addSeat(ctx: FurnishContext, mesh: THREE.Group, spec: Omit<SeatSpec, 'i
 }
 
 function furnishLounge(ctx: FurnishContext, room: Rect, dense = false) {
-  const count = dense ? 4 : 2;
+  // A lounge is a row of seats along its back wall with a coffee table in
+  // front of each. The count and the table offset follow the real depth, so a
+  // shallow 10 × 5 room cannot push furniture through its wall.
+  const inset = 1.1;
+  const usable = Math.max(1.2, room.w - inset * 2);
+  const count = Math.max(1, Math.min(dense ? 4 : 2, Math.floor(usable / 2.6)));
+  const backZ = room.z + Math.min(1.0, room.d * 0.22);
   for (let i = 0; i < count; i += 1) {
-    const x = room.x + 2.4 + i * (room.w - 4.8) / Math.max(1, count - 1 || 1);
-    const z = room.z + room.d / 2 - (i % 2 === 0 ? 1.6 : -1.6);
-    addSeat(ctx, place(new THREE.Group(), sofa(i % 2 ? MAT.fabricSage : MAT.fabricForest), x, 0, z, i % 2 ? 0 : Math.PI), {
+    const t = count === 1 ? 0.5 : (i + 0.5) / count;
+    const x = room.x + inset + usable * t;
+    const z = backZ;
+    addSeat(ctx, place(new THREE.Group(), sofa(i % 2 ? MAT.fabricSage : MAT.fabricForest), x, 0, z, 0), {
       id: `sofa-${Math.round(x)}-${Math.round(z)}`,
       label: 'Lounge Sofa',
       x,
       z,
-      yaw: i % 2 ? 0 : Math.PI,
+      yaw: 0,
       kind: 'sofa',
     });
-    const table = diningTable(1.1, 0.6);
-    place(ctx.group, table, x, 0, z + (i % 2 ? 1.3 : -1.3));
-    ctx.blockers.push({ x, z: z + (i % 2 ? 1.3 : -1.3), hw: 0.6, hd: 0.35 });
+    const tableZ = Math.min(room.z + room.d - 1.2, z + 1.25);
+    if (tableZ - z > 0.9) {
+      place(ctx.group, diningTable(1.1, 0.6), x, 0, tableZ);
+      ctx.blockers.push({ x, z: tableZ, hw: 0.6, hd: 0.35 });
+    }
   }
   for (const corner of [
     { x: room.x + 0.8, z: room.z + 0.8 },
@@ -957,12 +966,16 @@ function furnishPoolBar(ctx: FurnishContext, room: Rect) {
   furnishBar(ctx, room, 'Skyline Pool Bar');
 }
 
-function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string; name: string; kind: string }, front?: Opening | null) {
+export function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string; name: string; kind: string }, front?: Opening | null) {
   const label = space.name.toLowerCase();
   const tiny = room.w < 4 || room.d < 3.2;
   if (label.includes('arrival hall')) {
     return furnishLounge(ctx, room, true);
   }
+  // A plan category is more reliable than a room name: a "Game Lounge" is
+  // still the arcade floor, not a sofa lounge.
+  if (space.kind === 'arcade') return furnishArcade(ctx, room);
+  if (space.kind === 'event') return furnishLounge(ctx, room, true);
   if (space.kind === 'service' || space.kind === 'circulation') {
     if (label.includes('office')) furnishOffice(ctx, room);
     return;
@@ -980,6 +993,7 @@ function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string; name:
     label.includes('denim') || label.includes('footwear') || label.includes('accessories') ||
     label.includes('tailoring') || label.includes('resortwear') || label.includes('preview') ||
     label.includes('fashion') || label.includes('gallery') || label.includes('wardrobe') ||
+    label.includes('studio') ||
     label.includes('living') || label.includes('furniture') || label.includes('lighting') ||
     label.includes('sundries') || label.includes('convenience') || label.includes('goods')
   ) {
@@ -991,7 +1005,7 @@ function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string; name:
   if (label.includes('theatre')) return furnishTheatre(ctx, room);
   if (label.includes('bowling')) return furnishBowling(ctx, room);
   if (label.includes('fitness') || label.includes('gym')) return furnishGym(ctx, room);
-  if (label.includes('treatment') || label.includes('spa')) return furnishSpa(ctx, room);
+  if (label.includes('treatment') || label.includes('spa') || label.includes('wellness') || label.includes('sauna')) return furnishSpa(ctx, room);
   if (label.includes('lounge') || label.includes('reception') || label.includes('concierge') || label.includes('winter garden') || label.includes('reading')) {
     return furnishLounge(ctx, room, label.includes('lounge'));
   }
@@ -3138,6 +3152,10 @@ export function buildMeridianRooftop(): RooftopHandles {
   const rooms = planRoomList(level as unknown as { spaces: PlanSpace[] });
   const circulation = rooms.filter((room) => room.kind === 'circulation').map((room) => room.rect);
   const rnd = seededRandom(23);
+  // Back-of-house and desk rooms on the roof get the same fit-out as the rest
+  // of the building. The decks, pool, cabanas and lounges keep their rooftop
+  // set pieces below.
+  const ROOF_FIT_OUT = new Set(['restroom', 'store', 'service', 'office', 'frontdesk']);
   for (const room of rooms) {
     if (room.kind === 'circulation' || room.kind === 'outdoor') continue;
     const opening = circulationOpening(room.rect, circulation) ?? { side: 'south' as const, at: room.rect.x + room.rect.w / 2, width: 1.4 };
@@ -3145,8 +3163,34 @@ export function buildMeridianRooftop(): RooftopHandles {
     if (room.door) openings.push({ side: room.door.wall, at: room.door.at, width: room.door.width });
     roomWalls(group, blockers, room.rect, 3.0, openings);
     // Finish: floor, name fascia, bronze portal and lit windows on its deck face.
-    floorFinish(group, themeFor(room), room.rect);
-    if (room.kind === 'amenity') shopfront(group, room, opening, 3.0, themeFor(room));
+    const roofTheme = themeFor(room);
+    floorFinish(group, roofTheme, room.rect);
+    if (room.kind === 'amenity') shopfront(group, room, opening, 3.0, roofTheme);
+    if (!ROOF_FIT_OUT.has(roofTheme)) continue;
+    const roofSink: FinishSink = { blockers: [], seats: [], anchors: [] };
+    finishRoom(group, group, room, roofSink, { front: opening, wallHeight: 3.0, ceilingHeight: 3.0 });
+    blockers.push(...roofSink.blockers);
+    for (const seat of roofSink.seats) {
+      seats.push({
+        id: seat.id,
+        label: seat.label,
+        seatPos: { x: seat.x, y: seat.y ?? 0.46, z: seat.z },
+        approachPos: { x: seat.x + Math.sin(seat.yaw) * 1.2, z: seat.z + Math.cos(seat.yaw) * 1.2 },
+        facingYaw: seat.yaw,
+      });
+    }
+    for (const anchor of roofSink.anchors) {
+      anchors.push({
+        id: anchor.id,
+        label: anchor.label,
+        hint: anchor.hint,
+        x: anchor.x,
+        z: anchor.z,
+        range: anchor.range,
+        serves: anchor.serves,
+        opens: anchor.opens,
+      });
+    }
   }
   // Teak on the sun decks, cabanas, viewing terrace and event deck.
   for (const room of rooms) {
