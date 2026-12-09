@@ -275,8 +275,11 @@ definitions.
   flood the error channel.
 - Room designs are pure data; the renderer reads the one it needs and shares material ids.
 - No geometry is duplicated by the shell layer.
-- The renderer's own per-shell geometry loading is **not implemented** (§9); the existing
-  floor-level builder and its disposal paths are unchanged.
+- The renderer loads room geometry as independent units. For an active non-circulation
+  shell, the client now isolates that shell's room group, retains its invisible ground-picking
+  plane, and hides sibling rooms plus shared concourse geometry. Circulation shells keep the
+  shared concourse view. The room's own floor, finishes and directional wall cutaway remain
+  available while isolated.
 
 ---
 
@@ -327,9 +330,9 @@ device. Those remain unchecked.
 
 ### Incomplete
 
-- **Per-shell 3D loading.** The renderer still builds whole floors. Shell transitions do not yet
-  load or unload room geometry independently. This is the largest remaining requirement: the
-  network and data layers are per-shell, the visual layer is not.
+- **Cross-device visual verification.** Room-shell isolation is implemented in the renderer,
+  but still needs physical Android/tablet and desktop walkthroughs. Automated viewport checks
+  alone do not establish touch-device behavior or final camera feel.
 - **Design persistence and studio.** Design overrides are shared configuration; there is no
   database table, API or studio UI yet. The record already carries a revision and `updatedBy`.
 - **Flagship gameplay.** Shop purchase flows, arcade games, gaming tables and the nightclub still
