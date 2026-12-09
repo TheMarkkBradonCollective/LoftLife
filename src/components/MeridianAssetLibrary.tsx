@@ -109,6 +109,19 @@ async function makeThumbnail(
   };
 }
 
+/** Show the stored thumbnail, or a neutral placeholder when it is missing. */
+function AssetThumb({ asset, className }: { asset: MeridianAsset; className: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!asset.previewUrl || failed) {
+    return (
+      <div className={`${className} flex items-center justify-center bg-slate-900 text-slate-600`}>
+        <Box className="h-6 w-6" />
+      </div>
+    );
+  }
+  return <img src={asset.previewUrl} alt="" loading="lazy" onError={() => setFailed(true)} className={className} />;
+}
+
 function formatDate(value: number | null | undefined): string {
   if (!value) return 'Never';
   try {
@@ -389,11 +402,9 @@ export function MeridianAssetLibrary({
         {visible.map((asset) => (
           <div key={asset.id} className="rounded-xl border border-white/10 bg-slate-950/50 p-2">
             <button type="button" onClick={() => setPreviewId(asset.id)} className="flex w-full gap-2 text-left">
-              <img
-                src={asset.previewUrl}
-                alt=""
+              <AssetThumb
+                asset={asset}
                 className="h-16 w-20 flex-none rounded-lg border border-white/10 bg-slate-900 object-cover"
-                loading="lazy"
               />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-semibold text-slate-100">{asset.name}</p>
@@ -625,6 +636,11 @@ function ImportAssetDialog({
               {file.dimensions && <><br />{file.dimensions.w.toFixed(2)} × {file.dimensions.d.toFixed(2)} × {file.dimensions.h.toFixed(2)} m</>}
             </p>
           </div>
+        )}
+        {file && !file.previewBase64 && (
+          <p className="mb-3 rounded-xl border border-amber-300/30 bg-amber-400/10 p-2 text-[11px] text-amber-100">
+            No thumbnail could be generated. You can still import the model; the library will show a placeholder.
+          </p>
         )}
         <div className="grid grid-cols-2 gap-2">
           <label className="col-span-2 text-[10px] uppercase tracking-wider text-slate-400">

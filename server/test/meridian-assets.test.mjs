@@ -557,3 +557,20 @@ test('assets: a stored asset keeps working for readers after the session ends', 
   assert.equal(model.status, 200);
   assert.ok(Number(model.headers.get('content-length') ?? 0) > 0);
 });
+
+test('assets: stored size includes node translations and rotations', () => {
+  const source = parseGlb(modelGlb({ w: 1, h: 1, d: 1 }));
+  assert.equal(source.ok, true);
+  const json = JSON.parse(JSON.stringify(source.json));
+  json.nodes = [{ children: [1] }, { mesh: 0, translation: [2, 0.5, 0] }];
+  json.scenes = [{ nodes: [0] }];
+  const parsed = parseGlb(encodeGlb(json, source.bin));
+  assert.equal(parsed.ok, true, JSON.stringify(parsed.errors));
+  assert.equal(parsed.stats.w, 1);
+  assert.equal(parsed.stats.h, 1);
+  assert.equal(parsed.stats.d, 1);
+  assert.equal(parsed.stats.minX, 2);
+  assert.equal(parsed.stats.minY, 0.5);
+  assert.equal(parsed.stats.maxX, 3);
+  assert.equal(parsed.stats.maxY, 1.5);
+});

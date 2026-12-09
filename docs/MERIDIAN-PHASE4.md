@@ -223,7 +223,7 @@ Screenshots:
 - **Only single-file `.gltf`** is accepted. External `.bin` and texture folders
   must be exported as one `.glb`.
 - **Thumbnails are made in the browser.** If WebGL is unavailable, the upload
-  still works and the server serves a labelled placeholder.
+  still works and the library shows a neutral placeholder icon.
 - **Suites and the rooftop are not previewed in the studio.** Suites keep the
   existing room editor; rooftop geometry is bespoke. Both still resolve asset
   placements in published designs.
@@ -231,3 +231,42 @@ Screenshots:
   the suite editor, which lives in the suite itself.
 - The built-in catalogue is still shown beside the library; replacing the
   theme's own furniture remains the Phase 2/3 limitation.
+
+## 12. Phase 4.1 import verification
+
+A real browser upload was run through **Import asset** with a 39 KB GLB desk
+chair. The dialog generated a 360 × 260 PNG thumbnail from the model, the server
+stored the original and a separate runtime copy, and the asset appeared in the
+library after a page reload. The same asset was placed, moved, rotated, scaled
+and published in Lobby Bar & Coffee (revision 2), then reused in Meridian Lounge
+(revision 1). Version 3 was published and only Lobby Bar was moved to it with
+**Use newest**; Meridian Lounge stayed on v2. Restoring revision 2 created
+revision 4 with the v2 placement. Deleting the referenced asset returned 409.
+
+Accepted limits:
+
+| Limit | Value |
+| --- | --- |
+| File size | 12 MB |
+| Largest model side | 40 m |
+| Smallest model side | 0.02 m |
+| Nodes / primitives | 4,000 each |
+| Triangles | 300,000 |
+| Formats | `.glb`, or `.gltf` with embedded buffer and textures |
+| Required extensions | Standard material extensions such as unlit, clearcoat, transmission and texture transform; Draco and meshopt are rejected |
+
+Rejected with a clear message: corrupted GLB, invalid JSON, no mesh, Draco
+compression, files over 12 MB. A duplicate file returns the existing asset
+instead of storing a second copy.
+
+**Size fix:** the server used to read raw accessor bounds and ignored node
+translation/rotation/scale. The desk chair was stored as 0.48 × 0.44 × 0.42 m
+instead of 0.34 × 0.31 × 0.61 m. `parseGlb` now measures the placed scene graph;
+a regression test covers a translated child node.
+
+Screenshots:
+
+- [Import dialog with generated thumbnail](screenshots/meridian-phase4-import.png)
+- [Library after reload](screenshots/meridian-phase4-library-v2.png)
+- [3D asset preview](screenshots/meridian-phase4-3d-preview.png)
+- [Published placement](screenshots/meridian-phase4-lobby-published.png)

@@ -177,6 +177,97 @@ function dataUriBytes(uri) {
   }
 }
 
+const IDENTITY_MAT4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+
+/** Column-major local matrix for a glTF node. The matrix property wins over TRS. */
+function nodeLocalMatrix(node) {
+  if (Array.isArray(node?.matrix) && node.matrix.length === 16) return node.matrix.map(Number);
+  const [tx, ty, tz] = Array.isArray(node?.translation) ? node.translation : [0, 0, 0];
+  const [qx, qy, qz, qw] = Array.isArray(node?.rotation) && node.rotation.length === 4 ? node.rotation : [0, 0, 0, 1];
+  const [sx, sy, sz] = Array.isArray(node?.scale) ? node.scale : [1, 1, 1];
+  const x2 = qx + qx;
+  const y2 = qy + qy;
+  const z2 = qz + qz;
+  const xx = qx * x2;
+  const xy = qx * y2;
+  const xz = qx * z2;
+  const yy = qy * y2;
+  const yz = qy * z2;
+  const zz = qz * z2;
+  const wx = qw * x2;
+  const wy = qw * y2;
+  const wz = qw * z2;
+  return [
+    (1 - (yy + zz)) * sx, (xy + wz) * sx, (xz - wy) * sx, 0,
+    (xy - wz) * sy, (1 - (xx + zz)) * sy, (yz + wx) * sy, 0,
+    (xz + wy) * sz, (yz - wx) * sz, (1 - (xx + yy)) * sz, 0,
+    tx, ty, tz, 1,
+  ];
+}
+
+function multiplyMat4(a, b) {
+  const out = new Array(16);
+  for (let column = 0; column < 4; column += 1) {
+    for (let row = 0; row < 4; row += 1) {
+      let value = 0;
+      for (let k = 0; k < 4; k += 1) value += a[k * 4 + row] * b[column * 4 + k];
+      out[column * 4 + row] = value;
+    }
+  }
+  return out;
+}
+
+function transformPoint(matrix, x, y, z) {
+  return [
+    matrix[0] * x + matrix[4] * y + matrix[8] * z + matrix[12],
+    matrix[1] * x + matrix[5] * y + matrix[9] * z + matrix[13],
+    matrix[2] * x + matrix[6] * y + matrix[10] * z + matrix[14],
+  ];
+}
+
+/**
+ * World-space bounds of the scene the viewer draws, including node transforms.
+ * Reading raw accessor bounds would make a translated or rotated child wrong.
+ */
+function sceneBounds(json, meshes, accessors) {
+  const nodes = Array.isArray(json.nodes) ? json.nodes : [];
+  const sceneIndex = Number.isInteger(json.scene) ? json.scene : 0;
+  const scene = Array.isArray(json.scenes) ? json.scenes[sceneIndex] : null;
+  let roots = Array.isArray(scene?.nodes) ? scene.nodes : [];
+  if (!roots.length) {
+    const children = new Set();
+    for (const node of nodes) for (const child of Array.isArray(node?.children) ? node.children : []) children.add(child);
+    roots = nodes.map((_, index) => index).filter((index) => !children.has(index));
+  }
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  const walk = (index, parent, depth) => {
+    if (depth > 64) return;
+    const node = nodes[index];
+    if (!node) return;
+    const world = multiplyMat4(parent, nodeLocalMatrix(node));
+    const mesh = Number.isInteger(node.mesh) ? meshes[node.mesh] : null;
+    for (const primitive of Array.isArray(mesh?.primitives) ? mesh.primitives : []) {
+      const accessor = accessors[primitive?.attributes?.POSITION];
+      if (!accessor) continue;
+      for (const x of [accessor.min[0], accessor.max[0]]) {
+        for (const y of [accessor.min[1], accessor.max[1]]) {
+          for (const z of [accessor.min[2], accessor.max[2]]) {
+            const point = transformPoint(world, x, y, z);
+            for (let axis = 0; axis < 3; axis += 1) {
+              min[axis] = Math.min(min[axis], point[axis]);
+              max[axis] = Math.max(max[axis], point[axis]);
+            }
+          }
+        }
+      }
+    }
+    for (const child of Array.isArray(node.children) ? node.children : []) walk(child, world, depth + 1);
+  };
+  for (const root of roots) walk(root, IDENTITY_MAT4, 0);
+  return { min, max };
+}
+
 /**
  * Read and validate a GLB.
  *
@@ -247,8 +338,6 @@ export function parseGlb(input) {
 
   const accessors = Array.isArray(json.accessors) ? json.accessors : [];
   let triangles = 0;
-  let min = [Infinity, Infinity, Infinity];
-  let max = [-Infinity, -Infinity, -Infinity];
   let positions = 0;
   for (const primitive of primitives) {
     const positionIndex = primitive?.attributes?.POSITION;
@@ -261,8 +350,6 @@ export function parseGlb(input) {
       const lo = Number(accessor.min[axis]);
       const hi = Number(accessor.max[axis]);
       if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi < lo) return fail('bad_bounds');
-      min[axis] = Math.min(min[axis], lo);
-      max[axis] = Math.max(max[axis], hi);
     }
     positions += Number(accessor.count ?? 0);
     if (Number.isInteger(primitive?.indices) && accessors[primitive.indices]) {
@@ -271,6 +358,7 @@ export function parseGlb(input) {
       triangles += Math.floor(Number(accessor.count ?? 0) / 3);
     }
   }
+  const { min, max } = sceneBounds(json, meshes, accessors);
   if (!Number.isFinite(min[0]) || !Number.isFinite(max[0])) return fail('no_bounds');
   if (triangles > MAX_ASSET_TRIANGLES || positions > MAX_ASSET_TRIANGLES * 3) return fail('too_many');
 
