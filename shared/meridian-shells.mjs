@@ -62,17 +62,20 @@ export const MIN_SHELL_CAPACITY = 2;
  * }} ShellRecord
  */
 
-/** Level tag used in shell ids. `0` (the marketplace) is `b1`. */
+/** Level tag used in shell ids. `0` (the marketplace) is `b1`, the roof is `r`. */
 export function levelTag(level) {
   const n = Number(level);
-  return n === LEVEL_BASEMENT ? 'b1' : `l${n}`;
+  if (n === LEVEL_BASEMENT) return 'b1';
+  if (n === LEVEL_ROOFTOP) return ROOF_DESIGNATION.toLowerCase();
+  return `l${n}`;
 }
 
 /** @param {number} level */
 export function levelFromTag(tag) {
   const value = String(tag ?? '').toLowerCase();
   if (value === 'b1') return LEVEL_BASEMENT;
-  const match = /^l([1-9])$/.exec(value);
+  if (value === ROOF_DESIGNATION.toLowerCase() || value === 'roof') return LEVEL_ROOFTOP;
+  const match = /^l([1-8])$/.exec(value);
   return match ? Number(match[1]) : null;
 }
 
@@ -136,7 +139,7 @@ export const SHELL_CAPACITY_OVERRIDES = Object.freeze({
   'meridian.l2.ent-event-space': 120,
   'meridian.l2.competition-arena': 80,
   // The Roof is one shared shell, so its capacity is the whole deck's.
-  'meridian.l9.roof': 140,
+  'meridian.r.roof': 140,
 });
 
 /** Space ids that are circulation even though their slug mentions a room. */
@@ -1036,7 +1039,9 @@ export const MASTER_PLAN = Object.freeze({
 
 /** @param {number} level */
 function levelLabel(level) {
-  return level === LEVEL_BASEMENT ? 'B1' : `L${level}`;
+  if (level === LEVEL_BASEMENT) return 'B1';
+  if (level === LEVEL_ROOFTOP) return ROOF_DESIGNATION;
+  return `L${level}`;
 }
 
 /** Per-level counts, for the directory and the delivery report. */
@@ -1061,7 +1066,7 @@ export function shellSummary() {
 
 /* ───────────────────────────── validation ───────────────────────────── */
 
-const SHELL_ID_RE = /^meridian\.(b1|l[1-9])\.[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SHELL_ID_RE = /^meridian\.(b1|r|l[1-8])\.[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
  * Acceptance gate for the shell layer. An empty list means every enterable

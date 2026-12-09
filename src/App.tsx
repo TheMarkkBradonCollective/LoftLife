@@ -808,7 +808,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     }
     // Lobby, airport and store shots own their location. Pulling them back
     // into the suite would undo that framing.
+    // Roof shots own the rooftop location: pulling them back into the suite
+    // would undo the deck framing.
     if (shot === 'lobby' || shot === 'airport' || shot === 'store' || shot === 'suite-tv') return;
+    if (shot.startsWith('roof')) return;
     const nextMood = shot === 'day' || shot === 'window-out' ? 'morning' : 'night';
     if (location !== 'room') setLocation('room');
     if (mood !== nextMood) setMood(nextMood);
@@ -1764,18 +1767,27 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         floor !== 'L' &&
         floor !== 'B1' &&
         floor !== playerSuiteFloor &&
-        floor !== ENTERTAINMENT_FLOOR
+        floor !== ENTERTAINMENT_FLOOR &&
+        // The Roof is the shared social destination, open to every guest.
+        floor !== ROOFTOP_FLOOR
       ) {
         setElevatorModalOpen(false);
         showHint(
-          `Guest elevator access is limited to the Grand Lobby, the Marketplace (B1), the Casino (Level ${ENTERTAINMENT_FLOOR}) and your suite on Level ${playerSuiteFloor}.`
+          `Guest elevator access is limited to the Grand Lobby, the Marketplace (B1), the Casino (Level ${ENTERTAINMENT_FLOOR}), the Roof (R) and your suite on Level ${playerSuiteFloor}.`
         );
         return;
       }
       setElevatorModalOpen(false);
       const startedAt = Date.now();
       setElevatorTransition({
-        label: floor === 'L' ? 'Grand Lobby' : floor === 'B1' ? 'The Marketplace' : `Level ${floor}`,
+        label:
+          floor === 'L'
+            ? 'Grand Lobby'
+            : floor === 'B1'
+              ? 'The Marketplace'
+              : floor === ROOFTOP_FLOOR
+                ? 'Roof (R)'
+                : `Level ${floor}`,
         detail:
           floor === 'L'
             ? 'Lobby · Reception & Concierge'

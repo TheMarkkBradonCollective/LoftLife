@@ -29,7 +29,7 @@ room**. This implementation keeps that promise at every layer:
 - **Plan**: the level's first space is `roof`, a 124 × 124 m outdoor room. Every
   other named rectangle on the level is a `subZone` of it — a place name for the
   map, the directory and the geometry, not a separate room.
-- **Network**: the whole roof is **one shell**, `meridian.l9.roof`, capacity 140.
+- **Network**: the whole roof is **one shell**, `meridian.r.roof`, capacity 140.
   A player at the pool, at the bar and in the lounge is in the same scene: they
   see each other, hear each other, share the seats and the same chat.
 - **Geometry**: one deck, one pool, one bar, one lounge, built in one pass.
@@ -89,11 +89,11 @@ place, not a corridor.
 
 | Shell id | Name | Access | Capacity | Role |
 | --- | --- | --- | --- | --- |
-| `meridian.l9.roof` | Roof · Pool, Bar & Lounge | public | 140 | The one shared roof room |
-| `meridian.l9.roof-changing` | Changing Rooms | public | 8 | Enclosed, own door |
-| `meridian.l9.roof-restrooms` | Rooftop Restrooms | staff | 10 | Enclosed, own door |
-| `meridian.l9.roof-plant` | Roof Plant & Maintenance | staff | 10 | Enclosed, own door |
-| `meridian.l9.roof-maintenance` | Rooftop Service Store | staff | 10 | Enclosed, own door |
+| `meridian.r.roof` | Roof · Pool, Bar & Lounge | public | 140 | The one shared roof room |
+| `meridian.r.roof-changing` | Changing Rooms | public | 8 | Enclosed, own door |
+| `meridian.r.roof-restrooms` | Rooftop Restrooms | staff | 10 | Enclosed, own door |
+| `meridian.r.roof-plant` | Roof Plant & Maintenance | staff | 10 | Enclosed, own door |
+| `meridian.r.roof-maintenance` | Rooftop Service Store | staff | 10 | Enclosed, own door |
 
 Registry total: **467 shells** (was 483; the Roof went from 21 zones to one
 shared shell plus four service rooms). `npm run check:meridian-shells` writes
@@ -155,20 +155,55 @@ Automated, on the real plan and registry (`server/test/rooftop.test.mjs`,
 | Every roof zone sits on the plate | No geometry off the slab |
 | Pool, bar, lounge, decks, cabanas, garden present | Programme complete; bar within 1.6 m of Bank A |
 | Bank A is the only lift; no stair reaches the Roof | The approved vertical rule |
-| `shellAt(9, x, z)` is `meridian.l9.roof` for pool, bar and lounge points | One scene for the whole deck |
+| `shellAt(9, x, z)` is `meridian.r.roof` for pool, bar and lounge points | One scene for the whole deck |
 | Roof shell capacity 140, public; four service shells have doors | Shared shell and enclosed rooms |
 | Every one of the 467 shells routes to the Roof through exits | Reachability |
 | Lobby → Roof map route uses a vertical core | Map and lift agree |
 | `validateArchitecture()` and `validateShellRegistry()` are empty | Plan and registry agree |
 
-`npm test`: **618 tests, 618 pass, 0 fail, 0 todo** (613 before this change + 5
-roof tests). `npm run check:meridian`, `check:meridian-shells` and `check:docs`
-pass; `npx tsc --noEmit` passes.
+`npm test`: **619 tests, 619 pass, 0 fail, 0 todo**. `npm run check:meridian`,
+`check:meridian-shells` and `check:docs` pass; `npx tsc --noEmit` passes.
 
-Not run here, and not claimed: a live two-client browser session on the roof, a
-physical phone, and the in-client arrival/exit walk. The cloud preview could not
-reach the local guest-session API, so the captures below are rendered from the
-real roof builder in a headless preview page, not from a logged-in client.
+### Runtime QA (live client and live gateway)
+
+Run against the real Vite client, the real API (`server/index.mjs`) and the real
+time gateway on this machine, signed in as a guest:
+
+| # | Check | Result |
+| --- | --- | --- |
+| 1 | Guest signs in, lobby → Roof by the lift panel / directory | **Pass** — lift transition, arrival at Bank A |
+| 2 | In-client screenshots of the roof | **Partial** — arrival, ride and a deck view captured; see below |
+| 3 | Pool, bar and lounge are one room | **Pass** — `shellAt()` returns `meridian.r.roof` for all three; the room banner read `Roof · Pool, Bar & Lounge · 4/140 here` |
+| 4 | Two clients see each other and share room state | **Pass at the gateway level** — two guest sockets joined the roof (count 2 → 3 with the browser present), each saw the other's pose in the same shell, presence reported the same count. A second GUI client cannot run in this preview (new browser contexts are 403), so the second client was a real WebSocket client, not a second rendered window |
+| 5 | Enter and exit all four service rooms | **Pass** — changing, restrooms, plant and maintenance each returned `shell_state` with one exit back to `meridian.r.roof`, and the exit worked; a guest is refused the staff rooms (`shell_forbidden`) |
+| 6 | Bank A can reach the Roof and Bank B cannot | **Pass** — plan and lift module: only `lift-atrium-north` serves level R; Bank B, the west and rear lifts stop at L8; no stair landing and no top stair flight |
+| 7 | Physical Android device | **Not run** — no device and no emulator on this machine |
+| 8 | Shell id uses `R`, not `L9` | **Pass** — `levelTag(9)` is `r`, every roof shell id starts `meridian.r.`, `levelFromTag('l9')` is `null` |
+
+QA runtime script: 40/40 checks passed against the running gateway
+(`.tmp/qa-roof-runtime.mjs`, not part of the delivery).
+
+### Defects found by runtime QA and fixed
+
+| Defect | Cause | Fix |
+| --- | --- | --- |
+| Guests could not reach the Roof at all | The guest lift allow-list named only Lobby, B1, Casino and the guest suite | `guestElevatorStops()` and the client allow-list now include the Roof |
+| The residential stair still reached the Roof | `STAIR_POINTS.rooftop` had a down landing and Level 8 had an up flight | Removed both; the Roof is Bank A only, and the tests assert it |
+| The Roof registered as `L9` on the wire | `levelTag(9)` returned `l9` | Tag is `r`; `l9` no longer parses |
+| The map and directory said “Level 9” for the Roof | Map rail, plan caption, map header and the lift transition printed the raw number | All read `R` / `Roof (R)` |
+| The roof could not be captured in the client | The capture effect pulled every non-lobby shot back into the guest suite | `roof*` shots keep the rooftop location |
+| The arrival view was blocked by the lift canopy | A 14 × 6 m canopy at 3.7 m filled the camera | 9 × 3.2 m canopy at 4.8 m, smaller sign |
+| B1 showed as “Suites 001–011” in the directory | The default label in the floor rail | B1 reads “The Marketplace (B1)” |
+| The roof chat/room banner showed the wrong count after re-entry | QA script compared a fixed count | Test fixed; server behaviour was correct |
+
+### Still open
+
+- The plan caption under the map can overlap its second line on the Roof, because
+the level name is long. The caption is canvas text; it needs a width-limited draw.
+- A second rendered browser client, a physical Android device, and walking to each
+named area with the character are **not** verified. The roof shots below are real
+client frames, but the three “area” pictures in section 7 are still renders of the
+same builder, not client frames.
 
 ## 7. Screenshots
 
@@ -188,6 +223,20 @@ Desktop (1600 × 900) and phone (390 × 844), rendered from
 ![The bar on a phone](screenshots/roof-bar-phone.png)
 
 ![The lounge on a phone](screenshots/roof-lounge-phone.png)
+
+### Real client frames (logged-in guest, live gateway)
+
+![Riding Bank A to the Roof](screenshots/runtime-roof-lift-ride.png)
+
+![Arrived at the Roof, Bank A doors behind](screenshots/runtime-roof-bank-a-arrival.png)
+
+![Walking the deck after arrival](screenshots/runtime-roof-deck-walk.png)
+
+![The building map on the Roof: rail badge R, plan caption LEVEL R](screenshots/runtime-roof-map.png)
+
+These four are the actual game client, not the preview page. The map frame was
+taken before the last header label fix, so its header still shows “Level 9”; the
+fix is in the code and typechecks, but that frame was not re-shot.
 
 The four client capture shots (`roof`, `roof-pool`, `roof-bar`, `roof-lounge`)
 stay in `src/App.tsx` and `src/components/RoomViewport.tsx` for a normal

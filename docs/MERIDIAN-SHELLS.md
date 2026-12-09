@@ -88,8 +88,8 @@ housekeeping), 5 on the Roof (R). 281 of them are residential suites.
 | `meridian.l2.private-room-2` | Private Salon 2 |
 | `meridian.l4.gallery-4-spine` | Level 4 central gallery (arrival) |
 | `meridian.l4.suite-402` | Signature suite 402 |
-| `meridian.l9.roof` | The Roof: pool, bar, lounge, decks, cabanas and garden |
-| `meridian.l9.roof-restrooms` | Rooftop restrooms (enclosed) |
+| `meridian.r.roof` | The Roof: pool, bar, lounge, decks, cabanas and garden |
+| `meridian.r.roof-restrooms` | Rooftop restrooms (enclosed) |
 
 The complete registry, with every id, capacity, access mode, script, interaction and exit, is
 written to [`meridian-shells.json`](./meridian-shells.json) by
@@ -186,7 +186,7 @@ instance. A refused transition leaves the player in their previous shell.
 | L1 | `meridian.l1.arrival-hall` | stairs, all lift banks, two escalators to B1 |
 | L2 | `meridian.l2.casino-entry` | stairs, atrium lift banks, lift panel to every floor |
 | L3–L8 | `meridian.lN.gallery-N-spine` | west/east/rear galleries, lift lobbies, stairs |
-| R | `meridian.l9.roof` | Bank A only (the atrium north lift); the rear lift and the stairs stop at L8 |
+| R | `meridian.r.roof` | Bank A only (the atrium north lift); the rear lift and the stairs stop at L8 |
 
 Every room exits to its nearest circulation shell and to its level arrival. Every suite exits to
 the central gallery, or the rear garden gallery for rear-wing suites (336–347, 436–447).

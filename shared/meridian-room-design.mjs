@@ -209,7 +209,7 @@ export const SHELL_DESIGN_OVERRIDES = Object.freeze({
     features: ['dj_booth', 'dance_floor', 'lighting_rig', 'laser_array', 'vip_booth'],
     signage: 'MERIDIAN · Nightclub',
   },
-  'meridian.l9.roof': {
+  'meridian.r.roof': {
     lighting: { mood: 'evening', lux: 320, colorTemp: 3400 },
     features: ['pool_tile', 'lane_markers', 'pool_ladder', 'bar_back', 'lounge_seating', 'festoon_strings'],
     signage: 'MERIDIAN · Roof',

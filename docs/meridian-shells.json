@@ -48,7 +48,7 @@
     "meridian.l2.music-venue": 110,
     "meridian.l2.ent-event-space": 120,
     "meridian.l2.competition-arena": 80,
-    "meridian.l9.roof": 140
+    "meridian.r.roof": 140
   },
   "designOverrides": {
     "meridian.l2.nightclub": {
@@ -71,7 +71,7 @@
       ],
       "signage": "MERIDIAN · Nightclub"
     },
-    "meridian.l9.roof": {
+    "meridian.r.roof": {
       "lighting": {
         "mood": "evening",
         "lux": 320,
@@ -489,7 +489,7 @@
     },
     {
       "number": 9,
-      "label": "L9",
+      "label": "R",
       "name": "Roof · Pool, Bar & Lounge",
       "use": "recreation",
       "height": 5.4,
@@ -502,7 +502,7 @@
         }
       ],
       "shells": 5,
-      "arrival": "meridian.l9.roof"
+      "arrival": "meridian.r.roof"
     }
   ],
   "shells": [
@@ -567,7 +567,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof",
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         },
@@ -860,7 +860,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof",
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         }
@@ -2448,7 +2448,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof",
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         }
@@ -2557,7 +2557,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof",
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         }
@@ -4003,7 +4003,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof",
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         }
@@ -4413,7 +4413,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof",
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         }
@@ -5364,7 +5364,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof",
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         }
@@ -7168,7 +7168,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof",
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         }
@@ -8972,7 +8972,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof",
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         }
@@ -10778,7 +10778,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof",
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         }
@@ -12582,7 +12582,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof",
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         }
@@ -14380,7 +14380,7 @@
           "vertical": true
         },
         {
-          "to": "meridian.l9.roof",
+          "to": "meridian.r.roof",
           "via": "lift",
           "vertical": true
         }
@@ -16111,7 +16111,7 @@
       ]
     },
     {
-      "id": "meridian.l9.roof",
+      "id": "meridian.r.roof",
       "name": "Roof · Pool, Bar & Lounge",
       "level": 9,
       "label": "R",
@@ -16178,7 +16178,7 @@
       ]
     },
     {
-      "id": "meridian.l9.roof-changing",
+      "id": "meridian.r.roof-changing",
       "name": "Changing Rooms",
       "level": 9,
       "label": "R",
@@ -16200,14 +16200,14 @@
       ],
       "exits": [
         {
-          "to": "meridian.l9.roof",
+          "to": "meridian.r.roof",
           "via": "concourse",
           "vertical": false
         }
       ]
     },
     {
-      "id": "meridian.l9.roof-restrooms",
+      "id": "meridian.r.roof-restrooms",
       "name": "Rooftop Restrooms",
       "level": 9,
       "label": "R",
@@ -16225,14 +16225,14 @@
       ],
       "exits": [
         {
-          "to": "meridian.l9.roof",
+          "to": "meridian.r.roof",
           "via": "concourse",
           "vertical": false
         }
       ]
     },
     {
-      "id": "meridian.l9.roof-plant",
+      "id": "meridian.r.roof-plant",
       "name": "Roof Plant & Maintenance",
       "level": 9,
       "label": "R",
@@ -16250,14 +16250,14 @@
       ],
       "exits": [
         {
-          "to": "meridian.l9.roof",
+          "to": "meridian.r.roof",
           "via": "concourse",
           "vertical": false
         }
       ]
     },
     {
-      "id": "meridian.l9.roof-maintenance",
+      "id": "meridian.r.roof-maintenance",
       "name": "Rooftop Service Store",
       "level": 9,
       "label": "R",
@@ -16275,7 +16275,7 @@
       ],
       "exits": [
         {
-          "to": "meridian.l9.roof",
+          "to": "meridian.r.roof",
           "via": "concourse",
           "vertical": false
         }

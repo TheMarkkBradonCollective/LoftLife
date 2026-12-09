@@ -34,7 +34,9 @@ import {
   validateShellRegistry,
 } from '../../shared/meridian-shells.mjs';
 import { MAP_BUILDING_ID, mapFloor, planMapRouteBetween } from '../../shared/building-map.mjs';
-import { elevatorStops } from '../../shared/hotel-layout.mjs';
+import { elevatorStops, guestElevatorStops } from '../../shared/hotel-layout.mjs';
+import { levelFromTag, levelTag } from '../../shared/meridian-shells.mjs';
+import { stairDestination, stairPointsAt } from '../../shared/stairs.mjs';
 
 const ROOF = levelByNumber(LEVEL_ROOFTOP);
 const roofSpace = (id) => levelSpaces(ROOF).find((space) => space.id === id);
@@ -127,7 +129,7 @@ test('Bank A is the only way to the Roof: no other lift, no stair', () => {
 
 test('the Roof is one shared shell: pool, bar and lounge are the same scene', () => {
   const roofShells = shellsForLevel(LEVEL_ROOFTOP);
-  const shared = shellById('meridian.l9.roof');
+  const shared = shellById('meridian.r.roof');
   assert.ok(shared, 'the shared roof shell exists');
   assert.equal(shared.name, 'Roof · Pool, Bar & Lounge');
   assert.equal(shared.capacity, 140);
@@ -159,9 +161,9 @@ test('the Roof is one shared shell: pool, bar and lounge are the same scene', ()
 
 test('the Roof is reachable, mapped and in the directory', () => {
   const arrival = arrivalShellForLevel(LEVEL_ROOFTOP);
-  assert.equal(arrival.id, 'meridian.l9.roof');
+  assert.equal(arrival.id, 'meridian.r.roof');
   // Bank A route from the lobby to the roof.
-  assert.ok(routeBetween('meridian.l1.arrival-hall', 'meridian.l9.roof'));
+  assert.ok(routeBetween('meridian.l1.arrival-hall', 'meridian.r.roof'));
   // Every shell in the building still reaches the roof.
   for (const shell of SHELLS) {
     assert.ok(routeBetween(shell.id, arrival.id), `${shell.id} reaches the Roof`);
@@ -179,4 +181,24 @@ test('the Roof is reachable, mapped and in the directory', () => {
   assert.equal(directory.suites, 0);
   assert.ok(directory.spaces.some((space) => space.id === 'roof-bar'));
   assert.ok(directory.spaces.some((space) => space.id === 'roof-social-lounge'));
+});
+
+test('the Roof is R on the wire, the lift panel and the lift banks', () => {
+  // The shell tag is the canonical designation, never the raw storey number.
+  assert.equal(levelTag(LEVEL_ROOFTOP), 'r');
+  assert.equal(levelFromTag('r'), LEVEL_ROOFTOP);
+  assert.equal(levelFromTag('l9'), null, 'L9 is not a floor tag any more');
+  assert.ok(
+    shellsForLevel(LEVEL_ROOFTOP).every((shell) => shell.id.startsWith('meridian.r.')),
+    'every roof shell id uses the r tag'
+  );
+  // The lift panel offers the Roof to guests as the shared destination.
+  const stops = elevatorStops();
+  assert.equal(stops[0].id, LEVEL_ROOFTOP);
+  assert.equal(stops[0].label, 'Roof (R)');
+  assert.ok(guestElevatorStops('311').some((stop) => stop.id === LEVEL_ROOFTOP));
+  // Bank A only: no stair landing and no stair flight reaches the Roof.
+  assert.deepEqual(stairPointsAt('rooftop'), []);
+  assert.equal(stairDestination('hallway', 8, 'up'), null);
+  assert.equal(stairDestination('rooftop', LEVEL_ROOFTOP, 'down'), null);
 });

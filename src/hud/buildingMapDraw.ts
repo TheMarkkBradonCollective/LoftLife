@@ -661,7 +661,8 @@ export function drawBuildingMap(
     ctx.textAlign = 'left';
     ctx.fillStyle = COLOURS.lamp;
     ctx.font = `700 ${10 * dpr}px 'JetBrains Mono', ui-monospace, monospace`;
-    ctx.fillText(`LEVEL ${scene.level}`, 18 * dpr, height - 34 * dpr);
+    // The roof reads R; the other storeys keep their number.
+    ctx.fillText(`LEVEL ${scene.level === 9 ? 'R' : scene.level === 1 ? 'L' : scene.level}`, 18 * dpr, height - 34 * dpr);
     ctx.fillStyle = COLOURS.soft;
     ctx.font = `600 ${9 * dpr}px 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif`;
     ctx.fillText(scene.label.toUpperCase(), 18 * dpr, height - 20 * dpr);

@@ -131,7 +131,7 @@ function newUid(): string {
 }
 
 function floorLabel(level: number): string {
-  return level === 0 ? 'B1' : `L${level}`;
+  return level === 0 ? 'B1' : level === 9 ? 'R' : `L${level}`;
 }
 
 function dateLabel(value: number | null | undefined): string {

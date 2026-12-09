@@ -296,6 +296,11 @@ export function elevatorStops() {
 export function guestElevatorStops(guestRoomNumber) {
   const guestFloor = floorForRoom(guestRoomNumber ?? '');
   return elevatorStops().filter(
-    (stop) => stop.id === 'L' || stop.id === 'B1' || stop.id === ENTERTAINMENT_FLOOR || stop.id === guestFloor
+    (stop) =>
+      stop.id === 'L' ||
+      stop.id === 'B1' ||
+      stop.id === ENTERTAINMENT_FLOOR ||
+      stop.id === ROOFTOP_FLOOR ||
+      stop.id === guestFloor
   );
 }

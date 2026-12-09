@@ -3707,22 +3707,23 @@ export function buildMeridianRooftop(): RooftopHandles {
     const mat = box(8, 0.03, 2.4, material(0x2d3138, { roughness: 0.9 }));
     mat.position.set(lift.x + lift.w / 2, 0.035, lift.z + lift.d + 2.6);
     group.add(mat);
-    const canopy = box(14, 0.18, 6, MAT.stone);
-    canopy.position.set(lift.x + lift.w / 2, 3.7, lift.z + lift.d + 1.2);
+    // A slim, high canopy: the arrival view must show the deck, not a roof.
+    const canopy = box(9, 0.16, 3.2, MAT.stone);
+    canopy.position.set(lift.x + lift.w / 2, 4.8, lift.z + lift.d + 1.1);
     group.add(canopy);
-    for (const dx of [-6.6, 6.6]) {
-      const post = box(0.2, 3.7, 0.2, bronzeMat);
-      post.position.set(lift.x + lift.w / 2 + dx, 1.85, lift.z + lift.d + 3.9);
+    for (const dx of [-4.1, 4.1]) {
+      const post = box(0.18, 4.8, 0.18, bronzeMat);
+      post.position.set(lift.x + lift.w / 2 + dx, 2.4, lift.z + lift.d + 2.6);
       group.add(post);
-      blockers.push({ x: lift.x + lift.w / 2 + dx, z: lift.z + lift.d + 3.9, hw: 0.15, hd: 0.15 });
+      blockers.push({ x: lift.x + lift.w / 2 + dx, z: lift.z + lift.d + 2.6, hw: 0.13, hd: 0.13 });
     }
-    const sign = box(6.4, 0.7, 0.12, bronzeMat);
-    sign.position.set(lift.x + lift.w / 2, 3.1, lift.z + lift.d + 3.86);
+    const sign = box(4.2, 0.5, 0.1, bronzeMat);
+    sign.position.set(lift.x + lift.w / 2, 4.3, lift.z + lift.d + 2.58);
     group.add(sign);
-    const signFace = box(5.8, 0.34, 0.05, glowMat);
-    signFace.position.set(lift.x + lift.w / 2, 3.1, lift.z + lift.d + 3.94);
+    const signFace = box(3.8, 0.24, 0.04, glowMat);
+    signFace.position.set(lift.x + lift.w / 2, 4.3, lift.z + lift.d + 2.64);
     group.add(signFace);
-    blockers.push({ x: lift.x + lift.w / 2, z: lift.z + lift.d + 3.9, hw: 3.2, hd: 0.1 });
+    blockers.push({ x: lift.x + lift.w / 2, z: lift.z + lift.d + 2.6, hw: 2.1, hd: 0.1 });
     void arrival;
   }
 

@@ -9,7 +9,10 @@
  * reached without it.
  *
  * The chain is:
- *   Lobby (1)  <->  Casino (2)  <->  Suite gallery 3 ... 8  <->  Rooftop (9)
+ *   Lobby (1)  <->  Casino (2)  <->  Suite gallery 3 ... 8
+ *
+ * The Roof (R) is not on the stair chain: the approved plan reaches it by the
+ * main Bank A lift only, so there is no top flight and no roof landing.
  *
  * Points sit inside the walkable core so a player can always step onto them;
  * the renderer offers the action only by proximity, which means there is no
@@ -39,11 +42,9 @@ export const STAIR_POINTS = Object.freeze({
     { x: -19.6, z: -13.2, direction: 'up' },
     { x: -19.5, z: -11.0, direction: 'down' },
   ]),
-  hallway: Object.freeze([
-    { x: 11.2, z: 1.2, direction: 'up' },
-    { x: 11.2, z: 4.0, direction: 'down' },
-  ]),
-  rooftop: Object.freeze([{ x: -12.6, z: -10.2, direction: 'down' }]),
+  // Level 8 is the top of the residential stair: no up flight leaves it.
+  hallway: Object.freeze([{ x: 11.2, z: 4.0, direction: 'down' }]),
+  rooftop: Object.freeze([]),
 });
 
 /**
@@ -84,7 +85,7 @@ export function stairDestination(location, floor, direction) {
   if (location === 'hallway' && Number.isInteger(current)) {
     if (direction === 'up') {
       return current >= 8
-        ? { location: 'rooftop', floor: 9, label: 'Rooftop Pool' }
+        ? null
         : { location: 'hallway', floor: current + 1, label: `Suites ${roomRangeLabel(current + 1)}` };
     }
     if (direction === 'down') {
@@ -92,9 +93,6 @@ export function stairDestination(location, floor, direction) {
         ? { location: 'casino', floor: 2, label: 'Casino & Entertainment' }
         : { location: 'hallway', floor: current - 1, label: `Suites ${roomRangeLabel(current - 1)}` };
     }
-  }
-  if (location === 'rooftop' && direction === 'down') {
-    return { location: 'hallway', floor: 8, label: `Suites ${roomRangeLabel(8)}` };
   }
   return null;
 }

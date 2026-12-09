@@ -77,7 +77,7 @@ const FLOOR_SHORT = Object.freeze({
   6: 'Suites 601–611',
   7: 'Suites 701–710',
   8: 'Suites 801–811',
-  9: 'Sky Pool',
+  9: 'The Roof',
 });
 
 /**

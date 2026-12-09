@@ -78,7 +78,7 @@ test('every independently enterable plan space has exactly one shell', () => {
 test('every shell id is unique, well formed and has a capacity and an access rule', () => {
   const ids = new Set();
   for (const shell of SHELLS) {
-    assert.match(shell.id, /^meridian\.(b1|l[1-9])\.[a-z0-9-]+$/);
+    assert.match(shell.id, /^meridian\.(b1|r|l[1-8])\.[a-z0-9-]+$/);
     assert.equal(ids.has(shell.id), false, `duplicate ${shell.id}`);
     ids.add(shell.id);
     assert.ok(shell.capacity >= 2 && shell.capacity <= 160, `${shell.id} capacity`);
@@ -118,10 +118,10 @@ test('the building inventory matches the brief per level', () => {
     'meridian.l3.winter-garden-lounge',
     'meridian.l4.library-study',
     'meridian.l8.club-dining',
-    'meridian.l9.roof',
-    'meridian.l9.roof-changing',
-    'meridian.l9.roof-restrooms',
-    'meridian.l9.roof-plant',
+    'meridian.r.roof',
+    'meridian.r.roof-changing',
+    'meridian.r.roof-restrooms',
+    'meridian.r.roof-plant',
   ]) {
     assert.ok(hasShell(id), `${id} is a shell`);
   }
@@ -221,8 +221,8 @@ test('a shell is resolved from a live pose, with door-threshold hysteresis', () 
   const outside = shellAt(1, -20, 30, { current: 'meridian.l1.cafe' });
   assert.equal(outside.id, 'meridian.l1.arrival-hall', 'well away from the cafe the arrival hall wins');
   assert.equal(shellAt(0, -104, -40).id, 'meridian.b1.market-promenade');
-  assert.equal(shellAt(9, -2, 2).id, 'meridian.l9.roof');
-  assert.equal(shellAt(9, 34, -37).id, 'meridian.l9.roof', 'the pool deck is the roof shell');
+  assert.equal(shellAt(9, -2, 2).id, 'meridian.r.roof');
+  assert.equal(shellAt(9, 34, -37).id, 'meridian.r.roof', 'the pool deck is the roof shell');
 });
 
 test('every shell connects to every level arrival and to its neighbours', () => {

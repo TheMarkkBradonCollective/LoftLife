@@ -265,7 +265,7 @@ plus an 8.4 × 43 m rear gallery, its five circulation shells, and a stairwell
 
 **Built 10 December 2026 (Assignment 5).** The Roof is its own level above the Residences: one
 124 m × 124 m square plate, reached by Bank A only. The pool, the bar and the large lounge are one
-shared shell (`meridian.l9.roof`, capacity 140) so all roof players are in one scene; the four
+shared shell (`meridian.r.roof`, capacity 140) so all roof players are in one scene; the four
 enclosed service rooms are separate shells. The named zones (arrival, pool, four decks, cabanas,
 lounge, sky lounge, viewing terrace, dining, event deck, garden) stay in the plan for the map and
 the directory. See [ROOFTOP.md](ROOFTOP.md).

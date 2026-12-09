@@ -214,10 +214,10 @@ test('the elevator serves every level from the marketplace to the rooftop', () =
   }
   assert.ok(ids.includes('L'));
   assert.ok(ids.includes('B1'));
-  // A guest sees the lobby, the marketplace, the casino level and the
-  // residential floor that holds the suite they were allocated.
-  assert.deepEqual(guestElevatorStops('311').map((stop) => stop.id), [3, 2, 'L', 'B1']);
-  assert.deepEqual(guestElevatorStops('811').map((stop) => stop.id), [8, 2, 'L', 'B1']);
+  // A guest sees the lobby, the marketplace, the casino level, the shared
+  // Roof and the residential floor that holds the suite they were allocated.
+  assert.deepEqual(guestElevatorStops('311').map((stop) => stop.id), [9, 3, 2, 'L', 'B1']);
+  assert.deepEqual(guestElevatorStops('811').map((stop) => stop.id), [9, 8, 2, 'L', 'B1']);
 });
 
 test('the marketplace is a full underground shopping level', () => {

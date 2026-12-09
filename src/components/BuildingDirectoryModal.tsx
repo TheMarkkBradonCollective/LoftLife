@@ -89,6 +89,7 @@ const KIND_DOT: Record<string, string> = {
 };
 
 function levelButtonLabel(number: number) {
+  if (number === 0) return 'The Marketplace (B1)';
   if (number === 1) return 'Grand Lobby';
   if (number === 2) return 'Casino & Entertainment';
   if (number === 9) return 'The Roof (R)';
@@ -450,7 +451,7 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
                             : 'bg-white/8 text-[var(--ll-lamp)]'
                         }`}
                       >
-                        {number}
+                        {number === 0 ? 'B1' : number === 9 ? 'R' : number}
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate text-xs font-semibold text-slate-100">
