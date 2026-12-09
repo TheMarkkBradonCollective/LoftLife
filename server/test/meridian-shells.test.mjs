@@ -75,7 +75,7 @@ test('every independently enterable plan space has exactly one shell', () => {
 test('every shell id is unique, well formed and has a capacity and an access rule', () => {
   const ids = new Set();
   for (const shell of SHELLS) {
-    assert.match(shell.id, /^meridian\.(b1|l[1-9])\.[a-z0-9-]+$/);
+    assert.match(shell.id, /^meridian\.(b1|l\d{1,2})\.[a-z0-9-]+$/);
     assert.equal(ids.has(shell.id), false, `duplicate ${shell.id}`);
     ids.add(shell.id);
     assert.ok(shell.capacity >= 2 && shell.capacity <= 160, `${shell.id} capacity`);
@@ -84,16 +84,17 @@ test('every shell id is unique, well formed and has a capacity and an access rul
     assert.ok(shell.interactions.length > 0, `${shell.id} has no interactions`);
     assert.ok(shell.exits.length > 0, `${shell.id} has no exit`);
   }
-  assert.equal(SHELLS.length, 483);
+  assert.equal(SHELLS.length, 517);
 });
 
 test('the building inventory matches the brief per level', () => {
   const summary = shellSummary();
-  assert.equal(summary.suites, 281, 'all residential suites are shells');
+  assert.equal(summary.suites, 305, '281 approved suites plus 24 Sky Penthouses');
   assert.equal(summary.byLevel.B1, 50);
   assert.equal(summary.byLevel.L1, 53);
   assert.equal(summary.byLevel.L2, 29);
-  assert.equal(summary.byLevel.L9, 21);
+  assert.equal(summary.byLevel.L9, 34);
+  assert.equal(summary.byLevel.Roof, 21);
   for (const floor of [3, 4, 5, 6, 7, 8]) {
     assert.equal(summary.byLevel[`L${floor}`], 55);
   }
@@ -111,13 +112,15 @@ test('the building inventory matches the brief per level', () => {
     'meridian.l2.nightclub',
     'meridian.l2.private-room-1',
     'meridian.l2.private-room-2',
-    'meridian.l3.winter-garden-lounge',
-    'meridian.l4.library-study',
-    'meridian.l8.club-dining',
-    'meridian.l9.roof-pool',
-    'meridian.l9.roof-cabanas-1',
-    'meridian.l9.roof-cabanas-4',
-    'meridian.l9.roof-dining',
+    'meridian.l3.winter-garden-3',
+    'meridian.l4.reading-library-4',
+    'meridian.l8.club-lounge-8',
+    'meridian.l9.sky-lounge-9',
+    'meridian.l9.terrace-ne-9',
+    'meridian.l10.roof-pool',
+    'meridian.l10.roof-cabanas-1',
+    'meridian.l10.roof-cabanas-4',
+    'meridian.l10.roof-dining',
   ]) {
     assert.ok(hasShell(id), `${id} is a shell`);
   }
@@ -162,11 +165,11 @@ test('access rules protect private suites and staff-only rooms', () => {
   assert.equal(shellCanEnter(service, RESIDENT), false);
   assert.equal(shellCanEnter(service, STAFF), true);
 
-  const gallery = shellById('meridian.l3.gallery-3-spine');
-  assert.equal(shellCanEnter(gallery, RESIDENT), true);
-  assert.equal(shellCanEnter(gallery, { ...GUEST, guestRoomNumber: '336' }), true, 'a guest may walk the floor their room is on');
-  assert.equal(shellCanEnter(gallery, { ...GUEST, guestRoomNumber: '436' }), false, 'a Level 4 guest may not walk Level 3');
-  assert.equal(shellCanEnter(shellById('meridian.l4.gallery-4-spine'), { ...GUEST, guestRoomNumber: '436' }), true);
+  const loop = shellById('meridian.l3.residential-loop-3');
+  assert.equal(shellCanEnter(loop, RESIDENT), true);
+  assert.equal(shellCanEnter(loop, { ...GUEST, guestRoomNumber: '336' }), true, 'a guest may walk the floor their room is on');
+  assert.equal(shellCanEnter(loop, { ...GUEST, guestRoomNumber: '436' }), false, 'a Level 4 guest may not walk Level 3');
+  assert.equal(shellCanEnter(shellById('meridian.l4.residential-loop-4'), { ...GUEST, guestRoomNumber: '436' }), true);
 
   const arrival = shellById('meridian.l1.arrival-hall');
   assert.equal(shellCanEnter(arrival, GUEST), true, 'the public lobby is open to guests');
@@ -217,7 +220,9 @@ test('a shell is resolved from a live pose, with door-threshold hysteresis', () 
   const outside = shellAt(1, -20, 30, { current: 'meridian.l1.cafe' });
   assert.equal(outside.id, 'meridian.l1.arrival-hall', 'well away from the cafe the arrival hall wins');
   assert.equal(shellAt(0, -104, -40).id, 'meridian.b1.market-promenade');
-  assert.equal(shellAt(9, -2, 2).id, 'meridian.l9.roof-pool');
+  assert.equal(shellAt(10, -2, 2).id, 'meridian.l10.roof-pool');
+  assert.equal(shellAt(3, 0, 46).id, 'meridian.l3.residential-loop-3');
+  assert.equal(shellAt(3, -55, -55).id, 'meridian.l3.suite-301');
 });
 
 test('every shell connects to every level arrival and to its neighbours', () => {
@@ -226,11 +231,11 @@ test('every shell connects to every level arrival and to its neighbours', () => 
     assert.ok(arrival, `level ${level.number} has an arrival shell`);
     assert.equal(arrival.level, level.number);
   }
-  const roof = arrivalShellForLevel(9).id;
+  const roof = arrivalShellForLevel(10).id;
   for (const shell of SHELLS) {
-    assert.ok(routeBetween(shell.id, roof), `${shell.id} reaches the rooftop`);
+    assert.ok(routeBetween(shell.id, roof), `${shell.id} reaches the Roof`);
   }
-  assert.equal(shellsConnected('meridian.l4.suite-402', 'meridian.l4.gallery-4-spine'), true);
+  assert.equal(shellsConnected('meridian.l4.suite-402', 'meridian.l4.residential-loop-4'), true);
   assert.equal(shellsConnected('meridian.l4.suite-402', 'meridian.l4.suite-403'), false);
   assert.ok(shellNeighbours('meridian.l1.arrival-hall').some((shell) => shell.id === 'meridian.l1.reception'));
 });
@@ -238,9 +243,9 @@ test('every shell connects to every level arrival and to its neighbours', () => 
 test('doors resolve to the right shell and floor', () => {
   const suite = shellForDoor('suite-entry:402');
   assert.equal(suite.shell.id, 'meridian.l4.suite-402');
-  assert.equal(suite.from.id, 'meridian.l4.gallery-4-spine');
+  assert.equal(suite.from.id, 'meridian.l4.residential-loop-4');
   const rearSuite = shellForDoor('suite-entry:336');
-  assert.equal(rearSuite.from.id, 'meridian.l3.gallery-3-rear');
+  assert.equal(rearSuite.from.id, 'meridian.l3.residential-loop-3');
   assert.equal(shellForDoor('lobby:food-court').shell.id, 'meridian.l1.food-hall');
   assert.equal(shellForDoor('suite-entry:999'), null);
 });

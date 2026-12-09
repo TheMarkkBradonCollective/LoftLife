@@ -35,19 +35,35 @@ import {
   LOBBY_FLOOR,
   PLAYER_SUITE_NUMBER,
   ROOM_SLOTS_PER_FLOOR,
+  SKY_RESIDENCE_FLOOR,
   roomNumberForSlot,
   roomRangeLabel,
   roomsOnFloor,
 } from './hotel-layout.mjs';
-import { RESIDENTIAL_DOOR_SLOTS } from './hotel-door-geometry.mjs';
+import {
+  RESIDENTIAL_AMENITY,
+  RESIDENTIAL_CORE,
+  RESIDENTIAL_FLOOR_BOUNDS,
+  RESIDENTIAL_FLOORS,
+  RESIDENTIAL_LIGHTING,
+  RESIDENTIAL_LOOP,
+  RESIDENTIAL_SUITE_NAMES,
+  RESIDENTIAL_SUITE_TYPES,
+  residentialFloorPlans,
+  residentialSuiteMeta,
+  residentialSuites,
+  residentialSpaces,
+  suiteStandPoint,
+  suiteEntryPoint,
+} from './meridian-residential.mjs';
 
 export const LEVEL_BASEMENT = BASEMENT_FLOOR;
 export const LEVEL_LOBBY = 1;
 export const LEVEL_ENTERTAINMENT = 2;
 export const LEVEL_RESIDENTIAL_FIRST = 3;
-export const LEVEL_RESIDENTIAL_LAST = 8;
-export const LEVEL_ROOFTOP = 9;
-export const LEVEL_COUNT = 10;
+export const LEVEL_RESIDENTIAL_LAST = 9;
+export const LEVEL_ROOFTOP = 10;
+export const LEVEL_COUNT = 11;
 
 export const BUILDING_NAME = 'LoftLife Meridian';
 export const BUILDING_TAGLINE = 'City Resort, Marketplace & Residences';
@@ -63,7 +79,11 @@ export const ROOFTOP_HEIGHT = 5.4;
 
 /** Overall envelope, metres. */
 export const BUILDING_BOUNDS = Object.freeze({ x: -106, z: -72, w: 212, d: 144 });
-export const BUILDING_HEIGHT = BASEMENT_HEIGHT + LOBBY_HEIGHT + ENTERTAINMENT_HEIGHT + SUITE_HEIGHT * 6 + ROOFTOP_HEIGHT;
+export const BUILDING_HEIGHT = BASEMENT_HEIGHT + LOBBY_HEIGHT + ENTERTAINMENT_HEIGHT + SUITE_HEIGHT * 7 + ROOFTOP_HEIGHT;
+
+/** The standard residential footprint: a 124 x 124 m square. */
+export const RESIDENTIAL_BOUNDS = RESIDENTIAL_FLOOR_BOUNDS;
+export { RESIDENTIAL_AMENITY, RESIDENTIAL_CORE, RESIDENTIAL_FLOOR_BOUNDS, RESIDENTIAL_LOOP };
 
 /**
  * The approved city parcel (G1). Chosen by the parcel-fit study in
@@ -104,7 +124,7 @@ export const CORES = Object.freeze({
     z: -24,
     w: 8,
     d: 3,
-    serves: [0, 1, 2, 9],
+    serves: [0, 1, 2],
   },
   'lift-atrium-south': {
     id: 'lift-atrium-south',
@@ -121,34 +141,34 @@ export const CORES = Object.freeze({
     id: 'lift-west',
     name: 'Fashion Wing Lift Bank',
     kind: 'elevator',
-    bank: 'residential-west',
+    bank: 'legacy-west',
     x: -84,
     z: -4.2,
     w: 8,
     d: 3,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    serves: [0, 1, 2],
   },
   'lift-east': {
     id: 'lift-east',
     name: 'Dining Wing Lift Bank',
     kind: 'elevator',
-    bank: 'residential-east',
+    bank: 'legacy-east',
     x: 76,
     z: -4.2,
     w: 8,
     d: 3,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    serves: [0, 1, 2],
   },
   'lift-rear': {
     id: 'lift-rear',
     name: 'Garden Wing Lift Bank',
     kind: 'elevator',
-    bank: 'residential-rear',
+    bank: 'legacy-rear',
     x: -33.8,
     z: -44,
     w: 7.2,
     d: 3.6,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    serves: [0, 1, 2],
   },
   'lift-service': {
     id: 'lift-service',
@@ -161,6 +181,28 @@ export const CORES = Object.freeze({
     d: 4,
     serves: [0, 1, 2],
   },
+  'lift-bank-a': {
+    id: 'lift-bank-a',
+    name: 'Residential Lift Bank A',
+    kind: 'elevator',
+    bank: 'residential-core-a',
+    x: -16,
+    z: -16,
+    w: 32,
+    d: 12,
+    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  },
+  'lift-bank-b': {
+    id: 'lift-bank-b',
+    name: 'Residential Lift Bank B',
+    kind: 'elevator',
+    bank: 'residential-core-b',
+    x: -16,
+    z: 4,
+    w: 32,
+    d: 12,
+    serves: [2, 3, 4, 5, 6, 7, 8, 9],
+  },
   'stair-west': {
     id: 'stair-west',
     name: 'Fashion Wing Stair',
@@ -169,7 +211,7 @@ export const CORES = Object.freeze({
     z: 1.2,
     w: 4,
     d: 3,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    serves: [0, 1, 2],
   },
   'stair-east': {
     id: 'stair-east',
@@ -179,7 +221,7 @@ export const CORES = Object.freeze({
     z: 1.2,
     w: 4,
     d: 3,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    serves: [0, 1, 2],
   },
   'stair-rear': {
     id: 'stair-rear',
@@ -189,7 +231,7 @@ export const CORES = Object.freeze({
     z: -40,
     w: 3.8,
     d: 4,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    serves: [0, 1, 2],
   },
   'stair-atrium': {
     id: 'stair-atrium',
@@ -442,167 +484,48 @@ const ENTERTAINMENT_SPACES = [
 
 /* ─────────────────────── residential floors · 3-8 ─────────────────────── */
 
-/** Shared shapes of a residential level. */
-export const RESIDENTIAL_PLATES = Object.freeze({
-  // One metre of overlap at each junction: the galleries meet, so a body can
-  // walk from the spine into the Garden Gallery and the amenity annexes.
-  spine: rect(-88, -4.2, 176, 8.4),
-  rear: rect(-34, -44, 8.4, 43),
-  annex: rect(20, -16, 20, 15),
-  rearAnnex: rect(-44, -56, 24, 14),
-});
-
 /**
- * The per-floor residents' amenities. Each level has a different pair of
- * spaces so six residential floors do not share one layout.
+ * Shared shapes of a residential level. The approved plan is one 124 x 124 m
+ * square plate; the loop and core rectangles come from the residential plan.
+ * The old gallery keys remain as aliases for the exterior massing code.
  */
-export const RESIDENTIAL_ANNEXES = Object.freeze({
-  3: {
-    id: 'winter-garden',
-    name: 'Winter Garden',
-    spaces: [
-      { id: 'winter-garden-lounge', name: 'Winter Garden Lounge', kind: 'amenity', rect: rect(20, -16, 20, 11.8) },
-      { id: 'winter-garden-terrace', name: 'Garden Terrace', kind: 'outdoor', rect: rect(-44, -56, 24, 12) },
-    ],
-    note: 'A glazed garden lounge and an open terrace at the rear of the third floor.',
-  },
-  4: {
-    id: 'library-lounge',
-    name: 'Residents Library',
-    spaces: [
-      { id: 'library-lounge', name: 'Reading Library', kind: 'amenity', rect: rect(20, -16, 20, 11.8) },
-      { id: 'library-study', name: 'Study Rooms', kind: 'amenity', rect: rect(-44, -56, 24, 12) },
-    ],
-    note: 'Library, study rooms and a quiet lounge on the fourth floor.',
-  },
-  5: {
-    id: 'fitness-wellness',
-    name: 'Residents Fitness',
-    spaces: [
-      { id: 'residents-gym', name: 'Residents Fitness Studio', kind: 'amenity', rect: rect(20, -16, 20, 11.8) },
-      { id: 'residents-wellness', name: 'Wellness & Sauna', kind: 'amenity', rect: rect(-44, -56, 24, 12) },
-    ],
-    note: 'Fitness studio and wellness suite, above the atrium.',
-  },
-  6: {
-    id: 'sky-terrace',
-    name: 'Sky Terrace',
-    spaces: [
-      { id: 'sky-terrace-deck', name: 'Sky Terrace', kind: 'outdoor', rect: rect(20, -16, 20, 11.8) },
-      { id: 'sky-terrace-lounge', name: 'Terrace Lounge', kind: 'amenity', rect: rect(-44, -56, 24, 12) },
-    ],
-    note: 'An open planted terrace with an indoor lounge.',
-  },
-  7: {
-    id: 'residents-kitchen',
-    name: 'Residents Kitchen',
-    spaces: [
-      { id: 'residents-kitchen', name: 'Residents Kitchen & Dining', kind: 'amenity', rect: rect(20, -16, 20, 11.8) },
-      { id: 'residents-larder', name: 'Larder & Housekeeping Store', kind: 'service', rect: rect(-44, -56, 24, 12) },
-    ],
-    note: 'Shared kitchen and dining room on the housekeeping floor.',
-  },
-  8: {
-    id: 'club-lounge',
-    name: 'Club Lounge',
-    spaces: [
-      { id: 'club-lounge', name: 'Club Lounge', kind: 'amenity', rect: rect(20, -16, 20, 11.8) },
-      { id: 'club-dining', name: 'Private Dining', kind: 'amenity', rect: rect(-44, -56, 24, 12) },
-    ],
-    note: 'Top residential floor club lounge with pool views.',
-  },
+export const RESIDENTIAL_PLATES = Object.freeze({
+  plate: RESIDENTIAL_FLOOR_BOUNDS,
+  loop: RESIDENTIAL_LOOP,
+  core: RESIDENTIAL_CORE.block,
+  // Legacy aliases: the 124 m square supersedes the four long galleries.
+  spine: RESIDENTIAL_LOOP.outer,
+  rear: RESIDENTIAL_LOOP.outer,
+  annex: RESIDENTIAL_CORE.block,
+  rearAnnex: RESIDENTIAL_CORE.block,
 });
 
-/** @param {number} floor */
-function galleryCirculationSpaces(floor) {
-  return [
-    {
-      id: `gallery-${floor}-spine`,
-      name: `Residential Gallery ${floor}`,
-      kind: 'circulation',
-      rect: RESIDENTIAL_PLATES.spine,
-      note: 'Continuous 176 m gallery linking the west, central and east wings',
-    },
-    {
-      id: `gallery-${floor}-rear`,
-      name: 'Garden Gallery',
-      kind: 'circulation',
-      rect: RESIDENTIAL_PLATES.rear,
-      note: 'Branch gallery serving the rear residential wing',
-    },
-    {
-      id: `gallery-${floor}-lift-west`,
-      name: 'Fashion Wing Lift Lobby',
-      kind: 'circulation',
-      rect: rect(-84, -4.2, 8, 3),
-    },
-    {
-      id: `gallery-${floor}-lift-east`,
-      name: 'Dining Wing Lift Lobby',
-      kind: 'circulation',
-      rect: rect(76, -4.2, 8, 3),
-    },
-    {
-      id: `gallery-${floor}-lift-rear`,
-      name: 'Garden Wing Lift Lobby',
-      kind: 'circulation',
-      rect: rect(-33.8, -44, 7.2, 3.6),
-    },
-    {
-      id: `gallery-${floor}-ice`,
-      name: 'Ice & Vending',
-      kind: 'service',
-      rect: rect(-12, -4.2, 1.6, 2.4),
-    },
-  ];
-}
+/**
+ * Per-floor residents' amenities. The names and features come from the
+ * canonical residential plan; the shell ids are level-scoped by the registry.
+ */
+export const RESIDENTIAL_ANNEXES = Object.freeze(
+  Object.fromEntries(
+    RESIDENTIAL_FLOORS.map((floor) => {
+      const amenity = RESIDENTIAL_AMENITY[floor];
+      return [floor, { id: amenity.id, name: amenity.name, spaces: [], note: amenity.note }];
+    })
+  )
+);
 
 /**
- * Build the residential gallery spaces for a floor from the plan.
- * Mirrors shared/hotel-door-geometry.mjs exactly: a suite entry marker is
- * placed at every door slot, so the drawing, the map and the 3D doors agree.
- *
+ * Every residential plan space, including suites and the loop.
  * @param {number} floor
- * @returns {import('./resort-architecture.mjs').BuildingSpace[]}
  */
 export function gallerySpaces(floor) {
-  const level = Number(floor);
-  const spaces = galleryCirculationSpaces(level);
-  if (level === HOUSEKEEPING_FLOOR) {
-    spaces.push({
-      id: `gallery-${level}-housekeeping`,
-      name: 'Housekeeping & Linen',
-      kind: 'service',
-      rect: rect(11.2, -4.2, 3.2, 8.4),
-      door: { wall: 'west', at: 0, width: 1.2 },
-    });
-  }
-  spaces.push({
-    id: `gallery-${level}-stairs`,
-    name: 'Gallery Stair',
-    kind: 'core',
-    rect: rect(84, 1.2, 4, 3),
-  });
-  for (const slot of RESIDENTIAL_DOOR_SLOTS) {
-    const number = roomNumberForSlot(level, slot.index);
-    if (!number) continue;
-    const isEnd = slot.side === 'end';
-    const horizontal = slot.side === 'north' || slot.side === 'south';
-    spaces.push({
-      id: `suite-${number}`,
-      name: `Suite ${number} entry`,
-      kind: 'suite',
-      rect: isEnd
-        ? rect(slot.x - 0.8, -1, 1.6, 2)
-        : horizontal
-          ? rect(slot.x - 1.2, slot.side === 'north' ? slot.z - 0.4 : slot.z - 0.6, 2.4, 1)
-          : rect(slot.side === 'west' ? slot.x + 0.4 : slot.x - 1.6, slot.z - 1.2, 1.2, 2.4),
-      door: { wall: slot.side === 'end' ? 'east' : slot.side, at: horizontal ? slot.x : slot.z, width: 0.96 },
-      note: `${SUITE_SIZE} m x ${SUITE_SIZE} m private suite`,
-    });
-  }
-  return spaces;
+  return residentialSpaces(Number(floor));
 }
+
+/** The seven approved residential floor plans. */
+export const RESIDENTIAL_PLANS = Object.freeze(residentialFloorPlans());
+
+/** Suite meta from the residential plan; used by the suite plan and drawings. */
+export { residentialSuiteMeta, suiteEntryPoint, suiteStandPoint };
 
 /* ───────────────────────────── L9 · Rooftop ───────────────────────────── */
 
@@ -663,6 +586,7 @@ export const LEVELS = [
       'lift-east',
       'lift-rear',
       'lift-service',
+      'lift-bank-a',
       'stair-west',
       'stair-east',
       'stair-rear',
@@ -686,6 +610,7 @@ export const LEVELS = [
       'lift-east',
       'lift-rear',
       'lift-service',
+      'lift-bank-a',
       'stair-west',
       'stair-east',
       'stair-rear',
@@ -709,40 +634,40 @@ export const LEVELS = [
       'lift-east',
       'lift-rear',
       'lift-service',
+      'lift-bank-a',
+      'lift-bank-b',
       'stair-west',
       'stair-east',
       'stair-rear',
       'stair-atrium',
     ],
   },
-  ...HOTEL_FLOORS.map((floor) => {
-    const annex = RESIDENTIAL_ANNEXES[floor];
-    return {
-      number: floor,
-      label: `L${floor}`,
-      name:
-        floor === HOUSEKEEPING_FLOOR
-          ? `Resident Suites ${roomRangeLabel(floor)} & Housekeeping`
-          : `Resident Suites ${roomRangeLabel(floor)} & ${annex.name}`,
-      use: 'residential',
-      plate: RESIDENTIAL_PLATES.spine,
-      plates: [RESIDENTIAL_PLATES.spine, RESIDENTIAL_PLATES.rear, RESIDENTIAL_PLATES.annex, RESIDENTIAL_PLATES.rearAnnex],
-      height: SUITE_HEIGHT,
-      spaces: [...gallerySpaces(floor), ...annex.spaces],
-      annex,
-      cores: ['lift-west', 'lift-east', 'lift-rear', 'stair-west', 'stair-east', 'stair-rear'],
-    };
-  }),
+  ...RESIDENTIAL_PLANS.map((plan) => ({
+    number: plan.floor,
+    label: plan.label,
+    name: plan.name,
+    use: 'residential',
+    plate: plan.plate,
+    plates: [plan.plate],
+    height: plan.height,
+    spaces: plan.spaces,
+    annex: { id: plan.amenity.id, name: plan.amenity.name, note: plan.amenity.note },
+    lighting: plan.lighting,
+    suiteTypes: plan.suiteTypes,
+    loop: plan.loop,
+    coreBlock: plan.core.block,
+    cores: ['lift-bank-a', 'lift-bank-b'],
+  })),
   {
-    number: 9,
-    label: 'L9',
-    name: 'Rooftop Resort',
+    number: 10,
+    label: 'Roof',
+    name: 'Roof Resort',
     use: 'recreation',
     plate: rect(-36, -28, 72, 56),
     plates: ROOFTOP_PLATES,
     height: ROOFTOP_HEIGHT,
     spaces: ROOFTOP_SPACES,
-    cores: ['lift-atrium-north', 'lift-rear', 'stair-west', 'stair-east', 'stair-rear'],
+    cores: ['lift-bank-a'],
   },
 ];
 
@@ -764,6 +689,11 @@ export function suiteNumbersOnLevel(floor) {
 
 export function allSuiteNumbers() {
   return HOTEL_FLOORS.flatMap((floor) => suiteNumbersOnLevel(floor));
+}
+
+/** The seven residential plans, for the drawings and the delivery report. */
+export function residentialPlans() {
+  return RESIDENTIAL_PLANS;
 }
 
 export function coreAlignment() {
@@ -936,27 +866,11 @@ export const SUITE_TYPES = Object.freeze({
  * the arrangement, so the west, east and rear galleries read differently.
  * @param {number} slot
  */
-export function suiteTypeForSlot(slot) {
+export function suiteTypeForSlot(slot, floor = 4) {
   const index = Number(slot);
-  const slotMeta = RESIDENTIAL_DOOR_SLOTS[index];
-  const wing = slotMeta?.wing ?? 'central';
-  if (wing === 'rear') return SUITE_TYPES['sky-penthouse'];
-  if (wing === 'east') {
-    return index % 2 === 0 ? SUITE_TYPES['terrace-suite'] : SUITE_TYPES['corner-signature'];
-  }
-  if (wing === 'west') {
-    // Fashion Row suites are studios and lofts, never atrium rooms: the name
-    // on the plan has to describe the wing the guest actually walks into.
-    return SUITE_TYPES['loft-studio'];
-  }
-  if (index === 10) return SUITE_TYPES['corner-signature'];
-  return [
-    SUITE_TYPES['garden-deluxe'],
-    SUITE_TYPES['atrium-grand'],
-    SUITE_TYPES['terrace-suite'],
-    SUITE_TYPES['loft-studio'],
-    SUITE_TYPES['sky-penthouse'],
-  ][index % 5];
+  const level = Number(floor);
+  const family = RESIDENTIAL_SUITE_TYPES[level]?.[index < 28 ? 'outer' : 'inner'] ?? 'loft-studio';
+  return SUITE_TYPES[family] ?? SUITE_TYPES['loft-studio'];
 }
 
 /**
@@ -965,36 +879,25 @@ export function suiteTypeForSlot(slot) {
  */
 export function roomPlanFor(roomNumber) {
   const number = String(roomNumber ?? '');
-  const match = /^(\d)(\d{2})$/.exec(number);
-  if (!match) return null;
-  const floor = Number(match[1]);
-  const slot = Number(match[2]) - 1;
-  if (!HOTEL_FLOORS.includes(floor) || slot < 0 || slot >= ROOM_SLOTS_PER_FLOOR) return null;
-  if (roomNumberForSlot(floor, slot) !== number) return null;
-  const slotMeta = RESIDENTIAL_DOOR_SLOTS[slot];
-  if (!slotMeta) return null;
-  const base = suiteTypeForSlot(slot);
-  const side =
-    slotMeta.side === 'end'
-      ? 'end'
-      : slotMeta.side === 'west' || slotMeta.side === 'east'
-        ? slotMeta.side
-        : slotMeta.side;
+  const meta = residentialSuiteMeta(number);
+  if (!meta) return null;
+  const base = SUITE_TYPES[meta.family] ?? SUITE_TYPES['loft-studio'];
   return {
     number,
-    floor,
-    slot,
-    wing: slotMeta.wing,
-    side,
+    floor: meta.floor,
+    slot: meta.slot,
+    wing: meta.wing,
+    side: meta.door.wall,
     type: base,
     width: SUITE_SIZE,
     depth: SUITE_SIZE,
     area: SUITE_SIZE * SUITE_SIZE,
     ceiling: SUITE_HEIGHT,
-    entry: { wall: 'west', at: 5.0, width: 0.96 },
+    entry: { wall: meta.door.wall, at: SUITE_SIZE / 2, width: 0.96 },
     bathroomDoor: { wall: 'north', at: 5.05, width: 0.92 },
     zones: SUITE_ZONES,
     fixtures: SUITE_FIXTURES,
+    lighting: meta.lighting,
     services: [
       'Private bathroom',
       'Built-in wardrobe',
@@ -1220,41 +1123,58 @@ export function validateArchitecture() {
     problems.push('residential levels repeat the same layout');
   }
 
-  // Each residential level must carry all four galleries and all 47 doors.
+  // Each residential level is the approved 124 x 124 m square with one loop,
+  // one central core and its own amenity. No stairs exist above L2.
   for (const floor of HOTEL_FLOORS) {
+    const level = levelByNumber(floor);
     const spaces = gallerySpaces(floor);
-    for (const wing of ['spine', 'rear']) {
-      if (!spaces.some((space) => space.id === `gallery-${floor}-${wing}`)) {
-        problems.push(`level ${floor}: missing ${wing} gallery`);
-      }
+    const plate = levelPlates(level)[0];
+    if (levelPlates(level).length !== 1 || plate.w !== 124 || plate.d !== 124) {
+      problems.push(`level ${floor}: residential plate must be the 124 x 124 m square`);
+    }
+    if (!spaces.some((space) => space.id === `residential-loop-${floor}`)) {
+      problems.push(`level ${floor}: missing the continuous residential loop`);
+    }
+    const loop = spaces.find((space) => space.id === `residential-loop-${floor}`);
+    if (loop && (!Array.isArray(loop.parts) || loop.parts.length < 4)) {
+      problems.push(`level ${floor}: loop is not a continuous rectangle`);
     }
     const suites = spaces.filter((space) => space.kind === 'suite').length;
     if (suites !== roomsOnFloor(floor)) {
-      problems.push(`level ${floor}: expected ${roomsOnFloor(floor)} suite entries, found ${suites}`);
+      problems.push(`level ${floor}: expected ${roomsOnFloor(floor)} suites, found ${suites}`);
     }
-    const wings = new Set(
-      spaces
-        .filter((space) => space.kind === 'suite')
-        .map((space) => space.id.slice('suite-'.length, 'suite-'.length + 2))
-    );
-    void wings;
+    const amenity = RESIDENTIAL_AMENITY[floor];
+    if (!spaces.some((space) => space.id === `${amenity.id}-${floor}`)) {
+      problems.push(`level ${floor}: missing amenity ${amenity.name}`);
+    }
+    if (level.cores.some((id) => CORES[id]?.kind === 'stair')) {
+      problems.push(`level ${floor}: stairs are not allowed on a residential floor`);
+    }
+    if (!level.cores.includes('lift-bank-a') || !level.cores.includes('lift-bank-b')) {
+      problems.push(`level ${floor}: the central lift banks do not serve the floor`);
+    }
+    if (!spaces.some((space) => space.id === `residents-lounge-${floor}`)) {
+      problems.push(`level ${floor}: missing residents lounge`);
+    }
+    for (const service of ['service-west', 'service-east', 'ice-vending']) {
+      if (!spaces.some((space) => space.id === `${service}-${floor}`)) {
+        problems.push(`level ${floor}: missing ${service}`);
+      }
+    }
+  }
+  const skyFloor = levelByNumber(SKY_RESIDENCE_FLOOR);
+  if (!skyFloor || skyFloor.name.includes('Club Lounge')) {
+    problems.push('Level 9 must follow the Sky Residences master-plan designation');
   }
 
-  // Vertical circulation: four full-height stair routes and five lift banks.
-  const stairs = Object.values(CORES).filter((core) => core.kind === 'stair');
-  for (const stair of stairs) {
-    const fullHeight = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].every((level) => stair.serves.includes(level));
-    if (['stair-west', 'stair-east', 'stair-rear'].includes(stair.id) && !fullHeight) {
-      problems.push(`${stair.id} must serve every level`);
-    }
-  }
+  // Vertical circulation: lifts only above L2; Bank A reaches the Roof.
   for (const floor of HOTEL_FLOORS) {
     if (!Object.values(CORES).some((core) => core.kind === 'elevator' && core.serves.includes(floor))) {
       problems.push(`no lift serves residential floor ${floor}`);
     }
   }
   if (!Object.values(CORES).some((core) => core.kind === 'elevator' && core.serves.includes(LEVEL_ROOFTOP))) {
-    problems.push('no lift reaches the rooftop');
+    problems.push('no lift reaches the Roof');
   }
   if (!Object.values(CORES).some((core) => core.kind === 'elevator' && core.serves.includes(LEVEL_BASEMENT))) {
     problems.push('no lift reaches the marketplace');

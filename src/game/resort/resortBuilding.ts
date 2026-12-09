@@ -3,18 +3,27 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createDoorRig, doorsBlockPoint, type DoorRig } from '../doorRig';
 import { buildInteriorCeiling } from '../interiorOcclusion';
 import { MERIDIAN_ATRIUM, MERIDIAN_DRESSED_HALLS, MERIDIAN_OPEN_LOBBY_ROOMS, buildMeridianAtrium, isolateMaterials, oliveTree as atriumOlive, planterBed as atriumPlanterBed, ringSlabGeometry, sign as atriumSign, sofa as atriumSofa } from './meridianAtrium';
-import { F as FINISH, finishConcourse, finishRoom, floorFinish, shopfront, themeFor, type FinishSink } from './meridianFinish';
+import { F as FINISH, finishConcourse, finishRoom, floorFinish, shopfront, themeFor, type FinishSink, type PlanRoom } from './meridianFinish';
 import { createWallCutaway, type WallCutState } from '../wallCutaway';
 import {
   CORES,
   ESCALATORS,
   LEVELS,
+  RESIDENTIAL_AMENITY,
   RESIDENTIAL_ANNEXES,
+  RESIDENTIAL_CORE,
   RESIDENTIAL_PLATES,
+  RESIDENTIAL_FLOOR_BOUNDS,
+  RESIDENTIAL_PLANS,
   levelByNumber,
   levelPlates,
   levelSpaces,
 } from '../../../shared/resort-architecture.mjs';
+import {
+  residentialKeySlots,
+  residentialSuites,
+  suiteStandPoint,
+} from '../../../shared/meridian-residential.mjs';
 import {
   LOBBY_DOOR_GEOMETRY,
   RESIDENTIAL_DOOR_SLOTS,
@@ -2619,7 +2628,7 @@ export function buildMeridianAmenity(location: AmenityKey): AmenityInterior {
 
 /* ─────────────────────────── residential galleries ────────────────────── */
 
-export function buildMeridianGallery(): HotelHallwayHandles {
+function buildLegacyMeridianGallery(): HotelHallwayHandles {
   const group = new THREE.Group();
   const blockers: Blocker[] = [];
   const plates: Rect[] = [
@@ -2978,7 +2987,294 @@ export function buildMeridianGallery(): HotelHallwayHandles {
   };
 }
 
-/** The residential amenities are part of the gallery floor, not a portal. */
+/* ─────────────────── residential floors 3-9 · 124 m loop ─────────────── */
+
+/**
+ * The seven approved residential floors. One 124 x 124 m plate, one continuous
+ * loop, the central Bank A/B core, suites outside and inside the loop, and the
+ * floor's own amenity, lounge and service rooms.
+ */
+export function buildMeridianGallery(): HotelHallwayHandles {
+  const group = new THREE.Group();
+  group.name = 'residential-floors';
+  const blockers: Blocker[] = [];
+  const plate = RESIDENTIAL_FLOOR_BOUNDS as Rect;
+  const built = buildGround(group, [plate], MAT.floorWarm, true);
+  const ceilings: THREE.Object3D[] = [plateCeiling(group, plate, 3.44, 8)];
+  const wallGroups: Record<string, THREE.Group> = {
+    north: new THREE.Group(),
+    south: new THREE.Group(),
+    east: new THREE.Group(),
+    west: new THREE.Group(),
+  };
+  for (const g of Object.values(wallGroups)) group.add(g);
+
+  // Outer envelope, with a window bay behind every perimeter suite.
+  buildPerimeter(group, blockers, [plate], 3.5, [], wallGroups);
+
+  // Suite walls. Standard floors share one wall set; Level 9 has its own.
+  const standardWalls = new THREE.Group();
+  const skyWalls = new THREE.Group();
+  standardWalls.name = 'residential-suite-walls-standard';
+  skyWalls.name = 'residential-suite-walls-sky';
+  group.add(standardWalls, skyWalls);
+  const buildSuiteWalls = (container: THREE.Group, floor: number) => {
+    for (const suite of residentialSuites(floor)) {
+      roomWalls(container, blockers, suite.rect, 3.3, [
+        { side: suite.door.wall, at: suite.door.at, width: 1.0 },
+      ]);
+    }
+  };
+  buildSuiteWalls(standardWalls, 3);
+  buildSuiteWalls(skyWalls, 9);
+  skyWalls.visible = false;
+
+  // The central core block. Bank A opens north into the amenity, Bank B south
+  // into the lounge. Both banks have four cars on the master plan.
+  roomWalls(group, blockers, RESIDENTIAL_CORE.block as Rect, 3.35, [
+    { side: 'north', at: 0, width: 14 },
+    { side: 'south', at: 0, width: 14 },
+  ]);
+  const elevators: ElevatorBank[] = [];
+  for (const bank of RESIDENTIAL_CORE.banks) {
+    const builtBank = buildLiftBank({
+      x: bank.x + bank.w / 2,
+      z: bank.opens === 'north' ? bank.z + 1 : bank.z + bank.d - 1,
+      ry: bank.opens === 'north' ? Math.PI : 0,
+      cars: bank.cars,
+      label: bank.name,
+    });
+    group.add(builtBank.group);
+    elevators.push({
+      id: bank.id,
+      group: builtBank.group,
+      doors: builtBank.doors,
+      pos: { x: bank.x + bank.w / 2, z: bank.opens === 'north' ? bank.z + 1 : bank.z + bank.d - 1 },
+    });
+    blockers.push({
+      x: bank.x + bank.w / 2,
+      z: bank.opens === 'north' ? bank.z + 1 : bank.z + bank.d - 1,
+      hw: builtBank.width / 2,
+      hd: 0.6,
+    });
+  }
+
+  // The loop: one continuous public room. A finished runner and coves follow
+  // each corridor part, so the 96 m ring reads as a place, not a blank floor.
+  const loopUpper = new THREE.Group();
+  loopUpper.name = 'residential-loop-upper';
+  group.add(loopUpper);
+  const loopParts = (RESIDENTIAL_PLANS[0]?.spaces.find((entry) => entry.id === 'residential-loop-3')?.parts ?? []) as Rect[];
+  for (const [index, part] of loopParts.entries()) {
+    finishConcourse(group, loopUpper, {
+      id: `residential-loop-part-${index}`,
+      name: 'Residential Loop',
+      kind: 'circulation',
+      rect: part,
+    }, 3.6);
+  }
+  isolateMaterials(loopUpper);
+  ceilings.push(loopUpper);
+
+  // One amenity group per floor. It holds the suite-independent rooms around
+  // the core: the floor amenity, the lounge, services and the corner nooks.
+  const floorGroups = new Map<number, { group: THREE.Group; blockers: Blocker[]; seats: AmenitySeat[]; anchors: RooftopAnchor[] }>();
+  for (const plan of RESIDENTIAL_PLANS) {
+    if (!plan) continue;
+    const floorGroup = new THREE.Group();
+    floorGroup.name = `residential-floor-${plan.floor}`;
+    floorGroup.visible = false;
+    const floorBlockers: Blocker[] = [];
+    const seats: AmenitySeat[] = [];
+    const anchors: RooftopAnchor[] = [];
+    const sink: FinishSink = { blockers: floorBlockers, seats: seats as never, anchors: anchors as never };
+    const rnd = seededRandom(plan.floor * 17);
+    const ctx: FurnishContext = { group: floorGroup, blockers: floorBlockers, seats: seats as never, anchors: anchors as never, rnd };
+    for (const space of plan.spaces as unknown as PlanSpace[]) {
+      if (space.kind === 'suite' || space.id.startsWith('residential-loop-')) continue;
+      const openings = space.door
+        ? [{ side: space.door.wall, at: space.door.at, width: space.door.width }]
+        : [];
+      if (space.kind !== 'outdoor') roomWalls(floorGroup, floorBlockers, space.rect as Rect, 3.25, openings as never);
+      const room = space.rect as Rect;
+      if (space.kind === 'outdoor') {
+        // Terraces are open: planters, daybeds and a rail, no ceiling.
+        place(floorGroup, planter(1.0), room.x + 2, 0, room.z + 2);
+        place(floorGroup, planter(1.0), room.x + room.w - 2, 0, room.z + room.d - 2);
+        const daybed = box(2.0, 0.42, 0.9, MAT.fabricSage);
+        daybed.position.set(room.x + room.w / 2, 0.22, room.z + room.d / 2);
+        floorGroup.add(daybed);
+        floorBlockers.push({ x: room.x + room.w / 2, z: room.z + room.d / 2, hw: 1.0, hd: 0.5 });
+      } else {
+        const handled = finishRoom(floorGroup, loopUpper, space as unknown as PlanRoom, sink, {
+          front: openings[0] ?? null,
+          wallHeight: 3.25,
+          ceilingHeight: 3.44,
+        });
+        if (!handled) furnishRoom(ctx, room, space);
+        const light = new THREE.PointLight(0xffd9a8, plan.lighting.mood === 'day' ? 0.55 : 0.85, Math.max(room.w, room.d) * 0.9, 1.6);
+        light.position.set(room.x + room.w / 2, 2.9, room.z + room.d / 2);
+        floorGroup.add(light);
+      }
+    }
+    group.add(floorGroup);
+    floorGroups.set(plan.floor, { group: floorGroup, blockers: floorBlockers, seats, anchors });
+  }
+
+  // 47 suite door rigs. They are repositioned for every floor; Level 9 uses
+  // the first 24 and hides the rest, so a hidden floor can never take a hit.
+  const doors: HallwayDoorSlot[] = [];
+  for (let index = 0; index < 47; index += 1) {
+    const doorGroup = new THREE.Group();
+    doorGroup.userData.hallDoorIndex = index;
+    const rig = createDoorRig({
+      id: `suite-entry:${301 + index}`,
+      style: 'suite',
+      width: 0.96,
+      height: 2.26,
+      hinge: 'left',
+      swing: 1,
+      frameColor: 0x3a2a1c,
+      leafColor: 0x623d26,
+    });
+    doorGroup.add(rig.group);
+    const ledMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 1.2 });
+    const led = box(0.07, 0.035, 0.07, ledMat);
+    led.position.set(0.72, 1.22, 0.045);
+    doorGroup.add(led);
+    const plaqueMat = new THREE.MeshStandardMaterial({ color: 0x1e222b, roughness: 0.4 });
+    const plaque = box(0.95, 0.32, 0.05, plaqueMat);
+    plaque.position.set(0, 2.65, 0.04);
+    doorGroup.add(plaque);
+    group.add(doorGroup);
+    doors.push({
+      index,
+      x: 0,
+      z: 0,
+      side: 'north',
+      roomNumber: '',
+      kind: 'suite',
+      resident: null,
+      isPlayerSuite: false,
+      unlocked: false,
+      doorId: '',
+      doorGroup,
+      doorPivot: rig.leafPivot,
+      doorRig: rig,
+      ledMat,
+      plaqueMat,
+      plaqueTex: undefined as unknown as THREE.CanvasTexture,
+    } satisfies HallwayDoorSlot);
+  }
+
+  let activeFloor = 3;
+  const showFloor = (floor: number) => {
+    activeFloor = floor;
+    for (const [number, entry] of floorGroups) entry.group.visible = number === floor;
+    standardWalls.visible = floor !== 9;
+    skyWalls.visible = floor === 9;
+  };
+  showFloor(3);
+
+  function setFloorState(
+    floor: number,
+    unlockedRooms: Set<string>,
+    residents: ActiveResident[],
+    _playerName: string,
+    playerSuiteNumber: string,
+    playerSuiteFloor: number,
+    _anisotropy?: number
+  ) {
+    showFloor(floor);
+    const slots = residentialKeySlots(floor);
+    doors.forEach((door, index) => {
+      const slot = slots[index];
+      if (!slot) {
+        door.doorGroup.visible = false;
+        return;
+      }
+      const suite = slot.kind === 'suite' ? slot : null;
+      const room = suite?.number ?? null;
+      const rect = slot.rect;
+      const wall = slot.door.wall;
+      door.doorGroup.visible = true;
+      door.x = wall === 'north' || wall === 'south' ? slot.door.at : wall === 'west' ? rect.x : rect.x + rect.w;
+      door.z = wall === 'north' ? rect.z : wall === 'south' ? rect.z + rect.d : slot.door.at;
+      door.side = wall;
+      door.doorGroup.position.set(door.x, 0, door.z);
+      door.doorGroup.rotation.y = wall === 'north' ? 0 : wall === 'south' ? Math.PI : wall === 'west' ? Math.PI / 2 : -Math.PI / 2;
+      door.roomNumber = room;
+      door.kind = room ? 'suite' : 'housekeeping';
+      const resident = room ? residents.find((entry) => entry.roomNumber === room) ?? null : null;
+      const unlocked = Boolean(room && unlockedRooms.has(room));
+      door.resident = resident;
+      door.unlocked = unlocked;
+      door.isPlayerSuite = Boolean(room && floor === playerSuiteFloor && room === playerSuiteNumber);
+      const doorId = room ? suiteDoorId(room) : housekeepingDoorId(floor);
+      door.doorId = doorId;
+      door.doorRig.setId(doorId);
+      const stand = room ? suiteStandPoint(room) : { x: door.x, z: door.z };
+      door.doorRig.setInteractionPoint(stand?.x ?? door.x, stand?.z ?? door.z, room ? 3.2 : 2.4);
+      const led = unlocked ? 0x39ff14 : resident || door.isPlayerSuite ? 0xf59e0b : 0x64748b;
+      door.ledMat.color.setHex(led);
+      door.ledMat.emissive.setHex(led);
+    });
+  }
+
+  function setDoorStates(states: Record<string, { open: boolean; locked: boolean }>) {
+    for (const door of doors) {
+      const state = states[door.doorId];
+      if (!state) continue;
+      door.doorRig.setState(state.open, state.locked);
+      door.unlocked = !state.locked;
+      const led = state.locked ? 0xd94040 : state.open ? 0x39ff14 : 0xf5c94a;
+      door.ledMat.color.setHex(led);
+      door.ledMat.emissive.setHex(led);
+    }
+  }
+
+  const isWalkable = (x: number, z: number, radius = 0.28) => {
+    if (!insideRect(plate, x, z, radius + 0.2)) return false;
+    if (doorsBlockPoint(doors.filter((door) => door.doorGroup.visible).map((door) => door.doorRig), x, z, radius)) return false;
+    const active = floorGroups.get(activeFloor);
+    for (const blocker of [...blockers, ...(active?.blockers ?? [])]) {
+      if (Math.abs(x - blocker.x) < blocker.hw + radius && Math.abs(z - blocker.z) < blocker.hd + radius) return false;
+    }
+    return true;
+  };
+
+  function updateHallway(_elapsed: number, delta: number, px: number, pz: number) {
+    const dk = 1 - Math.exp(-9 * delta);
+    for (const bank of elevators) {
+      const near = Math.hypot(px - bank.pos.x, pz - bank.pos.z) < 3.0;
+      bank.doors.forEach((door, index) => {
+        const closed = index % 2 === 0 ? -0.28 : 0.28;
+        door.position.x = THREE.MathUtils.lerp(door.position.x, near ? (index % 2 === 0 ? -0.75 : 0.75) : closed, dk);
+      });
+    }
+    for (const door of doors) door.doorRig.update?.(delta);
+  }
+
+  return {
+    hallwayGroup: group,
+    groundRaycastPlane: built as THREE.Mesh,
+    elevatorGroup: elevators[0].group,
+    elevLeftDoor: elevators[0].doors[0],
+    elevRightDoor: elevators[0].doors[1] ?? elevators[0].doors[0],
+    elevatorPos: elevators[0].pos,
+    elevators,
+    doors,
+    interactiveDoors: doors.map((door) => door.doorRig),
+    ceilings,
+    setDoorStates,
+    setFloorState,
+    updateHallway,
+    isWalkable,
+    setWallCutaway: cutawayControl(group, wallGroups, {}),
+  };
+}
+
+/** The residential amenities are part of the loop floor, not a portal. */
 export function buildMeridianAnnex(): { group: THREE.Group; blockers: Blocker[]; seats: AmenitySeat[]; anchors: RooftopAnchor[] } | null {
   return null;
 }
@@ -2986,7 +3282,7 @@ export function buildMeridianAnnex(): { group: THREE.Group; blockers: Blocker[];
 /* ─────────────────────────── Level 9 · Rooftop resort ─────────────────── */
 
 export function buildMeridianRooftop(): RooftopHandles {
-  const level = levelByNumber(9)!;
+  const level = levelByNumber(10)!;
   const plates = levelPlates(level) as Rect[];
   const group = new THREE.Group();
   const blockers: Blocker[] = [];

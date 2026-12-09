@@ -4692,7 +4692,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         }
 
         const doorHits = raycaster.intersectObjects(
-          hallwayHandles.doors.map((d) => d.doorGroup),
+          hallwayHandles.doors.filter((d) => d.doorGroup.visible).map((d) => d.doorGroup),
           true
         );
         if (doorHits.length > 0) {
@@ -5686,16 +5686,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         // whenever a player stepped near a bank.
         } else if (currentLoc === 'hallway') {
           for (const d of hallwayHandles.doors) {
-                          const doorState = doorRecord(d.doorId);
-              const entersFromNorth = d.side === 'north' && av.z < -3.58;
-              const entersFromSouth = d.side === 'south' && av.z > 3.58;
-              const entersFromEnd = d.side === 'end' && av.x > 11.42;
-              if (
-                doorState?.open &&
-                !doorState.locked &&
-                Math.abs(av.x - d.x) < 0.52 &&
-                (entersFromNorth || entersFromSouth || entersFromEnd)
-              ) {
+              if (!d.doorGroup.visible) continue;
+              const doorState = doorRecord(d.doorId);
+              const atThreshold = Math.hypot(av.x - d.x, av.z - d.z) < 1.25;
+              if (doorState?.open && !doorState.locked && atThreshold) {
                 av.portalCooldown = 1.0;
                 av.path = [];
                 av.pendingHallDoor = null;
@@ -7067,38 +7061,71 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.keyLight.position.set(-8, 12, 8);
       propsRef.current.onEmoteChange('idle');
     } else if (location === 'hallway') {
-      if (prev.loc === 'room') {
-        // Stepped out of Suite 402
-        const slot = h.hallwayHandles.doors.find((d) => d.roomNumber === playerSuiteNumber);
-        h.avatarState.x = slot ? slot.x : -2.0;
-        h.avatarState.z = -2.0;
-        h.avatarState.yaw = 0;
-        h.playCam.yaw = Math.PI;
-      } else if (prev.loc === 'resident_room' && prev.roomNumber) {
-        const slot = h.hallwayHandles.doors.find((d) => d.roomNumber === prev.roomNumber);
-        h.avatarState.x = slot ? slot.x : -2.0;
-        h.avatarState.z = -2.0;
-        h.avatarState.yaw = 0;
-        h.playCam.yaw = Math.PI;
+      const floorCapture =
+        typeof window !== 'undefined' &&
+        new URLSearchParams(window.location.search).get('dev') === 'capture-floor';
+      if (floorCapture) {
+        // Whole-plate still: stand on the public loop and look down over the
+        // suites and the central core. Not reachable in normal play.
+        h.avatarState.x = 0;
+        h.avatarState.z = -46;
+        h.avatarState.y = 0;
+        h.avatarState.yaw = Math.PI;
+        h.playCam.yaw = 0;
+        // A floor cut-away: hide this floor's ceilings so the camera can look
+        // straight into the suites and the loop.
+        for (const ceiling of h.hallwayHandles.ceilings) ceiling.visible = false;
+        h.cameraAnim.active = false;
+        h.controls.target.set(0, 0, -4);
+        h.camera.position.set(0, 112, 76);
+        h.camera.lookAt(0, 0, -4);
+        h.controls.minDistance = 10;
+        h.controls.maxDistance = 240;
+        h.controls.update();
+        fog.near = 160;
+        fog.far = 420;
+        const d = 80;
+        h.keyLight.shadow.camera.left = -d;
+        h.keyLight.shadow.camera.right = d;
+        h.keyLight.shadow.camera.top = d;
+        h.keyLight.shadow.camera.bottom = -d;
+        h.keyLight.shadow.camera.updateProjectionMatrix();
+        h.keyLight.target.position.set(0, 0, 0);
+        h.keyLight.position.set(-18, 40, 18);
       } else {
-        // Arrived via the west residential lift bank.
-        h.avatarState.x = -76;
-        h.avatarState.z = 0;
-        h.avatarState.yaw = Math.PI / 2;
-        h.playCam.yaw = -Math.PI / 2;
+        if (prev.loc === 'room') {
+          // Stepped out of Suite 402
+          const slot = h.hallwayHandles.doors.find((d) => d.roomNumber === playerSuiteNumber);
+          h.avatarState.x = slot ? slot.x : -2.0;
+          h.avatarState.z = -2.0;
+          h.avatarState.yaw = 0;
+          h.playCam.yaw = Math.PI;
+        } else if (prev.loc === 'resident_room' && prev.roomNumber) {
+          const slot = h.hallwayHandles.doors.find((d) => d.roomNumber === prev.roomNumber);
+          h.avatarState.x = slot ? slot.x : -2.0;
+          h.avatarState.z = -2.0;
+          h.avatarState.yaw = 0;
+          h.playCam.yaw = Math.PI;
+        } else {
+          // Arrived via the west residential lift bank.
+          h.avatarState.x = -76;
+          h.avatarState.z = 0;
+          h.avatarState.yaw = Math.PI / 2;
+          h.playCam.yaw = -Math.PI / 2;
+        }
+        h.avatarState.y = 0;
+        frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 12, vm === 'isometric', h.camera.aspect);
+        fog.near = 35;
+        fog.far = 90;
+        const d = 18;
+        h.keyLight.shadow.camera.left = -d;
+        h.keyLight.shadow.camera.right = d;
+        h.keyLight.shadow.camera.top = d;
+        h.keyLight.shadow.camera.bottom = -d;
+        h.keyLight.shadow.camera.updateProjectionMatrix();
+        h.keyLight.target.position.set(0, 0, 0);
+        h.keyLight.position.set(-4, 6, 4);
       }
-      h.avatarState.y = 0;
-      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 12, vm === 'isometric', h.camera.aspect);
-      fog.near = 35;
-      fog.far = 90;
-      const d = 18;
-      h.keyLight.shadow.camera.left = -d;
-      h.keyLight.shadow.camera.right = d;
-      h.keyLight.shadow.camera.top = d;
-      h.keyLight.shadow.camera.bottom = -d;
-      h.keyLight.shadow.camera.updateProjectionMatrix();
-      h.keyLight.target.position.set(0, 0, 0);
-      h.keyLight.position.set(-4, 6, 4);
       propsRef.current.onEmoteChange('idle');
     } else if (location === 'airport') {
       const seatShot =

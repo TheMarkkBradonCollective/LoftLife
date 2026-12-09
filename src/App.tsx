@@ -340,12 +340,15 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const devCaptureCity = devCaptureParams?.get('dev') === 'capture-city';
   const devQaDoorway = devCaptureParams?.get('dev') === 'qa-doorway';
   const devCaptureInterior = devCaptureParams?.get('dev') === 'capture-interior';
+  const devCaptureFloor = devCaptureParams?.get('dev') === 'capture-floor';
+  const devCaptureFloorNumber = Number(devCaptureParams?.get('floor') ?? 3);
   const devCaptureShot = devCaptureParams?.get('shot');
   const devCaptureQuality = devCaptureCity ? devCaptureParams?.get('quality') : null;
   const [location, setLocation] = useState<WorldLocation>(() => {
     // City entry used to drop people on the hotel doorstep. Everyone starts
     // inside their own room; capture mode is the only outdoor boot.
     if (devCaptureCity) return 'world';
+    if (devCaptureFloor) return 'hallway';
     if (devCaptureInterior && devCaptureShot === 'lobby') return 'lobby';
     if (devCaptureInterior && devCaptureShot === 'airport') return 'airport';
     if (devCaptureInterior && devCaptureShot === 'store') return 'clothing_store';
@@ -365,7 +368,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     setViewMode('isometric');
     session.enterCity();
   }, [devCaptureCity, session]);
-  const [hallwayFloor, setHallwayFloor] = useState<number>(playerSuiteFloor);
+  const [hallwayFloor, setHallwayFloor] = useState<number>(() =>
+    devCaptureFloor && [3, 4, 5, 6, 7, 8, 9].includes(devCaptureFloorNumber) ? devCaptureFloorNumber : playerSuiteFloor
+  );
   useEffect(() => { if (session.suite) setHallwayFloor(session.suite.floor); }, [session.suite?.floor]);
   const [unlockedRooms, setUnlockedRooms] = useState<string[]>(() => session.status === 'guest' && session.guestRoomNumber ? [session.guestRoomNumber] : []);
   const [mainDoorUnlocked, setMainDoorUnlocked] = useState<boolean>(session.status === 'guest');
@@ -504,9 +509,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       });
       setActiveWorld(null);
       setActiveResident(null);
-      if (!devCaptureInterior) setLocation('room');
+      if (!devCaptureInterior && !devCaptureFloor) setLocation('room');
       setHallwayFloor(
-        session.guestRoomNumber ? floorForRoom(session.guestRoomNumber) : PLAYER_SUITE_FLOOR
+        devCaptureFloor ? devCaptureFloorNumber : session.guestRoomNumber ? floorForRoom(session.guestRoomNumber) : PLAYER_SUITE_FLOOR
       );
       setUnlockedRooms(session.guestRoomNumber ? [session.guestRoomNumber] : []);
       setMainDoorUnlocked(true);
@@ -522,8 +527,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       setActiveWorld(null);
       setActiveResident(null);
       // Capture shots own their location, including the new wing/rooftop shots.
-      if (!devCaptureInterior) setLocation('room');
-      setHallwayFloor(playerSuiteFloor);
+      if (!devCaptureInterior && !devCaptureFloor) setLocation('room');
+      setHallwayFloor(devCaptureFloor ? devCaptureFloorNumber : playerSuiteFloor);
       setUnlockedRooms([]);
       setMainDoorUnlocked(false);
       setRoomDoorUnlocked(false);
@@ -709,6 +714,18 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     setMode('walk');
     setViewMode('isometric');
   }, [devCaptureInterior, devCaptureShot, gameplayAllowed, session.status]);
+
+  // Dev-only still capture for each residential floor: land on the loop and
+  // frame the whole plate. Used by `scripts/capture-residential-floors.mjs`.
+  useEffect(() => {
+    if (!devCaptureFloor) return;
+    if ([3, 4, 5, 6, 7, 8, 9].includes(devCaptureFloorNumber)) {
+      setHallwayFloor(devCaptureFloorNumber);
+    }
+    setLocation('hallway');
+    setMode('walk');
+    setViewMode('isometric');
+  }, [devCaptureFloor, devCaptureFloorNumber, gameplayAllowed, session.status]);
 
   // Dev-only QA bridge for the two-client interior/door browser suite
   // (`?dev=qa-doorway`). It exposes the same React setters and gateway action
@@ -1544,7 +1561,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     setRoomName('Guest Room'); setRoomDoorUnlocked(true); setMainDoorUnlocked(true);
     setHallwayFloor(playerSuiteFloor);
     setUnlockedRooms((prev) => prev.includes(playerSuiteNumber) ? prev : [...prev, playerSuiteNumber]);
-    setActiveResident(null); setMode('walk'); setLocation('room');
+    setActiveResident(null); setMode('walk');
+    if (!devCaptureFloor) setLocation('room');
     showHint(`Welcome to Guest Room ${playerSuiteNumber} · Level ${playerSuiteFloor}. Your room is temporary and is not saved.`);
   }, [session.status, playerSuiteNumber, playerSuiteFloor, showHint]);
 

@@ -20,9 +20,9 @@ import {
   firstFreeGuestRoom,
 } from '../../shared/hotel-layout.mjs';
 
-test('hotel has ten levels and all 281 suites can be resident homes', () => {
-  assert.equal(HOTEL_FLOORS.length, 6, 'six residential levels between the casino and the rooftop');
-  assert.equal(HOTEL_TOTAL_ROOMS, 281);
+test('hotel has eleven levels and all 305 suites can be resident homes', () => {
+  assert.equal(HOTEL_FLOORS.length, 7, 'seven residential levels between the casino and the Roof');
+  assert.equal(HOTEL_TOTAL_ROOMS, 305);
   assert.equal(GUEST_ROOM_COUNT, 24);
   assert.equal(MAX_GUEST_ROOMS, 24);
   assert.equal(GUEST_RESERVE_ROOMS.length, 24);
@@ -33,9 +33,10 @@ test('hotel has ten levels and all 281 suites can be resident homes', () => {
   assert.equal(firstFreeRoomNumber(['402']).number, '301');
   assert.equal(firstFreeRoomNumber(hotelRoomAllocationOrder().map((slot) => slot.number)), null);
   assert.equal(HOTEL_FLOORS.reduce((sum, floor) => sum + roomsOnFloor(floor), 0), HOTEL_TOTAL_ROOMS);
-  // Four galleries per residential floor: 11 central + 12 + 12 + 12.
+  // Standard floors hold 47 suites around the loop; L7 trades one for
+  // housekeeping and L9 is the 24-key Sky Residences collection.
   for (const floor of HOTEL_FLOORS) {
-    assert.ok(roomsOnFloor(floor) > 40, `floor ${floor} holds a full four-gallery ring`);
+    assert.ok(roomsOnFloor(floor) >= 24, `floor ${floor} holds a full suite ring`);
     assert.ok(roomsOnFloor(floor) <= ROOM_SLOTS_PER_FLOOR);
   }
 });
@@ -61,10 +62,11 @@ test('guest suites are the designated Garden Row reserve across Levels 4 and 3',
   assert.ok(order.every((slot) => !residentNumbers.has(slot.number)));
 });
 
-test('standard levels have forty-seven rooms and Level 7 has forty-six', () => {
+test('standard levels have forty-seven rooms, Level 7 forty-six and Level 9 twenty-four', () => {
   for (const floor of HOTEL_FLOORS) {
-    assert.equal(roomsOnFloor(floor), floor === HOUSEKEEPING_FLOOR ? 46 : 47);
-    assert.equal(roomNumbersForFloor(floor).length, floor === HOUSEKEEPING_FLOOR ? 46 : 47);
+    const expected = floor === 9 ? 24 : floor === HOUSEKEEPING_FLOOR ? 46 : 47;
+    assert.equal(roomsOnFloor(floor), expected, `level ${floor} suite count`);
+    assert.equal(roomNumbersForFloor(floor).length, expected);
     assert.equal(roomNumbersForFloor(floor)[0], `${floor}01`);
   }
 });

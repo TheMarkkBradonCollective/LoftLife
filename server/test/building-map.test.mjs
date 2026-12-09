@@ -43,7 +43,7 @@ test('the building map is structurally consistent with the architecture', () => 
   assert.equal(mapFloors().length, LEVELS.length);
   assert.deepEqual(
     mapFloors().map((floor) => floor.level),
-    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
   );
   for (const level of LEVELS) {
     const floor = mapFloor(level.number);
@@ -90,7 +90,7 @@ test('floors expose the same room names as the level directory', () => {
   ]) {
     assert.ok(lobby.spaces.some((space) => space.name === name), `lobby has ${name}`);
   }
-  const roof = mapFloor(9);
+  const roof = mapFloor(10);
   assert.ok(roof.spaces.some((space) => /Sky Pool/.test(space.name)));
   const gallery = mapFloor(5);
   assert.ok(gallery.spaces.some((space) => space.spaceId === 'suite-508'));
@@ -111,22 +111,23 @@ test('floors expose the same room names as the level directory', () => {
 
 test('lifts and stairs connect the correct floors', () => {
   const main = mapFloor(1).cores.find((core) => core.coreId === 'lift-atrium-north');
-  assert.deepEqual(main.serves.slice().sort((a, b) => a - b), [0, 1, 2, 9]);
+  assert.deepEqual(main.serves.slice().sort((a, b) => a - b), [0, 1, 2]);
   assert.ok(
     mapFloor(0).cores.some((core) => core.coreId === 'lift-atrium-north'),
     'the marketplace is served by the atrium lift'
   );
   for (const level of HOTEL_FLOORS) {
-    for (const coreId of ['lift-west', 'lift-east', 'lift-rear']) {
-      const gallery = mapFloor(level).cores.find((core) => core.coreId === coreId);
-      assert.ok(gallery, `level ${level} maps ${coreId}`);
-      assert.ok(gallery.serves.includes(level), `${coreId} serves level ${level}`);
+    for (const coreId of ['lift-bank-a', 'lift-bank-b']) {
+      const core = mapFloor(level).cores.find((entry) => entry.coreId === coreId);
+      assert.ok(core, `level ${level} maps ${coreId}`);
+      assert.ok(core.serves.includes(level), `${coreId} serves level ${level}`);
     }
   }
-  const lobbyToRoof = planMapRouteBetween(1, 'arrival-hall', 'floor:9');
+  assert.ok(mapFloor(10).cores.some((core) => core.coreId === 'lift-bank-a'));
+  const lobbyToRoof = planMapRouteBetween(1, 'arrival-hall', 'floor:10');
   assert.equal(lobbyToRoof.ok, true, lobbyToRoof.reason ?? '');
   assert.ok(lobbyToRoof.usesElevator || lobbyToRoof.usesStairs);
-  assert.ok(lobbyToRoof.pointsByLevel[9]?.length > 0);
+  assert.ok(lobbyToRoof.pointsByLevel[10]?.length > 0);
   for (const level of LEVELS) {
     if (level.number === 1) continue;
     const route = planMapRouteBetween(1, 'arrival-hall', `floor:${level.number}`);
@@ -267,7 +268,7 @@ test('search finds every floor type and identifies the right level', () => {
   expect('Reception', 1, /Reception/);
   expect('Dining', 1, /Dining/);
   expect('Casino', 2, /Casino|Gaming/);
-  expect('Rooftop pool', 9, /Pool/);
+  expect('Rooftop pool', 10, /Pool/);
   expect('Elevators', 1, /Lift/);
   expect('Boutique', 1, /Boutique/);
   expect('Marketplace', 0, /Marketplace/);
@@ -281,18 +282,18 @@ test('same-floor routes stay on walkable spaces', () => {
   const route = planMapRouteBetween(1, 'arrival-hall', `${MAP_BUILDING_ID}/floor:1/space:reception`);
   assert.equal(route.ok, true, route.reason ?? '');
   assert.ok(route.pointsByLevel[1].length >= 2);
-  const routeRoof = planMapRouteBetween(9, 'roof-arrival', `${MAP_BUILDING_ID}/floor:9/space:roof-pool`);
+  const routeRoof = planMapRouteBetween(10, 'roof-arrival', `${MAP_BUILDING_ID}/floor:10/space:roof-pool`);
   assert.equal(routeRoof.ok, true, routeRoof.reason ?? '');
 });
 
 test('private suites are denied without permission and reachable with it', () => {
-  const denied = planMapRouteBetween(3, 'gallery-3-spine', `${MAP_BUILDING_ID}/suite:301`, {});
+  const denied = planMapRouteBetween(3, 'residential-loop-3', `${MAP_BUILDING_ID}/suite:301`, {});
   assert.equal(denied.ok, false);
   assert.equal(denied.reason, 'private');
   assert.equal(denied.level, 3);
   assert.match(denied.message ?? '', /private residence/i);
 
-  const allowed = planMapRouteBetween(3, 'gallery-3-spine', `${MAP_BUILDING_ID}/suite:301`, {
+  const allowed = planMapRouteBetween(3, 'residential-loop-3', `${MAP_BUILDING_ID}/suite:301`, {
     suiteNumber: '301',
   });
   assert.equal(allowed.ok, true, allowed.reason ?? '');
@@ -300,7 +301,7 @@ test('private suites are denied without permission and reachable with it', () =>
 
   const guestRoom = GUEST_RESERVE_ROOMS.find((number) => number.startsWith('4'));
   assert.ok(guestRoom, 'level 4 has a designated guest room');
-  const guest = planMapRouteBetween(4, 'gallery-4-spine', `${MAP_BUILDING_ID}/suite:${guestRoom}`, {
+  const guest = planMapRouteBetween(4, 'residential-loop-4', `${MAP_BUILDING_ID}/suite:${guestRoom}`, {
     guestRoomNumber: guestRoom,
   });
   assert.equal(guest.ok, true, guest.reason ?? '');
@@ -308,7 +309,7 @@ test('private suites are denied without permission and reachable with it', () =>
   // A guest allocation does not open a different resident's suite.
   const other = GUEST_RESERVE_ROOMS.find((number) => number.startsWith('3'));
   assert.ok(other);
-  const refused = planMapRouteBetween(4, 'gallery-4-spine', `${MAP_BUILDING_ID}/suite:${other}`, {
+  const refused = planMapRouteBetween(4, 'residential-loop-4', `${MAP_BUILDING_ID}/suite:${other}`, {
     guestRoomNumber: guestRoom,
   });
   assert.notEqual(refused.ok, true, 'a guest permission only opens their own room');
@@ -317,16 +318,16 @@ test('private suites are denied without permission and reachable with it', () =>
 test('staff-only service rooms are denied to residents', () => {
   const route = planMapRouteBetween(
     7,
-    'gallery-7-spine',
-    `${MAP_BUILDING_ID}/floor:7/space:gallery-7-housekeeping`,
+    'residential-loop-7',
+    `${MAP_BUILDING_ID}/floor:7/space:service-west-7`,
     {}
   );
   assert.equal(route.ok, false);
   assert.equal(route.reason, 'staff_only');
   const staff = planMapRouteBetween(
     7,
-    'gallery-7-spine',
-    `${MAP_BUILDING_ID}/floor:7/space:gallery-7-housekeeping`,
+    'residential-loop-7',
+    `${MAP_BUILDING_ID}/floor:7/space:service-west-7`,
     { staff: true }
   );
   assert.equal(staff.ok, true, staff.reason ?? '');

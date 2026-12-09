@@ -55,14 +55,14 @@ const REQUIRED = [
     needles: [
       BUILDING_NAME,
       `${HOTEL_TOTAL_ROOMS} suites`,
-      'ten-level',
+      'eleven-level',
       'Yuanzi',
       'Tongbao',
     ],
   },
   {
     file: 'plan.md',
-    needles: [String(HOTEL_TOTAL_ROOMS), 'ten-level'],
+    needles: [String(HOTEL_TOTAL_ROOMS), 'eleven-level'],
   },
   {
     file: 'docs/MERIDIAN-BUILDING.md',
@@ -70,7 +70,7 @@ const REQUIRED = [
   },
   {
     file: 'docs/MAPS-NAVIGATION.md',
-    needles: ['Ten floors', String(HOTEL_TOTAL_ROOMS)],
+    needles: ['Eleven floors', String(HOTEL_TOTAL_ROOMS)],
   },
 ];
 
