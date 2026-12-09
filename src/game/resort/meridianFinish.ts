@@ -48,7 +48,7 @@ export type Theme =
   | 'fashion' | 'beauty' | 'market' | 'home' | 'dining' | 'foodhall' | 'bar' | 'arcade'
   | 'casino' | 'highlimit' | 'vip' | 'club' | 'dj' | 'music' | 'arena' | 'lounge'
   | 'spa' | 'gym' | 'library' | 'garden' | 'event' | 'kitchen' | 'dock' | 'office'
-  | 'restroom' | 'store' | 'service';
+  | 'restroom' | 'store' | 'service' | 'frontdesk';
 
 /** What a plan room is, read from its id and name. */
 export function themeFor(space: { id: string; name: string; kind: string }): Theme {
@@ -56,9 +56,14 @@ export function themeFor(space: { id: string; name: string; kind: string }): The
   if (space.kind === 'service') {
     if (n.includes('kitchen') || n.includes('bakery')) return 'kitchen';
     if (n.includes('loading')) return 'dock';
-    if (n.includes('restroom') || n.includes('locker')) return 'restroom';
+    if (n.includes('restroom') || n.includes('locker') || n.includes('changing')) return 'restroom';
+    if (
+      n.includes('reception') || n.includes('concierge') || n.includes('guest services') ||
+      n.includes('information') || n.includes('directory') || n.includes('check-out') ||
+      n.includes('check-in') || n.includes('journey desk')
+    ) return 'frontdesk';
     if (n.includes('office') || n.includes('operations') || n.includes('management') || n.includes('security') || n.includes('cashier') || n.includes('cage')) return 'office';
-    if (n.includes('stock') || n.includes('storage') || n.includes('larder') || n.includes('store')) return 'store';
+    if (n.includes('stock') || n.includes('storage') || n.includes('larder') || n.includes('store') || n.includes('linen') || n.includes('housekeeping')) return 'store';
     return 'service';
   }
   if (n.includes('nightclub')) return 'club';
@@ -589,10 +594,499 @@ export function finishRoom(parent: THREE.Object3D, upper: THREE.Object3D, room: 
     case 'kitchen': return furnishKitchen(parent, room, sink);
     case 'library': return furnishLibrary(parent, room, sink, options);
     case 'garden': return furnishGarden(parent, room, sink);
+    case 'event': return furnishEvent(parent, upper, room, sink, options);
+    case 'restroom': return furnishRestroom(parent, room, sink, options);
+    case 'store': return furnishStore(parent, room, sink, options);
+    case 'office': return furnishOfficeRoom(parent, room, sink, options);
+    case 'service': return furnishService(parent, room, sink, options);
+    case 'frontdesk': return furnishFrontDesk(parent, room, sink, options);
     default:
       void cx; void cz; void id;
       return false;
   }
+}
+
+/* ─────────────────── back of house, events and desks ─────────────────── */
+
+/** A point inside a room group, given local offsets and the group's yaw. */
+function localPoint(origin: { x: number; z: number; face: number }, lx: number, lz: number) {
+  const cos = Math.cos(origin.face);
+  const sin = Math.sin(origin.face);
+  return { x: origin.x + lx * cos + lz * sin, z: origin.z - lx * sin + lz * cos };
+}
+
+/** A plain chair that faces a shared point, with its seat and blocker. */
+function chairAt(
+  parent: THREE.Object3D,
+  sink: FinishSink,
+  x: number,
+  z: number,
+  towardX: number,
+  towardZ: number,
+  mat: THREE.Material,
+  label: string
+) {
+  const ry = Math.atan2(towardX - x, towardZ - z);
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = ry;
+  block(g, mat, 0.48, 0.44, 0.48, 0, 0, 0);
+  block(g, mat, 0.48, 0.55, 0.08, 0, 0.44, -0.2);
+  block(g, M.bronze, 0.06, 0.2, 0.4, -0.18, 0.02, 0);
+  block(g, M.bronze, 0.06, 0.2, 0.4, 0.18, 0.02, 0);
+  parent.add(g);
+  sink.blockers.push({ x, z, hw: 0.3, hd: 0.3 });
+  sink.seats.push({ id: `${label}-${Math.round(x * 10)}-${Math.round(z * 10)}`, label: 'Chair', x, z, yaw: ry, kind: 'chair' });
+}
+
+/** A round banquet table with a cloth, a centrepiece and its ring of chairs. */
+function banquetRound(
+  parent: THREE.Object3D,
+  sink: FinishSink,
+  x: number,
+  z: number,
+  radius: number,
+  seatMat: THREE.Material
+) {
+  const cloth = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.32, 0.74, 20), M.linen);
+  cloth.position.set(x, 0.37, z);
+  cloth.castShadow = true;
+  parent.add(cloth);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.05, 20), M.walnut);
+  top.position.set(x, 0.76, z);
+  parent.add(top);
+  const centre = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.22, 8), M.bronze);
+  centre.position.set(x, 0.84, z);
+  parent.add(centre);
+  const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 8), F.cove);
+  glow.position.set(x, 0.97, z);
+  parent.add(glow);
+  sink.blockers.push({ x, z, hw: radius, hd: radius });
+  const around = 6;
+  for (let i = 0; i < around; i += 1) {
+    const a = (i / around) * Math.PI * 2 + Math.PI / around;
+    const cx = x + Math.cos(a) * (radius + 0.5);
+    const cz = z + Math.sin(a) * (radius + 0.5);
+    chairAt(parent, sink, cx, cz, x, z, seatMat, 'banquet');
+  }
+}
+
+/**
+ * Assembly and event halls: a lit stage with a lectern and a screen at the
+ * back, banquet rounds on the floor, a side credenza and its own lighting.
+ * The doorway strip stays clear, so a queued crowd can walk in.
+ */
+function furnishEvent(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions) {
+  const W = roomWidth(room, options);
+  const D = roomDepth(room, options);
+  const stage = roomPoint(room, options, 0.5, 2.0);
+  const g = new THREE.Group();
+  g.position.set(stage.x, 0, stage.z);
+  g.rotation.y = stage.face;
+  const sw = Math.max(4, Math.min(W - 2.4, 13));
+  block(g, F.charcoal, sw, 0.42, 2.6, 0, 0, 0);
+  block(g, F.steel, sw, 0.05, 0.08, 0, 0.42, 1.28);
+  block(g, F.steel, sw, 0.05, 0.08, 0, 0.42, -1.28);
+  panel(g, M.linen, sw, Math.min(options.ceilingHeight - 0.5, 4.4), 0, 2.5, -1.32, 0);
+  panel(g, F.screen, Math.max(2, Math.min(sw - 2.6, 9)), 2.1, 0, 2.5, -1.28, 0);
+  block(g, M.walnut, 0.8, 1.05, 0.5, -sw / 2 + 1.1, 0.42, 0.5);
+  block(g, F.cove, 0.62, 0.05, 0.06, -sw / 2 + 1.1, 1.5, 0.5);
+  block(g, M.walnut, 0.8, 1.05, 0.5, sw / 2 - 1.1, 0.42, 0.5);
+  parent.add(g);
+  addBlockerRot(sink, stage.x, stage.z, sw, 2.6, stage.face);
+  const stageFront = localPoint(stage, 0, 2.6);
+  sink.anchors.push({
+    id: `${room.id}-event-stage`,
+    label: room.name,
+    hint: 'Take the stage or host the gathering',
+    x: stageFront.x,
+    z: stageFront.z,
+    range: 3.4,
+  });
+
+  // Banquet rounds, leaving the aisles and the entrance clear.
+  const twoColumns = W >= 11;
+  const radius = twoColumns ? 0.85 : 0.75;
+  const fromBack = 6.4;
+  const rows = Math.max(1, Math.floor((D - fromBack - 1.8) / 3.4));
+  for (let row = 0; row < rows; row += 1) {
+    const v = fromBack + row * 3.4;
+    const columns = twoColumns ? [0.3, 0.7] : [0.5];
+    for (const u of columns) {
+      const p = roomPoint(room, options, u, v);
+      banquetRound(parent, sink, p.x, p.z, radius, row % 2 ? F.velvet : F.velvetNavy);
+    }
+  }
+
+  // Credenza with water on the side wall, and a low light on the stage.
+  const credLen = Math.min(3.4, D - 6);
+  if (credLen > 1.6) {
+    const p = roomPoint(room, options, 0.03, D * 0.5);
+    const c = new THREE.Group();
+    c.position.set(p.x, 0, p.z);
+    c.rotation.y = p.face + Math.PI / 2;
+    block(c, M.walnut, credLen, 0.92, 0.5, 0, 0, 0);
+    block(c, M.limestone, credLen + 0.08, 0.05, 0.55, 0, 0.92, 0);
+    for (let i = 0; i < Math.floor(credLen / 0.8); i += 1) {
+      block(c, F.cove, 0.16, 0.2, 0.16, -credLen / 2 + 0.4 + i * 0.8, 0.97, 0);
+    }
+    parent.add(c);
+    const turned = Math.abs(Math.sin(p.face)) < 0.5;
+    sink.blockers.push({ x: p.x, z: p.z, hw: turned ? 0.3 : credLen / 2, hd: turned ? credLen / 2 : 0.3 });
+  }
+  for (let i = 0; i < 4; i += 1) {
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.26, 10), F.amber);
+    lamp.position.set(stage.x + (i - 1.5) * (sw / 4), Math.min(options.ceilingHeight - 1.6, 4.6), stage.z);
+    upper.add(lamp);
+  }
+  return true;
+}
+
+/**
+ * Public restrooms: stalls on the back wall, a vanity with basins and mirrors
+ * on a side wall, a hand-dryer and a clear walking apron to the door.
+ */
+function furnishRestroom(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions) {
+  const W = roomWidth(room, options);
+  const D = roomDepth(room, options);
+  const back = roomPoint(room, options, 0.5, 0.4);
+  const stalls = Math.max(2, Math.min(5, Math.floor((W - 1.6) / 1.35)));
+  const g = new THREE.Group();
+  g.position.set(back.x, 0, back.z);
+  g.rotation.y = back.face;
+  for (let i = 0; i <= stalls; i += 1) {
+    block(g, M.bronzeDark, 0.06, 2.05, 1.45, -((stalls * 1.35) / 2) + i * 1.35, 0, 0.25);
+  }
+  for (let i = 0; i < stalls; i += 1) {
+    const x = -((stalls * 1.35) / 2) + 0.675 + i * 1.35;
+    block(g, M.linen, 1.22, 1.95, 0.05, x, 0, 1.0);
+    block(g, M.bronze, 0.14, 0.04, 0.14, x + 0.45, 1.02, 1.03);
+    block(g, F.marbleWhite, 0.5, 0.42, 0.6, x, 0, -0.05);
+  }
+  parent.add(g);
+  const span = stalls * 1.35;
+  const backCentre = localPoint(back, 0, 0.25);
+  const turnedBack = Math.abs(Math.sin(back.face)) > 0.5;
+  sink.blockers.push({
+    x: backCentre.x,
+    z: backCentre.z,
+    hw: turnedBack ? 0.75 : span / 2,
+    hd: turnedBack ? span / 2 : 0.75,
+  });
+
+  // Vanity along a side wall, with a mirror above it.
+  const vanityLen = Math.max(1.6, Math.min(D - 2.6, 3.6));
+  const v = roomPoint(room, options, 0.02, D * 0.55);
+  const bar = new THREE.Group();
+  bar.position.set(v.x, 0, v.z);
+  bar.rotation.y = v.face + Math.PI / 2;
+  block(bar, M.walnut, vanityLen, 0.86, 0.5, 0, 0, 0);
+  block(bar, F.marbleWhite, vanityLen + 0.06, 0.06, 0.55, 0, 0.86, 0);
+  const basins = Math.max(1, Math.floor(vanityLen / 1.2));
+  for (let i = 0; i < basins; i += 1) {
+    const bx = -vanityLen / 2 + (vanityLen / basins) * (i + 0.5);
+    block(bar, F.marbleWhite, 0.44, 0.12, 0.36, bx, 0.86, 0.06);
+    block(bar, M.bronze, 0.05, 0.22, 0.05, bx, 0.92, -0.16);
+    const mirror = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.0), M.glass);
+    mirror.position.set(bx, 1.72, -0.24);
+    bar.add(mirror);
+    block(bar, F.cove, 0.9, 0.05, 0.04, bx, 2.26, -0.24);
+  }
+  parent.add(bar);
+  sink.blockers.push({ x: v.x, z: v.z, hw: Math.abs(Math.cos(v.face)) > 0.5 ? 0.3 : vanityLen / 2, hd: Math.abs(Math.cos(v.face)) > 0.5 ? vanityLen / 2 : 0.3 });
+
+  // Hand-dryer on the opposite wall.
+  const dry = roomPoint(room, options, 0.98, Math.min(D - 1.2, 2.6));
+  const dryer = block(parent, F.steel, 0.34, 0.44, 0.2, dry.x, 1.05, dry.z);
+  dryer.rotation.y = dry.face - Math.PI / 2;
+  sink.anchors.push({
+    id: `${room.id}-restroom`,
+    label: room.name,
+    hint: 'Wash up before the next room',
+    x: backCentre.x,
+    z: backCentre.z - Math.abs(Math.cos(back.face)) * 1.6,
+    range: 3,
+  });
+  return true;
+}
+
+/** A four-board shelving run, sized to the wall it stands against. */
+function shelvingRun(parent: THREE.Object3D, x: number, z: number, ry: number, length: number, height = 1.9) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = ry;
+  block(g, M.walnut, length, height, 0.06, 0, 0, -0.22);
+  for (const sx of [-length / 2, length / 2]) block(g, M.walnut, 0.06, height, 0.5, sx, 0, 0);
+  for (let i = 0; i < 4; i += 1) {
+    const y = 0.18 + i * ((height - 0.3) / 4);
+    block(g, M.walnut, length, 0.04, 0.48, 0, y, 0);
+    block(g, i % 2 ? F.pallet : F.crate, length * 0.72, 0.16, 0.3, (i % 2 ? -1 : 1) * length * 0.06, y + 0.04, 0);
+  }
+  parent.add(g);
+  return g;
+}
+
+/**
+ * Stockrooms, storage, linen and housekeeping: shelving on the walls, crates
+ * and trolleys in the middle, and a clear route to the door.
+ */
+function furnishStore(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions) {
+  const W = roomWidth(room, options);
+  const D = roomDepth(room, options);
+  const runLen = Math.max(1.4, Math.min(D - 2.2, 4.2));
+  for (const [u, side] of [[0.02, 1], [0.98, -1]] as const) {
+    const p = roomPoint(room, options, u, D * 0.52);
+    shelvingRun(parent, p.x, p.z, p.face + side * Math.PI / 2, runLen);
+    const alongZ = Math.abs(Math.cos(p.face)) > 0.5;
+    sink.blockers.push({ x: p.x, z: p.z, hw: alongZ ? 0.3 : runLen / 2, hd: alongZ ? runLen / 2 : 0.3 });
+  }
+  // A crate island, grouped in pairs and stacked to head height.
+  const crates = W > 9 ? 3 : 2;
+  for (let i = 0; i < crates; i += 1) {
+    const v = Math.min(D - 1.9, 2.4 + (i % 2) * 1.4);
+    const p = roomPoint(room, options, 0.5 + (i - (crates - 1) / 2) * 0.18, v);
+    const stack = 1 + (i % 2);
+    for (let s = 0; s < stack; s += 1) block(parent, i % 2 ? F.crate : F.pallet, 0.9, 0.6, 0.7, p.x, s * 0.62, p.z);
+    sink.blockers.push({ x: p.x, z: p.z, hw: 0.5, hd: 0.4 });
+  }
+  // Trolley and a packing table, only where there is width for one.
+  if (W >= 5.6 && D >= 4.5) {
+    const t = roomPoint(room, options, 0.66, D - 1.9);
+    block(parent, F.steel, 1.4, 0.06, 0.6, t.x, 0.86, t.z);
+    for (const sx of [-0.6, 0.6]) block(parent, F.steel, 0.06, 0.86, 0.06, t.x + sx, 0, t.z - 0.24);
+    for (const sz of [-0.24, 0.24]) block(parent, F.steel, 0.06, 0.86, 0.06, t.x - 0.6, 0, t.z + sz);
+    sink.blockers.push({ x: t.x, z: t.z, hw: 0.72, hd: 0.32 });
+  }
+  const shelf = roomPoint(room, options, 0.5, 0.45);
+  sink.anchors.push({
+    id: `${room.id}-store`,
+    label: room.name,
+    hint: 'Check the stock and the linen count',
+    x: shelf.x,
+    z: shelf.z + Math.cos(shelf.face) * 1.4,
+    range: 3,
+  });
+  return true;
+}
+
+/**
+ * Offices: back-to-back desk pods with monitors, a meeting table, a credenza
+ * and a whiteboard. Every desk keeps its chair and a walking gap.
+ */
+function furnishOfficeRoom(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions) {
+  const W = roomWidth(room, options);
+  const D = roomDepth(room, options);
+  const pods = Math.max(1, Math.min(4, Math.floor((W - 2) / 2.8)));
+  for (let i = 0; i < pods; i += 1) {
+    const u = pods === 1 ? 0.5 : 0.22 + (0.56 / (pods - 1)) * i;
+    const p = roomPoint(room, options, u, 2.2);
+    const g = new THREE.Group();
+    g.position.set(p.x, 0, p.z);
+    g.rotation.y = p.face;
+    block(g, M.walnut, 1.7, 0.05, 0.9, 0, 0.72, 0);
+    for (const sx of [-0.75, 0.75]) block(g, M.bronze, 0.06, 0.72, 0.7, sx, 0, 0);
+    panel(g, F.screen, 0.56, 0.34, 0, 1.02, -0.4, 0);
+    block(g, M.bronzeDark, 0.12, 0.03, 0.16, 0, 0.74, 0.26);
+    parent.add(g);
+    const seat = localPoint(p, 0, 0.95);
+    chairAt(parent, sink, seat.x, seat.z, p.x, p.z, F.leatherDark, `desk-${i}`);
+    sink.blockers.push({ x: p.x, z: p.z, hw: Math.abs(Math.cos(p.face)) > 0.5 ? 0.9 : 0.5, hd: Math.abs(Math.cos(p.face)) > 0.5 ? 0.5 : 0.9 });
+  }
+  // Meeting table in the middle of the room, clear of the entrance.
+  if (D >= 9 && W >= 5) {
+    const m = roomPoint(room, options, 0.5, D * 0.62);
+    const mg = new THREE.Group();
+    mg.position.set(m.x, 0, m.z);
+    mg.rotation.y = m.face;
+    block(mg, M.walnut, 2.6, 0.06, 1.1, 0, 0.73, 0);
+    for (const sx of [-1.1, 1.1]) block(mg, M.bronze, 0.08, 0.73, 0.9, sx, 0, 0);
+    panel(mg, F.cove, 2.2, 0.03, 0, 0.82, 0, 0);
+    parent.add(mg);
+    sink.blockers.push({ x: m.x, z: m.z, hw: Math.abs(Math.cos(m.face)) > 0.5 ? 1.35 : 0.6, hd: Math.abs(Math.cos(m.face)) > 0.5 ? 0.6 : 1.35 });
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 2; i += 1) {
+        const seat = localPoint(m, (i - 0.5) * 1.1, side * 0.95);
+        chairAt(parent, sink, seat.x, seat.z, m.x, m.z, F.leather, 'meeting');
+      }
+    }
+    // Whiteboard on a side wall, never across the doorway.
+    const wb = roomPoint(room, options, 0.015, D * 0.55);
+    panel(parent, M.linen, Math.min(D - 3, 2.8), 1.2, wb.x, 1.75, wb.z, wb.face + Math.PI / 2);
+  }
+  const c = roomPoint(room, options, 0.9, 1.2);
+  block(parent, M.walnut, 0.5, 1.05, 1.4, c.x, 0, c.z);
+  sink.blockers.push({ x: c.x, z: c.z, hw: 0.3, hd: 0.75 });
+  sink.anchors.push({
+    id: `${room.id}-office`,
+    label: room.name,
+    hint: 'Use the desk and the meeting table',
+    x: c.x,
+    z: c.z + Math.cos(c.face) * 0.9,
+    range: 3,
+  });
+  return true;
+}
+
+/**
+ * Back-of-house service rooms. The room's name picks the fit-out: a plant
+ * room gets boilers and a pipe run, staff facilities get lockers and a break
+ * table, porters get luggage racks, and any other service room gets utility
+ * shelving, a sink and a noticeboard.
+ */
+function furnishService(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions) {
+  const W = roomWidth(room, options);
+  const D = roomDepth(room, options);
+  const n = `${room.id} ${room.name}`.toLowerCase();
+  if (n.includes('plant') || n.includes('maintenance') || n.includes('boiler')) {
+    const p = roomPoint(room, options, 0.5, D * 0.62);
+    const g = new THREE.Group();
+    g.position.set(p.x, 0, p.z);
+    g.rotation.y = p.face;
+    const units = Math.max(2, Math.min(4, Math.floor((W - 1.4) / 2.2)));
+    for (let i = 0; i < units; i += 1) {
+      const sx = -((units - 1) * 2.0) / 2 + i * 2.0;
+      block(g, F.shutter, 1.5, 1.9, 1.1, sx, 0, 0);
+      block(g, F.charcoal, 0.5, 0.4, 0.06, sx, 1.3, 0.57);
+      block(g, F.steel, 0.2, 1.2, 0.2, sx + 0.5, 1.9, -0.2);
+    }
+    block(g, F.steel, Math.min(W - 1.2, 6), 0.14, 0.14, 0, 2.5, -0.75);
+    parent.add(g);
+    addBlockerRot(sink, p.x, p.z, units * 2.0, 1.2, p.face);
+    const line = roomPoint(room, options, 0.5, 1.2);
+    flat(parent, F.hazard, Math.min(W - 1, 6), 0.14, line.x, 0.02, line.z);
+    const bench = roomPoint(room, options, 0.08, D * 0.3);
+    block(parent, M.walnut, 0.5, 0.9, Math.min(D - 2, 2.4), bench.x, 0, bench.z);
+    sink.blockers.push({ x: bench.x, z: bench.z, hw: 0.3, hd: Math.min(D - 2, 2.4) / 2 });
+    sink.anchors.push({ id: `${room.id}-plant`, label: room.name, hint: 'Check the plant and the risers', x: p.x, z: p.z + Math.cos(p.face) * 2.2, range: 3 });
+    return true;
+  }
+
+  // Tiny ice, vending and store cupboards: one compact unit and its prompt.
+  if (W < 3.6 || D < 3.6) {
+    const p = roomPoint(room, options, 0.5, 0.55);
+    const cw = Math.max(0.7, Math.min(W - 0.7, 1.3));
+    const c = new THREE.Group();
+    c.position.set(p.x, 0, p.z);
+    c.rotation.y = p.face;
+    block(c, F.charcoal, cw, 1.85, 0.7, 0, 0, 0);
+    block(c, F.cove, cw * 0.72, 0.8, 0.05, 0, 0.85, 0.36);
+    block(c, F.steel, cw * 0.9, 0.04, 0.6, 0, 1.86, 0);
+    parent.add(c);
+    addBlockerRot(sink, p.x, p.z, cw, 0.75, p.face);
+    sink.anchors.push({ id: `${room.id}-service`, label: room.name, hint: 'Use the vending unit', x: p.x, z: p.z + Math.cos(p.face) * 1.0, range: 2.2 });
+    return true;
+  }
+
+  if (n.includes('luggage') || n.includes('porter')) {
+    const racks = Math.max(2, Math.min(4, Math.floor((W - 1.6) / 1.8)));
+    for (let i = 0; i < racks; i += 1) {
+      const p = roomPoint(room, options, 0.2 + i * 0.2, 2.0);
+      block(parent, M.bronze, 1.3, 0.08, 0.5, p.x, 1.0, p.z);
+      for (const sx of [-0.6, 0.6]) block(parent, M.bronze, 0.05, 1.0, 0.05, p.x + sx, 0, p.z);
+      block(parent, F.leather, 0.6, 0.4, 0.4, p.x, 0.3, p.z);
+      sink.blockers.push({ x: p.x, z: p.z, hw: 0.7, hd: 0.3 });
+    }
+    // Porter desk on a side wall, so the doorway stays free.
+    const desk = roomPoint(room, options, 0.03, D * 0.55);
+    const dg = new THREE.Group();
+    dg.position.set(desk.x, 0, desk.z);
+    dg.rotation.y = desk.face + Math.PI / 2;
+    block(dg, M.walnut, 2.0, 1.0, 0.6, 0, 0, 0);
+    block(dg, M.limestone, 2.1, 0.06, 0.65, 0, 1.0, 0);
+    parent.add(dg);
+    sink.blockers.push({ x: desk.x, z: desk.z, hw: 0.35, hd: 1.05 });
+    sink.anchors.push({ id: `${room.id}-porters`, label: room.name, hint: 'Leave a bag with the porters', x: desk.x + Math.sin(desk.face + Math.PI / 2) * 1.1, z: desk.z + Math.cos(desk.face + Math.PI / 2) * 1.1, range: 3 });
+    return true;
+  }
+
+  // Staff room: lockers, a break table with chairs, a noticeboard and vending.
+  const lockers = Math.max(2, Math.min(6, Math.floor((W - 1.4) / 0.9)));
+  const lp = roomPoint(room, options, 0.5, 0.55);
+  const lg = new THREE.Group();
+  lg.position.set(lp.x, 0, lp.z);
+  lg.rotation.y = lp.face;
+  for (let i = 0; i < lockers; i += 1) {
+    const sx = -((lockers - 1) * 0.82) / 2 + i * 0.82;
+    block(lg, F.shutter, 0.78, 1.95, 0.46, sx, 0, 0);
+    block(lg, F.charcoal, 0.5, 0.03, 0.03, sx, 1.45, 0.24);
+    block(lg, M.bronze, 0.08, 0.14, 0.04, sx + 0.24, 1.2, 0.24);
+  }
+  parent.add(lg);
+  addBlockerRot(sink, lp.x, lp.z, lockers * 0.82, 0.5, lp.face);
+
+  const tableLen = Math.min(W - 2.6, 2.6);
+  if (tableLen > 1.4 && D > 5) {
+    const t = roomPoint(room, options, 0.5, D * 0.62);
+    block(parent, M.walnut, tableLen, 0.74, 0.9, t.x, 0, t.z);
+    sink.blockers.push({ x: t.x, z: t.z, hw: tableLen / 2, hd: 0.55 });
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 2; i += 1) {
+        const seatX = t.x + (i - 0.5) * (tableLen * 0.45);
+        chairAt(parent, sink, seatX, t.z + side * 0.85, t.x, t.z, F.leatherDark, 'break');
+      }
+    }
+    block(parent, F.screen, 0.8, 0.55, 0.06, t.x, 1.5, t.z - 0.9);
+    for (let i = 0; i < Math.max(1, Math.floor(tableLen / 1.2)); i += 1) {
+      block(parent, F.cove, 0.12, 0.16, 0.12, t.x - tableLen / 2 + 0.5 + i * 1.2, 0.78, t.z);
+    }
+  }
+  const nb = roomPoint(room, options, 1, D * 0.72);
+  panel(parent, goodsMat('market'), Math.min(D - 2, 1.6), 1.0, nb.x, 1.55, nb.z, nb.face - Math.PI / 2);
+  const vend = roomPoint(room, options, 0.03, D * 0.3);
+  block(parent, F.charcoal, 0.9, 1.9, 0.7, vend.x, 0, vend.z);
+  block(parent, F.cove, 0.6, 0.9, 0.05, vend.x, 0.8, vend.z + 0.4);
+  sink.blockers.push({ x: vend.x, z: vend.z, hw: 0.5, hd: 0.4 });
+  sink.anchors.push({ id: `${room.id}-staff`, label: room.name, hint: 'Take a break between shifts', x: lp.x, z: lp.z + Math.cos(lp.face) * 1.6, range: 3 });
+  return true;
+}
+
+/**
+ * A true front desk: a stone-topped counter on the back wall, a lit shelf of
+ * records behind it, a terminal, a bell, staff stools and a signage fascia.
+ * Used by the information desk, guest services, the directory and the check-in
+ * desks that are not part of the open atrium.
+ */
+function furnishFrontDesk(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions) {
+  const W = roomWidth(room, options);
+  const p = roomPoint(room, options, 0.5, 1.3);
+  const cw = Math.max(2.2, Math.min(W - 2, 4.8));
+  const g = new THREE.Group();
+  g.position.set(p.x, 0, p.z);
+  g.rotation.y = p.face;
+  block(g, M.walnut, cw, 1.0, 0.72, 0, 0, 0);
+  block(g, M.limestone, cw + 0.12, 0.06, 0.8, 0, 1.0, 0);
+  block(g, M.bronze, cw + 0.14, 0.05, 0.06, 0, 0.16, 0.36);
+  // Terminal, bell and a card reader on the counter.
+  block(g, F.screen, 0.5, 0.34, 0.04, -cw * 0.18, 1.06, -0.1);
+  block(g, M.bronze, 0.06, 0.12, 0.06, -cw * 0.18, 1.0, 0.16);
+  const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.1, 12), M.bronze);
+  bell.position.set(cw * 0.3, 1.08, 0.12);
+  g.add(bell);
+  // Records shelf behind the desk, lit.
+  block(g, M.walnut, cw * 0.9, 1.8, 0.4, 0, 0, -0.95);
+  for (let i = 0; i < 3; i += 1) block(g, M.walnut, cw * 0.86, 0.04, 0.42, 0, 0.4 + i * 0.5, -0.95);
+  panel(g, goodsMat('market'), cw * 0.8, 0.42, 0, 0.62, -0.74, 0);
+  block(g, F.cove, cw * 0.86, 0.05, 0.04, 0, 1.86, -0.72);
+  parent.add(g);
+  addBlockerRot(sink, p.x, p.z, cw, 1.5, p.face);
+  // Staff stools behind the counter.
+  for (const sx of [-cw * 0.24, cw * 0.24]) {
+    const seat = localPoint(p, sx, -0.62);
+    stool(parent, seat.x, seat.z);
+  }
+  // Fascia sign above the desk, on the back wall.
+  const fs = roomPoint(room, options, 0.5, 0.32);
+  panel(parent, signMat(room.name, 'Meridian guest services'), Math.min(W - 2, 4.2), 0.6, fs.x, Math.min(options.wallHeight - 0.5, 2.9), fs.z, fs.face);
+  const front = localPoint(p, 0, 1.2);
+  sink.anchors.push({
+    id: `${room.id}-desk`,
+    label: room.name,
+    hint: 'Ask at the desk',
+    x: front.x,
+    z: front.z,
+    range: 3,
+  });
+  return true;
 }
 
 function frontInfo(room: PlanRoom, options: FinishOptions) {
@@ -975,15 +1469,38 @@ function furnishDock(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink) {
 
 function furnishKitchen(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink) {
   const r = room.rect;
-  const len = r.w - 1.4;
-  block(parent, F.steel, len, 0.92, 0.7, r.x + r.w / 2, 0, r.z + 0.55);
-  block(parent, F.steel, len, 0.5, 0.9, r.x + r.w / 2, 2.2, r.z + 0.6);
-  sink.blockers.push({ x: r.x + r.w / 2, z: r.z + 0.55, hw: len / 2, hd: 0.4 });
-  if (r.d > 5) {
-    block(parent, F.steel, len * 0.6, 0.92, 1.0, r.x + r.w / 2, 0, r.z + r.d / 2 + 0.5);
-    sink.blockers.push({ x: r.x + r.w / 2, z: r.z + r.d / 2 + 0.5, hw: len * 0.3, hd: 0.55 });
+  const cx = r.x + r.w / 2;
+  const len = Math.max(2, r.w - 1.4);
+  // Cooking line along the back wall: steel counters, a hob, a hood and a
+  // plated pass in front of it.
+  block(parent, F.steel, len, 0.92, 0.7, cx, 0, r.z + 0.55);
+  block(parent, F.steel, len, 0.5, 0.9, cx, 2.2, r.z + 0.6);
+  for (let i = 0; i < Math.max(2, Math.floor(len / 1.2)); i += 1) {
+    block(parent, F.black, 0.4, 0.04, 0.4, r.x + 1 + i * 1.2, 0.92, r.z + 0.55);
   }
-  return false;
+  block(parent, F.steel, len * 0.9, 0.06, 0.06, cx, 1.0, r.z + 0.92);
+  block(parent, F.steel, len, 0.08, 0.16, cx, 2.02, r.z + 1.05);
+  sink.blockers.push({ x: cx, z: r.z + 0.55, hw: len / 2, hd: 0.4 });
+  // Prep island and a shelf of pans, clear of the doorway.
+  if (r.d > 6.4) {
+    block(parent, F.steel, len * 0.55, 0.92, 1.0, cx, 0, r.z + r.d * 0.55);
+    block(parent, F.steel, len * 0.55 + 0.06, 0.05, 1.06, cx, 0.92, r.z + r.d * 0.55);
+    sink.blockers.push({ x: cx, z: r.z + r.d * 0.55, hw: len * 0.275, hd: 0.55 });
+  }
+  const shelfLen = Math.min(r.d - 2, 3.6);
+  if (shelfLen > 1.4) {
+    shelvingRun(parent, r.x + r.w - 0.9, r.z + r.d * 0.5, -Math.PI / 2, shelfLen, 2.0);
+    sink.blockers.push({ x: r.x + r.w - 0.9, z: r.z + r.d * 0.5, hw: 0.35, hd: shelfLen / 2 });
+  }
+  sink.anchors.push({
+    id: `${room.id}-pass`,
+    label: room.name,
+    hint: 'Collect a dish from the pass',
+    x: cx,
+    z: r.z + 1.6,
+    range: 2.6,
+  });
+  return true;
 }
 
 function furnishLibrary(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions) {

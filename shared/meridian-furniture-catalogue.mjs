@@ -15,6 +15,11 @@
  * `shellVolume()` before the server stores it.
  *
  * Sizes are metres at scale 1: `w` runs east–west, `d` north–south, `h` up.
+ *
+ * `source` names the authored catalog item (`shared/catalog/expansion.mjs`) whose
+ * real size and form this proxy follows, so a design piece is always traceable
+ * to the asset it stands for. Pieces without a source have no authored
+ * equivalent yet and say so.
  */
 
 export const FURNITURE_KINDS = Object.freeze([
@@ -29,6 +34,8 @@ export const FURNITURE_KINDS = Object.freeze([
   'game',
   'stage',
   'bed',
+  /** Small props (till, tray, rail, cart): drawn as a solid proxy box. */
+  'decor',
 ]);
 
 /** The catalogue. Every entry is a small, cheap proxy — not a catalogue SKU. */
@@ -57,6 +64,33 @@ export const FURNITURE_CATALOGUE = Object.freeze([
   { id: 'rug', label: 'Rug', kind: 'rug', w: 2.6, d: 1.8, h: 0.02, color: '#8d9a83' },
   { id: 'plant', label: 'Plant', kind: 'plant', w: 0.6, d: 0.6, h: 1.25, color: '#4f6b45' },
   { id: 'planter', label: 'Planter', kind: 'plant', w: 1.1, d: 1.1, h: 0.9, color: '#6b7a5a' },
+
+  // Event, gaming and nightlife pieces the room designs already asked for.
+  { id: 'banquet_table', label: 'Banquet round table', kind: 'table', w: 1.8, d: 1.8, h: 0.76, color: '#f4efe4', source: 'banquet_table' },
+  { id: 'stacking_chair', label: 'Stacking event chair', kind: 'seat', w: 0.48, d: 0.52, h: 0.88, color: '#3c4048', source: 'folding_chair' },
+  { id: 'banquette', label: 'Banquette', kind: 'seat', w: 2.0, d: 0.9, h: 1.15, color: '#5a3b2e', source: 'restaurant_booth' },
+  { id: 'high_table', label: 'High cocktail table', kind: 'table', w: 0.8, d: 0.8, h: 1.05, color: '#3d3a36', source: 'high_top_table' },
+  { id: 'player_chair', label: 'Player chair', kind: 'seat', w: 0.62, d: 0.64, h: 0.86, color: '#6e2f3c', source: 'club_lounge_chair' },
+  { id: 'chip_tray', label: 'Chip tray', kind: 'decor', w: 0.42, d: 0.32, h: 0.09, color: '#1f5a44' },
+
+  // Service, spa and back-of-house pieces.
+  { id: 'locker', label: 'Locker', kind: 'storage', w: 0.5, d: 0.5, h: 1.9, color: '#8e959b' },
+  { id: 'treatment_bed', label: 'Treatment bed', kind: 'bed', w: 0.9, d: 2.0, h: 0.68, color: '#e6e2d8', source: 'medical_bed' },
+  { id: 'towel_stand', label: 'Towel stand', kind: 'storage', w: 0.5, d: 0.4, h: 1.15, color: '#c9bda6', source: 'world_towel_rail' },
+  { id: 'till', label: 'Till', kind: 'decor', w: 0.45, d: 0.4, h: 0.32, color: '#2f3233' },
+
+  // Furniture, office and residential pieces the designs named.
+  { id: 'bookshelf', label: 'Bookshelf', kind: 'storage', w: 1.2, d: 0.35, h: 1.9, color: '#6b4a32', source: 'library_shelving' },
+  { id: 'king_bed', label: 'King bed', kind: 'bed', w: 1.9, d: 2.1, h: 0.6, color: '#c9ad86', source: 'essentials_bed_oak' },
+  { id: 'desk', label: 'Desk', kind: 'table', w: 1.4, d: 0.7, h: 0.75, color: '#e8e4dc', source: 'essentials_desk' },
+  { id: 'reception_sofa', label: 'Reception sofa', kind: 'seat', w: 1.9, d: 0.85, h: 0.85, color: '#6d7a6b', source: 'waiting_sofa' },
+  { id: 'luggage_cart', label: 'Luggage cart', kind: 'decor', w: 1.0, d: 0.62, h: 1.0, color: '#8a6c42', source: 'luggage_cart' },
+  { id: 'runner_bench', label: 'Runner bench', kind: 'seat', w: 1.4, d: 0.45, h: 0.48, color: '#a98d66', source: 'essentials_bench' },
+
+  // Wayfinding and retail fittings.
+  { id: 'wayfinding_sign', label: 'Wayfinding sign', kind: 'screen', w: 0.9, d: 0.16, h: 2.1, color: '#2f3233' },
+  { id: 'rail', label: 'Clothing rail', kind: 'decor', w: 1.2, d: 0.5, h: 1.5, color: '#8a6c42' },
+  { id: 'mirror', label: 'Mirror', kind: 'screen', w: 1.0, d: 0.12, h: 1.8, color: '#cfd8dc', source: 'mirror_full_length' },
 ]);
 
 const BY_ID = new Map(FURNITURE_CATALOGUE.map((entry) => [entry.id, entry]));

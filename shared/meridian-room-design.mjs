@@ -535,6 +535,13 @@ export function validateShellDesigns() {
     if (!inRange(design.lighting.colorTemp, 1800, 7000)) problems.push(`${shell.id}: bad colour temperature`);
     if (!Array.isArray(design.furniture) || design.furniture.some((id) => typeof id !== 'string')) {
       problems.push(`${shell.id}: furniture is not a string list`);
+    } else {
+      // A design may only name pieces the room can actually place. The list is
+      // the room's furniture brief; an id with no catalogue entry cannot be
+      // drawn or validated as a placement.
+      for (const id of design.furniture) {
+        if (!furnitureById(id)) problems.push(`${shell.id}: furniture ${id} is not in the catalogue`);
+      }
     }
     for (const error of validatePlacements(shell, design.placements ?? [])) {
       problems.push(`${shell.id}: ${error}`);

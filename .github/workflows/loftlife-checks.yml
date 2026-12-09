@@ -24,6 +24,7 @@ jobs:
       - run: npm run lint
       - run: npm run check:city
       - run: npm run check:hotel
+      - run: npm run check:interiors
       - run: npm run check:transit
       - run: npm run check:worlds
       - run: npm run check:character
