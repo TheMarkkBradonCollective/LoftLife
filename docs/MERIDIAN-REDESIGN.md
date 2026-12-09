@@ -231,3 +231,53 @@ feel right, or that frame rate is acceptable on desktop or mobile.
    installed, so PNG previews show geometry only.
 8. **No new automated visual tests.** The suite covers behaviour and data consistency,
    not pixels.
+
+
+---
+
+## Approved design update — L1 open-floor room architecture
+
+**Decision:** Floor 1 is organised as five primary networked rooms: the Grand Atrium plus four halls. This is the approved design direction and supersedes the older L1 description of one monolithic scene or multiple small circulation shells. The current architecture module and generated drawings have not yet been changed; implementation and regenerated drawings remain follow-up work.
+
+### Five primary rooms
+
+1. **Grand Atrium** — its own independent room shell at the centre of L1.
+2. **Fashion Hall** — its own independent room shell.
+3. **Dining Hall** — its own independent room shell.
+4. **Entertainment Hall** — its own independent room shell.
+5. **Lifestyle Hall** — its own independent room shell.
+
+The four halls connect directly to the Grand Atrium through broad, obvious openings. They are separate networked spaces, but the architecture must read as one continuous, open public floor. Do not insert enclosed corridors, maze-like partitions, or full-height walls merely to mark shell boundaries. Use open sightlines, generous circulation, consistent floor continuity, ceiling transitions, lighting, signage, flooring details and architectural landmarks to make each hall legible.
+
+### Hall destinations and sub-room shells
+
+Each hall is a large open public room containing a collection of destinations arranged primarily along its perimeter walls. Destinations are entered from the hall and can each resolve to their own independent room shell. Examples include:
+
+- **Fashion Hall:** clothing boutiques, shoe stores, accessories, beauty retail, salons and fitting destinations.
+- **Dining Hall:** restaurants, cafés, food counters, food-court seating and individual dining venues.
+- **Entertainment Hall:** arcade, game rooms, activity spaces, event venues and social attractions.
+- **Lifestyle Hall:** home and living stores, convenience retail, specialty shops and service destinations.
+
+The destination list is expandable; these examples do not limit future tenant or venue additions. The hall remains open even when its destinations are separate shells.
+
+### Creative wall entrances
+
+A destination entrance must not default to a plain single door. Design entrances to suit the destination and its frontage, using options such as open storefront portals, recessed glass entries, broad double doors, framed archways, illuminated portals, display-window openings, branded feature entrances or other distinctive architectural treatments. Keep the entrance and threshold clear and readable from the hall. Doors remain where the design calls for them; not every destination requires a door leaf.
+
+### Multiplayer and transition rules
+
+- The Grand Atrium and each of the four halls have separate shell identities and occupancy.
+- Each individually enterable destination has its own shell identity and occupancy.
+- A player crossing an intentional hall-to-hall opening transitions between the corresponding primary shells.
+- A player entering a destination transitions from the hall shell into that destination shell.
+- Exiting a destination returns the player to the hall outside the same entrance used to enter.
+- Shell boundaries are logical multiplayer boundaries, not a reason to add physical walls that close the open plan.
+- Do not create a separate server or city instance for each room; all shells remain locations within the same Meridian city instance.
+
+### Vertical circulation — building-wide direction
+
+Remove all staircases and escalators from the final Meridian design, on every level. Elevators are the only vertical transportation. Reclaim the former stair and escalator footprints for usable floor area, amenities, circulation or services as appropriate. Retain and coordinate the elevator banks; do not replace stair/escalator footprints with new vertical circulation types.
+
+### Drawing and implementation requirements
+
+The revised L1 drawing must show the central Grand Atrium and four connected open halls as five clearly identified primary shells, plus wall-fronted destination entrances and their labels. It must distinguish logical shell boundaries from physical walls. The drawing set, directory, map, shell registry, room transitions and architecture validation must ultimately derive from the revised canonical plan. Until those code and drawing updates are completed, this is an approved design decision, not a claim that the current game already behaves this way.
