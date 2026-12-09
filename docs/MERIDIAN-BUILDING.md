@@ -122,3 +122,22 @@ roof, two B1↔L1 escalators, a 36 × 20 m pool and the full rooftop programme.
 
 `npm run plans:render` regenerates the drawings; `npm test` runs the acceptance
 suite (typecheck separately with `npx tsc --noEmit`).
+
+
+---
+
+## Approved Floor 1 design — five open primary rooms
+
+Floor 1 now has **five primary multiplayer rooms**: the central **Grand Atrium**, plus **Fashion Hall**, **Dining Hall**, **Entertainment Hall** and **Lifestyle Hall**. Each has its own shell identity. The four halls open directly onto the atrium through broad architectural openings, while remaining separate multiplayer rooms.
+
+Each hall is a continuous open-floor environment, not a collection of enclosed corridors or boxed-in shop units. Individual destinations sit along the perimeter walls and are entered through distinctive wall-fronted entrances. Entrances may be open storefront portals, recessed glass entries, broad double doors, arches, illuminated portals, display-front openings or other destination-specific designs; a plain single door is not the default. A destination can load into its own room shell, and exiting returns the player to the hall at the same entrance.
+
+Suggested destination families:
+- **Fashion Hall:** clothing, shoes, accessories, beauty retail, salons and fitting destinations.
+- **Dining Hall:** restaurants, cafés, food counters, food-court seating and individual dining venues.
+- **Entertainment Hall:** arcade, games, activities, event venues and social attractions.
+- **Lifestyle Hall:** home and living, convenience retail, specialty shops and services.
+
+Keep sightlines, generous walkways and floor continuity open. Use lighting, signage, flooring, ceiling treatments and landmarks to distinguish areas without building unnecessary partitions. Shell boundaries are logical multiplayer boundaries; they do not require physical walls.
+
+**Vertical circulation decision:** no staircases and no escalators anywhere in the final building. Elevators are the only vertical transportation. Former stair/escalator footprints are reclaimed for usable space. This is the approved design direction; the current geometry, shell registry and drawings still require implementation updates.
