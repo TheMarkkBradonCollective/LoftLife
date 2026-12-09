@@ -81,6 +81,8 @@ Interaction categories should include:
 
 Each interaction should define: activation range, prompt and input, eligibility/permissions, state transition, visual/audio feedback, persistence needs, multiplayer authority, cancellation/exit behavior and accessibility.
 
+The whole-building requirements for doors, room entry and exit, furniture editing and saved layouts are in §11.
+
 ### Pillar C — Social multiplayer that feels alive
 
 - Accurate live player presence and counts, with clear distinction between local/offline, guest and authenticated states.
@@ -116,6 +118,8 @@ LoftLife should support many kinds of player-created places, not just decorated 
 - Personal hotel suite and player-owned worlds should feel like destinations, not admin screens.
 - Preserve the established hotel journey: enter through the lobby, use the elevator, reach the correct floor and visit a suite. Keep hotel navigation and room ownership coherent as the hotel expands.
 - The hotel foundation is now the ten-level LoftLife Meridian: B1 marketplace, L1 lobby, L2 gaming and entertainment, L3–L8 residences and L9 rooftop. Capacity and allocation are resolved in `shared/hotel-layout.mjs` (281 suites, 47 door slots per floor, 24 guest rooms); the earlier hotel target is superseded.
+
+Every independently enterable space is a networked room, and a room is entered and left through the door that was used. The circulation, template and layout requirements are in §11.
 
 ### Pillar F — Activities, events and reasons to return
 
@@ -311,3 +315,116 @@ names missing external access; **Next** is unstarted. Deeper detail lives in
 9. Apply Neon migration/seed and upload previews to R2 once credentials exist; serve preview URLs
    from R2 in the Worker.
 10. Physical-device validation of the storey controls, crowd LOD and HUD on Android phones/tablets.
+
+---
+
+## 11. Whole-building architecture — requirements (10 December 2026)
+
+This section records the complete building requirements on top of the ten-level Meridian and its
+281 suites. The implementation plan, integration map, floor inventory, naming comparison, permission
+matrix and test matrix are in
+[docs/WHOLE-BUILDING-ARCHITECTURE.md](docs/WHOLE-BUILDING-ARCHITECTURE.md). Nothing in this section
+is claimed as built.
+
+### 11.1 One world, independent rooms
+
+- Every enclosed space is one shell in the existing registry: suites, shops, restaurants, cafés,
+bars, venues, amenities, private rooms, meeting rooms and every other room in the blueprint.
+- The registry, presence fence, capacity, access rules, transitions and lifecycle are the existing
+  systems (`shared/meridian-shells.mjs`, `shared/presence.mjs`, `server/realtime.mjs`). A second shell
+  framework, a second player registry, duplicate location ids and per-room servers are not allowed.
+- Room visibility is real: inside a room, the player's visible environment is that room. Nearest
+  multiplayer rules apply to occupants of the same shell only. Camera tricks, hidden geometry or
+  overlays are not a substitute for the transition.
+
+### 11.2 Doors, entry and exit
+
+- Doors are closed by default in walls. A tap on a usable door is a real network-location transition.
+- The connection records `{ doorId, fromShell }`. Entry spawns just inside that door; exit spawns
+  just outside the same door, back into the room the player came from.
+- Rooms with several doors remember which door was used. Fixed default spawns are not acceptable.
+- Refusals (locked, full, no access) keep the player in the previous shell and explain why.
+- Disconnect clears the stored door. Door permissions are enforced on the server.
+
+### 11.3 Circulation
+
+- **L1** is one open Grand Lobby shell: arrival hall, atrium, reception, concierge, guest services,
+lounge, lobby bar and coffee, dining and gathering areas, and the grand stairs to L2. Enclosed shops,
+restaurants, treatment rooms and event halls are separate shells behind real doors.
+- **L2** is one open Entertainment Lobby shell with the gathering and circulation space. Enclosed
+venues are separate shells. The theatre and raised areas are reached by the specified walkable
+stairs.
+- **L3–L8** each have one continuous rectangular hallway loop, a central open gathering space, the
+lifts in the centre, and suites and amenities around the outside opening onto the loop. No side
+corridors, dead ends, stairwells or split hallway shells.
+- Connections: grand stairs L1 to L2; B1 by lift only; no residential stairs; rooftop access per the
+original specification.
+
+### 11.4 Shared elevators
+
+- Each cab is a shared shell: one instance per car, never one per passenger.
+- Server-side capacity, occupancy display, refusal at capacity, and slot release on exit and on
+disconnect. Waiting players outside do not count.
+- Shared state: passengers, current floor, direction, door state, floor requests, queue,
+availability, movement state and cleanup.
+- Outside panels offer UP and DOWN only. Inside panels offer per-player floor selection, shared
+illuminated requests and the current floor.
+- Movement, doors and the queue are server-authoritative. The module is `scripts/elevators/` (34
+passing tests) and is **not integrated** until the registry, gateway and client wiring in the
+architecture document are done.
+
+### 11.5 Templates, furniture and saved layouts
+
+- A small library of reusable default layouts exists for residential suites and other eligible rooms.
+  Different room types have different defaults. Templates are starting points, assignable per room.
+- Users with permission can move, rotate, place and remove furniture and decorations, then save. The
+  room returns exactly as left, across sessions and devices.
+- Placement respects room boundaries, item dimensions, collision, doorways and circulation. The
+  server must validate overlap and door clearance, not only bounds.
+- Layouts are stored per room in the existing persistence: `meridian_room_designs` for shells and the
+  suite/world records for their owners. No fourth furniture store.
+- Restore default reapplies the assigned template as a new revision. One room's change never edits
+  another room.
+- Occupants see the same arrangement, changes synchronize, conflicting edits are rejected by revision
+  and permissions are enforced on the server.
+
+### 11.6 Missing and renamed spaces
+
+- Existing but renamed: Gift Shop → Gift Atelier; Pool Arrival → Lift & Stair Arrival; Social Bar →
+  Nightlife Bar. Each needs a rename or sign-off.
+- Missing: Convention Centre, halls A/B/C, four breakouts, two boardrooms, theatre (600), cinema,
+  bowling, karaoke, esports, coworking, ballroom, chapel, and a Private Social Lounge.
+- The QA PDF and Meridian blueprint were not available. The comparison is incomplete until they are
+  supplied, and no source document is claimed as reviewed.
+- The missing spaces exceed the free floor area of the current envelope. Options (annex, new basement
+  level, fewer suites) need a product decision before any geometry work.
+
+### 11.7 Camera, economy and platform
+
+- Isometric view: no ceiling, no overhead fixtures, walls hidden by camera angle, attached items
+  hidden with their wall, avatar visible at every supported angle and zoom.
+- Third-person: ceiling present, camera stays inside the entered room, no view into neighbouring
+  shells.
+- Currency stays Yuanzi and Tongbao. MARKS is not reintroduced and no conversion rate is invented.
+- Food and drink are bought in building shops, kept in inventory or room storage, and restore vitals.
+  No free refill and no reload reset. Inventory persists.
+
+### 11.8 Verification state
+
+- Verified in source only: suite, world and shell layout persistence; server-side suite and design
+  permissions; shell-fenced presence; 34 lift module tests; 483-shell registry gate.
+- Not verified: door-aware entry and exit in a browser, two-client furniture sync, layout restore on
+  a device, lift multiplayer, iso ceiling and wall rules, ~360 px layouts, and the Android client.
+- Blocked: the missing venues (blueprint), lift integration (registry patch), and the L1/L2 and
+  hallway plan changes (decision).
+
+### 11.9 Decisions required before implementation
+
+1. **D1** Residential plan: replace the spine galleries with a rectangle loop and centre the lifts.
+2. **D2** L1 and L2: merge the circulation shells into one open room shell per level.
+3. **D3** Missing venues: annex, new basement level, or fewer suites.
+4. **D4** One furniture store: migrate suite items into shell layouts, or keep the legacy suite only.
+5. **D5** Door entry replaces position-derived entry, including during migration.
+
+No implementation starts on the affected areas until these are answered. Work stays on the current
+branch: no merge to `main`, no deploy and no live test.
