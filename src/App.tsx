@@ -350,6 +350,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     if (devCaptureInterior && devCaptureShot === 'airport') return 'airport';
     if (devCaptureInterior && devCaptureShot === 'store') return 'clothing_store';
     if (devCaptureInterior && devCaptureShot === 'casino') return 'casino';
+    if (devCaptureInterior && devCaptureShot === 'marketplace') return 'marketplace';
     if (devCaptureInterior && devCaptureShot === 'hallway') return 'hallway';
     if (devCaptureInterior && devCaptureShot === 'resort-wing') return 'resort-wing';
     if (devCaptureInterior && devCaptureShot === 'entertainment-wing') return 'entertainment-wing';
@@ -697,6 +698,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     else if (devCaptureShot === 'airport') setLocation('airport');
     else if (devCaptureShot === 'store') setLocation('clothing_store');
     else if (devCaptureShot === 'casino') setLocation('casino');
+    else if (devCaptureShot === 'marketplace') setLocation('marketplace');
     else if (devCaptureShot === 'hallway') setLocation('hallway');
     else if (devCaptureShot === 'resort-wing') setLocation('resort-wing');
     else if (devCaptureShot === 'entertainment-wing') setLocation('entertainment-wing');

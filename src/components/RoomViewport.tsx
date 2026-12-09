@@ -2070,7 +2070,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     // same walkability function movement uses, and can place a body for a
     // scripted test. It is never installed outside the QA capture URL.
     const qaWindow = window as Window & { __loftlife_qa_view?: Record<string, unknown> };
-    if (captureParams?.get('dev') === 'qa-doorway') {
+    if (
+      captureParams?.get('dev') === 'qa-doorway' ||
+      captureParams?.get('dev') === 'capture-interior'
+    ) {
       qaWindow.__loftlife_qa_view = {
         setCamera(view: { pos: [number, number, number]; target: [number, number, number] } | null) {
           qaCamera = view

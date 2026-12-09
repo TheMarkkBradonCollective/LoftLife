@@ -108,14 +108,64 @@ npm run build                         pass
 npm run check:docs                    FAIL — pre-existing: plan.md does not state "ten-level" (fails on main too)
 ```
 
-## 6. Screenshots — not captured
+## 6. Visual QA pass (in-game stills)
 
-No screenshot of the finished floor exists in this delivery. The repository has a Playwright
-capture path for the city scene only (`npm run capture:city`, `?dev=capture-city&shot=…`); there is
-no marketplace capture hook, and a browser session with a guest sign-in was not run in this
-workspace. The floor is **not visually verified**. To capture it: start `npm run dev:full`, enter
-The Marketplace as a guest, then take stills of the promenade (arrival), a Fashion Row storefront,
-the food hall, the Metro hall and Bank A.
+The floor was run in the real client: guest sign-in, `marketplace` location, player camera
+(`viewMode: play`), desktop 1280×800 and a handheld 412×915 viewport. The stills are in
+[docs/qa](qa/). They are WebGL frames of the running game, not renders.
+
+| Still | Shows |
+| --- | --- |
+| `ll-01-overview.png` | the floor from 185 m: square plate, both rows, the south hall |
+| `ll-02-arrival-promenade.png` | the promenade from the arrival end |
+| `ll-03-lift-lobby.png` | the lift lobby and Bank A |
+| `ll-04` … `ll-09` | Fashion Row, Beauty Row, Home & Living, Food & Social |
+| `ll-10-metro-hall.png` | gates, departures board and the street doors |
+| `ll-11-support-aisle.png` | the north service aisle |
+| `ll-12` … `ll-14` | the three cross promenades |
+| `ll-15`, `ll-16` | storefront and entrance close-ups |
+| `ll-20` … `ll-22` | the door prompt, the room behind it, the view after the key |
+| `ll-31` … `ll-33` | the same floor on a handheld viewport |
+
+### Defects found and fixed in this pass
+
+1. **Every shop was a dark hole.** The room behind a doorway is its own shell and is hidden from
+the street, so 43 openings read as black voids. Each entrance now has a lit display inside the
+opening: a coloured backdrop, two plinths with goods and a warm light strip, built in the shared
+level so it shows from the street.
+2. **No shop names.** Each entrance now carries the destination name on a lit sign over the header.
+3. **Sign text fell off the canvas.** `signTexture` drew lines at their full size even when the
+board was too short, so the Metro board showed an empty gold frame. The type now shrinks to fit.
+4. **Kiosks were bare counters.** They are now stalls: counter, four posts, a lit canopy, goods and a
+name sign, and they sit at the sides of the promenade instead of on the walking line.
+5. **The street opening was a black hole.** The 12 m Metro street doors now have piers, glazing and a
+dim lit night panel with lamps behind them.
+6. **The departures board hung mid-hall.** It is smaller and now sits over the gate line.
+7. **The threshold band read as a white ramp.** It is a dark flush threshold now.
+
+### Open defects (block a merge)
+
+1. **An entered destination is an empty white room.** The furniture of a Lower Level room stays in
+the shared level, so it is hidden together with the street when the player enters that room's
+shell. `ll-21-inside-shop.png` shows the result. This is the main blocker: the level looks right
+from the street and empty from inside.
+2. **Black gaps in the public halls.** `ll-03-lift-lobby.png` and `ll-11-support-aisle.png` show a
+wide black band between the floor and the ceiling: wall and lift-bank geometry is missing where
+the halls meet the rows, and the Bank A banks did not appear at the shafts. The hall edges are not
+closed.
+3. **The promenade ceiling is not consistent.** `ll-90-lookup-promenade.png` shows a lit ceiling
+from the same spot where `ll-02` shows black above the shopfronts.
+4. **Sign text could not be verified in this environment.** The capture browser has no system
+fonts, so every canvas sign renders blank here. The fit fix is in, but the lettering is unseen.
+5. **Keyboard entry works, keyboard exit did not.** `e` moved the player into the shell
+(`ll-21`), but `Escape` did not leave it. The exit button path was not exercised.
+6. **Two players were not run in the browser.** The door pair is covered by the socket test in
+`server/test/lower-level-marketplace.test.mjs`, not by this pass.
+7. **The mobile HUD is cramped.** `ll-31` shows the map panel covering the top right and the
+walk pad over the floor; the layout holds but the view is small.
+
+**Result: not ready to merge.** Items 1 and 2 change what the player sees on arrival and inside a
+shop, and both need geometry work before this level ships.
 
 ## 7. Files changed
 

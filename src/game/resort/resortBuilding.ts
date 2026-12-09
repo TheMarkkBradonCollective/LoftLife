@@ -2216,7 +2216,7 @@ export function buildMeridianLobby(): HotelLobbyHandles {
     lintel.position.set(-16.5, 3.7, 28);
     group.add(lintel);
     for (const [z, ry] of [[27.68, Math.PI], [28.32, 0]] as const) {
-      atriumSign(group, [{ text: 'MARKETPLACE', size: 92, color: '#e9c98f' }, { text: 'B1 · Shops · Food Hall · Metro', size: 40, color: '#d9ccb5', weight: '400' }], 4.2, 0.95, -16.4, 3.72, z, ry);
+      atriumSign(group, [{ text: 'MARKETPLACE', size: 92, color: '#e9c98f' }, { text: 'LL · Shops · Food Hall · Metro', size: 40, color: '#d9ccb5', weight: '400' }], 4.2, 0.95, -16.4, 3.72, z, ry);
     }
   }
 
@@ -2315,6 +2315,50 @@ export function buildMeridianLobby(): HotelLobbyHandles {
 
 /* ─────────────────────────── B1 · Marketplace ─────────────────────────── */
 
+/**
+ * A shallow lit display inside a shop doorway. The room behind the opening is
+ * its own networked shell and is hidden while the player is on the street, so
+ * this fills the opening: a coloured backdrop, two display plinths with goods
+ * and a warm light strip. It belongs to the shared level, never to the shell.
+ */
+function addShopWindow(
+  parent: THREE.Group,
+  ax: number,
+  az: number,
+  alongX: boolean,
+  dir: number,
+  width: number,
+  kind: string
+) {
+  const depth = 1.15;
+  const color = kind === 'portal' ? 0xbb8654 : kind === 'glazed' ? 0xa9bcc0 : 0xc2ab8c;
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.86, metalness: 0.02 });
+  const backW = width + 0.5;
+  const back = alongX ? box(backW, 2.9, 0.12, mat) : box(0.12, 2.9, backW, mat);
+  back.position.set(alongX ? ax : ax - dir * depth, 1.45, alongX ? az - dir * depth : az);
+  parent.add(back);
+  const plinthMat = new THREE.MeshStandardMaterial({ color: 0xe8ddcb, roughness: 0.8 });
+  for (const [off, h] of [[-0.55, 0.55], [0.15, 0.85]] as const) {
+    const plinth = box(0.5, h, 0.5, plinthMat);
+    plinth.position.set(
+      alongX ? ax + off : ax - dir * (depth * 0.55),
+      h / 2,
+      alongX ? az - dir * (depth * 0.55) : az + off
+    );
+    parent.add(plinth);
+    const goods = box(0.3, 0.16, 0.3, new THREE.MeshStandardMaterial({ color: 0x9a5f4a, roughness: 0.8 }));
+    goods.position.set(plinth.position.x, h + 0.08, plinth.position.z);
+    parent.add(goods);
+  }
+  const strip = alongX ? box(backW - 0.3, 0.05, 0.2, FINISH.amber) : box(0.2, 0.05, backW - 0.3, FINISH.amber);
+  strip.position.set(
+    alongX ? ax : ax - dir * (depth - 0.1),
+    2.86,
+    alongX ? az - dir * (depth - 0.1) : az
+  );
+  parent.add(strip);
+}
+
 function buildMarketplace(): AmenityInterior {
   const level = levelByNumber(0)!;
   const plates = levelPlates(level) as Rect[];
@@ -2365,8 +2409,23 @@ function buildMarketplace(): AmenityInterior {
         glass.position.set(door.at, 1.7, z + dir * 0.18);
         group.add(glass);
       }
-      const blade = box(door.width, 0.05, 0.9, FINISH.amber);
-      blade.position.set(door.at, 0.02, z + dir * porch / 2);
+      // The room behind the opening is its own networked shell, so it is hidden
+      // from the street. A shallow lit display sits just inside the doorway: the
+      // shopfront reads as a shop instead of a dark hole, and the name sign over
+      // the header tells the player which destination the door belongs to.
+      addShopWindow(group, door.at, z, true, dir, door.width, kind);
+      atriumSign(
+        group,
+        [{ text: room.name.toUpperCase(), size: 58, color: '#e9c98f' }],
+        Math.min(5.0, door.width + 2.4),
+        0.6,
+        door.at,
+        3.98,
+        z + dir * 0.07,
+        door.wall === 'north' ? Math.PI : 0
+      );
+      const blade = box(door.width, 0.07, 0.9, MAT.charcoal);
+      blade.position.set(door.at, 0.035, z + dir * porch / 2);
       group.add(blade);
       built.anchors.push({
         id: `entrance:${room.id}`,
@@ -2395,6 +2454,17 @@ function buildMarketplace(): AmenityInterior {
         glass.position.set(x + dir * 0.18, 1.7, door.at);
         group.add(glass);
       }
+      addShopWindow(group, x, door.at, false, dir, door.width, kind);
+      atriumSign(
+        group,
+        [{ text: room.name.toUpperCase(), size: 58, color: '#e9c98f' }],
+        Math.min(5.0, door.width + 2.4),
+        0.6,
+        x + dir * 0.07,
+        3.98,
+        door.at,
+        door.wall === 'west' ? -Math.PI / 2 : Math.PI / 2
+      );
       built.anchors.push({
         id: `entrance:${room.id}`,
         label: room.name,
@@ -2410,24 +2480,53 @@ function buildMarketplace(): AmenityInterior {
 
   for (const room of rooms) buildEntrance(room);
 
-  // Rotating vendor kiosks along the central promenade.
-  for (let i = 0; i < 5; i += 1) {
-    const z = -10 + i * 12;
-    for (const side of [-1, 1]) {
-      const x = side * 9.6;
-      const kiosk = counter(3.0, MAT.walnut, MAT.stone);
-      place(group, kiosk, x, 0, z, side > 0 ? -Math.PI / 2 : Math.PI / 2);
-      built.blockers.push({ x, z, hw: 0.6, hd: 1.6 });
-      built.anchors.push({
-        id: `market-kiosk-${side > 0 ? 'e' : 'w'}${i}`,
-        label: 'Rotating Vendor Kiosk',
-        hint: 'Browse this week’s makers',
-        x: x - side * 1.5,
-        z,
-        range: 2.6,
-      });
+  // Rotating vendor kiosks: a counter under a lit canopy, set back to the sides
+  // of the promenade so the street centre stays open.
+  const kioskSpots: { x: number; z: number; side: number; name: string }[] = [
+    { x: -10.6, z: -2, side: -1, name: 'Makers Market' },
+    { x: 10.6, z: 12, side: 1, name: 'Flower Cart' },
+    { x: -10.6, z: 26, side: -1, name: 'Coffee Cart' },
+    { x: 10.6, z: 38, side: 1, name: 'Bakery Stall' },
+  ];
+  kioskSpots.forEach((spot, index) => {
+    const ry = spot.side > 0 ? -Math.PI / 2 : Math.PI / 2;
+    place(group, counter(2.6, MAT.walnut, MAT.stone), spot.x, 0, spot.z, ry);
+    for (const [dx, dz] of [[-1.1, -0.7], [1.1, -0.7]] as const) {
+      const post = box(0.08, 2.5, 0.08, MAT.bronze);
+      post.position.set(spot.x + dx, 1.25, spot.z + dz);
+      group.add(post);
     }
-  }
+    const canopy = box(2.8, 0.1, 1.7, MAT.bronze);
+    canopy.position.set(spot.x, 2.52, spot.z - 0.02);
+    group.add(canopy);
+    const glow = box(2.4, 0.04, 1.3, FINISH.amber);
+    glow.position.set(spot.x, 2.45, spot.z - 0.02);
+    group.add(glow);
+    for (const [dx, color] of [[-0.7, 0x9a5f4a], [0, 0x556b5d], [0.7, 0xb08a54]] as const) {
+      const crate = box(0.42, 0.26, 0.42, new THREE.MeshStandardMaterial({ color, roughness: 0.82 }));
+      crate.position.set(spot.x + dx, 1.19, spot.z - 0.02);
+      group.add(crate);
+    }
+    atriumSign(
+      group,
+      [{ text: spot.name.toUpperCase(), size: 54, color: '#f2e6c8' }],
+      2.4,
+      0.4,
+      spot.x - spot.side * 0.86,
+      2.28,
+      spot.z,
+      spot.side > 0 ? Math.PI / 2 : -Math.PI / 2
+    );
+    built.blockers.push({ x: spot.x, z: spot.z, hw: 0.9, hd: 1.4 });
+    built.anchors.push({
+      id: `market-kiosk-${spot.side > 0 ? 'e' : 'w'}${index}`,
+      label: spot.name,
+      hint: 'Browse this week’s makers',
+      x: spot.x - spot.side * 1.7,
+      z: spot.z,
+      range: 2.6,
+    });
+  });
 
   // LoftLine Metro gates across the south hall, with the departures board over
   // the gate line.
@@ -2447,10 +2546,10 @@ function buildMarketplace(): AmenityInterior {
     group.add(go);
   }
   {
-    const frame = box(12.4, 1.9, 0.3, MAT.bronze);
-    frame.position.set(0, 3.6, 52);
+    const frame = box(9.6, 1.5, 0.3, MAT.bronze);
+    frame.position.set(0, 3.85, 55.6);
     group.add(frame);
-    for (const [z, ry] of [[51.83, Math.PI], [52.17, 0]] as const) {
+    for (const [z, ry] of [[55.43, Math.PI], [55.77, 0]] as const) {
       atriumSign(
         group,
         [
@@ -2459,22 +2558,48 @@ function buildMarketplace(): AmenityInterior {
           { text: 'L2  Harbour & Beach    6 min', size: 40, color: '#f2e6c8', weight: '400' },
           { text: 'L3  Airport Express   11 min', size: 40, color: '#f2e6c8', weight: '400' },
         ],
-        12,
-        1.7,
+        9.2,
+        1.34,
         0,
-        3.6,
+        3.85,
         z,
         ry
       );
     }
-    for (const x of [-5.8, 5.8]) {
-      const rod = box(0.05, 1.6, 0.05, MAT.bronze);
-      rod.position.set(x, 5.3, 52);
+    for (const x of [-4.4, 4.4]) {
+      const rod = box(0.05, 1.1, 0.05, MAT.bronze);
+      rod.position.set(x, 4.9, 55.6);
       group.add(rod);
     }
     const band = box(40, 0.05, 0.3, FINISH.amber);
     band.position.set(0, 0.03, 53.4);
     group.add(band);
+  }
+  // The 12 m street opening in the south wall looks onto Meridian Boulevard.
+  // A dim lit panel one metre behind it stops the doorway reading as a hole.
+  {
+    const night = new THREE.MeshStandardMaterial({
+      color: 0x1d2534,
+      emissive: 0x27364f,
+      emissiveIntensity: 0.55,
+      roughness: 0.9,
+    });
+    const backdrop = box(11.6, 4.6, 0.12, night);
+    backdrop.position.set(0, 2.3, 63);
+    group.add(backdrop);
+    for (let i = 0; i < 14; i += 1) {
+      const lamp = box(0.3, 0.16, 0.06, FINISH.amber);
+      lamp.position.set(-5 + (i % 7) * 1.6, 1.4 + Math.floor(i / 7) * 1.1, 62.9);
+      group.add(lamp);
+    }
+    for (const side of [-1, 1]) {
+      const pier = box(0.5, 5, 0.5, MAT.bronze);
+      pier.position.set(side * 6.0, 2.5, 62);
+      group.add(pier);
+    }
+    const doorGlass = box(11.2, 3.4, 0.05, MAT.glass);
+    doorGlass.position.set(0, 1.7, 62);
+    group.add(doorGlass);
   }
   built.anchors.push({
     id: 'market-metro-gates',
