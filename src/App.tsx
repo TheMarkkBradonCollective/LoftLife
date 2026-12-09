@@ -1025,6 +1025,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   // same corridor.
   const presenceFloor = useMemo(() => {
     if (location === 'hallway') return hallwayFloor;
+    // The marketplace is B1. It is a real floor above no one and below L1.
+    if (location === 'marketplace') return 0;
     if (location === 'rooftop') return 9;
     if (location === 'casino' || location === 'entertainment-wing') return 2;
     if (location === 'resident_room') return activeResident?.floor ?? playerSuiteFloor;
@@ -1034,6 +1036,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
   // One floor number drives the map, minimap and building directory.
   const currentMapLevel = useMemo(() => {
+    if (location === 'marketplace') return 0;
     if (location === 'lobby' || location === 'food_court' || location === 'boutique' || location === 'offices' || location === 'restrooms' || location === 'resort-wing') return 1;
     if (location === 'casino' || location === 'entertainment-wing') return ENTERTAINMENT_FLOOR;
     if (location === 'rooftop') return ROOFTOP_FLOOR;

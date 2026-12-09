@@ -233,6 +233,28 @@ CREATE TABLE IF NOT EXISTS suites (
   updated_at   INTEGER NOT NULL
 );
 
+-- Independent Meridian room designs: one current record per shell, plus an
+-- append-only revision history for rollback. The design payload is the same
+-- JSON the renderer and the shared validator use, so no second schema exists.
+CREATE TABLE IF NOT EXISTS meridian_room_designs (
+  shell_id     TEXT PRIMARY KEY,
+  design_json  TEXT NOT NULL,
+  revision     INTEGER NOT NULL,
+  updated_by   TEXT,
+  updated_at   INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS meridian_room_design_revisions (
+  shell_id     TEXT NOT NULL,
+  revision     INTEGER NOT NULL,
+  design_json  TEXT NOT NULL,
+  updated_by   TEXT,
+  created_at   INTEGER NOT NULL,
+  PRIMARY KEY (shell_id, revision)
+);
+CREATE INDEX IF NOT EXISTS meridian_design_revisions_shell
+  ON meridian_room_design_revisions(shell_id, revision DESC);
+
 CREATE TABLE IF NOT EXISTS worlds (
   id           TEXT PRIMARY KEY,
   owner_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

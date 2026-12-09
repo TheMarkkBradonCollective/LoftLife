@@ -57,7 +57,7 @@ export const MIN_SHELL_CAPACITY = 2;
  *   capacity: number, rect: { x: number, z: number, w: number, d: number },
  *   centre: { x: number, z: number }, area: number, note: string|null,
  *   door: object|null, designKey: string, scripts: string[], interactions: string[],
- *   exits: ShellExit[]
+ *   geometrySpaceId: string, exits: ShellExit[]
  * }} ShellRecord
  */
 
@@ -413,10 +413,10 @@ const ARRIVAL_SPACE = Object.freeze({
 
 /**
  * Build one shell record. Exported for the tests; normal callers use SHELLS.
- * @param {{ space: object, level: number, rect: object, id: string, parentSpaceId?: string, suffix?: string }} input
+ * @param {{ space: object, level: number, rect: object, id: string, parentSpaceId?: string, geometrySpaceId?: string, suffix?: string }} input
  * @returns {ShellRecord}
  */
-function makeShell({ space, level, rect, id, parentSpaceId, suffix }) {
+function makeShell({ space, level, rect, id, parentSpaceId, geometrySpaceId, suffix }) {
   const category = categoryForSpace(space, level);
   const name = suffix ? `${space.name} ${suffix}` : space.name;
   const area = Math.max(1, rect.w * rect.d);
@@ -436,6 +436,9 @@ function makeShell({ space, level, rect, id, parentSpaceId, suffix }) {
     role: roomNumber ? 'suite' : space.kind === 'circulation' ? 'circulation' : 'room',
     spaceId: space.id,
     parentSpaceId: parentSpaceId ?? space.id,
+    // The plan space whose geometry this shell draws. Four cabanas share the
+    // one cabana block, so they share one geometry unit.
+    geometrySpaceId: geometrySpaceId ?? space.id,
     roomNumber,
     private: access.private,
     access,
@@ -485,6 +488,7 @@ for (const level of LEVELS) {
             rect,
             id,
             parentSpaceId: space.id,
+            geometrySpaceId: space.id,
             suffix: `#${index + 1}`,
           })
         );
@@ -511,6 +515,32 @@ export function shellById(id) {
 /** @param {string} id */
 export function hasShell(id) {
   return BY_ID.has(String(id ?? ''));
+}
+
+/**
+ * Canonical shell id for a plan space. Geometry, the registry and the tests all
+ * use this one function, so an id is never written twice.
+ * @param {string} spaceId
+ * @param {number} level
+ */
+export function shellIdForSpace(spaceId, level) {
+  return `${SHELL_PREFIX}.${levelTag(level)}.${slug(spaceId)}`;
+}
+
+/**
+ * The geometry unit a shell draws. Most shells are their own unit; the four
+ * cabanas share the cabana block, so loading one loads the block and unloading
+ * the last cabana unloads it.
+ * @param {string} shellId
+ */
+export function geometryIdForShell(shellId) {
+  const shell = shellById(shellId);
+  if (!shell) return String(shellId ?? '');
+  // A split plan space (the four cabanas) has an id that is not the canonical
+  // id of its plan space; all its parts draw one shared geometry block.
+  const canonical = shellIdForSpace(shell.spaceId, shell.level);
+  if (shell.id !== canonical) return shellIdForSpace(shell.geometrySpaceId ?? shell.spaceId, shell.level);
+  return shell.id;
 }
 
 /** @param {number} level */

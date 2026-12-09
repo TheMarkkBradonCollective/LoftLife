@@ -8,10 +8,13 @@
  * rule so the screen, the server and the audio graph cannot disagree.
  */
 
-/** Every scene has a floor; city poses omit it and are on floor 1. */
+/**
+ * Every scene has a floor; city poses omit it and are on floor 1.
+ * The marketplace is B1, so 0 is a real floor, not an invalid value.
+ */
 export function normalizedFloor(value) {
   const floor = Number(value);
-  return Number.isFinite(floor) ? Math.min(9, Math.max(1, Math.floor(floor))) : 1;
+  return Number.isFinite(floor) ? Math.min(9, Math.max(0, Math.floor(floor))) : 1;
 }
 
 const SUITE_LOCATIONS = new Set(['room', 'resident_room']);

@@ -733,7 +733,7 @@ export class LoftLifeRealtime {
           // Floors repeat their local coordinates (hallways, suites), so the
           // floor travels with every pose and every broadcast.
           floor: Number.isFinite(Number(message.floor))
-            ? Math.min(9, Math.max(1, Math.floor(Number(message.floor))))
+            ? Math.min(9, Math.max(0, Math.floor(Number(message.floor))))
             : (player.floor ?? 1),
           zone: /^[a-z0-9/_-]{0,64}$/i.test(String(message.zone ?? '')) ? String(message.zone).slice(0, 64) : (player.zone ?? ''),
           // Suite identity: all suites share one coordinate space.

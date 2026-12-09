@@ -38,6 +38,24 @@ export interface HotelNpc {
   greetTimer: number;
 }
 
+/**
+ * One independently loadable shell geometry unit, as the builder returns it.
+ * The renderer never rebuilds a whole floor to change one room.
+ */
+export interface ShellGeometryUnitHandle {
+  id: string;
+  /** Shell ids that draw this one geometry unit (cabanas share a block). */
+  shellIds?: string[];
+  group: THREE.Group;
+  attached: boolean;
+  alwaysLoaded: boolean;
+  design?: unknown;
+  build: (design?: unknown) => void;
+  attach: () => void;
+  detach: () => void;
+  dispose: () => void;
+}
+
 export interface HotelLobbyHandles {
   lobbyGroup: THREE.Group;
   groundRaycastPlane: THREE.Mesh;
@@ -57,6 +75,8 @@ export interface HotelLobbyHandles {
   npcs: HotelNpc[];
   interactiveDoors: DoorRig[];
   ceilings: THREE.Object3D[];
+  /** Per-room geometry units; the renderer loads and unloads them by focus. */
+  shells?: Map<string, ShellGeometryUnitHandle>;
   updateLobby: (elapsed: number, delta: number, px: number, pz: number) => void;
   isWalkable: (x: number, z: number, radius?: number) => boolean;
   setWallCutaway: (hidden: WallCutState) => void;
@@ -138,6 +158,7 @@ export interface RooftopHandles {
   seats: RooftopSeat[];
   anchors: RooftopAnchor[];
   ceilings: THREE.Object3D[];
+  shells?: Map<string, ShellGeometryUnitHandle>;
   update: (elapsed: number, delta: number, px: number, pz: number) => void;
   isWalkable: (x: number, z: number, radius?: number) => boolean;
   setWallCutaway: (hidden: WallCutState) => void;

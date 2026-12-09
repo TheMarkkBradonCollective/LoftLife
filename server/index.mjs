@@ -68,6 +68,13 @@ import {
   listOverrides,
 } from './creatorAssets.mjs';
 import { createGuestSession, guestForToken, revokeGuestSession } from './guests.mjs';
+import {
+  getShellDesign,
+  listShellDesigns,
+  publishShellDesign,
+  revertShellDesign,
+  shellDesignHistory,
+} from './meridianDesigns.mjs';
 import { createDiscordRouter } from './discord.mjs';
 import {
   attachRealtime,
@@ -772,6 +779,85 @@ export function createApp() {
         .get(String(req.params.handle).toLowerCase());
       if (!row) throw notFound('No player with that handle');
       res.json(getSuiteFor(req.user.id, row.id));
+    })
+  );
+
+  /* -------------------------- Meridian designs -------------------------- */
+
+  /** Persisted room designs for one level. Public read: a room looks the same
+   *  to its visitors, and the payload is one shell's finishes, not account data. */
+  app.get(
+    '/api/meridian/designs',
+    optionalAuth,
+    handler((req, res) => {
+      const level = Number(req.query.level);
+      if (!Number.isInteger(level) || level < 0 || level > 9) {
+        throw new ApiError(400, 'bad_request', 'level must be an integer from 0 to 9.');
+      }
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(listShellDesigns(level));
+    })
+  );
+
+  app.get(
+    '/api/meridian/designs/:shellId',
+    optionalAuth,
+    handler((req, res) => {
+      const design = getShellDesign(String(req.params.shellId));
+      if (!design) throw notFound('Unknown Meridian shell.');
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ design });
+    })
+  );
+
+  /** Publish one room's design. Staff any shell, a suite owner their own suite. */
+  app.post(
+    '/api/meridian/designs/:shellId',
+    requireAuth,
+    writeLimiter,
+    handler((req, res) => {
+      const design = publishShellDesign(
+        String(req.params.shellId),
+        req.body?.design ?? req.body ?? {},
+        { id: req.user.id, role: req.user.role },
+        { expectedRevision: req.body?.expectedRevision }
+      );
+      res.status(201).json({ design });
+    })
+  );
+
+  app.get(
+    '/api/meridian/designs/:shellId/history',
+    requireAuth,
+    handler((req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        shellId: String(req.params.shellId),
+        revisions: shellDesignHistory(String(req.params.shellId), {
+          id: req.user.id,
+          role: req.user.role,
+        }),
+      });
+    })
+  );
+
+  /** Rollback publishes the old payload as a new revision; nothing is erased. */
+  app.post(
+    '/api/meridian/designs/:shellId/revert',
+    requireAuth,
+    writeLimiter,
+    handler((req, res) => {
+      const revision = Number(req.body?.revision);
+      if (!Number.isInteger(revision) || revision < 1) {
+        throw new ApiError(400, 'bad_request', 'revision must be a positive integer.');
+      }
+      const design = revertShellDesign(
+        String(req.params.shellId),
+        revision,
+        { id: req.user.id, role: req.user.role },
+        { expectedRevision: req.body?.expectedRevision }
+      );
+      res.status(201).json({ design });
     })
   );
 

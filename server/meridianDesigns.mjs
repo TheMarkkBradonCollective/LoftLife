@@ -1,0 +1,248 @@
+/**
+ * Persistent, versioned Meridian room designs.
+ *
+ * The database is the existing Node SQLite store (`server/db.mjs`), not a new
+ * service: one current row per shell in `meridian_room_designs` and one
+ * append-only row per publish in `meridian_room_design_revisions`. A rollback
+ * is a new revision that copies an old payload, so history is never destroyed.
+ *
+ * Validation and merging come from `shared/meridian-room-design.mjs`, the same
+ * code the renderer and the tests use. A publish therefore cannot move a wall,
+ * use an unknown finish, or touch a neighbour: the only accepted fields are the
+ * shell's own design fields, and the stored record is always one shell.
+ *
+ * Access: staff may redesign any shell. A residential suite may be redesigned
+ * by its owner. Venue shells are staff-only. Guests have no write access.
+ */
+
+import { db, now, tx } from './db.mjs';
+import { ApiError, badRequest, forbidden, notFound } from './errors.mjs';
+import { shellById, shellsForLevel } from '../shared/meridian-shells.mjs';
+import {
+  DESIGN_FIELDS,
+  applyShellDesign,
+  shellDesign,
+  validateShellDesign,
+} from '../shared/meridian-room-design.mjs';
+
+const STAFF_ROLES = new Set(['admin', 'founder', 'moderator', 'staff']);
+
+function designRow(shellId) {
+  return db
+    .prepare('SELECT shell_id, design_json, revision, updated_by, updated_at FROM meridian_room_designs WHERE shell_id = ?')
+    .get(String(shellId));
+}
+
+function parseDesign(row) {
+  if (!row) return null;
+  try {
+    return JSON.parse(row.design_json);
+  } catch {
+    return null;
+  }
+}
+
+/** Current design for one shell: the stored revision, or the compiled default. */
+export function getShellDesign(shellId) {
+  const shell = shellById(shellId);
+  if (!shell) return null;
+  const row = designRow(shellId);
+  const stored = parseDesign(row);
+  if (stored) {
+    return {
+      ...stored,
+      revision: Number(row.revision),
+      updatedBy: row.updated_by ?? null,
+      updatedAt: Number(row.updated_at),
+    };
+  }
+  return shellDesign(shellId);
+}
+
+/**
+ * Persisted designs only, for one level (the renderer has the defaults).
+ * @param {number} level
+ */
+export function listShellDesigns(level) {
+  const shells = shellsForLevel(Number(level));
+  const ids = new Set(shells.map((shell) => shell.id));
+  const rows = db
+    .prepare('SELECT shell_id, design_json, revision, updated_by, updated_at FROM meridian_room_designs')
+    .all();
+  /** @type {Record<string, object>} */
+  const designs = {};
+  for (const row of rows) {
+    if (!ids.has(row.shell_id)) continue;
+    const stored = parseDesign(row);
+    if (!stored) continue;
+    designs[row.shell_id] = {
+      ...stored,
+      revision: Number(row.revision),
+      updatedBy: row.updated_by ?? null,
+      updatedAt: Number(row.updated_at),
+    };
+  }
+  return { level: Number(level), designs };
+}
+
+function suiteOwnerFor(shell) {
+  if (!shell?.roomNumber) return null;
+  const row = db
+    .prepare(
+      `SELECT owner_id FROM suites
+       WHERE number = ? OR CAST(number AS INTEGER) = CAST(? AS INTEGER)
+       LIMIT 1`
+    )
+    .get(String(shell.roomNumber), String(shell.roomNumber));
+  return row?.owner_id ?? null;
+}
+
+/** Can this actor redesign this shell? Staff any shell; owner their own suite. */
+export function canEditShellDesign(shellId, actor) {
+  const shell = shellById(shellId);
+  if (!shell || !actor?.id) return false;
+  if (STAFF_ROLES.has(String(actor.role ?? ''))) return true;
+  const owner = suiteOwnerFor(shell);
+  return Boolean(owner && owner === actor.id);
+}
+
+function assertCanEdit(shellId, actor) {
+  const shell = shellById(shellId);
+  if (!shell) throw notFound('Unknown Meridian shell.');
+  if (!canEditShellDesign(shellId, actor)) {
+    throw forbidden('Only the suite owner or Meridian staff can redesign this room.');
+  }
+  return shell;
+}
+
+/** Only the design fields, merged onto the current record. No plan fields. */
+function mergedCandidate(current, patch) {
+  /** @type {Record<string, unknown>} */
+  const candidate = {};
+  for (const key of DESIGN_FIELDS) {
+    if (current[key] !== undefined) candidate[key] = current[key];
+  }
+  for (const key of DESIGN_FIELDS) {
+    const value = patch[key];
+    if (value === undefined) continue;
+    if (value && typeof value === 'object' && !Array.isArray(value) && candidate[key] && typeof candidate[key] === 'object' && !Array.isArray(candidate[key])) {
+      candidate[key] = { ...candidate[key], ...value };
+    } else {
+      candidate[key] = value;
+    }
+  }
+  return candidate;
+}
+
+/**
+ * Publish one independent room design.
+ *
+ * @param {string} shellId
+ * @param {Record<string, unknown>} patch
+ * @param {{ id: string, role?: string }} actor
+ * @param {{ expectedRevision?: number, at?: number }} [options]
+ */
+export function publishShellDesign(shellId, patch, actor, options = {}) {
+  assertCanEdit(shellId, actor);
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
+    throw badRequest('Design patch must be an object.');
+  }
+  const current = getShellDesign(shellId);
+  if (
+    options.expectedRevision !== undefined &&
+    Number(options.expectedRevision) !== Number(current.revision)
+  ) {
+    throw new ApiError(
+      409,
+      'revision_conflict',
+      'This room changed since you loaded it. Reload the design and try again.',
+      { revision: current.revision }
+    );
+  }
+  const candidate = mergedCandidate(current, patch);
+  const checked = validateShellDesign(shellId, candidate);
+  if (!checked.ok) {
+    throw new ApiError(422, 'invalid_design', 'This design does not fit the room.', {
+      errors: checked.errors,
+    });
+  }
+  const revision = Number(current.revision ?? 0) + 1;
+  const at = Number.isFinite(options.at) ? Number(options.at) : now();
+  const design = {
+    ...checked.design,
+    shellId,
+    revision,
+    updatedBy: actor.id,
+    updatedAt: at,
+  };
+  const payload = JSON.stringify(design);
+  tx(() => {
+    db
+      .prepare(
+        `INSERT INTO meridian_room_designs (shell_id, design_json, revision, updated_by, updated_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(shell_id) DO UPDATE SET
+           design_json = excluded.design_json,
+           revision = excluded.revision,
+           updated_by = excluded.updated_by,
+           updated_at = excluded.updated_at`
+      )
+      .run(shellId, payload, revision, actor.id, at);
+    db
+      .prepare(
+        `INSERT INTO meridian_room_design_revisions (shell_id, revision, design_json, updated_by, created_at)
+         VALUES (?, ?, ?, ?, ?)`
+      )
+      .run(shellId, revision, payload, actor.id, at);
+  });
+  return design;
+}
+
+/** Every stored revision for a shell, newest first. */
+export function shellDesignHistory(shellId, actor) {
+  const shell = shellById(shellId);
+  if (!shell) throw notFound('Unknown Meridian shell.');
+  if (!canEditShellDesign(shellId, actor)) {
+    throw forbidden('Only the suite owner or Meridian staff can read this history.');
+  }
+  const rows = db
+    .prepare(
+      `SELECT revision, design_json, updated_by, created_at
+       FROM meridian_room_design_revisions WHERE shell_id = ? ORDER BY revision DESC`
+    )
+    .all(shellId);
+  return rows.map((row) => ({
+    revision: Number(row.revision),
+    design: parseDesign(row),
+    updatedBy: row.updated_by ?? null,
+    createdAt: Number(row.created_at),
+  }));
+}
+
+/**
+ * Roll a shell back to an earlier revision. The old payload is published as a
+ * new revision, so the rollback itself is auditable and reversible.
+ */
+export function revertShellDesign(shellId, revision, actor, options = {}) {
+  assertCanEdit(shellId, actor);
+  const row = db
+    .prepare(
+      'SELECT design_json FROM meridian_room_design_revisions WHERE shell_id = ? AND revision = ?'
+    )
+    .get(shellId, Number(revision));
+  if (!row) throw notFound('That room revision does not exist.');
+  const stored = parseDesign(row);
+  if (!stored) throw new ApiError(422, 'invalid_design', 'Stored revision is not readable.');
+  /** @type {Record<string, unknown>} */
+  const patch = {};
+  for (const key of DESIGN_FIELDS) {
+    if (stored[key] !== undefined) patch[key] = stored[key];
+  }
+  return publishShellDesign(shellId, patch, actor, options);
+}
+
+/** Apply one stored design to a pure default record (used by tests/tools). */
+export function designWithRevision(shellId, patch) {
+  const applied = applyShellDesign(shellId, patch);
+  return applied.design;
+}

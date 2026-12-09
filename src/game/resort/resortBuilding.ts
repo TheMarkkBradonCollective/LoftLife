@@ -21,6 +21,9 @@ import {
   lobbyDoorStandPoint,
 } from '../../../shared/hotel-door-geometry.mjs';
 import { roomNumberForSlot } from '../../../shared/hotel-layout.mjs';
+import { geometryIdForShell, hasShell, shellIdForSpace } from '../../../shared/meridian-shells.mjs';
+import { SHELL_DESIGN_OVERRIDES } from '../../../shared/meridian-room-design.mjs';
+import { WALL_THICKNESS, roomWallHeight as contractWallHeight } from '../../../shared/meridian-coordinates.mjs';
 import {
   housekeepingDoorId,
   suiteDoorId,
@@ -1245,10 +1248,130 @@ function roomsWithin(plates: Rect[], rooms: PlanSpace[]): PlanSpace[] {
   });
 }
 
+/**
+ * A design as far as geometry is concerned. It is a subset of the shared room
+ * design record (`shared/meridian-room-design.mjs`); the persisted record is
+ * validated there before it reaches this builder.
+ */
+export interface ShellDesignInput {
+  materials?: { floor?: string; wall?: string; ceiling?: string };
+  lighting?: { mood?: string; lux?: number; colorTemp?: number };
+  features?: string[];
+}
+
+/**
+ * One independently manageable piece of shell geometry.
+ *
+ * The room's walls, floor finish, ceiling finish, furniture, hanging pieces
+ * and design lighting all live under `group`. `group` is attached to the level
+ * container only while the shell is loaded, so removing one room leaves every
+ * neighbour, wall and hallway untouched. `build` is deterministic: it can run
+ * again with another design and produces the same room in the same place.
+ */
+export interface ShellGeometryUnit {
+  /** Geometry unit id (`meridian.<level>.<space>`); cabanas share one unit. */
+  id: string;
+  /** Shell ids that draw this unit. */
+  shellIds: string[];
+  room: PlanSpace;
+  group: THREE.Group;
+  wallGroup: THREE.Group;
+  decor: THREE.Group;
+  upper: THREE.Group;
+  blockers: Blocker[];
+  seats: SeatSpec[];
+  anchors: AnchorSpec[];
+  attached: boolean;
+  alwaysLoaded: boolean;
+  design: ShellDesignInput | null;
+  /** Accepts any validated design record; unknown fields are ignored. */
+  build: (design?: unknown) => void;
+  attach: () => void;
+  detach: () => void;
+  dispose: () => void;
+}
+
+/** Finish ids match `shared/meridian-room-design.mjs` exactly. */
+const SHELL_FLOOR_FINISH: Record<string, { color: number; roughness: number }> = {
+  oak_parquet: { color: 0xb98d5c, roughness: 0.62 },
+  pale_ash: { color: 0xc9ad86, roughness: 0.66 },
+  travertine: { color: 0xcbbba1, roughness: 0.4 },
+  terrazzo: { color: 0xc4b8a4, roughness: 0.45 },
+  polished_concrete: { color: 0x8e8b85, roughness: 0.3 },
+  dark_walnut: { color: 0x6f4a2f, roughness: 0.5 },
+  veined_marble: { color: 0xd6cdbb, roughness: 0.28 },
+  wool_carpet: { color: 0x6d6a63, roughness: 0.95 },
+};
+const SHELL_WALL_FINISH: Record<string, number> = {
+  warm_chalk: 0xe6dfd1,
+  linen: 0xd9cdb9,
+  sage: 0x8d9a83,
+  charcoal: 0x4a4a48,
+  bronze: 0x8a6c42,
+  ivory: 0xefe8d8,
+  clay: 0xa9674d,
+  ink: 0x2f3233,
+  fluted_timber: 0x6b4a32,
+  glazed_brick: 0x7d5145,
+};
+const SHELL_CEILING_FINISH: Record<string, number> = {
+  plaster_white: 0xeee9de,
+  exposed_concrete: 0x9b9890,
+  timber_slat: 0x7a583c,
+  coffered: 0xd8cebb,
+  skylit: 0xf4f1ea,
+};
+const SHELL_LIGHT_MOOD: Record<string, { color: number; intensity: number }> = {
+  morning: { color: 0xffe0b8, intensity: 1.2 },
+  day: { color: 0xfff4e6, intensity: 1.35 },
+  evening: { color: 0xffc98a, intensity: 1.0 },
+  night: { color: 0xffa860, intensity: 0.6 },
+};
+
+/**
+ * Design finish materials are cached by finish id and shared by every shell
+ * that selects them. Two rooms with an oak floor get one material, and
+ * unloading one room never disposes the other's floor. This is the renderer
+ * side of the shared-asset ledger in `shared/meridian-coordinates.mjs`.
+ */
+const SHELL_DESIGN_MATERIALS = new Map<string, THREE.MeshStandardMaterial>();
+function shellDesignMaterial(key: string, color: number, roughness: number): THREE.MeshStandardMaterial {
+  const cached = SHELL_DESIGN_MATERIALS.get(key);
+  if (cached) return cached;
+  const mat = new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.04 });
+  mat.name = `shell-finish:${key}`;
+  mat.userData.shellSharedMaterial = true;
+  SHELL_DESIGN_MATERIALS.set(key, mat);
+  return mat;
+}
+
+/** Number of shared finish materials currently held by loaded shells. */
+export function shellDesignMaterialCount(): number {
+  return SHELL_DESIGN_MATERIALS.size;
+}
+
+/** Dispose only geometry, and only materials this shell created itself. */
+function disposeShellTree(root: THREE.Object3D) {
+  root.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (mesh.geometry) mesh.geometry.dispose();
+    const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
+    if (!material) return;
+    for (const entry of Array.isArray(material) ? material : [material]) {
+      if (!entry?.userData?.shellOwnedMaterial) continue;
+      const map = (entry as THREE.MeshStandardMaterial).map;
+      if (map?.userData?.shellOwnedTexture) map.dispose();
+      entry.dispose();
+    }
+  });
+  root.clear();
+}
+
 function buildPlanInterior(options: {
   plates: Rect[];
   rooms: PlanSpace[];
   height: number;
+  level: number;
   floor: THREE.Material;
   ceilingLights?: number;
   openings?: Opening[];
@@ -1264,7 +1387,6 @@ function buildPlanInterior(options: {
   const seats: SeatSpec[] = [];
   const anchors: AnchorSpec[] = [];
   const floorRay = buildGround(group, options.plates, options.floor, options.floorRay !== false);
-  const rnd = seededRandom(11);
   const wallGroups: Record<string, THREE.Group> = {
     north: new THREE.Group(),
     south: new THREE.Group(),
@@ -1273,36 +1395,186 @@ function buildPlanInterior(options: {
   };
   for (const g of Object.values(wallGroups)) group.add(g);
 
-  // Pendants, chandeliers and hanging signs: faded with the ceilings for the
-  // aerial camera, seen in full from the floor.
-  const upper = new THREE.Group();
-  upper.name = 'finish-upper';
-  group.add(upper);
-  const sink: FinishSink = { blockers, seats, anchors };
-  const wallHeight = options.roomWallHeight ?? options.height - 0.2;
+  // Pendants, chandeliers and hanging signs for the shared concourses: faded
+  // with the ceilings for the aerial camera, seen in full from the floor.
+  const sharedUpper = new THREE.Group();
+  sharedUpper.name = 'finish-upper';
+  group.add(sharedUpper);
+  const wallHeight = options.roomWallHeight ?? contractWallHeight(options.level, options.height - 0.2);
   const circulation = options.rooms.filter((room) => room.kind === 'circulation').map((room) => room.rect);
+  const shells = new Map<string, ShellGeometryUnit>();
+
+  const removeFrom = <T,>(list: T[], items: T[]) => {
+    for (const item of items) {
+      const index = list.indexOf(item);
+      if (index >= 0) list.splice(index, 1);
+    }
+  };
+
+  const createUnit = (room: PlanSpace, unitId: string, shellIds: string[]): ShellGeometryUnit => {
+    const shellGroup = new THREE.Group();
+    shellGroup.name = `shell:${unitId}`;
+    shellGroup.userData.shellId = shellIds[0];
+    shellGroup.userData.shellUnit = unitId;
+    const roomWallsGroup = new THREE.Group();
+    roomWallsGroup.name = 'shell-walls';
+    const decor = new THREE.Group();
+    decor.name = 'shell-decor';
+    const upper = new THREE.Group();
+    upper.name = 'shell-upper';
+    shellGroup.add(roomWallsGroup, decor, upper);
+
+    const localBlockers: Blocker[] = [];
+    const localSeats: SeatSpec[] = [];
+    const localAnchors: AnchorSpec[] = [];
+    const sink: FinishSink = { blockers: localBlockers, seats: localSeats, anchors: localAnchors };
+    const unit: ShellGeometryUnit = {
+      id: unitId,
+      shellIds,
+      room,
+      group: shellGroup,
+      wallGroup: roomWallsGroup,
+      decor,
+      upper,
+      blockers: localBlockers,
+      seats: localSeats,
+      anchors: localAnchors,
+      attached: false,
+      alwaysLoaded: room.kind === 'circulation',
+      design: null,
+      build: () => {},
+      attach: () => {},
+      detach: () => {},
+      dispose: () => {},
+    };
+
+    const build = (designInput?: unknown) => {
+      const design = (designInput ?? unit.design) as ShellDesignInput | null;
+      unit.design = design;
+      if (unit.attached) {
+        removeFrom(blockers, localBlockers);
+        removeFrom(seats, localSeats);
+        removeFrom(anchors, localAnchors);
+      }
+      localBlockers.length = 0;
+      localSeats.length = 0;
+      localAnchors.length = 0;
+      disposeShellTree(roomWallsGroup);
+      disposeShellTree(decor);
+      disposeShellTree(upper);
+
+      const opening = circulationOpening(room.rect, circulation);
+      const openings: Opening[] = opening ? [opening] : [];
+      if (room.door && !openings.some((entry) => entry.side === room.door!.wall)) {
+        openings.push({ side: room.door.wall, at: room.door.at, width: room.door.width });
+      }
+      const front =
+        opening ?? (room.door ? { side: room.door.wall, at: room.door.at, width: room.door.width } : null);
+
+      if (room.kind === 'circulation') {
+        if (options.furnish !== false && !options.dressedHalls?.has(room.id)) {
+          finishConcourse(decor, upper, room, options.height);
+        }
+        // An open hall has no room walls; a hall with its own storefront does.
+        if (!room.door) {
+          isolateMaterials(upper);
+          if (unit.attached) {
+            blockers.push(...localBlockers);
+            seats.push(...localSeats);
+            anchors.push(...localAnchors);
+          }
+          return;
+        }
+      }
+
+      roomWalls(roomWallsGroup, localBlockers, room.rect, wallHeight, openings);
+      if (options.furnish !== false) {
+        // A stable seed per room means rebuilding one shell never reshuffles a
+        // neighbour's chairs.
+        const seed = 11 + [...unitId].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) % 100000, 7);
+        const handled =
+          room.kind !== 'circulation' &&
+          finishRoom(decor, upper, room, sink, { front, wallHeight, ceilingHeight: options.height });
+        if (!handled) {
+          furnishRoom(
+            { group: decor, blockers: localBlockers, seats: localSeats, anchors: localAnchors, rnd: seededRandom(seed) },
+            room.rect,
+            room,
+            front
+          );
+        }
+      }
+      applyShellDesign(unit, design, wallHeight, options.height);
+      isolateMaterials(upper);
+
+      if (unit.attached) {
+        blockers.push(...localBlockers);
+        seats.push(...localSeats);
+        anchors.push(...localAnchors);
+      }
+    };
+
+    unit.build = build;
+    unit.attach = () => {
+      if (unit.attached) return;
+      if (!unit.group.parent) group.add(unit.group);
+      blockers.push(...localBlockers);
+      seats.push(...localSeats);
+      anchors.push(...localAnchors);
+      unit.attached = true;
+      unit.group.visible = true;
+    };
+    unit.detach = () => {
+      if (!unit.attached) return;
+      removeFrom(blockers, localBlockers);
+      removeFrom(seats, localSeats);
+      removeFrom(anchors, localAnchors);
+      unit.attached = false;
+      unit.group.removeFromParent();
+    };
+    unit.dispose = () => {
+      unit.detach();
+      disposeShellTree(roomWallsGroup);
+      disposeShellTree(decor);
+      disposeShellTree(upper);
+      unit.group.removeFromParent();
+    };
+    return unit;
+  };
+
   for (const room of options.rooms) {
-    if (room.kind === 'circulation' && options.furnish !== false && !options.dressedHalls?.has(room.id)) {
-      finishConcourse(group, upper, room, options.height);
+    const shellId = shellIdForSpace(room.id, options.level);
+    if (!hasShell(shellId)) {
+      // Not a shell (the open lobby desks and the like): build it into the
+      // shared concourse as before so no room is lost.
+      const opening = circulationOpening(room.rect, circulation);
+      roomWalls(group, blockers, room.rect, wallHeight, opening ? [opening] : []);
+      if (options.furnish !== false) {
+        const front = opening;
+        const sink: FinishSink = { blockers, seats, anchors };
+        const handled = room.kind !== 'circulation' && finishRoom(group, sharedUpper, room, sink, { front, wallHeight, ceilingHeight: options.height });
+        if (!handled) furnishRoom({ group, blockers, seats, anchors, rnd: seededRandom(11) }, room.rect, room, front);
+      }
+      continue;
     }
-    // Public halls are usually open to the atrium, but a hall that carries its
-    // own storefront (`door`) gets real walls with a real opening and leaf, so
-    // the door on the plan is a door in the building.
-    if (room.kind === 'circulation' && !room.door) continue;
-    const opening = circulationOpening(room.rect, circulation);
-    const openings: Opening[] = opening ? [opening] : [];
-    if (room.door && !openings.some((entry) => entry.side === room.door!.wall)) {
-      openings.push({ side: room.door.wall, at: room.door.at, width: room.door.width });
+    const unitId = geometryIdForShell(shellId);
+    const existing = shells.get(unitId);
+    if (existing) {
+      existing.shellIds.push(shellId);
+      continue;
     }
-    roomWalls(group, blockers, room.rect, wallHeight, openings);
-    if (options.furnish !== false) {
-      const front = opening ?? (room.door ? { side: room.door.wall, at: room.door.at, width: room.door.width } : null);
-      const handled = room.kind !== 'circulation' && finishRoom(group, upper, room, sink, { front, wallHeight, ceilingHeight: options.height });
-      if (!handled) furnishRoom({ group, blockers, seats, anchors, rnd }, room.rect, room, front);
-    }
+    const unit = createUnit(room, unitId, [shellId]);
+    // The committed per-room overrides are real geometry, not a data file the
+    // renderer ignores. Persisted designs follow the same path via
+    // `ShellGeometryManager.setDesigns`.
+    const overrides = SHELL_DESIGN_OVERRIDES as Record<string, ShellDesignInput | undefined>;
+    unit.build(overrides[shellId] ?? null);
+    unit.attach();
+    shells.set(unitId, unit);
   }
 
-  // Furniture for the public concourses: benches and planters, no walls.
+  // Furniture for the public concourses: benches and planters, no walls. This
+  // is shared structure, not room geometry, so it never unloads with a shell.
   for (const hall of options.rooms.filter((room) => room.kind === 'circulation')) {
     if (hall.rect.w < 8 || hall.rect.d < 8) continue;
     if (options.dressedHalls?.has(hall.id)) continue;
@@ -1325,8 +1597,104 @@ function buildPlanInterior(options: {
   const ceilings: THREE.Object3D[] = options.plates.map((plate) =>
     plateCeiling(group, plate, options.height - 0.12, options.ceilingLights ?? 6)
   );
-  isolateMaterials(upper);
-  return { group, blockers, seats, anchors, floorRay, ceilings, upper, wallGroups };
+  isolateMaterials(sharedUpper);
+  return { group, blockers, seats, anchors, floorRay, ceilings, upper: sharedUpper, wallGroups, shells };
+}
+
+/**
+ * Apply one room's design on top of its own walls and furniture.
+ *
+ * The finish overlays are new geometry, not visibility toggles: a floor slab,
+ * a ceiling plane, a paint layer on that room's wall meshes, a room light and
+ * its feature fit-out. All materials are owned by the shell and disposed when
+ * the shell unloads or rebuilds, so no other room changes appearance.
+ */
+function applyShellDesign(
+  unit: ShellGeometryUnit,
+  design: ShellDesignInput | null | undefined,
+  wallHeight: number,
+  levelHeight: number
+) {
+  if (!design) return;
+  const { rect } = unit.room;
+  const inset = WALL_THICKNESS / 2 + 0.02;
+  const w = rect.w - inset * 2;
+  const d = rect.d - inset * 2;
+  if (w <= 0.2 || d <= 0.2) return;
+
+  const floorKey = design.materials?.floor;
+  const floor = floorKey ? SHELL_FLOOR_FINISH[floorKey] : undefined;
+  if (floor) {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), shellDesignMaterial(`floor:${floorKey}`, floor.color, floor.roughness));
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(rect.x + rect.w / 2, 0.012, rect.z + rect.d / 2);
+    mesh.receiveShadow = true;
+    mesh.name = `shell-floor:${unit.id}`;
+    unit.decor.add(mesh);
+  }
+
+  const ceilingKey = design.materials?.ceiling;
+  const ceiling = ceilingKey ? SHELL_CEILING_FINISH[ceilingKey] : undefined;
+  // A pavilion whose walls stop below the structural ceiling is open to its
+  // clerestory or atrium; a room ceiling there would wall off the shared volume.
+  if (ceiling && levelHeight - wallHeight < 0.6) {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), shellDesignMaterial(`ceiling:${ceilingKey}`, ceiling, 0.9));
+    mesh.rotation.x = Math.PI / 2;
+    mesh.position.set(rect.x + rect.w / 2, levelHeight - 0.14, rect.z + rect.d / 2);
+    mesh.name = `shell-ceiling:${unit.id}`;
+    unit.upper.add(mesh);
+  }
+
+  const wallKey = design.materials?.wall;
+  const wallColor = wallKey ? SHELL_WALL_FINISH[wallKey] : undefined;
+  if (wallColor !== undefined) {
+    unit.wallGroup.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const source = mesh.material as THREE.Material;
+      if (!source || Array.isArray(mesh.material)) return;
+      mesh.material = shellDesignMaterial(`wall:${wallKey}`, wallColor, 0.82);
+    });
+  }
+
+  const lighting = design.lighting;
+  const mood = lighting?.mood ? SHELL_LIGHT_MOOD[lighting.mood] : undefined;
+  if (mood || Number.isFinite(lighting?.lux)) {
+    const lux = Number.isFinite(lighting?.lux) ? Number(lighting!.lux) : 320;
+    const color = Number.isFinite(lighting?.colorTemp) ? new THREE.Color().setHSL(0.08, 0.35, 0.72) : undefined;
+    const light = new THREE.PointLight(mood?.color ?? 0xffe4c0, Math.min(2.4, Math.max(0.15, lux / 320)), Math.max(6, Math.hypot(w, d) * 0.8), 1.6);
+    light.position.set(rect.x + rect.w / 2, Math.min(wallHeight * 0.72, 3.2), rect.z + rect.d / 2);
+    light.name = `shell-light:${unit.id}`;
+    light.userData.shellDesignLight = true;
+    if (color) light.color.lerp(color, 0.15);
+    unit.decor.add(light);
+  }
+
+  const features = new Set(design.features ?? []);
+  const cx = rect.x + rect.w / 2;
+  const cz = rect.z + rect.d / 2;
+  if (features.has('reading_nook')) {
+    const chair = box(0.9, 0.5, 0.9, shellDesignMaterial('feature:reading_nook', SHELL_WALL_FINISH.sage, 0.9));
+    chair.position.set(rect.x + 1.4, 0.25, rect.z + rect.d - 1.4);
+    unit.decor.add(chair);
+    unit.blockers.push({ x: rect.x + 1.4, z: rect.z + rect.d - 1.4, hw: 0.55, hd: 0.55 });
+  }
+  if (features.has('planter_bed')) {
+    place(unit.decor, planter(1.2), rect.x + rect.w - 1.4, 0, rect.z + 1.4);
+    unit.blockers.push({ x: rect.x + rect.w - 1.4, z: rect.z + 1.4, hw: 0.6, hd: 0.6 });
+  }
+  if (features.has('display_table')) {
+    const table = box(1.8, 0.78, 0.9, shellDesignMaterial('feature:display_table', SHELL_FLOOR_FINISH.dark_walnut.color, 0.55));
+    table.position.set(cx, 0.39, cz);
+    unit.decor.add(table);
+    unit.blockers.push({ x: cx, z: cz, hw: 0.9, hd: 0.45 });
+  }
+  if (features.has('stage')) {
+    const stage = box(Math.min(5, w * 0.5), 0.32, 2.2, shellDesignMaterial('feature:stage', 0x2c2622, 0.8));
+    stage.position.set(cx, 0.16, rect.z + rect.d * 0.28);
+    unit.decor.add(stage);
+    unit.blockers.push({ x: cx, z: rect.z + rect.d * 0.28, hw: Math.min(5, w * 0.5) / 2, hd: 1.1 });
+  }
 }
 
 /* ─────────────────────────── vertical circulation ─────────────────────── */
@@ -1457,6 +1825,7 @@ export function buildMeridianLobby(): HotelLobbyHandles {
     // Reception, concierge and the lounge are open desks in the hall.
     rooms: rooms.filter((room) => !MERIDIAN_OPEN_LOBBY_ROOMS.has(room.id)),
     dressedHalls: MERIDIAN_DRESSED_HALLS,
+    level: 1,
     // Shops and service rooms on the 9.6 m floor are pavilions with an open
     // clerestory above, so the hall reads as one volume from any camera.
     roomWallHeight: 4.4,
@@ -1695,6 +2064,7 @@ export function buildMeridianLobby(): HotelLobbyHandles {
     npcs: [],
     interactiveDoors,
     ceilings: built.ceilings,
+    shells: built.shells,
     updateLobby,
     isWalkable,
     setWallCutaway: cutawayControl(group, built.wallGroups, {}),
@@ -1713,6 +2083,7 @@ function buildMarketplace(): AmenityInterior {
     plates,
     rooms,
     height: level.height,
+    level: 0,
     floor: MAT.floorWarm,
     ceilingLights: 26,
     openings: [
@@ -1849,6 +2220,7 @@ function buildMarketplace(): AmenityInterior {
       facingYaw: seat.yaw,
     })),
     anchors: built.anchors,
+    shells: built.shells,
     update: () => {},
     isWalkable: makeWalkable(plates, built.blockers),
     setWallCutaway: cutawayControl(group, built.wallGroups, {}),
@@ -1969,6 +2341,7 @@ export function buildMeridianAmenity(location: AmenityKey): AmenityInterior {
     plates: config.plates,
     rooms,
     height: level.height,
+    level: config.level,
     floor: config.level === 2 ? MAT.deck : MAT.floorWarm,
     ceilingLights: config.level === 2 ? 18 : 8,
     openings: [{ side: config.exitSide ?? 'south', at: config.entry.x, width: 4 }],
@@ -2001,6 +2374,7 @@ export function buildMeridianAmenity(location: AmenityKey): AmenityInterior {
       facingYaw: seat.yaw,
     })),
     anchors: built.anchors,
+    shells: built.shells,
     update: () => {},
     isWalkable: makeWalkable(config.plates, built.blockers),
     setWallCutaway: cutawayControl(group, built.wallGroups, {}),

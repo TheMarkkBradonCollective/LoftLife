@@ -163,6 +163,8 @@ import {
   createTransitStopMarker,
 } from '../game/transitBuilder';
 import { touchInput } from '../game/touchInput';
+import { createShellGeometryManager, type ShellGeometryManager } from '../game/resort/shellGeometry';
+import { api } from '../net/api';
 import { dampValue } from '../../shared/camera-zoom.mjs';
 import {
   closeDistanceFor,
@@ -1372,6 +1374,54 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     rooftopContainer.add(rooftopHandles.group);
     scene.add(rooftopContainer);
 
+    // Per-room geometry loading. Each interior returns one geometry unit per
+    // room; these managers attach and detach those rooms by the player's
+    // position, and rebuild only the room whose design changed. Shared
+    // structure (plates, perimeter, ceilings, halls) is never in a unit.
+    const shellManagers: Record<string, ShellGeometryManager> = {};
+    const touchFirst = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+    const shellRadius = touchFirst ? 44 : 72;
+    if (lobbyHandles.shells) {
+      shellManagers.lobby = createShellGeometryManager({
+        level: 1,
+        units: lobbyHandles.shells,
+        radius: shellRadius,
+        unloadRadius: shellRadius + 18,
+        mobile: touchFirst,
+      });
+    }
+    const amenityShellLevel: Partial<Record<AmenityId, number>> = {
+      casino: 2,
+      marketplace: 0,
+      food_court: 1,
+      restrooms: 1,
+      offices: 1,
+      'resort-wing': 1,
+      'entertainment-wing': 2,
+    };
+    for (const id of AMENITY_IDS) {
+      const level = amenityShellLevel[id];
+      const shells = amenities[id].shells;
+      if (level === undefined || !shells) continue;
+      shellManagers[`amenity:${id}`] = createShellGeometryManager({
+        level,
+        units: shells,
+        radius: touchFirst ? 26 : 44,
+        unloadRadius: touchFirst ? 34 : 56,
+        mobile: touchFirst,
+      });
+    }
+    // Persisted designs are applied on top of the committed defaults. A fetch
+    // failure leaves the committed geometry in place; the room is never blank.
+    for (const [key, manager] of Object.entries(shellManagers)) {
+      const level = key === 'lobby' ? 1 : amenityShellLevel[key.slice('amenity:'.length) as AmenityId];
+      if (level === undefined) continue;
+      void api
+        .meridianDesigns(level)
+        .then((payload) => manager.setDesigns(payload.designs))
+        .catch(() => {});
+    }
+
     // Universal interior occlusion. Every interior registers its real ceilings
     // once; the manager fades them only while the ISO camera looks down through
     // them and restores them when the camera is back underneath.
@@ -1501,6 +1551,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       amenities,
       boutiqueHandles,
       rooftopHandles,
+      shellManagers,
       keyLight,
       hemiLight,
       fillLight,
@@ -1621,6 +1672,16 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         mode: () => propsRef.current.mode,
         location: () => propsRef.current.location,
         avatar: () => ({ x: handles.avatarState.x, z: handles.avatarState.z }),
+        // Room geometry probe: reads the per-shell managers and moves only the
+        // geometry focus, never the player or the network location.
+        shells: () =>
+          Object.fromEntries(
+            Object.entries(handles.shellManagers).map(([key, manager]) => [key, manager.stats()])
+          ),
+        shellFocus: (key: string, x: number, z: number) =>
+          handles.shellManagers[key]?.setFocus(x, z, { force: true }) ?? null,
+        shellRebuild: (key: string, id: string, design: Record<string, unknown>) =>
+          handles.shellManagers[key]?.rebuild(id, design) ?? false,
         doors: () => ({
           location: propsRef.current.location,
           room: activeRoomNumber(),
@@ -6300,6 +6361,15 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         }
       }
 
+      // Room geometry follows the player, not the network: this only attaches
+      // or detaches shell groups and never changes location or presence.
+      if (currentLoc === 'lobby') {
+        handles.shellManagers.lobby?.setFocus(av.x, av.z);
+      } else {
+        const shellAmenity = amenityIdFor(currentLoc);
+        if (shellAmenity) handles.shellManagers[`amenity:${shellAmenity}`]?.setFocus(av.x, av.z);
+      }
+
       syncTransit();
       postFX?.setGrade(currentLoc === 'world' && !handles.cityVenueId ? 1 : 0);
       const venueNow = currentLoc === 'world' ? findCityVenueAt(av.x, av.z) : null;
@@ -6421,6 +6491,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       postFX?.dispose();
       windowPortals.dispose();
       mirrors.dispose();
+      for (const manager of Object.values(shellManagers)) manager.dispose();
       mediaStage.dispose();
       cityEnv.dispose();
       renderer.dispose();

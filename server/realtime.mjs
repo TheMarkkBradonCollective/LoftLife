@@ -909,7 +909,7 @@ function handlePose(player, msg) {
   player.yaw = Number.isFinite(Number(msg.yaw)) ? Number(msg.yaw) : player.yaw;
   if (ALLOWED_LOCATIONS.has(msg.location)) player.location = msg.location;
   if (Number.isFinite(Number(msg.floor))) {
-    player.floor = Math.min(9, Math.max(1, Math.floor(Number(msg.floor))));
+    player.floor = Math.min(9, Math.max(0, Math.floor(Number(msg.floor))));
   }
   if (typeof msg.zone === 'string' && /^[a-z0-9/_-]{0,64}$/i.test(msg.zone)) player.zone = msg.zone;
   // Hotel suite identity. Every suite shares one local coordinate space, so a

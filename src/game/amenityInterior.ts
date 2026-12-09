@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { ShellGeometryUnitHandle } from './resort/types';
 
 /**
  * Contract for the walkable casino-resort interiors that open off the hotel
@@ -69,4 +70,6 @@ export interface AmenityInterior {
   ceilings?: { object: THREE.Object3D; height: number }[];
   /** Footprint of the interior for the occlusion test. */
   bounds?: { minX: number; maxX: number; minZ: number; maxZ: number };
+  /** Per-room geometry units; the renderer loads and unloads them by focus. */
+  shells?: Map<string, ShellGeometryUnitHandle>;
 }

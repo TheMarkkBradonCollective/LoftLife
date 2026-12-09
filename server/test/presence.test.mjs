@@ -45,9 +45,10 @@ test('presence: suites only share a scene with the same numbered room', () => {
 
 test('presence: floors clamp to the ten-level building and default to the lobby', () => {
   assert.equal(normalizedFloor(undefined), 1);
-  // Known gap: B1 is level 0 but still normalises to the lobby here. Fixing the
-  // marketplace floor (App presence, map level and this helper) is recovery Phase 4.
-  assert.equal(normalizedFloor(0), 1);
+  // B1 is a real floor below the lobby; the marketplace must not be merged
+  // into L1 presence or miss its shell.
+  assert.equal(normalizedFloor(0), 0);
+  assert.equal(normalizedFloor(-3), 0);
   assert.equal(normalizedFloor('7'), 7);
   assert.equal(normalizedFloor(42), 9);
   assert.deepEqual(LOCAL_CHAT_RANGES, { whisper: 4, say: 14, shout: 35 });
