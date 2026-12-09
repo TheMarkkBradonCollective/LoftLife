@@ -1258,8 +1258,10 @@ function plateCeiling(group: THREE.Group, plate: Rect, height: number, lights: n
     if (!mesh.isMesh || mesh.geometry.type !== 'PlaneGeometry') return;
     const mat = mesh.material as THREE.MeshStandardMaterial;
     if (mat.emissiveIntensity > 0.5) return;
-    mat.emissive = new THREE.Color(0x8a6a44);
-    mat.emissiveIntensity = 0.32;
+    mat.emissive = new THREE.Color(0xa8834f);
+    // A large hall has few fixtures: the slab carries its own warm glow so the
+    // middle of the ceiling never falls to black.
+    mat.emissiveIntensity = 0.62;
   });
   group.add(ceiling);
   return ceiling;
@@ -1435,6 +1437,14 @@ function buildPlanInterior(options: {
   dressedHalls?: Set<string>;
   /** Height of the walls round rooms inside the plate (defaults to full height). */
   roomWallHeight?: number;
+  /** Extra shell dressing for this level, after the standard room kit. */
+  dressShell?: (
+    decor: THREE.Group,
+    upper: THREE.Group,
+    room: PlanSpace,
+    sink: FinishSink,
+    front: Opening | null
+  ) => void;
 }) {
   const group = new THREE.Group();
   const blockers: Blocker[] = [];
@@ -1558,6 +1568,7 @@ function buildPlanInterior(options: {
           );
         }
       }
+      options.dressShell?.(decor, upper, room, sink, front);
       applyShellDesign(unit, design, wallHeight, options.height);
       isolateMaterials(upper);
 
@@ -1651,6 +1662,19 @@ function buildPlanInterior(options: {
   const ceilings: THREE.Object3D[] = options.plates.map((plate) =>
     plateCeiling(group, plate, options.height - 0.12, options.ceilingLights ?? 6)
   );
+  // The floor, the walls, the ceiling and the fixtures are shared structure:
+  // isolating one room must never hide them, or the view out of its door is a
+  // black hole.
+  for (const wallGroup of Object.values(wallGroups)) wallGroup.userData.sharedStructure = true;
+  sharedUpper.userData.sharedStructure = true;
+  for (const ceiling of ceilings) ceiling.userData.sharedStructure = true;
+  if (floorRay && typeof floorRay === 'object') {
+    (floorRay as THREE.Object3D).userData = { ...(floorRay as THREE.Object3D).userData, sharedStructure: true };
+  }
+  const plateBoundary = box(0.01, 0.01, 0.01, MAT.stone);
+  plateBoundary.visible = false;
+  plateBoundary.userData.sharedStructure = true;
+  group.add(plateBoundary);
   isolateMaterials(sharedUpper);
   return { group, blockers, seats, anchors, floorRay, ceilings, upper: sharedUpper, wallGroups, shells };
 }
@@ -2331,7 +2355,7 @@ function addShopWindow(
   kind: string
 ) {
   const depth = 1.15;
-  const color = kind === 'portal' ? 0xbb8654 : kind === 'glazed' ? 0xa9bcc0 : 0xc2ab8c;
+  const color = kind === 'portal' ? 0x9d6234 : kind === 'glazed' ? 0x6f8286 : 0x9d7a52;
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.86, metalness: 0.02 });
   const backW = width + 0.5;
   const back = alongX ? box(backW, 2.9, 0.12, mat) : box(0.12, 2.9, backW, mat);
@@ -2346,7 +2370,7 @@ function addShopWindow(
       alongX ? az - dir * (depth * 0.55) : az + off
     );
     parent.add(plinth);
-    const goods = box(0.3, 0.16, 0.3, new THREE.MeshStandardMaterial({ color: 0x9a5f4a, roughness: 0.8 }));
+    const goods = box(0.34, 0.2, 0.34, new THREE.MeshStandardMaterial({ color: 0xb4603f, roughness: 0.8 }));
     goods.position.set(plinth.position.x, h + 0.08, plinth.position.z);
     parent.add(goods);
   }
@@ -2357,6 +2381,80 @@ function addShopWindow(
     alongX ? az - dir * (depth - 0.1) : az
   );
   parent.add(strip);
+}
+
+/**
+ * Interior dressing for a Marketplace destination. The room is its own shell,
+ * so everything the player should see inside it is built here: a shelving run
+ * opposite the door, the destination name on the back wall, display plinths, a
+ * rug and a pendant. Deterministic per room, and it hides with the room when
+ * the street is showing.
+ */
+function dressMarketplaceShell(
+  decor: THREE.Group,
+  upper: THREE.Group,
+  room: PlanSpace,
+  sink: FinishSink,
+  _front: Opening | null
+) {
+  if (room.kind === 'circulation') return;
+  const r = room.rect;
+  const cx = r.x + r.w / 2;
+  const cz = r.z + r.d / 2;
+  const doorWall = room.door?.wall ?? 'south';
+  const back =
+    doorWall === 'north' ? 'south' : doorWall === 'south' ? 'north' : doorWall === 'east' ? 'west' : 'east';
+  const inX = back === 'north' || back === 'south';
+  const runLength = Math.max(2.4, Math.min(5, (inX ? r.w : r.d) - 2.6));
+
+  const shelf = shelving(runLength);
+  if (back === 'north') place(decor, shelf, cx, 0, r.z + 0.55, 0);
+  else if (back === 'south') place(decor, shelf, cx, 0, r.z + r.d - 0.55, Math.PI);
+  else if (back === 'west') place(decor, shelf, r.x + 0.55, 0, cz, Math.PI / 2);
+  else place(decor, shelf, r.x + r.w - 0.55, 0, cz, -Math.PI / 2);
+
+  const signX = back === 'west' ? r.x + 0.14 : back === 'east' ? r.x + r.w - 0.14 : cx;
+  const signZ = back === 'north' ? r.z + 0.14 : back === 'south' ? r.z + r.d - 0.14 : cz;
+  const ry =
+    back === 'north' ? 0 : back === 'south' ? Math.PI : back === 'west' ? Math.PI / 2 : -Math.PI / 2;
+  atriumSign(
+    decor,
+    [{ text: room.name.toUpperCase(), size: 58, color: '#e9c98f' }],
+    Math.min(4.6, runLength),
+    0.5,
+    signX,
+    3.24,
+    signZ,
+    ry
+  );
+
+  // Two plinths, off the walking line from the door.
+  for (const [dx, dz] of [[-2, 0.4], [2, 0.4]] as const) {
+    const plinth = box(0.6, 1, 0.6, MAT.stone);
+    plinth.position.set(cx + dx, 0.5, cz + dz);
+    decor.add(plinth);
+    const goods = box(0.34, 0.18, 0.34, FINISH.amber);
+    goods.position.set(cx + dx, 1.09, cz + dz);
+    decor.add(goods);
+    sink.blockers.push({ x: cx + dx, z: cz + dz, hw: 0.4, hd: 0.4 });
+  }
+
+  const rug = box(Math.max(2, Math.min(4.4, r.w - 3)), 0.03, Math.max(2, Math.min(3.4, r.d - 3)), MAT.fabricLinen);
+  rug.position.set(cx, 0.015, cz);
+  decor.add(rug);
+
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.34, 16, 1, true), FINISH.amber);
+  shade.position.set(cx, 3.62, cz);
+  upper.add(shade);
+  const bulb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 10, 8),
+    new THREE.MeshStandardMaterial({ color: 0xfff3d1, emissive: 0xffcf7a, emissiveIntensity: 1.5 })
+  );
+  bulb.position.set(cx, 3.48, cz);
+  upper.add(bulb);
+  const cord = box(0.03, 1.1, 0.03, MAT.charcoal);
+  cord.position.set(cx, 4.3, cz);
+  upper.add(cord);
 }
 
 function buildMarketplace(): AmenityInterior {
@@ -2370,6 +2468,10 @@ function buildMarketplace(): AmenityInterior {
     level: 0,
     floor: MAT.floorWarm,
     ceilingLights: 34,
+    dressShell: dressMarketplaceShell,
+    // Internal walls reach the plate ceiling: a 3.3 m wall under a 4.9 m slab
+    // leaves a black band across the whole level.
+    roomWallHeight: level.height - 0.2,
     openings: [
       { side: 'south', at: 0, width: 12 },
     ],
@@ -2387,7 +2489,77 @@ function buildMarketplace(): AmenityInterior {
     const r = room.rect;
     const front = room.front ?? null;
     const kind = front?.kind ?? 'storefront';
-    if (kind === 'service') return; // plain back-of-house leaf, no shopfront
+    if (kind === 'service') {
+      // A back-of-house door is a solid leaf: it closes the opening, so the
+      // hall never shows a black hole where the room behind is hidden.
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x6d6257, roughness: 0.85 });
+      if (door.wall === 'north' || door.wall === 'south') {
+        const z = door.wall === 'north' ? r.z : r.z + r.d;
+        const dir = door.wall === 'north' ? -1 : 1;
+        const leaf = box(door.width + 0.1, 3.3, 0.16, leafMat);
+        leaf.position.set(door.at, 1.65, z + dir * 0.02);
+        group.add(leaf);
+        const handle = box(0.06, 0.06, 0.3, MAT.bronze);
+        handle.position.set(door.at + door.width * 0.3, 1.05, z + dir * 0.14);
+        group.add(handle);
+        atriumSign(
+          group,
+          [{ text: room.name.toUpperCase(), size: 52, color: '#cfc2ad' }],
+          Math.min(3.4, door.width + 1.2),
+          0.36,
+          door.at,
+          3.62,
+          z + dir * 0.1,
+          door.wall === 'north' ? Math.PI : 0
+        );
+      } else {
+        const x = door.wall === 'west' ? r.x : r.x + r.w;
+        const dir = door.wall === 'west' ? -1 : 1;
+        const leaf = box(0.16, 3.3, door.width + 0.1, leafMat);
+        leaf.position.set(x + dir * 0.02, 1.65, door.at);
+        group.add(leaf);
+        atriumSign(
+          group,
+          [{ text: room.name.toUpperCase(), size: 52, color: '#cfc2ad' }],
+          Math.min(3.4, door.width + 1.2),
+          0.36,
+          x + dir * 0.1,
+          3.62,
+          door.at,
+          door.wall === 'west' ? -Math.PI / 2 : Math.PI / 2
+        );
+      }
+      // The leaf still needs its entrance anchor: a service destination is
+      // enterable like any other, it just has a plain door.
+      if (door.wall === 'north' || door.wall === 'south') {
+        const z = door.wall === 'north' ? r.z : r.z + r.d;
+        const dir = door.wall === 'north' ? -1 : 1;
+        built.anchors.push({
+          id: `entrance:${room.id}`,
+          label: room.name,
+          hint: `Enter ${room.name}`,
+          x: door.at,
+          z: z + dir * 2.0,
+          range: 3.2,
+          enters: shellIdForSpace(room.id, 0),
+          doorId: `${shellIdForSpace(room.id, 0)}#0`,
+        });
+      } else {
+        const x = door.wall === 'west' ? r.x : r.x + r.w;
+        const dir = door.wall === 'west' ? -1 : 1;
+        built.anchors.push({
+          id: `entrance:${room.id}`,
+          label: room.name,
+          hint: `Enter ${room.name}`,
+          x: x + dir * 2.0,
+          z: door.at,
+          range: 3.2,
+          enters: shellIdForSpace(room.id, 0),
+          doorId: `${shellIdForSpace(room.id, 0)}#0`,
+        });
+      }
+      return;
+    }
     const glazed = kind === 'glazed' || kind === 'storefront';
     const pierMat = kind === 'portal' ? MAT.stone : MAT.bronze;
     const half = door.width / 2;

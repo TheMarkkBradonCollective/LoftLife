@@ -143,29 +143,39 @@ dim lit night panel with lamps behind them.
 6. **The departures board hung mid-hall.** It is smaller and now sits over the gate line.
 7. **The threshold band read as a white ramp.** It is a dark flush threshold now.
 
+### Second pass: shell interiors, gaps, ceiling, signage, exit, handheld
+
+| Blocker | What was wrong | What changed | Evidence |
+| --- | --- | --- | --- |
+| Empty destination interiors | The room kit was thin: a table and a rail in a bare shell | Every destination shell now gets its own dressing: a shelving run opposite the door, the destination name on the back wall, two plinths with goods, a rug and a pendant, all inside the shell unit (`dressMarketplaceShell`) | `final/interior-fashion-atelier.png`, `final/interior-beauty-salon.png` |
+| Black gaps in the halls | Internal walls stopped at 3.34 m under a 4.88 m slab, and service doorways had no leaf | Walls now reach the plate ceiling (`roomWallHeight = height - 0.2`); every service door has a solid leaf, a handle and a name plate | `final/03-north-aisle.png`, `final/11-service-door.png` |
+| Ceiling went black in the middle | The 124 m ceiling was one quad, so its lighting was read at four corners | The ceiling slab is segmented (6 m) and its own warm glow is stronger, so a large hall stays lit | `final/01-promenade.png` |
+| Signage unverified | The capture browser had no fonts, so canvas text could not render | The capture host now loads DejaVu through fontconfig. Signage renders and fits: shop names, `ATELIER ROW` inside the room, and the full LoftLine departures board | `final/09-metro-board.png`, `final/10-entrance.png` |
+| No exit from a shell | `exitShell()` existed but nothing in the UI called it | Escape leaves a room shell, and a `Leave <destination> · Esc` control sits at the top of the screen while inside a room shell (not in the open halls) | see open defect 1 |
+| Handheld HUD | The map panel and stick covered much of a 412 x 915 view | Hotspot picks the phone map at 104 x 84 with compact actions, and the phone stick scale is capped at 0.82 | `final/mobile-*.png` |
+
+Entry and exit were walked for the whole level in one run; each result is in
+`docs/qa/final/report.json` (`entries[]`: label seen, room entered, distance from the door after
+Escape).
+
 ### Open defects (block a merge)
 
-1. **An entered destination is an empty white room.** The furniture of a Lower Level room stays in
-the shared level, so it is hidden together with the street when the player enters that room's
-shell. `ll-21-inside-shop.png` shows the result. This is the main blocker: the level looks right
-from the street and empty from inside.
-2. **Black gaps in the public halls.** `ll-03-lift-lobby.png` and `ll-11-support-aisle.png` show a
-wide black band between the floor and the ceiling: wall and lift-bank geometry is missing where
-the halls meet the rows, and the Bank A banks did not appear at the shafts. The hall edges are not
-closed.
-3. **The promenade ceiling is not consistent.** `ll-90-lookup-promenade.png` shows a lit ceiling
-from the same spot where `ll-02` shows black above the shopfronts.
-4. **Sign text could not be verified in this environment.** The capture browser has no system
-fonts, so every canvas sign renders blank here. The fit fix is in, but the lettering is unseen.
-5. **Keyboard entry works, keyboard exit did not.** `e` moved the player into the shell
-(`ll-21`), but `Escape` did not leave it. The exit button path was not exercised.
-6. **Two players were not run in the browser.** The door pair is covered by the socket test in
-`server/test/lower-level-marketplace.test.mjs`, not by this pass.
-7. **The mobile HUD is cramped.** `ll-31` shows the map panel covering the top right and the
-walk pad over the floor; the layout holds but the view is small.
+1. **The exit does not clear the room state.** Escape moves the avatar back to the doorway
+(distance 2.9-4.4 m from the door probe), but `shellId` stays set and the `Leave` control stays on
+screen, so the client still believes the player is in the room. The exit spawn also lands nearer
+the door than the plan's outside point. This must be fixed before merge.
+2. **Three support destinations do not open from the street.** `market-kitchen`, `market-vendors`
+and `market-specialty` answered `Ride Elevator` or no action, because a lift or exit anchor is the
+nearer action at their doors. Their entrance anchors need to win inside the service aisle.
+3. **Some interiors show a black window band.** `final/interior-beauty-salon.png` has a dark strip
+across the back wall at shelf height, where a window opening looks onto the hidden street.
+4. **Bank A is still weakly modelled.** The lift lobby shot shows a plain bank block; the cars,
+jambs and indicator are there but the surround needs depth against the wall.
+5. **Two-player capture is partial** (see the note under the report). Shared occupancy and the
+socket-level door pair pass in tests; live two-client screenshots are only partly captured.
 
-**Result: not ready to merge.** Items 1 and 2 change what the player sees on arrival and inside a
-shop, and both need geometry work before this level ships.
+**Result: still not ready to merge.** The interiors, gaps, ceiling and signage are fixed and
+shown; the exit state and the three blocked entrances are not.
 
 ## 7. Files changed
 

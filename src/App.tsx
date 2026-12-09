@@ -47,7 +47,7 @@ import { FirstLoginPassword } from './components/FirstLoginPassword';
 import { SocialPanel } from './hud/SocialPanel';
 import { PlayerCard } from './hud/PlayerCard';
 import { isSameScene } from '../shared/presence.mjs';
-import { levelForLocation, shellAt, suiteShellForRoom } from '../shared/meridian-shells.mjs';
+import { levelForLocation, shellAt, shellById, suiteShellForRoom } from '../shared/meridian-shells.mjs';
 import type { BuildAssetDetails, BuildController, SocialIntent } from './hud/types';
 import {
   CREATOR_THEME_PRESETS,
@@ -2844,6 +2844,18 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       if (doorTerminalOpen || elevatorModalOpen) {
         return;
       }
+      // Inside a destination: Escape leaves it through the door that was used.
+      if (
+        e.key === 'Escape' &&
+        shellId &&
+        shellById(shellId)?.category !== 'circulation' &&
+        mode !== 'edit' &&
+        !studioBridge?.active
+      ) {
+        e.preventDefault();
+        session.exitShell();
+        return;
+      }
       if (e.key === 'h' || e.key === 'H') {
         setDockCollapsed((c) => !c);
       } else if ((e.key === 'v' || e.key === 'V') && gameplayAllowed) {
@@ -3724,7 +3736,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     : location === 'lobby'
     ? 'Lobby'
     : location === 'marketplace'
-    ? 'Level B1 · Shops, food hall & metro'
+    ? 'Level LL · Shops, food hall & metro'
     : location === 'casino'
     ? 'Gaming floor'
     : location === 'food_court'
@@ -3940,6 +3952,16 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
       {/* Unified gameplay interface: minimal top HUD, thumb controls,
           contextual actions and build tools. */}
+      {shellId && gameplayAllowed && shellById(shellId)?.category !== 'circulation' ? (
+        <button
+          type="button"
+          onClick={() => session.exitShell()}
+          className="fixed left-1/2 top-[max(10px,env(safe-area-inset-top))] z-[60] -translate-x-1/2 rounded-full border border-white/25 bg-black/70 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-white backdrop-blur ll-focus"
+        >
+          Leave {shellById(shellId)?.name ?? 'this room'} · Esc
+        </button>
+      ) : null}
+
       <GameInterface
         device={device}
         viewMode={viewMode}

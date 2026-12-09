@@ -27,7 +27,7 @@ interface MiniMapProps {
 }
 
 const SIZES = {
-  sm: { width: 132, height: 108 },
+  sm: { width: 104, height: 84 },
   md: { width: 208, height: 152 },
   lg: { width: 176, height: 136 },
 } as const;

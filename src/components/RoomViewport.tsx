@@ -1471,6 +1471,28 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       for (const id of AMENITY_IDS) amenityContainers[id].visible = loc === id;
     };
 
+    // Keeping the shared structure and the open halls visible while one room is
+    // isolated: a destination door must look onto the promenade, never onto a
+    // black hole left by the hidden street.
+    const isolationKeep = (key: string, unitId: string): THREE.Object3D[] => {
+      const keep: THREE.Object3D[] = [];
+      const raycast = shellManagerRaycast[key];
+      if (raycast) keep.push(raycast);
+      const unitGroup = handles.shellManagers[key]?.group(unitId);
+      const parent = unitGroup?.parent;
+      if (!parent) return keep;
+      const amenityId = key.startsWith('amenity:') ? (key.slice('amenity:'.length) as AmenityId) : null;
+      const units = amenityId ? amenities[amenityId].shells : null;
+      const halls = new Set<THREE.Object3D>();
+      if (units) {
+        for (const unit of units.values()) if (unit.alwaysLoaded) halls.add(unit.group);
+      }
+      for (const child of parent.children) {
+        if (child.userData.sharedStructure || halls.has(child)) keep.push(child);
+      }
+      return keep;
+    };
+
     // Persisted designs are applied on top of the committed defaults. A fetch
     // failure leaves the committed geometry in place; the room is never blank.
     for (const [key, manager] of Object.entries(shellManagers)) {
@@ -6202,7 +6224,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           for (const [key, manager] of Object.entries(handles.shellManagers)) {
             manager.isolate(
               unitNow?.key === key ? unitNow.unitId : null,
-              unitNow?.key === key && shellManagerRaycast[key] ? [shellManagerRaycast[key]] : []
+              unitNow?.key === key && unitNow ? isolationKeep(key, unitNow.unitId) : []
             );
           }
           const volume = unitNow?.shell ? shellVolume(unitNow.shell) : null;
@@ -6738,10 +6760,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             currentShell.category !== 'circulation' &&
             shellUnitId
           ) {
-            manager.isolate(
-              shellUnitId,
-              shellManagerRaycast[key] ? [shellManagerRaycast[key]] : []
-            );
+            manager.isolate(shellUnitId, isolationKeep(key, shellUnitId));
           } else {
             manager.isolate(null);
           }

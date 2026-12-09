@@ -1303,6 +1303,28 @@ button:active:not(:disabled),
     background: rgba(24, 28, 44, 0.78);
     color: #fff;
   }
+  /* Handheld: the map is a glance panel, not a second screen. */
+  @media (max-width: 480px) {
+    .ll-minimap__frame {
+      width: 104px !important;
+      height: 84px !important;
+    }
+    .ll-minimap__action {
+      min-height: 20px;
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      gap: 2px;
+    }
+    .ll-minimap__place {
+      font-size: 10px;
+    }
+    .ll-minimap__north {
+      font-size: 10px;
+    }
+    .ll-minimap__zoom-buttons {
+      bottom: 18px;
+    }
+  }
 }
 
 @layer components {

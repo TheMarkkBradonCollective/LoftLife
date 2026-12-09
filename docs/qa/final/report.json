@@ -1,0 +1,315 @@
+{
+  "entries": [
+    {
+      "id": "market-storage",
+      "label": null,
+      "inside": false,
+      "out": true,
+      "exitDistance": 0
+    },
+    {
+      "id": "market-staff",
+      "label": null,
+      "inside": false,
+      "out": true,
+      "exitDistance": 0
+    },
+    {
+      "id": "market-restrooms",
+      "label": null,
+      "inside": false,
+      "out": true,
+      "exitDistance": 0
+    },
+    {
+      "id": "market-maintenance",
+      "label": null,
+      "inside": false,
+      "out": true,
+      "exitDistance": 0
+    },
+    {
+      "id": "market-loading",
+      "label": null,
+      "inside": false,
+      "out": true,
+      "exitDistance": 0
+    },
+    {
+      "id": "market-kitchen",
+      "label": "Press E · Ride Elevator",
+      "inside": false,
+      "out": true,
+      "exitDistance": 0.6
+    },
+    {
+      "id": "market-vendors",
+      "label": null,
+      "inside": false,
+      "out": true,
+      "exitDistance": 0
+    },
+    {
+      "id": "market-specialty",
+      "label": null,
+      "inside": false,
+      "out": true,
+      "exitDistance": 0
+    },
+    {
+      "id": "fashion-atelier",
+      "label": "Press E · Atelier Row",
+      "inside": true,
+      "out": false,
+      "exitDistance": 4.35
+    },
+    {
+      "id": "fashion-denim",
+      "label": "Press E · Denim House",
+      "inside": true,
+      "out": false,
+      "exitDistance": 4.35
+    },
+    {
+      "id": "fashion-footwear",
+      "label": "Press E · Footwear Hall",
+      "inside": true,
+      "out": false,
+      "exitDistance": 4.35
+    },
+    {
+      "id": "fashion-accessories",
+      "label": "Press E · Accessories Gallery",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "beauty-salon",
+      "label": "Press E · Meridian Hair Salon",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "beauty-barber",
+      "label": "Press E · Barber Room",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "beauty-makeup",
+      "label": "Press E · Makeup Atelier",
+      "inside": true,
+      "out": false,
+      "exitDistance": 4.35
+    },
+    {
+      "id": "beauty-studio",
+      "label": "Press E · Style Studio & Customisation",
+      "inside": true,
+      "out": false,
+      "exitDistance": 4.35
+    },
+    {
+      "id": "fashion-tailoring",
+      "label": "Press E · Tailoring & Alterations",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "fashion-preview",
+      "label": "Press E · Preview & Fitting Rooms",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "fashion-boutique-b",
+      "label": "Press E · Contemporary Edit",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "fashion-boutique-a",
+      "label": "Press E · Meridian Boutique",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "fashion-design-studio",
+      "label": "Press E · Design Studio",
+      "inside": false,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "beauty-retail",
+      "label": "Press E · Beauty Retail",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "beauty-waiting",
+      "label": "Press E · Beauty Waiting Lounge",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "beauty-nails",
+      "label": "Press E · Nail Studio",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "beauty-retail-2",
+      "label": "Press E · Fragrance Hall",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "fashion-boutique-c",
+      "label": "Press E · Evening & Occasion",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "fashion-boutique-d",
+      "label": "Press E · Resortwear",
+      "inside": true,
+      "out": false,
+      "exitDistance": 2.88
+    },
+    {
+      "id": "fashion-lounge",
+      "label": "Press E · Fashion Lounge",
+      "inside": true,
+      "out": false,
+      "exitDistance": 2.88
+    },
+    {
+      "id": "fashion-stock",
+      "label": "Press E · Fashion Stockroom",
+      "inside": true,
+      "out": false,
+      "exitDistance": 2.88
+    },
+    {
+      "id": "fashion-prow-salon",
+      "label": "Press E · Prow Salon",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "beauty-stock",
+      "label": "Press E · Beauty Stockroom",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "beauty-treatment",
+      "label": "Press E · Treatment Rooms",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "beauty-prow-lounge",
+      "label": "Press E · Prow Beauty Lounge",
+      "inside": true,
+      "out": false,
+      "exitDistance": 2.88
+    },
+    {
+      "id": "market-convenience",
+      "label": "Press E · Meridian Convenience",
+      "inside": true,
+      "out": false,
+      "exitDistance": 2.88
+    },
+    {
+      "id": "market-home-furniture",
+      "label": "Press E · Furniture Showroom",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "market-home-living",
+      "label": "Press E · Living & Bedroom Hall",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "market-home-showroom",
+      "label": "Press E · Interior Design Showroom",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "market-home-lighting",
+      "label": "Press E · Lighting Atelier",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "market-food-hall",
+      "label": "Press E · Marketplace Food Hall",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "market-arcade",
+      "label": "Press E · Arcade & Social",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.61
+    },
+    {
+      "id": "market-metro-shops",
+      "label": "Press E · Metro News & Goods",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "market-arcade-bar",
+      "label": "Press E · Arcade Bar",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    },
+    {
+      "id": "market-metro-sundries",
+      "label": "Press E · Metro Sundries",
+      "inside": true,
+      "out": false,
+      "exitDistance": 3.6
+    }
+  ],
+  "interiors": [],
+  "twoPlayer": {
+    "a": "LEAVE ATELIER ROW · ESC HEALTH 100 STAMINA 100 HUNGER 100 THIRST 100 N WIDE Meridian Marketplace Level LL · Shops, food hall & metro MAP FLOOR LOFTLIFE Meridian",
+    "b": "LEAVE ATELIER ROW · ESC HEALTH 100 STAMINA 100 HUNGER 100 THIRST 100 N WIDE Meridian Marketplace Level LL · Shops, food hall & metro MAP FLOOR LOFTLIFE Meridian",
+    "bAfterLeave": {
+      "x": -56.55614674589207,
+      "z": -32.139103626009025
+    },
+    "bStillInside": true
+  }
+}
