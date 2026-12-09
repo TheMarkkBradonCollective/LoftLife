@@ -196,14 +196,27 @@ QA runtime script: 40/40 checks passed against the running gateway
 | B1 showed as “Suites 001–011” in the directory | The default label in the floor rail | B1 reads “The Marketplace (B1)” |
 | The roof chat/room banner showed the wrong count after re-entry | QA script compared a fixed count | Test fixed; server behaviour was correct |
 
+### Final QA corrections (second round)
+
+| # | Item | Result |
+| --- | --- | --- |
+| 1 | Walk pool, bar, lounge, cabanas, arrival court | **Partial** — the character reached the Roof and walked on the deck (server positions moved from `-1, -14.5` to `-6.4, -20.9` and, in an earlier run, to `30, -23.2`), but movement input stopped when the preview socket dropped into “Reconnecting…”. A full tour with a picture at each area is **outstanding** |
+| 2 | Plan caption overlap | **Fixed** — the caption is one short line (`LEVEL R` / `ROOF`) on the left and the plate note is right-aligned on the same baseline, so the two cannot collide. At 390 × 844 the sheet is too short for a title block, so the caption is left out there and the header carries `Roof (R)` |
+| 3 | Map header after the label fix | **Pass** — header `Roof · Pool, Bar & Lounge · Roof (R)`, rail badge `R`, plan chip `ROOF (R)`, no “Level 9” anywhere |
+| 4 | Multiplayer visual check | **Not verified visually** — the preview refuses a second browser context (403), so a second rendered client cannot be launched here. Gateway-level co-presence stays as proven by the 40 runtime checks |
+| 5 | Android device | **Outstanding** — no device and no emulator on this machine |
+| 6 | Regression | **Pass** — `npx tsc --noEmit`, 619/619 tests, `check:meridian`, `check:meridian-shells`, `check:docs`, `check:interior-design`, and 40/40 live runtime checks |
+
 ### Still open
 
-- The plan caption under the map can overlap its second line on the Roof, because
-the level name is long. The caption is canvas text; it needs a width-limited draw.
-- A second rendered browser client, a physical Android device, and walking to each
-named area with the character are **not** verified. The roof shots below are real
-client frames, but the three “area” pictures in section 7 are still renders of the
-same builder, not client frames.
+- The character walkthrough of every named roof area, with a client picture at
+each, is not complete. The three “area” pictures in section 7 are renders of the
+roof builder, not client frames.
+- A second rendered browser client and a physical Android device (portrait and
+landscape) are not tested.
+- `?dev=capture-interior&shot=roof-*` keeps the client on the Roof now, but the
+scripted pose does not move the avatar, so capture mode cannot stand in for the
+walkthrough yet.
 
 ## 7. Screenshots
 
@@ -232,11 +245,14 @@ Desktop (1600 × 900) and phone (390 × 844), rendered from
 
 ![Walking the deck after arrival](screenshots/runtime-roof-deck-walk.png)
 
-![The building map on the Roof: rail badge R, plan caption LEVEL R](screenshots/runtime-roof-map.png)
+![The building map on the Roof: rail badge R, header Roof (R), caption LEVEL R / ROOF](screenshots/runtime-roof-map.png)
 
-These four are the actual game client, not the preview page. The map frame was
-taken before the last header label fix, so its header still shows “Level 9”; the
-fix is in the code and typechecks, but that frame was not re-shot.
+![The same map at 390 × 844: header Roof (R), badge R, no caption over the plan](screenshots/runtime-roof-map-phone.png)
+
+These are the actual game client, not the preview page. The map frames were
+re-shot after the label and caption fixes: the header reads `Roof · Pool, Bar &
+Lounge · Roof (R)`, the rail badge is `R`, and the caption is `LEVEL R / ROOF`
+with `PLATE · CLG 5.40 m` on the right of the same baseline.
 
 The four client capture shots (`roof`, `roof-pool`, `roof-bar`, `roof-lounge`)
 stay in `src/App.tsx` and `src/components/RoomViewport.tsx` for a normal
