@@ -3508,6 +3508,7 @@ const WORLD_SET = [
   ['floor_panel_concrete', 'Concrete Floor Slab', 'structure', 'floors', [2, 2], 80, 'floor_panel', { variant: 'concrete' }, 'concrete', 'Polished concrete floor slab with a control joint.'],
   ['floor_panel_checker', 'Checkerboard Tile Floor', 'structure', 'floors', [2, 2], 85, 'floor_panel', { variant: 'checker' }, 'tile', 'Classic checkerboard floor in grey and cream.'],
   ['floor_panel_stone', 'Stone Floor Slab', 'structure', 'floors', [2, 2], 95, 'floor_panel', { variant: 'stone' }, 'stone', 'Large stone slab floor with a fine joint.'],
+  ['floor_panel_slate', 'Slate Floor Slab', 'structure', 'floors', [2, 2], 100, 'floor_panel', { variant: 'slate' }, 'stone', 'Dark slate floor slab with a fine joint.'],
   ['door_white', 'White Interior Door', 'structure', 'doors', [1, 1], 240, 'interior_door', {}, 'paint', 'White panelled interior door with a matching casing and black lever.', 'wall'],
   ['door_black', 'Black Interior Door', 'structure', 'doors', [1, 1], 240, 'interior_door', {}, 'door_black', 'Matte black panelled interior door with a matching casing and steel lever.', 'wall'],
   ['door_frame', 'Door Frame Opening', 'structure', 'doors', [1, 1], 140, 'door_frame', {}, 'paint', 'Painted door surround for an open doorway.', 'wall'],

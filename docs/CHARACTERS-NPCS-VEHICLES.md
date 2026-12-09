@@ -1,9 +1,13 @@
 # Characters, city population and vehicles
 
-This is the implementation record for the Kenney character/vehicle expansion: what was imported,
-what is deliberately **not** used, how NPCs and vehicles work inside TheCity, and what was actually
-tested. The visual asset catalogue is documented separately in
-[KENNEY-ASSET-LIBRARY.md](KENNEY-ASSET-LIBRARY.md).
+> **History note (2026-12):** the imported third-party asset library described below has been
+> removed from the project. Only LoftLife-authored models remain in the catalog and in
+> `public/models/loftlife-creator` and `public/models/loftlife-cast`. This page is kept as the
+> record of that earlier character/vehicle expansion; references to imported kits no longer
+> describe the current build.
+
+This is the implementation record for the character/vehicle expansion: what was imported, what is
+deliberately **not** used, how NPCs and vehicles work inside TheCity, and what was actually tested.
 
 ---
 
@@ -14,9 +18,9 @@ tested. The visual asset catalogue is documented separately in
 | Character assets inspected | 51 classified humanoid/accessibility records from 6 character-bearing kits |
 | Player avatars | **Unchanged** custom LoftLife rig; no imported model is player-compatible |
 | NPC population | 50 deterministic agents on high, 34 medium, 20 low |
-| NPC rendering | Full animated rigs near the player, static Kenney pedestrians in the middle distance, nothing far away |
+| NPC rendering | Full animated rigs near the player, no distant static props (imported pedestrians removed) |
 | Animation states | 13 shared states, server-validated, distance-driven gait |
-| Vehicle catalogue | 134 imported models in 12 groups, with real previews |
+| Vehicle catalogue | Removed with the imported library; the live fleet is procedural |
 | Live city fleet | Procedural cars (including 4 ambient taxis), 4 buses, 2 three-car metro trains, 6 parked cars |
 | Transit | Existing server-owned LoftLine routes, taxi hailing, rail and 15 taxi destinations preserved |
 | Free driving | **Not added**; vehicle enter/exit animation and interaction points are ready for it |
@@ -100,8 +104,8 @@ Multiplayer: `App.tsx` derives the local state from actual pose speed, `RoomView
 speed and sends the full state set, and `server/realtime.mjs` accepts only normalized states. Remote
 avatars are rendered with the same rig and animation function as the local player.
 
-**Honest limitation:** the Kenney kits contain no skeleton, skinning or animation clips. The
-movement quality comes from the existing LoftLife procedural rig, not from imported animation data.
+**Honest limitation:** the imported kits had no skeleton, skinning or animation clips. All
+movement comes from the existing LoftLife procedural rig.
 
 ---
 
@@ -184,9 +188,8 @@ filters with the same labels.
 
 ## 7. Vehicles in the world
 
-The live city uses procedural meshes to match LoftLife's visual identity; imported vehicles remain
-placeable catalogue assets. This is deliberate: mixing the low-poly Kenney cars into moving traffic
-would break the consistent look of the city's hand-built vehicles.
+The live city uses procedural meshes to match LoftLife's visual identity. Imported vehicles were
+removed with the rest of the third-party library, so every moving and parked car is hand-built.
 
 - **16 moving cars** across the major avenue and diagonal corridors: sedans, SUVs, coupes and four
   ambient taxis. They accelerate, brake at signals, stop for kerbside pauses and resume. The
@@ -235,9 +238,7 @@ here.
 - **Two-tier crowd LOD** with hard caps per quality (see §5); hidden agents cost nothing.
 - **Population cap** independent of city size; agents are recycled, never all simulated.
 - **Shared animation function** for player and NPC rigs; no per-agent animation clips or mixers.
-- **Model caching** through `kenneyRuntime` (deduped loads, LRU eviction, pending rebuild).
-- **Lazy loading**: distant Kenney characters are only requested when an agent reaches the prop tier;
-  the first 12 pedestrian models are warmed in the background.
+- **No imported model loader**: crowd rendering uses shared procedural rigs only.
 - **Pooled rigs**: at most 10 rig instances exist; the farthest is reclaimed when the budget is full.
 - **No extra network traffic**: NPCs are local and deterministic; only players' animation states are
   sent, at the existing movement rate.
@@ -314,8 +315,8 @@ tests cover server state; they do not replace a two-device visual acceptance run
 
 ## 13. Known limitations
 
-1. **No rigged/animated Kenney characters exist in the available collection.** Imported characters are
-   static; all movement comes from the LoftLife rig.
+1. **The imported character kits had no rigged/animated models.** They were removed; all movement
+   comes from the LoftLife rig.
 2. **Toon and Animated character kits could not be inspected** because they are absent from the source
    collection; see §2.
 3. **Distant NPCs do not animate.** They bob slightly while moving and face their travel direction;

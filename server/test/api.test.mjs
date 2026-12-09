@@ -203,7 +203,7 @@ test('purchases are server-priced, idempotent and reject overspend', async () =>
 
   const bought = await api('POST', '/api/economy/purchase', {
     token: account.token,
-    body: { catalogId: 'plush_sofa', idempotencyKey: key },
+    body: { catalogId: 'world_print_pink', idempotencyKey: key },
   });
   assert.equal(bought.status, 200);
   assert.equal(bought.json.item.currency, 'yuanzi');
@@ -213,7 +213,7 @@ test('purchases are server-priced, idempotent and reject overspend', async () =>
   // Replaying the same key must not charge twice.
   const replay = await api('POST', '/api/economy/purchase', {
     token: account.token,
-    body: { catalogId: 'plush_sofa', idempotencyKey: key },
+    body: { catalogId: 'world_print_pink', idempotencyKey: key },
   });
   assert.equal(replay.status, 200);
   assert.equal(replay.json.duplicate, true);
@@ -222,16 +222,16 @@ test('purchases are server-priced, idempotent and reject overspend', async () =>
   // The client cannot dictate the price.
   const cheap = await api('POST', '/api/economy/purchase', {
     token: account.token,
-    body: { catalogId: 'coffee_table', price: 1, idempotencyKey: `pur_${uniq()}` },
+    body: { catalogId: 'world_succulent', price: 1, idempotencyKey: `pur_${uniq()}` },
   });
   assert.equal(cheap.status, 200);
   assert.equal(cheap.json.item.currency, 'tongbao');
-  assert.equal(cheap.json.wallet.tongbao, 100 - 95);
+  assert.equal(cheap.json.wallet.tongbao, 100 - 45);
   assert.equal(cheap.json.wallet.yuanzi, 180);
 
   const overspend = await api('POST', '/api/economy/purchase', {
     token: account.token,
-    body: { catalogId: 'fireplace', idempotencyKey: `pur_${uniq()}` },
+    body: { catalogId: 'world_fire_pit', idempotencyKey: `pur_${uniq()}` },
   });
   assert.equal(overspend.status, 402);
   assert.equal(overspend.json.code, 'insufficient_funds');
@@ -322,7 +322,7 @@ test('suite saves validate furniture and persist', async () => {
   const outOfRange = await api('PUT', '/api/suite', {
     token: account.token,
     body: {
-      items: [{ uid: 'a', catalogId: 'plush_sofa', gx: 99, gz: 1, rot: 0, color: '#ffffff' }],
+      items: [{ uid: 'a', catalogId: 'world_sofa_charcoal', gx: 99, gz: 1, rot: 0, color: '#ffffff' }],
     },
   });
   assert.equal(outOfRange.status, 400);
@@ -331,7 +331,7 @@ test('suite saves validate furniture and persist', async () => {
     token: account.token,
     body: {
       name: 'Neon Loft',
-      items: [{ uid: 'a', catalogId: 'plush_sofa', gx: 3, gz: 4, rot: 2, color: '#e6dfd3' }],
+      items: [{ uid: 'a', catalogId: 'world_sofa_charcoal', gx: 3, gz: 4, rot: 2, color: '#e6dfd3' }],
       surfaces: { floor: 'terrazzo', wall: 'sage_plaster' },
       mood: 'night',
     },
@@ -349,8 +349,8 @@ test('multi-storey suites persist levels and per-storey finishes', async () => {
   const body = {
     name: 'Stacked Loft',
     items: [
-      { uid: 'g1', catalogId: 'plush_sofa', gx: 2, gz: 2, rot: 0, color: '#e6dfd3' },
-      { uid: 'u1', catalogId: 'plush_sofa', gx: 2, gz: 2, rot: 0, color: '#e6dfd3', level: 1 },
+      { uid: 'g1', catalogId: 'world_sofa_charcoal', gx: 2, gz: 2, rot: 0, color: '#e6dfd3' },
+      { uid: 'u1', catalogId: 'world_sofa_charcoal', gx: 2, gz: 2, rot: 0, color: '#e6dfd3', level: 1 },
       { uid: 's1', catalogId: 'stairs_straight', gx: 5, gz: 5, rot: 0, color: '#e6dfd3' },
     ],
     surfaces: {
@@ -376,7 +376,7 @@ test('multi-storey suites persist levels and per-storey finishes', async () => {
     token: account.token,
     body: {
       ...body,
-      items: [{ uid: 'x1', catalogId: 'plush_sofa', gx: 1, gz: 1, rot: 0, color: '#e6dfd3', level: 4 }],
+      items: [{ uid: 'x1', catalogId: 'world_sofa_charcoal', gx: 1, gz: 1, rot: 0, color: '#e6dfd3', level: 4 }],
     },
   });
   assert.equal(tooHigh.status, 400);
@@ -441,7 +441,7 @@ test('world access modes gate entry and editing', async () => {
   const editorSave = await api('PUT', `/api/worlds/${worldId}/state`, {
     token: friend.token,
     body: {
-      items: [{ uid: 'x', catalogId: 'bar_stool', gx: 1, gz: 1, rot: 0, color: '#e6dfd3' }],
+      items: [{ uid: 'x', catalogId: 'world_bar_stool_black', gx: 1, gz: 1, rot: 0, color: '#e6dfd3' }],
       mood: 'golden',
     },
   });

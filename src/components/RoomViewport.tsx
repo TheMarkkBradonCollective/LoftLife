@@ -20,7 +20,6 @@ import { buildFurnitureGroup, updateFurnitureAnimations } from '../game/furnitur
 import { deviceIdForPlacement, mediaKindForCatalog, mediaPromptForKind } from '../../shared/media.mjs';
 import { findMediaPrompt, registerMediaRig, unregisterMediaRig, type MediaTarget } from '../game/mediaRigs';
 import { MediaStage, type MediaDeviceView } from '../game/mediaStage';
-import { preloadImportedFurniture } from '../game/importedFurniture';
 import {
   findPath,
   getEffectiveSize,
@@ -54,7 +53,6 @@ import { createWindowPortals } from '../game/windowPortal';
 import { createMirrorBudget } from '../game/mirrors';
 import { lightZoneId } from '../../shared/light-fixtures.mjs';
 import { isSameScene } from '../../shared/presence.mjs';
-import { kenneyAssetVersion, subscribeKenneyAssets } from '../game/assets/kenneyRuntime';
 import { findCityVenueAt } from '../game/venueInterior';
 import type { VenueId } from '../game/venues';
 import { buildAirportTerminal } from '../game/airportBuilder';
@@ -721,22 +719,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     cityCaptureCameraRef.current = CITY_CAPTURE_SHOTS[shot].camera ?? null;
   }, [devCaptureSpawn]);
   const [webglError, setWebglError] = useState(false);
-  const [importedFurnitureRevision, setImportedFurnitureRevision] = useState(0);
-  const [kenneyRevision, setKenneyRevision] = useState(0);
   // Thin outlines for every selected piece (multi-select).
   const selectionHelpersRef = useRef<Map<string, THREE.BoxHelper>>(new Map());
 
-  useEffect(() => {
-    let cancelled = false;
-    void preloadImportedFurniture().then((revision) => {
-      if (!cancelled && revision > 0) setImportedFurnitureRevision(revision);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => subscribeKenneyAssets(() => setKenneyRevision(kenneyAssetVersion())), []);
   // Camera distance/position captured the first time Z zoomed in, so the second
   // press returns to the exact previous view instead of a default.
   const zoomStateRef = useRef<{
@@ -7081,7 +7066,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
     for (const item of activeItems) {
       const prevGrp = h.furnitureMap.get(item.uid);
-      const sig = `${item.catalogId}|${item.color}|${item.active ? 1 : 0}|${item.brightness ?? 1}|${item.colorTemp ?? 'warm'}|${item.finish ?? ''}|${item.scale ?? 1}|${importedFurnitureRevision}|${kenneyRevision}`;
+      const sig = `${item.catalogId}|${item.color}|${item.active ? 1 : 0}|${item.brightness ?? 1}|${item.colorTemp ?? 'warm'}|${item.finish ?? ''}|${item.scale ?? 1}`;
       const needsRebuild = !prevGrp || prevGrp.userData.sig !== sig;
 
       if (needsRebuild) {
@@ -7122,7 +7107,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         prevGrp.visible = !(location === 'room' && item.uid === movingUid);
       }
     }
-  }, [activeItems, movingUid, location, importedFurnitureRevision, kenneyRevision]);
+  }, [activeItems, movingUid, location]);
 
   // Rebuild stacked storeys when the stack changes, and show at most the active
   // storey plus the ones below it (upper floors never occlude the build view).
@@ -7161,7 +7146,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       return;
     }
 
-    const nextGhostKey = `${activeCatalogId}|${importedFurnitureRevision}|${ghostFinish ?? ''}|${ghostScale}`;
+    const nextGhostKey = `${activeCatalogId}|${ghostFinish ?? ''}|${ghostScale}`;
     if (h.ghostKey !== nextGhostKey) {
       if (h.ghostGroup) h.scene.remove(h.ghostGroup);
       const g = buildFurnitureGroup(
@@ -7200,7 +7185,6 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     placingYaw,
     snap.rotation,
     activeItems,
-    importedFurnitureRevision,
   ]);
 
   // Sync Selection Outline Box

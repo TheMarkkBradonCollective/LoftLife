@@ -116,7 +116,7 @@ test('purchases debit only the currency the item is priced in', async () => {
   const key = `buy_note_${uniq()}`;
   const bought = await api('POST', '/api/economy/purchase', {
     token: player.token,
-    body: { catalogId: 'plush_sofa', idempotencyKey: key },
+    body: { catalogId: 'world_print_pink', idempotencyKey: key },
   });
   assert.equal(bought.status, 200, JSON.stringify(bought.json));
   assert.equal(bought.json.item.currency, 'yuanzi');
@@ -125,7 +125,7 @@ test('purchases debit only the currency the item is priced in', async () => {
 
   const replay = await api('POST', '/api/economy/purchase', {
     token: player.token,
-    body: { catalogId: 'plush_sofa', idempotencyKey: key },
+    body: { catalogId: 'world_print_pink', idempotencyKey: key },
   });
   assert.equal(replay.status, 200);
   assert.equal(replay.json.duplicate, true);
@@ -133,17 +133,17 @@ test('purchases debit only the currency the item is priced in', async () => {
 
   const coins = await api('POST', '/api/economy/purchase', {
     token: player.token,
-    body: { catalogId: 'wall_art', price: 1, idempotencyKey: `buy_coin_${uniq()}` },
+    body: { catalogId: 'world_succulent', price: 1, idempotencyKey: `buy_coin_${uniq()}` },
   });
   assert.equal(coins.status, 200, JSON.stringify(coins.json));
   assert.equal(coins.json.item.currency, 'tongbao');
-  assert.equal(coins.json.item.price, 65, 'the client cannot dictate the price');
-  assert.equal(coins.json.wallet.tongbao, 100 - 65);
+  assert.equal(coins.json.item.price, 45, 'the client cannot dictate the price');
+  assert.equal(coins.json.wallet.tongbao, 100 - 45);
   assert.equal(coins.json.wallet.yuanzi, 180, 'a Tongbao purchase must not touch notes');
 
   const overspend = await api('POST', '/api/economy/purchase', {
     token: player.token,
-    body: { catalogId: 'fireplace', idempotencyKey: `buy_big_${uniq()}` },
+    body: { catalogId: 'world_fire_pit', idempotencyKey: `buy_big_${uniq()}` },
   });
   assert.equal(overspend.status, 402);
   assert.equal(overspend.json.code, 'insufficient_funds');
@@ -155,7 +155,7 @@ test('purchases debit only the currency the item is priced in', async () => {
     body: { catalogId: 'free_money', idempotencyKey: `buy_none_${uniq()}` },
   });
   assert.equal(unknown.status, 404);
-  assert.ok((await inventory(player.token)).some((entry) => entry.catalogId === 'wall_art'));
+  assert.ok((await inventory(player.token)).some((entry) => entry.catalogId === 'world_succulent'));
 });
 
 test('the daily reward pays both currencies once per window', async () => {
@@ -244,10 +244,10 @@ test('staff adjustments and refunds name their currency and stay audited', async
 
   const bought = await api('POST', '/api/economy/purchase', {
     token: player.token,
-    body: { catalogId: 'wall_art', idempotencyKey: `refund_buy_${uniq()}` },
+    body: { catalogId: 'world_succulent', idempotencyKey: `refund_buy_${uniq()}` },
   });
   assert.equal(bought.status, 200);
-  assert.equal(bought.json.wallet.tongbao, 140 - 65);
+  assert.equal(bought.json.wallet.tongbao, 140 - 45);
 
   const refunded = await api('POST', '/api/admin/economy/refund', {
     token: admin.token,

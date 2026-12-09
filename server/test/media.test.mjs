@@ -167,11 +167,11 @@ test('the queue, skip and master volume stay on the device', () => {
 test('a DJ deck crossfades two queues and speakers share its zone', () => {
   const space = 'venue:nightclub';
   const deviceId = 'audio:venue:nightclub';
-  assert.equal(deviceIdForPlacement(space, 'speaker_stack', 'left'), deviceId);
-  assert.equal(deviceIdForPlacement(space, 'dj_deck', 'booth'), deviceId);
-  assert.equal(deviceIdForPlacement(space, 'media_tv', 'screen'), `tv:${space}:item:screen`);
-  assert.equal(mediaKindForCatalog('tv_wall_mount'), 'tv');
-  assert.equal(mediaKindForCatalog('record_console'), 'speaker');
+  assert.equal(deviceIdForPlacement(space, 'world_speaker_floor', 'left'), deviceId);
+  assert.equal(deviceIdForPlacement(space, 'world_dj_booth', 'booth'), deviceId);
+  assert.equal(deviceIdForPlacement(space, 'world_tv_flat', 'screen'), `tv:${space}:item:screen`);
+  assert.equal(mediaKindForCatalog('wall_mounted_tv'), 'tv');
+  assert.equal(mediaKindForCatalog('world_tv_console_black'), 'speaker');
 
   const loaded = play(space, deviceId, 5_000, { presentation: 'dj' });
   const other = runMediaCommand({

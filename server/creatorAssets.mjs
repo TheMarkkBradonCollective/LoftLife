@@ -11,7 +11,6 @@
  */
 import { audit, db, now } from './db.mjs';
 import { EXPANSION_BY_ID } from '../shared/catalog/expansion.mjs';
-import { KENNEY_BY_ID } from '../shared/catalog/kenney-library.mjs';
 import { badRequest, notFound } from './errors.mjs';
 import { FURNITURE_PRICES, FURNITURE_SHOP } from './economy.mjs';
 import {
@@ -151,10 +150,9 @@ export function furnitureRecord(id, overrides = null) {
   if (!isCatalogAsset(key)) return null;
   const shop = SHOP_BY_ID.get(key);
   const expansion = EXPANSION_BY_ID[key];
-  const kenney = KENNEY_BY_ID[key];
   const legacy = LEGACY_CATEGORIES[key];
   const override = overrides ? overrides.get(key) : overrideRow(key);
-  const base = expansion ?? kenney;
+  const base = expansion;
   return {
     id: key,
     name: override?.name ?? base?.name ?? shop?.label ?? key,

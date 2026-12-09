@@ -1,5 +1,4 @@
 import { EXPANSION_PRICES } from '../../shared/catalog/expansion.mjs';
-import { KENNEY_PRICES } from '../../shared/catalog/kenney-library.mjs';
 import { MAX_LEVELS } from '../../shared/building.mjs';
 import { invitationsAllowedWith } from './platform';
 import {
@@ -163,11 +162,7 @@ async function view(sql: Sql, world: World, user: User | null, state = false) {
 }
 export function sanitizeState(body: Record<string, unknown>) {
   const furniture = new Set([
-    'plush_sofa','sectional_sofa','lounge_chair','bar_stool','cozy_bed','dining_set','espresso_bar','dual_desk',
-    'coffee_table','side_desk','record_console','media_tv','tv_wall','tv_console','speaker_box','speaker_stack','dj_deck','tv_wall_mount','fireplace','bookshelf','arc_lamp','table_lamp','floor_lamp','desk_lamp',
-    'monstera_plant','olive_tree','woven_rug','wall_art','wall_shelf','floor_mirror','neon_sign',
     ...Object.keys(EXPANSION_PRICES),
-    ...Object.keys(KENNEY_PRICES),
   ]);
   const floors = new Set(['oak_parquet','walnut_herringbone','terrazzo','concrete','boucle_carpet']);
   const walls = new Set(['warm_chalk','sage_plaster','terracotta','slate_blue','charcoal_loft','soft_blush']);

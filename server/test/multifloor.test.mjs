@@ -17,7 +17,7 @@ import { sanitizeItems, sanitizeRoomState } from '../validate.mjs';
 
 const base = (over = {}) => ({
   uid: 'a',
-  catalogId: 'plush_sofa',
+  catalogId: 'world_sofa_charcoal',
   gx: 2,
   gz: 2,
   rot: 0,

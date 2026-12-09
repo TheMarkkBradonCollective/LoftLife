@@ -50,7 +50,7 @@ test('the default guest room is furnished with the Essentials set', () => {
   ]) {
     assert.ok(ids.includes(id), `missing ${id}`);
   }
-  for (const legacy of ['king_bed', 'nightstand', 'dresser', 'tv_console', 'armchair', 'office_desk', 'office_chair', 'luggage_rack']) {
+  for (const legacy of ['king_bed', 'nightstand', 'dresser', 'tv_console', 'armchair', 'side_desk', 'dining_chair', 'luggage_rack']) {
     assert.ok(!ids.includes(legacy), `legacy furniture still present: ${legacy}`);
   }
   const dresser = guestRoom.GUEST_ROOM_ITEMS.find((item) => item.uid === 'g-dresser');
@@ -61,12 +61,12 @@ test('the default guest room is furnished with the Essentials set', () => {
 
 test('furniture inside the bathroom or floating in the floor fails the check', () => {
   const blocked = check.validateRoomLayout([
-    { uid: 'bath', catalogId: 'dresser', gx: 12, gz: 1, rot: 0, color: '#684730' },
+    { uid: 'bath', catalogId: 'essentials_dresser', gx: 12, gz: 1, rot: 0, color: '#684730' },
   ]);
   assert.ok(blocked.some((issue) => issue.code === 'bathroom'));
 
   const floating = check.validateRoomLayout([
-    { uid: 'mid', catalogId: 'dresser', gx: 6, gz: 6, rot: 0, color: '#684730' },
+    { uid: 'mid', catalogId: 'essentials_dresser', gx: 6, gz: 6, rot: 0, color: '#684730' },
   ]);
   assert.ok(floating.some((issue) => issue.code === 'flush' || issue.code === 'unreachable'));
 });

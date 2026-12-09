@@ -270,20 +270,15 @@ names missing external access; **Next** is unstarted. Deeper detail lives in
 
 | Area | Status | Evidence |
 | --- | --- | --- |
-| Authored catalog (344 items, 95 model kinds) | Done | `shared/catalog/expansion.mjs`, `server/test/catalog-expansion.test.mjs` |
-| Imported Kenney library (1,676 models / 21 kits; 1,627 net-new catalog rows; 49 re-skins) | Done | `shared/catalog/kenney-library.mjs`, `server/test/kenney-library.test.mjs`, `docs/KENNEY-ASSET-LIBRARY.md` |
-| Real previews + searchable gallery for imported models | Done | `npm run assets:kenney`, `npm run assets:gallery`, `public/asset-gallery.html` |
-| Runtime GLB loading (lazy, deduped, LRU, pending rebuild, R2-ready URLs) | Done | `src/game/assets/kenneyRuntime.ts`, `RoomViewport.tsx`, `BuildPanel.tsx` |
-| Character library (51 records; pedestrian/service/accessibility separation) | Done | `shared/catalog/character-library.mjs`, `server/test/character-vehicle-libraries.test.mjs` |
+| Authored catalog (476 items, 95 model kinds) | Done | `shared/catalog/expansion.mjs`, `server/test/catalog-expansion.test.mjs` |
+| Third-party Kenney library removed (only self-made catalog items remain) | Done | catalog 476 items, all authored in `src/game/models` |
 | City crowd (50 agents, sidewalk loops, corner crossings, venue visits, reactions, LOD/recycling) | Partial | `shared/city-crowd.mjs`, `src/game/cityCrowd.ts`; implemented and checked, **not wired into the rendered city** |
 | Animation foundation (13 states, distance-driven stride, server validation) | Done | `shared/animation.mjs`, `src/game/avatar.ts`, `server/realtime.mjs` |
-| Vehicle library (134 models / 12 groups, real previews, group filters) | Done | `shared/catalog/vehicle-library.mjs`, `src/game/kenneyCatalog.ts`, gallery |
 | LoftLine transit (4 buses, 2 metro trains, server-owned seats) | Done | `server/transit.mjs`, `RoomViewport.tsx` |
 | Ambient city traffic (16 cars, 6 parked cars) | Partial | `src/game/cityTraffic.ts`; implemented and checked, **not wired into the rendered city** |
 | Vehicle enter/exit animation and seating metadata | Done | `shared/animation.mjs`, `src/game/avatar.ts`; free driving is not implemented |
-| Weapon/gambling exclusion + full 49-kit classification | Done | `KENNEY_SUMMARY`, `docs/KENNEY-ASSET-LIBRARY.md` |
 | Placement persistence (online-mount autosave gate, integer cell snapping) | Done | `src/App.tsx`, `src/game/gridMath.ts`; verified by live place → PUT 200 → reload |
-| 1,434 transparent previews rendered from the actual models | Done | `npm run assets:check` |
+| 476 transparent previews rendered from the actual models | Done | `npm run assets:check` |
 | Preview ↔ model provenance (signature + image hash) | Done | `shared/catalog/preview-manifest.json` + manifest tests |
 | Catalog search, filters, collections, live 3D inspector | Done | `src/hud/BuildPanel.tsx`, `src/components/ShopModal.tsx`, `ModelInspector.tsx` |
 | One price table for client, Node API and Cloudflare edge | Done | `server/economy.mjs`, `src/cloudflare/{economy,worker,worlds}.ts` |

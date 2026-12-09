@@ -750,8 +750,8 @@ export function buildFloorPanel(params: Params, opts: KitOptions) {
   const group = new THREE.Group();
   const variant = str(params.variant, 'oak');
   const size = num(params.size, 2);
-  const colour = variant === 'oak' ? 0xc69a63 : variant === 'concrete' ? 0xb4afa4 : variant === 'stone' ? 0xa7a29a : 0xe4e0d7;
-  const mat = makeMat(colour, { roughness: variant === 'oak' ? 0.72 : 0.9 });
+  const colour = variant === 'oak' ? 0xc69a63 : variant === 'concrete' ? 0xb4afa4 : variant === 'stone' ? 0xa7a29a : variant === 'slate' ? 0x4c4f55 : 0xe4e0d7;
+  const mat = makeMat(colour, { roughness: variant === 'oak' ? 0.72 : variant === 'slate' ? 0.62 : 0.9 });
   place(group, box(size, 0.1, size, mat), 0, -0.05, 0);
   const line = makeMat(new THREE.Color(colour).offsetHSL(0, 0, -0.08), { roughness: 0.9 });
   if (variant === 'oak') {

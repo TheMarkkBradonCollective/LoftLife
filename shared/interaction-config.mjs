@@ -156,8 +156,8 @@ export function registeredInteractionAssetIds() {
  * gap between two cushions or clipping an armrest.
  */
 
-// Cloud Sofa: two cushions, one seat point each, approached from the front.
-registerAssetInteraction('plush_sofa', {
+// Charcoal sofa: two cushion centres, approached from the front.
+registerAssetInteraction('world_sofa_charcoal', {
   kind: 'seat',
   seats: [
     { id: 'left', offset: [-0.43, 0.44, 0.06], approach: [-0.43, 0.95] },
@@ -165,29 +165,27 @@ registerAssetInteraction('plush_sofa', {
   ],
 });
 
-// Platform Bed: one lying point, approached from the foot of the bed.
-registerAssetInteraction('cozy_bed', {
+// Grey two-seat sofa: one seat point per cushion.
+registerAssetInteraction('world_sofa_grey', {
+  kind: 'seat',
+  seats: [
+    { id: 'left', offset: [-0.4, 0.44, 0.06], approach: [-0.4, 0.95] },
+    { id: 'right', offset: [0.4, 0.44, 0.06], approach: [0.4, 0.95] },
+  ],
+});
+
+// Upholstered platform bed: one lying point, approached from the foot of the bed.
+registerAssetInteraction('essentials_bed_black', {
   kind: 'bed',
   animation: 'lie',
   seats: [{ id: 'bed', offset: [0, 0.48, 0.25], approach: [0, 1.35], animation: 'lie' }],
 });
 
-// Bistro Set: the left/right chairs face each other across the table.
-registerAssetInteraction('dining_set', {
+// Teak slat dining table: the left/right chairs face each other across the table.
+registerAssetInteraction('world_patio_table_dining', {
   kind: 'seat',
   seats: [
     { id: 'left', offset: [-0.62, 0.46, 0], approach: [-1.35, 0], facingOffset: Math.PI / 2 },
     { id: 'right', offset: [0.62, 0.46, 0], approach: [1.35, 0], facingOffset: -Math.PI / 2 },
-  ],
-});
-
-// L-Sectional: three bench cushions facing the same way, plus the chaise.
-registerAssetInteraction('sectional_sofa', {
-  kind: 'seat',
-  seats: [
-    { id: 'bench-left', offset: [-0.9, 0.44, -0.36], approach: [-0.9, 1.0] },
-    { id: 'bench-middle', offset: [0, 0.44, -0.36], approach: [0, 1.0] },
-    { id: 'bench-right', offset: [0.9, 0.44, -0.36], approach: [0.9, 1.0] },
-    { id: 'chaise', offset: [-0.91, 0.44, 0.43], approach: [-0.91, 1.35] },
   ],
 });

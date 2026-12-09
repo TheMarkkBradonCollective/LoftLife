@@ -1,13 +1,10 @@
 import * as THREE from 'three';
-import { buildExtraFurniture } from './furnitureExtra';
 import { tagMedia, tagScreen } from './mediaRigs';
 import { getExpansionCatalogItem } from './catalogExpansion';
 import { buildCatalogModel } from './models';
-import { buildImportedFurnitureGroup } from './importedFurniture';
 import { createArtTexture, createRugTexture, createVinylTexture } from './textures';
 import type { PlacedItem } from './types';
 import { getCatalogItem } from './catalog';
-import { getKenneyAssetModel } from './assets/kenneyRuntime';
 import { fixtureOutput, fixtureRole, isLightFixture } from '../../shared/light-fixtures.mjs';
 import {
   FINISH_BY_ID,
@@ -76,25 +73,6 @@ function attachFixtureLight(group: THREE.Group, placed: PlacedItem, opts: Furnit
   group.userData.fixtureRole = role;
 }
 
-function kenneyFixtureGroup(placed: PlacedItem, opts: FurnitureBuildOptions): THREE.Group | null {
-  if (!isLightFixture(placed.catalogId) || opts.isGhost) return null;
-  const catalogItem = getCatalogItem(placed.catalogId);
-  if (!catalogItem?.asset) return null;
-  const visual = getKenneyAssetModel(catalogItem, {
-    color: placed.color,
-    isGhost: opts.isGhost,
-    active: placed.active !== false,
-  });
-  if (!visual) return null;
-  const group = new THREE.Group();
-  group.userData.uid = placed.uid;
-  group.userData.catalogId = placed.catalogId;
-  group.userData.active = placed.active !== false;
-  group.add(visual);
-  attachFixtureLight(group, placed, opts);
-  return group;
-}
-
 /**
  * Apply the player's creator choices to a finished model: the material finish
  * (real roughness/metalness treatment on non-emissive surfaces, not just a
@@ -148,17 +126,6 @@ export function buildFurnitureGroup(
 }
 
 function buildFurnitureGroupBase(placed: PlacedItem, opts: FurnitureBuildOptions): THREE.Group {
-  // Imported GLBs override only the curated catalog ids. Until the remote
-  // CC0 model has loaded (or if it is unavailable), the original builder below
-  // remains the exact fallback.
-  const imported = buildImportedFurnitureGroup(placed, opts);
-  if (imported) {
-    attachFixtureLight(imported, placed, opts);
-    return imported;
-  }
-  const kenney = kenneyFixtureGroup(placed, opts);
-  if (kenney) return kenney;
-
   const group = new THREE.Group();
   group.userData.uid = placed.uid;
   group.userData.catalogId = placed.catalogId;
@@ -1441,14 +1408,6 @@ function buildFurnitureGroupBase(placed: PlacedItem, opts: FurnitureBuildOptions
     }
 
     default: {
-      const extra = buildExtraFurniture(placed.catalogId, placed, {
-        isGhost: opts.isGhost,
-        isSoftwareGl: opts.isSoftwareGl,
-      });
-      if (extra) {
-        group.add(extra);
-        break;
-      }
       // Expanded catalog: resolve the shared record and build its real
       // parametric model (construction, business, nightlife, outdoor, vehicles).
       const entry = getExpansionCatalogItem(placed.catalogId);

@@ -28,10 +28,7 @@ Other scripts:
 | `npm run server` | API + realtime gateway on `:8787`; also serves `dist/` if built |
 | `npm run build` | Production build to `dist/` |
 | `npm run assets:previews` | Render every procedural catalog preview PNG from its actual 3D model (`--force`, `--only=`, `--category=`) |
-| `npm run assets:import` | Re-import the classified Kenney kits from `.cache/kenney` and regenerate the catalog |
-| `npm run assets:kenney` | Render the imported models' previews from their shipped GLBs (`--force`, `--kit=`, `--limit=`) |
-| `npm run assets:check` | Re-validate every procedural and imported preview against the model that produced it |
-| `npm run assets:gallery` | Rebuild the searchable `public/asset-gallery.html` preview gallery |
+| `npm run assets:check` | Re-validate every preview against the model that produced it |
 | `npm run assets:upload` | Upload previews, GLBs, textures and manifests to R2 under `catalog/v1/` (needs `CATALOG_R2_BUCKET` + `CLOUDFLARE_API_TOKEN`; `-- --dry-run` lists what it would send) |
 | `npm run db:seed` | Apply the catalog migration + generated seed to Neon (`--apply`, needs `DATABASE_URL`) |
 | `npm run windows:start` | Run the Windows desktop shell against `LOFTLIFE_APP_URL` (see [desktop/windows](desktop/windows/README.md)) |
@@ -41,10 +38,8 @@ Other scripts:
 | `npm run lint` | `tsc --noEmit` |
 
 Catalog assets are generated, not hand-drawn: `shared/catalog/expansion.mjs` records the authored
-items, `shared/catalog/kenney-library.mjs` records the imported Kenney library, and the renderers
-produce each item's preview from its real Three.js model or shipped GLB into
-`public/catalog-previews/`. See [docs/CATALOG-EXPANSION.md](docs/CATALOG-EXPANSION.md) and
-[docs/KENNEY-ASSET-LIBRARY.md](docs/KENNEY-ASSET-LIBRARY.md).
+items, and the renderer produces each item's preview from its real Three.js model into
+`public/catalog-previews/`. See [docs/CATALOG-EXPANSION.md](docs/CATALOG-EXPANSION.md).
 
 ### Environment variables
 
@@ -68,13 +63,13 @@ tokens are stored only as SHA-256 digests, and nothing sensitive belongs in sour
 
 ### Production asset hosting (R2)
 
-Development is unchanged: `public/catalog-previews/` and `public/models/kenney/` are served by Vite
-as-is. A production build with `VITE_ASSET_BASE_URL` set does **not** copy those trees (about 112 MB)
-into `dist/`; the client resolves every preview and GLB against the bucket instead. Without the
-variable the build still works, but warns that it is bundling the binary assets.
+Development is unchanged: `public/catalog-previews/` is served by Vite as-is. A production build
+with `VITE_ASSET_BASE_URL` set does **not** copy those previews into `dist/`; the client resolves
+every preview against the bucket instead. Without the variable the build still works, but warns that
+it is bundling the binary assets.
 
 ```bash
-# 1. Upload once, then again after any re-import (`npm run assets:import` + `assets:kenney`).
+# 1. Upload once, then again after any catalog change.
 #    Credentials come from the environment only; nothing is committed.
 export CATALOG_R2_BUCKET="loftlife-assets"
 export CLOUDFLARE_API_TOKEN="<token with R2 write access>"
@@ -94,8 +89,7 @@ loads GLBs and PNG textures from it:
 [{"AllowedOrigins":["https://app.example.com"],"AllowedMethods":["GET","HEAD"],"AllowedHeaders":["*"],"MaxAgeSeconds":86400}]
 ```
 
-Exact object keys, the uploader's validation and the current status are in
-[docs/KENNEY-ASSET-LIBRARY.md](docs/KENNEY-ASSET-LIBRARY.md#7-cloudflare-r2-storage).
+Exact object keys and the uploader's validation live in `scripts/upload-catalog-r2.mjs`.
 
 ### Optional: Cloudflare edge + Neon identity
 
@@ -152,11 +146,10 @@ known gaps, priorities and long-term roadmap. The more implementation-specific s
 
 **Game (pre-existing, preserved)**
 - Third-person and isometric camera, WASD + pointer-lock mouse look, sprint, jump, emotes, sitting.
-- Grid-based room builder: **1,971 catalog items** — 73 original suite pieces, 271 authored
-  expansion pieces, and 1,627 imported Kenney models (from 1,676 imported across 21 kits; 49 existing
-  pieces now use imported visuals). Covers construction, residential, commercial, nightlife,
-  specialty, events, outdoor, vehicles, buildings, roads, nature, food, retail, arcade and static
-  character props — with a preview thumbnail rendered from that item's own model, search, category,
+- Grid-based room builder: **476 catalog items**, all from the World Asset Pack.
+  Covers construction, residential, commercial, nightlife,
+  specialty, events, outdoor, buildings, roads, nature and static props — with a preview thumbnail
+  rendered from that item's own model, search, category,
   art-style and themed-collection filters. **Up to four stacked storeys** with per-storey finishes, real slabs,
   walls and rooftop railings, stairs that move the avatar between floors, and storey-local
   collision (see [docs/BUILDING-MULTIFLOOR.md](docs/BUILDING-MULTIFLOOR.md)).
@@ -217,7 +210,7 @@ known gaps, priorities and long-term roadmap. The more implementation-specific s
   banknotes and coins, AURA reputation, PULSE activity, STREAKS lifetime connections and a full
   ACHIEVEMENTS system with staged progress. All scores are server-computed from real events; see
   [docs/PROFILE-IDENTITY.md](docs/PROFILE-IDENTITY.md).
-- Furniture/wardrobe shop: **1,971 world assets** + 53 wardrobe pieces at shared-catalog prices,
+- Furniture/wardrobe shop: **476 world assets** + 53 wardrobe pieces at shared-catalog prices,
   with transparent previews, search, category filters and a live per-item 3D inspector.
 - Player-owned worlds: create, decorate, publish, five access modes
   (public / private / invite-only / friends-only / collaborative), collaborator build rights.
@@ -261,18 +254,9 @@ known gaps, priorities and long-term roadmap. The more implementation-specific s
   exact previous distance and angle in both isometric and third-person views.
 - Wardrobe studio locks unowned clothing with its server price; the 3D viewport is lazy-loaded so
   the sign-in wall no longer ships Three.js.
-- **Imported 3D library**: 1,676 Kenney CC0 models across 21 classified kits (furniture, city,
-  architecture, roads, vehicles, nature, food, retail, arcade, seasonal, industrial and static
-  character props), stored as GLB + textures and loaded on demand through one cached GLTFLoader.
-  1,676 previews are rendered from those exact GLBs, and the catalogue is searchable and filterable
-  in the real build panel. The character library classifies 51 pedestrian/service/accessibility
-  records, and the vehicle library groups 134 models (passenger, SUV/van, commercial, taxi, bus/rail,
-  watercraft, karts and parts) with group filters and real previews. See
-  [docs/KENNEY-ASSET-LIBRARY.md](docs/KENNEY-ASSET-LIBRARY.md) and
-  [docs/CHARACTERS-NPCS-VEHICLES.md](docs/CHARACTERS-NPCS-VEHICLES.md).
-- **Asset pipeline**: 1,434 procedural plus 1,676 imported transparent 512×512 PNG previews rendered
-  offline from the same object the game places, with manifests tying item id → model signature →
-  image hash.
+- **Asset pipeline**: 476 transparent 512×512 PNG previews rendered offline from the same object the
+  game places, with manifests tying item id → model signature → image hash.
+  The catalog now holds only LoftLife-authored models; the third-party Kenney kit was removed.
   `npm test` fails if a preview is missing, opaque, off-centre, unlinked from its model, or priced
   differently on the server than in the catalog.
 - Reports and admin moderation endpoints; audit log.
@@ -314,12 +298,9 @@ src/
   components/      AuthGate, 3D viewport, world menu, shop/worlds/settings modals
   game/            city layout, hotel/world builders, furniture, avatar rig, transit, audio
 shared/            pure rules shared by server and client (device detection, HUD presentation)
-shared/catalog/    expansion.mjs (authored catalog), kenney-library.mjs (generated import),
-                   kenney-replacements.mjs, preview manifests
-shared/kenney/     GLB reader and full PNG decoder used by the import/preview pipeline
-public/models/     kenney/<kit>/ GLB models + Textures (dev-served; uploaded to R2, excluded from production dist)
-scripts/           render-catalog-previews.mjs, import-kenney-library.mjs,
-                   render-kenney-previews.mjs, export-catalog-sql.mjs, lib/ (PNG codec, CPU
+shared/catalog/    expansion.mjs (authored catalog), preview manifest
+public/models/     loftlife-creator/, loftlife-cast/ GLB models (dev-served; uploaded to R2)
+scripts/           render-catalog-previews.mjs, export-catalog-sql.mjs, lib/ (PNG codec, CPU
                    renderer, headless DOM shim)
 migrations/        Postgres/Neon schema, incl. 0009 catalog metadata + generated seed
 docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, HUD-REDESIGN.md,
@@ -359,9 +340,6 @@ docs/              AUDIT.md, ARCHITECTURE.md, CATALOG-EXPANSION.md, ROADMAP.md, 
 - [plan.md](plan.md) — living status table: shipped, blocked storage, clothing expansion next.
 - [docs/CATALOG-EXPANSION.md](docs/CATALOG-EXPANSION.md) — the authored catalog, model kinds,
   preview-rendering pipeline, database/storage changes, verification and known limitations.
-- [docs/KENNEY-ASSET-LIBRARY.md](docs/KENNEY-ASSET-LIBRARY.md) — the imported 1,676-model Kenney
-  library: kit classification and exclusions, catalog metadata, preview provenance, runtime loader,
-  replacements, R2 layout, character/animation audit, verification and limitations.
 - [docs/CHARACTERS-NPCS-VEHICLES.md](docs/CHARACTERS-NPCS-VEHICLES.md) — character/avatar separation,
   the 13-state animation foundation, city crowd behaviour and LOD, vehicle groups, in-world traffic
   and transit, performance and verification.

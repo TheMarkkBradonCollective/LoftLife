@@ -16,19 +16,18 @@ import { getAudioOcclusion } from './interior-zones.mjs';
 export const MEDIA_SOURCES = Object.freeze(['youtube']);
 
 export const TV_CATALOG_IDS = Object.freeze([
-  'media_tv',
-  'tv_wall',
-  'tv_console',
-  'tv_wall_mount',
+  'world_tv_flat',
+  'flat_screen_tv',
+  'wall_mounted_tv',
 ]);
 
 export const SPEAKER_CATALOG_IDS = Object.freeze([
-  'speaker_box',
-  'speaker_stack',
-  'record_console',
+  'world_speaker_small',
+  'world_speaker_floor',
+  'world_tv_console_black',
 ]);
 
-export const DJ_CATALOG_IDS = Object.freeze(['dj_deck']);
+export const DJ_CATALOG_IDS = Object.freeze(['world_dj_booth', 'dj_deck']);
 
 /** Heard clearly up to this distance, then a smooth falloff. */
 export const MEDIA_ROLLOFF_START = 2.5;

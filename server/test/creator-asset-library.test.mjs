@@ -11,13 +11,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as library from '../../shared/creator/library.mjs';
 import { EXPANSION_ITEMS } from '../../shared/catalog/expansion.mjs';
-import { KENNEY_BY_ID } from '../../shared/catalog/kenney-library.mjs';
 import { listCatalogAssets, catalogEntry } from '../creatorAssets.mjs';
 
 const catalog = listCatalogAssets({ limit: 500 });
 const catalogIds = new Set(catalog.map((asset) => asset.id));
 const expansionIds = new Set(EXPANSION_ITEMS.map((item) => item.id));
-const knownIds = new Set([...catalogIds, ...expansionIds, ...Object.keys(KENNEY_BY_ID)]);
+const knownIds = new Set([...catalogIds, ...expansionIds]);
 
 const sample = (id) => ({
   id,
@@ -51,7 +50,7 @@ test('the creator library exposes every shelf and a stable version', () => {
 });
 
 test('every variation and theme item is a real catalog asset', () => {
-  assert.ok(library.CREATOR_FAMILIES.length >= 25, 'expected a substantial variation library');
+  assert.ok(library.CREATOR_FAMILIES.length >= 20, 'expected a substantial variation library');
   for (const family of library.CREATOR_FAMILIES) {
     assert.ok(family.variants.length >= 2, `${family.id} is not a variation family`);
     for (const variant of family.variants) {
@@ -85,7 +84,7 @@ test('a variant resolves back to its family and keeps a stable report', () => {
 
 test('finishes are restricted to the materials a shelf supports', () => {
   const rug = library.creatorMetadataFor({
-    id: 'woven_rug',
+    id: 'world_rug_lattice',
     name: 'Woven Rug',
     category: 'plants_rugs',
     layer: 'rug',
@@ -101,7 +100,7 @@ test('finishes are restricted to the materials a shelf supports', () => {
   );
 
   const lamp = library.creatorMetadataFor({
-    id: 'arc_lamp',
+    id: 'world_light_arc',
     name: 'Arc Lamp',
     category: 'lighting',
     layer: 'floor',
@@ -112,7 +111,7 @@ test('finishes are restricted to the materials a shelf supports', () => {
   assert.ok(!lamp.finishes.some((finish) => finish.role === 'upholstery'));
 
   const desk = library.creatorMetadataFor({
-    id: 'office_desk',
+    id: 'essentials_desk',
     name: 'Office Desk',
     category: 'office',
     layer: 'floor',
@@ -123,7 +122,7 @@ test('finishes are restricted to the materials a shelf supports', () => {
 });
 
 test('unsupported finishes are rejected and supported ones are accepted', () => {
-  const rugItem = catalogEntry('woven_rug');
+  const rugItem = catalogEntry('world_rug_lattice');
   assert.ok(rugItem, 'woven_rug must resolve through the server catalog');
   const accepted = library.sanitizeCreatorCustomization(rugItem, { finish: 'uph_boucle', scale: 1.35 });
   assert.equal(accepted.finish, 'uph_boucle');
@@ -144,15 +143,15 @@ test('unsupported finishes are rejected and supported ones are accepted', () => 
 });
 
 test('interactions are honest: decorative pieces are never labelled interactive', () => {
-  assert.equal(library.interactionFor({ id: 'media_tv', category: 'living' }).kind, 'media');
-  assert.equal(library.interactionFor({ id: 'plush_sofa', sittable: true }).kind, 'seating');
-  assert.equal(library.interactionFor({ id: 'king_bed', sittable: true }).kind, 'sleeping');
-  assert.equal(library.interactionFor({ id: 'arc_lamp', category: 'lighting' }).kind, 'lighting');
-  assert.equal(library.interactionFor({ id: 'wall_art', category: 'wall' }).kind, 'decorative');
-  assert.equal(library.interactionFor({ id: 'decorative_vase', category: 'decor' }).kind, 'decorative');
+  assert.equal(library.interactionFor({ id: 'world_tv_flat', category: 'living' }).kind, 'media');
+  assert.equal(library.interactionFor({ id: 'world_sofa_charcoal', sittable: true }).kind, 'seating');
+  assert.equal(library.interactionFor({ id: 'essentials_bed_black', sittable: true }).kind, 'sleeping');
+  assert.equal(library.interactionFor({ id: 'world_light_arc', category: 'lighting' }).kind, 'lighting');
+  assert.equal(library.interactionFor({ id: 'world_print_pink', category: 'wall' }).kind, 'decorative');
+  assert.equal(library.interactionFor({ id: 'vase_set_ceramic', category: 'decor' }).kind, 'decorative');
 
   const vase = library.creatorMetadataFor({
-    id: 'decorative_vase',
+    id: 'vase_set_ceramic',
     name: 'Vase',
     category: 'decor',
     layer: 'floor',
@@ -164,26 +163,26 @@ test('interactions are honest: decorative pieces are never labelled interactive'
 
 test('search and filters match the browser contract', () => {
   const items = [
-    { id: 'plush_sofa', name: 'Cloud Sofa', category: 'seating', layer: 'floor', size: [2, 1], colors: [], sittable: true },
-    { id: 'media_tv', name: 'Cinema Stand', category: 'living', layer: 'floor', size: [2, 1], colors: [], interactive: true },
-    { id: 'decorative_vase', name: 'Ceramic Vase', category: 'decor', layer: 'floor', size: [1, 1], colors: [] },
-    { id: 'arc_lamp', name: 'Brass Arc Lamp', category: 'lighting', layer: 'floor', size: [1, 1], colors: [], interactive: true },
+    { id: 'world_sofa_charcoal', name: 'Cloud Sofa', category: 'seating', layer: 'floor', size: [2, 1], colors: [], sittable: true },
+    { id: 'world_tv_flat', name: 'Cinema Stand', category: 'living', layer: 'floor', size: [2, 1], colors: [], interactive: true },
+    { id: 'vase_set_ceramic', name: 'Ceramic Vase', category: 'decor', layer: 'floor', size: [1, 1], colors: [] },
+    { id: 'world_light_arc', name: 'Brass Arc Lamp', category: 'lighting', layer: 'floor', size: [1, 1], colors: [], interactive: true },
   ];
   assert.deepEqual(
     library.filterCreatorAssets(items, { query: 'sofa' }).map((item) => item.id),
-    ['plush_sofa']
+    ['world_sofa_charcoal']
   );
   assert.deepEqual(
     library.filterCreatorAssets(items, { filter: 'seating' }).map((item) => item.id),
-    ['plush_sofa']
+    ['world_sofa_charcoal']
   );
   assert.deepEqual(
     library.filterCreatorAssets(items, { filter: 'decorative' }).map((item) => item.id),
-    ['decorative_vase']
+    ['vase_set_ceramic']
   );
   assert.deepEqual(
     library.filterCreatorAssets(items, { category: 'lighting' }).map((item) => item.id),
-    ['arc_lamp']
+    ['world_light_arc']
   );
   assert.deepEqual(
     library.filterCreatorAssets(items, { filter: 'signature' }).map((item) => item.id),
@@ -200,7 +199,7 @@ test('precision snapping stays inside the room and on the quarter tile', () => {
 });
 
 test('coverage covers every shelf with real assets', () => {
-  const fullCatalog = [...EXPANSION_ITEMS, ...Object.values(KENNEY_BY_ID)];
+  const fullCatalog = [...EXPANSION_ITEMS];
   const coverage = library.creatorCoverage(
     fullCatalog.map((asset) => ({
       id: asset.id,
@@ -212,14 +211,14 @@ test('coverage covers every shelf with real assets', () => {
       colors: [],
     }))
   );
-  assert.ok(coverage.total > 1500, `coverage only saw ${coverage.total} assets`);
-  assert.ok(coverage.families >= 25);
+  assert.ok(coverage.total > 400, `coverage only saw ${coverage.total} assets`);
+  assert.ok(coverage.families >= 20);
   const empty = Object.entries(coverage.byCategory).filter(([, count]) => count === 0);
   assert.equal(empty.length, 0, `shelves with no assets: ${empty.map(([id]) => id).join(', ')}`);
 });
 
 test('sample assets resolve to full metadata without throwing', () => {
-  for (const id of ['plush_sofa', 'media_tv', 'woven_rug', 'arc_lamp']) {
+  for (const id of ['world_sofa_charcoal', 'world_tv_flat', 'world_rug_lattice', 'world_light_arc']) {
     const meta = library.creatorMetadataFor(sample(id));
     assert.equal(meta.id, id);
     assert.ok(meta.categoryLabel.length > 0);

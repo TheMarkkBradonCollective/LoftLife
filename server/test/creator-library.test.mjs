@@ -69,7 +69,7 @@ async function newAccount() {
 
 const sofa = (patch = {}) => ({
   uid: 'it_creator_1',
-  catalogId: 'plush_sofa',
+  catalogId: 'world_sofa_charcoal',
   gx: 5,
   gz: 3,
   rot: 0,
@@ -96,8 +96,8 @@ test('the library payload exposes a versioned, complete catalog', async () => {
   assert.ok(res.json.categories.length >= 13, 'expected the curated creator shelves');
   assert.ok(res.json.families.length >= 20, 'expected authored variation families');
   assert.ok(Array.isArray(res.json.themes) && res.json.themes.length >= 4);
-  assert.ok(res.json.assets.length > 1500, `expected the full catalog, got ${res.json.assets.length}`);
-  assert.ok(res.json.assets.includes('plush_sofa'));
+  assert.ok(res.json.assets.length > 400, `expected the full catalog, got ${res.json.assets.length}`);
+  assert.ok(res.json.assets.includes('world_sofa_charcoal'));
   assert.ok(res.json.coverage.byCategory.living > 0);
   assert.ok(res.json.coverage.families > 0);
 });
@@ -115,7 +115,7 @@ test('creator customization, precision placement and grouping persist', async ()
         }),
         {
           uid: 'it_creator_2',
-          catalogId: 'coffee_table',
+          catalogId: 'world_coffee_table_oak',
           gx: 5,
           gz: 5.5,
           rot: 0,
@@ -190,7 +190,7 @@ test('asset administration is closed to players and anonymous callers', async ()
   const asPlayer = await api('GET', '/api/admin/creator/assets', { token: player.token });
   assert.equal(asPlayer.status, 403);
 
-  const writeAsPlayer = await api('PATCH', '/api/admin/creator/assets/plush_sofa', {
+  const writeAsPlayer = await api('PATCH', '/api/admin/creator/assets/world_sofa_charcoal', {
     token: player.token,
     body: { availability: 'retired' },
   });
@@ -198,17 +198,17 @@ test('asset administration is closed to players and anonymous callers', async ()
 });
 
 test('staff can retire and restore an asset without breaking saved rooms', async () => {
-  const retire = await api('PATCH', '/api/admin/creator/assets/plush_sofa', {
+  const retire = await api('PATCH', '/api/admin/creator/assets/world_sofa_charcoal', {
     token: admin.token,
     body: { availability: 'retired' },
   });
   assert.equal(retire.status, 200, JSON.stringify(retire.json));
   assert.equal(retire.json.asset.availability, 'retired');
-  assert.ok(retire.json.overrides.some((row) => row.id === 'plush_sofa'));
+  assert.ok(retire.json.overrides.some((row) => row.id === 'world_sofa_charcoal'));
 
   const library = await api('GET', '/api/creator/library');
-  assert.ok(library.json.retired.includes('plush_sofa'));
-  assert.ok(!library.json.assets.includes('plush_sofa'), 'retired asset must leave the browser list');
+  assert.ok(library.json.retired.includes('world_sofa_charcoal'));
+  assert.ok(!library.json.assets.includes('world_sofa_charcoal'), 'retired asset must leave the browser list');
 
   // An existing room that still contains the asset keeps saving and loading.
   const kept = await api('PUT', '/api/suite', {
@@ -221,16 +221,16 @@ test('staff can retire and restore an asset without breaking saved rooms', async
   });
   assert.equal(kept.status, 200, JSON.stringify(kept.json));
   const loaded = await api('GET', '/api/suite', { token: player.token });
-  assert.equal(loaded.json.items[0].catalogId, 'plush_sofa');
+  assert.equal(loaded.json.items[0].catalogId, 'world_sofa_charcoal');
 
   const statusFilter = await api('GET', '/api/admin/creator/assets?status=retired', {
     token: admin.token,
   });
   assert.equal(statusFilter.status, 200);
   assert.ok(statusFilter.json.assets.every((asset) => asset.availability === 'retired'));
-  assert.ok(statusFilter.json.assets.some((asset) => asset.id === 'plush_sofa'));
+  assert.ok(statusFilter.json.assets.some((asset) => asset.id === 'world_sofa_charcoal'));
 
-  const restore = await api('PATCH', '/api/admin/creator/assets/plush_sofa', {
+  const restore = await api('PATCH', '/api/admin/creator/assets/world_sofa_charcoal', {
     token: admin.token,
     body: { availability: 'available', reset: true },
   });
@@ -239,12 +239,12 @@ test('staff can retire and restore an asset without breaking saved rooms', async
   assert.equal(restore.json.overrides.length, 0);
 
   const after = await api('GET', '/api/creator/library');
-  assert.ok(after.json.assets.includes('plush_sofa'));
-  assert.ok(!after.json.retired.includes('plush_sofa'));
+  assert.ok(after.json.assets.includes('world_sofa_charcoal'));
+  assert.ok(!after.json.retired.includes('world_sofa_charcoal'));
 });
 
 test('staff can rename and re-categorise an asset, and bad patches are refused', async () => {
-  const rename = await api('PATCH', '/api/admin/creator/assets/loveseat', {
+  const rename = await api('PATCH', '/api/admin/creator/assets/world_sofa_grey', {
     token: admin.token,
     body: { name: 'LoftLife Loveseat', category: 'living' },
   });
@@ -252,13 +252,13 @@ test('staff can rename and re-categorise an asset, and bad patches are refused',
   assert.equal(rename.json.asset.name, 'LoftLife Loveseat');
   assert.equal(rename.json.asset.category, 'living');
 
-  const badCategory = await api('PATCH', '/api/admin/creator/assets/loveseat', {
+  const badCategory = await api('PATCH', '/api/admin/creator/assets/world_sofa_grey', {
     token: admin.token,
     body: { category: 'not_a_category' },
   });
   assert.equal(badCategory.status, 400);
 
-  const badStatus = await api('PATCH', '/api/admin/creator/assets/loveseat', {
+  const badStatus = await api('PATCH', '/api/admin/creator/assets/world_sofa_grey', {
     token: admin.token,
     body: { availability: 'deleted' },
   });
@@ -270,7 +270,7 @@ test('staff can rename and re-categorise an asset, and bad patches are refused',
   });
   assert.equal(missing.status, 404);
 
-  const cleanup = await api('PATCH', '/api/admin/creator/assets/loveseat', {
+  const cleanup = await api('PATCH', '/api/admin/creator/assets/world_sofa_grey', {
     token: admin.token,
     body: { reset: true },
   });

@@ -168,7 +168,7 @@ test('PULSE grows from real activity and the client cannot submit it', async () 
 
   await api('POST', '/api/economy/purchase', {
     token: player.token,
-    body: { catalogId: 'table_lamp', idempotencyKey: `pulse_buy_${uniq()}` },
+    body: { catalogId: 'world_light_table_ceramic', idempotencyKey: `pulse_buy_${uniq()}` },
   });
   const after = await dashboard(player.token);
   assert.equal(after.identity.pulse.value, 3);
@@ -244,7 +244,7 @@ test('achievements unlock from real activity and never award the same stage twic
   const player = await newAccount('ach');
   await api('POST', '/api/economy/purchase', {
     token: player.token,
-    body: { catalogId: 'table_lamp', idempotencyKey: `ach_buy_${uniq()}` },
+    body: { catalogId: 'world_light_table_ceramic', idempotencyKey: `ach_buy_${uniq()}` },
   });
 
   const first = await api('GET', '/api/achievements', { token: player.token });

@@ -76,9 +76,8 @@ export default defineConfig(({command, mode}) => {
   }
   if (command === 'build' && !externalAssets) {
     console.warn(
-      '[LoftLife] VITE_ASSET_BASE_URL is not set: this build bundles ~112 MB of models and ' +
-        'previews from public/. Set it to the R2/CDN root ending in /catalog/v1 for production ' +
-        '(see docs/KENNEY-ASSET-LIBRARY.md).'
+      '[LoftLife] VITE_ASSET_BASE_URL is not set: this build bundles the model previews and ' +
+        'character GLBs from public/. Set it to the R2/CDN root ending in /catalog/v1 for production.'
     );
   }
 

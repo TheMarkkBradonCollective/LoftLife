@@ -139,7 +139,7 @@ const LAYOUT = {
   items: [
     {
       uid: 'it_creator_1',
-      catalogId: 'plush_sofa',
+      catalogId: 'world_sofa_charcoal',
       gx: 2.25,
       gz: 3,
       rot: 0,
@@ -212,7 +212,7 @@ test('an unsupported finish is refused by the gateway', async () => {
     items: [
       {
         uid: 'it_bad',
-        catalogId: 'woven_rug',
+        catalogId: 'world_rug_lattice',
         gx: 2,
         gz: 2,
         rot: 0,

@@ -14,7 +14,6 @@
  * here converts one into the other or touches the frozen MARKS columns.
  */
 import { EXPANSION_PRICES } from '../../shared/catalog/expansion.mjs';
-import { KENNEY_PRICES } from '../../shared/catalog/kenney-library.mjs';
 import { CLOTHING_CATALOG, CLOTHING_SHOP } from '../../shared/character.mjs';
 import {
   ATM_IDS,
@@ -46,7 +45,6 @@ const FURNITURE: Record<string, number> = {
   woven_rug:55,wall_art:65,wall_shelf:50,floor_mirror:110,neon_sign:90,
 };
 for (const [id, entry] of Object.entries(EXPANSION_PRICES)) FURNITURE[id] = entry.price;
-for (const [id, entry] of Object.entries(KENNEY_PRICES)) FURNITURE[id] = entry.price;
 
 const CLOTHING = Object.fromEntries(
   Object.entries(CLOTHING_CATALOG).map(([id, item]) => [id, shopPrice(item)])

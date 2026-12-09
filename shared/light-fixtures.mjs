@@ -17,23 +17,18 @@ import { zoneForLocation } from './interior-zones.mjs';
 
 /** Hosts a table or desk lamp may sit on, and the height of that top. */
 export const SURFACE_HOSTS = Object.freeze({
-  coffee_table: 0.42,
-  coffee_table_round: 0.46,
-  side_table: 0.55,
-  side_desk: 0.74,
-  office_desk: 0.74,
-  computer_desk: 0.74,
-  dual_desk: 0.74,
-  vanity_desk: 0.74,
-  dining_table: 0.75,
-  dining_set: 0.75,
-  patio_table: 0.74,
-  nightstand: 0.62,
-  dresser: 0.9,
+  world_coffee_table_oak: 0.42,
+  world_side_table_round: 0.46,
+  world_side_stool: 0.55,
+  essentials_desk: 0.74,
+  world_patio_table_dining: 0.75,
+  world_patio_side_table: 0.55,
+  essentials_nightstand_oak: 0.62,
+  essentials_dresser: 0.9,
 });
 
-export const SURFACE_LAMPS = Object.freeze(['table_lamp', 'desk_lamp', 'lamp_globe', 'lamp_tripod', 'world_light_table_ceramic', 'world_light_desk_black']);
-export const FLOOR_LAMPS = Object.freeze(['arc_lamp', 'floor_lamp', 'lamp_floor_tripod', 'world_light_floor_shade', 'world_light_arc', 'world_light_floor_reading']);
+export const SURFACE_LAMPS = Object.freeze(['lamp_globe', 'lamp_tripod', 'world_light_table_ceramic', 'world_light_desk_black']);
+export const FLOOR_LAMPS = Object.freeze(['lamp_floor_tripod', 'world_light_floor_shade', 'world_light_arc', 'world_light_floor_reading']);
 export const WALL_LIGHTS = Object.freeze([
   'wall_sconce',
   'string_lights',

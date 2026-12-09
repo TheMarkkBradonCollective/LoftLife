@@ -15,29 +15,29 @@ import {
 } from '../../shared/light-fixtures.mjs';
 
 const SIZES = {
-  table_lamp: { size: [1, 1] },
-  desk_lamp: { size: [1, 1] },
-  floor_lamp: { size: [1, 1] },
-  nightstand: { size: [1, 1] },
-  coffee_table: { size: [2, 1] },
-  office_desk: { size: [2, 1] },
-  dresser: { size: [2, 1] },
-  cozy_bed: { size: [2, 2] },
+  world_light_table_ceramic: { size: [1, 1] },
+  world_light_desk_black: { size: [1, 1] },
+  world_light_floor_shade: { size: [1, 1] },
+  essentials_nightstand_oak: { size: [1, 1] },
+  world_coffee_table_oak: { size: [2, 1] },
+  essentials_desk: { size: [2, 1] },
+  essentials_dresser: { size: [2, 1] },
+  essentials_bed_black: { size: [2, 2] },
 };
 
 const sizeOf = (id) => SIZES[id];
 
 describe('lamp placement', () => {
-  const nightstand = { uid: 'stand', catalogId: 'nightstand', gx: 0, gz: 0, rot: 0 };
-  const table = { uid: 'table', catalogId: 'coffee_table', gx: 4, gz: 4, rot: 0 };
-  const bed = { uid: 'bed', catalogId: 'cozy_bed', gx: 8, gz: 8, rot: 0 };
+  const nightstand = { uid: 'stand', catalogId: 'essentials_nightstand_oak', gx: 0, gz: 0, rot: 0 };
+  const table = { uid: 'table', catalogId: 'world_coffee_table_oak', gx: 4, gz: 4, rot: 0 };
+  const bed = { uid: 'bed', catalogId: 'essentials_bed_black', gx: 8, gz: 8, rot: 0 };
 
   it('puts a table lamp on a nightstand and refuses the floor or the bed', () => {
     const items = [nightstand, table, bed];
-    const onStand = { uid: 'lamp', catalogId: 'table_lamp', gx: 0, gz: 0, rot: 0 };
-    const onTable = { uid: 'lamp', catalogId: 'table_lamp', gx: 4, gz: 4, rot: 0 };
-    const onFloor = { uid: 'lamp', catalogId: 'table_lamp', gx: 2, gz: 2, rot: 0 };
-    const onBed = { uid: 'lamp', catalogId: 'table_lamp', gx: 8, gz: 8, rot: 0 };
+    const onStand = { uid: 'lamp', catalogId: 'world_light_table_ceramic', gx: 0, gz: 0, rot: 0 };
+    const onTable = { uid: 'lamp', catalogId: 'world_light_table_ceramic', gx: 4, gz: 4, rot: 0 };
+    const onFloor = { uid: 'lamp', catalogId: 'world_light_table_ceramic', gx: 2, gz: 2, rot: 0 };
+    const onBed = { uid: 'lamp', catalogId: 'world_light_table_ceramic', gx: 8, gz: 8, rot: 0 };
     assert.equal(surfacePlacementError(onStand, items, sizeOf), null);
     assert.equal(findSurfaceHost(onStand, items, sizeOf).item.uid, 'stand');
     assert.equal(surfacePlacementError(onTable, items, sizeOf), null);
@@ -46,20 +46,20 @@ describe('lamp placement', () => {
   });
 
   it('refuses a lamp wider than the surface it overlaps', () => {
-    const wide = { uid: 'lamp', catalogId: 'desk_lamp', gx: 0, gz: 0, rot: 0 };
-    const sizes = { ...SIZES, desk_lamp: { size: [2, 1] } };
+    const wide = { uid: 'lamp', catalogId: 'world_light_desk_black', gx: 0, gz: 0, rot: 0 };
+    const sizes = { ...SIZES, world_light_desk_black: { size: [2, 1] } };
     assert.match(surfacePlacementError(wide, [nightstand], (id) => sizes[id]), /large enough/i);
-    const desk = { uid: 'desk', catalogId: 'office_desk', gx: 0, gz: 0, rot: 0 };
+    const desk = { uid: 'desk', catalogId: 'essentials_desk', gx: 0, gz: 0, rot: 0 };
     assert.equal(surfacePlacementError(wide, [desk], (id) => sizes[id]), null);
   });
 
   it('does not ask a floor lamp or a wall sconce for a table', () => {
-    const floor = { catalogId: 'floor_lamp', gx: 1, gz: 1, rot: 0 };
+    const floor = { catalogId: 'world_light_floor_shade', gx: 1, gz: 1, rot: 0 };
     assert.equal(surfacePlacementError(floor, [], sizeOf), null);
     assert.equal(fixtureRole('wall_sconce'), 'wall');
     assert.equal(fixtureRole('pendant_dome'), 'ceiling');
     assert.equal(fixtureRole('string_lights'), 'wall');
-    assert.equal(isLightFixture('cozy_bed'), false);
+    assert.equal(isLightFixture('essentials_bed_black'), false);
   });
 });
 

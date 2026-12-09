@@ -130,7 +130,7 @@ test('approach never selects a point beyond the object range', () => {
 });
 
 test('individual seats are keyed per space, so suites do not share seats', () => {
-  assert.notEqual(seatKey('suite:402', 'cozy_bed'), seatKey('suite:305', 'cozy_bed'));
+  assert.notEqual(seatKey('suite:402', 'essentials_bed_black'), seatKey('suite:305', 'essentials_bed_black'));
 });
 
 test('occupancy follows authoritative positions and ignores players standing by', () => {
@@ -260,7 +260,7 @@ test('repeat interactions are debounced and failures read the same everywhere', 
 });
 
 test('assets declare their own seat points, pose and exclusivity', () => {
-  const sofa = assetInteractionFor('plush_sofa');
+  const sofa = assetInteractionFor('world_sofa_charcoal');
   assert.equal(sofa.kind, 'seat');
   assert.equal(sofa.animation, 'sit');
   assert.equal(sofa.exclusive, true);
@@ -268,16 +268,16 @@ test('assets declare their own seat points, pose and exclusivity', () => {
   // The two cushions are distinct points, not the same centre twice.
   assert.notDeepEqual(sofa.seats[0].offset, sofa.seats[1].offset);
 
-  const bed = assetInteractionFor('cozy_bed');
+  const bed = assetInteractionFor('essentials_bed_black');
   assert.equal(bed.kind, 'bed');
   assert.equal(bed.animation, 'lie');
   assert.equal(bed.seats.length, 1);
 
-  const dining = assetInteractionFor('dining_set');
+  const dining = assetInteractionFor('world_patio_table_dining');
   assert.equal(dining.seats.length, 2);
   assert.notEqual(dining.seats[0].facingOffset, dining.seats[1].facingOffset);
 
-  assert.ok(registeredInteractionAssetIds().includes('plush_sofa'));
+  assert.ok(registeredInteractionAssetIds().includes('world_sofa_charcoal'));
 });
 
 test('seat ids are unique per cushion and keep single-seat ids stable', () => {
@@ -291,7 +291,7 @@ test('seat ids are unique per cushion and keep single-seat ids stable', () => {
 });
 
 test('two players can use two cushions of the same sofa, not the same one', () => {
-  const sofa = assetInteractionFor('plush_sofa');
+  const sofa = assetInteractionFor('world_sofa_charcoal');
   const seatAt = (slot, offsetX) => ({
     id: furnitureSeatId('sofa1', slot, 2),
     label: `Cloud Sofa · ${slot}`,
@@ -339,8 +339,8 @@ test('assets without a definition fall back to the catalog seat fields', () => {
   assert.equal(imported.animation, 'sit');
   assert.equal(imported.seats.length, 1);
 
-  assert.equal(seatSpecsForAsset('coffee_table', {}).length, 0);
-  assert.equal(assetInteractionFor('coffee_table', { interactive: true }), null);
+  assert.equal(seatSpecsForAsset('world_coffee_table_oak', {}).length, 0);
+  assert.equal(assetInteractionFor('world_coffee_table_oak', { interactive: true }), null);
 });
 
 test('a click swallowed by closer geometry is not an interaction', () => {

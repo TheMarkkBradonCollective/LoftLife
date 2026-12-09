@@ -4,7 +4,7 @@ import { createGuestLayoutStore, sanitizeGuestLayout } from '../../shared/guest-
 
 const item = {
   uid: 'g-bed',
-  catalogId: 'king_bed',
+  catalogId: 'essentials_bed_black',
   gx: 1,
   gz: 0,
   rot: 0,
@@ -13,13 +13,13 @@ const item = {
 
 test('a guest layout keeps furniture and drops anything that is not a room cell', () => {
   const parsed = sanitizeGuestLayout({
-    items: [item, { uid: 'bad', catalogId: 'king_bed', gx: 40, gz: 0, rot: 0 }, { nope: true }],
+    items: [item, { uid: 'bad', catalogId: 'essentials_bed_black', gx: 40, gz: 0, rot: 0 }, { nope: true }],
     surfaces: { floor: 'walnut_herringbone', wall: 'warm_chalk' },
     mood: 'evening',
   });
   assert.equal(parsed.reset, false);
   assert.equal(parsed.items.length, 1);
-  assert.equal(parsed.items[0].catalogId, 'king_bed');
+  assert.equal(parsed.items[0].catalogId, 'essentials_bed_black');
   assert.equal(parsed.mood, 'evening');
 });
 
