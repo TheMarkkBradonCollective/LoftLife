@@ -84,13 +84,13 @@ test('every shell id is unique, well formed and has a capacity and an access rul
     assert.ok(shell.interactions.length > 0, `${shell.id} has no interactions`);
     assert.ok(shell.exits.length > 0, `${shell.id} has no exit`);
   }
-  assert.equal(SHELLS.length, 483);
+  assert.equal(SHELLS.length, 485);
 });
 
 test('the building inventory matches the brief per level', () => {
   const summary = shellSummary();
   assert.equal(summary.suites, 281, 'all residential suites are shells');
-  assert.equal(summary.byLevel.B1, 50);
+  assert.equal(summary.byLevel.LL, 52);
   assert.equal(summary.byLevel.L1, 53);
   assert.equal(summary.byLevel.L2, 29);
   assert.equal(summary.byLevel.L9, 21);

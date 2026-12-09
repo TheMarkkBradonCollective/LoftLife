@@ -54,6 +54,10 @@ import { accessForPlayer, recordWorldAccess } from './worldAccess.mjs';
 import { normalizeAnimation } from '../shared/animation.mjs';
 import { LOCAL_CHAT_RANGES, isSameScene } from '../shared/presence.mjs';
 import {
+  exitSpawnFor,
+  resolveDoorTransition,
+  shellDoor,
+  shellDoors,
   resolveShellEntry,
   shellById,
   shellCanEnter,
@@ -803,23 +807,102 @@ function rejectShell(player, code, shellId, message) {
  * refused transition leaves the player in their previous shell, so a full or
  * forbidden room can never put them in an invalid location.
  *
+ * Door-aware form (§11.2): a request that names a `doorId` enters the room at
+ * that door's own inside point and remembers the door for the exit. An exit
+ * request returns the player to the room they came from, just outside the same
+ * door. A request without a door keeps the older pose-driven behaviour.
+ *
  * @param {object} player
  * @param {unknown} raw
  * @param {object|null} instance
+ * @param {{ doorId?: unknown, exit?: boolean }} [options]
  * @returns {boolean} true when the player changed shell
  */
-function applyShell(player, raw, instance) {
-  if (raw === undefined || !instance) return false;
+function applyShell(player, raw, instance, options = {}) {
+  if (!instance) return false;
+  const requestedDoor = typeof options.doorId === 'string' && options.doorId ? options.doorId : null;
+
+  // Leaving through the door that was used: the return point is the door's
+  // own outside point, never a default spawn.
+  if (options.exit === true) {
+    let stored = player.entry;
+    if (process.env.LOFTLIFE_DEBUG_SHELL) {
+      console.log('[exit]', player.connId, 'shell=', player.shell, 'entry=', JSON.stringify(stored));
+    }
+    // A player inside a room can always leave it. If the door record was lost
+    // (a reconnect, a stale client, a pose-driven re-entry), fall back to the
+    // room's own entrance nearest to where the player stands.
+    if (!stored?.doorId && player.shell) {
+      let best = null;
+      let bestDistance = Infinity;
+      for (const candidate of shellDoors(player.shell)) {
+        const distance = Math.hypot(player.x - candidate.inside.x, player.z - candidate.inside.z);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = candidate;
+        }
+      }
+      if (best) stored = { doorId: best.doorId, fromShell: best.fromShell };
+    }
+    if (!stored?.doorId) {
+      if (process.env.LOFTLIFE_DEBUG_SHELL) console.log('[exit-reject] no-door', player.shell);
+      return false;
+    }
+    const back = exitSpawnFor(stored.doorId);
+    if (process.env.LOFTLIFE_DEBUG_SHELL && (!back?.shellId || back.shellId === player.shell)) {
+      console.log('[exit-reject] no-back', JSON.stringify(back), 'shell=', player.shell);
+    }
+    // Keep the door until the exit is committed, so a refused exit (a full or
+    // forbidden hall) leaves the player able to try again.
+    if (!back?.shellId || back.shellId === player.shell) return false;
+    const shell = shellById(back.shellId);
+    if (!shell) return false;
+    player.entry = null;
+    player.lastExitRoom = player.shell;
+    const actor = shellActorFor(player);
+    const result = resolveShellEntry({
+      shellId: back.shellId,
+      actor,
+      players: uniquePlayers(instance),
+      userId: player.userId,
+      connId: player.connId,
+      returning: true,
+    });
+    if (!result.ok) {
+      if (process.env.LOFTLIFE_DEBUG_SHELL) console.log('[exit-refused]', result.code, result.message);
+      player.entry = stored;
+      rejectShell(player, result.code ?? 'shell_blocked', back.shellId, result.message);
+      return false;
+    }
+    commitShell(player, instance, shell, result, {
+      doorId: stored.doorId,
+      fromShell: stored.fromShell,
+      spawn: back.spawn,
+    });
+    // The client reconciles its shell from the avatar position on a 100 ms
+    // tick. Until it has applied this landing the position still reads as the
+    // room, so a re-entry request for the room just left would undo the exit.
+    player.lastExit = { room: player.lastExitRoom ?? null, at: Date.now() };
+    if (process.env.LOFTLIFE_DEBUG_SHELL) console.log('[exit-ok]', player.shell, JSON.stringify(back.spawn));
+    return true;
+  }
+
+  if (raw === undefined) return false;
   if (raw === null || raw === '') {
     if (!player.shell) return false;
     const previous = player.shell;
     player.shell = null;
+    player.entry = null;
     broadcast(instance, { t: 'shell', connId: player.connId, userId: player.userId, shell: null, from: previous }, player.connId);
     return true;
   }
   if (typeof raw !== 'string') return false;
   const shellId = raw.trim();
   if (!shellId || shellId === player.shell) return false;
+  // Ignore the client's stale re-entry for one tick after an exit.
+  if (player.lastExit && player.lastExit.room === shellId && Date.now() - player.lastExit.at < 1200) {
+    return false;
+  }
   if (shellId.length > 64) return false;
   const shell = shellById(shellId);
   if (!shell) {
@@ -831,8 +914,9 @@ function applyShell(player, raw, instance) {
     rejectShell(player, 'shell_forbidden', shellId, `${shell.name} is not open to you.`);
     return false;
   }
-  const result = resolveShellEntry({
+  const result = resolveDoorTransition({
     shellId,
+    doorId: requestedDoor,
     actor,
     players: uniquePlayers(instance),
     userId: player.userId,
@@ -842,17 +926,52 @@ function applyShell(player, raw, instance) {
     rejectShell(player, result.code ?? 'shell_blocked', shellId, result.message);
     return false;
   }
+  // A pose-driven re-entry of the room the player just entered keeps that
+  // door. Without this the door is forgotten and the Leave control has no way
+  // out, which happens whenever a hall's rectangle briefly reads as the room.
+  const currentDoor = player.entry?.doorId ? shellDoor(player.entry.doorId) : null;
+  player.entry = result.doorId
+    ? { doorId: result.doorId, fromShell: result.fromShell }
+    : currentDoor && currentDoor.shellId === shellId
+      ? player.entry
+      : null;
+  if (process.env.LOFTLIFE_DEBUG_SHELL) {
+    console.log('[enter]', player.connId, shellId, 'door=', requestedDoor, 'entry=', JSON.stringify(player.entry));
+  }
+  commitShell(player, instance, shell, result, {
+    doorId: result.doorId,
+    fromShell: result.fromShell,
+    spawn: result.spawn,
+  });
+  return true;
+}
+
+/**
+ * Commit an accepted transition and tell the player and the room. The spawn is
+ * server-authoritative: the same point is sent to the client and applied to the
+ * presence record, so two clients cannot disagree about where a door put them.
+ */
+function commitShell(player, instance, shell, result, extra = {}) {
   const previous = player.shell ?? null;
-  player.shell = shellId;
+  player.shell = shell.id;
   player.lastShellRejectedId = '';
   player.lastShellRejectedAt = 0;
+  if (extra.spawn) {
+    player.shellSpawn = { ...extra.spawn };
+    player.x = extra.spawn.x;
+    player.z = extra.spawn.z;
+    if (Number.isFinite(extra.spawn.yaw)) player.yaw = extra.spawn.yaw;
+  }
   send(player.ws, {
     t: 'shell_state',
-    shell: shellId,
+    shell: shell.id,
     name: shell.name,
     count: result.count,
     capacity: result.capacity,
     exits: shell.exits.map((exit) => exit.to),
+    doorId: extra.doorId ?? null,
+    fromShell: extra.fromShell ?? previous,
+    spawn: extra.spawn ?? null,
   });
   broadcast(
     instance,
@@ -860,15 +979,15 @@ function applyShell(player, raw, instance) {
       t: 'shell',
       connId: player.connId,
       userId: player.userId,
-      shell: shellId,
+      shell: shell.id,
       name: shell.name,
       count: result.count,
       capacity: result.capacity,
       from: previous,
+      doorId: extra.doorId ?? null,
     },
     player.connId
   );
-  return true;
 }
 
 /** Occupancy of every shell a player could ask for, for the directory. */
@@ -908,9 +1027,25 @@ function handlePose(player, msg) {
   const instance = instances.get(player.instanceId) ?? null;
   // A shell change is a real network-location transition: the gateway validates
   // access and capacity, commits the new location, and tells the room.
-  const shellChanged = applyShell(player, msg.shell, instance);
+  // Only the dedicated `shell` message may enter a room. A pose carries the
+  // shell the client last displayed, which lags behind a door transition and a
+  // reconnect; trusting it re-entered the room without its door and left the
+  // player unable to leave again. An exit is still honoured here so a client
+  // that reports it in a pose frame is not stuck.
+  const shellChanged =
+    msg.exit === true
+      ? applyShell(player, msg.shell, instance, { doorId: msg.doorId, exit: true })
+      : false;
   let nextX = clamp(Number(msg.x), MAX_CITY_COORD);
   let nextZ = clamp(Number(msg.z), MAX_CITY_COORD);
+  // A door transition owns the landing point: the client's pre-transition pose
+  // must not overwrite the spawn the authority just chose.
+  if (shellChanged && player.shellSpawn) {
+    nextX = player.shellSpawn.x;
+    nextZ = player.shellSpawn.z;
+    if (Number.isFinite(player.shellSpawn.yaw)) msg.yaw = player.shellSpawn.yaw;
+    player.shellSpawn = null;
+  }
   const location = String(msg.location ?? 'world');
   // Portal transitions jump between separate coordinate spaces, so distance
   // across them is meaningless. Snap on a location change instead of treating
@@ -1568,7 +1703,10 @@ export function attachRealtime(httpServer) {
 
       switch (msg.t) {
         case 'shell': {
-          applyShell(player, msg.shell, instances.get(player.instanceId));
+          applyShell(player, msg.shell, instances.get(player.instanceId), {
+            doorId: msg.doorId,
+            exit: msg.exit === true,
+          });
           player.lastSeen = now();
           return;
         }

@@ -189,6 +189,9 @@ interface AnchorSpec {
   serves?: 'meal' | 'drink' | 'both';
   /** A real shop: using it opens the catalogue for that department. */
   opens?: 'clothing' | 'furniture';
+  /** A designed entrance: using it enters that shell through its own door. */
+  enters?: string;
+  doorId?: string;
 }
 
 /* ─────────────────────────── furniture ─────────────────────────── */
@@ -1147,6 +1150,8 @@ type PlanSpace = {
   kind: string;
   rect: Rect;
   door?: { wall: 'north' | 'south' | 'east' | 'west'; at: number; width: number };
+  /** Frontage type of the designed entrance (storefront, glazed, portal...). */
+  front?: { kind: string; width: number };
   note?: string;
 };
 
@@ -1253,8 +1258,10 @@ function plateCeiling(group: THREE.Group, plate: Rect, height: number, lights: n
     if (!mesh.isMesh || mesh.geometry.type !== 'PlaneGeometry') return;
     const mat = mesh.material as THREE.MeshStandardMaterial;
     if (mat.emissiveIntensity > 0.5) return;
-    mat.emissive = new THREE.Color(0x8a6a44);
-    mat.emissiveIntensity = 0.32;
+    mat.emissive = new THREE.Color(0xa8834f);
+    // A large hall has few fixtures: the slab carries its own warm glow so the
+    // middle of the ceiling never falls to black.
+    mat.emissiveIntensity = 0.62;
   });
   group.add(ceiling);
   return ceiling;
@@ -1430,6 +1437,14 @@ function buildPlanInterior(options: {
   dressedHalls?: Set<string>;
   /** Height of the walls round rooms inside the plate (defaults to full height). */
   roomWallHeight?: number;
+  /** Extra shell dressing for this level, after the standard room kit. */
+  dressShell?: (
+    decor: THREE.Group,
+    upper: THREE.Group,
+    room: PlanSpace,
+    sink: FinishSink,
+    front: Opening | null
+  ) => void;
 }) {
   const group = new THREE.Group();
   const blockers: Blocker[] = [];
@@ -1553,6 +1568,7 @@ function buildPlanInterior(options: {
           );
         }
       }
+      options.dressShell?.(decor, upper, room, sink, front);
       applyShellDesign(unit, design, wallHeight, options.height);
       isolateMaterials(upper);
 
@@ -1646,6 +1662,19 @@ function buildPlanInterior(options: {
   const ceilings: THREE.Object3D[] = options.plates.map((plate) =>
     plateCeiling(group, plate, options.height - 0.12, options.ceilingLights ?? 6)
   );
+  // The floor, the walls, the ceiling and the fixtures are shared structure:
+  // isolating one room must never hide them, or the view out of its door is a
+  // black hole.
+  for (const wallGroup of Object.values(wallGroups)) wallGroup.userData.sharedStructure = true;
+  sharedUpper.userData.sharedStructure = true;
+  for (const ceiling of ceilings) ceiling.userData.sharedStructure = true;
+  if (floorRay && typeof floorRay === 'object') {
+    (floorRay as THREE.Object3D).userData = { ...(floorRay as THREE.Object3D).userData, sharedStructure: true };
+  }
+  const plateBoundary = box(0.01, 0.01, 0.01, MAT.stone);
+  plateBoundary.visible = false;
+  plateBoundary.userData.sharedStructure = true;
+  group.add(plateBoundary);
   isolateMaterials(sharedUpper);
   return { group, blockers, seats, anchors, floorRay, ceilings, upper: sharedUpper, wallGroups, shells };
 }
@@ -2211,7 +2240,7 @@ export function buildMeridianLobby(): HotelLobbyHandles {
     lintel.position.set(-16.5, 3.7, 28);
     group.add(lintel);
     for (const [z, ry] of [[27.68, Math.PI], [28.32, 0]] as const) {
-      atriumSign(group, [{ text: 'MARKETPLACE', size: 92, color: '#e9c98f' }, { text: 'B1 · Shops · Food Hall · Metro', size: 40, color: '#d9ccb5', weight: '400' }], 4.2, 0.95, -16.4, 3.72, z, ry);
+      atriumSign(group, [{ text: 'MARKETPLACE', size: 92, color: '#e9c98f' }, { text: 'LL · Shops · Food Hall · Metro', size: 40, color: '#d9ccb5', weight: '400' }], 4.2, 0.95, -16.4, 3.72, z, ry);
     }
   }
 
@@ -2310,6 +2339,124 @@ export function buildMeridianLobby(): HotelLobbyHandles {
 
 /* ─────────────────────────── B1 · Marketplace ─────────────────────────── */
 
+/**
+ * A shallow lit display inside a shop doorway. The room behind the opening is
+ * its own networked shell and is hidden while the player is on the street, so
+ * this fills the opening: a coloured backdrop, two display plinths with goods
+ * and a warm light strip. It belongs to the shared level, never to the shell.
+ */
+function addShopWindow(
+  parent: THREE.Group,
+  ax: number,
+  az: number,
+  alongX: boolean,
+  dir: number,
+  width: number,
+  kind: string
+) {
+  const depth = 1.15;
+  const color = kind === 'portal' ? 0x9d6234 : kind === 'glazed' ? 0x6f8286 : 0x9d7a52;
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.86, metalness: 0.02 });
+  const backW = width + 0.5;
+  const back = alongX ? box(backW, 2.9, 0.12, mat) : box(0.12, 2.9, backW, mat);
+  back.position.set(alongX ? ax : ax - dir * depth, 1.45, alongX ? az - dir * depth : az);
+  parent.add(back);
+  const plinthMat = new THREE.MeshStandardMaterial({ color: 0xe8ddcb, roughness: 0.8 });
+  for (const [off, h] of [[-0.55, 0.55], [0.15, 0.85]] as const) {
+    const plinth = box(0.5, h, 0.5, plinthMat);
+    plinth.position.set(
+      alongX ? ax + off : ax - dir * (depth * 0.55),
+      h / 2,
+      alongX ? az - dir * (depth * 0.55) : az + off
+    );
+    parent.add(plinth);
+    const goods = box(0.34, 0.2, 0.34, new THREE.MeshStandardMaterial({ color: 0xb4603f, roughness: 0.8 }));
+    goods.position.set(plinth.position.x, h + 0.08, plinth.position.z);
+    parent.add(goods);
+  }
+  const strip = alongX ? box(backW - 0.3, 0.05, 0.2, FINISH.amber) : box(0.2, 0.05, backW - 0.3, FINISH.amber);
+  strip.position.set(
+    alongX ? ax : ax - dir * (depth - 0.1),
+    2.86,
+    alongX ? az - dir * (depth - 0.1) : az
+  );
+  parent.add(strip);
+}
+
+/**
+ * Interior dressing for a Marketplace destination. The room is its own shell,
+ * so everything the player should see inside it is built here: a shelving run
+ * opposite the door, the destination name on the back wall, display plinths, a
+ * rug and a pendant. Deterministic per room, and it hides with the room when
+ * the street is showing.
+ */
+function dressMarketplaceShell(
+  decor: THREE.Group,
+  upper: THREE.Group,
+  room: PlanSpace,
+  sink: FinishSink,
+  _front: Opening | null
+) {
+  if (room.kind === 'circulation') return;
+  const r = room.rect;
+  const cx = r.x + r.w / 2;
+  const cz = r.z + r.d / 2;
+  const doorWall = room.door?.wall ?? 'south';
+  const back =
+    doorWall === 'north' ? 'south' : doorWall === 'south' ? 'north' : doorWall === 'east' ? 'west' : 'east';
+  const inX = back === 'north' || back === 'south';
+  const runLength = Math.max(2.4, Math.min(5, (inX ? r.w : r.d) - 2.6));
+
+  const shelf = shelving(runLength);
+  if (back === 'north') place(decor, shelf, cx, 0, r.z + 0.55, 0);
+  else if (back === 'south') place(decor, shelf, cx, 0, r.z + r.d - 0.55, Math.PI);
+  else if (back === 'west') place(decor, shelf, r.x + 0.55, 0, cz, Math.PI / 2);
+  else place(decor, shelf, r.x + r.w - 0.55, 0, cz, -Math.PI / 2);
+
+  const signX = back === 'west' ? r.x + 0.14 : back === 'east' ? r.x + r.w - 0.14 : cx;
+  const signZ = back === 'north' ? r.z + 0.14 : back === 'south' ? r.z + r.d - 0.14 : cz;
+  const ry =
+    back === 'north' ? 0 : back === 'south' ? Math.PI : back === 'west' ? Math.PI / 2 : -Math.PI / 2;
+  atriumSign(
+    decor,
+    [{ text: room.name.toUpperCase(), size: 58, color: '#e9c98f' }],
+    Math.min(4.6, runLength),
+    0.5,
+    signX,
+    3.24,
+    signZ,
+    ry
+  );
+
+  // Two plinths, off the walking line from the door.
+  for (const [dx, dz] of [[-2, 0.4], [2, 0.4]] as const) {
+    const plinth = box(0.6, 1, 0.6, MAT.stone);
+    plinth.position.set(cx + dx, 0.5, cz + dz);
+    decor.add(plinth);
+    const goods = box(0.34, 0.18, 0.34, FINISH.amber);
+    goods.position.set(cx + dx, 1.09, cz + dz);
+    decor.add(goods);
+    sink.blockers.push({ x: cx + dx, z: cz + dz, hw: 0.4, hd: 0.4 });
+  }
+
+  const rug = box(Math.max(2, Math.min(4.4, r.w - 3)), 0.03, Math.max(2, Math.min(3.4, r.d - 3)), MAT.fabricLinen);
+  rug.position.set(cx, 0.015, cz);
+  decor.add(rug);
+
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.34, 16, 1, true), FINISH.amber);
+  shade.position.set(cx, 3.62, cz);
+  upper.add(shade);
+  const bulb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 10, 8),
+    new THREE.MeshStandardMaterial({ color: 0xfff3d1, emissive: 0xffcf7a, emissiveIntensity: 1.5 })
+  );
+  bulb.position.set(cx, 3.48, cz);
+  upper.add(bulb);
+  const cord = box(0.03, 1.1, 0.03, MAT.charcoal);
+  cord.position.set(cx, 4.3, cz);
+  upper.add(cord);
+}
+
 function buildMarketplace(): AmenityInterior {
   const level = levelByNumber(0)!;
   const plates = levelPlates(level) as Rect[];
@@ -2320,59 +2467,261 @@ function buildMarketplace(): AmenityInterior {
     height: level.height,
     level: 0,
     floor: MAT.floorWarm,
-    ceilingLights: 26,
+    ceilingLights: 34,
+    dressShell: dressMarketplaceShell,
+    // Internal walls reach the plate ceiling: a 3.3 m wall under a 4.9 m slab
+    // leaves a black band across the whole level.
+    roomWallHeight: level.height - 0.2,
     openings: [
-      { side: 'south', at: 0, width: 6 },
-      { side: 'west', at: -98, width: 4 },
-      { side: 'east', at: 98, width: 4 },
+      { side: 'south', at: 0, width: 12 },
     ],
   });
   const group = built.group;
 
-  // Rotating vendor kiosks along the promenade.
-  for (let i = 0; i < 5; i += 1) {
-    const z = -20 + i * 14;
-    const kiosk = counter(3.0, MAT.walnut, MAT.stone);
-    place(group, kiosk, -8.4, 0, z, Math.PI / 2);
-    place(group, kiosk.clone(), 8.4, 0, z, -Math.PI / 2);
-    built.blockers.push({ x: -8.4, z, hw: 0.5, hd: 1.6 }, { x: 8.4, z, hw: 0.5, hd: 1.6 });
+  /**
+   * One designed entrance. It is the room's own plan door: two piers, a header
+   * and a leaf, in the finish the frontage calls for. The interaction anchor
+   * sits in front of it and enters the room's shell through this door.
+   */
+  const buildEntrance = (room: PlanSpace) => {
+    const door = room.door;
+    if (!door) return;
+    const r = room.rect;
+    const front = room.front ?? null;
+    const kind = front?.kind ?? 'storefront';
+    if (kind === 'service') {
+      // A back-of-house door is a solid leaf: it closes the opening, so the
+      // hall never shows a black hole where the room behind is hidden.
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x6d6257, roughness: 0.85 });
+      if (door.wall === 'north' || door.wall === 'south') {
+        const z = door.wall === 'north' ? r.z : r.z + r.d;
+        const dir = door.wall === 'north' ? -1 : 1;
+        const leaf = box(door.width + 0.1, 3.3, 0.16, leafMat);
+        leaf.position.set(door.at, 1.65, z + dir * 0.02);
+        group.add(leaf);
+        const handle = box(0.06, 0.06, 0.3, MAT.bronze);
+        handle.position.set(door.at + door.width * 0.3, 1.05, z + dir * 0.14);
+        group.add(handle);
+        atriumSign(
+          group,
+          [{ text: room.name.toUpperCase(), size: 52, color: '#cfc2ad' }],
+          Math.min(3.4, door.width + 1.2),
+          0.36,
+          door.at,
+          3.62,
+          z + dir * 0.1,
+          door.wall === 'north' ? Math.PI : 0
+        );
+      } else {
+        const x = door.wall === 'west' ? r.x : r.x + r.w;
+        const dir = door.wall === 'west' ? -1 : 1;
+        const leaf = box(0.16, 3.3, door.width + 0.1, leafMat);
+        leaf.position.set(x + dir * 0.02, 1.65, door.at);
+        group.add(leaf);
+        atriumSign(
+          group,
+          [{ text: room.name.toUpperCase(), size: 52, color: '#cfc2ad' }],
+          Math.min(3.4, door.width + 1.2),
+          0.36,
+          x + dir * 0.1,
+          3.62,
+          door.at,
+          door.wall === 'west' ? -Math.PI / 2 : Math.PI / 2
+        );
+      }
+      // The leaf still needs its entrance anchor: a service destination is
+      // enterable like any other, it just has a plain door.
+      if (door.wall === 'north' || door.wall === 'south') {
+        const z = door.wall === 'north' ? r.z : r.z + r.d;
+        const dir = door.wall === 'north' ? -1 : 1;
+        built.anchors.push({
+          id: `entrance:${room.id}`,
+          label: room.name,
+          hint: `Enter ${room.name}`,
+          x: door.at,
+          z: z + dir * 2.0,
+          range: 3.2,
+          enters: shellIdForSpace(room.id, 0),
+          doorId: `${shellIdForSpace(room.id, 0)}#0`,
+        });
+      } else {
+        const x = door.wall === 'west' ? r.x : r.x + r.w;
+        const dir = door.wall === 'west' ? -1 : 1;
+        built.anchors.push({
+          id: `entrance:${room.id}`,
+          label: room.name,
+          hint: `Enter ${room.name}`,
+          x: x + dir * 2.0,
+          z: door.at,
+          range: 3.2,
+          enters: shellIdForSpace(room.id, 0),
+          doorId: `${shellIdForSpace(room.id, 0)}#0`,
+        });
+      }
+      return;
+    }
+    const glazed = kind === 'glazed' || kind === 'storefront';
+    const pierMat = kind === 'portal' ? MAT.stone : MAT.bronze;
+    const half = door.width / 2;
+    const porch = 0.9;
+    if (door.wall === 'north' || door.wall === 'south') {
+      const z = door.wall === 'north' ? r.z : r.z + r.d;
+      const dir = door.wall === 'north' ? -1 : 1;
+      for (const side of [-1, 1]) {
+        const pier = box(0.5, 3.4, 0.5, pierMat);
+        pier.position.set(door.at + side * (half + 0.3), 1.7, z);
+        group.add(pier);
+        built.blockers.push({ x: door.at + side * (half + 0.3), z, hw: 0.3, hd: 0.3 });
+      }
+      const header = box(door.width + 1.1, 0.3, 0.45, pierMat);
+      header.position.set(door.at, 3.5, z);
+      group.add(header);
+      if (glazed) {
+        const glass = box(door.width, 3.4, 0.05, MAT.glass);
+        glass.position.set(door.at, 1.7, z + dir * 0.18);
+        group.add(glass);
+      }
+      // The room behind the opening is its own networked shell, so it is hidden
+      // from the street. A shallow lit display sits just inside the doorway: the
+      // shopfront reads as a shop instead of a dark hole, and the name sign over
+      // the header tells the player which destination the door belongs to.
+      addShopWindow(group, door.at, z, true, dir, door.width, kind);
+      atriumSign(
+        group,
+        [{ text: room.name.toUpperCase(), size: 58, color: '#e9c98f' }],
+        Math.min(5.0, door.width + 2.4),
+        0.6,
+        door.at,
+        3.98,
+        z + dir * 0.07,
+        door.wall === 'north' ? Math.PI : 0
+      );
+      const blade = box(door.width, 0.07, 0.9, MAT.charcoal);
+      blade.position.set(door.at, 0.035, z + dir * porch / 2);
+      group.add(blade);
+      built.anchors.push({
+        id: `entrance:${room.id}`,
+        label: room.name,
+        hint: front?.kind === 'portal' ? `Step into ${room.name}` : `Enter ${room.name}`,
+        x: door.at,
+        z: z + dir * (porch + 1.1),
+        range: 3.2,
+        enters: shellIdForSpace(room.id, 0),
+        doorId: `${shellIdForSpace(room.id, 0)}#0`,
+      });
+    } else {
+      const x = door.wall === 'west' ? r.x : r.x + r.w;
+      const dir = door.wall === 'west' ? -1 : 1;
+      for (const side of [-1, 1]) {
+        const pier = box(0.5, 3.4, 0.5, pierMat);
+        pier.position.set(x, 1.7, door.at + side * (half + 0.3));
+        group.add(pier);
+        built.blockers.push({ x, z: door.at + side * (half + 0.3), hw: 0.3, hd: 0.3 });
+      }
+      const header = box(0.45, 0.3, door.width + 1.1, pierMat);
+      header.position.set(x, 3.5, door.at);
+      group.add(header);
+      if (glazed) {
+        const glass = box(0.05, 3.4, door.width, MAT.glass);
+        glass.position.set(x + dir * 0.18, 1.7, door.at);
+        group.add(glass);
+      }
+      addShopWindow(group, x, door.at, false, dir, door.width, kind);
+      atriumSign(
+        group,
+        [{ text: room.name.toUpperCase(), size: 58, color: '#e9c98f' }],
+        Math.min(5.0, door.width + 2.4),
+        0.6,
+        x + dir * 0.07,
+        3.98,
+        door.at,
+        door.wall === 'west' ? -Math.PI / 2 : Math.PI / 2
+      );
+      built.anchors.push({
+        id: `entrance:${room.id}`,
+        label: room.name,
+        hint: `Enter ${room.name}`,
+        x: x + dir * (porch + 1.1),
+        z: door.at,
+        range: 3.2,
+        enters: shellIdForSpace(room.id, 0),
+        doorId: `${shellIdForSpace(room.id, 0)}#0`,
+      });
+    }
+  };
+
+  for (const room of rooms) buildEntrance(room);
+
+  // Rotating vendor kiosks: a counter under a lit canopy, set back to the sides
+  // of the promenade so the street centre stays open.
+  const kioskSpots: { x: number; z: number; side: number; name: string }[] = [
+    { x: -10.6, z: -2, side: -1, name: 'Makers Market' },
+    { x: 10.6, z: 12, side: 1, name: 'Flower Cart' },
+    { x: -10.6, z: 26, side: -1, name: 'Coffee Cart' },
+    { x: 10.6, z: 38, side: 1, name: 'Bakery Stall' },
+  ];
+  kioskSpots.forEach((spot, index) => {
+    const ry = spot.side > 0 ? -Math.PI / 2 : Math.PI / 2;
+    place(group, counter(2.6, MAT.walnut, MAT.stone), spot.x, 0, spot.z, ry);
+    for (const [dx, dz] of [[-1.1, -0.7], [1.1, -0.7]] as const) {
+      const post = box(0.08, 2.5, 0.08, MAT.bronze);
+      post.position.set(spot.x + dx, 1.25, spot.z + dz);
+      group.add(post);
+    }
+    const canopy = box(2.8, 0.1, 1.7, MAT.bronze);
+    canopy.position.set(spot.x, 2.52, spot.z - 0.02);
+    group.add(canopy);
+    const glow = box(2.4, 0.04, 1.3, FINISH.amber);
+    glow.position.set(spot.x, 2.45, spot.z - 0.02);
+    group.add(glow);
+    for (const [dx, color] of [[-0.7, 0x9a5f4a], [0, 0x556b5d], [0.7, 0xb08a54]] as const) {
+      const crate = box(0.42, 0.26, 0.42, new THREE.MeshStandardMaterial({ color, roughness: 0.82 }));
+      crate.position.set(spot.x + dx, 1.19, spot.z - 0.02);
+      group.add(crate);
+    }
+    atriumSign(
+      group,
+      [{ text: spot.name.toUpperCase(), size: 54, color: '#f2e6c8' }],
+      2.4,
+      0.4,
+      spot.x - spot.side * 0.86,
+      2.28,
+      spot.z,
+      spot.side > 0 ? Math.PI / 2 : -Math.PI / 2
+    );
+    built.blockers.push({ x: spot.x, z: spot.z, hw: 0.9, hd: 1.4 });
     built.anchors.push({
-      id: `market-kiosk-${i}`,
-      label: 'Rotating Vendor Kiosk',
+      id: `market-kiosk-${spot.side > 0 ? 'e' : 'w'}${index}`,
+      label: spot.name,
       hint: 'Browse this week’s makers',
-      x: -7.2,
-      z,
+      x: spot.x - spot.side * 1.7,
+      z: spot.z,
       range: 2.6,
     });
-  }
+  });
 
-  // Escalators and the metro gates.
-  for (const esc of Object.values(ESCALATORS) as { id: string; x: number; z: number; w: number; d: number }[]) {
-    const arcade = buildEscalator({ x: esc.x + esc.w / 2, z: esc.z + esc.d / 2, w: esc.w, d: esc.d, direction: 1 });
-    group.add(arcade);
-    built.blockers.push({ x: esc.x + esc.w / 2, z: esc.z + esc.d / 2, hw: esc.w / 2 - 0.3, hd: esc.d / 2 });
-  }
+  // LoftLine Metro gates across the south hall, with the departures board over
+  // the gate line.
   for (let i = 0; i < 6; i += 1) {
+    const gx = -10 + i * 4;
     const gate = box(1.1, 1.1, 0.4, MAT.bronze);
-    gate.position.set(-10 + i * 4, 0.55, 62);
+    gate.position.set(gx, 0.55, 55);
     group.add(gate);
-    built.blockers.push({ x: -10 + i * 4, z: 62, hw: 0.6, hd: 0.3 });
-    // Glass paddles and a green go-light on each gate.
+    built.blockers.push({ x: gx, z: 55, hw: 0.6, hd: 0.3 });
     for (const side of [-1, 1]) {
       const paddle = box(0.7, 0.8, 0.04, MAT.glass);
-      paddle.position.set(-10 + i * 4 + side * 0.9, 0.85, 62);
+      paddle.position.set(gx + side * 0.9, 0.85, 55);
       group.add(paddle);
     }
     const go = box(0.5, 0.05, 0.2, FINISH.cyan);
-    go.position.set(-10 + i * 4, 1.12, 62);
+    go.position.set(gx, 1.12, 55);
     group.add(go);
   }
-  // LoftLine departures board hung over the gate line, and the line's name.
   {
-    const frame = box(12.4, 1.9, 0.3, MAT.bronze);
-    frame.position.set(0, 3.6, 59);
+    const frame = box(9.6, 1.5, 0.3, MAT.bronze);
+    frame.position.set(0, 3.85, 55.6);
     group.add(frame);
-    for (const [z, ry] of [[58.83, Math.PI], [59.17, 0]] as const) {
+    for (const [z, ry] of [[55.43, Math.PI], [55.77, 0]] as const) {
       atriumSign(
         group,
         [
@@ -2381,53 +2730,72 @@ function buildMarketplace(): AmenityInterior {
           { text: 'L2  Harbour & Beach    6 min', size: 40, color: '#f2e6c8', weight: '400' },
           { text: 'L3  Airport Express   11 min', size: 40, color: '#f2e6c8', weight: '400' },
         ],
-        12,
-        1.7,
+        9.2,
+        1.34,
         0,
-        3.6,
+        3.85,
         z,
         ry
       );
     }
-    for (const x of [-5.8, 5.8]) {
-      const rod = box(0.05, 1.6, 0.05, MAT.bronze);
-      rod.position.set(x, 5.3, 59);
+    for (const x of [-4.4, 4.4]) {
+      const rod = box(0.05, 1.1, 0.05, MAT.bronze);
+      rod.position.set(x, 4.9, 55.6);
       group.add(rod);
     }
     const band = box(40, 0.05, 0.3, FINISH.amber);
-    band.position.set(0, 0.03, 60.4);
+    band.position.set(0, 0.03, 53.4);
     group.add(band);
+  }
+  // The 12 m street opening in the south wall looks onto Meridian Boulevard.
+  // A dim lit panel one metre behind it stops the doorway reading as a hole.
+  {
+    const night = new THREE.MeshStandardMaterial({
+      color: 0x1d2534,
+      emissive: 0x27364f,
+      emissiveIntensity: 0.55,
+      roughness: 0.9,
+    });
+    const backdrop = box(11.6, 4.6, 0.12, night);
+    backdrop.position.set(0, 2.3, 63);
+    group.add(backdrop);
+    for (let i = 0; i < 14; i += 1) {
+      const lamp = box(0.3, 0.16, 0.06, FINISH.amber);
+      lamp.position.set(-5 + (i % 7) * 1.6, 1.4 + Math.floor(i / 7) * 1.1, 62.9);
+      group.add(lamp);
+    }
+    for (const side of [-1, 1]) {
+      const pier = box(0.5, 5, 0.5, MAT.bronze);
+      pier.position.set(side * 6.0, 2.5, 62);
+      group.add(pier);
+    }
+    const doorGlass = box(11.2, 3.4, 0.05, MAT.glass);
+    doorGlass.position.set(0, 1.7, 62);
+    group.add(doorGlass);
   }
   built.anchors.push({
     id: 'market-metro-gates',
     label: 'LoftLine Metro Gates',
     hint: 'The metro concourse opens onto Meridian Boulevard',
     x: 0,
-    z: 66,
+    z: 58,
     range: 3,
   });
   built.anchors.push({
     id: 'market-food-hall',
     label: 'Marketplace Food Hall',
     hint: 'Order from the food hall counters',
-    x: 25,
-    z: -12,
+    x: 55,
+    z: 37,
     range: 3.4,
     serves: 'meal',
   });
-  built.anchors.push({
-    id: 'market-home-showroom',
-    label: 'Interior Design Showroom',
-    hint: 'Preview furniture for your suite',
-    x: 0,
-    z: -50,
-    range: 3.4,
-  });
 
-  // Every lift core reaches B1: model the banks so the marketplace has working
-  // lifts as well as the escalators.
+  // Bank A: the full-range lift bank. Two cars open into the Marketplace Lift
+  // Lobby and two into the promenade landing beside it, exactly as the plan
+  // records them, so the Lower Level is reached and left by lift only.
   const elevators: ElevatorBank[] = [];
-  for (const def of Object.values(CORES) as { id: string; kind: string; x: number; z: number; w: number; d: number; serves: number[] }[]) {
+  for (const def of Object.values(CORES) as { id: string; name: string; kind: string; x: number; z: number; w: number; d: number; serves: number[] }[]) {
     if (def.kind !== 'elevator' || !def.serves.includes(0)) continue;
     const cx = def.x + def.w / 2;
     const cz = def.z + def.d / 2;
@@ -2436,17 +2804,25 @@ function buildMarketplace(): AmenityInterior {
     group.add(bank.group);
     elevators.push({ id: def.id, group: bank.group, doors: bank.doors, pos: { x: cx, z: cz } });
     built.blockers.push({ x: cx, z: cz, hw: bank.width / 2, hd: 1 });
+    built.anchors.push({
+      id: `lift:${def.id}`,
+      label: `${def.name}`,
+      hint: 'Call the lift · Bank A serves every floor, Lower Level through Roof',
+      x: cx,
+      z: cz + 4.2,
+      range: 3.4,
+    });
   }
 
   return {
     group,
     groundRaycastPlane: built.floorRay as THREE.Mesh,
-    entrancePos: { x: 20, z: 16 },
+    entrancePos: { x: 0, z: 40 },
     elevators,
     exitTo: 'lobby',
-    exitLine: 18.5,
+    exitLine: 56,
     exitSide: 'south',
-    exitHalfWidth: 2.6,
+    exitHalfWidth: 6,
     seats: built.seats.map((seat) => ({
       id: seat.id,
       label: seat.label,

@@ -126,14 +126,16 @@ export function signTexture(lines: { text: string; size: number; color: string; 
   ctx.lineWidth = 6;
   ctx.strokeRect(10, 10, width - 20, height - 20);
   const total = lines.reduce((sum, line) => sum + line.size * 1.25, 0);
-  let y = (height - total) / 2;
+  // Shrink the type when the board is short, so no line falls off the canvas.
+  const fit = total > height - 24 ? (height - 24) / total : 1;
+  let y = (height - total * fit) / 2;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   for (const line of lines) {
-    ctx.font = `${line.weight ?? '600'} ${line.size}px Georgia, 'Times New Roman', serif`;
+    ctx.font = `${line.weight ?? '600'} ${Math.max(10, Math.round(line.size * fit))}px Georgia, 'Times New Roman', serif`;
     ctx.fillStyle = line.color;
     ctx.fillText(line.text, width / 2, y);
-    y += line.size * 1.25;
+    y += line.size * 1.25 * fit;
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;

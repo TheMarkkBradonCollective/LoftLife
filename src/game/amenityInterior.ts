@@ -36,6 +36,9 @@ export interface AmenityAnchor {
   serves?: 'meal' | 'drink' | 'both';
   /** A real shop: using it opens the catalogue for that department. */
   opens?: 'clothing' | 'furniture';
+  /** A designed room entrance: using it enters that shell through this door. */
+  enters?: string;
+  doorId?: string;
 }
 
 export interface AmenityInterior {

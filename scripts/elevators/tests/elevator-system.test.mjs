@@ -30,7 +30,7 @@ import { elevatorShellId, parseElevatorShellId, spawnPointsForUnit } from '../sh
 import { hasShell } from '../../../shared/meridian-shells.mjs';
 
 const LEVELS = [
-  { number: 0, label: 'B1', name: 'Basement', elevation: 0 },
+  { number: 0, label: 'LL', name: 'Lower Level', elevation: 0 },
   { number: 1, label: 'L1', name: 'Lobby', elevation: 5 },
   { number: 2, label: 'L2', name: 'Entertainment', elevation: 14.6 },
   { number: 3, label: 'L3', name: 'Residences', elevation: 21.8 },
@@ -241,10 +241,10 @@ test('inside panel: destination buttons light for the shared queue and hide outs
   assert.equal(inside.inside, true);
   assert.equal(inside.floors.find((floor) => floor.number === 3).illuminated, true);
   assert.equal(inside.doorControls.length, 2);
-  assert.deepEqual(inside.indicators.floorLabel, 'B1');
+  assert.deepEqual(inside.indicators.floorLabel, 'LL');
 
   // The indicator is the same data for everyone.
-  assert.equal(indicatorView(system, { elevatorId: car.id }).floorLabel, 'B1');
+  assert.equal(indicatorView(system, { elevatorId: car.id }).floorLabel, 'LL');
 });
 
 /* ───────────────────────────── full ride ───────────────────────────── */
@@ -458,12 +458,15 @@ test('shells: every Meridian car is one unique networked shell with doors on eve
 test('shells: the six banks serve the levels the master plan says', () => {
   const built = createMeridianElevators();
   const byId = Object.fromEntries(built.banks.map((bank) => [bank.id, bank]));
+  // Bank A is the only bank that reaches the Lower Level (§11.0). The wing
+  // banks start at the lobby, so `lift-west` no longer lists level 0.
   assert.deepEqual(byId['lift-atrium-north'].levels, [0, 1, 2, 9]);
-  assert.deepEqual(byId['lift-west'].levels, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(byId['lift-atrium-south'].levels, [0, 1, 2]);
+  assert.deepEqual(byId['lift-west'].levels, [1, 2, 3, 4, 5, 6, 7, 8]);
   assert.deepEqual(byId['lift-service'].levels, [0, 1, 2]);
   assert.deepEqual(
     built.levels.map((level) => level.label),
-    ['B1', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9']
+    ['LL', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9']
   );
   assert.equal(built.levels[1].elevation, 5, 'L1 sits above the 5 m basement');
   assert.equal(built.levels[2].elevation, 14.6, 'L2 sits above the 9.6 m lobby');

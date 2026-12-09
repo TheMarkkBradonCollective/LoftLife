@@ -432,6 +432,10 @@ interface RoomViewportProps {
   devCaptureSpawn?: string | null;
   /** Dev capture: `quality` query, so screenshots can force a tier. */
   devGraphicsQuality?: string | null;
+  /** Server-chosen landing point of a door transition (id bumps per entry). */
+  shellSpawn?: { x: number; z: number; yaw?: number; id?: number } | null;
+  /** Enter a shell through its own door: a real network-location transition. */
+  onEnterShell?: (shellId: string, doorId?: string | null) => void;
   remotePlayers?: RemotePlayer[];
   /** Character click opens the player card; the selected player's tag shows. */
   selectedRemoteConnId?: string | null;
@@ -622,6 +626,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   guestMode,
   hallwayFloor,
   shellId = null,
+  shellSpawn = null,
+  onEnterShell,
   designStudio = null,
   playerSuiteNumber,
   playerSuiteFloor,
@@ -752,8 +758,11 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   const activeMood =
     location === 'resident_room' && activeResident ? activeResident.mood : mood;
 
+  const lastLandingIdRef = useRef<number | null>(null);
   const propsRef = useRef({
     location,
+    shellSpawn,
+    onEnterShell,
     cityAccessAllowed,
     cityUnderDevelopmentMessage,
     guestMode,
@@ -849,6 +858,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   });
   propsRef.current = {
     location,
+    shellSpawn,
+    onEnterShell,
     cityAccessAllowed,
     cityUnderDevelopmentMessage,
     guestMode,
@@ -1460,6 +1471,28 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       for (const id of AMENITY_IDS) amenityContainers[id].visible = loc === id;
     };
 
+    // Keeping the shared structure and the open halls visible while one room is
+    // isolated: a destination door must look onto the promenade, never onto a
+    // black hole left by the hidden street.
+    const isolationKeep = (key: string, unitId: string): THREE.Object3D[] => {
+      const keep: THREE.Object3D[] = [];
+      const raycast = shellManagerRaycast[key];
+      if (raycast) keep.push(raycast);
+      const unitGroup = handles.shellManagers[key]?.group(unitId);
+      const parent = unitGroup?.parent;
+      if (!parent) return keep;
+      const amenityId = key.startsWith('amenity:') ? (key.slice('amenity:'.length) as AmenityId) : null;
+      const units = amenityId ? amenities[amenityId].shells : null;
+      const halls = new Set<THREE.Object3D>();
+      if (units) {
+        for (const unit of units.values()) if (unit.alwaysLoaded) halls.add(unit.group);
+      }
+      for (const child of parent.children) {
+        if (child.userData.sharedStructure || halls.has(child)) keep.push(child);
+      }
+      return keep;
+    };
+
     // Persisted designs are applied on top of the committed defaults. A fetch
     // failure leaves the committed geometry in place; the room is never blank.
     for (const [key, manager] of Object.entries(shellManagers)) {
@@ -2059,7 +2092,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     // same walkability function movement uses, and can place a body for a
     // scripted test. It is never installed outside the QA capture URL.
     const qaWindow = window as Window & { __loftlife_qa_view?: Record<string, unknown> };
-    if (captureParams?.get('dev') === 'qa-doorway') {
+    if (
+      captureParams?.get('dev') === 'qa-doorway' ||
+      captureParams?.get('dev') === 'capture-interior'
+    ) {
       qaWindow.__loftlife_qa_view = {
         setCamera(view: { pos: [number, number, number]; target: [number, number, number] } | null) {
           qaCamera = view
@@ -2654,7 +2690,21 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
      * or drink to the live vitals store. The garden terrace counters, the sky
      * bar and the rooftop pool bar are the places hunger and thirst recover.
      */
-    function useAnchor(anchor: { id?: string; serves?: 'meal' | 'drink' | 'both'; opens?: 'clothing' | 'furniture'; hint: string }) {
+    function useAnchor(anchor: {
+      id?: string;
+      serves?: 'meal' | 'drink' | 'both';
+      opens?: 'clothing' | 'furniture';
+      /** Marketplace destination: using the frontage enters that shell. */
+      enters?: string | null;
+      doorId?: string | null;
+      hint: string;
+    }) {
+      // A designed entrance is a real transition: the room is a separate shell,
+      // entered at that door's own inside point and left back through it.
+      if (anchor.enters) {
+        propsRef.current.onEnterShell?.(anchor.enters, anchor.doorId ?? null);
+        return;
+      }
       releaseCursorForModal();
       // Reception is the in-world check-out: players spawn already checked in.
       if (anchor.id === 'lobby-reception') {
@@ -3310,15 +3360,39 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       const amenityLoc = amenityIdFor(loc);
       if (amenityLoc) {
         const amenity = amenities[amenityLoc];
+        // A designed room entrance outranks everything else that shares the
+        // doorway (the lift prompt, kiosks, a neighbour's sign): standing on a
+        // shop's threshold must enter that shop.
+        const entranceAnchor = amenity.anchors.find(
+          (anchor) =>
+            Boolean(anchor.enters) &&
+            Math.hypot(av.x - anchor.x, av.z - anchor.z) < (anchor.range ?? 2.6)
+        );
+        if (entranceAnchor) {
+          return {
+            label: actionLabel(entranceAnchor.label),
+            execute: () => useAnchor(entranceAnchor),
+          };
+        }
         const amenityLift = liftPrompt(amenity.elevators, 2.4);
         if (amenityLift) return amenityLift;
+        // Otherwise the nearest anchor in range wins, never the first built: a
+        // room's own counter must not lose to a neighbour's.
+        let nearestAnchor: (typeof amenity.anchors)[number] | null = null;
+        let nearestGap = Infinity;
         for (const anchor of amenity.anchors) {
-          if (Math.hypot(av.x - anchor.x, av.z - anchor.z) < (anchor.range ?? 2.6)) {
-            return {
-              label: actionLabel(anchor.label),
-              execute: () => useAnchor(anchor),
-            };
+          const gap = Math.hypot(av.x - anchor.x, av.z - anchor.z) - (anchor.range ?? 2.6);
+          if (gap < 0 && gap < nearestGap) {
+            nearestGap = gap;
+            nearestAnchor = anchor;
           }
+        }
+        if (nearestAnchor) {
+          const anchor = nearestAnchor;
+          return {
+            label: actionLabel(anchor.label),
+            execute: () => useAnchor(anchor),
+          };
         }
         const amenitySeat = nearestSeatIn(amenity.seats, 1.9);
         if (amenitySeat) {
@@ -5834,6 +5908,19 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         suspended: Boolean(propsRef.current.modalOpen),
       });
 
+      // Apply a door transition's landing point once per accepted transition:
+      // the player stands just inside the door they used, not at a default spawn.
+      const landing = propsRef.current.shellSpawn;
+      if (landing && landing.id !== lastLandingIdRef.current) {
+        lastLandingIdRef.current = landing.id ?? null;
+        av.x = landing.x;
+        av.z = landing.z;
+        if (Number.isFinite(landing.yaw)) av.yaw = Number(landing.yaw);
+        av.path = [];
+        av.pendingDoorId = null;
+        avatarRig.root.position.set(av.x, av.y ?? 0, av.z);
+      }
+
       // Share player coords for live City Map & Street HUD
       if (propsRef.current.playerPoseRef) {
         propsRef.current.playerPoseRef.current.x = av.x;
@@ -6161,7 +6248,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           for (const [key, manager] of Object.entries(handles.shellManagers)) {
             manager.isolate(
               unitNow?.key === key ? unitNow.unitId : null,
-              unitNow?.key === key && shellManagerRaycast[key] ? [shellManagerRaycast[key]] : []
+              unitNow?.key === key && unitNow ? isolationKeep(key, unitNow.unitId) : []
             );
           }
           const volume = unitNow?.shell ? shellVolume(unitNow.shell) : null;
@@ -6697,10 +6784,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             currentShell.category !== 'circulation' &&
             shellUnitId
           ) {
-            manager.isolate(
-              shellUnitId,
-              shellManagerRaycast[key] ? [shellManagerRaycast[key]] : []
-            );
+            manager.isolate(shellUnitId, isolationKeep(key, shellUnitId));
           } else {
             manager.isolate(null);
           }

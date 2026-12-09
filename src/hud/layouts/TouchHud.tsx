@@ -55,7 +55,11 @@ export const TouchHud: React.FC<TouchHudProps> = ({
   const portraitPhone = presentation === 'mobile-portrait';
 
   const requested = layout.size === 'sm' ? 0.88 : layout.size === 'lg' ? 1.12 : 1;
-  const scale = tablet ? Math.min(requested, 1.08) : landscapePhone ? Math.min(requested, 0.92) : requested;
+  const scale = tablet
+    ? Math.min(requested, 1.08)
+    : landscapePhone
+      ? Math.min(requested, 0.92)
+      : Math.min(requested, 0.82);
   const opacity = Math.max(0.55, Math.min(1, layout.opacity / 100));
 
   const leftHanded = layout.handedness === 'left';

@@ -1,0 +1,372 @@
+{
+  "entries": [
+    {
+      "id": "market-storage",
+      "label": "Press E · Marketplace Storage",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "market-staff",
+      "label": "Press E · Staff Facilities",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "market-restrooms",
+      "label": "Press E · Marketplace Restrooms",
+      "inside": true,
+      "cleared": false,
+      "back": 3.6
+    },
+    {
+      "id": "market-maintenance",
+      "label": "Press E · Maintenance & Plant",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "market-loading",
+      "label": "Press E · Loading Dock",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "market-kitchen",
+      "label": "Press E · Food Hall Kitchen",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "market-vendors",
+      "label": "Press E · Rotating Vendor Hall",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "market-specialty",
+      "label": "Press E · Specialty Retail",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "fashion-atelier",
+      "label": "Press E · Atelier Row",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "fashion-denim",
+      "label": "Press E · Denim House",
+      "inside": true,
+      "cleared": false,
+      "back": 4.35
+    },
+    {
+      "id": "fashion-footwear",
+      "label": "Press E · Footwear Hall",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "fashion-accessories",
+      "label": "Press E · Accessories Gallery",
+      "inside": true,
+      "cleared": false,
+      "back": 3.6
+    },
+    {
+      "id": "beauty-salon",
+      "label": "Press E · Meridian Hair Salon",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "beauty-barber",
+      "label": "Press E · Barber Room",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "beauty-makeup",
+      "label": "Press E · Makeup Atelier",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "beauty-studio",
+      "label": "Press E · Style Studio & Customisation",
+      "inside": true,
+      "cleared": false,
+      "back": 4.35
+    },
+    {
+      "id": "fashion-tailoring",
+      "label": "Press E · Tailoring & Alterations",
+      "inside": true,
+      "cleared": false,
+      "back": 3.6
+    },
+    {
+      "id": "fashion-preview",
+      "label": "Press E · Preview & Fitting Rooms",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "fashion-boutique-b",
+      "label": "Press E · Contemporary Edit",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "fashion-boutique-a",
+      "label": "Press E · Meridian Boutique",
+      "inside": true,
+      "cleared": false,
+      "back": 3.6
+    },
+    {
+      "id": "fashion-design-studio",
+      "label": "Press E · Design Studio",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "beauty-retail",
+      "label": "Press E · Beauty Retail",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "beauty-waiting",
+      "label": "Press E · Beauty Waiting Lounge",
+      "inside": true,
+      "cleared": false,
+      "back": 3.6
+    },
+    {
+      "id": "beauty-nails",
+      "label": "Press E · Nail Studio",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "beauty-retail-2",
+      "label": "Press E · Fragrance Hall",
+      "inside": true,
+      "cleared": false,
+      "back": 3.6
+    },
+    {
+      "id": "fashion-boutique-c",
+      "label": "Press E · Evening & Occasion",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "fashion-boutique-d",
+      "label": "Press E · Resortwear",
+      "inside": true,
+      "cleared": false,
+      "back": 2.88
+    },
+    {
+      "id": "fashion-lounge",
+      "label": "Press E · Fashion Lounge",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "fashion-stock",
+      "label": "Press E · Fashion Stockroom",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "fashion-prow-salon",
+      "label": "Press E · Prow Salon",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "beauty-stock",
+      "label": "Press E · Beauty Stockroom",
+      "inside": true,
+      "cleared": false,
+      "back": 3.6
+    },
+    {
+      "id": "beauty-treatment",
+      "label": "Press E · Treatment Rooms",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "beauty-prow-lounge",
+      "label": "Press E · Prow Beauty Lounge",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "market-convenience",
+      "label": "Press E · Meridian Convenience",
+      "inside": true,
+      "cleared": false,
+      "back": 2.88
+    },
+    {
+      "id": "market-home-furniture",
+      "label": "Press E · Furniture Showroom",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "market-home-living",
+      "label": "Press E · Living & Bedroom Hall",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "market-home-showroom",
+      "label": "Press E · Interior Design Showroom",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "market-home-lighting",
+      "label": "Press E · Lighting Atelier",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "market-food-hall",
+      "label": "Press E · Marketplace Food Hall",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "market-arcade",
+      "label": "Press E · Arcade & Social",
+      "inside": true,
+      "cleared": true,
+      "back": 76.82
+    },
+    {
+      "id": "market-metro-shops",
+      "label": "Press E · Metro News & Goods",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "market-arcade-bar",
+      "label": "Press E · Arcade Bar",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    },
+    {
+      "id": "market-metro-sundries",
+      "label": "Press E · Metro Sundries",
+      "inside": true,
+      "cleared": true,
+      "back": 0.8
+    }
+  ],
+  "twoPlayer": {
+    "posA": {
+      "x": -56.55614674589207,
+      "z": -32.139103626009025
+    },
+    "posB": {
+      "x": -56.25,
+      "z": -31.4
+    },
+    "hudA": "LEAVE ATELIER ROW · ESC HEALTH 100 STAMINA 100 HUNGER 100 THIRST 100 N WIDE Meridian Marketplace Level LL · Shops, food ",
+    "hudB": "LEAVE ATELIER ROW · ESC HEALTH 100 STAMINA 100 HUNGER 100 THIRST 100 N WIDE Meridian Marketplace Level LL · Shops, food ",
+    "movedB": {
+      "x": -53.25,
+      "z": -31.4
+    },
+    "seenB": null,
+    "bExit": {
+      "cleared": false,
+      "pos": {
+        "x": -53.25,
+        "z": -31.4
+      }
+    }
+  },
+  "mobile": {
+    "portrait": {
+      "minimap": {
+        "x": 292,
+        "y": 118,
+        "w": 108,
+        "h": 112
+      },
+      "overlap": [
+        "Tap to unmute",
+        "Tap to unmute"
+      ]
+    },
+    "landscape": {
+      "minimap": {
+        "x": 415,
+        "y": 319,
+        "w": 85,
+        "h": 81
+      },
+      "overlap": [
+        "Tap to unmute",
+        "Tap to unmute"
+      ]
+    }
+  },
+  "exitRepeat": [
+    {
+      "round": 1,
+      "inside": true,
+      "cleared": true
+    },
+    {
+      "round": 2,
+      "inside": true,
+      "cleared": true
+    },
+    {
+      "round": 3,
+      "inside": true,
+      "cleared": true
+    }
+  ]
+}

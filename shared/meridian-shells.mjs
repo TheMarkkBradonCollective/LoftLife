@@ -378,8 +378,25 @@ const STAFF_ONLY_SPACES = new Set([
   'ent-offices',
 ]);
 
+/**
+ * Marketplace Support rooms are listed in plan.md §11 as destinations of the
+ * Lower Level, so a visitor may walk in and look around. The service lift and
+ * the plant rooms elsewhere stay staff-only.
+ */
+const MARKETPLACE_SUPPORT_SPACES = new Set([
+  'market-storage',
+  'market-staff',
+  'market-restrooms',
+  'market-maintenance',
+  'market-loading',
+  'market-kitchen',
+  'market-vendors',
+  'market-specialty',
+]);
+
 /** Default access for a category, refined per space below. */
 function accessForSpace(space, level, category) {
+  if (MARKETPLACE_SUPPORT_SPACES.has(space.id)) return { mode: 'public', private: false };
   if (STAFF_ONLY_SPACES.has(space.id)) return { mode: 'staff', private: true };
   if (space.kind === 'suite') return { mode: 'owner', private: true };
   if (category === 'service' || space.kind === 'service') {
@@ -430,7 +447,7 @@ function makeShell({ space, level, rect, id, parentSpaceId, geometrySpaceId, suf
     name,
     level,
     floor: level,
-    label: level === LEVEL_BASEMENT ? 'B1' : `L${level}`,
+    label: level === LEVEL_BASEMENT ? 'LL' : `L${level}`,
     kind: space.kind,
     category,
     role: roomNumber ? 'suite' : space.kind === 'circulation' ? 'circulation' : 'room',
@@ -448,6 +465,9 @@ function makeShell({ space, level, rect, id, parentSpaceId, geometrySpaceId, suf
     area: Math.round(area * 10) / 10,
     note: space.note ?? null,
     door: space.door ?? null,
+    front: space.front ?? null,
+    /** Filled after every shell exists: the designed entrance or entrances. */
+    doors: [],
     designKey: id.replace(/^meridian\./, ''),
     scripts: [...script.scripts],
     interactions: [...script.interactions],
@@ -654,9 +674,8 @@ function exitsFor(shell) {
         if (arrival) add(arrival.id, core.kind === 'stair' ? 'stair' : 'lift', true);
       }
     }
-    // The marketplace and the lobby are also joined by the escalator pair.
-    if (level === LEVEL_BASEMENT) add(arrivalShellForLevel(LEVEL_LOBBY)?.id, 'escalator', true);
-    if (level === LEVEL_LOBBY) add(arrivalShellForLevel(LEVEL_BASEMENT)?.id, 'escalator', true);
+    // The Lower Level is joined to the lobby by the full-range lift bank only:
+    // the approved design has no stairs and no escalators.
     // The arrival room is the interchange: a lift or stair bank lands here and
     // its panel selects any floor of the building, including floors served by
     // two banks in sequence. Every other circulation shell reaches the arrival
@@ -687,6 +706,197 @@ for (const shell of SHELLS) {
 const BY_ID_AFTER_EXITS = new Map(SHELLS.map((shell) => [shell.id, shell]));
 BY_ID.clear();
 for (const [id, shell] of BY_ID_AFTER_EXITS) BY_ID.set(id, shell);
+
+/* ───────────────────────────── entrances ───────────────────────────── */
+
+/**
+ * Yaw convention for a spawn point: 0 faces +Z (south), PI faces north,
+ * +PI/2 faces east and -PI/2 faces west. Every spawn in this module uses it.
+ */
+export const SPAWN_YAW = Object.freeze({ south: 0, north: Math.PI, east: Math.PI / 2, west: -Math.PI / 2 });
+
+/** Distance from the door leaf to the spawn point, metres. */
+export const DOOR_SPAWN_OFFSET = 1.4;
+
+/**
+ * Where a door's two spawn points sit. `inside` is in the room, `outside` in
+ * the hall the door opens onto. Both are derived from the door's own wall, so
+ * a plan change moves the spawn with the door.
+ *
+ * @param {{x:number,z:number,w:number,d:number}} rect
+ * @param {{wall:string, at:number, width:number}} door
+ */
+function spawnsForDoor(rect, door) {
+  const offset = DOOR_SPAWN_OFFSET;
+  if (door.wall === 'north') {
+    return {
+      inside: { x: door.at, z: rect.z + offset, yaw: SPAWN_YAW.south },
+      outside: { x: door.at, z: rect.z - offset, yaw: SPAWN_YAW.north },
+    };
+  }
+  if (door.wall === 'south') {
+    return {
+      inside: { x: door.at, z: rect.z + rect.d - offset, yaw: SPAWN_YAW.north },
+      outside: { x: door.at, z: rect.z + rect.d + offset, yaw: SPAWN_YAW.south },
+    };
+  }
+  if (door.wall === 'west') {
+    return {
+      inside: { x: rect.x + offset, z: door.at, yaw: SPAWN_YAW.east },
+      outside: { x: rect.x - offset, z: door.at, yaw: SPAWN_YAW.west },
+    };
+  }
+  return {
+    inside: { x: rect.x + rect.w - offset, z: door.at, yaw: SPAWN_YAW.west },
+    outside: { x: rect.x + rect.w + offset, z: door.at, yaw: SPAWN_YAW.east },
+  };
+}
+
+/** The public hall a point belongs to, smallest hall first. */
+function hallAt(level, point) {
+  let best = null;
+  for (const shell of shellsForLevel(level)) {
+    if (shell.category !== 'circulation') continue;
+    const r = shell.rect;
+    if (point.x < r.x || point.z < r.z || point.x > r.x + r.w || point.z > r.z + r.d) continue;
+    if (!best || shell.area < best.area) best = shell;
+  }
+  return best;
+}
+
+/**
+ * Build the designed entrances of a shell from its plan door. A hall with no
+ * door is open: it is entered through its opening, not through a leaf.
+ * @param {object} shell
+ */
+function doorsFor(shell) {
+  const level = levelByNumber(shell.level);
+  const space = level?.spaces?.find((entry) => entry.id === shell.spaceId);
+  if (!space?.door) return [];
+  const spawns = spawnsForDoor(shell.rect, space.door);
+  const from = hallAt(shell.level, spawns.outside);
+  return [
+    {
+      doorId: `${shell.id}#0`,
+      shellId: shell.id,
+      fromShell: from?.id ?? arrivalShellForLevel(shell.level)?.id ?? null,
+      wall: space.door.wall,
+      at: space.door.at,
+      width: space.door.width,
+      kind: space.front?.kind ?? 'door',
+      inside: spawns.inside,
+      outside: spawns.outside,
+    },
+  ];
+}
+
+for (const shell of SHELLS) {
+  shell.doors = doorsFor(shell);
+}
+
+const DOOR_BY_ID = new Map();
+for (const shell of SHELLS) {
+  for (const door of shell.doors) DOOR_BY_ID.set(door.doorId, door);
+}
+
+/** The entrances of a shell, in plan order. */
+/** @param {string} shellId */
+export function shellDoors(shellId) {
+  return shellById(shellId)?.doors ?? [];
+}
+
+/** One entrance record by id. */
+/** @param {string} doorId */
+export function shellDoor(doorId) {
+  return DOOR_BY_ID.get(String(doorId ?? '')) ?? null;
+}
+
+/** Every entrance on a level, for the client's interactive doors. */
+/** @param {number} level */
+export function doorsForLevel(level) {
+  const doors = [];
+  for (const shell of shellsForLevel(level)) {
+    for (const door of shell.doors) doors.push(door);
+  }
+  return doors;
+}
+
+/**
+ * Spawn point just inside a room's own door.
+ * @param {string} shellId
+ * @param {string|null} [doorId]
+ */
+export function entrySpawnFor(shellId, doorId) {
+  const shell = shellById(shellId);
+  if (!shell) return null;
+  const door = doorId ? DOOR_BY_ID.get(String(doorId)) : shell.doors[0];
+  return door ? { ...door.inside } : null;
+}
+
+/**
+ * Spawn point just outside the door the player used, back in the room they
+ * came from. This is why a refused or a remembered exit never dumps a player
+ * at a default point.
+ * @param {string} doorId
+ */
+export function exitSpawnFor(doorId) {
+  const door = DOOR_BY_ID.get(String(doorId));
+  if (!door) return null;
+  return { shellId: door.fromShell, spawn: { ...door.outside }, doorId: door.doorId };
+}
+
+/**
+ * One authoritative door transition, shared by the Node gateway, the
+ * Cloudflare Durable Object and the tests. It never throws and never moves a
+ * player into a shell that refused them.
+ *
+ * Rules:
+ *   - a door id must name a real entrance of the requested shell;
+ *   - access and capacity are resolved by `resolveShellEntry`;
+ *   - a shell with no door (an open hall) is entered without a spawn point;
+ *   - the spawn is the door's own inside point, never a default.
+ *
+ * @param {{
+ *   shellId: string,
+ *   doorId?: string|null,
+ *   actor?: ShellActor|null,
+ *   players?: Array<object>,
+ *   userId?: string|null,
+ *   connId?: string|null,
+ * }} input
+ */
+export function resolveDoorTransition(input) {
+  const shell = shellById(input?.shellId);
+  if (!shell) return { ok: false, code: 'shell_not_found', message: 'That room is not part of Meridian.' };
+  const doorId = input?.doorId ? String(input.doorId) : null;
+  let door = null;
+  if (doorId) {
+    door = DOOR_BY_ID.get(doorId) ?? null;
+    if (!door || door.shellId !== shell.id) {
+      return {
+        ok: false,
+        code: 'door_not_found',
+        message: 'That entrance is not part of this room.',
+        shell,
+      };
+    }
+  }
+  const entry = resolveShellEntry({
+    shellId: shell.id,
+    actor: input.actor ?? null,
+    players: input.players ?? [],
+    userId: input.userId ?? null,
+    connId: input.connId ?? null,
+  });
+  if (!entry.ok) return { ...entry, door };
+  return {
+    ...entry,
+    door,
+    doorId: door?.doorId ?? null,
+    fromShell: door?.fromShell ?? null,
+    spawn: door ? { ...door.inside } : null,
+  };
+}
 
 /** Reverse exit index: a door or concourse works in both directions. */
 const INCOMING = new Map();
@@ -832,7 +1042,11 @@ export function resolveShellEntry(input) {
   const players = Array.isArray(input.players) ? input.players : [];
   const count = shellOccupants(players, shell.id);
   const inside = isInsideShell(players, shell.id, input.userId, input.connId);
-  if (!shellCanEnter(shell, input.actor)) {
+  // A player leaving a room returns to the hall they came from, even when that
+  // hall is back-of-house: the door they used is the only way out, so its
+  // access rule must not trap them.
+  const returning = input?.returning === true;
+  if (!returning && !shellCanEnter(shell, input.actor)) {
     return {
       ok: false,
       shell,
@@ -1023,7 +1237,7 @@ export const MASTER_PLAN = Object.freeze({
 
 /** @param {number} level */
 function levelLabel(level) {
-  return level === LEVEL_BASEMENT ? 'B1' : `L${level}`;
+  return level === LEVEL_BASEMENT ? 'LL' : `L${level}`;
 }
 
 /** Per-level counts, for the directory and the delivery report. */
@@ -1196,6 +1410,13 @@ export function shellView(shell, options = {}) {
     roomNumber: shell.roomNumber,
     scripts: [...shell.scripts],
     interactions: [...shell.interactions],
+    doors: shell.doors.map((door) => ({
+      doorId: door.doorId,
+      wall: door.wall,
+      width: door.width,
+      kind: door.kind,
+      fromShell: door.fromShell,
+    })),
     exits: shell.exits.map((exit) => ({ to: exit.to, via: exit.via, vertical: exit.vertical })),
   };
 }

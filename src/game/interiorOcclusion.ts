@@ -170,7 +170,11 @@ export function buildInteriorCeiling(options: {
     metalness: 0.01,
     side: THREE.DoubleSide,
   });
-  const slab = new THREE.Mesh(new THREE.PlaneGeometry(options.width, options.depth), slabMat);
+  // A big ceiling needs segments: with one quad the baked lighting is read at
+  // four corners and the middle of a large hall goes black.
+  const segX = Math.max(1, Math.min(32, Math.round(options.width / 6)));
+  const segY = Math.max(1, Math.min(32, Math.round(options.depth / 6)));
+  const slab = new THREE.Mesh(new THREE.PlaneGeometry(options.width, options.depth, segX, segY), slabMat);
   slab.rotation.x = Math.PI / 2;
   slab.receiveShadow = true;
   group.add(slab);

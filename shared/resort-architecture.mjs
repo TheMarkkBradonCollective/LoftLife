@@ -40,6 +40,14 @@ import {
   roomsOnFloor,
 } from './hotel-layout.mjs';
 import { RESIDENTIAL_DOOR_SLOTS } from './hotel-door-geometry.mjs';
+import {
+  LL_AREA,
+  LL_FOOTPRINT,
+  LL_HEIGHT,
+  LL_PLATES,
+  LL_SPACES,
+  validateLowerLevel,
+} from './lower-level-marketplace.mjs';
 
 export const LEVEL_BASEMENT = BASEMENT_FLOOR;
 export const LEVEL_LOBBY = 1;
@@ -126,7 +134,7 @@ export const CORES = Object.freeze({
     z: -4.2,
     w: 8,
     d: 3,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    serves: [1, 2, 3, 4, 5, 6, 7, 8],
   },
   'lift-east': {
     id: 'lift-east',
@@ -137,7 +145,7 @@ export const CORES = Object.freeze({
     z: -4.2,
     w: 8,
     d: 3,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    serves: [1, 2, 3, 4, 5, 6, 7, 8],
   },
   'lift-rear': {
     id: 'lift-rear',
@@ -148,7 +156,7 @@ export const CORES = Object.freeze({
     z: -44,
     w: 7.2,
     d: 3.6,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    serves: [1, 2, 3, 4, 5, 6, 7, 8, 9],
   },
   'lift-service': {
     id: 'lift-service',
@@ -169,7 +177,7 @@ export const CORES = Object.freeze({
     z: 1.2,
     w: 4,
     d: 3,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    serves: [1, 2, 3, 4, 5, 6, 7, 8, 9],
   },
   'stair-east': {
     id: 'stair-east',
@@ -179,7 +187,7 @@ export const CORES = Object.freeze({
     z: 1.2,
     w: 4,
     d: 3,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    serves: [1, 2, 3, 4, 5, 6, 7, 8, 9],
   },
   'stair-rear': {
     id: 'stair-rear',
@@ -189,7 +197,7 @@ export const CORES = Object.freeze({
     z: -40,
     w: 3.8,
     d: 4,
-    serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    serves: [1, 2, 3, 4, 5, 6, 7, 8, 9],
   },
   'stair-atrium': {
     id: 'stair-atrium',
@@ -199,119 +207,27 @@ export const CORES = Object.freeze({
     z: -26,
     w: 4,
     d: 4,
-    serves: [0, 1, 2],
+    serves: [1, 2],
   },
 });
 
 /**
- * Escalators between the Marketplace and the Grand Lobby. They are separate
- * from the lift banks: an escalator is a walkable circulation element with a
- * landing pair, and it is tested as its own vertical route.
+ * Escalators. The approved building design has no stairs or escalators: every
+ * level change is by lift (§11.0). The table is kept as an empty record so the
+ * drawing and check scripts keep one shape while they are migrated.
  */
-export const ESCALATORS = Object.freeze({
-  'esc-west': {
-    id: 'esc-west',
-    name: 'Fashion Row Escalator',
-    from: 0,
-    to: 1,
-    x: -22,
-    z: 14,
-    w: 4,
-    d: 10,
-    upLanding: { x: -20, z: 22 },
-    downLanding: { x: -20, z: 16 },
-  },
-  'esc-east': {
-    id: 'esc-east',
-    name: 'Beauty Row Escalator',
-    from: 0,
-    to: 1,
-    x: 18,
-    z: 14,
-    w: 4,
-    d: 10,
-    upLanding: { x: 20, z: 22 },
-    downLanding: { x: 20, z: 16 },
-  },
-});
+export const ESCALATORS = Object.freeze({});
 
-/* ───────────────────────────── B1 · Marketplace ───────────────────────── */
+/* ───────────────── Lower Level · Marketplace ─────────────────────────── */
 
-const MARKET_PLATES = [
-  rect(-36, -28, 72, 56), // atrium / central promenade
-  rect(-92, -28, 56, 64), // west wing · Fashion Row
-  rect(36, -28, 56, 64), // east wing · Beauty Row
-  rect(-48, -58, 96, 30), // rear wing · Home & Living
-  rect(-30, 28, 60, 26), // south arrival & vendors
-  rect(-106, -12, 14, 36), // west prow (angled outer wing)
-  rect(92, -12, 14, 36), // east prow
-  rect(-20, 54, 40, 16), // metro concourse
-  rect(-48, -72, 96, 14), // loading dock
-];
-
-const MARKET_SPACES = [
-  // Circulation
-  { id: 'market-promenade', name: 'Marketplace Promenade', kind: 'circulation', rect: rect(-14, -26, 28, 80), note: '28 m wide central concourse, 80 m long' },
-  { id: 'market-cross-west', name: 'Fashion Row Concourse', kind: 'circulation', rect: rect(-104, -6, 90, 12) },
-  { id: 'market-cross-east', name: 'Beauty Row Concourse', kind: 'circulation', rect: rect(14, -6, 90, 12) },
-  { id: 'home-promenade', name: 'Home & Living Promenade', kind: 'circulation', rect: rect(-44, -42, 88, 10) },
-  { id: 'market-rear-link', name: 'Promenade Link', kind: 'circulation', rect: rect(-14, -32, 28, 6) },
-  { id: 'market-dock-corridor', name: 'Service Corridor', kind: 'circulation', rect: rect(-16, -70, 8, 28) },
-  { id: 'market-metro-hall', name: 'Metro Concourse', kind: 'circulation', rect: rect(-20, 54, 40, 16), note: 'Street and transit entrance to B1' },
-
-  // West wing — Fashion Row (kept west of x = -42 so the atrium stays clear)
-  { id: 'fashion-atelier', name: 'Atelier Row', kind: 'amenity', rect: rect(-90, -26, 8, 18) },
-  { id: 'fashion-denim', name: 'Denim House', kind: 'amenity', rect: rect(-82, -26, 8, 18) },
-  { id: 'fashion-footwear', name: 'Footwear Hall', kind: 'amenity', rect: rect(-74, -26, 8, 18) },
-  { id: 'fashion-accessories', name: 'Accessories Gallery', kind: 'amenity', rect: rect(-66, -26, 8, 18) },
-  { id: 'fashion-tailoring', name: 'Tailoring & Alterations', kind: 'amenity', rect: rect(-58, -26, 8, 18) },
-  { id: 'fashion-preview', name: 'Preview & Fitting Rooms', kind: 'amenity', rect: rect(-50, -26, 8, 18), door: { wall: 'south', at: -46, width: 1.2 } },
-  { id: 'fashion-boutique-a', name: 'Meridian Boutique', kind: 'amenity', rect: rect(-90, 8, 8, 18) },
-  { id: 'fashion-boutique-b', name: 'Contemporary Edit', kind: 'amenity', rect: rect(-82, 8, 8, 18) },
-  { id: 'fashion-boutique-c', name: 'Evening & Occasion', kind: 'amenity', rect: rect(-74, 8, 8, 18) },
-  { id: 'fashion-boutique-d', name: 'Resortwear', kind: 'amenity', rect: rect(-66, 8, 8, 18) },
-  { id: 'fashion-stock', name: 'Fashion Stockroom', kind: 'service', rect: rect(-58, 8, 8, 18) },
-  { id: 'fashion-lounge', name: 'Fashion Lounge', kind: 'amenity', rect: rect(-50, 8, 8, 18) },
-  { id: 'fashion-design-studio', name: 'Design Studio', kind: 'amenity', rect: rect(-104, -12, 10, 5) },
-  { id: 'fashion-prow-salon', name: 'Prow Salon', kind: 'amenity', rect: rect(-104, 8, 10, 14) },
-
-  // East wing — Beauty Row
-  { id: 'beauty-salon', name: 'Meridian Hair Salon', kind: 'amenity', rect: rect(42, -26, 12, 18) },
-  { id: 'beauty-barber', name: 'Barber Room', kind: 'amenity', rect: rect(54, -26, 10, 18) },
-  { id: 'beauty-makeup', name: 'Makeup Atelier', kind: 'amenity', rect: rect(64, -26, 10, 18) },
-  { id: 'beauty-studio', name: 'Style Studio & Customisation', kind: 'amenity', rect: rect(74, -26, 10, 18) },
-  { id: 'beauty-retail', name: 'Beauty Retail', kind: 'amenity', rect: rect(84, -26, 8, 18) },
-  { id: 'beauty-waiting', name: 'Beauty Waiting Lounge', kind: 'amenity', rect: rect(42, 8, 12, 18) },
-  { id: 'beauty-nails', name: 'Nail Studio', kind: 'amenity', rect: rect(54, 8, 12, 18) },
-  { id: 'beauty-retail-2', name: 'Fragrance Hall', kind: 'amenity', rect: rect(66, 8, 12, 18) },
-  { id: 'beauty-stock', name: 'Beauty Stockroom', kind: 'service', rect: rect(78, 8, 14, 18) },
-  { id: 'beauty-treatment', name: 'Treatment Rooms', kind: 'amenity', rect: rect(94, 8, 10, 14) },
-  { id: 'beauty-prow-lounge', name: 'Prow Beauty Lounge', kind: 'amenity', rect: rect(94, -12, 10, 5) },
-
-  // Central marketplace
-  { id: 'market-food-hall', name: 'Marketplace Food Hall', kind: 'amenity', rect: rect(16, -20, 18, 16) },
-  { id: 'market-kitchen', name: 'Food Hall Kitchen', kind: 'service', rect: rect(16, -26, 18, 6) },
-  { id: 'market-arcade', name: 'Arcade & Social', kind: 'amenity', rect: rect(-34, -20, 18, 16) },
-  { id: 'market-arcade-bar', name: 'Arcade Bar', kind: 'amenity', rect: rect(-34, -26, 18, 6) },
-  { id: 'market-convenience', name: 'Meridian Convenience', kind: 'amenity', rect: rect(20, 8, 12, 12) },
-  { id: 'market-specialty', name: 'Specialty Retail', kind: 'amenity', rect: rect(-32, 8, 12, 12) },
-  { id: 'market-vendors', name: 'Rotating Vendor Hall', kind: 'amenity', rect: rect(16, 30, 14, 14) },
-  { id: 'market-restrooms', name: 'Marketplace Restrooms', kind: 'service', rect: rect(-28, 34, 8, 10), door: { wall: 'north', at: -24, width: 1 } },
-  { id: 'market-storage', name: 'Marketplace Storage', kind: 'service', rect: rect(-68, 28, 12, 8) },
-  { id: 'market-staff', name: 'Staff Facilities', kind: 'service', rect: rect(-54, 28, 12, 8) },
-  { id: 'market-maintenance', name: 'Maintenance & Plant', kind: 'service', rect: rect(36, 28, 10, 8) },
-
-  // Rear wing — Home & Living
-  { id: 'market-home-furniture', name: 'Furniture Showroom', kind: 'amenity', rect: rect(-44, -56, 28, 13) },
-  { id: 'market-home-living', name: 'Living & Bedroom Hall', kind: 'amenity', rect: rect(16, -56, 28, 13) },
-  { id: 'market-home-showroom', name: 'Interior Design Showroom', kind: 'amenity', rect: rect(-14, -58, 28, 15) },
-  { id: 'market-home-lighting', name: 'Lighting Atelier', kind: 'amenity', rect: rect(-44, -72, 20, 12) },
-  { id: 'market-loading', name: 'Loading Dock', kind: 'service', rect: rect(24, -70, 20, 12) },
-
-  // Metro concourse
-  { id: 'market-metro-shops', name: 'Metro News & Goods', kind: 'amenity', rect: rect(-20, 56, 12, 10) },
-  { id: 'market-metro-sundries', name: 'Metro Sundries', kind: 'amenity', rect: rect(8, 56, 12, 10) },
-];
+/**
+ * The Lower Level is planned in `shared/lower-level-marketplace.mjs`: one
+ * 124.0 m × 124.0 m square, the shared lift bank at the centre, the Metro
+ * concourse on the south edge and the destination rows facing four public
+ * halls. This module re-exports that plan so the 3D builders, the map, the
+ * directory and the tests all read the same rectangles.
+ */
+export { LL_AREA, LL_FOOTPRINT, LL_PLATES, LL_SPACES };
 
 /* ───────────────────────────── L1 · Grand Lobby ───────────────────────── */
 
@@ -649,26 +565,14 @@ const ROOFTOP_SPACES = [
 export const LEVELS = [
   {
     number: 0,
-    label: 'B1',
-    name: 'The Marketplace',
+    label: 'LL',
+    name: 'Lower Level Marketplace',
     use: 'retail',
-    plate: rect(-36, -28, 72, 56),
-    plates: MARKET_PLATES,
-    height: BASEMENT_HEIGHT,
-    spaces: MARKET_SPACES,
-    cores: [
-      'lift-atrium-north',
-      'lift-atrium-south',
-      'lift-west',
-      'lift-east',
-      'lift-rear',
-      'lift-service',
-      'stair-west',
-      'stair-east',
-      'stair-rear',
-      'stair-atrium',
-    ],
-    escalators: ['esc-west', 'esc-east'],
+    plate: LL_FOOTPRINT,
+    plates: LL_PLATES,
+    height: LL_HEIGHT,
+    spaces: LL_SPACES,
+    cores: ['lift-atrium-north', 'lift-atrium-south', 'lift-service'],
   },
   {
     number: 1,
@@ -691,7 +595,6 @@ export const LEVELS = [
       'stair-rear',
       'stair-atrium',
     ],
-    escalators: ['esc-west', 'esc-east'],
   },
   {
     number: 2,
@@ -1103,9 +1006,10 @@ export function validateArchitecture() {
     if (!levelByNumber(number)) problems.push(`level ${number} is missing`);
   }
 
-  // The podium must be a composition, not a box: B1, L1 and L2 each have at
-  // least three plates and do not fill their bounding rectangle.
-  for (const number of [0, 1, 2]) {
+  // L1 and L2 must be a composition, not a box: each has at least three plates
+  // and does not fill its bounding rectangle. The Lower Level is the approved
+  // 124 × 124 m square (§11.0) and is checked by validateLowerLevel().
+  for (const number of [1, 2]) {
     const level = levelByNumber(number);
     const plates = levelPlates(level);
     if (plates.length < 3) problems.push(`level ${number} must be a composite of at least three plates`);
@@ -1117,11 +1021,14 @@ export function validateArchitecture() {
     if (covered < 10000) problems.push(`level ${number} is too small to be the Meridian podium`);
   }
 
-  // Footprints must change with elevation.
-  const b1 = levelArea(levelByNumber(0));
+  // Footprints must change with elevation. The Lower Level is the full square
+  // and the lobby is larger than the casino level above it.
+  const ll = levelArea(levelByNumber(0));
   const l1 = levelArea(levelByNumber(1));
   const l2 = levelArea(levelByNumber(2));
-  if (!(b1 > l1 && l1 > l2)) problems.push('podium footprints must step back with height');
+  if (ll !== LL_AREA) problems.push(`the Lower Level must be ${LL_AREA} m² (124 × 124 m)`);
+  if (!(l1 > l2)) problems.push('the lobby level must be larger than the casino level');
+  problems.push(...validateLowerLevel());
 
   for (const level of LEVELS) {
     const plates = levelPlates(level);
@@ -1243,7 +1150,8 @@ export function validateArchitecture() {
   // Vertical circulation: four full-height stair routes and five lift banks.
   const stairs = Object.values(CORES).filter((core) => core.kind === 'stair');
   for (const stair of stairs) {
-    const fullHeight = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].every((level) => stair.serves.includes(level));
+    // Stairs start at the lobby: the Lower Level is reached by lift only.
+    const fullHeight = [1, 2, 3, 4, 5, 6, 7, 8, 9].every((level) => stair.serves.includes(level));
     if (['stair-west', 'stair-east', 'stair-rear'].includes(stair.id) && !fullHeight) {
       problems.push(`${stair.id} must serve every level`);
     }
@@ -1276,10 +1184,18 @@ export function validateArchitecture() {
 
   // The marketplace must have its three retail wings and a food hall.
   const market = levelByNumber(LEVEL_BASEMENT);
-  for (const required of ['market-promenade', 'market-food-hall', 'fashion-atelier', 'beauty-salon', 'market-home-furniture']) {
+  for (const required of [
+    'market-promenade',
+    'market-lift-lobby',
+    'market-food-hall',
+    'fashion-atelier',
+    'beauty-salon',
+    'market-home-furniture',
+    'market-metro-hall',
+  ]) {
     if (!market.spaces.some((space) => space.id === required)) problems.push(`marketplace is missing ${required}`);
   }
-  if (levelArea(market) < 15000) problems.push('the marketplace is too small for the underground brief');
+  if (levelArea(market) !== LL_AREA) problems.push('the marketplace is not the approved 124 × 124 m square');
 
   return problems;
 }

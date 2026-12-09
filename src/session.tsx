@@ -329,7 +329,11 @@ interface SessionValue {
   shellRejection: { shell: string; message: string; at: number } | null;
   clearShellRejection: () => void;
   /** Explicit room transition; the gateway still validates it. */
-  enterShell: (shellId: string | null) => boolean;
+  enterShell: (shellId: string | null, doorId?: string | null) => boolean;
+  /** Leave through the door that was used; the gateway owns the return point. */
+  exitShell: () => boolean;
+  /** Server-chosen landing point of the last accepted door transition. */
+  shellSpawn: { x: number; z: number; yaw?: number } | null;
   /** `false` when TheCity is under development and this account may not enter. */
   enterCity: () => boolean;
   exitCity: () => void;
@@ -508,6 +512,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [instance, setInstance] = useState<InstanceInfo | null>(null);
   const [remotePlayers, setRemotePlayers] = useState<RemotePlayer[]>([]);
   const [shellState, setShellState] = useState<ShellState | null>(null);
+  const [shellSpawn, setShellSpawn] = useState<{
+    x: number;
+    z: number;
+    yaw?: number;
+    id?: number;
+  } | null>(null);
   const [shellRejection, setShellRejection] = useState<{
     shell: string;
     message: string;
@@ -850,6 +860,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       onShellState: (state) => {
         setShellState(state);
         setShellRejection(null);
+        // A door transition carries its own landing point. The 3D scene applies
+        // it so the player stands just inside the door they used.
+        if (state.spawn) setShellSpawn({ ...state.spawn, id: Date.now() });
       },
       onShell: (event) => {
         // Keep the room chip live for everyone already inside: a join updates
@@ -1498,8 +1511,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const enterShell = useCallback((shellId: string | null) => {
-    return realtimeRef.current?.enterShell(shellId) ?? false;
+  const enterShell = useCallback((shellId: string | null, doorId?: string | null) => {
+    return realtimeRef.current?.enterShell(shellId, doorId) ?? false;
+  }, []);
+
+  const exitShell = useCallback(() => {
+    return realtimeRef.current?.exitShell() ?? false;
   }, []);
 
   const clearShellRejection = useCallback(() => setShellRejection(null), []);
@@ -1827,6 +1844,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       shellRejection,
       clearShellRejection,
       enterShell,
+      exitShell,
+      shellSpawn,
       enterCity,
       worldAccess,
       worldAccessError,
@@ -1947,6 +1966,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       shellRejection,
       clearShellRejection,
       enterShell,
+      exitShell,
+      shellSpawn,
       enterCity,
       enterWorld,
       setRelocateHandler,
