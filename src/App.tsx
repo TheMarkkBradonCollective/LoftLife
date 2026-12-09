@@ -1022,6 +1022,21 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   // capacity and can refuse a transition, so the previous shell is kept.
   const [shellId, setShellId] = useState<string | null>(null);
   const shellIdRef = useRef<string | null>(null);
+  // After an exit the pose still reads as the old room until the 3D scene applies
+  // the landing point. During that window the shell comes from the server, not
+  // from the stale position, so the exit cannot be undone by the pose tick.
+  const shellExitGuardRef = useRef(0);
+  // The room an exit was requested from. Some halls keep the avatar's local
+  // coordinates inside the room's rectangle after the server has moved it out,
+  // so the pose alone would re-assert the room and leave the Leave control up.
+  const shellExitRoomRef = useRef<{ room: string; at: number } | null>(null);
+  const handleExitShell = useCallback(() => {
+    shellExitGuardRef.current = performance.now() + 2500;
+    shellExitRoomRef.current = shellIdRef.current
+      ? { room: shellIdRef.current, at: Date.now() }
+      : null;
+    session.exitShell();
+  }, [session]);
   // One room at a time: the studio's draft is applied to that shell's own
   // geometry unit by the renderer. It is not published until the user saves.
   const [designStudioOpen, setDesignStudioOpen] = useState(false);
@@ -1143,8 +1158,44 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         Boolean(refusal) &&
         refusal!.shell === computedShell &&
         Date.now() - refusal!.at < 5000;
-      const sceneShell = blocked ? shellIdRef.current : computedShell;
-      if (sceneShell !== shellIdRef.current) {
+      const inExitGuard = performance.now() < shellExitGuardRef.current;
+      // An accepted exit is authoritative: keep the server's room until the
+      // pose agrees, so a hall that shares the room's coordinates cannot pull
+      // the player back in.
+      const exitRoom = shellExitRoomRef.current;
+      const serverShell = session.shellState?.shell ?? null;
+      // Files the exit's target room from the server for a few seconds. During
+      // that window the pose must not re-enter the room just left: the landing
+      // point reaches the 3D scene a frame later, and one stale pose was enough
+      // to walk the player straight back inside.
+      const exitStillStale =
+        Boolean(exitRoom) &&
+        Date.now() - (exitRoom?.at ?? 0) < 8000 &&
+        computedShell === exitRoom?.room &&
+        Boolean(serverShell) &&
+        serverShell !== exitRoom?.room;
+      if (exitStillStale) shellIdRef.current = serverShell;
+      // Inside a level, a pose that lands outside every room is the hall, and a
+      // moment of stale coordinates must not read as "left the room": that
+      // message cleared the server's stored door and left the exit control up
+      // with no way out. Only the explicit Leave control leaves a room.
+      const poseShellAllowed =
+        location !== 'world' &&
+        location !== 'airport' &&
+        location !== 'clothing_store' &&
+        location !== 'room' &&
+        location !== 'resident_room';
+      const sceneShell = inExitGuard || exitStillStale
+        ? serverShell ?? shellIdRef.current
+        : blocked
+          ? shellIdRef.current
+          : poseShellAllowed
+            ? computedShell ?? shellIdRef.current
+            : computedShell;
+      // A null scene shell is never a leave: the Leave control owns that
+      // transition. Sending `shell: null` cleared the server's room while the
+      // client still showed it, which stranded the exit control.
+      if (sceneShell && sceneShell !== shellIdRef.current) {
         shellIdRef.current = sceneShell;
         setShellId(sceneShell);
         // Explicit network-location transition. The pose stream repeats it, but
@@ -2853,7 +2904,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         !studioBridge?.active
       ) {
         e.preventDefault();
-        session.exitShell();
+        handleExitShell();
         return;
       }
       if (e.key === 'h' || e.key === 'H') {
@@ -3955,7 +4006,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       {shellId && gameplayAllowed && shellById(shellId)?.category !== 'circulation' ? (
         <button
           type="button"
-          onClick={() => session.exitShell()}
+          onClick={handleExitShell}
           className="fixed left-1/2 top-[max(10px,env(safe-area-inset-top))] z-[60] -translate-x-1/2 rounded-full border border-white/25 bg-black/70 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-white backdrop-blur ll-focus"
         >
           Leave {shellById(shellId)?.name ?? 'this room'} · Esc

@@ -3360,15 +3360,39 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       const amenityLoc = amenityIdFor(loc);
       if (amenityLoc) {
         const amenity = amenities[amenityLoc];
+        // A designed room entrance outranks everything else that shares the
+        // doorway (the lift prompt, kiosks, a neighbour's sign): standing on a
+        // shop's threshold must enter that shop.
+        const entranceAnchor = amenity.anchors.find(
+          (anchor) =>
+            Boolean(anchor.enters) &&
+            Math.hypot(av.x - anchor.x, av.z - anchor.z) < (anchor.range ?? 2.6)
+        );
+        if (entranceAnchor) {
+          return {
+            label: actionLabel(entranceAnchor.label),
+            execute: () => useAnchor(entranceAnchor),
+          };
+        }
         const amenityLift = liftPrompt(amenity.elevators, 2.4);
         if (amenityLift) return amenityLift;
+        // Otherwise the nearest anchor in range wins, never the first built: a
+        // room's own counter must not lose to a neighbour's.
+        let nearestAnchor: (typeof amenity.anchors)[number] | null = null;
+        let nearestGap = Infinity;
         for (const anchor of amenity.anchors) {
-          if (Math.hypot(av.x - anchor.x, av.z - anchor.z) < (anchor.range ?? 2.6)) {
-            return {
-              label: actionLabel(anchor.label),
-              execute: () => useAnchor(anchor),
-            };
+          const gap = Math.hypot(av.x - anchor.x, av.z - anchor.z) - (anchor.range ?? 2.6);
+          if (gap < 0 && gap < nearestGap) {
+            nearestGap = gap;
+            nearestAnchor = anchor;
           }
+        }
+        if (nearestAnchor) {
+          const anchor = nearestAnchor;
+          return {
+            label: actionLabel(anchor.label),
+            execute: () => useAnchor(anchor),
+          };
         }
         const amenitySeat = nearestSeatIn(amenity.seats, 1.9);
         if (amenitySeat) {

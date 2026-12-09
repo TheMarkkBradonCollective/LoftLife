@@ -338,6 +338,9 @@ function goodsMat(theme: string, lit = true) {
     emissiveMap: lit && map ? map : undefined,
     emissiveIntensity: lit ? 0.42 : 0,
     roughness: 0.6,
+    // A stocked wall panel hangs on a room face; seen from the room side of a
+    // shell it must not fall back to the void behind the wall.
+    side: THREE.DoubleSide,
   });
   goodsMatCache.set(key, mat);
   return mat;

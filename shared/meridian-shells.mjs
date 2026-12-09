@@ -378,8 +378,25 @@ const STAFF_ONLY_SPACES = new Set([
   'ent-offices',
 ]);
 
+/**
+ * Marketplace Support rooms are listed in plan.md §11 as destinations of the
+ * Lower Level, so a visitor may walk in and look around. The service lift and
+ * the plant rooms elsewhere stay staff-only.
+ */
+const MARKETPLACE_SUPPORT_SPACES = new Set([
+  'market-storage',
+  'market-staff',
+  'market-restrooms',
+  'market-maintenance',
+  'market-loading',
+  'market-kitchen',
+  'market-vendors',
+  'market-specialty',
+]);
+
 /** Default access for a category, refined per space below. */
 function accessForSpace(space, level, category) {
+  if (MARKETPLACE_SUPPORT_SPACES.has(space.id)) return { mode: 'public', private: false };
   if (STAFF_ONLY_SPACES.has(space.id)) return { mode: 'staff', private: true };
   if (space.kind === 'suite') return { mode: 'owner', private: true };
   if (category === 'service' || space.kind === 'service') {
@@ -1025,7 +1042,11 @@ export function resolveShellEntry(input) {
   const players = Array.isArray(input.players) ? input.players : [];
   const count = shellOccupants(players, shell.id);
   const inside = isInsideShell(players, shell.id, input.userId, input.connId);
-  if (!shellCanEnter(shell, input.actor)) {
+  // A player leaving a room returns to the hall they came from, even when that
+  // hall is back-of-house: the door they used is the only way out, so its
+  // access rule must not trap them.
+  const returning = input?.returning === true;
+  if (!returning && !shellCanEnter(shell, input.actor)) {
     return {
       ok: false,
       shell,

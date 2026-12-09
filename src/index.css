@@ -1305,9 +1305,13 @@ button:active:not(:disabled),
   }
   /* Handheld: the map is a glance panel, not a second screen. */
   @media (max-width: 480px) {
+    /* Clear the top bar and the location pill on a phone. */
+    .ll-minimap {
+      margin-top: 44px;
+    }
     .ll-minimap__frame {
-      width: 104px !important;
-      height: 84px !important;
+      width: 100px !important;
+      height: 80px !important;
     }
     .ll-minimap__action {
       min-height: 20px;
@@ -1323,6 +1327,22 @@ button:active:not(:disabled),
     }
     .ll-minimap__zoom-buttons {
       bottom: 18px;
+    }
+  }
+
+  /* Landscape phone: the top bar is one dense row, so the map stays small and
+     close to the corner. */
+  @media (max-height: 440px) and (orientation: landscape) {
+    .ll-minimap {
+      margin-top: 4px;
+    }
+    .ll-minimap__frame {
+      width: 92px !important;
+      height: 70px !important;
+    }
+    .ll-minimap__action {
+      min-height: 18px;
+      font-size: 9px;
     }
   }
 }

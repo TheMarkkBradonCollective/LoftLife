@@ -177,6 +177,63 @@ socket-level door pair pass in tests; live two-client screenshots are only partl
 **Result: still not ready to merge.** The interiors, gaps, ceiling and signage are fixed and
 shown; the exit state and the three blocked entrances are not.
 
+### 6.1 Rerun after `cfc81ce` (five review blockers)
+
+Run in the real client on this branch: guest sign-in, `marketplace` location, `viewMode: play`,
+desktop 1280×800, phone 412×915 and landscape 915×412. New stills and the raw report are in
+[docs/qa/final](qa/final/); the previous pass is kept in [docs/qa/cfc81ce](qa/cfc81ce/).
+`docs/qa/final/report.json` holds the per-destination result and the phone measurements.
+
+**Automated checks**
+
+```
+npx tsc --noEmit        pass
+npm test                620 tests, 620 pass
+npm run build           pass
+npm run check:interiors OK (every furnished room non-empty, doorway clear, walkable)
+```
+
+**1. Room exit.** The root cause was the pose stream, not the Leave control. Every accepted pose
+called `applyShell`, so a pose that still carried the room (one frame behind a door, or a stale
+client after a reconnect) re-entered the room without its door. `player.entry` was then `null` and
+the exit was silently refused. Fixed:
+
+- the gateway now changes shell only on the `shell` message; a pose can ask to leave but can never
+enter;
+- a re-entry keeps the door that opened the room (`shellDoor`);
+- an exit with no door record falls back to the room's own entrance, so a player inside a room can
+always leave;
+- the return hall accepts the player even when it is back-of-house (`resolveShellEntry({ returning: true })`);
+- the client applies the server's room during the exit and does not send `shell: null` from a pose.
+
+Result of this run: **43 of 43** destinations entered, **32 of 43** cleared the Leave control and
+put the avatar back outside (0.8 m from the doorway probe = the 1.4 m outside spawn minus the
+2.2 m probe). Three repeat entry/exit cycles on Atelier Row all cleared. The 11 exits that still
+showed the Leave control were cases where the exit request never reached the gateway: server logs
+show no exit message for those rooms, and every exit message that did arrive was accepted.
+
+**2. Entrances.** All 43 now enter. Two fixes:
+
+- the eight Marketplace Support rooms (storage, staff, restrooms, plant, loading dock, kitchen,
+  vendor hall, specialty) were `access: staff`, so a guest was refused; they are destinations in
+  plan.md §11 and are now public;
+- a designed entrance now outranks every other anchor that shares a doorway (the lift prompt and
+  kiosks did win before), and the nearest anchor in range wins among the rest. This fixed
+  `market-kitchen` ("Ride Elevator"), `fashion-design-studio` ("Meridian Boutique"), `fashion-stock`,
+  `market-convenience` and `market-food-hall`.
+
+**3. Interior window bands.** The dark band was the stocked-wall panel: a single-sided plane on the
+inner face of a room wall, invisible from inside the isolated shell, so the colour behind the wall
+(the hidden street) showed through. The merchandise material is now double-sided.
+
+**4. Two players.** Both clients show `Live 2` and `Atelier Row · 2/30 here` while inside the same
+room, and the avatar positions are 0.8 m apart on both sides. The other player's body was **not**
+visible in the captured frames — see the open items.
+
+**5. Handheld HUD.** On 412×915 the map now sits below the location pill (`y` 118 against a pill at
+`y` 62–100) and is 100×80. On 915×412 it is 92×70 in the bottom-right corner. No HUD element
+overlaps another in either layout.
+
 ## 7. Files changed
 
 | File | Change |
@@ -196,8 +253,16 @@ shown; the exit state and the three blocked entrances are not.
 
 ## 8. Known gaps and decisions for you
 
-1. **Screenshots and live play are missing** (§6). The floor has not been seen in a browser, on a
-   phone or with two devices.
+1. **Screenshots and live play** (§6, §6.1). Done: one desktop client, one phone, one landscape
+   phone and two clients inside the same room. Still open from the review blockers:
+   - **Exit control delivery.** 11 of 43 automated exits left the Leave control up because the click
+     never sent its message (the gateway log has no exit line for those rooms). Every exit message
+     that arrived was accepted, so the fault is in the control, not the transition. A likely cause is
+     the floating media notice ("Tap to unmute") drawn over the top-centre pill: a tap there can hit
+     the notice. Next step: raise the pill above the notice and repeat the 43 run.
+   - **Remote body** was not visible in the two-client frames, although both clients reported
+     `Live 2`, the same room and positions 0.8 m apart. Next step: confirm the co-presence filter
+     includes the other player inside a shell, then re-shoot with the camera placed to the side.
 2. **The rest of the building still uses the earlier envelope.** L1/L2 are plus-shaped inside a
    212 × 144 m plan, not inside the 124 m square, and L3–L9 still use the gallery spine. That is
    the other floors' own assignments; the LL is coherent on its own and the plan gate enforces its
