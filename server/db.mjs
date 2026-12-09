@@ -233,6 +233,17 @@ CREATE TABLE IF NOT EXISTS suites (
   updated_at   INTEGER NOT NULL
 );
 
+-- A suite's default furnished template, plus the players its owner authorized
+-- to change furniture. The layout itself stays in the suites.items_json column; a grant
+-- gives an editor furniture changes only, never template or permission changes.
+CREATE TABLE IF NOT EXISTS suite_editor_grants (
+  suite_id   TEXT NOT NULL,
+  user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  granted_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (suite_id, user_id)
+);
+
 -- Independent Meridian room designs: one current record per shell, plus an
 -- append-only revision history for rollback. The design payload is the same
 -- JSON the renderer and the shared validator use, so no second schema exists.
@@ -708,6 +719,14 @@ const suiteColumns = db
   .map((row) => row.name);
 if (!suiteColumns.includes('media_json')) {
   db.exec("ALTER TABLE suites ADD COLUMN media_json TEXT NOT NULL DEFAULT '{}'");
+}
+// Room templates: the default arrangement a suite is furnished from, and the
+// revision every accepted layout write increments (optimistic concurrency).
+if (!suiteColumns.includes('suite_template_id')) {
+  db.exec('ALTER TABLE suites ADD COLUMN suite_template_id TEXT');
+}
+if (!suiteColumns.includes('layout_revision')) {
+  db.exec('ALTER TABLE suites ADD COLUMN layout_revision INTEGER NOT NULL DEFAULT 0');
 }
 for (const [column, definition] of Object.entries(WORLD_COLUMN_DEFAULTS)) {
   if (!worldColumns.includes(column)) {

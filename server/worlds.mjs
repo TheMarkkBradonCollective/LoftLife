@@ -6,7 +6,7 @@
  * Visitors never receive edit rights implicitly.
  */
 import { db, newId, now, tx, audit } from './db.mjs';
-import { badRequest, conflict, forbidden, notFound } from './errors.mjs';
+import { ApiError, badRequest, conflict, forbidden, notFound } from './errors.mjs';
 import {
   WORLD_ACCESS,
   WORLD_KINDS,
@@ -30,6 +30,7 @@ import {
   isStaffUser,
   worldPermissionsFor,
 } from './worldBuild.mjs';
+import { templateIdForSuiteRow } from './suiteRooms.mjs';
 
 const MAX_WORLDS_PER_OWNER = 20;
 
@@ -502,6 +503,10 @@ function serializeSuite(row, isOwner) {
     items: JSON.parse(row.items_json),
     surfaces: JSON.parse(row.surfaces_json),
     mood: row.mood,
+    /** The default furnished template this suite starts from. */
+    templateId: templateIdForSuiteRow(row),
+    /** Monotonic layout revision, for conflict-safe saves. */
+    layoutRevision: Number(row.layout_revision ?? 0),
     updatedAt: row.updated_at,
   };
 }
@@ -511,20 +516,40 @@ export function saveSuite(userId, body) {
   if (!row) throw notFound('Suite not found');
   const state = sanitizeRoomState(body);
   const name = body.name !== undefined ? sanitizeText(body.name, { max: 48, field: 'name' }) : row.name;
+  const currentRevision = Number(row.layout_revision ?? 0);
+  // Optimistic concurrency: a client that sends the revision it loaded may not
+  // overwrite a newer layout. Clients that omit it keep the existing
+  // last-write-wins behaviour and still receive the new revision.
+  if (body.expectedRevision !== undefined && body.expectedRevision !== null) {
+    if (Number(body.expectedRevision) !== currentRevision) {
+      throw new ApiError(
+        409,
+        'room_revision_conflict',
+        'This room changed since you loaded it. Reload the room and try again.',
+        { revision: currentRevision }
+      );
+    }
+  }
+  const revision = currentRevision + 1;
   db.prepare(
-    `UPDATE suites SET name = ?, items_json = ?, surfaces_json = ?, mood = ?, updated_at = ?
+    `UPDATE suites SET name = ?, items_json = ?, surfaces_json = ?, mood = ?,
+       layout_revision = ?, updated_at = ?
      WHERE owner_id = ?`
   ).run(
     name,
     JSON.stringify(state.items),
     JSON.stringify(state.surfaces),
     state.mood,
+    revision,
     now(),
     userId
   );
   return {
     name,
     ...state,
+    number: row.number,
+    templateId: templateIdForSuiteRow(row),
+    layoutRevision: revision,
     updatedAt: now(),
     visibility: row.is_public ? 'public' : 'private',
   };

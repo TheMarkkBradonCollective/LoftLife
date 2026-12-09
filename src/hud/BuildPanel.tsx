@@ -495,8 +495,18 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({ build, presentation, tou
               <div className="space-y-2">
                 <p className="flex items-center gap-1.5 text-xs text-white/45">
                   <Sparkles className="h-3 w-3 text-[var(--ll-lamp)]" aria-hidden="true" />
-                  Start from a theme, then change anything. <span className="text-white/70">Fully editable.</span>
+                  Start from a furnished room or a theme, then change anything.{' '}
+                  <span className="text-white/70">Fully editable.</span>
                 </p>
+                <button
+                  type="button"
+                  onClick={build.onResetTemplate}
+                  disabled={!build.canEdit}
+                  className="ll-focus inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-white/15 px-2.5 text-xs font-semibold text-white/80 hover:bg-white/10 disabled:opacity-40"
+                >
+                  <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  Reset to default{build.templateName ? `: ${build.templateName}` : ''}
+                </button>
                 <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
                   {build.presets.map((preset) => (
                     <button

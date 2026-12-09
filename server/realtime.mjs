@@ -25,6 +25,7 @@ import { handleInstanceMedia } from './mediaStore.mjs';
 import { dmScopeId, isBlockedBetween, recordMessage } from './social.mjs';
 import { dmAllowed } from './settings.mjs';
 import { applyDoorActionForPlayer, doorBroadcast, listDoorStates } from './doors.mjs';
+import { canEditSuiteRoom, writeSuiteState } from './suiteRooms.mjs';
 import { sanitizeDoorRequest } from '../shared/doors.mjs';
 import {
   acceptPartyInvite,
@@ -567,7 +568,6 @@ function handleGuestLayout(player, msg) {
   broadcast(instance, { t: 'guest_layout', ...stored }, stored.reset ? null : player.connId);
 }
 
-const roomLayoutRevisions = new Map();
 const MAX_ROOM_LAYOUT_WRITES_PER_5S = 20;
 
 /**
@@ -590,9 +590,11 @@ function handleRoomLayout(player, msg) {
   if (player.room !== roomNumber) {
     return fail(player.ws, 'forbidden', 'Stand in your own suite before editing it');
   }
-  const suite = db.prepare('SELECT owner_id FROM suites WHERE number = ?').get(roomNumber);
-  if (!suite || suite.owner_id !== player.userId) {
-    return fail(player.ws, 'forbidden', 'Only the suite owner may edit this room');
+  const suite = db.prepare('SELECT id, owner_id FROM suites WHERE number = ?').get(roomNumber);
+  // Owner, an owner-authorized editor, or staff. The same rule as the HTTP
+  // save, so a grant cannot be bypassed by using the socket.
+  if (!suite || !canEditSuiteRoom(player.userId, suite.owner_id)) {
+    return fail(player.ws, 'forbidden', 'Only the suite owner or an authorized editor may edit this room');
   }
   const at = now();
   player.roomWriteBudget = (player.roomWriteBudget ?? []).filter((time) => at - time < 5_000);
@@ -608,12 +610,20 @@ function handleRoomLayout(player, msg) {
     return fail(player.ws, error.code ?? 'bad_request', error.message ?? 'That room update was not valid');
   }
 
-  db.prepare(
-    `UPDATE suites SET items_json = ?, surfaces_json = ?, mood = ?, updated_at = ? WHERE number = ?`
-  ).run(JSON.stringify(state.items), JSON.stringify(state.surfaces), state.mood, now(), roomNumber);
-
-  const revision = (roomLayoutRevisions.get(roomNumber) ?? 0) + 1;
-  roomLayoutRevisions.set(roomNumber, revision);
+  let revision;
+  try {
+    revision = writeSuiteState({
+      suiteId: suite.id,
+      state,
+      expectedRevision: msg.expectedRevision,
+    }).revision;
+  } catch (error) {
+    return fail(
+      player.ws,
+      error.code ?? 'room_revision_conflict',
+      error.message ?? 'This room changed since you loaded it.'
+    );
+  }
 
   const instance = instances.get(player.instanceId);
   if (!instance) return;
@@ -634,6 +644,37 @@ function handleRoomLayout(player, msg) {
     if (member.location !== 'room' && member.location !== 'resident_room') continue;
     send(member.ws, payload);
   }
+}
+
+/**
+ * Send an accepted suite layout to everyone standing in that suite.
+ * Exported so an HTTP save (the same account on another device) reaches the
+ * occupants without waiting for a reconnect. Only that room receives it.
+ *
+ * @param {string} roomNumber
+ * @param {{ items: object[], surfaces: object, mood: string }} state
+ * @param {{ by?: string|null, revision?: number|null }} [meta]
+ */
+export function broadcastRoomState(roomNumber, state, meta = {}) {
+  const payload = {
+    t: 'room',
+    action: 'state',
+    roomNumber: String(roomNumber),
+    items: state.items,
+    surfaces: state.surfaces,
+    mood: state.mood,
+    revision: Number.isFinite(meta.revision) ? Number(meta.revision) : null,
+    by: meta.by ?? null,
+    at: now(),
+  };
+  for (const instance of instances.values()) {
+    for (const member of instance.members.values()) {
+      if (member.room !== roomNumber) continue;
+      if (member.location !== 'room' && member.location !== 'resident_room') continue;
+      send(member.ws, payload);
+    }
+  }
+  return payload;
 }
 
 function handleFixture(player, msg) {

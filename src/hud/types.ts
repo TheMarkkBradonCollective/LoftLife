@@ -175,6 +175,10 @@ export interface BuildController {
   onWallChange: (wall: RoomSurfaceConfig['wall']) => void;
   presets: { id: string; name: string; description?: string; count: number; active: boolean }[];
   onPreset: (presetId: string) => void;
+  /** Back to the room's default furnished template. Undoable. */
+  onResetTemplate: () => void;
+  /** The template this room starts from, for the reset label. */
+  templateName: string | null;
 
   /* ── Creator tools ─────────────────────────────────────────────────────── */
 
