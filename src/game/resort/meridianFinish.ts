@@ -42,6 +42,8 @@ export interface PlanRoom {
   name: string;
   kind: string;
   rect: Rect;
+  /** Public service rooms (for example the atrium restrooms) get a frontage. */
+  access?: string;
 }
 
 export type Theme =
@@ -560,8 +562,13 @@ export function finishRoom(parent: THREE.Object3D, upper: THREE.Object3D, room: 
   const theme = themeFor(room);
   const r = room.rect;
   floorFinish(parent, theme, r);
-  const publicRoom = room.kind !== 'service' && room.kind !== 'circulation' && room.kind !== 'suite' && room.kind !== 'core';
-  if (publicRoom && options.front) shopfront(parent, room, options.front, options.wallHeight, theme);
+  const publicRoom =
+    room.kind !== 'service' && room.kind !== 'circulation' && room.kind !== 'suite' && room.kind !== 'core';
+  // A public restroom is a destination too: name it and frame its door instead
+  // of leaving a plain white box in the hall.
+  if ((publicRoom || room.access === 'public') && options.front) {
+    shopfront(parent, room, options.front, options.wallHeight, theme);
+  }
   const back: Side = options.front ? opposite[options.front.side] : 'north';
   if (['fashion', 'beauty', 'market', 'home', 'library'].includes(theme) && r.w >= 5 && r.d >= 5) stockedWall(parent, room, back, theme);
   const cx = r.x + r.w / 2;
