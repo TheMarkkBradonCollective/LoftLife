@@ -578,11 +578,19 @@ function roomWalls(
   height: number,
   openings: { side: 'north' | 'south' | 'east' | 'west'; at: number; width: number }[] = []
 ) {
+  const sides = Object.fromEntries(
+    (['north', 'south', 'east', 'west'] as const).map((side) => {
+      const wall = new THREE.Group();
+      wall.name = `shell-wall-${side}`;
+      group.add(wall);
+      return [side, wall];
+    })
+  ) as Record<'north' | 'south' | 'east' | 'west', THREE.Group>;
   const bySide = (side: string) => openings.filter((o) => o.side === side).map((o) => ({ at: o.at, width: o.width }));
-  wallRun(group, blockers, { axis: 'x', at: room.z, from: room.x, to: room.x + room.w, height, openings: bySide('north') });
-  wallRun(group, blockers, { axis: 'x', at: room.z + room.d, from: room.x, to: room.x + room.w, height, openings: bySide('south') });
-  wallRun(group, blockers, { axis: 'z', at: room.x, from: room.z, to: room.z + room.d, height, openings: bySide('west') });
-  wallRun(group, blockers, { axis: 'z', at: room.x + room.w, from: room.z, to: room.z + room.d, height, openings: bySide('east') });
+  wallRun(group, blockers, { axis: 'x', at: room.z, from: room.x, to: room.x + room.w, height, openings: bySide('north'), side: 'north', wallGroups: sides });
+  wallRun(group, blockers, { axis: 'x', at: room.z + room.d, from: room.x, to: room.x + room.w, height, openings: bySide('south'), side: 'south', wallGroups: sides });
+  wallRun(group, blockers, { axis: 'z', at: room.x, from: room.z, to: room.z + room.d, height, openings: bySide('west'), side: 'west', wallGroups: sides });
+  wallRun(group, blockers, { axis: 'z', at: room.x + room.w, from: room.z, to: room.z + room.d, height, openings: bySide('east'), side: 'east', wallGroups: sides });
 }
 
 /**
@@ -1798,15 +1806,14 @@ function applyShellDesign(
   wallHeight: number,
   levelHeight: number
 ) {
-  if (!design) return;
   const { rect } = unit.room;
   const inset = WALL_THICKNESS / 2 + 0.02;
   const w = rect.w - inset * 2;
   const d = rect.d - inset * 2;
   if (w <= 0.2 || d <= 0.2) return;
 
-  const floorKey = design.materials?.floor;
-  const floor = floorKey ? SHELL_FLOOR_FINISH[floorKey] : undefined;
+  const floorKey = design?.materials?.floor ?? 'travertine';
+  const floor = SHELL_FLOOR_FINISH[floorKey] ?? SHELL_FLOOR_FINISH.travertine;
   if (floor) {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), shellDesignMaterial(`floor:${floorKey}`, floor.color, floor.roughness));
     mesh.rotation.x = -Math.PI / 2;
@@ -1816,8 +1823,8 @@ function applyShellDesign(
     unit.decor.add(mesh);
   }
 
-  const ceilingKey = design.materials?.ceiling;
-  const ceiling = ceilingKey ? SHELL_CEILING_FINISH[ceilingKey] : undefined;
+  const ceilingKey = design?.materials?.ceiling ?? 'plaster_white';
+  const ceiling = SHELL_CEILING_FINISH[ceilingKey] ?? SHELL_CEILING_FINISH.plaster_white;
   // A pavilion whose walls stop below the structural ceiling is open to its
   // clerestory or atrium; a room ceiling there would wall off the shared volume.
   if (ceiling && levelHeight - wallHeight < 0.6) {
@@ -1828,8 +1835,8 @@ function applyShellDesign(
     unit.upper.add(mesh);
   }
 
-  const wallKey = design.materials?.wall;
-  const wallColor = wallKey ? SHELL_WALL_FINISH[wallKey] : undefined;
+  const wallKey = design?.materials?.wall ?? 'warm_chalk';
+  const wallColor = SHELL_WALL_FINISH[wallKey] ?? SHELL_WALL_FINISH.warm_chalk;
   if (wallColor !== undefined) {
     unit.wallGroup.traverse((object) => {
       const mesh = object as THREE.Mesh;
@@ -1840,7 +1847,7 @@ function applyShellDesign(
     });
   }
 
-  const lighting = design.lighting;
+  const lighting = design?.lighting;
   const mood = lighting?.mood ? SHELL_LIGHT_MOOD[lighting.mood] : undefined;
   if (mood || Number.isFinite(lighting?.lux)) {
     const lux = Number.isFinite(lighting?.lux) ? Number(lighting!.lux) : 320;
@@ -1857,7 +1864,7 @@ function applyShellDesign(
   // group and gets its own blocker, so adding or removing one never touches a
   // neighbour. Geometry is disposed with the room; the coloured finishes are
   // shared by the design-material cache.
-  for (const placement of design.placements ?? []) {
+  for (const placement of design?.placements ?? []) {
     const yaw = normalizeYaw(placement.yaw ?? 0);
     const scale = Number.isFinite(placement.scale) ? Math.max(0.5, Math.min(2, Number(placement.scale))) : 1;
     let entry = furnitureById(placement.catalogId);
@@ -1884,7 +1891,7 @@ function applyShellDesign(
     unit.blockers.push({ x: placement.x, z: placement.z, hw, hd });
   }
 
-  const features = new Set(design.features ?? []);
+  const features = new Set(design?.features ?? []);
   const cx = rect.x + rect.w / 2;
   const cz = rect.z + rect.d / 2;
   if (features.has('reading_nook')) {
