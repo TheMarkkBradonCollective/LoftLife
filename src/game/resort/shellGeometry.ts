@@ -40,6 +40,8 @@ export interface ShellGeometryManager {
   setDesigns(designs: Record<string, ShellDesignInput | null>): string[];
   /** Current design for a unit, if any. */
   designFor(id: string): ShellDesignInput | null;
+  /** Show one non-circulation room unit and hide the rest of its parent interior. */
+  isolate(id: string | null, keepVisible?: import('three').Object3D[]): boolean;
   loadedIds(): string[];
   unitIds(): string[];
   /** The live group of one unit, for the design studio's picking. */
@@ -103,6 +105,40 @@ export function createShellGeometryManager(options: ShellGeometryOptions): Shell
   let unloadRadius = options.unloadRadius ?? radius + (options.mobile ? 8 : 12);
   if (unloadRadius < radius) unloadRadius = radius;
   const always = new Set(options.always ?? []);
+  let isolatedUnitId: string | null = null;
+  let isolationParent: import('three').Object3D | null = null;
+  const isolationVisibility = new Map<import('three').Object3D, boolean>();
+  let isolationKeepVisible = new Set<import('three').Object3D>();
+
+  const restoreIsolation = () => {
+    if (isolationParent) {
+      for (const child of isolationParent.children) {
+        child.visible = isolationVisibility.get(child) ?? true;
+      }
+    }
+    isolationParent = null;
+    isolationVisibility.clear();
+    isolationKeepVisible.clear();
+  };
+
+  const applyIsolation = (): boolean => {
+    if (!isolatedUnitId) return false;
+    const unit = units.get(isolatedUnitId);
+    if (!unit) return false;
+    if (!unit.attached) doLoad(isolatedUnitId);
+    const parent = unit.group.parent;
+    if (!parent) return false;
+    if (isolationParent !== parent) {
+      restoreIsolation();
+      isolationParent = parent;
+    }
+    for (const child of parent.children) {
+      if (!isolationVisibility.has(child)) isolationVisibility.set(child, child.visible);
+      child.visible = child === unit.group || isolationKeepVisible.has(child);
+    }
+    unit.group.visible = true;
+    return true;
+  };
 
   // Assets are booked through the shared ledger so a finish used by several
   // rooms is acquired once and released only by its last user.
@@ -180,10 +216,14 @@ export function createShellGeometryManager(options: ShellGeometryOptions): Shell
     // Unload first so a phone frees memory before it builds anything new.
     const unloaded = plan.unload.filter((id) => doUnload(id));
     const loaded = plan.load.filter((id) => doLoad(id));
+    if (isolatedUnitId) applyIsolation();
     return { load: loaded, unload: unloaded, keep: plan.keep };
   };
 
   const dispose = () => {
+    if (isolatedUnitId) always.delete(isolatedUnitId);
+    isolatedUnitId = null;
+    restoreIsolation();
     for (const unit of units.values()) {
       if (unit.attached) unit.detach();
       unit.dispose();
@@ -214,6 +254,7 @@ export function createShellGeometryManager(options: ShellGeometryOptions): Shell
       unit.build(designFor(id));
       if (!unit.attached) unit.attach();
       unit.group.visible = true;
+      if (isolatedUnitId) applyIsolation();
       return true;
     },
     setDesigns(next) {
@@ -235,9 +276,28 @@ export function createShellGeometryManager(options: ShellGeometryOptions): Shell
           changed.push(id);
         }
       }
+      if (isolatedUnitId) applyIsolation();
       return changed;
     },
     designFor,
+    isolate(id, keepVisible = []) {
+      if (!id) {
+        if (isolatedUnitId) always.delete(isolatedUnitId);
+        isolatedUnitId = null;
+        restoreIsolation();
+        return true;
+      }
+      if (!units.has(id)) return false;
+      if (isolatedUnitId !== id) {
+        if (isolatedUnitId) always.delete(isolatedUnitId);
+        restoreIsolation();
+        isolatedUnitId = id;
+        always.add(id);
+      }
+      isolationKeepVisible = new Set(keepVisible);
+      if (!units.get(id)?.attached) doLoad(id);
+      return applyIsolation();
+    },
     loadedIds,
     unitIds: () => [...units.keys()],
     group(id) {
