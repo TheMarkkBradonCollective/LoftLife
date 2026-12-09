@@ -564,3 +564,52 @@ Each step ships behind the existing branch rules: no merge to `main`, no deploy,
 - The suite layout has never been saved and restored in a browser during this work.
 - The blueprint and QA PDF were not reviewed. §7 stays open until they are supplied.
 - The L1/L2 open-room and hallway-loop targets are **plan changes**, not edits to the current plan.
+
+
+---
+
+## 17. Approved Floor 1 room plan and vertical-circulation decision
+
+Markk has approved the following design direction. This resolves the previous open-room question for L1 and supersedes the earlier D2 target of one single open L1 shell.
+
+### L1 shell hierarchy
+
+L1 has five primary room shells:
+- l1.grand-atrium
+- l1.fashion-hall
+- l1.dining-hall
+- l1.entertainment-hall
+- l1.lifestyle-hall
+
+The Grand Atrium is a room of its own, not merely a visual lobby area. Each hall is also its own room. The halls connect to the atrium through broad open architectural passages, so the physical floor reads as one continuous open public environment while multiplayer presence remains separated by shell.
+
+Each hall contains multiple wall-fronted destinations. A destination such as a shop, restaurant, salon, arcade, event venue or service location may have its own child shell. These destinations are reached from the hall through a designed entrance along the wall. The entrance can be an open storefront, recessed glazed frontage, arch, broad double-door opening, illuminated portal, display-front opening or another venue-specific architectural feature. A plain single door is not the standard treatment.
+
+Do not create enclosed corridors or full-height partitions to express shell boundaries. Keep the main hall floor open, preserve sightlines and use architectural language—flooring, lighting, signage, ceiling features and landmarks—to distinguish zones. Logical shell boundaries and physical walls are separate concepts.
+
+### Transition behaviour
+
+- Hall-to-atrium and atrium-to-hall movement uses the broad openings and changes the active shell.
+- Hall-to-destination movement uses the destination's designed wall entrance and changes to that destination shell.
+- Destination exit returns the player to the hall at the same entrance.
+- All shells remain within the same Meridian city instance; no per-room server or city instance is introduced.
+- Occupants share visibility and interaction within their current shell; separate shells remain isolated.
+
+### Approved hall programmes
+
+- Fashion Hall: clothing boutiques, shoes, accessories, beauty retail, salons and fitting destinations.
+- Dining Hall: restaurants, cafés, food counters, food-court seating and individual dining venues.
+- Entertainment Hall: arcade, game rooms, activities, event venues and social attractions.
+- Lifestyle Hall: home and living stores, convenience retail, specialty shops and services.
+
+These are expandable destination families, not a fixed tenant count.
+
+### Building-wide vertical circulation
+
+Remove every staircase and escalator from the final building design. Elevators are the only vertical transportation. Reclaim all former stair and escalator footprints for useful floor area, amenities, circulation or services. This decision applies to B1 through L9, not only L1.
+
+### Supersession and implementation status
+
+This decision resolves the L1 portion of D2. The prior target of one open L1 shell is replaced by five primary shells plus child destination shells. Existing notes describing stairs, escalators, one monolithic L1 shell, or the old circulation-shell count are historical baseline information until the canonical geometry and registry are updated.
+
+This is a design-plan update only. The shared/resort-architecture.mjs geometry, generated A-01 drawing, shell registry, map/directory, transitions and tests have not yet been modified or verified against this decision. Those changes must be implemented together on a feature branch and validated before merge or deployment.
