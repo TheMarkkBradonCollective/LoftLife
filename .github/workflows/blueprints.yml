@@ -30,6 +30,12 @@ jobs:
             python "plan/blueprints/scripts/$s.py"
           done
 
+      - name: Get the brand font
+        run: |
+          mkdir -p plan/blueprints/scripts/fonts
+          curl -sL -o plan/blueprints/scripts/fonts/Poppins-Medium.ttf \
+            https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Medium.ttf
+
       - name: Stamp the brand
         run: python "plan/blueprints/scripts/brand.py"
 
