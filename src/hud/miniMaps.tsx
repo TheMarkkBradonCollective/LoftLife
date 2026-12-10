@@ -18,34 +18,37 @@ export const SuiteMiniMap: React.FC<{
       const size = canvas.width;
       const pad = 18;
       const scale = (size - pad * 2) / Math.max(ROOM_WIDTH, ROOM_DEPTH);
-      const px = (gx: number) => pad + gx * scale;
+      const roomLeft = pad + (ROOM_DEPTH - ROOM_WIDTH) * scale / 2;
+      const roomTop = pad;
+      const pxX = (gx: number) => roomLeft + gx * scale;
+      const pxZ = (gz: number) => roomTop + gz * scale;
       ctx.clearRect(0, 0, size, size);
       ctx.fillStyle = 'rgb(26,31,53)';
       ctx.fillRect(0, 0, size, size);
       ctx.strokeStyle = 'rgba(244, 114, 182, 0.55)';
       ctx.lineWidth = 2;
-      ctx.strokeRect(pad, pad + (ROOM_DEPTH - ROOM_WIDTH) * scale / 2, ROOM_WIDTH * scale, ROOM_DEPTH * scale);
+      ctx.strokeRect(roomLeft, roomTop, ROOM_WIDTH * scale, ROOM_DEPTH * scale);
       ctx.strokeStyle = 'rgba(148,184,158,0.18)';
       ctx.lineWidth = 1;
       for (let i = 1; i < Math.max(ROOM_WIDTH, ROOM_DEPTH); i += 2) {
         ctx.beginPath();
-        ctx.moveTo(px(i), pad);
-        ctx.lineTo(px(i), pad + (ROOM_DEPTH + ROOM_WIDTH) * scale / 2);
+        ctx.moveTo(pxX(i), roomTop);
+        ctx.lineTo(pxX(i), roomTop + ROOM_DEPTH * scale);
         ctx.stroke();
         ctx.beginPath();
-        ctx.moveTo(pad, px(i));
-        ctx.lineTo(pad + ROOM_WIDTH * scale, px(i));
+        ctx.moveTo(roomLeft, pxZ(i));
+        ctx.lineTo(roomLeft + ROOM_WIDTH * scale, pxZ(i));
         ctx.stroke();
       }
       for (const item of items) {
         ctx.fillStyle = item.color || 'rgb(124,154,130)';
         ctx.globalAlpha = item.wall ? 0.45 : 0.8;
-        ctx.fillRect(px(item.gx), px(item.gz), Math.max(4, scale * 1), Math.max(4, scale * 1));
+        ctx.fillRect(pxX(item.gx), pxZ(item.gz), Math.max(4, scale * 1), Math.max(4, scale * 1));
       }
       ctx.globalAlpha = 1;
       const pose = playerPoseRef.current;
-      const x = px((ROOM_WIDTH - ROOM_DEPTH) * 0.5 + Math.max(0, Math.min(ROOM_WIDTH, pose.x + ROOM_WIDTH / 2)));
-      const z = px(Math.max(0, Math.min(ROOM_DEPTH, pose.z + ROOM_DEPTH / 2)));
+      const x = pxX(Math.max(0, Math.min(ROOM_WIDTH, pose.x + ROOM_WIDTH / 2)));
+      const z = pxZ(Math.max(0, Math.min(ROOM_DEPTH, pose.z + ROOM_DEPTH / 2)));
       ctx.save();
       ctx.translate(x, z);
       ctx.rotate(-pose.yaw);
