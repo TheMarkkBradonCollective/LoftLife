@@ -33,13 +33,13 @@ MID = 220        # the building centre line, in units
 # name, kind, width, y top, y bottom, note
 FLOORS = [
     ("ROOF (R)", "roof", 92, -6, 86, "92 x 80   cap 1,110"),
-    ("L9", "loft", 80, -6, 86, "80 x 80   cap 969"),
-    ("L8", "loft", 80, -6, 86, "80 x 80   cap 969"),
-    ("L7", "loft", 80, -6, 86, "80 x 80   cap 969"),
-    ("L6", "loft", 80, -6, 86, "80 x 80   cap 969"),
-    ("L5", "loft", 80, -6, 86, "80 x 80   cap 969"),
-    ("L4", "loft", 80, -6, 86, "80 x 80   cap 969"),
-    ("L3", "loft", 80, -6, 86, "80 x 80   cap 969"),
+    ("L9", "loft", 80, -6, 86, "80 x 80   cap 1,209"),
+    ("L8", "loft", 80, -6, 86, "80 x 80   cap 1,209"),
+    ("L7", "loft", 80, -6, 86, "80 x 80   cap 1,209"),
+    ("L6", "loft", 80, -6, 86, "80 x 80   cap 1,209"),
+    ("L5", "loft", 80, -6, 86, "80 x 80   cap 1,209"),
+    ("L4", "loft", 80, -6, 86, "80 x 80   cap 1,209"),
+    ("L3", "loft", 80, -6, 86, "80 x 80   cap 1,209"),
     ("L2", "l2", 440, -80, 86, "440 x 160   cap 1,450"),
     ("L1", "l1", 440, 0, 86, "440 x 80   cap 1,450"),
     ("LL", "ll", 80, -10, 90, "80 x 80   cap 250"),
@@ -263,13 +263,13 @@ def draw_lobby(d, x0, y0, north_wing):
 
 def draw_loft(d, x0, y0, name):
     s = Sheet(d, x0, y0)
-    side = [(c, 4) for c in (5, 15, 25, 35, 45, 55, 65, 75)]
+    side = [(c, 4) for c in ly.SIDE_DOORS]
     lifts = [(c, 4) for c in LIFTS]
 
-    # 16 loft rooms, 10 x 10, behind the 16 doors.
+    # 20 loft rooms, 8 x 10, behind the 20 doors.
     for c, w in side:
-        s.room(-10, c - 5, 0, c + 5)
-        s.room(80, c - 5, 90, c + 5)
+        s.room(-10, c - 4, 0, c + 4)
+        s.room(80, c - 4, 90, c + 4)
 
     # 8 lift cars: 4 behind the south wall, 4 behind the north wall.
     for c in LIFTS:
@@ -277,10 +277,6 @@ def draw_loft(d, x0, y0, name):
         s.car(c - 5.5, -6, c + 5.5, 0)
 
     s.box(0, 0, 80, 80, fill=F_OPEN)
-
-    # the 4 corner rooms, R17 to R20, inside the plate
-    for rid, rx0, ry0, rx1, ry1 in ly.NEW_ROOMS:
-        s.room(rx0, ry0, rx1, ry1)
 
     s.wall_h(0, 0, 80, lifts)
     s.wall_h(80, 0, 80, lifts)
@@ -293,16 +289,8 @@ def draw_loft(d, x0, y0, name):
         s.lift_h(c, 0, 1)
         s.lift_h(c, 80, -1)
 
-    # a door gap in each corner room, on the wall that faces the lounge
-    for rid, rx0, ry0, rx1, ry1 in ly.NEW_ROOMS:
-        cx = (rx0 + rx1) / 2.0
-        if ry0 == 0:
-            s.box(cx - 0.95, ry1 - 0.3, cx + 0.95, ry1 + 0.3, fill=F_OPEN)
-        else:
-            s.box(cx - 0.95, ry0 - 0.3, cx + 0.95, ry0 + 0.3, fill=F_OPEN)
-
     s.label(40, 38, "%s  80 x 80" % name)
-    s.label(40, 44, "cap 969   20 rooms", size=9, bold=False, fill=DIM)
+    s.label(40, 44, "cap 1,209   20 rooms", size=9, bold=False, fill=DIM)
 
 
 def draw_roof(d, x0, y0):
@@ -355,7 +343,7 @@ for name, kind, w, ymin, ymax, note in FLOORS:
 ny = OY + y * S + 26
 notes = [
     "The LL has 17 shop rooms behind the 17 shop doors: 14 at 12 x 10, and 3 big shops at 16 x 10.",
-    "L3 to L9 have 20 rooms: 16 loft rooms behind the side walls, and 4 corner rooms inside.",
+    "L3 to L9 have 20 rooms: 10 loft rooms behind each side wall, 8 x 10, cap 12.",
     "The cars are drawn behind the lift doors: 11 x 6, cap 10. 4 in the lobby, 4 on L3 to L9.",
     "L1 and L2 are 440 wide: hall 20, wing 140, lobby 120, wing 140, hall 20.",
     "L2 also has a north wing, 120 x 80, on top of the lobby. That makes it 440 x 160.",
@@ -375,7 +363,7 @@ ny = draw_facts(d, OX, ny + 14, [
     ("Rooms", "17 shops on the LL, 20 rooms on each of L3 to L9"),
     ("Lifts", "E1-E4 LL to roof. E5-E8 L3 to L9. E10, E11 L1 to L2"),
     ("Cars", "11 cars, 11 x 6, cap 10 each"),
-    ("Caps", "LL 250, L1 and L2 1,450, wings 1,690, halls 240, L3 to L9 969, roof 1,110"),
+    ("Caps", "LL 250, L1 and L2 1,450, wings 1,690, halls 240, L3 to L9 1,209, roof 1,110"),
     ("Cost", "See each floor page"),
 ])
 
