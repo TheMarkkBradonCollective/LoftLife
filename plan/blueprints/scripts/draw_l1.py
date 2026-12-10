@@ -157,9 +157,9 @@ def lobby_page(title, sub, notes, path, north_wing=False, cap="1,450", facts=Non
 
     # lift doors: 4 double sliding doors in the bottom wall
     for cxs in LIFT_DOORS:
-        p.box(cxs - 2, 79.3, cxs + 2, 80.7, fill=F_OPEN, outline=(70, 84, 104), width=2)
-        p.d.line([p.px(cxs - 2), p.py(78.9), p.px(cxs - 0.25), p.py(78.9)], fill=(70, 84, 104), width=3)
-        p.d.line([p.px(cxs + 0.25), p.py(78.9), p.px(cxs + 2), p.py(78.9)], fill=(70, 84, 104), width=3)
+        p.box(cxs - 1, 79.3, cxs + 1, 80.7, fill=F_OPEN, outline=(70, 84, 104), width=2)
+        p.d.line([p.px(cxs - 1), p.py(78.9), p.px(cxs - 0.15), p.py(78.9)], fill=(70, 84, 104), width=3)
+        p.d.line([p.px(cxs + 0.15), p.py(78.9), p.px(cxs + 1), p.py(78.9)], fill=(70, 84, 104), width=3)
 
     p.d.text((p.px(60), p.py(-6.6)), "NORTH", font=font(19, True), fill=INK, anchor="mm")
     p.d.line([p.px(60), p.py(-5.4), p.px(60), p.py(-4.2)], fill=INK, width=3)
