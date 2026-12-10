@@ -4134,7 +4134,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           shellId && session.shellState?.shell === shellId
             ? session.shellState.capacity
             : location === 'room' || location === 'resident_room'
-              ? 15
+              ? 12
               : (session.instance?.capacity ?? 64)
         }
         connection={session.connection}
