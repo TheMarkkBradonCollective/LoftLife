@@ -136,6 +136,8 @@ import {
 import { buildInteriorDoor, buildOpenStair, buildTimberBaseRail, buildBarRail } from './interiorKit';
 import { buildDecorPlant, buildDecorHangingPlant, buildDecorSpeaker, buildDecorLowTable, buildDecorWallClock } from './decorKit';
 import { buildWorldLight } from './lightingKit';
+import { buildDiningKit } from './diningKit';
+import { buildOfficeKit } from './officeKit';
 import {
   buildArchedFloorMirror,
   buildFoldedBlanketStack,
@@ -443,6 +445,8 @@ export const MODEL_BUILDERS: Record<string, Builder> = {
   decor_speaker: buildDecorSpeaker,
   decor_low_table: buildDecorLowTable,
   world_light: buildWorldLight,
+  dining_kit: buildDiningKit,
+  office_kit: buildOfficeKit,
 
   // Indoor plants and objects
   houseplant: buildHouseplant,

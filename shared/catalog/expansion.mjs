@@ -39,6 +39,7 @@ export const CATALOG_CATEGORIES = [
       { id: 'tables', label: 'Tables' },
       { id: 'electronics', label: 'Electronics' },
       { id: 'laundry', label: 'Laundry & Storage' },
+      { id: 'dining', label: 'Dining Room' },
     ],
   },
   {
@@ -73,6 +74,7 @@ export const CATALOG_CATEGORIES = [
       { id: 'office', label: 'Home Office' },
       { id: 'electronics', label: 'Electronics' },
       { id: 'workspace', label: 'Workspace' },
+      { id: 'study', label: 'Home Office & Study' },
     ],
   },
   {
@@ -3579,7 +3581,70 @@ const WORLD_SET = [
   ['bath_shelf', 'Bath Shelf with Bottles', 'bathroom', 'bathroom', [1, 0.2], 55, 'bath_shelf_bottles', {}, 'shelf_white', 'Floating white shelf with pink, lavender and blue pump bottles.', 'wall', { wallHeight: 1.1 }],
 ];
 
-for (const row of WORLD_SET) {
+/*
+ * World Asset Pack expansion: new categories built in the same look as the
+ * sheets (see src/game/models/kit.ts). Same row format as WORLD_SET; the
+ * optional `extra.themes` overrides the default theme.
+ */
+const SIT = (y = 0.46, approach = 0.9, z = 0) => ({ sittable: true, seatOffset: [0, y, z], seatApproach: [0, approach] });
+const HOME = ['modern_home', 'contemporary_apartment'];
+const XP = WP; // expansion palettes reuse the World palette helper
+const XPAL = {
+  dine_oak: XP(['Natural Oak', '#c48f58'], ['Smoked Walnut', '#7a5638'], ['Matte Black', '#2a2b2f']),
+  dine_white: XP(['Chalk White', '#ecebe8'], ['Natural Oak', '#c48f58'], ['Matte Black', '#2a2b2f']),
+  dine_marble: XP(['Carrara', '#e8e6e2'], ['Nero', '#3a3a3d'], ['Travertine', '#d9c9ad']),
+  dine_oat: XP(['Oat', '#d8cfc1'], ['Blush', '#e6b7c4'], ['Sage', '#9fb09a'], ['Charcoal', '#4a4c51']),
+  dine_black: XP(['Matte Black', '#1f2024'], ['Natural Oak', '#c48f58'], ['Chalk White', '#ecebe8']),
+  dine_brass: XP(['Brushed Brass', '#b59a63'], ['Matte Black', '#1f2024'], ['Chrome', '#c9ccd1']),
+  dine_jute: XP(['Jute', '#c9b48e'], ['Oat', '#d8cfc1'], ['Charcoal', '#4a4c51']),
+  office_oak: XP(['Natural Oak', '#c48f58'], ['Smoked Walnut', '#7a5638'], ['Chalk White', '#ecebe8']),
+  office_white: XP(['Chalk White', '#ecebe8'], ['Natural Oak', '#c48f58'], ['Matte Black', '#2a2b2f']),
+  office_walnut: XP(['Smoked Walnut', '#7a5638'], ['Natural Oak', '#c48f58'], ['Matte Black', '#2a2b2f']),
+  office_mesh: XP(['Charcoal', '#3e4046'], ['Light Grey', '#a9aaad'], ['Lavender', '#a892cc']),
+  office_blush: XP(['Blush', '#e6b7c4'], ['Sky', '#a9c6e6'], ['Oat', '#d8cfc1'], ['Charcoal', '#4a4c51']),
+  office_black: XP(['Matte Black', '#1f2024'], ['Chalk White', '#ecebe8'], ['Sage', '#8ea08a']),
+  office_sage: XP(['Sage Velvet', '#8ea08a'], ['Blush', '#e6b7c4'], ['Charcoal', '#4a4c51'], ['Oat', '#d8cfc1']),
+};
+const XPALS = (key) => XPAL[key] ?? WORLD_HOME_PALETTES[key] ?? WORLD_PALETTES[key];
+const WORLD_EXPANSION = [
+  // 01 Dining room (17)
+  ['dining_table_oak', 'Oak Dining Table', 'living', 'dining', [2, 1], 640, 'dining_kit', { variant: 'table_oak' }, 'dine_oak', 'Six-seat oak dining table with a soft-edged top, apron and tapered square legs.', undefined, { themes: HOME }],
+  ['dining_table_round', 'Round Pedestal Dining Table', 'living', 'dining', [1, 1], 480, 'dining_kit', { variant: 'table_round' }, 'dine_white', 'Round white dining table on a black tulip pedestal.', undefined, { themes: HOME }],
+  ['dining_table_marble', 'Oval Marble Dining Table', 'living', 'dining', [2, 1], 980, 'dining_kit', { variant: 'table_marble' }, 'dine_marble', 'Oval veined marble top on twin black flared pedestals.', undefined, { themes: HOME }],
+  ['dining_chair_upholstered', 'Upholstered Dining Chair', 'living', 'dining', [1, 1], 180, 'dining_kit', { variant: 'chair_upholstered' }, 'dine_oat', 'Plump oat-upholstered dining chair on splayed oak legs.', undefined, { themes: HOME, ...SIT(0.5, 0.9) }],
+  ['dining_chair_spindle', 'Spindle-Back Oak Chair', 'living', 'dining', [1, 1], 150, 'dining_kit', { variant: 'chair_spindle' }, 'dine_oak', 'Windsor-style oak chair with a bow back and seven spindles.', undefined, { themes: HOME, ...SIT(0.47, 0.9) }],
+  ['dining_chair_cane', 'Cane-Back Dining Chair', 'living', 'dining', [1, 1], 170, 'dining_kit', { variant: 'chair_cane' }, 'dine_black', 'Black-frame dining chair with a woven cane back and oat seat pad.', undefined, { themes: HOME, ...SIT(0.5, 0.9) }],
+  ['dining_bench', 'Upholstered Dining Bench', 'living', 'dining', [2, 1], 260, 'dining_kit', { variant: 'bench' }, 'dine_oat', 'Long padded dining bench on oak legs with stretchers.', undefined, { themes: HOME, ...SIT(0.5, 0.9) }],
+  ['dining_sideboard', 'Fluted Oak Sideboard', 'living', 'dining', [2, 1], 720, 'dining_kit', { variant: 'sideboard' }, 'dine_oak', 'Low oak sideboard with fluted doors, brass knobs and a styled top.', undefined, { themes: HOME }],
+  ['dining_hutch', 'Glass Display Hutch', 'living', 'dining', [1, 1], 690, 'dining_kit', { variant: 'hutch' }, 'dine_black', 'Black display hutch with glass shelves of plates and glasses over a closed cabinet.', undefined, { themes: HOME }],
+  ['dining_bar_cart', 'Brass Bar Cart', 'living', 'dining', [1, 1], 260, 'dining_kit', { variant: 'bar_cart' }, 'dine_brass', 'Two-tier brass bar cart with glass shelves, bottles and glassware.', undefined, { themes: HOME }],
+  ['dining_centrepiece', 'Table Centrepiece Set', 'living', 'dining', [1, 1], 85, 'dining_kit', { variant: 'centrepiece' }, 'dine_oat', 'Linen runner with brass candlesticks and a blush vase of flowers.', undefined, { themes: HOME }],
+  ['dining_wine_rack', 'Black Wine Rack', 'living', 'dining', [1, 1], 240, 'dining_kit', { variant: 'wine_rack' }, 'dine_black', 'Freestanding black metal wine rack with an oak top and twenty bottles.', undefined, { themes: HOME }],
+  ['dining_pendant_linear', 'Linear Dining Pendant', 'living', 'dining', [2, 1], 260, 'dining_kit', { variant: 'pendant_linear' }, 'dine_black', 'Long black LED pendant to hang over a dining table.', undefined, { themes: HOME, interactive: true }],
+  ['dining_chandelier_globe', 'Globe Chandelier', 'living', 'dining', [1, 1], 420, 'dining_kit', { variant: 'chandelier_globe' }, 'dine_brass', 'Brass chandelier with six opal glass globes.', undefined, { themes: HOME, interactive: true }],
+  ['dining_rug_round', 'Round Jute Rug', 'living', 'dining', [3, 3], 210, 'dining_kit', { variant: 'rug_round' }, 'dine_jute', 'Round braided jute rug for under a dining table.', 'rug', { themes: HOME }],
+  ['dining_place_setting', 'Dinner Place Setting', 'living', 'dining', [1, 1], 45, 'dining_kit', { variant: 'place_setting' }, 'dine_oat', 'Placemat with charger, dinner and side plates, cutlery, napkin and wine glass.', undefined, { themes: HOME }],
+  ['dining_plate_shelf', 'Wall Plate Shelf', 'living', 'dining', [1, 1], 140, 'dining_kit', { variant: 'wall_plate_shelf' }, 'dine_oak', 'Two-tier oak wall shelf with brass rails, leaning plates and bowls.', 'wall', { themes: HOME, wallHeight: 1.6 }],
+  // 02 Home office & study (16)
+  ['office_desk_l', 'L-Shaped Corner Desk', 'office', 'study', [2, 2], 560, 'office_kit', { variant: 'desk_l' }, 'office_oak', 'Oak L-shaped corner desk on black steel legs with a modesty panel.', undefined, { themes: ['modern_home', 'corporate_office'] }],
+  ['office_desk_standing', 'Sit-Stand Desk', 'office', 'study', [2, 1], 620, 'office_kit', { variant: 'desk_standing' }, 'office_white', 'White sit-stand desk on a black twin-motor frame with an LED control pad.', undefined, { themes: ['modern_home', 'corporate_office'] }],
+  ['office_desk_executive', 'Walnut Executive Desk', 'office', 'study', [2, 1], 940, 'office_kit', { variant: 'desk_executive' }, 'office_walnut', 'Walnut desk with a three-drawer pedestal, brass pulls, leather pad and banker lamp.', undefined, { themes: ['modern_home', 'corporate_office'] }],
+  ['office_chair_mesh', 'Ergonomic Mesh Chair', 'office', 'study', [1, 1], 380, 'office_kit', { variant: 'chair_mesh' }, 'office_mesh', 'Mesh-back ergonomic chair with headrest, armrests and a five-star base.', undefined, { themes: ['modern_home', 'corporate_office'], sittable: true, seatOffset: [0, 0.52, 0], seatApproach: [0, 0.9] }],
+  ['office_chair_task', 'Upholstered Task Chair', 'office', 'study', [1, 1], 220, 'office_kit', { variant: 'chair_task' }, 'office_blush', 'Plump upholstered swivel chair on a chrome five-star base.', undefined, { themes: ['modern_home', 'corporate_office'], sittable: true, seatOffset: [0, 0.54, 0], seatApproach: [0, 0.9] }],
+  ['office_ladder_shelf', 'Leaning Ladder Shelf', 'office', 'study', [1, 1], 190, 'office_kit', { variant: 'ladder_shelf' }, 'office_oak', 'Five-tier leaning oak ladder shelf styled with books, a plant and a vase.', undefined, { themes: ['modern_home', 'corporate_office'] }],
+  ['office_library_bookcase', 'Library Bookcase with Ladder', 'office', 'study', [2, 1], 880, 'office_kit', { variant: 'library_bookcase' }, 'office_walnut', 'Tall walnut library bookcase full of books, with a brass rail and rolling oak ladder.', undefined, { themes: ['modern_home', 'corporate_office'] }],
+  ['office_filing_cabinet', 'Three-Drawer Filing Cabinet', 'office', 'study', [1, 1], 180, 'office_kit', { variant: 'filing_cabinet' }, 'office_black', 'Black steel three-drawer filing cabinet with chrome pulls and label slots.', undefined, { themes: ['modern_home', 'corporate_office'] }],
+  ['office_pedestal', 'Mobile Drawer Pedestal', 'office', 'study', [1, 1], 140, 'office_kit', { variant: 'pedestal' }, 'office_white', 'Under-desk drawer pedestal on castors with black bar pulls.', undefined, { themes: ['modern_home', 'corporate_office'] }],
+  ['office_laptop_stand', 'Laptop on Stand', 'office', 'study', [1, 1], 160, 'office_kit', { variant: 'laptop_stand' }, 'office_white', 'Open laptop on an aluminium riser with a keyboard and mouse.', undefined, { themes: ['modern_home', 'corporate_office'] }],
+  ['office_pinboard', 'Cork Pinboard', 'office', 'study', [1, 1], 60, 'office_kit', { variant: 'pinboard' }, 'office_oak', 'Oak-framed cork board pinned with pastel notes and a photo.', 'wall', { themes: ['modern_home', 'corporate_office'], wallHeight: 1.5 }],
+  ['office_whiteboard', 'Wall Whiteboard', 'office', 'study', [2, 1], 110, 'office_kit', { variant: 'whiteboard' }, 'office_white', 'Aluminium-framed whiteboard with a marker tray, chart and notes.', 'wall', { themes: ['modern_home', 'corporate_office'], wallHeight: 1.5 }],
+  ['office_floor_globe', 'Floor Globe', 'office', 'study', [1, 1], 210, 'office_kit', { variant: 'floor_globe' }, 'office_walnut', 'Pastel world globe on a walnut tripod stand with a brass meridian.', undefined, { themes: ['modern_home', 'corporate_office'] }],
+  ['office_pegboard', 'Wall Pegboard Organiser', 'office', 'study', [1, 1], 90, 'office_kit', { variant: 'pegboard' }, 'office_white', 'Pegboard with an oak shelf, plant, pen pot, cards and a hanging tray.', 'wall', { themes: ['modern_home', 'corporate_office'], wallHeight: 1.4 }],
+  ['office_wingback', 'Wingback Reading Chair', 'office', 'study', [1, 1], 520, 'office_kit', { variant: 'wingback' }, 'office_sage', 'Deep sage velvet wingback chair on walnut legs.', undefined, { themes: ['modern_home', 'corporate_office'], sittable: true, seatOffset: [0, 0.5, 0], seatApproach: [0, 0.9] }],
+  ['office_desk_hutch', 'Desk Hutch Organiser', 'office', 'study', [1, 1], 75, 'office_kit', { variant: 'desk_hutch' }, 'office_oak', 'Oak cubby organiser with books, storage boxes and a pen pot.', undefined, { themes: ['modern_home', 'corporate_office'] }],
+];
+
+for (const row of [...WORLD_SET, ...WORLD_EXPANSION]) {
   const [suffix, name, category, subcategory, size, price, kind, params, paletteKey, description, layer, extra] = row;
   add({
     ...(extra ?? {}),
@@ -3590,10 +3655,10 @@ for (const row of WORLD_SET) {
     size,
     description,
     model: { kind, params: params ?? {} },
-    colors: WORLD_PALETTES[paletteKey] ?? WORLD_HOME_PALETTES[paletteKey] ?? WORLD_PAINT,
+    colors: WORLD_PALETTES[paletteKey] ?? WORLD_HOME_PALETTES[paletteKey] ?? XPALS(paletteKey) ?? WORLD_PAINT,
     price,
     layer: layer ?? 'floor',
-    themes: /^(home|kitchen|bath)_/.test(kind) ? ['modern_home', 'contemporary_apartment'] : ['outdoor_entertainment'],
+    themes: extra?.themes ?? (/^(home|kitchen|bath)_/.test(kind) ? ['modern_home', 'contemporary_apartment'] : ['outdoor_entertainment']),
     styles: ['LoftLife World'],
   });
 }

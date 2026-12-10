@@ -37381,10 +37381,2299 @@
           }
         }
       ]
+    },
+    "world_dining_table_oak": {
+      "itemId": "world_dining_table_oak",
+      "name": "Oak Dining Table",
+      "category": "living",
+      "modelKind": "dining_kit",
+      "modelParams": {
+        "variant": "table_oak"
+      },
+      "signature": "bc98b256bbd0a0bbacc9",
+      "kitVersion": 1,
+      "triangles": 664,
+      "bounds": {
+        "min": [
+          -0.95,
+          0,
+          -0.475
+        ],
+        "max": [
+          0.95,
+          0.75,
+          0.473
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:26.402Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_dining_table_oak.png",
+          "sha256": "47147a183de1913fcf6316fad99d529ed8a20ac8428dde9971c83bbed64212f3",
+          "coverage": 0.1347,
+          "bounds": {
+            "minX": 37,
+            "minY": 125,
+            "maxX": 474,
+            "maxY": 378
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#7a5638",
+          "path": "/catalog-previews/world_dining_table_oak-1.png",
+          "sha256": "4c9c44e8b2fa4f1e4a4300e1c7bf5a3fda32fddecd475bfcfe4a1b512099790b",
+          "coverage": 0.1347,
+          "bounds": {
+            "minX": 37,
+            "minY": 125,
+            "maxX": 474,
+            "maxY": 378
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_dining_table_oak-2.png",
+          "sha256": "ef5f91ee73045718df27d53879c28706cd55007f447966e0809643c0cd7c61d5",
+          "coverage": 0.1347,
+          "bounds": {
+            "minX": 37,
+            "minY": 125,
+            "maxX": 474,
+            "maxY": 378
+          }
+        }
+      ]
+    },
+    "world_dining_table_round": {
+      "itemId": "world_dining_table_round",
+      "name": "Round Pedestal Dining Table",
+      "category": "living",
+      "modelKind": "dining_kit",
+      "modelParams": {
+        "variant": "table_round"
+      },
+      "signature": "5cebb31feb0209829411",
+      "kitVersion": 1,
+      "triangles": 1024,
+      "bounds": {
+        "min": [
+          -0.58,
+          0,
+          -0.58
+        ],
+        "max": [
+          0.58,
+          0.75,
+          0.58
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:26.778Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_dining_table_round.png",
+          "sha256": "f71c06cec248c06d15ff9b1003925a4d0b24fac97cfeae850ded823ccc68b404",
+          "coverage": 0.1517,
+          "bounds": {
+            "minX": 96,
+            "minY": 108,
+            "maxX": 415,
+            "maxY": 379
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_dining_table_round-1.png",
+          "sha256": "ade4bb0d9dfcc4f9126ac3443adf85390fc086cdeed6a407f9fc4b6dd7119637",
+          "coverage": 0.1517,
+          "bounds": {
+            "minX": 96,
+            "minY": 108,
+            "maxX": 415,
+            "maxY": 379
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_dining_table_round-2.png",
+          "sha256": "24b7ad80fac3aaa5d9eff3866211046319d2cd1367ae984d8f34e2840586618f",
+          "coverage": 0.1517,
+          "bounds": {
+            "minX": 96,
+            "minY": 108,
+            "maxX": 415,
+            "maxY": 379
+          }
+        }
+      ]
+    },
+    "world_dining_table_marble": {
+      "itemId": "world_dining_table_marble",
+      "name": "Oval Marble Dining Table",
+      "category": "living",
+      "modelKind": "dining_kit",
+      "modelParams": {
+        "variant": "table_marble"
+      },
+      "signature": "d4140338224c594d0021",
+      "kitVersion": 1,
+      "triangles": 1084,
+      "bounds": {
+        "min": [
+          -0.98,
+          0,
+          -0.52
+        ],
+        "max": [
+          0.98,
+          0.752,
+          0.52
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:27.227Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#e8e6e2",
+          "path": "/catalog-previews/world_dining_table_marble.png",
+          "sha256": "b588a8bf5f6e3c013402c168ff9805616f336ea5fa3c65dadf6edcf514ec9d21",
+          "coverage": 0.1244,
+          "bounds": {
+            "minX": 82,
+            "minY": 142,
+            "maxX": 429,
+            "maxY": 359
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#3a3a3d",
+          "path": "/catalog-previews/world_dining_table_marble-1.png",
+          "sha256": "74400371f46295dfb15d1478188d5964f06100313aa1c956a71bda914de4a465",
+          "coverage": 0.1244,
+          "bounds": {
+            "minX": 82,
+            "minY": 142,
+            "maxX": 429,
+            "maxY": 359
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#d9c9ad",
+          "path": "/catalog-previews/world_dining_table_marble-2.png",
+          "sha256": "df128e67569403c2256d3236d6458b5a5b0ab5828b6040aa1e1f2af9796d230e",
+          "coverage": 0.1244,
+          "bounds": {
+            "minX": 82,
+            "minY": 142,
+            "maxX": 429,
+            "maxY": 359
+          }
+        }
+      ]
+    },
+    "world_dining_chair_upholstered": {
+      "itemId": "world_dining_chair_upholstered",
+      "name": "Upholstered Dining Chair",
+      "category": "living",
+      "modelKind": "dining_kit",
+      "modelParams": {
+        "variant": "chair_upholstered"
+      },
+      "signature": "3102e39c641a318ac2e4",
+      "kitVersion": 1,
+      "triangles": 2428,
+      "bounds": {
+        "min": [
+          -0.23,
+          -0.001,
+          -0.281
+        ],
+        "max": [
+          0.23,
+          1.008,
+          0.235
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:27.631Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#d8cfc1",
+          "path": "/catalog-previews/world_dining_chair_upholstered.png",
+          "sha256": "36552bbb894f3842f3ee766b7ab3c39552abf5c9b8d668f4394bd1979f80d508",
+          "coverage": 0.1786,
+          "bounds": {
+            "minX": 137,
+            "minY": 52,
+            "maxX": 375,
+            "maxY": 470
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#e6b7c4",
+          "path": "/catalog-previews/world_dining_chair_upholstered-1.png",
+          "sha256": "2ebb23557efe52a51f4a6a8a6d96d294d1d6f9612b52b8154df4c5b24b68399f",
+          "coverage": 0.1786,
+          "bounds": {
+            "minX": 137,
+            "minY": 52,
+            "maxX": 375,
+            "maxY": 470
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#9fb09a",
+          "path": "/catalog-previews/world_dining_chair_upholstered-2.png",
+          "sha256": "11f4d98f2ac23ec603dd12a11ff3d95ed930a2da36cf56836815fe83887342cc",
+          "coverage": 0.1786,
+          "bounds": {
+            "minX": 137,
+            "minY": 52,
+            "maxX": 375,
+            "maxY": 470
+          }
+        },
+        {
+          "colorIndex": 3,
+          "color": "#4a4c51",
+          "path": "/catalog-previews/world_dining_chair_upholstered-3.png",
+          "sha256": "e36f9befac2e7cc34af944bd802599f120c6df32c119441c613b2753973837d7",
+          "coverage": 0.1786,
+          "bounds": {
+            "minX": 137,
+            "minY": 52,
+            "maxX": 375,
+            "maxY": 470
+          }
+        }
+      ]
+    },
+    "world_dining_chair_spindle": {
+      "itemId": "world_dining_chair_spindle",
+      "name": "Spindle-Back Oak Chair",
+      "category": "living",
+      "modelKind": "dining_kit",
+      "modelParams": {
+        "variant": "chair_spindle"
+      },
+      "signature": "238b0c7548442ee7608b",
+      "kitVersion": 1,
+      "triangles": 1388,
+      "bounds": {
+        "min": [
+          -0.245,
+          -0.003,
+          -0.255
+        ],
+        "max": [
+          0.245,
+          0.945,
+          0.233
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:27.834Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_dining_chair_spindle.png",
+          "sha256": "0e005bd7f9af27ade2a7c509244eda7336c1b09e3b410bfc70267bd4acda628a",
+          "coverage": 0.1184,
+          "bounds": {
+            "minX": 131,
+            "minY": 53,
+            "maxX": 383,
+            "maxY": 471
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#7a5638",
+          "path": "/catalog-previews/world_dining_chair_spindle-1.png",
+          "sha256": "3b321c6b57b6be38093ef1c64d63ce2da5fdbc4d1b7c025efb18a91efe64c8c8",
+          "coverage": 0.1184,
+          "bounds": {
+            "minX": 131,
+            "minY": 53,
+            "maxX": 383,
+            "maxY": 471
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_dining_chair_spindle-2.png",
+          "sha256": "1974b0e01138f0445fc4f64b42c46ae512fa33faa7b373a6bfe0a1dbacc2ea55",
+          "coverage": 0.1184,
+          "bounds": {
+            "minX": 131,
+            "minY": 53,
+            "maxX": 383,
+            "maxY": 471
+          }
+        }
+      ]
+    },
+    "world_dining_chair_cane": {
+      "itemId": "world_dining_chair_cane",
+      "name": "Cane-Back Dining Chair",
+      "category": "living",
+      "modelKind": "dining_kit",
+      "modelParams": {
+        "variant": "chair_cane"
+      },
+      "signature": "e569ef3ba1534f48a7c7",
+      "kitVersion": 1,
+      "triangles": 2268,
+      "bounds": {
+        "min": [
+          -0.235,
+          0,
+          -0.254
+        ],
+        "max": [
+          0.235,
+          0.948,
+          0.234
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:28.475Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_dining_chair_cane.png",
+          "sha256": "040b96cbe8b4296065ce6de4cc422bbc48acb3dd837eadd99369a8b76d1c3d45",
+          "coverage": 0.1688,
+          "bounds": {
+            "minX": 130,
+            "minY": 39,
+            "maxX": 384,
+            "maxY": 468
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_dining_chair_cane-1.png",
+          "sha256": "9518a440f8f6b0696c3d1f7e7ab8a07322cebad06f0afa0a7510d9b839d35cce",
+          "coverage": 0.1688,
+          "bounds": {
+            "minX": 130,
+            "minY": 39,
+            "maxX": 384,
+            "maxY": 468
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_dining_chair_cane-2.png",
+          "sha256": "2254ac0ed8806ae4e952e326713eba975def775e0c4c475be358a80ced0ea599",
+          "coverage": 0.1688,
+          "bounds": {
+            "minX": 130,
+            "minY": 39,
+            "maxX": 384,
+            "maxY": 468
+          }
+        }
+      ]
+    },
+    "world_dining_bench": {
+      "itemId": "world_dining_bench",
+      "name": "Upholstered Dining Bench",
+      "category": "living",
+      "modelKind": "dining_kit",
+      "modelParams": {
+        "variant": "bench"
+      },
+      "signature": "d439772ceaf25c60842c",
+      "kitVersion": 1,
+      "triangles": 1476,
+      "bounds": {
+        "min": [
+          -0.7,
+          0,
+          -0.19
+        ],
+        "max": [
+          0.7,
+          0.505,
+          0.189
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:29.019Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#d8cfc1",
+          "path": "/catalog-previews/world_dining_bench.png",
+          "sha256": "371cf374086acb6f39c63df175559558c528406ca66c87362499c135acfe7849",
+          "coverage": 0.1306,
+          "bounds": {
+            "minX": 37,
+            "minY": 138,
+            "maxX": 474,
+            "maxY": 376
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#e6b7c4",
+          "path": "/catalog-previews/world_dining_bench-1.png",
+          "sha256": "478f1809bfcccb13dd363c5e68d3d000ba19a4f85c82f86230f32da38bd92e5a",
+          "coverage": 0.1306,
+          "bounds": {
+            "minX": 37,
+            "minY": 138,
+            "maxX": 474,
+            "maxY": 376
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#9fb09a",
+          "path": "/catalog-previews/world_dining_bench-2.png",
+          "sha256": "25ddef5eaaad175be1997daf93fb429f73dead819da1f512cd6b119d89cfc27e",
+          "coverage": 0.1306,
+          "bounds": {
+            "minX": 37,
+            "minY": 138,
+            "maxX": 474,
+            "maxY": 376
+          }
+        },
+        {
+          "colorIndex": 3,
+          "color": "#4a4c51",
+          "path": "/catalog-previews/world_dining_bench-3.png",
+          "sha256": "3eddb47459b91e1dc44f3fcc1b0c0fcde8293ffd32db5743d0d1a587ef9c491a",
+          "coverage": 0.1306,
+          "bounds": {
+            "minX": 37,
+            "minY": 138,
+            "maxX": 474,
+            "maxY": 376
+          }
+        }
+      ]
+    },
+    "world_dining_sideboard": {
+      "itemId": "world_dining_sideboard",
+      "name": "Fluted Oak Sideboard",
+      "category": "living",
+      "modelKind": "dining_kit",
+      "modelParams": {
+        "variant": "sideboard"
+      },
+      "signature": "2bc9d43b9584e9406fdd",
+      "kitVersion": 1,
+      "triangles": 3408,
+      "bounds": {
+        "min": [
+          -0.9,
+          0,
+          -0.225
+        ],
+        "max": [
+          0.9,
+          1.391,
+          0.267
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:29.602Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_dining_sideboard.png",
+          "sha256": "a71e0feb45bad87eea4a1bf3477a4b3d7f24093e6296fca8cef6ca6ffa5835d1",
+          "coverage": 0.3051,
+          "bounds": {
+            "minX": 37,
+            "minY": 112,
+            "maxX": 468,
+            "maxY": 462
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#7a5638",
+          "path": "/catalog-previews/world_dining_sideboard-1.png",
+          "sha256": "0ad128dd614c39c2d69a23853aa09da53f219a060a61cc72884c7cd8d3cf9dca",
+          "coverage": 0.3051,
+          "bounds": {
+            "minX": 37,
+            "minY": 112,
+            "maxX": 468,
+            "maxY": 462
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_dining_sideboard-2.png",
+          "sha256": "6a2f767bbc55c3e27a2754b40ff6e483c01a23bd9b49d0e5eb366bf44e341e4c",
+          "coverage": 0.3051,
+          "bounds": {
+            "minX": 37,
+            "minY": 112,
+            "maxX": 468,
+            "maxY": 462
+          }
+        }
+      ]
+    },
+    "world_dining_hutch": {
+      "itemId": "world_dining_hutch",
+      "name": "Glass Display Hutch",
+      "category": "living",
+      "modelKind": "dining_kit",
+      "modelParams": {
+        "variant": "hutch"
+      },
+      "signature": "4c63995d86ef3d5e3ceb",
+      "kitVersion": 1,
+      "triangles": 9508,
+      "bounds": {
+        "min": [
+          -0.485,
+          0,
+          -0.21
+        ],
+        "max": [
+          0.485,
+          1.97,
+          0.217
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:30.531Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_dining_hutch.png",
+          "sha256": "c62fa2f591689bd734c83efe1b2fffd0990db15c97672128eb63d294ed6c0de1",
+          "coverage": 0.2991,
+          "bounds": {
+            "minX": 149,
+            "minY": 36,
+            "maxX": 361,
+            "maxY": 473
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_dining_hutch-1.png",
+          "sha256": "ea111290586611c0368244597e539e60c612b936a6b97c0d1bbfbfebbbee4fc8",
+          "coverage": 0.2991,
+          "bounds": {
+            "minX": 149,
+            "minY": 36,
+            "maxX": 361,
+            "maxY": 473
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_dining_hutch-2.png",
+          "sha256": "1345a0ec8bd844f7705b90c49d1761bb80ed3f8de579adbd9c1a318315a7d402",
+          "coverage": 0.2991,
+          "bounds": {
+            "minX": 149,
+            "minY": 36,
+            "maxX": 361,
+            "maxY": 473
+          }
+        }
+      ]
+    },
+    "world_dining_bar_cart": {
+      "itemId": "world_dining_bar_cart",
+      "name": "Brass Bar Cart",
+      "category": "living",
+      "modelKind": "dining_kit",
+      "modelParams": {
+        "variant": "bar_cart"
+      },
+      "signature": "2723914e17254e86f819",
+      "kitVersion": 1,
+      "triangles": 3948,
+      "bounds": {
+        "min": [
+          -0.491,
+          -0.01,
+          -0.235
+        ],
+        "max": [
+          0.485,
+          0.925,
+          0.235
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:31.413Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#b59a63",
+          "path": "/catalog-previews/world_dining_bar_cart.png",
+          "sha256": "86fa2c96f418a17ceba61d19c0c4ab123513bde486a8f2d72412890599291dde",
+          "coverage": 0.1168,
+          "bounds": {
+            "minX": 78,
+            "minY": 72,
+            "maxX": 453,
+            "maxY": 467
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_dining_bar_cart-1.png",
+          "sha256": "d56dd202c211d5fffa7c591729573aa35cc8e980d607790d5800189779398990",
+          "coverage": 0.1168,
+          "bounds": {
+            "minX": 78,
+            "minY": 72,
+            "maxX": 453,
+            "maxY": 467
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#c9ccd1",
+          "path": "/catalog-previews/world_dining_bar_cart-2.png",
+          "sha256": "6c285fc5e4ff55a48c011e20f1aecfd8a5c2ed9b8819991475664e2d845ab09a",
+          "coverage": 0.1168,
+          "bounds": {
+            "minX": 78,
+            "minY": 72,
+            "maxX": 453,
+            "maxY": 467
+          }
+        }
+      ]
+    },
+    "world_dining_centrepiece": {
+      "itemId": "world_dining_centrepiece",
+      "name": "Table Centrepiece Set",
+      "category": "living",
+      "modelKind": "dining_kit",
+      "modelParams": {
+        "variant": "centrepiece"
+      },
+      "signature": "8d8e989ab5601979ea31",
+      "kitVersion": 1,
+      "triangles": 2524,
+      "bounds": {
+        "min": [
+          -0.65,
+          0,
+          -0.18
+        ],
+        "max": [
+          0.65,
+          0.46,
+          0.18
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:31.870Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#d8cfc1",
+          "path": "/catalog-previews/world_dining_centrepiece.png",
+          "sha256": "8247e1b700318cd02b1a8e8d334ebe9fa1a0f1352ea2f68db3a7a05413a60685",
+          "coverage": 0.0856,
+          "bounds": {
+            "minX": 36,
+            "minY": 176,
+            "maxX": 475,
+            "maxY": 381
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#e6b7c4",
+          "path": "/catalog-previews/world_dining_centrepiece-1.png",
+          "sha256": "d8e606fcc474cf84cf861a382a7e46452d0f34d6a3c7f5d7d18abf0f7ace2b38",
+          "coverage": 0.0856,
+          "bounds": {
+            "minX": 36,
+            "minY": 176,
+            "maxX": 475,
+            "maxY": 381
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#9fb09a",
+          "path": "/catalog-previews/world_dining_centrepiece-2.png",
+          "sha256": "8a60d5eb1f62404db83c252bc5925716b3309c57b34c205449efd53d3eb30b11",
+          "coverage": 0.0856,
+          "bounds": {
+            "minX": 36,
+            "minY": 176,
+            "maxX": 475,
+            "maxY": 381
+          }
+        },
+        {
+          "colorIndex": 3,
+          "color": "#4a4c51",
+          "path": "/catalog-previews/world_dining_centrepiece-3.png",
+          "sha256": "67639951b7d8b1436f0544032a6e6916b84ff94ffd7f8ae30ea3fac140aa09ed",
+          "coverage": 0.0856,
+          "bounds": {
+            "minX": 36,
+            "minY": 176,
+            "maxX": 475,
+            "maxY": 381
+          }
+        }
+      ]
+    },
+    "world_dining_wine_rack": {
+      "itemId": "world_dining_wine_rack",
+      "name": "Black Wine Rack",
+      "category": "living",
+      "modelKind": "dining_kit",
+      "modelParams": {
+        "variant": "wine_rack"
+      },
+      "signature": "d243251270652956555f",
+      "kitVersion": 1,
+      "triangles": 7380,
+      "bounds": {
+        "min": [
+          -0.33,
+          0,
+          -0.18
+        ],
+        "max": [
+          0.33,
+          1.23,
+          0.179
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:32.214Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_dining_wine_rack.png",
+          "sha256": "7e686348181147c9657a09d1e7fceebe2218fdfc31007da6e145059d0a8f00e8",
+          "coverage": 0.1985,
+          "bounds": {
+            "minX": 137,
+            "minY": 37,
+            "maxX": 374,
+            "maxY": 474
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_dining_wine_rack-1.png",
+          "sha256": "2879c7048c1a9b74e8943cd055931500e05b90726dc10d29c99364bd8c416c3f",
+          "coverage": 0.1985,
+          "bounds": {
+            "minX": 137,
+            "minY": 37,
+            "maxX": 374,
+            "maxY": 474
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_dining_wine_rack-2.png",
+          "sha256": "968ccac159e878209ccfc2b727a05a4d45802ebbea68e24b4eec61cd4000ea59",
+          "coverage": 0.1985,
+          "bounds": {
+            "minX": 137,
+            "minY": 37,
+            "maxX": 374,
+            "maxY": 474
+          }
+        }
+      ]
+    },
+    "world_dining_pendant_linear": {
+      "itemId": "world_dining_pendant_linear",
+      "name": "Linear Dining Pendant",
+      "category": "living",
+      "modelKind": "dining_kit",
+      "modelParams": {
+        "variant": "pendant_linear"
+      },
+      "signature": "06de6898d26113c32bc3",
+      "kitVersion": 1,
+      "triangles": 652,
+      "bounds": {
+        "min": [
+          -0.7,
+          2.211,
+          -0.05
+        ],
+        "max": [
+          0.7,
+          3.3,
+          0.048
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:32.363Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_dining_pendant_linear.png",
+          "sha256": "06a28984b28bac35e24651acc8990dc8e3084ec49d4c17ec0c6f37ea4b6a02e0",
+          "coverage": 0.0567,
+          "bounds": {
+            "minX": 47,
+            "minY": 55,
+            "maxX": 464,
+            "maxY": 473
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_dining_pendant_linear-1.png",
+          "sha256": "d1b45b2c69771efce2aace768a20ebad68322affb739ba8146d5adcc5c607b01",
+          "coverage": 0.0567,
+          "bounds": {
+            "minX": 47,
+            "minY": 55,
+            "maxX": 464,
+            "maxY": 473
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_dining_pendant_linear-2.png",
+          "sha256": "6b7b18ffde8102e157afbcef2ac9d3b794d605e27bd3b8849a97aeadd26f37b2",
+          "coverage": 0.0567,
+          "bounds": {
+            "minX": 47,
+            "minY": 55,
+            "maxX": 464,
+            "maxY": 473
+          }
+        }
+      ]
+    },
+    "world_dining_chandelier_globe": {
+      "itemId": "world_dining_chandelier_globe",
+      "name": "Globe Chandelier",
+      "category": "living",
+      "modelKind": "dining_kit",
+      "modelParams": {
+        "variant": "chandelier_globe"
+      },
+      "signature": "700406e994535bbcf260",
+      "kitVersion": 1,
+      "triangles": 4032,
+      "bounds": {
+        "min": [
+          -0.45,
+          2.505,
+          -0.399
+        ],
+        "max": [
+          0.351,
+          3.303,
+          0.399
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:32.504Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#b59a63",
+          "path": "/catalog-previews/world_dining_chandelier_globe.png",
+          "sha256": "1ce96cf2c9080feff54242e16d42674b7c304004609e0f153f486bfe66fd4a9b",
+          "coverage": 0.0802,
+          "bounds": {
+            "minX": 116,
+            "minY": 93,
+            "maxX": 434,
+            "maxY": 412
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_dining_chandelier_globe-1.png",
+          "sha256": "11c4600a577a9e6c8cb656e0675516f5daf82090c989caf9e3f5e400a2d5a182",
+          "coverage": 0.0802,
+          "bounds": {
+            "minX": 116,
+            "minY": 93,
+            "maxX": 434,
+            "maxY": 412
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#c9ccd1",
+          "path": "/catalog-previews/world_dining_chandelier_globe-2.png",
+          "sha256": "e6235144f6af04ba288608cd0907dc9a5bd7b0f2cbadd2b731b12a6c1a5ff36e",
+          "coverage": 0.0802,
+          "bounds": {
+            "minX": 116,
+            "minY": 93,
+            "maxX": 434,
+            "maxY": 412
+          }
+        }
+      ]
+    },
+    "world_dining_rug_round": {
+      "itemId": "world_dining_rug_round",
+      "name": "Round Jute Rug",
+      "category": "living",
+      "modelKind": "dining_kit",
+      "modelParams": {
+        "variant": "rug_round"
+      },
+      "signature": "6eb9dc383ed67f2c2365",
+      "kitVersion": 1,
+      "triangles": 3168,
+      "bounds": {
+        "min": [
+          -1.2,
+          -0.002,
+          -1.2
+        ],
+        "max": [
+          1.202,
+          0.022,
+          1.2
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:32.731Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#c9b48e",
+          "path": "/catalog-previews/world_dining_rug_round.png",
+          "sha256": "33a51f38b5efb6b844cbfaaadb33dc3cdd540b4d0bfe9570585709fb8fcd2f41",
+          "coverage": 0.0969,
+          "bounds": {
+            "minX": 96,
+            "minY": 205,
+            "maxX": 415,
+            "maxY": 305
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#d8cfc1",
+          "path": "/catalog-previews/world_dining_rug_round-1.png",
+          "sha256": "2b97edabaefa9960d47d5a9530da5c6337b91a7b7aa92f7c33a64d78d25139ed",
+          "coverage": 0.0969,
+          "bounds": {
+            "minX": 96,
+            "minY": 205,
+            "maxX": 415,
+            "maxY": 305
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#4a4c51",
+          "path": "/catalog-previews/world_dining_rug_round-2.png",
+          "sha256": "2e7c6addbc93b4d4f08e45ef1565bd26da09a0c4ab6fc9fef10194fd2ee9d0fd",
+          "coverage": 0.0969,
+          "bounds": {
+            "minX": 96,
+            "minY": 205,
+            "maxX": 415,
+            "maxY": 305
+          }
+        }
+      ]
+    },
+    "world_dining_place_setting": {
+      "itemId": "world_dining_place_setting",
+      "name": "Dinner Place Setting",
+      "category": "living",
+      "modelKind": "dining_kit",
+      "modelParams": {
+        "variant": "place_setting"
+      },
+      "signature": "96a4e5ca6da86bc1995b",
+      "kitVersion": 1,
+      "triangles": 3392,
+      "bounds": {
+        "min": [
+          -0.27,
+          0,
+          -0.18
+        ],
+        "max": [
+          0.21,
+          0.175,
+          0.16
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:33.191Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#d8cfc1",
+          "path": "/catalog-previews/world_dining_place_setting.png",
+          "sha256": "93be16340be8b1569fee0746cf44278cc8a20088b9f0c48f78c953503da3fb9b",
+          "coverage": 0.1112,
+          "bounds": {
+            "minX": 79,
+            "minY": 144,
+            "maxX": 475,
+            "maxY": 372
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#e6b7c4",
+          "path": "/catalog-previews/world_dining_place_setting-1.png",
+          "sha256": "f239d9a663c6139310a2d7b43db2ed9a0bb8b672e05d9b0bf68266e39698a64f",
+          "coverage": 0.1112,
+          "bounds": {
+            "minX": 79,
+            "minY": 144,
+            "maxX": 475,
+            "maxY": 372
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#9fb09a",
+          "path": "/catalog-previews/world_dining_place_setting-2.png",
+          "sha256": "a50d1a432d2a1690ad6f0c8f5c46fe334c76f40a0dc88df397c8411f2d338811",
+          "coverage": 0.1112,
+          "bounds": {
+            "minX": 79,
+            "minY": 144,
+            "maxX": 475,
+            "maxY": 372
+          }
+        },
+        {
+          "colorIndex": 3,
+          "color": "#4a4c51",
+          "path": "/catalog-previews/world_dining_place_setting-3.png",
+          "sha256": "56e944f22d5fe0827b0c64e0bca8c0a1d4d4b29ba912b4a3adbf1872dc82e0b2",
+          "coverage": 0.1112,
+          "bounds": {
+            "minX": 79,
+            "minY": 144,
+            "maxX": 475,
+            "maxY": 372
+          }
+        }
+      ]
+    },
+    "world_dining_plate_shelf": {
+      "itemId": "world_dining_plate_shelf",
+      "name": "Wall Plate Shelf",
+      "category": "living",
+      "modelKind": "dining_kit",
+      "modelParams": {
+        "variant": "wall_plate_shelf"
+      },
+      "signature": "65c1c25c23602b8046da",
+      "kitVersion": 1,
+      "triangles": 3568,
+      "bounds": {
+        "min": [
+          -0.6,
+          -0.19,
+          0
+        ],
+        "max": [
+          0.6,
+          0.318,
+          0.199
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:33.537Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_dining_plate_shelf.png",
+          "sha256": "895cd45e0bf8f132cccd2c43f2293909475f0cb56342148921cdca7b117b1666",
+          "coverage": 0.2603,
+          "bounds": {
+            "minX": 36,
+            "minY": 126,
+            "maxX": 475,
+            "maxY": 397
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#7a5638",
+          "path": "/catalog-previews/world_dining_plate_shelf-1.png",
+          "sha256": "9b86fdadc0159b51e431adbfed1caf10b6e414a3ed2122ccce112ee221a16697",
+          "coverage": 0.2603,
+          "bounds": {
+            "minX": 36,
+            "minY": 126,
+            "maxX": 475,
+            "maxY": 397
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_dining_plate_shelf-2.png",
+          "sha256": "cbc1bda3dbcdf3bcb14c9b2bb20fefecaa46a23e9bdd44642b4f93e2334d6f4e",
+          "coverage": 0.2603,
+          "bounds": {
+            "minX": 36,
+            "minY": 126,
+            "maxX": 475,
+            "maxY": 397
+          }
+        }
+      ]
+    },
+    "world_office_desk_l": {
+      "itemId": "world_office_desk_l",
+      "name": "L-Shaped Corner Desk",
+      "category": "office",
+      "modelKind": "office_kit",
+      "modelParams": {
+        "variant": "desk_l"
+      },
+      "signature": "cfa193236974d8531996",
+      "kitVersion": 1,
+      "triangles": 3152,
+      "bounds": {
+        "min": [
+          -0.8,
+          0,
+          -0.8
+        ],
+        "max": [
+          0.8,
+          0.868,
+          0.904
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:39.916Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_office_desk_l.png",
+          "sha256": "6bc49d9a8deffc6c215fe0e6336058e5ce269463685e80f0d5f46e0a5217160e",
+          "coverage": 0.1378,
+          "bounds": {
+            "minX": 36,
+            "minY": 126,
+            "maxX": 474,
+            "maxY": 375
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#7a5638",
+          "path": "/catalog-previews/world_office_desk_l-1.png",
+          "sha256": "806866e9417537d5c7f5b07088819dd48e818e39eebb57b24d960e37e7cc7adc",
+          "coverage": 0.1378,
+          "bounds": {
+            "minX": 36,
+            "minY": 126,
+            "maxX": 474,
+            "maxY": 375
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_office_desk_l-2.png",
+          "sha256": "b72a20f634e17c1b23745e5b1bc03d080377737aa477e6012dbf7fc03264dfcc",
+          "coverage": 0.1378,
+          "bounds": {
+            "minX": 36,
+            "minY": 126,
+            "maxX": 474,
+            "maxY": 375
+          }
+        }
+      ]
+    },
+    "world_office_desk_standing": {
+      "itemId": "world_office_desk_standing",
+      "name": "Sit-Stand Desk",
+      "category": "office",
+      "modelKind": "office_kit",
+      "modelParams": {
+        "variant": "desk_standing"
+      },
+      "signature": "c5df1387fa86ea34dd35",
+      "kitVersion": 1,
+      "triangles": 3336,
+      "bounds": {
+        "min": [
+          -0.7,
+          -0.001,
+          -0.35
+        ],
+        "max": [
+          0.7,
+          1.159,
+          0.363
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:40.333Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_office_desk_standing.png",
+          "sha256": "d0d6e8f5e7ffeb49272a46b4e2c02068d03be883537fe63eb138e76e8e068583",
+          "coverage": 0.1634,
+          "bounds": {
+            "minX": 37,
+            "minY": 68,
+            "maxX": 472,
+            "maxY": 460
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_office_desk_standing-1.png",
+          "sha256": "6c1c74d9bb67b10907c1a457d28a5dc879fb777f8b4fbd97a584290e3e16b76d",
+          "coverage": 0.1634,
+          "bounds": {
+            "minX": 37,
+            "minY": 68,
+            "maxX": 472,
+            "maxY": 460
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_office_desk_standing-2.png",
+          "sha256": "c04737069242f2a2a799a43c3d9cae0f8abcc1b7528c20a72490c8178fc3d9a2",
+          "coverage": 0.1634,
+          "bounds": {
+            "minX": 37,
+            "minY": 68,
+            "maxX": 472,
+            "maxY": 460
+          }
+        }
+      ]
+    },
+    "world_office_desk_executive": {
+      "itemId": "world_office_desk_executive",
+      "name": "Walnut Executive Desk",
+      "category": "office",
+      "modelKind": "office_kit",
+      "modelParams": {
+        "variant": "desk_executive"
+      },
+      "signature": "5446d87cd67a37d8227c",
+      "kitVersion": 1,
+      "triangles": 3644,
+      "bounds": {
+        "min": [
+          -0.85,
+          0,
+          -0.4
+        ],
+        "max": [
+          0.85,
+          1.06,
+          0.411
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:41.101Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#7a5638",
+          "path": "/catalog-previews/world_office_desk_executive.png",
+          "sha256": "3cec892ed5c6f658dd1fff65a8a113bde9889375735aaf669d64c7064a1e59be",
+          "coverage": 0.2959,
+          "bounds": {
+            "minX": 37,
+            "minY": 83,
+            "maxX": 473,
+            "maxY": 439
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_office_desk_executive-1.png",
+          "sha256": "2ed45378514b7bbe71d0824203cbb60af7ace88ace45ebed7b4ac29791ef6411",
+          "coverage": 0.2959,
+          "bounds": {
+            "minX": 37,
+            "minY": 83,
+            "maxX": 473,
+            "maxY": 439
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_office_desk_executive-2.png",
+          "sha256": "5522aa907d6016e4ef1080c4f9a5831a2c0468ef2b6599e02ce2de3167ec086a",
+          "coverage": 0.2959,
+          "bounds": {
+            "minX": 37,
+            "minY": 83,
+            "maxX": 473,
+            "maxY": 439
+          }
+        }
+      ]
+    },
+    "world_office_chair_mesh": {
+      "itemId": "world_office_chair_mesh",
+      "name": "Ergonomic Mesh Chair",
+      "category": "office",
+      "modelKind": "office_kit",
+      "modelParams": {
+        "variant": "chair_mesh"
+      },
+      "signature": "19d13a05bcad4fd9ca9c",
+      "kitVersion": 1,
+      "triangles": 3640,
+      "bounds": {
+        "min": [
+          -0.29,
+          0,
+          -0.345
+        ],
+        "max": [
+          0.328,
+          1.265,
+          0.312
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:41.532Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#3e4046",
+          "path": "/catalog-previews/world_office_chair_mesh.png",
+          "sha256": "51faa2715db58717f98558cdab3e3e31986f0b0a8ea87d8f7111b38455493a2c",
+          "coverage": 0.1402,
+          "bounds": {
+            "minX": 147,
+            "minY": 48,
+            "maxX": 349,
+            "maxY": 463
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#a9aaad",
+          "path": "/catalog-previews/world_office_chair_mesh-1.png",
+          "sha256": "c46f35f07764f508b7f45fd95a7f1248407f2d3ac1113a25f8a92525dfaa3d23",
+          "coverage": 0.1402,
+          "bounds": {
+            "minX": 147,
+            "minY": 48,
+            "maxX": 349,
+            "maxY": 463
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#a892cc",
+          "path": "/catalog-previews/world_office_chair_mesh-2.png",
+          "sha256": "bf56514ddcb3ee2852be79fb93d68e1b831c2308891305310a12027ad8e80588",
+          "coverage": 0.1402,
+          "bounds": {
+            "minX": 147,
+            "minY": 48,
+            "maxX": 349,
+            "maxY": 463
+          }
+        }
+      ]
+    },
+    "world_office_chair_task": {
+      "itemId": "world_office_chair_task",
+      "name": "Upholstered Task Chair",
+      "category": "office",
+      "modelKind": "office_kit",
+      "modelParams": {
+        "variant": "chair_task"
+      },
+      "signature": "2a76d66ef73e6b41e449",
+      "kitVersion": 1,
+      "triangles": 2916,
+      "bounds": {
+        "min": [
+          -0.273,
+          0,
+          -0.314
+        ],
+        "max": [
+          0.328,
+          1.019,
+          0.312
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:41.908Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#e6b7c4",
+          "path": "/catalog-previews/world_office_chair_task.png",
+          "sha256": "55d486ae39899876f1d81f2276853b3d00adae26bb213cfc2c5117c476eaf23b",
+          "coverage": 0.1626,
+          "bounds": {
+            "minX": 124,
+            "minY": 58,
+            "maxX": 361,
+            "maxY": 461
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#a9c6e6",
+          "path": "/catalog-previews/world_office_chair_task-1.png",
+          "sha256": "84cd872491426f45b1c17d2de9bbcd13ee5d0bc0163c7d3b61525d1299615eec",
+          "coverage": 0.1626,
+          "bounds": {
+            "minX": 124,
+            "minY": 58,
+            "maxX": 361,
+            "maxY": 461
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#d8cfc1",
+          "path": "/catalog-previews/world_office_chair_task-2.png",
+          "sha256": "e1086a0fcb30872ea0be31a0bce388f45088f0e4ce538e875b147e1739517c31",
+          "coverage": 0.1626,
+          "bounds": {
+            "minX": 124,
+            "minY": 58,
+            "maxX": 361,
+            "maxY": 461
+          }
+        },
+        {
+          "colorIndex": 3,
+          "color": "#4a4c51",
+          "path": "/catalog-previews/world_office_chair_task-3.png",
+          "sha256": "94cff7d2dce8e5e6e018a46ac49e5131a831002d07842c3b59cc740aba1f9e64",
+          "coverage": 0.1626,
+          "bounds": {
+            "minX": 124,
+            "minY": 58,
+            "maxX": 361,
+            "maxY": 461
+          }
+        }
+      ]
+    },
+    "world_office_ladder_shelf": {
+      "itemId": "world_office_ladder_shelf",
+      "name": "Leaning Ladder Shelf",
+      "category": "office",
+      "modelKind": "office_kit",
+      "modelParams": {
+        "variant": "ladder_shelf"
+      },
+      "signature": "4e98607e3c21fb73d5e3",
+      "kitVersion": 1,
+      "triangles": 2952,
+      "bounds": {
+        "min": [
+          -0.342,
+          -0.003,
+          -0.192
+        ],
+        "max": [
+          0.342,
+          1.853,
+          0.202
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:42.109Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_office_ladder_shelf.png",
+          "sha256": "aab9d851f0a347798dda44c90bda216aae84fac42411ee84f2a3e4ba895f913f",
+          "coverage": 0.1078,
+          "bounds": {
+            "minX": 175,
+            "minY": 42,
+            "maxX": 340,
+            "maxY": 473
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#7a5638",
+          "path": "/catalog-previews/world_office_ladder_shelf-1.png",
+          "sha256": "ea63ba3c6e4df39f41cac82525d86b657edb977100f5d4af0fd39562a1b02472",
+          "coverage": 0.1078,
+          "bounds": {
+            "minX": 175,
+            "minY": 42,
+            "maxX": 340,
+            "maxY": 473
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_office_ladder_shelf-2.png",
+          "sha256": "2fb6cb3e766217b3b45070facdb306b6b621a15810662e07cbd130f0e517b496",
+          "coverage": 0.1078,
+          "bounds": {
+            "minX": 175,
+            "minY": 42,
+            "maxX": 340,
+            "maxY": 473
+          }
+        }
+      ]
+    },
+    "world_office_library_bookcase": {
+      "itemId": "world_office_library_bookcase",
+      "name": "Library Bookcase with Ladder",
+      "category": "office",
+      "modelKind": "office_kit",
+      "modelParams": {
+        "variant": "library_bookcase"
+      },
+      "signature": "17550763369df477f384",
+      "kitVersion": 1,
+      "triangles": 4852,
+      "bounds": {
+        "min": [
+          -0.63,
+          -0.004,
+          -0.19
+        ],
+        "max": [
+          0.63,
+          2.2,
+          0.726
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:42.969Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#7a5638",
+          "path": "/catalog-previews/world_office_library_bookcase.png",
+          "sha256": "02cf2ce6494e81042b8eb0734b9427eea67e62953c61c3d2711fe2e120fe2655",
+          "coverage": 0.3044,
+          "bounds": {
+            "minX": 122,
+            "minY": 36,
+            "maxX": 364,
+            "maxY": 455
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_office_library_bookcase-1.png",
+          "sha256": "6e470c2665e2a8a4bc8d00a2215bd6c9783709353e434ac2fda46ecc037dd956",
+          "coverage": 0.3044,
+          "bounds": {
+            "minX": 122,
+            "minY": 36,
+            "maxX": 364,
+            "maxY": 455
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_office_library_bookcase-2.png",
+          "sha256": "6de345c320e87295e49b56400cb2e5196a2cde3cff871d80f152a0cddd3e0959",
+          "coverage": 0.3044,
+          "bounds": {
+            "minX": 122,
+            "minY": 36,
+            "maxX": 364,
+            "maxY": 455
+          }
+        }
+      ]
+    },
+    "world_office_filing_cabinet": {
+      "itemId": "world_office_filing_cabinet",
+      "name": "Three-Drawer Filing Cabinet",
+      "category": "office",
+      "modelKind": "office_kit",
+      "modelParams": {
+        "variant": "filing_cabinet"
+      },
+      "signature": "f1bdbb5aaef5918ce0fb",
+      "kitVersion": 1,
+      "triangles": 2136,
+      "bounds": {
+        "min": [
+          -0.23,
+          0,
+          -0.3
+        ],
+        "max": [
+          0.23,
+          1.02,
+          0.334
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:43.647Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#1f2024",
+          "path": "/catalog-previews/world_office_filing_cabinet.png",
+          "sha256": "781922a05fa009982969bfd7819961a9fe16a32767f67c4427fa5e33353a0977",
+          "coverage": 0.3818,
+          "bounds": {
+            "minX": 126,
+            "minY": 37,
+            "maxX": 379,
+            "maxY": 470
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_office_filing_cabinet-1.png",
+          "sha256": "87f56e2e4e91ec039aa18fd6913b584ce05c36964d945d0e6b5bb004af52ba4d",
+          "coverage": 0.3818,
+          "bounds": {
+            "minX": 126,
+            "minY": 37,
+            "maxX": 379,
+            "maxY": 470
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#8ea08a",
+          "path": "/catalog-previews/world_office_filing_cabinet-2.png",
+          "sha256": "90d158e5cf4f266d2e36f4a38742392ce6bf5d713ccde882eea0a8d93bc1c7ae",
+          "coverage": 0.3818,
+          "bounds": {
+            "minX": 126,
+            "minY": 37,
+            "maxX": 379,
+            "maxY": 470
+          }
+        }
+      ]
+    },
+    "world_office_pedestal": {
+      "itemId": "world_office_pedestal",
+      "name": "Mobile Drawer Pedestal",
+      "category": "office",
+      "modelKind": "office_kit",
+      "modelParams": {
+        "variant": "pedestal"
+      },
+      "signature": "e5d1d6ebae08c94768d7",
+      "kitVersion": 1,
+      "triangles": 2660,
+      "bounds": {
+        "min": [
+          -0.21,
+          0,
+          -0.275
+        ],
+        "max": [
+          0.21,
+          0.61,
+          0.292
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:44.492Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_office_pedestal.png",
+          "sha256": "0efc308cecba544053453f462faa875c4fbbc2f75dfdfd4ca490323e20475915",
+          "coverage": 0.4774,
+          "bounds": {
+            "minX": 77,
+            "minY": 38,
+            "maxX": 429,
+            "maxY": 462
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_office_pedestal-1.png",
+          "sha256": "0989589ce367c3767aba539f0b73c5999b9df0e91323d3df22e6a6fbf9d6de6f",
+          "coverage": 0.4774,
+          "bounds": {
+            "minX": 77,
+            "minY": 38,
+            "maxX": 429,
+            "maxY": 462
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_office_pedestal-2.png",
+          "sha256": "ee2d2bfa5bc16ca52e23c92007c2cb38e44f62435650b2fec31403331043a398",
+          "coverage": 0.4774,
+          "bounds": {
+            "minX": 77,
+            "minY": 38,
+            "maxX": 429,
+            "maxY": 462
+          }
+        }
+      ]
+    },
+    "world_office_laptop_stand": {
+      "itemId": "world_office_laptop_stand",
+      "name": "Laptop on Stand",
+      "category": "office",
+      "modelKind": "office_kit",
+      "modelParams": {
+        "variant": "laptop_stand"
+      },
+      "signature": "71eefcf9e7a5374b0cf6",
+      "kitVersion": 1,
+      "triangles": 2224,
+      "bounds": {
+        "min": [
+          -0.18,
+          -0.006,
+          -0.307
+        ],
+        "max": [
+          0.297,
+          0.338,
+          0.28
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:45.211Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_office_laptop_stand.png",
+          "sha256": "069d26339f5e596571ad88abfd80d5164355db2bc37763f4bdde04ad5985eb27",
+          "coverage": 0.1917,
+          "bounds": {
+            "minX": 43,
+            "minY": 99,
+            "maxX": 468,
+            "maxY": 423
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_office_laptop_stand-1.png",
+          "sha256": "069d26339f5e596571ad88abfd80d5164355db2bc37763f4bdde04ad5985eb27",
+          "coverage": 0.1917,
+          "bounds": {
+            "minX": 43,
+            "minY": 99,
+            "maxX": 468,
+            "maxY": 423
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_office_laptop_stand-2.png",
+          "sha256": "069d26339f5e596571ad88abfd80d5164355db2bc37763f4bdde04ad5985eb27",
+          "coverage": 0.1917,
+          "bounds": {
+            "minX": 43,
+            "minY": 99,
+            "maxX": 468,
+            "maxY": 423
+          }
+        }
+      ]
+    },
+    "world_office_pinboard": {
+      "itemId": "world_office_pinboard",
+      "name": "Cork Pinboard",
+      "category": "office",
+      "modelKind": "office_kit",
+      "modelParams": {
+        "variant": "pinboard"
+      },
+      "signature": "f5d3dc102dd24386c41b",
+      "kitVersion": 1,
+      "triangles": 968,
+      "bounds": {
+        "min": [
+          -0.5,
+          -0.35,
+          0
+        ],
+        "max": [
+          0.5,
+          0.35,
+          0.055
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:46.362Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_office_pinboard.png",
+          "sha256": "7bdde3614372f8d567244cbc04fad07152f07429315ead5a36dd51a3fde1777e",
+          "coverage": 0.5517,
+          "bounds": {
+            "minX": 37,
+            "minY": 46,
+            "maxX": 466,
+            "maxY": 461
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#7a5638",
+          "path": "/catalog-previews/world_office_pinboard-1.png",
+          "sha256": "14d21c0bf4e853ddfa6a9601beea4e278cd2304ddc28685891dcc883e08d5c7d",
+          "coverage": 0.5517,
+          "bounds": {
+            "minX": 37,
+            "minY": 46,
+            "maxX": 466,
+            "maxY": 461
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_office_pinboard-2.png",
+          "sha256": "cbf2c165220a10a9c772c8ffdc30dae3b06fc9da99a34171eb030efc890f02cf",
+          "coverage": 0.5517,
+          "bounds": {
+            "minX": 37,
+            "minY": 46,
+            "maxX": 466,
+            "maxY": 461
+          }
+        }
+      ]
+    },
+    "world_office_whiteboard": {
+      "itemId": "world_office_whiteboard",
+      "name": "Wall Whiteboard",
+      "category": "office",
+      "modelKind": "office_kit",
+      "modelParams": {
+        "variant": "whiteboard"
+      },
+      "signature": "a0791c98faa58905d095",
+      "kitVersion": 1,
+      "triangles": 1188,
+      "bounds": {
+        "min": [
+          -0.7,
+          -0.475,
+          -0.001
+        ],
+        "max": [
+          0.7,
+          0.45,
+          0.069
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:47.539Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_office_whiteboard.png",
+          "sha256": "8d7669148baac9ba1e1dd4b44d02664583cb360011edefc0f848df3c361834d3",
+          "coverage": 0.5197,
+          "bounds": {
+            "minX": 37,
+            "minY": 55,
+            "maxX": 465,
+            "maxY": 444
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_office_whiteboard-1.png",
+          "sha256": "8d7669148baac9ba1e1dd4b44d02664583cb360011edefc0f848df3c361834d3",
+          "coverage": 0.5197,
+          "bounds": {
+            "minX": 37,
+            "minY": 55,
+            "maxX": 465,
+            "maxY": 444
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_office_whiteboard-2.png",
+          "sha256": "8d7669148baac9ba1e1dd4b44d02664583cb360011edefc0f848df3c361834d3",
+          "coverage": 0.5197,
+          "bounds": {
+            "minX": 37,
+            "minY": 55,
+            "maxX": 465,
+            "maxY": 444
+          }
+        }
+      ]
+    },
+    "world_office_floor_globe": {
+      "itemId": "world_office_floor_globe",
+      "name": "Floor Globe",
+      "category": "office",
+      "modelKind": "office_kit",
+      "modelParams": {
+        "variant": "floor_globe"
+      },
+      "signature": "c564273bffc092eec633",
+      "kitVersion": 1,
+      "triangles": 4108,
+      "bounds": {
+        "min": [
+          -0.288,
+          -0.005,
+          -0.304
+        ],
+        "max": [
+          0.3,
+          1.148,
+          0.256
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:49.676Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#7a5638",
+          "path": "/catalog-previews/world_office_floor_globe.png",
+          "sha256": "f4e71a77363a1098b7bba62dfd138f295332121dc434fa3f44b7c23e2bbd6679",
+          "coverage": 0.1014,
+          "bounds": {
+            "minX": 168,
+            "minY": 116,
+            "maxX": 323,
+            "maxY": 460
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_office_floor_globe-1.png",
+          "sha256": "5f68aadb5724db4e195a61f8ea8c9da51bc633c8d2f1f333e5d36bb58fba0225",
+          "coverage": 0.1014,
+          "bounds": {
+            "minX": 168,
+            "minY": 116,
+            "maxX": 323,
+            "maxY": 460
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_office_floor_globe-2.png",
+          "sha256": "73012477d7aae45fa1f1d1a1f6b5c36b3b4d47cfb29eeb4b9cbc12944af22d91",
+          "coverage": 0.1014,
+          "bounds": {
+            "minX": 168,
+            "minY": 116,
+            "maxX": 323,
+            "maxY": 460
+          }
+        }
+      ]
+    },
+    "world_office_pegboard": {
+      "itemId": "world_office_pegboard",
+      "name": "Wall Pegboard Organiser",
+      "category": "office",
+      "modelKind": "office_kit",
+      "modelParams": {
+        "variant": "pegboard"
+      },
+      "signature": "201085fa794e8544da22",
+      "kitVersion": 1,
+      "triangles": 4552,
+      "bounds": {
+        "min": [
+          -0.45,
+          -0.3,
+          0
+        ],
+        "max": [
+          0.45,
+          0.3,
+          0.11
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:50.489Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_office_pegboard.png",
+          "sha256": "78450079b68a79438a6b13050a73d5124e1e35057f8de1824469bb363d7172cf",
+          "coverage": 0.4829,
+          "bounds": {
+            "minX": 37,
+            "minY": 57,
+            "maxX": 448,
+            "maxY": 441
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_office_pegboard-1.png",
+          "sha256": "1162609adda6face610e123fdfe04bcad985ae7db3b1f8bdedc25835e1aafd6b",
+          "coverage": 0.4829,
+          "bounds": {
+            "minX": 37,
+            "minY": 57,
+            "maxX": 448,
+            "maxY": 441
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#2a2b2f",
+          "path": "/catalog-previews/world_office_pegboard-2.png",
+          "sha256": "1ef4c8035c40ce930b47ebc6910664bbd0f1211f5cbac51937c46b6eb903fd68",
+          "coverage": 0.4829,
+          "bounds": {
+            "minX": 37,
+            "minY": 57,
+            "maxX": 448,
+            "maxY": 441
+          }
+        }
+      ]
+    },
+    "world_office_wingback": {
+      "itemId": "world_office_wingback",
+      "name": "Wingback Reading Chair",
+      "category": "office",
+      "modelKind": "office_kit",
+      "modelParams": {
+        "variant": "wingback"
+      },
+      "signature": "c492047d2b1d64b98b6f",
+      "kitVersion": 1,
+      "triangles": 3864,
+      "bounds": {
+        "min": [
+          -0.388,
+          0,
+          -0.398
+        ],
+        "max": [
+          0.394,
+          1.06,
+          0.365
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:51.247Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#8ea08a",
+          "path": "/catalog-previews/world_office_wingback.png",
+          "sha256": "e98aa99c6ced0c36ae04e0b0509c3aee0897f09c4fdb27b517db33ad2f81ab85",
+          "coverage": 0.3676,
+          "bounds": {
+            "minX": 94,
+            "minY": 48,
+            "maxX": 419,
+            "maxY": 465
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#e6b7c4",
+          "path": "/catalog-previews/world_office_wingback-1.png",
+          "sha256": "1db9852d9c5cdbc20085602d48a25e7bd7b6551b4125ab3eec1a85cde4c06371",
+          "coverage": 0.3676,
+          "bounds": {
+            "minX": 94,
+            "minY": 48,
+            "maxX": 419,
+            "maxY": 465
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#4a4c51",
+          "path": "/catalog-previews/world_office_wingback-2.png",
+          "sha256": "0d377a0c09e0c002f5ffa2e18f4855f3485b565cb9ab4185ebf08751dc3491a5",
+          "coverage": 0.3676,
+          "bounds": {
+            "minX": 94,
+            "minY": 48,
+            "maxX": 419,
+            "maxY": 465
+          }
+        },
+        {
+          "colorIndex": 3,
+          "color": "#d8cfc1",
+          "path": "/catalog-previews/world_office_wingback-3.png",
+          "sha256": "8f1a02b36b89f5a1bbc9672b1653cc665b82cc01e37021f2f57e832e41753ed0",
+          "coverage": 0.3676,
+          "bounds": {
+            "minX": 94,
+            "minY": 48,
+            "maxX": 419,
+            "maxY": 465
+          }
+        }
+      ]
+    },
+    "world_office_desk_hutch": {
+      "itemId": "world_office_desk_hutch",
+      "name": "Desk Hutch Organiser",
+      "category": "office",
+      "modelKind": "office_kit",
+      "modelParams": {
+        "variant": "desk_hutch"
+      },
+      "signature": "70f588bf15f9d0f164d6",
+      "kitVersion": 1,
+      "triangles": 2628,
+      "bounds": {
+        "min": [
+          -0.35,
+          0,
+          -0.12
+        ],
+        "max": [
+          0.35,
+          0.34,
+          0.12
+        ]
+      },
+      "renderedAt": "2026-12-10T03:57:52.063Z",
+      "status": "rendered",
+      "previews": [
+        {
+          "colorIndex": 0,
+          "color": "#c48f58",
+          "path": "/catalog-previews/world_office_desk_hutch.png",
+          "sha256": "b574f5e4c0b0163a4ab298adace7090fdf2cf76f73fa34cee3066c2f5f7526a7",
+          "coverage": 0.3996,
+          "bounds": {
+            "minX": 36,
+            "minY": 104,
+            "maxX": 475,
+            "maxY": 407
+          }
+        },
+        {
+          "colorIndex": 1,
+          "color": "#7a5638",
+          "path": "/catalog-previews/world_office_desk_hutch-1.png",
+          "sha256": "3e3b46e492d38044a7eca62b1d9f36546c30546c5e7f47939004c8de3ae4ec14",
+          "coverage": 0.3996,
+          "bounds": {
+            "minX": 36,
+            "minY": 104,
+            "maxX": 475,
+            "maxY": 407
+          }
+        },
+        {
+          "colorIndex": 2,
+          "color": "#ecebe8",
+          "path": "/catalog-previews/world_office_desk_hutch-2.png",
+          "sha256": "e0ee47fcded4e3848963006a86b3eb9fe6085bacf929b42fec7558b616ff2432",
+          "coverage": 0.3996,
+          "bounds": {
+            "minX": 36,
+            "minY": 104,
+            "maxX": 475,
+            "maxY": 407
+          }
+        }
+      ]
     }
   },
   "size": 512,
   "generatedBy": "scripts/render-catalog-previews.mjs",
   "kitVersion": 1,
-  "updatedAt": "2026-12-10T03:50:01.561Z"
+  "updatedAt": "2026-12-10T03:57:52.063Z"
 }

@@ -48,6 +48,8 @@ export const CEILING_LIGHTS = Object.freeze([
   'world_light_ceiling_panel',
   'world_light_pendant_dome',
   'world_light_pendant_cluster',
+  'world_dining_pendant_linear',
+  'world_dining_chandelier_globe',
 ]);
 
 const SURFACE_SET = new Set(SURFACE_LAMPS);
