@@ -18,7 +18,9 @@ export const GUEST_ROOM_SURFACES: RoomSurfaceConfig = {
 // No lamps in the Essentials set, so the room opens in daylight.
 export const GUEST_ROOM_MOOD: LightingMood = 'morning';
 
-export const GUEST_ROOM_ITEMS: PlacedItem[] = [];\n\nexport function guestRoomSnapshot() {
+export const GUEST_ROOM_ITEMS: PlacedItem[] = [];
+
+export function guestRoomSnapshot() {
   return {
     items: GUEST_ROOM_ITEMS.map((item) => ({ ...item })),
     surfaces: { ...GUEST_ROOM_SURFACES },
