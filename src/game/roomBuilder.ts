@@ -58,7 +58,7 @@ export function buildRoomArchitecture(
   roomGroup.add(floorTopMesh);
 
   const floorRaycastPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(GRID_SIZE, GRID_SIZE),
+    new THREE.PlaneGeometry(ROOM_WIDTH, ROOM_DEPTH),
     new THREE.MeshBasicMaterial({ visible: false })
   );
   floorRaycastPlane.rotation.x = -Math.PI / 2;
@@ -96,7 +96,7 @@ export function buildRoomArchitecture(
   // South wall is split around the centered 0.90m doorway.
   const doorWidth = FOUNDATION_DOOR_WIDTH;
   addWall('south', (ROOM_WIDTH - doorWidth) / 2, wallThick, -(ROOM_WIDTH + doorWidth) / 4, halfZ + wallThick / 2);
-  addWall('south', (GRID_SIZE - doorWidth) / 2, wallThick, (ROOM_WIDTH + doorWidth) / 4, half + wallThick / 2);
+  addWall('south', (ROOM_WIDTH - doorWidth) / 2, wallThick, (ROOM_WIDTH + doorWidth) / 4, halfZ + wallThick / 2);
   const southHeader = new THREE.Mesh(new THREE.BoxGeometry(doorWidth, wallHeight - FOUNDATION_DOOR_HEIGHT, wallThick), wallMat);
   southHeader.position.set(0, 2.28 + (wallHeight - 2.28) / 2, half + wallThick / 2);
   southHeader.castShadow = true;
