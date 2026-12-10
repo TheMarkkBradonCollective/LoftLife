@@ -243,8 +243,8 @@ function buildPalm(params: Params, opts: KitOptions, dwarf: boolean) {
   // Gently curved trunk, built as stacked tapered segments with ring bands.
   const segs = dwarf ? 3 : 14;
   const curve = new THREE.QuadraticBezierCurve3(V(0, 0, 0), V(dwarf ? 0 : 0.12, height * 0.5, 0), V(dwarf ? 0.02 : 0.05, height, dwarf ? 0 : 0.04));
-  const r0 = dwarf ? 0.085 : 0.2;
-  const r1 = dwarf ? 0.06 : 0.13;
+  const r0 = dwarf ? 0.11 : 0.28;
+  const r1 = dwarf ? 0.08 : 0.19;
   for (let i = 0; i < segs; i++) {
     const a = curve.getPoint(i / segs);
     const b = curve.getPoint((i + 1) / segs);
@@ -259,12 +259,12 @@ function buildPalm(params: Params, opts: KitOptions, dwarf: boolean) {
   }
   const top = curve.getPoint(1);
   // Crown of arching fronds: a rachis with paired, drooping leaflets.
-  const fronds = dwarf ? 13 : 15;
-  const frondLen = dwarf ? 0.7 : 2.0;
+  const fronds = dwarf ? 24 : 16;
+  const frondLen = dwarf ? 0.78 : 2.0;
   const leaflet = leafCard(1, 1);
   for (let f = 0; f < fronds; f++) {
     const az = (f / fronds) * Math.PI * 2 + range(r, -0.15, 0.15);
-    const lift = dwarf ? range(r, 0.8, 1.3) : f % 3 === 0 ? range(r, 0.6, 0.95) : range(r, 0.1, 0.45);
+    const lift = dwarf ? (f % 2 ? range(r, 0.35, 0.8) : range(r, 0.9, 1.35)) : f % 3 === 0 ? range(r, 0.6, 0.95) : range(r, 0.1, 0.45);
     const out = V(Math.cos(az), 0, Math.sin(az));
     const pts: THREE.Vector3[] = [];
     const steps = 12;
@@ -280,13 +280,13 @@ function buildPalm(params: Params, opts: KitOptions, dwarf: boolean) {
     tmpM.identity();
     s.dark.add(tube, tmpM);
     const side = V(-out.z, 0, out.x);
-    const n = dwarf ? 16 : 22;
+    const n = dwarf ? 20 : 22;
     for (let i = 1; i <= n; i++) {
       const t = i / (n + 1);
       const p = rachis.getPoint(t);
       const tan = rachis.getTangent(t);
-      const L = (dwarf ? 0.24 : 0.62) * Math.sin(Math.PI * (0.15 + 0.85 * t)) + 0.05;
-      const W = dwarf ? 0.032 : 0.08;
+      const L = (dwarf ? 0.3 : 0.62) * Math.sin(Math.PI * (0.15 + 0.85 * t)) + 0.05;
+      const W = dwarf ? 0.04 : 0.08;
       for (const sd of [-1, 1]) {
         // Leaflet hangs out sideways and down from the rachis.
         const dir = side.clone().multiplyScalar(sd).add(tan.clone().multiplyScalar(0.55)).add(V(0, dwarf ? 0.15 : -0.55, 0)).normalize();
@@ -485,7 +485,8 @@ function rockNoise(p: THREE.Vector3, seed: number) {
   return (
     Math.sin(p.x * 3.1 + seed) * Math.cos(p.y * 2.7 + seed * 1.7) * 0.5 +
     Math.sin(p.z * 3.7 + seed * 0.6 + p.x * 1.3) * 0.35 +
-    Math.sin((p.x + p.y + p.z) * 6.3 + seed * 2.1) * 0.12
+    Math.sin((p.x + p.y + p.z) * 6.3 + seed * 2.1) * 0.12 +
+    Math.sin(p.x * 13.1 + seed * 3.3) * Math.sin(p.z * 11.7 - seed) * Math.sin(p.y * 12.3 + seed * 0.4) * 0.16
   );
 }
 
@@ -497,7 +498,7 @@ function rock(mat: THREE.Material, w: number, h: number, d: number, seed: number
     p.fromBufferAttribute(pos, i);
     // Low-frequency lumps plus planar facets give a chunky weathered rock.
     const facet = Math.max(Math.abs(p.x * 0.9 + p.y * 0.3), Math.abs(p.z * 0.95 - p.y * 0.2), Math.abs(p.y)) ;
-    const n = (1 + rockNoise(p, seed) * 0.2) * (0.82 + 0.18 / Math.max(0.6, facet));
+    const n = (1 + rockNoise(p, seed) * 0.3) * (0.8 + 0.2 / Math.max(0.6, facet));
     p.multiplyScalar(n);
     p.set(p.x * w / 2, p.y * h / 2, p.z * d / 2);
     // Flatten the underside so it sits on the ground.
@@ -516,7 +517,7 @@ function rock(mat: THREE.Material, w: number, h: number, d: number, seed: number
 }
 
 function stoneMat(color: string | undefined) {
-  const m = makeMat(color ?? '#857e73', { roughness: 0.93 });
+  const m = makeMat(color ?? '#6f6a62', { roughness: 0.97 });
   m.flatShading = true;
   return m;
 }

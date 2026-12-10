@@ -2968,7 +2968,7 @@ const ESSENTIALS_CHARCOAL = [
   { label: 'Oat', hex: '#cfc3b2' },
 ];
 const ESSENTIALS_OAK = [
-  { label: 'Natural Oak', hex: '#c9a273' },
+  { label: 'Natural Oak', hex: '#c69060' },
   { label: 'Smoked Walnut', hex: '#7a5638' },
   { label: 'Ash Blonde', hex: '#dcc9ab' },
 ];
@@ -3177,7 +3177,7 @@ add({
 /* ──────────────────────── World sets: patio, club, landscape, city, decor ──────────────────────── */
 
 const WORLD_TIMBER = [
-  { label: 'Teak', hex: '#b07a44' },
+  { label: 'Teak', hex: '#b8864f' },
   { label: 'Weathered Oak', hex: '#8f8b80' },
   { label: 'Smoked Oak', hex: '#7a5a3c' },
   { label: 'Pale Ash', hex: '#d5c5ab' },
@@ -3305,10 +3305,10 @@ const WORLD_HOME_PALETTES = {
   rug_sand: WP(['Sand', '#bba68f'], ['Dove Grey', '#9a9a9d'], ['Lavender', '#b6a7d6']),
   console_white: WP(HOME_CHALK, HOME_OAK, HOME_BLACK),
   pouf_charcoal: WP(['Charcoal', '#3b3c41'], HOME_LAVENDER, ['Blush', '#dfa7b4'], HOME_OAT),
-  kitchen_white: WP(HOME_CHALK, ['Sage', '#8ea08a'], ['Navy', '#2f3d55'], ['Matte Black', '#2a2b2f']),
+  kitchen_white: WP(['Soft White', '#d5d2cb'], ['Sage', '#8ea08a'], ['Navy', '#2f3d55'], ['Matte Black', '#2a2b2f']),
   appliance_steel: WP(HOME_STEEL, ['Matte Black', '#2a2b2f'], HOME_CHALK),
   stool_teak: WP(['Teak', '#9a5a2e'], HOME_OAK, HOME_WALNUT),
-  china_white: WP(['Gloss White', '#f6f6f4'], ['Matte Black', '#2a2b2f'], ['Stone Grey', '#bdbab3']),
+  china_white: WP(['Gloss White', '#e9e8e4'], ['Matte Black', '#2a2b2f'], ['Stone Grey', '#bdbab3']),
   tile_white: WP(['White Tray', '#f2f2f0'], ['Stone Tray', '#c9c4bb'], ['Black Tray', '#2a2b2f']),
   mirror_black: WP(HOME_BLACK, HOME_BRASS, HOME_CHROME),
   metal_chrome: WP(HOME_CHROME, ['Brass', '#c2a26a'], HOME_BLACK),
@@ -3318,7 +3318,7 @@ const WORLD_HOME_PALETTES = {
   foliage: WP(['Leaf Green', '#3d6b25'], ['Deep Forest', '#2f5a2a'], ['Olive', '#74824b'], ['Autumn Amber', '#a9702f']),
   foliage_light: WP(['Fresh Green', '#4f8228'], ['Leaf Green', '#3d6b25'], ['Olive', '#74824b'], ['Autumn Amber', '#a9702f']),
   foliage_palm: WP(['Palm Green', '#457a26'], ['Deep Green', '#33642a'], ['Olive', '#74824b']),
-  rock: WP(['Weathered Grey', '#8e887e'], ['Sandstone', '#b3a183'], ['Basalt', '#55575b']),
+  rock: WP(['Weathered Grey', '#706b64'], ['Sandstone', '#b3a183'], ['Basalt', '#55575b']),
   planter_timber: WP(['Cedar', '#8a5a34'], ['Weathered Teak', '#a07a52'], ['Charred Black', '#2f2a26']),
   // Street props sheet 08.
   hydrant_pink: WP(['Candy Pink', '#e8789f'], ['Signal Red', '#c23f3a'], ['Safety Yellow', '#e3b23c']),
@@ -3330,6 +3330,10 @@ const WORLD_HOME_PALETTES = {
   render_charcoal: WP(['Charcoal', '#2f3034'], ['Graphite', '#4a4c51'], ['Taupe Render', '#b8aea4']),
   awning_lilac: WP(['Lilac', '#b59ae0'], ['Candy Pink', '#ee8fb0'], ['Sky Blue', '#8fb6d6']),
   awning_black: WP(['Matte Black', '#1d1e21'], ['Charcoal', '#3e4046'], ['Forest Green', '#2f5a3a']),
+  // Wave 0 polish.
+  cushion_grey: WP(['Stone Grey', '#9d9b97'], ['Charcoal', '#4a4c51'], ['Oat', '#d8cfc1'], ['Blush', '#e6b7c4']),
+  rug_taupe: WP(['Taupe', '#8f877b'], ['Stone', '#c9c2b6'], ['Charcoal', '#4a4c51']),
+  clock_black: WP(['Matte Black', '#1f2024'], ['Natural Oak', '#c48f58'], ['Chalk White', '#ecebe8']),
   // Lighting sheet 05.
   light_white: WP(['Warm White', '#e9e7e2'], ['Matte Black', '#2a2b2f'], ['Brushed Brass', '#b59a63']),
   light_black: WP(['Matte Black', '#1f2024'], ['Brushed Brass', '#b59a63'], ['Chalk White', '#ecebe8']),
@@ -3365,11 +3369,11 @@ const WORLD_SET = [
   // Patio and outdoor living (16)
   ['patio_table_dining', 'Teak Slat Dining Table', 'outdoor', 'props', [2, 1], 320, 'patio_table', { variant: 'dining' }, 'timber', 'Slatted teak dining table on a black powder-coated steel frame.'],
   ['patio_chair_slat', 'Slatted Garden Armchair', 'outdoor', 'props', [1, 1], 150, 'patio_armchair', { variant: 'slat' }, 'timber', 'Open-frame garden armchair with timber slats and a steel frame.'],
-  ['patio_chair_lounge', 'Cushion Lounge Armchair', 'outdoor', 'props', [1, 1], 210, 'patio_armchair', { variant: 'lounge' }, 'fabric', 'Deep lounge chair with a thick upholstered seat and back.'],
+  ['patio_chair_lounge', 'Cushion Lounge Armchair', 'outdoor', 'props', [1, 1], 210, 'patio_armchair', { variant: 'lounge' }, 'cushion_grey', 'Deep lounge chair with a thick upholstered seat and back.'],
   ['patio_sofa', 'Two-Tone Outdoor Sofa', 'outdoor', 'props', [2, 1], 420, 'patio_sofa', {}, 'fabric', 'Black steel garden sofa with blue, pink and violet cushions.'],
   ['patio_coffee_table', 'Slat Coffee Table', 'outdoor', 'props', [1, 1], 190, 'patio_table', { variant: 'coffee' }, 'timber', 'Low slatted timber coffee table with a welded steel base.'],
   ['patio_umbrella', 'Blue Patio Umbrella', 'outdoor', 'props', [2, 2], 180, 'rooftop_umbrella', {}, 'umbrella_blue', 'Eight-panel market umbrella on a timber pole and square cast base.'],
-  ['sun_lounger', 'Sun Lounger', 'outdoor', 'props', [2, 1], 260, 'sun_lounger', {}, 'fabric', 'Reclining sun lounger with a raised backrest and steel runners.'],
+  ['sun_lounger', 'Sun Lounger', 'outdoor', 'props', [2, 1], 260, 'sun_lounger', {}, 'cushion_grey', 'Reclining sun lounger with a raised backrest and steel runners.'],
   ['trough_planter', 'Concrete Trough Planter', 'outdoor', 'props', [1, 1], 170, 'rooftop_agave_trough', {}, 'trough_concrete', 'Open cast concrete trough planted with a full spiked agave rosette.'],
   ['potted_ficus', 'Terracotta Potted Ficus', 'outdoor', 'props', [1, 1], 90, 'rooftop_ficus', {}, 'terracotta', 'Bushy small-leaved ficus standard in a terracotta pot.'],
   ['fire_pit', 'Round Fire Pit', 'outdoor', 'props', [1, 1], 340, 'rooftop_fire_pit', {}, 'firepit_black', 'Black steel drum fire pit on a recessed plinth, with lava rocks and a live flame.'],
@@ -3378,7 +3382,7 @@ const WORLD_SET = [
   ['patio_balustrade', 'Glass Balustrade Panel', 'outdoor', 'structures', [2, 1], 290, 'glass_balustrade', {}, 'concrete', 'Frameless glass balustrade on a cast concrete plinth.'],
   ['patio_string_lights', 'String Light Pole', 'outdoor', 'props', [3, 1], 120, 'rooftop_festoon_pole', {}, 'firepit_black', 'Black festoon pole carrying a scalloped run of seven warm bulbs.'],
   ['patio_side_table', 'Drinks Side Table', 'outdoor', 'props', [1, 1], 110, 'patio_table', { variant: 'side' }, 'timber', 'Small slat side table set with a pitcher and two glasses.'],
-  ['patio_rug', 'Outdoor Rug', 'outdoor', 'props', [3, 2], 150, 'rug', { variant: 'flat', width: 2.8, depth: 1.9 }, 'fabric', 'Flat-weave outdoor rug with a simple contrast border.', 'rug'],
+  ['patio_rug', 'Outdoor Rug', 'outdoor', 'props', [3, 2], 150, 'rug', { variant: 'flat', width: 2.8, depth: 1.9 }, 'rug_taupe', 'Flat-weave outdoor rug with a simple contrast border.', 'rug'],
 
   // Nightclub, bar and stage (23)
   ['bar_counter_pink', 'LED Bar Counter (Pink)', 'nightlife', 'entry', [3, 1], 680, 'bar_counter', { led: '#ff2f9a', width: 3 }, 'club', 'Dark timber bar counter with a recessed pink LED channel.'],
@@ -3488,7 +3492,7 @@ const WORLD_SET = [
   ['print_pink', 'Pink Abstract Print', 'decor', 'art', [1, 1], 120, 'art_print', { variant: 'pink' }, 'club', 'Framed abstract with pink, blue and violet forms.', 'wall'],
   ['print_mono', 'Monochrome Abstract Print', 'decor', 'art', [1, 1], 120, 'art_print', { variant: 'mono' }, 'paint', 'Framed black-and-cream geometric composition.', 'wall'],
   ['print_landscape', 'Minimal Landscape Print', 'decor', 'art', [1, 1], 120, 'art_print', { variant: 'landscape' }, 'paint', 'Framed minimal landscape in soft grey tones.', 'wall'],
-  ['wall_clock', 'Wall Clock', 'decor', 'art', [1, 1], 90, 'clock', { variant: 'round' }, 'paint', 'Round wall clock with a slim black rim.', 'wall'],
+  ['wall_clock', 'Wall Clock', 'decor', 'art', [1, 1], 90, 'decor_wall_clock', {}, 'clock_black', 'Round wall clock with a thick black rim, white face and black ticks.', 'wall'],
   ['speaker_small', 'Bookshelf Speaker', 'decor', 'electronics', [1, 1], 180, 'decor_speaker', { height: 0.42 }, 'speaker_black', 'Compact bookshelf speaker with a soft-cornered cabinet and cloth grille.'],
   ['speaker_floor', 'Floor Speaker', 'decor', 'electronics', [1, 1], 260, 'decor_speaker', { height: 0.95, width: 0.3, depth: 0.32 }, 'speaker_black', 'Tall floorstanding speaker with a full-height cloth grille.'],
   ['desktop_pc', 'Desktop Computer', 'decor', 'electronics', [1, 1], 320, 'desktop_pc', {}, 'tech', 'Monitor, keyboard and mouse on a slim stand.'],
@@ -3517,7 +3521,7 @@ const WORLD_SET = [
   ['stair_timber', 'Timber Stair with Handrail', 'structure', 'stairs', [2, 2], 420, 'open_stair', { steps: 4 }, 'oak_tread', 'Open stair of thick oak treads on pale stringers with a single black handrail.'],
   ['stair_deck', 'Timber Deck Steps', 'structure', 'stairs', [2, 1], 380, 'timber_base_rail', {}, 'oak_tread', 'Black bar railing standing on a stepped oak deck base.'],
   ['rail_glass_panel', 'Glass Railing Panel', 'structure', 'exterior', [2, 1], 260, 'glass_rail', {}, 'steel', 'Framed glass railing panel on a steel channel.'],
-  ['rail_glass_long', 'Long Glass Balustrade', 'structure', 'exterior', [4, 1], 460, 'glass_rail', { width: 4 }, 'steel', 'Long frameless glass balustrade with steel posts.'],
+  ['rail_glass_long', 'Long Glass Balustrade', 'structure', 'exterior', [4, 1], 460, 'bar_rail', { width: 3.8 }, 'light_black', 'Long black railing with a top rail and three horizontal bars.'],
   ['plinth', 'Stone Plinth', 'structure', 'grounds', [2, 1], 180, 'plinth', {}, 'stone', 'Cast stone plinth for displays and steps.'],
   ['plinth_long', 'Long Stone Plinth', 'structure', 'grounds', [4, 1], 260, 'plinth', { width: 3.6 }, 'stone', 'Long cast stone plinth for planters and seating.'],
   ['floor_grate', 'Metal Floor Grate', 'structure', 'floors', [1, 1], 60, 'floor_grate', {}, 'steel', 'Recessed metal drainage grate.'],

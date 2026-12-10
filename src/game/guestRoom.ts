@@ -21,10 +21,10 @@ export const GUEST_ROOM_MOOD: LightingMood = 'morning';
 export const GUEST_ROOM_ITEMS: PlacedItem[] = [
   // Both beds against the north wall, heads to the wall, feet into the room.
   { uid: 'g-bed-black', catalogId: 'essentials_bed_black', gx: 1, gz: 0, rot: 0, color: '#3b3d42' },
-  { uid: 'g-bed-oak', catalogId: 'essentials_bed_oak', gx: 7, gz: 0, rot: 0, color: '#c9a273' },
+  { uid: 'g-bed-oak', catalogId: 'essentials_bed_oak', gx: 7, gz: 0, rot: 0, color: '#c69060' },
   // Nightstands flank the black bed, both flush to the north wall.
   { uid: 'g-night-black', catalogId: 'essentials_nightstand_black', gx: 0, gz: 0, rot: 0, color: '#24262b' },
-  { uid: 'g-night-oak', catalogId: 'essentials_nightstand_oak', gx: 3, gz: 0, rot: 0, color: '#c9a273' },
+  { uid: 'g-night-oak', catalogId: 'essentials_nightstand_oak', gx: 3, gz: 0, rot: 0, color: '#c69060' },
   // Wardrobe on the west wall, doors into the room.
   { uid: 'g-wardrobe', catalogId: 'essentials_wardrobe', gx: 0, gz: 2, rot: 1, color: '#f4f2ee' },
   // Bench at the foot of the black bed, flush to it.
@@ -34,7 +34,7 @@ export const GUEST_ROOM_ITEMS: PlacedItem[] = [
   { uid: 'g-pillow-blue', catalogId: 'essentials_pillow_blue', gx: 5, gz: 0, rot: 0, color: '#a3c1d6' },
   { uid: 'g-blanket', catalogId: 'essentials_blanket', gx: 6, gz: 0, rot: 0, color: '#8f9194' },
   // Dresser and basket on the east wall, clear of the closet (gz 7–9).
-  { uid: 'g-dresser', catalogId: 'essentials_dresser', gx: 13, gz: 12, rot: 3, color: '#c9a273' },
+  { uid: 'g-dresser', catalogId: 'essentials_dresser', gx: 13, gz: 12, rot: 3, color: '#c69060' },
   { uid: 'g-basket', catalogId: 'essentials_laundry_basket', gx: 13, gz: 13, rot: 2, color: '#b69872' },
   // Tall floor mirror against the west wall, south of the wardrobe.
   { uid: 'g-floor-mirror', catalogId: 'essentials_floor_mirror', gx: 0, gz: 6, rot: 1, color: '#24262b' },

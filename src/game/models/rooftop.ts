@@ -145,7 +145,7 @@ export function buildRooftopUmbrella(params: Params, opts: KitOptions) {
   const g = new THREE.Group();
   const canopy = makeMat(opts.color ?? '#5f8bc8', { roughness: 0.88 });
   canopy.side = THREE.DoubleSide;
-  const rib = makeMat(new THREE.Color(opts.color ?? '#5f8bc8').offsetHSL(0, -0.05, -0.12), { roughness: 0.8 });
+  const rib = makeMat(new THREE.Color(opts.color ?? '#5f8bc8').offsetHSL(0, -0.08, -0.22), { roughness: 0.75 });
   const timber = makeMat(0x7a5233, { roughness: 0.75 });
   const black = makeMat(BLACK, { roughness: 0.6, metalness: 0.2 });
   const H = num(params.height, 2.3), R = num(params.radius, 1.3), rise = 0.42, panels = 8;
@@ -163,7 +163,7 @@ export function buildRooftopUmbrella(params: Params, opts: KitOptions) {
     const ring = (t: number, s: number) => {
       // t along the rib (0 apex, 1 hem), s across the panel (0..1).
       const a = a0 + (a1 - a0) * s;
-      const sag = Math.sin(Math.PI * s) * 0.06 * t;
+      const sag = Math.sin(Math.PI * s) * 0.09 * t;
       const rr = R * t * (1 - Math.sin(Math.PI * s) * 0.04);
       return V(Math.cos(a) * rr, apex.y - rise * Math.pow(t, 1.15) - sag, Math.sin(a) * rr);
     };
@@ -177,7 +177,7 @@ export function buildRooftopUmbrella(params: Params, opts: KitOptions) {
     }
     // Rib along the panel seam.
     const tip = ring(1, 0);
-    const ribGeo = new THREE.CylinderGeometry(0.012, 0.012, apex.distanceTo(tip), 5);
+    const ribGeo = new THREE.CylinderGeometry(0.017, 0.017, apex.distanceTo(tip), 6);
     const dir = tip.clone().sub(apex).normalize();
     const m = mesh(ribGeo, rib);
     m.quaternion.setFromUnitVectors(UP, dir);
@@ -252,7 +252,7 @@ export function buildRooftopFirePit(params: Params, opts: KitOptions) {
 export function buildRooftopFestoonPole(params: Params, opts: KitOptions) {
   const g = new THREE.Group();
   const metal = makeMat(opts.color ?? '#2a2b2f', { roughness: 0.45, metalness: 0.5 });
-  const bulb = makeMat(0x2a2116, { roughness: 0.3, emissive: 0xffd79a, emissiveIntensity: opts.active ? 2.6 : 1.8 });
+  const bulb = makeMat(0xffc46b, { roughness: 0.3, emissive: 0xff9f3a, emissiveIntensity: opts.active ? 1.6 : 1.1 });
   const H = num(params.height, 2.5), span = num(params.span, 2.7), bulbs = 7;
   const x0 = -span / 2;
   at(g, rbox(0.22, 0.03, 0.22, 0.01, metal), x0, 0.015, 0);

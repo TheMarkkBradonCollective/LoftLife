@@ -125,14 +125,14 @@ function fiddleLeaf(g: THREE.Group, top: number, color: string | undefined) {
   const r = rng(601);
   const s = greens(color, '#3c6b2b');
   const bark = new Bucket(makeMat(0x6b4a33, { roughness: 0.9 }), false);
-  const len = 0.32;
-  const geo = leafGeo(outline(len, (t) => 0.24 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 0.92 + 0.04)), 0.7) * (0.75 + 0.35 * t)), len, 0.05, 0.25);
+  const len = 0.36;
+  const geo = leafGeo(outline(len, (t) => 0.27 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 0.92 + 0.04)), 0.7) * (0.75 + 0.35 * t)), len, 0.05, 0.25);
   // Two or three stems rising from the pot, leaves spiralling up each.
-  const trunks = [V(-0.03, 1.15, 0.02), V(0.05, 1.32, -0.03), V(-0.06, 0.95, -0.05)];
+  const trunks = [V(-0.05, 1.18, 0.03), V(0.06, 1.36, -0.03), V(-0.08, 0.98, -0.07), V(0.09, 1.05, 0.08)];
   for (const tip of trunks) {
     const base = V(0, top, 0);
     stem(bark, base, tip, 0.018);
-    const n = Math.round((tip.y - top) * 18);
+    const n = Math.round((tip.y - top) * 24);
     for (let i = 0; i < n; i++) {
       const t = 0.25 + (i / n) * 0.78;
       const p = base.clone().lerp(tip, Math.min(1, t));
@@ -150,16 +150,16 @@ function monstera(g: THREE.Group, top: number, color: string | undefined) {
   const r = rng(613);
   const s = greens(color, '#2f622c');
   const stems = new Bucket(makeMat(0x4f7a37, { roughness: 0.8 }), false);
-  const len = 0.36;
+  const len = 0.5;
   const geo = leafGeo(
-    outline(len, (t) => 0.42 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.9)), 0.75) * (t < 0.12 ? 0.6 + t * 3 : 1), 22, [0.25, 0.38, 0.52, 0.66, 0.8], 0.55),
+    outline(len, (t) => 0.46 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.9)), 0.75) * (t < 0.12 ? 0.6 + t * 3 : 1), 26, [0.22, 0.32, 0.42, 0.52, 0.62, 0.72, 0.82], 0.72),
     len,
     0.08,
     0.12
   );
-  for (let i = 0; i < 11; i++) {
+  for (let i = 0; i < 10; i++) {
     const az = i * 2.39996 + range(r, -0.2, 0.2);
-    const reach = range(r, 0.14, 0.3);
+    const reach = range(r, 0.16, 0.34);
     const h = range(r, 0.5, 0.95);
     const tip = V(Math.cos(az) * reach, top + h, Math.sin(az) * reach);
     const mid = V(Math.cos(az) * reach * 0.3, top + h * 0.7, Math.sin(az) * reach * 0.3);
@@ -297,7 +297,7 @@ export function buildDecorHangingPlant(params: Params, opts: KitOptions) {
   const top = pot(potG, rTop, 0.1, potH, params.pot ?? '#b9a48f');
   potG.position.y = hang;
   g.add(potG);
-  const hook = hang + 0.65;
+  const hook = hang + 0.42;
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI * 2;
     const p = V(Math.cos(a) * rTop * 0.95, hang + potH - 0.01, Math.sin(a) * rTop * 0.95);
@@ -365,5 +365,34 @@ export function buildDecorLowTable(params: Params, opts: KitOptions) {
   at(g, rbox(w, 0.04, d, 0.012, black), 0, h - 0.06, 0);
   at(g, rbox(w + 0.03, 0.035, d + 0.03, 0.012, wood), 0, h - 0.02, 0);
   at(g, rbox(w * 0.55, 0.06, d * 0.6, 0.01, black), -w * 0.1, h + 0.03, -d * 0.1);
+  return g;
+}
+
+/** Round wall clock: thick black rim, white face, black ticks and hands (back at z = 0). */
+export function buildDecorWallClock(params: Params, opts: KitOptions) {
+  const g = new THREE.Group();
+  const R = num(params.radius, 0.2);
+  const rim = makeMat(opts.color ?? '#1f2024', { roughness: 0.5 });
+  const face = makeMat(0xf4f2ee, { roughness: 0.7 });
+  const ink = makeMat(0x1a1b1e, { roughness: 0.5 });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(R - 0.02, 0.026, 12, 48), rim);
+  at(g, ring, 0, 0, 0.035);
+  at(g, new THREE.Mesh(new THREE.CylinderGeometry(R - 0.03, R - 0.03, 0.04, 48).rotateX(Math.PI / 2), face), 0, 0, 0.02);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const big = i % 3 === 0;
+    const len = big ? 0.035 : 0.022;
+    const tick = new THREE.Mesh(new THREE.BoxGeometry(big ? 0.008 : 0.005, len, 0.004), ink);
+    const rr = R - 0.05 - len / 2;
+    at(g, tick, Math.sin(a) * rr, Math.cos(a) * rr, 0.042, 0, 0, -a);
+  }
+  const hand = (len: number, w: number, a: number, z: number) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, len, 0.004), ink);
+    m.geometry.translate(0, len / 2 - 0.012, 0);
+    at(g, m, 0, 0, z, 0, 0, -a);
+  };
+  hand(R * 0.5, 0.012, (10 / 12) * Math.PI * 2, 0.046);
+  hand(R * 0.72, 0.008, (2 / 12) * Math.PI * 2, 0.05);
+  at(g, new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.012, 12).rotateX(Math.PI / 2), ink), 0, 0, 0.052);
   return g;
 }

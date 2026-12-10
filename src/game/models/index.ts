@@ -133,8 +133,8 @@ import {
   buildRooftopFirePit,
   buildRooftopFestoonPole,
 } from './rooftop';
-import { buildInteriorDoor, buildOpenStair, buildTimberBaseRail } from './interiorKit';
-import { buildDecorPlant, buildDecorHangingPlant, buildDecorSpeaker, buildDecorLowTable } from './decorKit';
+import { buildInteriorDoor, buildOpenStair, buildTimberBaseRail, buildBarRail } from './interiorKit';
+import { buildDecorPlant, buildDecorHangingPlant, buildDecorSpeaker, buildDecorLowTable, buildDecorWallClock } from './decorKit';
 import { buildWorldLight } from './lightingKit';
 import {
   buildArchedFloorMirror,
@@ -436,6 +436,8 @@ export const MODEL_BUILDERS: Record<string, Builder> = {
   interior_door: buildInteriorDoor,
   open_stair: buildOpenStair,
   timber_base_rail: buildTimberBaseRail,
+  bar_rail: buildBarRail,
+  decor_wall_clock: buildDecorWallClock,
   decor_plant: buildDecorPlant,
   decor_hanging_plant: buildDecorHangingPlant,
   decor_speaker: buildDecorSpeaker,
@@ -588,6 +590,7 @@ export function previewAngleFor(item: Pick<FurnitureCatalogItem, 'category' | 'm
     kind === 'kitchen_chimney_hood' ||
     kind === 'ext_window_bay' ||
     kind === 'interior_door' ||
+    kind === 'decor_wall_clock' ||
     kind === 'ext_shop_block' ||
     kind === 'ext_shutter_bay' ||
     kind === 'ext_door_bay' ||

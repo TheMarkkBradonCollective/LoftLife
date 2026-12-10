@@ -47,8 +47,9 @@ function rod(g: THREE.Group, a: THREE.Vector3, b: THREE.Vector3, r: number, mat:
 function glowMat(color: string | number, active: boolean | undefined, on = 1.8, off = 0.55) {
   return makeMat(0xfff4e0, { roughness: 0.4, emissive: color, emissiveIntensity: active ? on : off });
 }
-function shadeMat(color: THREE.ColorRepresentation) {
-  const m = makeMat(color, { roughness: 0.9 });
+function shadeMat(color: string | number) {
+  // Linen shade lit from inside: a faint warm emissive keeps it reading white.
+  const m = makeMat(color, { roughness: 0.9, emissive: 0xfff1dc, emissiveIntensity: 0.28 });
   m.side = THREE.DoubleSide;
   return m;
 }
@@ -107,7 +108,7 @@ export function buildWorldLight(params: Params, opts: KitOptions) {
   } else if (v === 'floor_shade') {
     at(g, cyl(0.15, 0.16, 0.035, black, 32), 0, 0.0175, 0);
     at(g, cyl(0.014, 0.014, 1.38, black, 10), 0, 0.035 + 0.69, 0);
-    const shade = cyl(0.19, 0.24, 0.3, shadeMat('#efe9de'), 32, true);
+    const shade = cyl(0.19, 0.24, 0.3, shadeMat('#f7f5f0'), 32, true);
     at(g, shade, 0, 1.5, 0);
     at(g, cyl(0.18, 0.18, 0.01, glow(), 24), 0, 1.37, 0);
   } else if (v === 'arc') {
@@ -129,7 +130,7 @@ export function buildWorldLight(params: Params, opts: KitOptions) {
     const ceramic = makeMat(opts.color ?? '#e4e0d8', { roughness: 0.55 });
     at(g, lathe([[0, 0], [0.09, 0], [0.12, 0.05], [0.125, 0.16], [0.1, 0.26], [0.045, 0.31], [0.04, 0.34], [0, 0.34]], ceramic), 0, 0, 0);
     at(g, cyl(0.008, 0.008, 0.12, makeMat(0xb59a63, { roughness: 0.3, metalness: 0.8 }), 8), 0, 0.39, 0);
-    at(g, cyl(0.15, 0.2, 0.22, shadeMat('#efe9de'), 32, true), 0, 0.53, 0);
+    at(g, cyl(0.15, 0.2, 0.22, shadeMat('#f7f5f0'), 32, true), 0, 0.53, 0);
     at(g, cyl(0.14, 0.14, 0.008, glow(), 24), 0, 0.43, 0);
   } else if (v === 'wall_sconce') {
     // Back plate with a black box that throws light up and down.
@@ -140,7 +141,8 @@ export function buildWorldLight(params: Params, opts: KitOptions) {
     at(g, new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.006, 0.1), glow()), 0, 0.113, 0.08);
   } else if (v === 'festoon') {
     const span = num(params.width, 1.9);
-    const bulb = glow('#ffcf8a', 2.4, 1.1);
+    const bulb = makeMat(0xffc46b, { roughness: 0.3, emissive: 0xff9f3a, emissiveIntensity: opts.active ? 1.6 : 1.1 });
+    glows.push(bulb);
     for (const [y0, sag, n] of [[0.18, 0.12, 6], [-0.12, 0.14, 7]] as Array<[number, number, number]>) {
       const pts: THREE.Vector3[] = [];
       for (let i = 0; i <= 60; i++) {
@@ -166,6 +168,10 @@ export function buildWorldLight(params: Params, opts: KitOptions) {
       const tube = makeMat(new THREE.Color(c).multiplyScalar(0.5), { roughness: 0.3, emissive: c, emissiveIntensity: opts.active ? 1.3 : 0.9 });
       glows.push(tube);
       at(g, new THREE.Mesh(new THREE.TorusGeometry(R, 0.016, 10, 64), tube), x, 0, 0.05 + i * 0.012);
+      // White-hot core riding the front of the tube.
+      const core = makeMat(0xffffff, { roughness: 0.2, emissive: new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.75).getHex(), emissiveIntensity: opts.active ? 1.8 : 1.3 });
+      glows.push(core);
+      at(g, new THREE.Mesh(new THREE.TorusGeometry(R, 0.0065, 6, 64), core), x, 0, 0.064 + i * 0.012);
       const fill = makeMat(c, { roughness: 0.6, emissive: c, emissiveIntensity: 0.12, opacity: 0.3 });
       at(g, new THREE.Mesh(new THREE.CircleGeometry(R - 0.01, 48), fill), x, 0, 0.02 + i * 0.006);
     });
@@ -178,6 +184,9 @@ export function buildWorldLight(params: Params, opts: KitOptions) {
     const outline = [V(-w, -h / 2, 0), V(0, h / 2, 0), V(w, -h / 2, 0), V(w - t * 0.6, -h / 2 - t, 0), V(0, h / 2 - t * 1.4, 0), V(-w + t * 0.6, -h / 2 - t, 0)];
     const curve = new THREE.CatmullRomCurve3(outline, true, 'catmullrom', 0.08);
     at(g, new THREE.Mesh(new THREE.TubeGeometry(curve, 120, 0.014, 8, true), tube), 0, 0, 0.05);
+    const core = makeMat(0xffffff, { roughness: 0.2, emissive: new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.75).getHex(), emissiveIntensity: opts.active ? 1.8 : 1.3 });
+    glows.push(core);
+    at(g, new THREE.Mesh(new THREE.TubeGeometry(curve, 120, 0.006, 6, true), core), 0, 0, 0.062);
     const shape = new THREE.Shape(curve.getPoints(60).map((p) => new THREE.Vector2(p.x, p.y)));
     const fill = makeMat(c, { roughness: 0.6, emissive: c, emissiveIntensity: 0.12, opacity: 0.35 });
     at(g, new THREE.Mesh(new THREE.ShapeGeometry(shape), fill), 0, 0, 0.03);

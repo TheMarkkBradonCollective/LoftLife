@@ -22390,7 +22390,7 @@
       "modelParams": {},
       "signature": "0bc6476c5b619fa4998a",
       "kitVersion": 1,
-      "triangles": 3072,
+      "triangles": 4120,
       "bounds": {
         "min": [
           -0.86,
@@ -22403,15 +22403,15 @@
           1.076
         ]
       },
-      "renderedAt": "2026-11-30T21:43:34.673Z",
+      "renderedAt": "2026-12-10T03:49:56.082Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#3b3d42",
           "path": "/catalog-previews/essentials_bed_black.png",
-          "sha256": "d1b4e46729654a5aeb7392f7d5752a43f4ded185f0f1a4ef3bc2ae1e7d1a45b0",
-          "coverage": 0.3521,
+          "sha256": "f874d7984e22ea3325d04eb3a99661232779df4c48d146caa9909c6aa5d60eb2",
+          "coverage": 0.3506,
           "bounds": {
             "minX": 40,
             "minY": 90,
@@ -22423,8 +22423,8 @@
           "colorIndex": 1,
           "color": "#565b63",
           "path": "/catalog-previews/essentials_bed_black-1.png",
-          "sha256": "b6192c0255867701a7152036f3d3ca6c9223b2e063310801e35e598912a30754",
-          "coverage": 0.3521,
+          "sha256": "2782d302279826d59c6d9e37b94d9e616a0b635dfc9a2589571220dfcaa36485",
+          "coverage": 0.3506,
           "bounds": {
             "minX": 40,
             "minY": 90,
@@ -22436,8 +22436,8 @@
           "colorIndex": 2,
           "color": "#cfc3b2",
           "path": "/catalog-previews/essentials_bed_black-2.png",
-          "sha256": "99d57147d2129565adec3edc000801c6e8aa62e081f97860f170dad600caaba6",
-          "coverage": 0.3521,
+          "sha256": "039bee2cfdd6a5e2c8645811d13cc5ce784c827c9f440fab828b3c1f222531cb",
+          "coverage": 0.3506,
           "bounds": {
             "minX": 40,
             "minY": 90,
@@ -22455,7 +22455,7 @@
       "modelParams": {},
       "signature": "ef80b30f564aa2ef7774",
       "kitVersion": 1,
-      "triangles": 2712,
+      "triangles": 3760,
       "bounds": {
         "min": [
           -0.834,
@@ -22468,15 +22468,15 @@
           1.02
         ]
       },
-      "renderedAt": "2026-11-30T21:43:35.381Z",
+      "renderedAt": "2026-12-10T03:49:56.633Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#c9a273",
+          "color": "#c69060",
           "path": "/catalog-previews/essentials_bed_oak.png",
-          "sha256": "d4a951a630f13abf51f404dd62d19c5011a7a103826b4bf7ab671b69888c9bb6",
-          "coverage": 0.3113,
+          "sha256": "3472cff49662285fa8dab8ad042e5b7d85013483b52b40e0c3a14cb6a24b68f6",
+          "coverage": 0.31,
           "bounds": {
             "minX": 36,
             "minY": 94,
@@ -22488,8 +22488,8 @@
           "colorIndex": 1,
           "color": "#7a5638",
           "path": "/catalog-previews/essentials_bed_oak-1.png",
-          "sha256": "d221cc845c3e2cb49bc01b340b94e24e5c4f3e031465ce638c5f0c26001919c0",
-          "coverage": 0.3113,
+          "sha256": "cb823e6787befab78354102dc2f7c61427f49e48c2374c6ccaa0db187d013d0d",
+          "coverage": 0.31,
           "bounds": {
             "minX": 36,
             "minY": 94,
@@ -22501,8 +22501,8 @@
           "colorIndex": 2,
           "color": "#dcc9ab",
           "path": "/catalog-previews/essentials_bed_oak-2.png",
-          "sha256": "95fcca148fe5ff9a405af1e4bb79d6a017ddc5c13b7e867435c396ebce12e6d7",
-          "coverage": 0.3113,
+          "sha256": "d369d8b5a778b2a7221feb5d674ee8308ab10a49872660144ec221c2f0161f8f",
+          "coverage": 0.31,
           "bounds": {
             "minX": 36,
             "minY": 94,
@@ -22533,14 +22533,14 @@
           0.252
         ]
       },
-      "renderedAt": "2026-11-30T21:43:36.386Z",
+      "renderedAt": "2026-12-10T03:49:57.430Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#c9a273",
+          "color": "#c69060",
           "path": "/catalog-previews/essentials_dresser.png",
-          "sha256": "3910751998c7e7febb6b3e1af5a761d3c60261404af88d4be9b258b55607c9ce",
+          "sha256": "fd9afe2f131ed6203656e98a8eb1416628e8a7af18d15d6d6bc3560848229f0c",
           "coverage": 0.562,
           "bounds": {
             "minX": 51,
@@ -22598,7 +22598,7 @@
           0.33
         ]
       },
-      "renderedAt": "2026-11-30T21:43:36.750Z",
+      "renderedAt": "2026-12-10T03:49:57.742Z",
       "status": "rendered",
       "previews": [
         {
@@ -22652,7 +22652,7 @@
           0.231
         ]
       },
-      "renderedAt": "2026-12-08T14:56:38.366Z",
+      "renderedAt": "2026-12-10T03:49:58.224Z",
       "status": "rendered",
       "previews": [
         {
@@ -22706,14 +22706,14 @@
           0.217
         ]
       },
-      "renderedAt": "2026-12-08T14:56:38.969Z",
+      "renderedAt": "2026-12-10T03:49:58.982Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#c9a273",
+          "color": "#c69060",
           "path": "/catalog-previews/essentials_nightstand_oak.png",
-          "sha256": "859da9603ae9fe716012f52511c297ff19ab879530d02d61bd29ef8c67937fc7",
+          "sha256": "fa9440f98f1163fc4f3ad61df23aa6441c073017813a4fb57050fdb820a1c839",
           "coverage": 0.593,
           "bounds": {
             "minX": 44,
@@ -22771,7 +22771,7 @@
           0.06
         ]
       },
-      "renderedAt": "2026-11-30T21:43:38.075Z",
+      "renderedAt": "2026-12-10T03:49:59.127Z",
       "status": "rendered",
       "previews": [
         {
@@ -22823,7 +22823,7 @@
           0.03
         ]
       },
-      "renderedAt": "2026-11-30T21:43:38.545Z",
+      "renderedAt": "2026-12-10T03:49:59.332Z",
       "status": "rendered",
       "previews": [
         {
@@ -22875,7 +22875,7 @@
           0.3
         ]
       },
-      "renderedAt": "2026-12-08T14:56:44.697Z",
+      "renderedAt": "2026-12-10T03:49:59.505Z",
       "status": "rendered",
       "previews": [
         {
@@ -22927,7 +22927,7 @@
           0.288
         ]
       },
-      "renderedAt": "2026-11-30T21:43:39.172Z",
+      "renderedAt": "2026-12-10T03:49:59.670Z",
       "status": "rendered",
       "previews": [
         {
@@ -22979,7 +22979,7 @@
           0.274
         ]
       },
-      "renderedAt": "2026-12-08T14:56:52.240Z",
+      "renderedAt": "2026-12-10T03:50:00.187Z",
       "status": "rendered",
       "previews": [
         {
@@ -23031,7 +23031,7 @@
           0.305
         ]
       },
-      "renderedAt": "2026-11-30T21:43:39.961Z",
+      "renderedAt": "2026-12-10T03:50:00.420Z",
       "status": "rendered",
       "previews": [
         {
@@ -23085,59 +23085,59 @@
       },
       "signature": "bbbfc90b2dba6c7cdc8c",
       "kitVersion": 1,
-      "triangles": 1048,
+      "triangles": 952,
       "bounds": {
         "min": [
-          -0.289,
-          -0.078,
-          -0.284
+          -0.241,
+          0.007,
+          -0.11
         ],
         "max": [
-          0.295,
-          0.082,
-          0.291
+          0.237,
+          0.473,
+          0.11
         ]
       },
-      "renderedAt": "2026-11-30T21:43:40.326Z",
+      "renderedAt": "2026-12-10T03:50:00.761Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#e2a9b3",
           "path": "/catalog-previews/essentials_pillow_pink.png",
-          "sha256": "3536178f8a18450fa44f5b9ff918340ff8a1c4139f1799e31b512d04c13fe277",
-          "coverage": 0.2181,
+          "sha256": "bb840d1873ced1c83d87aeb466510b846d3d5c575370b038aeab325bf2e7cf48",
+          "coverage": 0.3516,
           "bounds": {
-            "minX": 51,
-            "minY": 158,
-            "maxX": 460,
-            "maxY": 351
+            "minX": 102,
+            "minY": 76,
+            "maxX": 409,
+            "maxY": 435
           }
         },
         {
           "colorIndex": 1,
           "color": "#cf8b98",
           "path": "/catalog-previews/essentials_pillow_pink-1.png",
-          "sha256": "3c916130a63490cb2032074e9808c7e9bd027f8a5a2205769c954e633c3d1837",
-          "coverage": 0.2181,
+          "sha256": "77648539af45ab0cbaa3d33c592ab8ea90deed1f84e64229ffc70899fdf6b548",
+          "coverage": 0.3516,
           "bounds": {
-            "minX": 51,
-            "minY": 158,
-            "maxX": 460,
-            "maxY": 351
+            "minX": 102,
+            "minY": 76,
+            "maxX": 409,
+            "maxY": 435
           }
         },
         {
           "colorIndex": 2,
           "color": "#f1e9df",
           "path": "/catalog-previews/essentials_pillow_pink-2.png",
-          "sha256": "0a410fe8e1b0a75bc1c21205104baf4c9a0efc95c7b0b2e6f54a3ab4a9cc1fc9",
-          "coverage": 0.2181,
+          "sha256": "b308bbcb48f6949aae387bcfbc05e6f171d17217a3c630b864b82f73cb79044b",
+          "coverage": 0.3516,
           "bounds": {
-            "minX": 51,
-            "minY": 158,
-            "maxX": 460,
-            "maxY": 351
+            "minX": 102,
+            "minY": 76,
+            "maxX": 409,
+            "maxY": 435
           }
         }
       ]
@@ -23152,59 +23152,59 @@
       },
       "signature": "bbbfc90b2dba6c7cdc8c",
       "kitVersion": 1,
-      "triangles": 1048,
+      "triangles": 952,
       "bounds": {
         "min": [
-          -0.289,
-          -0.078,
-          -0.284
+          -0.241,
+          0.007,
+          -0.11
         ],
         "max": [
-          0.295,
-          0.082,
-          0.291
+          0.237,
+          0.473,
+          0.11
         ]
       },
-      "renderedAt": "2026-11-30T21:43:40.630Z",
+      "renderedAt": "2026-12-10T03:50:01.050Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#a3c1d6",
           "path": "/catalog-previews/essentials_pillow_blue.png",
-          "sha256": "243f45fcc7b82435c102892eb2dbe09ba9af8822d030f49ae73342f9910ce13a",
-          "coverage": 0.2181,
+          "sha256": "b7e4523221c026e8a9413b962e92b70c1e947ccc84673070993ac502553b6c8b",
+          "coverage": 0.3516,
           "bounds": {
-            "minX": 51,
-            "minY": 158,
-            "maxX": 460,
-            "maxY": 351
+            "minX": 102,
+            "minY": 76,
+            "maxX": 409,
+            "maxY": 435
           }
         },
         {
           "colorIndex": 1,
           "color": "#8fb0c6",
           "path": "/catalog-previews/essentials_pillow_blue-1.png",
-          "sha256": "6b28872def099e1cb47f356f6389a7cceaa7f1d100e2d06df6cf4937ecd79a42",
-          "coverage": 0.2181,
+          "sha256": "252af3508188ee246db91ab82eb3f2fb425742c40d5d7d9f540f23caa7d3c513",
+          "coverage": 0.3516,
           "bounds": {
-            "minX": 51,
-            "minY": 158,
-            "maxX": 460,
-            "maxY": 351
+            "minX": 102,
+            "minY": 76,
+            "maxX": 409,
+            "maxY": 435
           }
         },
         {
           "colorIndex": 2,
           "color": "#f1e9df",
           "path": "/catalog-previews/essentials_pillow_blue-2.png",
-          "sha256": "0a410fe8e1b0a75bc1c21205104baf4c9a0efc95c7b0b2e6f54a3ab4a9cc1fc9",
-          "coverage": 0.2181,
+          "sha256": "b308bbcb48f6949aae387bcfbc05e6f171d17217a3c630b864b82f73cb79044b",
+          "coverage": 0.3516,
           "bounds": {
-            "minX": 51,
-            "minY": 158,
-            "maxX": 460,
-            "maxY": 351
+            "minX": 102,
+            "minY": 76,
+            "maxX": 409,
+            "maxY": 435
           }
         }
       ]
@@ -23230,7 +23230,7 @@
           0.224
         ]
       },
-      "renderedAt": "2026-12-08T14:56:56.338Z",
+      "renderedAt": "2026-12-10T03:50:01.561Z",
       "status": "rendered",
       "previews": [
         {
@@ -23297,14 +23297,14 @@
           0.484
         ]
       },
-      "renderedAt": "2026-12-01T09:37:02.543Z",
+      "renderedAt": "2026-12-10T03:48:33.463Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#b07a44",
+          "color": "#b8864f",
           "path": "/catalog-previews/world_patio_table_dining.png",
-          "sha256": "5e041dd3706c30e11208c3e6f8d841c2a4a5f847ef2c94dddedf56583e3caf0c",
+          "sha256": "a7d73a3300db3ac7e7b1956f9aac4b892167a9e802479786edb1d070b54b388d",
           "coverage": 0.1638,
           "bounds": {
             "minX": 36,
@@ -23377,14 +23377,14 @@
           0.32
         ]
       },
-      "renderedAt": "2026-12-01T09:37:03.206Z",
+      "renderedAt": "2026-12-10T03:48:34.002Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#b07a44",
+          "color": "#b8864f",
           "path": "/catalog-previews/world_patio_chair_slat.png",
-          "sha256": "c60464b8d5d0324d70441d2047a50f4c8d71dfc7a320be39c3285e2228b053e7",
+          "sha256": "c53dcadd01c1aef392c582540ac0f834fffc499a20726b689676e5d8f33cc31c",
           "coverage": 0.261,
           "bounds": {
             "minX": 100,
@@ -23457,14 +23457,14 @@
           0.32
         ]
       },
-      "renderedAt": "2026-12-01T09:37:03.897Z",
+      "renderedAt": "2026-12-10T03:48:34.369Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#ded5c4",
+          "color": "#9d9b97",
           "path": "/catalog-previews/world_patio_chair_lounge.png",
-          "sha256": "cf9c62573fcbdde6e064c18d9c93ad0bd1d1d19054af7402b42bbbf0123f6cda",
+          "sha256": "09b82fc71cef746cd9d14891b9cd954c3c8bb44aa9b9e2d7dce2135cf784b347",
           "coverage": 0.2815,
           "bounds": {
             "minX": 107,
@@ -23475,9 +23475,9 @@
         },
         {
           "colorIndex": 1,
-          "color": "#6a7683",
+          "color": "#4a4c51",
           "path": "/catalog-previews/world_patio_chair_lounge-1.png",
-          "sha256": "1c35acf7ec35f7bb3c0c16edfc0b9e37722181c1cfdb8b76f036ba098cb766e0",
+          "sha256": "fd508cdd3ac9e7663cf3d1aee5ff22889de0e63b0871207939b83c481b0460ed",
           "coverage": 0.2815,
           "bounds": {
             "minX": 107,
@@ -23488,9 +23488,9 @@
         },
         {
           "colorIndex": 2,
-          "color": "#dfa7b4",
+          "color": "#d8cfc1",
           "path": "/catalog-previews/world_patio_chair_lounge-2.png",
-          "sha256": "35f0933780c796641e1bf168d9d63892817b95dd0a4d91bf475ab4dba0a35c2e",
+          "sha256": "da0f423e5160f34668a87b50f4229067eb7bb2fb3dce96840ef9ac283d2b5714",
           "coverage": 0.2815,
           "bounds": {
             "minX": 107,
@@ -23501,22 +23501,9 @@
         },
         {
           "colorIndex": 3,
-          "color": "#8fb6d6",
+          "color": "#e6b7c4",
           "path": "/catalog-previews/world_patio_chair_lounge-3.png",
-          "sha256": "cb378f36ac5af2520f229638b5cc426751f878bd23d91457d9e5f6566bf35486",
-          "coverage": 0.2815,
-          "bounds": {
-            "minX": 107,
-            "minY": 45,
-            "maxX": 412,
-            "maxY": 470
-          }
-        },
-        {
-          "colorIndex": 4,
-          "color": "#33363c",
-          "path": "/catalog-previews/world_patio_chair_lounge-4.png",
-          "sha256": "9d30272b444827752803535c1298239124945de028ca1d2b93669e118613ca53",
+          "sha256": "4fd9b50801ba973ef295deb82bfa3da8bedd48d8a64a3215955177d1aec21cf7",
           "coverage": 0.2815,
           "bounds": {
             "minX": 107,
@@ -23548,7 +23535,7 @@
           0.41
         ]
       },
-      "renderedAt": "2026-12-01T09:37:04.617Z",
+      "renderedAt": "2026-12-10T03:48:34.748Z",
       "status": "rendered",
       "previews": [
         {
@@ -23641,14 +23628,14 @@
           0.31
         ]
       },
-      "renderedAt": "2026-12-01T09:37:05.101Z",
+      "renderedAt": "2026-12-10T03:48:35.162Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#b07a44",
+          "color": "#b8864f",
           "path": "/catalog-previews/world_patio_coffee_table.png",
-          "sha256": "4289a37f9f1f2ee6f9e060ea7bf8a4ece4ebbb55e48933e1c7c075a1bf658078",
+          "sha256": "90ce560e0b817632dcf0eb90a1fd3a7589614e5243a1483a2b75c9931aa689d5",
           "coverage": 0.1716,
           "bounds": {
             "minX": 36,
@@ -23706,28 +23693,28 @@
       "modelParams": {},
       "signature": "9a4815ad1f5cc9c12a71",
       "kitVersion": 1,
-      "triangles": 1168,
+      "triangles": 1200,
       "bounds": {
         "min": [
-          -1.304,
+          -1.305,
           0,
-          -1.304
+          -1.305
         ],
         "max": [
-          1.304,
+          1.305,
           2.505,
-          1.303
+          1.305
         ]
       },
-      "renderedAt": "2026-12-08T15:13:40.090Z",
+      "renderedAt": "2026-12-10T03:48:35.509Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#5f8bc8",
           "path": "/catalog-previews/world_patio_umbrella.png",
-          "sha256": "58e9862decebaaf2041be4f766a5defbcced568b386da0c5102ff00c64d41d1f",
-          "coverage": 0.1019,
+          "sha256": "da4762330bef43c679692114cf05cc8f98f87689f5e5f55576a72087e94f8275",
+          "coverage": 0.1037,
           "bounds": {
             "minX": 100,
             "minY": 110,
@@ -23739,8 +23726,8 @@
           "colorIndex": 1,
           "color": "#e4dccb",
           "path": "/catalog-previews/world_patio_umbrella-1.png",
-          "sha256": "20e9f6d8080b3c49b7c5910275155ff894a8d31a0f61ba16e0a15721a5b21d55",
-          "coverage": 0.1019,
+          "sha256": "aef3796b11aa6e4c7260152f374b3aea1824960c5f6164c6252c5d37f6ee707d",
+          "coverage": 0.1037,
           "bounds": {
             "minX": 100,
             "minY": 110,
@@ -23752,8 +23739,8 @@
           "colorIndex": 2,
           "color": "#97ab8a",
           "path": "/catalog-previews/world_patio_umbrella-2.png",
-          "sha256": "66ef2c180fdb53d8a051f23584f41f3f867ba95f4240995a21b72bfa441e439c",
-          "coverage": 0.1019,
+          "sha256": "6894b38034e12a409d9c701e1f563ce9cc1c85e7417163656159ca9d19c8d8c8",
+          "coverage": 0.1037,
           "bounds": {
             "minX": 100,
             "minY": 110,
@@ -23765,8 +23752,8 @@
           "colorIndex": 3,
           "color": "#ee8fb0",
           "path": "/catalog-previews/world_patio_umbrella-3.png",
-          "sha256": "2fe6c5dc02db3059ce46277db0b039a2e595348927ab8fb238a646ed21ec2f06",
-          "coverage": 0.1019,
+          "sha256": "e241f3c3acc108ef2ef0cd253117d93a030bac610a98b343774544710baa580d",
+          "coverage": 0.1037,
           "bounds": {
             "minX": 100,
             "minY": 110,
@@ -23797,14 +23784,14 @@
           0.95
         ]
       },
-      "renderedAt": "2026-12-01T09:37:06.304Z",
+      "renderedAt": "2026-12-10T03:48:35.955Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#ded5c4",
+          "color": "#9d9b97",
           "path": "/catalog-previews/world_sun_lounger.png",
-          "sha256": "8ea007ba6323b5167ba6f8836881da870449427a6fe452ab6654b27be1fd061b",
+          "sha256": "83ec9e536d67db76ab901a5789db2937e7601c2771cd34892276f4a1bbb48e98",
           "coverage": 0.2576,
           "bounds": {
             "minX": 38,
@@ -23815,9 +23802,9 @@
         },
         {
           "colorIndex": 1,
-          "color": "#6a7683",
+          "color": "#4a4c51",
           "path": "/catalog-previews/world_sun_lounger-1.png",
-          "sha256": "49d37ec8f0dd44e898db4166711d59424f7ccffe7fbfc325f3202b9557a2b531",
+          "sha256": "e129178ac538971406eccf86a73460bd48d17bc3d7f340c9051d7a8295b0126f",
           "coverage": 0.2576,
           "bounds": {
             "minX": 38,
@@ -23828,9 +23815,9 @@
         },
         {
           "colorIndex": 2,
-          "color": "#dfa7b4",
+          "color": "#d8cfc1",
           "path": "/catalog-previews/world_sun_lounger-2.png",
-          "sha256": "85548cb74ab589231749c0f5be598800d7ddbd605aec34b81164c719d536a73c",
+          "sha256": "a31f3e8f71fa0ed77ecff3047f182299aa2cc7614c2baa6970491661a2de8f27",
           "coverage": 0.2576,
           "bounds": {
             "minX": 38,
@@ -23841,22 +23828,9 @@
         },
         {
           "colorIndex": 3,
-          "color": "#8fb6d6",
+          "color": "#e6b7c4",
           "path": "/catalog-previews/world_sun_lounger-3.png",
-          "sha256": "5dceb167a0cba8e096b5371c97c414d37bc3aa4947a42ab9df0d89a67aee032e",
-          "coverage": 0.2576,
-          "bounds": {
-            "minX": 38,
-            "minY": 58,
-            "maxX": 475,
-            "maxY": 453
-          }
-        },
-        {
-          "colorIndex": 4,
-          "color": "#33363c",
-          "path": "/catalog-previews/world_sun_lounger-4.png",
-          "sha256": "9453ef0994723ffa2011b77e7290e10572cbec6777887567ca730ad0ee6a1a15",
+          "sha256": "df7277d1a47f2a9adbe8c48d2f0061800ac0d49e0f3eef2bd0dea8f56b09af70",
           "coverage": 0.2576,
           "bounds": {
             "minX": 38,
@@ -23888,7 +23862,7 @@
           0.287
         ]
       },
-      "renderedAt": "2026-12-08T15:13:17.888Z",
+      "renderedAt": "2026-12-10T03:48:36.470Z",
       "status": "rendered",
       "previews": [
         {
@@ -23953,7 +23927,7 @@
           0.301
         ]
       },
-      "renderedAt": "2026-12-08T15:13:28.437Z",
+      "renderedAt": "2026-12-10T03:48:36.829Z",
       "status": "rendered",
       "previews": [
         {
@@ -24018,7 +23992,7 @@
           0.5
         ]
       },
-      "renderedAt": "2026-12-08T15:13:45.437Z",
+      "renderedAt": "2026-12-10T03:48:37.209Z",
       "status": "rendered",
       "previews": [
         {
@@ -24083,7 +24057,7 @@
           0.384
         ]
       },
-      "renderedAt": "2026-12-08T15:13:34.744Z",
+      "renderedAt": "2026-12-10T03:48:37.591Z",
       "status": "rendered",
       "previews": [
         {
@@ -24138,72 +24112,72 @@
       },
       "signature": "de270853726ab014c0d9",
       "kitVersion": 1,
-      "triangles": 144,
+      "triangles": 4500,
       "bounds": {
         "min": [
-          -0.99,
+          -0.775,
           0,
           -0.25
         ],
         "max": [
-          0.99,
-          0.585,
-          0.25
+          0.775,
+          0.705,
+          0.249
         ]
       },
-      "renderedAt": "2026-12-01T09:37:08.690Z",
+      "renderedAt": "2026-12-10T03:48:38.070Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#b07a44",
+          "color": "#b8864f",
           "path": "/catalog-previews/world_patio_bench.png",
-          "sha256": "68a810ae76ebac3266b60cdbc4492e86453b34e27077db78b0fc87676b56e819",
-          "coverage": 0.0954,
+          "sha256": "cf6483673a7a55ad9f6e0075ea49350826879d984f68835e5833bfee0eebe6b3",
+          "coverage": 0.1258,
           "bounds": {
-            "minX": 55,
-            "minY": 155,
-            "maxX": 455,
-            "maxY": 358
+            "minX": 38,
+            "minY": 114,
+            "maxX": 473,
+            "maxY": 400
           }
         },
         {
           "colorIndex": 1,
           "color": "#8f8b80",
           "path": "/catalog-previews/world_patio_bench-1.png",
-          "sha256": "7d426f6f2e1cae89f78fcf14a3fcc0ebe8dcc2ae45b9732d1b4ade5749326318",
-          "coverage": 0.0954,
+          "sha256": "b9a5fcaca5841bde9f6d36436d45246ecee3f3eb7f232429121ca02b1f7da92b",
+          "coverage": 0.1258,
           "bounds": {
-            "minX": 55,
-            "minY": 155,
-            "maxX": 455,
-            "maxY": 358
+            "minX": 38,
+            "minY": 114,
+            "maxX": 473,
+            "maxY": 400
           }
         },
         {
           "colorIndex": 2,
           "color": "#7a5a3c",
           "path": "/catalog-previews/world_patio_bench-2.png",
-          "sha256": "d8f1d606ff13f865c694348a47dd5e8f7802f1bc91aeeb213414e998ab963690",
-          "coverage": 0.0954,
+          "sha256": "8f7f3edc46df1ab0a9a2e93c3dbc41c76eaa5e1bebdd79e52eb3a4689cdaa198",
+          "coverage": 0.1258,
           "bounds": {
-            "minX": 55,
-            "minY": 155,
-            "maxX": 455,
-            "maxY": 358
+            "minX": 38,
+            "minY": 114,
+            "maxX": 473,
+            "maxY": 400
           }
         },
         {
           "colorIndex": 3,
           "color": "#d5c5ab",
           "path": "/catalog-previews/world_patio_bench-3.png",
-          "sha256": "05f37d4caff9536f53eb461235af84a4e7640862573b6cc328701ffc23517daf",
-          "coverage": 0.0954,
+          "sha256": "0a05ca07ed4ec77c108bd3b684aeacf9ea3ea833f96f3316f52b8e31a5f94835",
+          "coverage": 0.1258,
           "bounds": {
-            "minX": 55,
-            "minY": 155,
-            "maxX": 455,
-            "maxY": 358
+            "minX": 38,
+            "minY": 114,
+            "maxX": 473,
+            "maxY": 400
           }
         }
       ]
@@ -24229,7 +24203,7 @@
           0.16
         ]
       },
-      "renderedAt": "2026-12-01T09:37:09.551Z",
+      "renderedAt": "2026-12-10T03:48:38.581Z",
       "status": "rendered",
       "previews": [
         {
@@ -24307,14 +24281,14 @@
           0.109
         ]
       },
-      "renderedAt": "2026-12-08T15:13:50.158Z",
+      "renderedAt": "2026-12-10T03:48:38.702Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#2a2b2f",
           "path": "/catalog-previews/world_patio_string_lights.png",
-          "sha256": "db082df6dbff71ab7e62c0dfa24b2756b436604464c6306c6ab84c92db03317f",
+          "sha256": "b10ae1666cba893a1a67949aac50501cdf24aaedb4a81149b606876d6ab4488c",
           "coverage": 0.025,
           "bounds": {
             "minX": 65,
@@ -24327,7 +24301,7 @@
           "colorIndex": 1,
           "color": "#8a4a2a",
           "path": "/catalog-previews/world_patio_string_lights-1.png",
-          "sha256": "0cfe7435101bca9d8a529dbfdb0a4af6cc3c000bcae862a8942f91465b08f56e",
+          "sha256": "f12ca03fa488da3891c2db9da5d59d3968e9c45c859a9f4ee84d69b757a4b4e3",
           "coverage": 0.025,
           "bounds": {
             "minX": 65,
@@ -24340,7 +24314,7 @@
           "colorIndex": 2,
           "color": "#4a4c51",
           "path": "/catalog-previews/world_patio_string_lights-2.png",
-          "sha256": "f9fd20a2ca52a5d3eb6a1a6eea413fa925f6846cc6aa4fdfff2679ea0ea97c1d",
+          "sha256": "d95571ce750521faaadbd5005e6026d18e45f21a6bd9aae893205178644a9867",
           "coverage": 0.025,
           "bounds": {
             "minX": 65,
@@ -24374,14 +24348,14 @@
           0.33
         ]
       },
-      "renderedAt": "2026-12-01T09:37:10.237Z",
+      "renderedAt": "2026-12-10T03:48:39.123Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#b07a44",
+          "color": "#b8864f",
           "path": "/catalog-previews/world_patio_side_table.png",
-          "sha256": "ae173fc77da7c8e9808a30591f6d837351b266e74879f87f530e1413f026ce62",
+          "sha256": "5747a2762557e34da9cc25031116615c514bfc832b5f9c99a2f3006b5b8067e3",
           "coverage": 0.1884,
           "bounds": {
             "minX": 85,
@@ -24456,14 +24430,14 @@
           0.982
         ]
       },
-      "renderedAt": "2026-12-01T09:37:11.268Z",
+      "renderedAt": "2026-12-10T03:48:39.583Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#ded5c4",
+          "color": "#8f877b",
           "path": "/catalog-previews/world_patio_rug.png",
-          "sha256": "a3d1097c10558c79c8070784ac04e91f9ae2f5519571e63369cc23f2a7c54085",
+          "sha256": "f16b2e75253b986343f436ba9c0f8262fddc3872ca8fa5548fa9f880c6fb9279",
           "coverage": 0.3171,
           "bounds": {
             "minX": 37,
@@ -24474,9 +24448,9 @@
         },
         {
           "colorIndex": 1,
-          "color": "#6a7683",
+          "color": "#c9c2b6",
           "path": "/catalog-previews/world_patio_rug-1.png",
-          "sha256": "aea60471888c0c10cad0ac0fa0e9d9d1df8a2f4d7eba771be1b6aae8652b3206",
+          "sha256": "42d913650b7b3cbba9b0111268f26a4b7f8844e0f293b32b589d47a083dd9cce",
           "coverage": 0.3171,
           "bounds": {
             "minX": 37,
@@ -24487,35 +24461,9 @@
         },
         {
           "colorIndex": 2,
-          "color": "#dfa7b4",
+          "color": "#4a4c51",
           "path": "/catalog-previews/world_patio_rug-2.png",
-          "sha256": "be554b82c05897c06a0a110c735d9d3145271289f32dbb22095d030a94c1eeca",
-          "coverage": 0.3171,
-          "bounds": {
-            "minX": 37,
-            "minY": 103,
-            "maxX": 474,
-            "maxY": 409
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#8fb6d6",
-          "path": "/catalog-previews/world_patio_rug-3.png",
-          "sha256": "67ef3bc80ea8ef2c1ea66ceca31872727d77f9abf0945f678aa359e3eaf87338",
-          "coverage": 0.3171,
-          "bounds": {
-            "minX": 37,
-            "minY": 103,
-            "maxX": 474,
-            "maxY": 409
-          }
-        },
-        {
-          "colorIndex": 4,
-          "color": "#33363c",
-          "path": "/catalog-previews/world_patio_rug-4.png",
-          "sha256": "8b9b3718cb9d1d50cf9925fe2063583115884ae3c784ec22fd2c8a78e06a605a",
+          "sha256": "f18fe835a80d1d40db72b1807baca136a0e558b29c47c3527f1761146a525ad5",
           "coverage": 0.3171,
           "bounds": {
             "minX": 37,
@@ -24550,7 +24498,7 @@
           0.35
         ]
       },
-      "renderedAt": "2026-12-01T09:37:11.893Z",
+      "renderedAt": "2026-12-10T03:48:40.088Z",
       "status": "rendered",
       "previews": [
         {
@@ -24644,7 +24592,7 @@
           0.35
         ]
       },
-      "renderedAt": "2026-12-01T09:37:12.578Z",
+      "renderedAt": "2026-12-10T03:48:40.547Z",
       "status": "rendered",
       "previews": [
         {
@@ -24735,7 +24683,7 @@
           0.16
         ]
       },
-      "renderedAt": "2026-12-01T09:37:13.327Z",
+      "renderedAt": "2026-12-10T03:48:41.149Z",
       "status": "rendered",
       "previews": [
         {
@@ -24828,7 +24776,7 @@
           0.216
         ]
       },
-      "renderedAt": "2026-12-08T14:23:08.443Z",
+      "renderedAt": "2026-12-10T03:48:41.372Z",
       "status": "rendered",
       "previews": [
         {
@@ -24908,7 +24856,7 @@
           0.216
         ]
       },
-      "renderedAt": "2026-12-08T14:23:08.691Z",
+      "renderedAt": "2026-12-10T03:48:41.571Z",
       "status": "rendered",
       "previews": [
         {
@@ -24975,7 +24923,7 @@
           0.216
         ]
       },
-      "renderedAt": "2026-12-08T14:23:09.007Z",
+      "renderedAt": "2026-12-10T03:48:41.745Z",
       "status": "rendered",
       "previews": [
         {
@@ -25040,7 +24988,7 @@
           0.399
         ]
       },
-      "renderedAt": "2026-12-08T14:23:14.482Z",
+      "renderedAt": "2026-12-10T03:48:43.122Z",
       "status": "rendered",
       "previews": [
         {
@@ -25133,7 +25081,7 @@
           0.23
         ]
       },
-      "renderedAt": "2026-12-08T14:23:14.829Z",
+      "renderedAt": "2026-12-10T03:48:43.434Z",
       "status": "rendered",
       "previews": [
         {
@@ -25213,7 +25161,7 @@
           0.27
         ]
       },
-      "renderedAt": "2026-12-08T14:23:15.041Z",
+      "renderedAt": "2026-12-10T03:48:43.699Z",
       "status": "rendered",
       "previews": [
         {
@@ -25293,7 +25241,7 @@
           0.209
         ]
       },
-      "renderedAt": "2026-12-08T14:23:15.399Z",
+      "renderedAt": "2026-12-10T03:48:44.095Z",
       "status": "rendered",
       "previews": [
         {
@@ -25375,7 +25323,7 @@
           1.01
         ]
       },
-      "renderedAt": "2026-12-01T09:37:16.730Z",
+      "renderedAt": "2026-12-10T03:48:44.353Z",
       "status": "rendered",
       "previews": [
         {
@@ -25458,7 +25406,7 @@
           1.43
         ]
       },
-      "renderedAt": "2026-12-01T09:37:17.156Z",
+      "renderedAt": "2026-12-10T03:48:44.566Z",
       "status": "rendered",
       "previews": [
         {
@@ -25540,7 +25488,7 @@
           1.51
         ]
       },
-      "renderedAt": "2026-12-01T09:37:17.535Z",
+      "renderedAt": "2026-12-10T03:48:44.769Z",
       "status": "rendered",
       "previews": [
         {
@@ -25623,7 +25571,7 @@
           0.41
         ]
       },
-      "renderedAt": "2026-12-01T09:37:18.049Z",
+      "renderedAt": "2026-12-10T03:48:45.125Z",
       "status": "rendered",
       "previews": [
         {
@@ -25706,7 +25654,7 @@
           0.51
         ]
       },
-      "renderedAt": "2026-12-01T09:37:18.547Z",
+      "renderedAt": "2026-12-10T03:48:45.444Z",
       "status": "rendered",
       "previews": [
         {
@@ -25789,7 +25737,7 @@
           0.56
         ]
       },
-      "renderedAt": "2026-12-01T09:37:19.083Z",
+      "renderedAt": "2026-12-10T03:48:45.698Z",
       "status": "rendered",
       "previews": [
         {
@@ -25867,7 +25815,7 @@
           0.16
         ]
       },
-      "renderedAt": "2026-12-01T09:37:19.573Z",
+      "renderedAt": "2026-12-10T03:48:46.012Z",
       "status": "rendered",
       "previews": [
         {
@@ -25947,7 +25895,7 @@
           0.16
         ]
       },
-      "renderedAt": "2026-12-01T09:37:19.884Z",
+      "renderedAt": "2026-12-10T03:48:46.305Z",
       "status": "rendered",
       "previews": [
         {
@@ -26040,7 +25988,7 @@
           0.16
         ]
       },
-      "renderedAt": "2026-12-01T09:37:20.177Z",
+      "renderedAt": "2026-12-10T03:48:46.483Z",
       "status": "rendered",
       "previews": [
         {
@@ -26131,7 +26079,7 @@
           0.718
         ]
       },
-      "renderedAt": "2026-12-08T14:22:53.219Z",
+      "renderedAt": "2026-12-10T03:48:47.032Z",
       "status": "rendered",
       "previews": [
         {
@@ -26196,7 +26144,7 @@
           0.28
         ]
       },
-      "renderedAt": "2026-12-01T09:37:20.896Z",
+      "renderedAt": "2026-12-10T03:48:47.351Z",
       "status": "rendered",
       "previews": [
         {
@@ -26274,7 +26222,7 @@
           0.248
         ]
       },
-      "renderedAt": "2026-12-08T14:22:58.204Z",
+      "renderedAt": "2026-12-10T03:48:47.886Z",
       "status": "rendered",
       "previews": [
         {
@@ -26352,7 +26300,7 @@
           0.187
         ]
       },
-      "renderedAt": "2026-12-08T14:23:03.340Z",
+      "renderedAt": "2026-12-10T03:48:48.101Z",
       "status": "rendered",
       "previews": [
         {
@@ -26432,7 +26380,7 @@
           1.655
         ]
       },
-      "renderedAt": "2026-12-08T14:45:45.013Z",
+      "renderedAt": "2026-12-10T03:48:48.950Z",
       "status": "rendered",
       "previews": [
         {
@@ -26512,7 +26460,7 @@
           1.022
         ]
       },
-      "renderedAt": "2026-12-08T14:45:45.429Z",
+      "renderedAt": "2026-12-10T03:48:49.437Z",
       "status": "rendered",
       "previews": [
         {
@@ -26592,7 +26540,7 @@
           0.717
         ]
       },
-      "renderedAt": "2026-12-08T14:45:45.732Z",
+      "renderedAt": "2026-12-10T03:48:49.768Z",
       "status": "rendered",
       "previews": [
         {
@@ -26659,59 +26607,59 @@
       },
       "signature": "59108c40bffa499d84fb",
       "kitVersion": 1,
-      "triangles": 7300,
+      "triangles": 7556,
       "bounds": {
         "min": [
-          -1.518,
-          0.289,
-          -1.831
+          -1.717,
+          0.279,
+          -1.47
         ],
         "max": [
-          1.616,
-          4.911,
-          1.698
+          1.74,
+          4.916,
+          1.945
         ]
       },
-      "renderedAt": "2026-12-08T14:45:46.035Z",
+      "renderedAt": "2026-12-10T03:48:50.167Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#457a26",
           "path": "/catalog-previews/world_palm_tree.png",
-          "sha256": "7bf86844d9b93b771ed579bee8fd8ab42573090de95e694d1b7472688efc2672",
-          "coverage": 0.0684,
+          "sha256": "23a621910cbfd5dcc479cf5345f09c0b5df8dda93cf0d495c8d233ea6fb55ecf",
+          "coverage": 0.0812,
           "bounds": {
-            "minX": 131,
-            "minY": 68,
-            "maxX": 395,
-            "maxY": 420
+            "minX": 124,
+            "minY": 72,
+            "maxX": 393,
+            "maxY": 422
           }
         },
         {
           "colorIndex": 1,
           "color": "#33642a",
           "path": "/catalog-previews/world_palm_tree-1.png",
-          "sha256": "fffa8295c0a313b3b18bc6db01f96057bc7523038cc009222636bdb0e6fae81a",
-          "coverage": 0.0684,
+          "sha256": "3f1f2139bc20442723cc22c925e4fd45da8568a1cc352d225b0dcbad11bbd3b4",
+          "coverage": 0.0812,
           "bounds": {
-            "minX": 131,
-            "minY": 68,
-            "maxX": 395,
-            "maxY": 420
+            "minX": 124,
+            "minY": 72,
+            "maxX": 393,
+            "maxY": 422
           }
         },
         {
           "colorIndex": 2,
           "color": "#74824b",
           "path": "/catalog-previews/world_palm_tree-2.png",
-          "sha256": "da53e400c530ae9895b6e656b1ea7e685c7ac83874ee4eed9acf970a94adc6b7",
-          "coverage": 0.0684,
+          "sha256": "0a7d8f874d1537d98051a8d037c4fc3a180ed77f3b18d57afc0bcdd2a66f78fe",
+          "coverage": 0.0812,
           "bounds": {
-            "minX": 131,
-            "minY": 68,
-            "maxX": 395,
-            "maxY": 420
+            "minX": 124,
+            "minY": 72,
+            "maxX": 393,
+            "maxY": 422
           }
         }
       ]
@@ -26726,59 +26674,59 @@
       },
       "signature": "5675662edd60171e6d0d",
       "kitVersion": 1,
-      "triangles": 3524,
+      "triangles": 6580,
       "bounds": {
         "min": [
-          -0.526,
+          -0.655,
           0.001,
-          -0.507
+          -0.651
         ],
         "max": [
-          0.496,
-          0.691,
-          0.46
+          0.632,
+          0.761,
+          0.681
         ]
       },
-      "renderedAt": "2026-12-08T14:45:46.295Z",
+      "renderedAt": "2026-12-10T03:48:50.525Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#457a26",
           "path": "/catalog-previews/world_cycad.png",
-          "sha256": "887ba31231bde26435a01221c6b67a9f052d43685bfa8e5629584d84293397bf",
-          "coverage": 0.092,
+          "sha256": "fd385a20c343b2103521b52775c1869dd1475fc1503b6712980f714cb759dca9",
+          "coverage": 0.1277,
           "bounds": {
-            "minX": 100,
-            "minY": 134,
-            "maxX": 410,
-            "maxY": 350
+            "minX": 95,
+            "minY": 140,
+            "maxX": 416,
+            "maxY": 343
           }
         },
         {
           "colorIndex": 1,
           "color": "#33642a",
           "path": "/catalog-previews/world_cycad-1.png",
-          "sha256": "6ea78f72ad0e4dee1e2ee15025dccdc616f4ef310f6f0eebe67099e32a653425",
-          "coverage": 0.092,
+          "sha256": "ffc54442b4bfe8330208994c0fb41a081a235024fa0f88569c79da8741336c59",
+          "coverage": 0.1277,
           "bounds": {
-            "minX": 100,
-            "minY": 134,
-            "maxX": 410,
-            "maxY": 350
+            "minX": 95,
+            "minY": 140,
+            "maxX": 416,
+            "maxY": 343
           }
         },
         {
           "colorIndex": 2,
           "color": "#74824b",
           "path": "/catalog-previews/world_cycad-2.png",
-          "sha256": "03b5fd281e22ed174e4c0536e481fab6987b29fa816310ca5ebf98301abc7f7b",
-          "coverage": 0.092,
+          "sha256": "090ccf88fa24e5152a68689feaddf15f3fdba5e7498d2ca7283e02fae9ce0d98",
+          "coverage": 0.1277,
           "bounds": {
-            "minX": 100,
-            "minY": 134,
-            "maxX": 410,
-            "maxY": 350
+            "minX": 95,
+            "minY": 140,
+            "maxX": 416,
+            "maxY": 343
           }
         }
       ]
@@ -26806,7 +26754,7 @@
           0.447
         ]
       },
-      "renderedAt": "2026-12-08T14:45:46.927Z",
+      "renderedAt": "2026-12-10T03:48:51.137Z",
       "status": "rendered",
       "previews": [
         {
@@ -26886,7 +26834,7 @@
           0.438
         ]
       },
-      "renderedAt": "2026-12-08T14:45:47.395Z",
+      "renderedAt": "2026-12-10T03:48:51.716Z",
       "status": "rendered",
       "previews": [
         {
@@ -26968,7 +26916,7 @@
           0.38
         ]
       },
-      "renderedAt": "2026-12-08T14:45:48.250Z",
+      "renderedAt": "2026-12-10T03:48:52.740Z",
       "status": "rendered",
       "previews": [
         {
@@ -27048,7 +26996,7 @@
           0.497
         ]
       },
-      "renderedAt": "2026-12-08T14:45:48.850Z",
+      "renderedAt": "2026-12-10T03:48:53.524Z",
       "status": "rendered",
       "previews": [
         {
@@ -27128,7 +27076,7 @@
           0.327
         ]
       },
-      "renderedAt": "2026-12-08T14:45:49.703Z",
+      "renderedAt": "2026-12-10T03:48:54.576Z",
       "status": "rendered",
       "previews": [
         {
@@ -27208,7 +27156,7 @@
           0.246
         ]
       },
-      "renderedAt": "2026-12-08T14:45:50.437Z",
+      "renderedAt": "2026-12-10T03:48:55.185Z",
       "status": "rendered",
       "previews": [
         {
@@ -27276,56 +27224,56 @@
       "triangles": 320,
       "bounds": {
         "min": [
-          -0.415,
-          0.003,
-          -0.325
+          -0.432,
+          0.005,
+          -0.321
         ],
         "max": [
-          0.487,
-          0.563,
-          0.36
+          0.493,
+          0.582,
+          0.369
         ]
       },
-      "renderedAt": "2026-12-08T14:45:50.567Z",
+      "renderedAt": "2026-12-10T03:48:55.305Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#8e887e",
+          "color": "#706b64",
           "path": "/catalog-previews/world_boulder_large.png",
-          "sha256": "df14665ba5e921801d28dc1534613b9e8b32afb5503992b181e55dc8857dd863",
-          "coverage": 0.1272,
+          "sha256": "886355a51f4f0f1f8a14b84698b6b9e0022fa5ba0c398d14c61e34a41a8bc2e2",
+          "coverage": 0.1188,
           "bounds": {
             "minX": 134,
-            "minY": 175,
-            "maxX": 376,
-            "maxY": 359
+            "minY": 178,
+            "maxX": 371,
+            "maxY": 361
           }
         },
         {
           "colorIndex": 1,
           "color": "#b3a183",
           "path": "/catalog-previews/world_boulder_large-1.png",
-          "sha256": "15c24d686bf597de70bd66c5555f0eb7272924ceccfc71dd9f5a9f25002068a2",
-          "coverage": 0.1272,
+          "sha256": "d34751ba63229b0f82130e1d70f8aee0d7e7f91e5c3551d86c22935fdd8cd29c",
+          "coverage": 0.1188,
           "bounds": {
             "minX": 134,
-            "minY": 175,
-            "maxX": 376,
-            "maxY": 359
+            "minY": 178,
+            "maxX": 371,
+            "maxY": 361
           }
         },
         {
           "colorIndex": 2,
           "color": "#55575b",
           "path": "/catalog-previews/world_boulder_large-2.png",
-          "sha256": "8120514bdeaabc8e91a3d6f75cee3c6483b0886379e9ce12e2f8454ea3fad2cd",
-          "coverage": 0.1272,
+          "sha256": "ed60c94276ebd882fd900ea332bb72275a400db071da3032eaf0550e1107c007",
+          "coverage": 0.1188,
           "bounds": {
             "minX": 134,
-            "minY": 175,
-            "maxX": 376,
-            "maxY": 359
+            "minY": 178,
+            "maxX": 371,
+            "maxY": 361
           }
         }
       ]
@@ -27343,56 +27291,56 @@
       "triangles": 1280,
       "bounds": {
         "min": [
-          -0.472,
+          -0.478,
           0,
-          -0.243
+          -0.247
         ],
         "max": [
-          0.467,
-          0.443,
-          0.355
+          0.477,
+          0.45,
+          0.358
         ]
       },
-      "renderedAt": "2026-12-08T14:45:50.706Z",
+      "renderedAt": "2026-12-10T03:48:55.445Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#8e887e",
+          "color": "#706b64",
           "path": "/catalog-previews/world_rock_cluster.png",
-          "sha256": "a953d2274ccbad7b4855778e1f8eb9ea5dbc7316ead4dab2b2680e19b8f6e7dd",
-          "coverage": 0.1479,
+          "sha256": "f91ac568f7b64f99e159b78c7d5f68e88b73040c003ae487e84f2fcaccca9f1c",
+          "coverage": 0.1474,
           "bounds": {
-            "minX": 116,
-            "minY": 163,
+            "minX": 117,
+            "minY": 161,
             "maxX": 426,
-            "maxY": 367
+            "maxY": 368
           }
         },
         {
           "colorIndex": 1,
           "color": "#b3a183",
           "path": "/catalog-previews/world_rock_cluster-1.png",
-          "sha256": "4d2088187129e81693a58362f2f103b7939dfc42910948c16bb489c768520cd8",
-          "coverage": 0.1479,
+          "sha256": "1200447ffb22ff196e3455ead6e6f395ce48dc8e3c143326ae63c2dcb2cd9f94",
+          "coverage": 0.1474,
           "bounds": {
-            "minX": 116,
-            "minY": 163,
+            "minX": 117,
+            "minY": 161,
             "maxX": 426,
-            "maxY": 367
+            "maxY": 368
           }
         },
         {
           "colorIndex": 2,
           "color": "#55575b",
           "path": "/catalog-previews/world_rock_cluster-2.png",
-          "sha256": "4417d1a92804fe21bbdd818aac1cca46c8e76d02bd0eff2eef7e4ff87ae8e269",
-          "coverage": 0.1479,
+          "sha256": "bd3b5562e36197cefe9ac46c2ed82e4a886c9875d5f384cb0fbcea4053e5040c",
+          "coverage": 0.1474,
           "bounds": {
-            "minX": 116,
-            "minY": 163,
+            "minX": 117,
+            "minY": 161,
             "maxX": 426,
-            "maxY": 367
+            "maxY": 368
           }
         }
       ]
@@ -27414,18 +27362,18 @@
         ],
         "max": [
           0.48,
-          0.137,
+          0.138,
           0.334
         ]
       },
-      "renderedAt": "2026-12-08T14:45:50.953Z",
+      "renderedAt": "2026-12-10T03:48:55.628Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#8e887e",
+          "color": "#706b64",
           "path": "/catalog-previews/world_stepping_stone.png",
-          "sha256": "5c7cac22937d1288fb7d7cd862dfdd83e0f277d55edb088a9728ac871c9c10ac",
+          "sha256": "c96a48848f5458e0ffb7e2218fd8f53efa16eb40700edc5a77ab3dc8c7ae6dad",
           "coverage": 0.2782,
           "bounds": {
             "minX": 66,
@@ -27438,7 +27386,7 @@
           "colorIndex": 1,
           "color": "#b3a183",
           "path": "/catalog-previews/world_stepping_stone-1.png",
-          "sha256": "a6a4d59d381ac6a6de2cb19cbf8d10a8d80e78b084d56e08274b1b31d98c7c8f",
+          "sha256": "d87bb0b0c4e664decde8dc963e72985b8ed10f47b381e7523ad581002818c21b",
           "coverage": 0.2782,
           "bounds": {
             "minX": 66,
@@ -27451,7 +27399,7 @@
           "colorIndex": 2,
           "color": "#55575b",
           "path": "/catalog-previews/world_stepping_stone-2.png",
-          "sha256": "adedf0c5e13366741f0d5c29746d8c20234bc9ce682a19671a54a6f63d90873d",
+          "sha256": "804511fc66433d46f5306025c02aa8856bc7f578b6e17b9d1e86f755f4ab0d91",
           "coverage": 0.2782,
           "bounds": {
             "minX": 66,
@@ -27483,7 +27431,7 @@
           0.226
         ]
       },
-      "renderedAt": "2026-12-08T14:45:51.320Z",
+      "renderedAt": "2026-12-10T03:48:55.957Z",
       "status": "rendered",
       "previews": [
         {
@@ -27548,7 +27496,7 @@
           0.271
         ]
       },
-      "renderedAt": "2026-12-08T14:45:51.924Z",
+      "renderedAt": "2026-12-10T03:48:56.487Z",
       "status": "rendered",
       "previews": [
         {
@@ -27628,7 +27576,7 @@
           0.929
         ]
       },
-      "renderedAt": "2026-12-08T15:05:47.183Z",
+      "renderedAt": "2026-12-10T03:48:57.150Z",
       "status": "rendered",
       "previews": [
         {
@@ -27695,14 +27643,14 @@
           1.91
         ]
       },
-      "renderedAt": "2026-12-08T15:05:49.665Z",
+      "renderedAt": "2026-12-10T03:48:58.226Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#a0573c",
           "path": "/catalog-previews/world_shop_brick_awning.png",
-          "sha256": "9940b121d0dbe35e67eeb2739c1f201c0c21cb94d91ad4998bed6da8be94158c",
+          "sha256": "01b6a0425879f942518c90841e2459f39071d9594adeea07e7390d4e041745c2",
           "coverage": 0.5611,
           "bounds": {
             "minX": 36,
@@ -27715,7 +27663,7 @@
           "colorIndex": 1,
           "color": "#8a4a33",
           "path": "/catalog-previews/world_shop_brick_awning-1.png",
-          "sha256": "d4a4fca8391045867b3226de064fc4b541fcbbbe56e5cbe50d5dadaaea3cce26",
+          "sha256": "ae0728e3cfcb918ace16ebd9ebf129d87f20b9a0e2044d4edddfa42068670d69",
           "coverage": 0.5611,
           "bounds": {
             "minX": 36,
@@ -27728,7 +27676,7 @@
           "colorIndex": 2,
           "color": "#ded6c8",
           "path": "/catalog-previews/world_shop_brick_awning-2.png",
-          "sha256": "eef96fdfcff7ef00bd8b626fd2ac22610b19bd0a682cd06a3f60b01125e8c5c6",
+          "sha256": "f1923d74ff0762c4fc16d2349fd7d1d9df19623fde8acc90ad8562ef743113a3",
           "coverage": 0.5611,
           "bounds": {
             "minX": 36,
@@ -27741,7 +27689,7 @@
           "colorIndex": 3,
           "color": "#c9a987",
           "path": "/catalog-previews/world_shop_brick_awning-3.png",
-          "sha256": "25b9f677edcf8fd649a090c347fa1f10f69897dd4eac3946a363cc1a2b30da79",
+          "sha256": "ebc0003499e4c0e47b47fc1d17c82b24136dd03e5541a682526a0b633eae4051",
           "coverage": 0.5611,
           "bounds": {
             "minX": 36,
@@ -27775,7 +27723,7 @@
           1.11
         ]
       },
-      "renderedAt": "2026-12-08T15:05:50.958Z",
+      "renderedAt": "2026-12-10T03:48:59.137Z",
       "status": "rendered",
       "previews": [
         {
@@ -27842,14 +27790,14 @@
           1
         ]
       },
-      "renderedAt": "2026-12-08T15:05:52.616Z",
+      "renderedAt": "2026-12-10T03:49:00.253Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#a0573c",
           "path": "/catalog-previews/world_shop_brick_two_storey.png",
-          "sha256": "7cb4975dd215a78b826477554e4e4ae2d0149600fe50371bc5492610daf03ec0",
+          "sha256": "3562824f42913b100aa5d9a90015d8e026b7ff770529686e03811ca23b982ddd",
           "coverage": 0.6128,
           "bounds": {
             "minX": 55,
@@ -27862,7 +27810,7 @@
           "colorIndex": 1,
           "color": "#8a4a33",
           "path": "/catalog-previews/world_shop_brick_two_storey-1.png",
-          "sha256": "4f73dfef4db413300cf4e1075a6d3b9d55521652f10482b3355e546eec691af2",
+          "sha256": "800fe52c0e024fde3e6df71d74e7770fdae1e313b662f82c70489cc8051add23",
           "coverage": 0.6128,
           "bounds": {
             "minX": 55,
@@ -27875,7 +27823,7 @@
           "colorIndex": 2,
           "color": "#ded6c8",
           "path": "/catalog-previews/world_shop_brick_two_storey-2.png",
-          "sha256": "fdaa3adc52fa09cd098b61d40b11c94f903d06f3c69e4d9f278c88aac361cb62",
+          "sha256": "341e9d9dc9a70b33a0b047e7c06cdd7809cbcfd5272f6ec0c73cbcd460bfaf72",
           "coverage": 0.6128,
           "bounds": {
             "minX": 55,
@@ -27888,7 +27836,7 @@
           "colorIndex": 3,
           "color": "#c9a987",
           "path": "/catalog-previews/world_shop_brick_two_storey-3.png",
-          "sha256": "043d55ed225d124b308ea6f0dc97c63c2dfbdebce9de25e53184257cd8ede7f3",
+          "sha256": "8c6aa4525d7c37e172e4568ae93c0821a7f288b58693ded8023ccf8373e9d823",
           "coverage": 0.6128,
           "bounds": {
             "minX": 55,
@@ -27922,7 +27870,7 @@
           0.82
         ]
       },
-      "renderedAt": "2026-12-08T15:05:54.347Z",
+      "renderedAt": "2026-12-10T03:49:00.871Z",
       "status": "rendered",
       "previews": [
         {
@@ -27989,7 +27937,7 @@
           0.9
         ]
       },
-      "renderedAt": "2026-12-08T15:05:57.529Z",
+      "renderedAt": "2026-12-10T03:49:01.367Z",
       "status": "rendered",
       "previews": [
         {
@@ -28057,7 +28005,7 @@
           0.729
         ]
       },
-      "renderedAt": "2026-12-08T15:05:58.325Z",
+      "renderedAt": "2026-12-10T03:49:02.111Z",
       "status": "rendered",
       "previews": [
         {
@@ -28124,7 +28072,7 @@
           0.729
         ]
       },
-      "renderedAt": "2026-12-08T15:05:58.940Z",
+      "renderedAt": "2026-12-10T03:49:02.631Z",
       "status": "rendered",
       "previews": [
         {
@@ -28189,7 +28137,7 @@
           1.529
         ]
       },
-      "renderedAt": "2026-12-08T15:06:04.362Z",
+      "renderedAt": "2026-12-10T03:49:02.954Z",
       "status": "rendered",
       "previews": [
         {
@@ -28256,7 +28204,7 @@
           1.518
         ]
       },
-      "renderedAt": "2026-12-08T15:06:04.639Z",
+      "renderedAt": "2026-12-10T03:49:03.216Z",
       "status": "rendered",
       "previews": [
         {
@@ -28321,7 +28269,7 @@
           0.61
         ]
       },
-      "renderedAt": "2026-12-08T15:06:09.926Z",
+      "renderedAt": "2026-12-10T03:49:03.406Z",
       "status": "rendered",
       "previews": [
         {
@@ -28386,7 +28334,7 @@
           0.61
         ]
       },
-      "renderedAt": "2026-12-08T15:06:10.093Z",
+      "renderedAt": "2026-12-10T03:49:03.640Z",
       "status": "rendered",
       "previews": [
         {
@@ -28453,7 +28401,7 @@
           0.379
         ]
       },
-      "renderedAt": "2026-12-08T15:06:18.335Z",
+      "renderedAt": "2026-12-10T03:49:04.300Z",
       "status": "rendered",
       "previews": [
         {
@@ -28520,7 +28468,7 @@
           0.379
         ]
       },
-      "renderedAt": "2026-12-08T15:06:19.351Z",
+      "renderedAt": "2026-12-10T03:49:04.900Z",
       "status": "rendered",
       "previews": [
         {
@@ -28585,7 +28533,7 @@
           0.325
         ]
       },
-      "renderedAt": "2026-12-08T15:06:30.153Z",
+      "renderedAt": "2026-12-10T03:49:05.294Z",
       "status": "rendered",
       "previews": [
         {
@@ -28650,7 +28598,7 @@
           0.348
         ]
       },
-      "renderedAt": "2026-12-08T15:06:41.325Z",
+      "renderedAt": "2026-12-10T03:49:05.655Z",
       "status": "rendered",
       "previews": [
         {
@@ -28715,7 +28663,7 @@
           0.64
         ]
       },
-      "renderedAt": "2026-12-08T15:06:54.647Z",
+      "renderedAt": "2026-12-10T03:49:05.929Z",
       "status": "rendered",
       "previews": [
         {
@@ -28783,7 +28731,7 @@
           0.38
         ]
       },
-      "renderedAt": "2026-12-08T15:07:04.949Z",
+      "renderedAt": "2026-12-10T03:49:06.470Z",
       "status": "rendered",
       "previews": [
         {
@@ -28850,7 +28798,7 @@
           1.383
         ]
       },
-      "renderedAt": "2026-12-01T09:37:41.495Z",
+      "renderedAt": "2026-12-10T03:49:06.588Z",
       "status": "rendered",
       "previews": [
         {
@@ -28931,7 +28879,7 @@
           0.6
         ]
       },
-      "renderedAt": "2026-12-01T09:37:41.621Z",
+      "renderedAt": "2026-12-10T03:49:06.736Z",
       "status": "rendered",
       "previews": [
         {
@@ -29009,7 +28957,7 @@
           0.34
         ]
       },
-      "renderedAt": "2026-12-01T09:37:41.736Z",
+      "renderedAt": "2026-12-10T03:49:06.859Z",
       "status": "rendered",
       "previews": [
         {
@@ -29089,14 +29037,14 @@
           0.249
         ]
       },
-      "renderedAt": "2026-12-08T15:07:09.683Z",
+      "renderedAt": "2026-12-10T03:49:07.488Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#b07a44",
+          "color": "#b8864f",
           "path": "/catalog-previews/world_bench_timber.png",
-          "sha256": "6b75c994ef17258cb9b21d607fcd8452ffa5c30ef919d2b3a131579a69e7db98",
+          "sha256": "35102b664eb0c798e03c6b5ff4cd5206d961dc4d53e71d97b26cc3acf70aff98",
           "coverage": 0.2152,
           "bounds": {
             "minX": 38,
@@ -29169,7 +29117,7 @@
           0.249
         ]
       },
-      "renderedAt": "2026-12-08T15:07:10.077Z",
+      "renderedAt": "2026-12-10T03:49:07.914Z",
       "status": "rendered",
       "previews": [
         {
@@ -29249,7 +29197,7 @@
           0.265
         ]
       },
-      "renderedAt": "2026-12-08T15:07:16.029Z",
+      "renderedAt": "2026-12-10T03:49:08.273Z",
       "status": "rendered",
       "previews": [
         {
@@ -29329,7 +29277,7 @@
           0.239
         ]
       },
-      "renderedAt": "2026-12-08T15:07:17.284Z",
+      "renderedAt": "2026-12-10T03:49:08.670Z",
       "status": "rendered",
       "previews": [
         {
@@ -29407,7 +29355,7 @@
           0.258
         ]
       },
-      "renderedAt": "2026-12-08T15:07:23.792Z",
+      "renderedAt": "2026-12-10T03:49:08.939Z",
       "status": "rendered",
       "previews": [
         {
@@ -29472,7 +29420,7 @@
           0.855
         ]
       },
-      "renderedAt": "2026-12-08T15:07:30.631Z",
+      "renderedAt": "2026-12-10T03:49:10.003Z",
       "status": "rendered",
       "previews": [
         {
@@ -29550,7 +29498,7 @@
           0.304
         ]
       },
-      "renderedAt": "2026-12-08T15:07:40.749Z",
+      "renderedAt": "2026-12-10T03:49:10.281Z",
       "status": "rendered",
       "previews": [
         {
@@ -29617,7 +29565,7 @@
           0.12
         ]
       },
-      "renderedAt": "2026-12-01T09:37:44.922Z",
+      "renderedAt": "2026-12-10T03:49:10.410Z",
       "status": "rendered",
       "previews": [
         {
@@ -29697,7 +29645,7 @@
           0.12
         ]
       },
-      "renderedAt": "2026-12-01T09:37:45.079Z",
+      "renderedAt": "2026-12-10T03:49:10.518Z",
       "status": "rendered",
       "previews": [
         {
@@ -29777,7 +29725,7 @@
           0.05
         ]
       },
-      "renderedAt": "2026-12-01T09:37:45.323Z",
+      "renderedAt": "2026-12-10T03:49:10.689Z",
       "status": "rendered",
       "previews": [
         {
@@ -29857,12 +29805,12 @@
           0.07
         ]
       },
-      "renderedAt": "2026-12-01T09:37:45.600Z",
+      "renderedAt": "2026-12-10T03:49:10.828Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#b07a44",
+          "color": "#b8864f",
           "path": "/catalog-previews/world_fence_timber.png",
           "sha256": "b633e59887c6d6bb4c97c592f64074b202dbfc0735dcf34ea7446acb8b4333f9",
           "coverage": 0.1375,
@@ -29935,7 +29883,7 @@
           0.083
         ]
       },
-      "renderedAt": "2026-12-08T15:07:47.919Z",
+      "renderedAt": "2026-12-10T03:49:10.993Z",
       "status": "rendered",
       "previews": [
         {
@@ -30013,7 +29961,7 @@
           0.109
         ]
       },
-      "renderedAt": "2026-12-08T15:07:52.323Z",
+      "renderedAt": "2026-12-10T03:49:11.158Z",
       "status": "rendered",
       "previews": [
         {
@@ -30093,7 +30041,7 @@
           2
         ]
       },
-      "renderedAt": "2026-12-01T09:37:46.434Z",
+      "renderedAt": "2026-12-10T03:49:11.436Z",
       "status": "rendered",
       "previews": [
         {
@@ -30173,7 +30121,7 @@
           2
         ]
       },
-      "renderedAt": "2026-12-01T09:37:46.866Z",
+      "renderedAt": "2026-12-10T03:49:11.886Z",
       "status": "rendered",
       "previews": [
         {
@@ -30253,7 +30201,7 @@
           2
         ]
       },
-      "renderedAt": "2026-12-01T09:37:47.313Z",
+      "renderedAt": "2026-12-10T03:49:12.228Z",
       "status": "rendered",
       "previews": [
         {
@@ -30333,7 +30281,7 @@
           2.28
         ]
       },
-      "renderedAt": "2026-12-01T09:37:47.802Z",
+      "renderedAt": "2026-12-10T03:49:12.587Z",
       "status": "rendered",
       "previews": [
         {
@@ -30413,7 +30361,7 @@
           2
         ]
       },
-      "renderedAt": "2026-12-01T09:37:48.415Z",
+      "renderedAt": "2026-12-10T03:49:13.055Z",
       "status": "rendered",
       "previews": [
         {
@@ -30493,7 +30441,7 @@
           2
         ]
       },
-      "renderedAt": "2026-12-01T09:37:48.761Z",
+      "renderedAt": "2026-12-10T03:49:13.531Z",
       "status": "rendered",
       "previews": [
         {
@@ -30573,7 +30521,7 @@
           2
         ]
       },
-      "renderedAt": "2026-12-01T09:37:49.236Z",
+      "renderedAt": "2026-12-10T03:49:13.939Z",
       "status": "rendered",
       "previews": [
         {
@@ -30653,7 +30601,7 @@
           2
         ]
       },
-      "renderedAt": "2026-12-01T09:37:49.625Z",
+      "renderedAt": "2026-12-10T03:49:14.329Z",
       "status": "rendered",
       "previews": [
         {
@@ -30733,7 +30681,7 @@
           2
         ]
       },
-      "renderedAt": "2026-12-01T09:37:50.006Z",
+      "renderedAt": "2026-12-10T03:49:14.687Z",
       "status": "rendered",
       "previews": [
         {
@@ -30813,7 +30761,7 @@
           2
         ]
       },
-      "renderedAt": "2026-12-01T09:37:50.486Z",
+      "renderedAt": "2026-12-10T03:49:14.983Z",
       "status": "rendered",
       "previews": [
         {
@@ -30893,7 +30841,7 @@
           2
         ]
       },
-      "renderedAt": "2026-12-01T09:37:51.016Z",
+      "renderedAt": "2026-12-10T03:49:15.336Z",
       "status": "rendered",
       "previews": [
         {
@@ -30973,12 +30921,12 @@
           2
         ]
       },
-      "renderedAt": "2026-12-01T09:37:51.491Z",
+      "renderedAt": "2026-12-10T03:49:15.735Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#b07a44",
+          "color": "#b8864f",
           "path": "/catalog-previews/world_ground_herringbone.png",
           "sha256": "309ab7fc6ffeb3710977847d4427cbcd350c73751686d39f172313e75f2e4de9",
           "coverage": 0.4048,
@@ -31053,7 +31001,7 @@
           2
         ]
       },
-      "renderedAt": "2026-12-01T09:37:52.060Z",
+      "renderedAt": "2026-12-10T03:49:16.161Z",
       "status": "rendered",
       "previews": [
         {
@@ -31133,7 +31081,7 @@
           2
         ]
       },
-      "renderedAt": "2026-12-01T09:37:52.408Z",
+      "renderedAt": "2026-12-10T03:49:16.539Z",
       "status": "rendered",
       "previews": [
         {
@@ -31213,7 +31161,7 @@
           2
         ]
       },
-      "renderedAt": "2026-12-01T09:37:53.106Z",
+      "renderedAt": "2026-12-10T03:49:17.090Z",
       "status": "rendered",
       "previews": [
         {
@@ -31293,7 +31241,7 @@
           3.36
         ]
       },
-      "renderedAt": "2026-12-01T09:37:53.423Z",
+      "renderedAt": "2026-12-10T03:49:17.335Z",
       "status": "rendered",
       "previews": [
         {
@@ -31360,59 +31308,59 @@
       },
       "signature": "0a30b71bacc801521b53",
       "kitVersion": 1,
-      "triangles": 3068,
+      "triangles": 5064,
       "bounds": {
         "min": [
-          -0.31,
+          -0.34,
           0,
           -0.299
         ],
         "max": [
-          0.314,
-          1.493,
-          0.286
+          0.377,
+          1.478,
+          0.271
         ]
       },
-      "renderedAt": "2026-12-08T15:26:18.622Z",
+      "renderedAt": "2026-12-10T03:49:17.654Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#3c6b2b",
           "path": "/catalog-previews/world_fig_plant.png",
-          "sha256": "57c515d79318d873757f7f5e5a4d78c1e3776e5c8c6ebf4fabf63bf935539c30",
-          "coverage": 0.1119,
+          "sha256": "15736d39e707e6c0b3fbd0a6b6fff76c531b125bbad19b6e7a6c8eae6775bf6f",
+          "coverage": 0.1329,
           "bounds": {
-            "minX": 178,
-            "minY": 73,
-            "maxX": 330,
-            "maxY": 452
+            "minX": 167,
+            "minY": 74,
+            "maxX": 343,
+            "maxY": 447
           }
         },
         {
           "colorIndex": 1,
           "color": "#2c5228",
           "path": "/catalog-previews/world_fig_plant-1.png",
-          "sha256": "3e854f5c0fdac5ddf72e8afb8f3d638ad31d1a8de21b1671a31ee7f45357c54c",
-          "coverage": 0.1119,
+          "sha256": "3f8f83aa6605cc505692aa54148b1606326577bab4fc83521f381c6aa0e32958",
+          "coverage": 0.1329,
           "bounds": {
-            "minX": 178,
-            "minY": 73,
-            "maxX": 330,
-            "maxY": 452
+            "minX": 167,
+            "minY": 74,
+            "maxX": 343,
+            "maxY": 447
           }
         },
         {
           "colorIndex": 2,
           "color": "#6b7a3a",
           "path": "/catalog-previews/world_fig_plant-2.png",
-          "sha256": "06ee8461a7dc6a495bf03e320aa9f9dc087d9ec329b2a7c151302d71f40a13aa",
-          "coverage": 0.1119,
+          "sha256": "2f87eadd7fbdd16d0f3d3ecece0f57516560560bda7ee3c3d06313c300074168",
+          "coverage": 0.1329,
           "bounds": {
-            "minX": 178,
-            "minY": 73,
-            "maxX": 330,
-            "maxY": 452
+            "minX": 167,
+            "minY": 74,
+            "maxX": 343,
+            "maxY": 447
           }
         }
       ]
@@ -31427,59 +31375,59 @@
       },
       "signature": "158acc87dbeb2714ea04",
       "kitVersion": 1,
-      "triangles": 1772,
+      "triangles": 1808,
       "bounds": {
         "min": [
-          -0.471,
+          -0.634,
           0,
-          -0.549
+          -0.745
         ],
         "max": [
-          0.471,
-          1.267,
-          0.541
+          0.598,
+          1.35,
+          0.635
         ]
       },
-      "renderedAt": "2026-12-08T15:26:23.737Z",
+      "renderedAt": "2026-12-10T03:49:17.826Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#3c6b2b",
           "path": "/catalog-previews/world_monstera.png",
-          "sha256": "d54872681c600424df0b6ef120bd23035adf255c710a74ce2290084284667709",
-          "coverage": 0.1168,
+          "sha256": "79bb78da66c6b9f9904fb584ec85c626c05451b3702b37688bad6682e4fd4464",
+          "coverage": 0.1079,
           "bounds": {
-            "minX": 114,
-            "minY": 65,
-            "maxX": 374,
-            "maxY": 424
+            "minX": 99,
+            "minY": 73,
+            "maxX": 383,
+            "maxY": 413
           }
         },
         {
           "colorIndex": 1,
           "color": "#2c5228",
           "path": "/catalog-previews/world_monstera-1.png",
-          "sha256": "95c3c3b5559201a1e25abf1f91e380e5611f405fbbc805e87c5ba47d5efcbf60",
-          "coverage": 0.1168,
+          "sha256": "0617c9b5a2ef9e5f770d078f3a94f87cc9a9db3ad3a67b0d6e86d747f2104400",
+          "coverage": 0.1079,
           "bounds": {
-            "minX": 114,
-            "minY": 65,
-            "maxX": 374,
-            "maxY": 424
+            "minX": 99,
+            "minY": 73,
+            "maxX": 383,
+            "maxY": 413
           }
         },
         {
           "colorIndex": 2,
           "color": "#6b7a3a",
           "path": "/catalog-previews/world_monstera-2.png",
-          "sha256": "ced4bea32f20fb7c82bab43a90db66518ad7adbb627bceff5f567205c18c1e31",
-          "coverage": 0.1168,
+          "sha256": "820e90b61855e7eed6610269d1d066ed03b1954241d0c5f70245b60d83fb57e8",
+          "coverage": 0.1079,
           "bounds": {
-            "minX": 114,
-            "minY": 65,
-            "maxX": 374,
-            "maxY": 424
+            "minX": 99,
+            "minY": 73,
+            "maxX": 383,
+            "maxY": 413
           }
         }
       ]
@@ -31507,7 +31455,7 @@
           0.089
         ]
       },
-      "renderedAt": "2026-12-08T15:26:28.268Z",
+      "renderedAt": "2026-12-10T03:49:18.134Z",
       "status": "rendered",
       "previews": [
         {
@@ -31568,50 +31516,50 @@
         ],
         "max": [
           0.365,
-          2.426,
+          2.196,
           0.315
         ]
       },
-      "renderedAt": "2026-12-08T15:26:34.725Z",
+      "renderedAt": "2026-12-10T03:49:18.340Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#3c6b2b",
           "path": "/catalog-previews/world_hanging_pothos.png",
-          "sha256": "5225d6d1be3f60f7f6dc4391d0f40fd154864bdc924bdf4db734b19b13110818",
-          "coverage": 0.0367,
+          "sha256": "18836f50bf92795b058c3ad19b1820b647c996f01e024cd8558190f0a16695aa",
+          "coverage": 0.0479,
           "bounds": {
-            "minX": 165,
-            "minY": 78,
-            "maxX": 344,
-            "maxY": 455
+            "minX": 152,
+            "minY": 85,
+            "maxX": 357,
+            "maxY": 452
           }
         },
         {
           "colorIndex": 1,
           "color": "#2c5228",
           "path": "/catalog-previews/world_hanging_pothos-1.png",
-          "sha256": "137780a98285d2738e54c76ca317402ba9986c798f18aeab1a13d7606c116bbc",
-          "coverage": 0.0367,
+          "sha256": "0664d0ca1bab9dc680e574adaa75ee49820184fae38e433dd84619b22379cdb4",
+          "coverage": 0.0479,
           "bounds": {
-            "minX": 165,
-            "minY": 78,
-            "maxX": 344,
-            "maxY": 455
+            "minX": 152,
+            "minY": 85,
+            "maxX": 357,
+            "maxY": 452
           }
         },
         {
           "colorIndex": 2,
           "color": "#6b7a3a",
           "path": "/catalog-previews/world_hanging_pothos-2.png",
-          "sha256": "53497c7cc5c80dbf0b122f9447da2b862658e96995f458c72a0d56f298be26bd",
-          "coverage": 0.0367,
+          "sha256": "2ab74f99e0649868359070b0e8c30aa0293ed55bc67faf92421189cf2e757a28",
+          "coverage": 0.0479,
           "bounds": {
-            "minX": 165,
-            "minY": 78,
-            "maxX": 344,
-            "maxY": 455
+            "minX": 152,
+            "minY": 85,
+            "maxX": 357,
+            "maxY": 452
           }
         }
       ]
@@ -31639,7 +31587,7 @@
           0.144
         ]
       },
-      "renderedAt": "2026-12-08T15:26:41.917Z",
+      "renderedAt": "2026-12-10T03:49:18.586Z",
       "status": "rendered",
       "previews": [
         {
@@ -31706,7 +31654,7 @@
           0.043
         ]
       },
-      "renderedAt": "2026-12-01T09:37:55.525Z",
+      "renderedAt": "2026-12-10T03:49:19.311Z",
       "status": "rendered",
       "previews": [
         {
@@ -31799,7 +31747,7 @@
           0.043
         ]
       },
-      "renderedAt": "2026-12-01T09:37:56.307Z",
+      "renderedAt": "2026-12-10T03:49:20.104Z",
       "status": "rendered",
       "previews": [
         {
@@ -31879,7 +31827,7 @@
           0.043
         ]
       },
-      "renderedAt": "2026-12-01T09:37:57.219Z",
+      "renderedAt": "2026-12-10T03:49:20.755Z",
       "status": "rendered",
       "previews": [
         {
@@ -31940,78 +31888,63 @@
       "itemId": "world_wall_clock",
       "name": "Wall Clock",
       "category": "decor",
-      "modelKind": "clock",
-      "modelParams": {
-        "variant": "round"
-      },
-      "signature": "44b5ea1640caff58a8af",
+      "modelKind": "decor_wall_clock",
+      "modelParams": {},
+      "signature": "4e8884673c6785503edf",
       "kitVersion": 1,
-      "triangles": 432,
+      "triangles": 1560,
       "bounds": {
         "min": [
-          -0.32,
-          -0.32,
-          -0.03
+          -0.199,
+          -0.206,
+          0
         ],
         "max": [
-          0.32,
-          0.32,
+          0.206,
+          0.199,
           0.061
         ]
       },
-      "renderedAt": "2026-12-01T09:37:57.990Z",
+      "renderedAt": "2026-12-10T03:49:21.080Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#ece7dd",
+          "color": "#1f2024",
           "path": "/catalog-previews/world_wall_clock.png",
-          "sha256": "4787abdf7dbfc2b64235babc0e139e7c2ae5ce68522db29dfc134c07d336dc41",
-          "coverage": 0.3812,
+          "sha256": "328e6d54c60e6b4cf1f5cad36953c6e603d514f4339b533fc664da370348d117",
+          "coverage": 0.441,
           "bounds": {
-            "minX": 79,
-            "minY": 65,
-            "maxX": 422,
-            "maxY": 442
+            "minX": 71,
+            "minY": 59,
+            "maxX": 443,
+            "maxY": 454
           }
         },
         {
           "colorIndex": 1,
-          "color": "#24262b",
+          "color": "#c48f58",
           "path": "/catalog-previews/world_wall_clock-1.png",
-          "sha256": "50b7b5e409658f2b0dbfdeb7fad72d24651ae788709a2f096063ea02c398cafc",
-          "coverage": 0.3812,
+          "sha256": "c830c56acdf9a0e266059b5aea0fa586cf2125516e1fc60b2ef45407232f2b9f",
+          "coverage": 0.441,
           "bounds": {
-            "minX": 79,
-            "minY": 65,
-            "maxX": 422,
-            "maxY": 442
+            "minX": 71,
+            "minY": 59,
+            "maxX": 443,
+            "maxY": 454
           }
         },
         {
           "colorIndex": 2,
-          "color": "#c6bfb2",
+          "color": "#ecebe8",
           "path": "/catalog-previews/world_wall_clock-2.png",
-          "sha256": "cbf3f78b755be6d7c2f4566ffb5c7a0f4c3082d4ffc117cb096ae0234130b1fc",
-          "coverage": 0.3812,
+          "sha256": "e1d0f3cdb991b280967cc135902d820a4825e214397f7540835005b201e77eb8",
+          "coverage": 0.441,
           "bounds": {
-            "minX": 79,
-            "minY": 65,
-            "maxX": 422,
-            "maxY": 442
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#7c9a82",
-          "path": "/catalog-previews/world_wall_clock-3.png",
-          "sha256": "4bcf585482be8ff766a38cb9b78f8b50bb326e8ad57a7357493725d4e51f28c6",
-          "coverage": 0.3812,
-          "bounds": {
-            "minX": 79,
-            "minY": 65,
-            "maxX": 422,
-            "maxY": 442
+            "minX": 71,
+            "minY": 59,
+            "maxX": 443,
+            "maxY": 454
           }
         }
       ]
@@ -32039,7 +31972,7 @@
           0.154
         ]
       },
-      "renderedAt": "2026-12-08T15:27:03.364Z",
+      "renderedAt": "2026-12-10T03:49:21.408Z",
       "status": "rendered",
       "previews": [
         {
@@ -32108,7 +32041,7 @@
           0.167
         ]
       },
-      "renderedAt": "2026-12-08T15:27:09.775Z",
+      "renderedAt": "2026-12-10T03:49:21.651Z",
       "status": "rendered",
       "previews": [
         {
@@ -32173,7 +32106,7 @@
           0.135
         ]
       },
-      "renderedAt": "2026-12-01T09:37:58.935Z",
+      "renderedAt": "2026-12-10T03:49:21.858Z",
       "status": "rendered",
       "previews": [
         {
@@ -32240,7 +32173,7 @@
           0.289
         ]
       },
-      "renderedAt": "2026-12-08T15:26:48.347Z",
+      "renderedAt": "2026-12-10T03:49:22.077Z",
       "status": "rendered",
       "previews": [
         {
@@ -32305,7 +32238,7 @@
           0.106
         ]
       },
-      "renderedAt": "2026-12-01T09:37:59.663Z",
+      "renderedAt": "2026-12-10T03:49:22.281Z",
       "status": "rendered",
       "previews": [
         {
@@ -32372,7 +32305,7 @@
           0.306
         ]
       },
-      "renderedAt": "2026-12-08T15:26:56.009Z",
+      "renderedAt": "2026-12-10T03:49:22.780Z",
       "status": "rendered",
       "previews": [
         {
@@ -32437,7 +32370,7 @@
           0.194
         ]
       },
-      "renderedAt": "2026-12-08T15:27:17.131Z",
+      "renderedAt": "2026-12-10T03:49:23.350Z",
       "status": "rendered",
       "previews": [
         {
@@ -32502,12 +32435,12 @@
           0.16
         ]
       },
-      "renderedAt": "2026-12-01T09:38:00.869Z",
+      "renderedAt": "2026-12-10T03:49:23.694Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#b07a44",
+          "color": "#b8864f",
           "path": "/catalog-previews/world_wooden_bowl.png",
           "sha256": "c8ec2e22593054bb37386a5382d7d6478bdcf9425b4f438fc8394e8be20c2c58",
           "coverage": 0.1611,
@@ -32580,7 +32513,7 @@
           0.094
         ]
       },
-      "renderedAt": "2026-12-01T09:38:01.149Z",
+      "renderedAt": "2026-12-10T03:49:23.908Z",
       "status": "rendered",
       "previews": [
         {
@@ -32660,7 +32593,7 @@
           0.06
         ]
       },
-      "renderedAt": "2026-12-01T09:38:01.543Z",
+      "renderedAt": "2026-12-10T03:49:24.176Z",
       "status": "rendered",
       "previews": [
         {
@@ -32740,7 +32673,7 @@
           0.06
         ]
       },
-      "renderedAt": "2026-12-01T09:38:01.948Z",
+      "renderedAt": "2026-12-10T03:49:24.503Z",
       "status": "rendered",
       "previews": [
         {
@@ -32820,14 +32753,14 @@
           0.06
         ]
       },
-      "renderedAt": "2026-12-01T09:38:02.399Z",
+      "renderedAt": "2026-12-10T03:49:24.949Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#b07a44",
+          "color": "#b8864f",
           "path": "/catalog-previews/world_wall_panel_wood.png",
-          "sha256": "88bd0fb32305da51625559fe2d03ba46485f1191f8a33f0488edc044647242c8",
+          "sha256": "2e130f22b121780d762dcf82749df9a330e6e40cd1b42c3bcf8845683422cd9d",
           "coverage": 0.3275,
           "bounds": {
             "minX": 154,
@@ -32900,7 +32833,7 @@
           0.06
         ]
       },
-      "renderedAt": "2026-12-01T09:38:02.765Z",
+      "renderedAt": "2026-12-10T03:49:25.334Z",
       "status": "rendered",
       "previews": [
         {
@@ -32980,7 +32913,7 @@
           1
         ]
       },
-      "renderedAt": "2026-12-01T09:38:03.234Z",
+      "renderedAt": "2026-12-10T03:49:25.715Z",
       "status": "rendered",
       "previews": [
         {
@@ -33060,7 +32993,7 @@
           1
         ]
       },
-      "renderedAt": "2026-12-01T09:38:03.666Z",
+      "renderedAt": "2026-12-10T03:49:26.079Z",
       "status": "rendered",
       "previews": [
         {
@@ -33140,7 +33073,7 @@
           1
         ]
       },
-      "renderedAt": "2026-12-01T09:38:04.225Z",
+      "renderedAt": "2026-12-10T03:49:26.466Z",
       "status": "rendered",
       "previews": [
         {
@@ -33220,7 +33153,7 @@
           1
         ]
       },
-      "renderedAt": "2026-12-01T09:38:04.709Z",
+      "renderedAt": "2026-12-10T03:49:26.828Z",
       "status": "rendered",
       "previews": [
         {
@@ -33298,7 +33231,7 @@
           0.095
         ]
       },
-      "renderedAt": "2026-12-08T15:16:03.435Z",
+      "renderedAt": "2026-12-10T03:49:27.588Z",
       "status": "rendered",
       "previews": [
         {
@@ -33376,7 +33309,7 @@
           0.095
         ]
       },
-      "renderedAt": "2026-12-08T15:16:09.401Z",
+      "renderedAt": "2026-12-10T03:49:27.964Z",
       "status": "rendered",
       "previews": [
         {
@@ -33441,7 +33374,7 @@
           0.08
         ]
       },
-      "renderedAt": "2026-12-01T09:38:06.460Z",
+      "renderedAt": "2026-12-10T03:49:28.170Z",
       "status": "rendered",
       "previews": [
         {
@@ -33523,7 +33456,7 @@
           0.17
         ]
       },
-      "renderedAt": "2026-12-01T09:38:07.375Z",
+      "renderedAt": "2026-12-10T03:49:28.832Z",
       "status": "rendered",
       "previews": [
         {
@@ -33605,7 +33538,7 @@
           0.17
         ]
       },
-      "renderedAt": "2026-12-01T09:38:07.917Z",
+      "renderedAt": "2026-12-10T03:49:29.315Z",
       "status": "rendered",
       "previews": [
         {
@@ -33685,7 +33618,7 @@
           0.614
         ]
       },
-      "renderedAt": "2026-12-08T15:16:20.482Z",
+      "renderedAt": "2026-12-10T03:49:29.712Z",
       "status": "rendered",
       "previews": [
         {
@@ -33750,7 +33683,7 @@
           0.508
         ]
       },
-      "renderedAt": "2026-12-08T15:16:14.907Z",
+      "renderedAt": "2026-12-10T03:49:30.102Z",
       "status": "rendered",
       "previews": [
         {
@@ -33815,7 +33748,7 @@
           0.035
         ]
       },
-      "renderedAt": "2026-12-01T09:38:09.600Z",
+      "renderedAt": "2026-12-10T03:49:30.621Z",
       "status": "rendered",
       "previews": [
         {
@@ -33876,78 +33809,65 @@
       "itemId": "world_rail_glass_long",
       "name": "Long Glass Balustrade",
       "category": "structure",
-      "modelKind": "glass_rail",
+      "modelKind": "bar_rail",
       "modelParams": {
-        "width": 4
+        "width": 3.8
       },
-      "signature": "69fb78b976c8619b0f28",
+      "signature": "e61f68e1798f76fccffa",
       "kitVersion": 1,
-      "triangles": 132,
+      "triangles": 3600,
       "bounds": {
         "min": [
-          -2.025,
+          -1.92,
           0,
-          -0.035
+          -0.05
         ],
         "max": [
-          2.025,
-          1.055,
-          0.035
+          1.92,
+          1.025,
+          0.05
         ]
       },
-      "renderedAt": "2026-12-01T09:38:10.082Z",
+      "renderedAt": "2026-12-10T03:49:30.894Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#23262b",
+          "color": "#1f2024",
           "path": "/catalog-previews/world_rail_glass_long.png",
-          "sha256": "f79f6fa96cb69c067d4b4cee0f2a024cf593743577f79ab26052c5763c7d6329",
-          "coverage": 0.0406,
+          "sha256": "046df22006e4162a0976e3f9e0171a11951fd5f969af7d06a4a89bb118b0b92e",
+          "coverage": 0.0389,
           "bounds": {
             "minX": 36,
-            "minY": 174,
+            "minY": 150,
             "maxX": 475,
-            "maxY": 337
+            "maxY": 363
           }
         },
         {
           "colorIndex": 1,
-          "color": "#3a3e45",
+          "color": "#b59a63",
           "path": "/catalog-previews/world_rail_glass_long-1.png",
-          "sha256": "f79f6fa96cb69c067d4b4cee0f2a024cf593743577f79ab26052c5763c7d6329",
-          "coverage": 0.0406,
+          "sha256": "e0b8ccc3e512d9e73f628c7ff2b277a790d7ce15d330e7e055d16e2c5b8c9bec",
+          "coverage": 0.0389,
           "bounds": {
             "minX": 36,
-            "minY": 174,
+            "minY": 150,
             "maxX": 475,
-            "maxY": 337
+            "maxY": 363
           }
         },
         {
           "colorIndex": 2,
-          "color": "#b3b8c0",
+          "color": "#ecebe8",
           "path": "/catalog-previews/world_rail_glass_long-2.png",
-          "sha256": "f79f6fa96cb69c067d4b4cee0f2a024cf593743577f79ab26052c5763c7d6329",
-          "coverage": 0.0406,
+          "sha256": "7c4caa4772f625abaf7b86add869df3e5adf8d4897c0d47f4113074e4ec6dc8d",
+          "coverage": 0.0389,
           "bounds": {
             "minX": 36,
-            "minY": 174,
+            "minY": 150,
             "maxX": 475,
-            "maxY": 337
-          }
-        },
-        {
-          "colorIndex": 3,
-          "color": "#e8e4da",
-          "path": "/catalog-previews/world_rail_glass_long-3.png",
-          "sha256": "f79f6fa96cb69c067d4b4cee0f2a024cf593743577f79ab26052c5763c7d6329",
-          "coverage": 0.0406,
-          "bounds": {
-            "minX": 36,
-            "minY": 174,
-            "maxX": 475,
-            "maxY": 337
+            "maxY": 363
           }
         }
       ]
@@ -33973,7 +33893,7 @@
           0.26
         ]
       },
-      "renderedAt": "2026-12-01T09:38:10.408Z",
+      "renderedAt": "2026-12-10T03:49:31.188Z",
       "status": "rendered",
       "previews": [
         {
@@ -34053,7 +33973,7 @@
           0.26
         ]
       },
-      "renderedAt": "2026-12-01T09:38:10.615Z",
+      "renderedAt": "2026-12-10T03:49:31.452Z",
       "status": "rendered",
       "previews": [
         {
@@ -34131,7 +34051,7 @@
           0.3
         ]
       },
-      "renderedAt": "2026-12-01T09:38:11.270Z",
+      "renderedAt": "2026-12-10T03:49:31.924Z",
       "status": "rendered",
       "previews": [
         {
@@ -34211,7 +34131,7 @@
           0.456
         ]
       },
-      "renderedAt": "2026-12-08T14:22:31.081Z",
+      "renderedAt": "2026-12-10T03:49:35.463Z",
       "status": "rendered",
       "previews": [
         {
@@ -34291,7 +34211,7 @@
           0.456
         ]
       },
-      "renderedAt": "2026-12-08T14:22:31.711Z",
+      "renderedAt": "2026-12-10T03:49:36.213Z",
       "status": "rendered",
       "previews": [
         {
@@ -34371,7 +34291,7 @@
           0.397
         ]
       },
-      "renderedAt": "2026-12-08T14:22:32.242Z",
+      "renderedAt": "2026-12-10T03:49:36.719Z",
       "status": "rendered",
       "previews": [
         {
@@ -34438,7 +34358,7 @@
           0.376
         ]
       },
-      "renderedAt": "2026-12-08T14:22:32.780Z",
+      "renderedAt": "2026-12-10T03:49:37.265Z",
       "status": "rendered",
       "previews": [
         {
@@ -34518,7 +34438,7 @@
           0.31
         ]
       },
-      "renderedAt": "2026-12-08T14:22:33.074Z",
+      "renderedAt": "2026-12-10T03:49:37.489Z",
       "status": "rendered",
       "previews": [
         {
@@ -34587,7 +34507,7 @@
           0.279
         ]
       },
-      "renderedAt": "2026-12-08T14:22:33.432Z",
+      "renderedAt": "2026-12-10T03:49:37.796Z",
       "status": "rendered",
       "previews": [
         {
@@ -34667,7 +34587,7 @@
           0.21
         ]
       },
-      "renderedAt": "2026-12-08T14:22:33.837Z",
+      "renderedAt": "2026-12-10T03:49:38.196Z",
       "status": "rendered",
       "previews": [
         {
@@ -34732,7 +34652,7 @@
           0.156
         ]
       },
-      "renderedAt": "2026-12-08T14:22:34.145Z",
+      "renderedAt": "2026-12-10T03:49:38.478Z",
       "status": "rendered",
       "previews": [
         {
@@ -34784,7 +34704,7 @@
           0.16
         ]
       },
-      "renderedAt": "2026-12-08T14:22:34.622Z",
+      "renderedAt": "2026-12-10T03:49:39.091Z",
       "status": "rendered",
       "previews": [
         {
@@ -34862,7 +34782,7 @@
           0.264
         ]
       },
-      "renderedAt": "2026-12-08T14:22:34.855Z",
+      "renderedAt": "2026-12-10T03:49:39.360Z",
       "status": "rendered",
       "previews": [
         {
@@ -34929,7 +34849,7 @@
           0.725
         ]
       },
-      "renderedAt": "2026-12-08T14:22:35.263Z",
+      "renderedAt": "2026-12-10T03:49:39.857Z",
       "status": "rendered",
       "previews": [
         {
@@ -34996,7 +34916,7 @@
           0.85
         ]
       },
-      "renderedAt": "2026-12-08T14:22:35.495Z",
+      "renderedAt": "2026-12-10T03:49:40.156Z",
       "status": "rendered",
       "previews": [
         {
@@ -35063,7 +34983,7 @@
           0.21
         ]
       },
-      "renderedAt": "2026-12-08T14:22:35.972Z",
+      "renderedAt": "2026-12-10T03:49:40.653Z",
       "status": "rendered",
       "previews": [
         {
@@ -35128,7 +35048,7 @@
           0.304
         ]
       },
-      "renderedAt": "2026-12-08T14:22:36.383Z",
+      "renderedAt": "2026-12-10T03:49:41.044Z",
       "status": "rendered",
       "previews": [
         {
@@ -35208,14 +35128,14 @@
           0.424
         ]
       },
-      "renderedAt": "2026-12-08T14:22:37.047Z",
+      "renderedAt": "2026-12-10T03:49:42.039Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#ecebe8",
+          "color": "#d5d2cb",
           "path": "/catalog-previews/world_kitchen_island_doors.png",
-          "sha256": "6f80b562653f458c18d8888a770aa339e4e5d84e330dc5c98d49986cf26a34bb",
+          "sha256": "333b784fc646512c268abf4ec1d9f2a6fcf6c705ffd44d501e9a3926286d9c5d",
           "coverage": 0.4131,
           "bounds": {
             "minX": 37,
@@ -35289,14 +35209,14 @@
           0.434
         ]
       },
-      "renderedAt": "2026-12-08T14:22:37.655Z",
+      "renderedAt": "2026-12-10T03:49:42.770Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#ecebe8",
+          "color": "#d5d2cb",
           "path": "/catalog-previews/world_kitchen_breakfast_bar.png",
-          "sha256": "9bf3c3349070c23c6c92ed87ab2dcb89743976bf6c27cda2cd865876a136ae25",
+          "sha256": "dd79574df61cb5b2850ead12c8cddef3c0340bd34e13813e8dfd6122840ca052",
           "coverage": 0.4364,
           "bounds": {
             "minX": 37,
@@ -35367,7 +35287,7 @@
           0.398
         ]
       },
-      "renderedAt": "2026-12-08T14:22:38.026Z",
+      "renderedAt": "2026-12-10T03:49:43.324Z",
       "status": "rendered",
       "previews": [
         {
@@ -35432,7 +35352,7 @@
           0.403
         ]
       },
-      "renderedAt": "2026-12-08T14:22:38.704Z",
+      "renderedAt": "2026-12-10T03:49:43.908Z",
       "status": "rendered",
       "previews": [
         {
@@ -35497,14 +35417,14 @@
           0.31
         ]
       },
-      "renderedAt": "2026-12-08T14:22:39.196Z",
+      "renderedAt": "2026-12-10T03:49:44.679Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#ecebe8",
+          "color": "#d5d2cb",
           "path": "/catalog-previews/world_sink_cabinet.png",
-          "sha256": "029954aafb7a78bfed888577f606f882608a5f46745064d8281cdf48684c22a6",
+          "sha256": "57a81f06119a127fef1855ba140f43edff21f645dc381409d1dbd006eec33725",
           "coverage": 0.3329,
           "bounds": {
             "minX": 102,
@@ -35575,7 +35495,7 @@
           0.224
         ]
       },
-      "renderedAt": "2026-12-08T14:22:39.384Z",
+      "renderedAt": "2026-12-10T03:49:44.871Z",
       "status": "rendered",
       "previews": [
         {
@@ -35640,14 +35560,14 @@
           0.328
         ]
       },
-      "renderedAt": "2026-12-08T14:22:39.605Z",
+      "renderedAt": "2026-12-10T03:49:45.160Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#f6f6f4",
+          "color": "#e9e8e4",
           "path": "/catalog-previews/world_toilet.png",
-          "sha256": "527c8839dee1ad465b0b406eec6e02afb66f77c4c4e0064aee12eadf8fcc0098",
+          "sha256": "cc104f8fb54d5857cb2e8e9a4a648d1bbc36db20783e15cca52a9f54a016de6f",
           "coverage": 0.2491,
           "bounds": {
             "minX": 107,
@@ -35705,7 +35625,7 @@
           0.485
         ]
       },
-      "renderedAt": "2026-12-08T14:45:59.408Z",
+      "renderedAt": "2026-12-10T03:49:46.118Z",
       "status": "rendered",
       "previews": [
         {
@@ -35770,14 +35690,14 @@
           0.268
         ]
       },
-      "renderedAt": "2026-12-08T14:22:40.661Z",
+      "renderedAt": "2026-12-10T03:49:46.798Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#ecebe8",
+          "color": "#d5d2cb",
           "path": "/catalog-previews/world_bath_vanity.png",
-          "sha256": "0656f7f844d7e8872ab181909a8a0ad67cf0662e778ce9c763b52f61f587ae79",
+          "sha256": "605706de054ae9a8831a0317b182c6c9c8d198c0c678c7f2aec6cd771c51c682",
           "coverage": 0.3617,
           "bounds": {
             "minX": 96,
@@ -35848,7 +35768,7 @@
           0.041
         ]
       },
-      "renderedAt": "2026-12-08T14:22:40.962Z",
+      "renderedAt": "2026-12-10T03:49:47.160Z",
       "status": "rendered",
       "previews": [
         {
@@ -35913,7 +35833,7 @@
           0.507
         ]
       },
-      "renderedAt": "2026-12-08T14:22:41.288Z",
+      "renderedAt": "2026-12-10T03:49:47.454Z",
       "status": "rendered",
       "previews": [
         {
@@ -35978,7 +35898,7 @@
           0.352
         ]
       },
-      "renderedAt": "2026-12-08T14:22:41.725Z",
+      "renderedAt": "2026-12-10T03:49:47.854Z",
       "status": "rendered",
       "previews": [
         {
@@ -36043,7 +35963,7 @@
           0.107
         ]
       },
-      "renderedAt": "2026-12-08T14:22:41.914Z",
+      "renderedAt": "2026-12-10T03:49:48.040Z",
       "status": "rendered",
       "previews": [
         {
@@ -36108,14 +36028,14 @@
           0.408
         ]
       },
-      "renderedAt": "2026-12-08T14:46:05.498Z",
+      "renderedAt": "2026-12-10T03:49:48.248Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
-          "color": "#f6f6f4",
+          "color": "#e9e8e4",
           "path": "/catalog-previews/world_bathtub_oval.png",
-          "sha256": "6cef4dbc59b60a6e8326fe126e153b874cd81876093ee720e52523f0e667d265",
+          "sha256": "826d316d8b39c5c2e17117d136953cb70254a1799b7975cd6fc48c5522740934",
           "coverage": 0.1971,
           "bounds": {
             "minX": 78,
@@ -36173,7 +36093,7 @@
           0.117
         ]
       },
-      "renderedAt": "2026-12-08T14:22:42.339Z",
+      "renderedAt": "2026-12-10T03:49:48.501Z",
       "status": "rendered",
       "previews": [
         {
@@ -36255,7 +36175,7 @@
           0.117
         ]
       },
-      "renderedAt": "2026-12-08T14:22:42.641Z",
+      "renderedAt": "2026-12-10T03:49:48.783Z",
       "status": "rendered",
       "previews": [
         {
@@ -36333,7 +36253,7 @@
           0.16
         ]
       },
-      "renderedAt": "2026-12-08T14:22:42.815Z",
+      "renderedAt": "2026-12-10T03:49:48.996Z",
       "status": "rendered",
       "previews": [
         {
@@ -36400,7 +36320,7 @@
           0.32
         ]
       },
-      "renderedAt": "2026-12-08T15:30:50.704Z",
+      "renderedAt": "2026-12-10T03:49:32.051Z",
       "status": "rendered",
       "previews": [
         {
@@ -36467,7 +36387,7 @@
           0.249
         ]
       },
-      "renderedAt": "2026-12-08T15:30:50.858Z",
+      "renderedAt": "2026-12-10T03:49:32.215Z",
       "status": "rendered",
       "previews": [
         {
@@ -36534,7 +36454,7 @@
           0.225
         ]
       },
-      "renderedAt": "2026-12-08T15:30:50.983Z",
+      "renderedAt": "2026-12-10T03:49:32.376Z",
       "status": "rendered",
       "previews": [
         {
@@ -36601,7 +36521,7 @@
           0.26
         ]
       },
-      "renderedAt": "2026-12-08T15:30:51.188Z",
+      "renderedAt": "2026-12-10T03:49:32.678Z",
       "status": "rendered",
       "previews": [
         {
@@ -36668,14 +36588,14 @@
           0.235
         ]
       },
-      "renderedAt": "2026-12-08T15:30:51.278Z",
+      "renderedAt": "2026-12-10T03:49:32.796Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#1f2024",
           "path": "/catalog-previews/world_light_floor_shade.png",
-          "sha256": "b406cfd6b8f78c96265b8122928a3eb8b3f0ae4b64ce0f7cde8f79203920cb40",
+          "sha256": "0b1aa66e2530b8de05da156ed877f2340d0c88a659634e94a02020a940aefbed",
           "coverage": 0.0534,
           "bounds": {
             "minX": 197,
@@ -36688,7 +36608,7 @@
           "colorIndex": 1,
           "color": "#b59a63",
           "path": "/catalog-previews/world_light_floor_shade-1.png",
-          "sha256": "b406cfd6b8f78c96265b8122928a3eb8b3f0ae4b64ce0f7cde8f79203920cb40",
+          "sha256": "0b1aa66e2530b8de05da156ed877f2340d0c88a659634e94a02020a940aefbed",
           "coverage": 0.0534,
           "bounds": {
             "minX": 197,
@@ -36701,7 +36621,7 @@
           "colorIndex": 2,
           "color": "#ecebe8",
           "path": "/catalog-previews/world_light_floor_shade-2.png",
-          "sha256": "b406cfd6b8f78c96265b8122928a3eb8b3f0ae4b64ce0f7cde8f79203920cb40",
+          "sha256": "0b1aa66e2530b8de05da156ed877f2340d0c88a659634e94a02020a940aefbed",
           "coverage": 0.0534,
           "bounds": {
             "minX": 197,
@@ -36735,7 +36655,7 @@
           0.2
         ]
       },
-      "renderedAt": "2026-12-08T15:30:51.370Z",
+      "renderedAt": "2026-12-10T03:49:32.964Z",
       "status": "rendered",
       "previews": [
         {
@@ -36802,14 +36722,14 @@
           0.196
         ]
       },
-      "renderedAt": "2026-12-08T15:30:51.555Z",
+      "renderedAt": "2026-12-10T03:49:33.166Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#e4e0d8",
           "path": "/catalog-previews/world_light_table_ceramic.png",
-          "sha256": "e30c63a56ba5b2689930e7996c0c8387f56f9d27aa33777c3936b0ec4be64c9c",
+          "sha256": "90ab55b6004e9754eedb9a26b77f32a89b8310bbaa596fc20d6394213d0b2b96",
           "coverage": 0.213,
           "bounds": {
             "minX": 143,
@@ -36822,7 +36742,7 @@
           "colorIndex": 1,
           "color": "#9fb09a",
           "path": "/catalog-previews/world_light_table_ceramic-1.png",
-          "sha256": "be57309b1712274c6556e8c86f815ea51cce043d2740616bba223a1999b59065",
+          "sha256": "7c7d8368a3f80002ac3a1509e15ccc66c8764b40864a14e6f754a6971581c460",
           "coverage": 0.213,
           "bounds": {
             "minX": 143,
@@ -36835,7 +36755,7 @@
           "colorIndex": 2,
           "color": "#c0663f",
           "path": "/catalog-previews/world_light_table_ceramic-2.png",
-          "sha256": "b4c846e5a3d97cdaa6d0db49541d5178aa12b05edea233b83d320de61bb67efe",
+          "sha256": "afc907b7367f86e95a8f43262e55bf8503744ab55ccda74970723e42651aa330",
           "coverage": 0.213,
           "bounds": {
             "minX": 143,
@@ -36869,7 +36789,7 @@
           0.146
         ]
       },
-      "renderedAt": "2026-12-08T15:30:51.805Z",
+      "renderedAt": "2026-12-10T03:49:33.490Z",
       "status": "rendered",
       "previews": [
         {
@@ -36936,14 +36856,14 @@
           0.099
         ]
       },
-      "renderedAt": "2026-12-08T15:30:51.928Z",
+      "renderedAt": "2026-12-10T03:49:33.615Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#ffcf8a",
           "path": "/catalog-previews/world_light_festoon.png",
-          "sha256": "20714048bb7998699696cd2f743e4c7cf894b6ed7b27ad829052a5ff2fc8c47d",
+          "sha256": "31b1fd837cd0a8d6794903b1b34707bb8fb235535203dcb815d7214e93223e30",
           "coverage": 0.0312,
           "bounds": {
             "minX": 42,
@@ -36956,7 +36876,7 @@
           "colorIndex": 1,
           "color": "#ffb15c",
           "path": "/catalog-previews/world_light_festoon-1.png",
-          "sha256": "20714048bb7998699696cd2f743e4c7cf894b6ed7b27ad829052a5ff2fc8c47d",
+          "sha256": "31b1fd837cd0a8d6794903b1b34707bb8fb235535203dcb815d7214e93223e30",
           "coverage": 0.0312,
           "bounds": {
             "minX": 42,
@@ -36969,7 +36889,7 @@
           "colorIndex": 2,
           "color": "#dbe9ff",
           "path": "/catalog-previews/world_light_festoon-2.png",
-          "sha256": "20714048bb7998699696cd2f743e4c7cf894b6ed7b27ad829052a5ff2fc8c47d",
+          "sha256": "31b1fd837cd0a8d6794903b1b34707bb8fb235535203dcb815d7214e93223e30",
           "coverage": 0.0312,
           "bounds": {
             "minX": 42,
@@ -36990,7 +36910,7 @@
       },
       "signature": "83c008899a32161cf649",
       "kitVersion": 1,
-      "triangles": 2656,
+      "triangles": 4192,
       "bounds": {
         "min": [
           -0.522,
@@ -37000,49 +36920,49 @@
         "max": [
           0.534,
           0.334,
-          0.077
+          0.082
         ]
       },
-      "renderedAt": "2026-12-08T15:30:52.332Z",
+      "renderedAt": "2026-12-10T03:49:34.118Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#ff5fae",
           "path": "/catalog-previews/world_light_neon_rings.png",
-          "sha256": "e88180e2afaa87f275fc679de11ef9b969b015dba16db26b44e6375ff4b4789e",
-          "coverage": 0.0929,
+          "sha256": "66628d8d47bfbf8111caf0852da4b2aa376dd49e15ea58ff30974e61a633c51a",
+          "coverage": 0.0924,
           "bounds": {
             "minX": 42,
             "minY": 90,
-            "maxX": 473,
-            "maxY": 423
+            "maxX": 472,
+            "maxY": 422
           }
         },
         {
           "colorIndex": 1,
           "color": "#5a8dff",
           "path": "/catalog-previews/world_light_neon_rings-1.png",
-          "sha256": "e88180e2afaa87f275fc679de11ef9b969b015dba16db26b44e6375ff4b4789e",
-          "coverage": 0.0929,
+          "sha256": "66628d8d47bfbf8111caf0852da4b2aa376dd49e15ea58ff30974e61a633c51a",
+          "coverage": 0.0924,
           "bounds": {
             "minX": 42,
             "minY": 90,
-            "maxX": 473,
-            "maxY": 423
+            "maxX": 472,
+            "maxY": 422
           }
         },
         {
           "colorIndex": 2,
           "color": "#a46bff",
           "path": "/catalog-previews/world_light_neon_rings-2.png",
-          "sha256": "e88180e2afaa87f275fc679de11ef9b969b015dba16db26b44e6375ff4b4789e",
-          "coverage": 0.0929,
+          "sha256": "66628d8d47bfbf8111caf0852da4b2aa376dd49e15ea58ff30974e61a633c51a",
+          "coverage": 0.0924,
           "bounds": {
             "minX": 42,
             "minY": 90,
-            "maxX": 473,
-            "maxY": 423
+            "maxX": 472,
+            "maxY": 422
           }
         }
       ]
@@ -37057,7 +36977,7 @@
       },
       "signature": "13252c8b96da47c514db",
       "kitVersion": 1,
-      "triangles": 1978,
+      "triangles": 3418,
       "bounds": {
         "min": [
           -0.421,
@@ -37067,49 +36987,49 @@
         "max": [
           0.421,
           0.12,
-          0.064
+          0.068
         ]
       },
-      "renderedAt": "2026-12-08T15:30:52.486Z",
+      "renderedAt": "2026-12-10T03:49:34.283Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#ff5fae",
           "path": "/catalog-previews/world_light_neon_chevron_pink.png",
-          "sha256": "3ca9ff5a3eeb8c7b5a880eccc669f61e4c0a65dfe28505fe8ba4c02b9d540464",
-          "coverage": 0.0622,
+          "sha256": "7a20a6c38f7c053bc8a2c196bace0dae0ed2f60cec53e5d0d7df62edaaebfb63",
+          "coverage": 0.0619,
           "bounds": {
             "minX": 41,
             "minY": 163,
-            "maxX": 472,
-            "maxY": 386
+            "maxX": 471,
+            "maxY": 385
           }
         },
         {
           "colorIndex": 1,
           "color": "#5a8dff",
           "path": "/catalog-previews/world_light_neon_chevron_pink-1.png",
-          "sha256": "8f5c5d6a37d03a044ac2dae23921a2f73751ac314221feb2eb387454a956a52e",
-          "coverage": 0.0622,
+          "sha256": "85179144713b144150ab017323993c8ed1a5c4fe5b065c8f9757d721f918bfdd",
+          "coverage": 0.0619,
           "bounds": {
             "minX": 41,
             "minY": 163,
-            "maxX": 472,
-            "maxY": 386
+            "maxX": 471,
+            "maxY": 385
           }
         },
         {
           "colorIndex": 2,
           "color": "#a46bff",
           "path": "/catalog-previews/world_light_neon_chevron_pink-2.png",
-          "sha256": "91fc33dbd0736e62844d1acf7b24496563f132e18757af730faab635299b0406",
-          "coverage": 0.0622,
+          "sha256": "b9994c2a6c187a1520d960e6133cc9a0feb77fda912364debdfdf1b4351db96d",
+          "coverage": 0.0619,
           "bounds": {
             "minX": 41,
             "minY": 163,
-            "maxX": 472,
-            "maxY": 386
+            "maxX": 471,
+            "maxY": 385
           }
         }
       ]
@@ -37124,7 +37044,7 @@
       },
       "signature": "13252c8b96da47c514db",
       "kitVersion": 1,
-      "triangles": 1978,
+      "triangles": 3418,
       "bounds": {
         "min": [
           -0.421,
@@ -37134,49 +37054,49 @@
         "max": [
           0.421,
           0.12,
-          0.064
+          0.068
         ]
       },
-      "renderedAt": "2026-12-08T15:30:52.614Z",
+      "renderedAt": "2026-12-10T03:49:34.412Z",
       "status": "rendered",
       "previews": [
         {
           "colorIndex": 0,
           "color": "#4f86ff",
           "path": "/catalog-previews/world_light_neon_chevron_blue.png",
-          "sha256": "9eca9797afe44ec6ca9da486299cb1bf0d8e4669facf842941af570ba8d856b4",
-          "coverage": 0.0622,
+          "sha256": "a5da1eb2ed7e4bc65f8dc2f1d4ef139e27365edf6ae244a2ee0ade71ab89b6f7",
+          "coverage": 0.0619,
           "bounds": {
             "minX": 41,
             "minY": 163,
-            "maxX": 472,
-            "maxY": 386
+            "maxX": 471,
+            "maxY": 385
           }
         },
         {
           "colorIndex": 1,
           "color": "#ff5fae",
           "path": "/catalog-previews/world_light_neon_chevron_blue-1.png",
-          "sha256": "3ca9ff5a3eeb8c7b5a880eccc669f61e4c0a65dfe28505fe8ba4c02b9d540464",
-          "coverage": 0.0622,
+          "sha256": "7a20a6c38f7c053bc8a2c196bace0dae0ed2f60cec53e5d0d7df62edaaebfb63",
+          "coverage": 0.0619,
           "bounds": {
             "minX": 41,
             "minY": 163,
-            "maxX": 472,
-            "maxY": 386
+            "maxX": 471,
+            "maxY": 385
           }
         },
         {
           "colorIndex": 2,
           "color": "#a46bff",
           "path": "/catalog-previews/world_light_neon_chevron_blue-2.png",
-          "sha256": "91fc33dbd0736e62844d1acf7b24496563f132e18757af730faab635299b0406",
-          "coverage": 0.0622,
+          "sha256": "b9994c2a6c187a1520d960e6133cc9a0feb77fda912364debdfdf1b4351db96d",
+          "coverage": 0.0619,
           "bounds": {
             "minX": 41,
             "minY": 163,
-            "maxX": 472,
-            "maxY": 386
+            "maxX": 471,
+            "maxY": 385
           }
         }
       ]
@@ -37204,7 +37124,7 @@
           0.069
         ]
       },
-      "renderedAt": "2026-12-08T15:30:52.726Z",
+      "renderedAt": "2026-12-10T03:49:34.528Z",
       "status": "rendered",
       "previews": [
         {
@@ -37271,7 +37191,7 @@
           0.093
         ]
       },
-      "renderedAt": "2026-12-08T15:30:52.834Z",
+      "renderedAt": "2026-12-10T03:49:34.623Z",
       "status": "rendered",
       "previews": [
         {
@@ -37338,7 +37258,7 @@
           0.137
         ]
       },
-      "renderedAt": "2026-12-08T15:30:52.898Z",
+      "renderedAt": "2026-12-10T03:49:34.703Z",
       "status": "rendered",
       "previews": [
         {
@@ -37405,7 +37325,7 @@
           1
         ]
       },
-      "renderedAt": "2026-12-09T03:42:37.603Z",
+      "renderedAt": "2026-12-10T03:49:27.158Z",
       "status": "rendered",
       "previews": [
         {
@@ -37466,5 +37386,5 @@
   "size": 512,
   "generatedBy": "scripts/render-catalog-previews.mjs",
   "kitVersion": 1,
-  "updatedAt": "2026-12-09T03:42:37.603Z"
+  "updatedAt": "2026-12-10T03:50:01.561Z"
 }

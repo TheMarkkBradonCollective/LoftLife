@@ -82,7 +82,7 @@ export function buildPatioArmchair(params: Params, opts: KitOptions) {
   }
   place(group, box(0.56, 0.035, 0.05, mat), 0, seatY, 0.28);
   if (variant === 'lounge') {
-    const fabric = makeMat(new THREE.Color(opts.color).offsetHSL(0, -0.12, 0.18), { roughness: 0.92 });
+    const fabric = makeMat(new THREE.Color(opts.color).offsetHSL(0, -0.04, 0.02), { roughness: 0.92 });
     place(group, box(0.52, 0.13, 0.5, fabric), 0, seatY + 0.08, 0.01);
     place(group, box(0.52, 0.46, 0.15, fabric), 0, seatY + 0.3, -0.24, -0.14, 0, 0);
     place(group, box(0.56, 0.1, 0.16, fabric), 0, seatY + 0.52, -0.27, -0.14, 0, 0);
@@ -125,7 +125,7 @@ export function buildPatioSofa(params: Params, opts: KitOptions) {
 export function buildSunLounger(params: Params, opts: KitOptions) {
   const group = new THREE.Group();
   const mat = steelMat();
-  const fabric = makeMat(new THREE.Color(opts.color).offsetHSL(0, -0.14, 0.16), { roughness: 0.94 });
+  const fabric = makeMat(new THREE.Color(opts.color).offsetHSL(0, -0.04, 0.02), { roughness: 0.94 });
   const frame = makeMat(0x2b2d33, { roughness: 0.5, metalness: 0.45 });
   const length = num(params.length, 1.9);
   const width = 0.68;

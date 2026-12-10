@@ -144,17 +144,17 @@ function coping(g: THREE.Group, w: number, d: number, y: number, mat: THREE.Mate
 }
 
 function brickLines(g: THREE.Group, w: number, h: number, d: number, base: THREE.Color, y0 = 0, holes: Rect[] = []) {
-  const mortar = makeMat(base.clone().offsetHSL(0, -0.12, 0.1), { roughness: 0.95 });
+  const mortar = makeMat(base.clone().offsetHSL(0, -0.25, 0.24), { roughness: 0.95 });
   for (let y = y0 + 0.15; y < h - 0.05; y += 0.15) {
     // Front course, broken around any openings it crosses.
     const cuts = holes.filter(([, ya, , yb]) => y > ya - 0.01 && y < yb + 0.01).map(([xa, , xb]) => [xa, xb]).sort((a, b) => a[0] - b[0]);
     let x = -w / 2 - 0.002;
     for (const [xa, xb] of [...cuts, [w / 2 + 0.002, w / 2 + 0.002]]) {
-      if (xa - x > 0.01) at(g, bx(xa - x, 0.012, 0.004, mortar), (x + xa) / 2, y, d / 2 + 0.001);
+      if (xa - x > 0.01) at(g, bx(xa - x, 0.022, 0.006, mortar), (x + xa) / 2, y, d / 2 + 0.001);
       x = Math.max(x, xb);
     }
-    at(g, bx(0.004, 0.012, d, mortar), w / 2 + 0.001, y, 0);
-    at(g, bx(0.004, 0.012, d, mortar), -w / 2 - 0.001, y, 0);
+    at(g, bx(0.006, 0.022, d, mortar), w / 2 + 0.002, y, 0);
+    at(g, bx(0.006, 0.022, d, mortar), -w / 2 - 0.002, y, 0);
   }
 }
 

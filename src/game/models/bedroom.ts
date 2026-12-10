@@ -52,6 +52,21 @@ function planSlab(
   return new THREE.Mesh(geometry, material);
 }
 
+/** Plump pillow: a squared superellipsoid, puffed in the middle and pinched at the corners (XZ footprint, Y thickness). */
+function puffyPillow(width: number, depth: number, thick: number, material: THREE.Material) {
+  const g = new THREE.SphereGeometry(1, 28, 18);
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  const sp = (v: number, e: number) => Math.sign(v) * Math.pow(Math.abs(v), e);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const X = sp(x, 0.3), Z = sp(z, 0.3);
+    const puff = (1 - 0.55 * Math.pow(Math.abs(X), 3)) * (1 - 0.55 * Math.pow(Math.abs(Z), 3));
+    pos.setXYZ(i, (X * width) / 2, (y * thick * puff) / 2, (Z * depth) / 2);
+  }
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, material);
+}
+
 /** Panel rounded in front view (XY), extruded through its thickness. */
 function panel(
   width: number,
@@ -118,9 +133,8 @@ export function buildUpholsteredPlatformBed(params: Params, opts: KitOptions) {
 
   // Two plump white pillows leaning on the headboard.
   for (const px of [-width * 0.23, width * 0.23]) {
-    const pillow = planSlab(0.66, 0.4, 0.18, 0.1, pillowMaterial, 0.06, 8);
-    pillow.rotation.x = 0.32;
-    place(group, pillow, px, 0.6, -depth / 2 + 0.29);
+    const pillow = puffyPillow(0.68, 0.42, 0.22, pillowMaterial);
+        place(group, pillow, px, 0.6, -depth / 2 + 0.29, 0.32, 0, 0);
   }
 
   return group;
@@ -170,9 +184,8 @@ export function buildOakPlatformBed(params: Params, opts: KitOptions) {
 
   // Two white pillows.
   for (const px of [-width * 0.23, width * 0.23]) {
-    const pillow = planSlab(0.62, 0.38, 0.17, 0.1, pillowMaterial, 0.055, 8);
-    pillow.rotation.x = 0.3;
-    place(group, pillow, px, 0.6, -depth / 2 + 0.28);
+    const pillow = puffyPillow(0.64, 0.4, 0.21, pillowMaterial);
+        place(group, pillow, px, 0.6, -depth / 2 + 0.28, 0.3, 0, 0);
   }
 
   return group;
@@ -508,10 +521,14 @@ export function buildThrowPillow(params: Params, opts: KitOptions) {
   const fabric = makeMat(opts.color, { roughness: 0.94 });
   const piping = makeMat(new THREE.Color(opts.color).offsetHSL(0, -0.02, -0.06), { roughness: 0.95 });
 
-  // Squared plump body with a slightly darker piped core showing at the seam.
-  place(group, planSlab(size - 0.015, size - 0.025, 0.155, 0.05, piping, 0.035, 10), 0, 0, 0);
-  place(group, planSlab(size, size - 0.01, 0.14, 0.045, fabric, 0.038, 10), 0, 0.012, 0);
-
+  // Plump square pillow standing on its edge, leaning back a little, with a
+  // slightly darker piped seam round its middle.
+  const body = puffyPillow(size, size, 0.2, fabric);
+  place(group, body, 0, size / 2 - 0.02, 0, Math.PI / 2 - 0.22, 0, 0);
+  const seam = new THREE.Mesh(new THREE.TorusGeometry(size * 0.49, 0.008, 6, 4, Math.PI * 2), piping);
+  seam.rotation.set(-0.22, 0, Math.PI / 4);
+  seam.scale.set(1, 1, 0.5);
+  void seam;
   return group;
 }
 

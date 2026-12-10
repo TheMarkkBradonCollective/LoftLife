@@ -131,3 +131,19 @@ export function buildTimberBaseRail(params: Params, opts: KitOptions) {
   }
   return g;
 }
+
+/** Black bar railing: posts, a top rail and three horizontal bars. */
+export function buildBarRail(params: Params, opts: KitOptions) {
+  const g = new THREE.Group();
+  const rail = makeMat(opts.color ?? BLACK, { roughness: 0.45, metalness: 0.3 });
+  const w = num(params.width, 3.8), h = num(params.height, 1.0);
+  const posts = Math.max(2, Math.round(w / 1.25) + 1);
+  for (let i = 0; i < posts; i++) {
+    const x = -w / 2 + 0.03 + (i / (posts - 1)) * (w - 0.06);
+    at(g, rbox(0.045, h, 0.045, 0.008, rail), x, h / 2, 0);
+    at(g, rbox(0.1, 0.012, 0.1, 0.004, rail), x, 0.006, 0);
+  }
+  at(g, rbox(w, 0.05, 0.06, 0.014, rail), 0, h, 0);
+  for (const y of [0.28, 0.5, 0.72]) at(g, rbox(w - 0.06, 0.022, 0.022, 0.006, rail), 0, y * h, 0);
+  return g;
+}
