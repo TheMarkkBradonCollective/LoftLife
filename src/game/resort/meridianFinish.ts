@@ -50,7 +50,8 @@ export type Theme =
   | 'fashion' | 'beauty' | 'market' | 'home' | 'dining' | 'foodhall' | 'bar' | 'arcade'
   | 'casino' | 'highlimit' | 'vip' | 'club' | 'dj' | 'music' | 'arena' | 'lounge'
   | 'spa' | 'gym' | 'library' | 'garden' | 'event' | 'kitchen' | 'dock' | 'office'
-  | 'restroom' | 'store' | 'service' | 'frontdesk';
+  | 'restroom' | 'store' | 'service' | 'frontdesk'
+  | 'karaoke' | 'cinema' | 'pool';
 
 /** What a plan room is, read from its id and name. */
 export function themeFor(space: { id: string; name: string; kind: string }): Theme {
@@ -72,6 +73,11 @@ export function themeFor(space: { id: string; name: string; kind: string }): The
     return 'service';
   }
   if (n.includes('nightclub')) return 'club';
+  // A karaoke room is its own kind of venue: a private booth with a screen,
+  // not a dance floor and not a sofa lounge.
+  if (n.includes('karaoke')) return 'karaoke';
+  if (n.includes('cinema') || n.includes('screening room')) return 'cinema';
+  if (n.includes('billiard') || n.includes('pool hall') || n.includes('pool-hall')) return 'pool';
   if (n.includes('dj stage')) return 'dj';
   if (n.includes('music')) return 'music';
   // "Arcade & Competition Hall" is an arcade, not an arena: check the arcade
@@ -89,7 +95,7 @@ export function themeFor(space: { id: string; name: string; kind: string }): The
   if (n.includes('café') || n.includes('cafe') || n.includes('dining') || n.includes('restaurant') || n.includes('grill') || n.includes('kitchen')) return 'dining';
   if (/\bspa\b/.test(n) || n.includes('treatment') || n.includes('wellness') || n.includes('sauna')) return 'spa';
   if (n.includes('salon') || n.includes('barber') || n.includes('makeup') || n.includes('nail') || n.includes('beauty') || n.includes('fragrance') || n.includes('style studio')) return 'beauty';
-  if (n.includes('furniture') || n.includes('living') || n.includes('lighting') || n.includes('interior design') || n.includes('home')) return 'home';
+  if (n.includes('furniture') || n.includes('living') || n.includes('lighting') || n.includes('interior design') || n.includes('home') || n.includes('concept store')) return 'home';
   if (
     n.includes('atelier') || n.includes('denim') || n.includes('footwear') || n.includes('shoe') || n.includes('accessories') ||
     n.includes('tailoring') || n.includes('preview') || n.includes('boutique') || n.includes('fashion') || n.includes('edit') ||
@@ -98,7 +104,7 @@ export function themeFor(space: { id: string; name: string; kind: string }): The
   ) return 'fashion';
   if (n.includes('convenience') || n.includes('sundries') || n.includes('news') || n.includes('goods') || n.includes('specialty') || n.includes('vendor') || n.includes('gift') || n.includes('provisions')) return 'market';
   if (n.includes('fitness') || n.includes('gym')) return 'gym';
-  if (n.includes('library') || n.includes('study') || n.includes('reading')) return 'library';
+  if (n.includes('library') || n.includes('study') || n.includes('reading') || n.includes('bookshop') || n.includes('book shop')) return 'library';
   if (n.includes('garden') || n.includes('terrace')) return 'garden';
   if (n.includes('event') || n.includes('assembly') || n.includes('gathering')) return 'event';
   return 'lounge';
@@ -314,7 +320,7 @@ function floorMat(theme: Theme): THREE.Material | null {
     case 'casino': mat = tex(carpet('casino', '#5a1a24', '#c99a4a', '#7a2a30')); break;
     case 'highlimit': mat = tex(carpet('highlimit', '#123528', '#c99a4a', '#1d4a38')); break;
     case 'vip': mat = tex(carpet('vip', '#3a1a34', '#c99a4a', '#4e2446')); break;
-    case 'club': case 'dj': mat = std(0x2c2638, { roughness: 0.3, metalness: 0.15, emissive: 0x1d1530, emissiveIntensity: 0.5 }); break;
+    case 'club': case 'dj': mat = std(0x2c2638, { roughness: 0.4, metalness: 0.1, emissive: 0x241c38, emissiveIntensity: 0.22 }); break;
     case 'music': mat = tex(planks('stage', '#3a2a1e', '#33251a', '#1a120c')); break;
     case 'arena': mat = std(0x3b4048, { roughness: 0.6, emissive: 0x161a22, emissiveIntensity: 0.4 }); break;
     case 'lounge': mat = tex(carpet('lounge', '#6f5a4a', '#b8894a', '#7d6654')); break;
@@ -576,6 +582,11 @@ export interface FinishOptions {
 export function finishRoom(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions): boolean {
   const theme = themeFor(room);
   const r = room.rect;
+  // The residents' kitchen is a home kitchen for the people who live here,
+  // not a restaurant line: island, stools, pantry and a table for six.
+  if (/residents[- ]kitchen/.test(`${room.id} ${room.name}`.toLowerCase())) {
+    return furnishResidentsKitchen(parent, upper, room, sink, options);
+  }
   floorFinish(parent, theme, r);
   const publicRoom =
     room.kind !== 'service' && room.kind !== 'circulation' && room.kind !== 'suite' && room.kind !== 'core';
@@ -604,6 +615,9 @@ export function finishRoom(parent: THREE.Object3D, upper: THREE.Object3D, room: 
     }
   }
   switch (theme) {
+    case 'karaoke': return furnishKaraoke(parent, upper, room, sink, options);
+    case 'cinema': return furnishCinema(parent, room, sink, options);
+    case 'pool': return furnishPoolHall(parent, room, sink);
     case 'club': return furnishClub(parent, upper, room, sink, options, false);
     case 'dj': return furnishClub(parent, upper, room, sink, options, true);
     case 'music': return furnishMusic(parent, upper, room, sink, options);
@@ -615,7 +629,7 @@ export function finishRoom(parent: THREE.Object3D, upper: THREE.Object3D, room: 
     case 'dock': return furnishDock(parent, room, sink);
     case 'kitchen': return furnishKitchen(parent, room, sink);
     case 'library': return furnishLibrary(parent, room, sink, options);
-    case 'garden': return furnishGarden(parent, room, sink);
+    case 'garden': return furnishGarden(parent, room, sink, options);
     case 'event': return furnishEvent(parent, upper, room, sink, options);
     case 'restroom': return furnishRestroom(parent, room, sink, options);
     case 'store': return furnishStore(parent, room, sink, options);
@@ -1185,7 +1199,9 @@ function furnishClub(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRo
       c.fillRect(i * 32 + 1, j * 32 + 1, 30, 30);
     }
   });
-  const dance = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tex ?? undefined, emissive: 0xffffff, emissiveMap: tex ?? undefined, emissiveIntensity: 0.75, roughness: 0.3 });
+  // The dance floor is a lit floor, not a light box: the old 0.75 emissive
+  // turned it pure white under the tone mapper and blew out the whole room.
+  const dance = new THREE.MeshStandardMaterial({ color: 0x6e6878, map: tex ?? undefined, emissive: 0x6e6878, emissiveMap: tex ?? undefined, emissiveIntensity: 0.22, roughness: 0.5 });
   if (tex) {
     const own = tex.clone();
     own.wrapS = own.wrapT = THREE.RepeatWrapping;
@@ -1265,6 +1281,30 @@ function furnishClub(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRo
     t.add(lamp);
   }
   upper.add(t);
+
+  // A dark ceiling with pink and cyan coves, and low cove lines on the side
+  // walls. Without them the club read as a black void above a white floor.
+  {
+    const coves = new THREE.Group();
+    const covY = Math.min(options.ceilingHeight - 0.35, 7.4);
+    for (const [side, mat] of [[-1, F.pink], [1, F.cyan]] as const) {
+      block(coves, mat, floorW + 2.4, 0.06, 0.06, centre.x, covY, centre.z + side * (floorD / 2 + 1.0));
+    }
+    for (const [side, mat] of [[-1, F.cyan], [1, F.pink]] as const) {
+      block(coves, mat, 0.06, 0.06, floorD + 2.4, centre.x + side * (floorW / 2 + 1.0), covY, centre.z);
+    }
+    upper.add(coves);
+    for (const u of [0.025, 0.975]) {
+      const p = roomPoint(room, options, u, D * 0.5);
+      const turned = Math.abs(Math.sin(p.face)) > 0.5;
+      block(parent, F.pink, turned ? 0.05 : Math.max(2, D - 2.4), 0.04, turned ? Math.max(2, D - 2.4) : 0.05, p.x, 2.55, p.z);
+    }
+    // One soft violet wash over the floor. It lifts the walls a little without
+    // brightening the room past a nightclub.
+    const wash = new THREE.PointLight(0x9a6cff, 0.45, Math.max(10, W * 0.7), 2);
+    wash.position.set(centre.x, 4.4, centre.z);
+    parent.add(wash);
+  }
 
   // Steps up to the DJ stage, so the platform reads as a stage and a player
   // can see how to reach it.
@@ -1382,6 +1422,233 @@ function furnishClub(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRo
 
 function sofaLong(parent: THREE.Object3D, x: number, z: number, ry: number, mat: THREE.Material) {
   return sofa(parent, x, z, ry, mat, 2.4);
+}
+
+/** A private singing booth: banquette, table, screen, mics, neon edges. */
+function furnishKaraoke(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions) {
+  const W = roomWidth(room, options);
+  const D = roomDepth(room, options);
+  const pods = W >= 13 ? [0.3, 0.7] : [0.5];
+  const screenMat = signMat('KARAOKE', 'PICK A SONG', 'neon');
+  pods.forEach((u, index) => {
+    const p = roomPoint(room, options, u, Math.min(D - 4.4, 5.0));
+    const g = new THREE.Group();
+    g.position.set(p.x, 0, p.z);
+    g.rotation.y = p.face;
+    // The booth faces its screen on the wall behind it.
+    sofa(g, 0, 1.15, 0, F.velvet, 2.8);
+    block(g, M.walnut, 1.5, 0.7, 0.8, 0, 0, -0.15);
+    block(g, M.limestone, 1.62, 0.06, 0.92, 0, 0.72, -0.15);
+    for (const side of [-1, 1]) {
+      block(g, F.velvetNavy, 0.55, 0.9, 1.0, side * 1.4, 0, -0.15);
+      block(g, F.velvetNavy, 0.55, 0.34, 0.9, side * 1.4, 0.9, 0.15);
+    }
+    panel(g, screenMat, Math.min(3.2, W * 0.5), 1.7, 0, 2.35, -1.95, 0);
+    block(g, M.bronzeDark, Math.min(3.4, W * 0.53), 1.86, 0.08, 0, 2.35, -2.03);
+    block(g, F.pink, 3.3, 0.05, 0.05, 0, 3.28, -1.9);
+    block(g, F.cyan, 3.3, 0.05, 0.05, 0, 1.42, -1.9);
+    for (const side of [-0.55, 0.55]) {
+      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.05, 1.1, 8), F.charcoal);
+      stand.position.set(side, 0.55, 0.85);
+      g.add(stand);
+      const mic = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), F.steel);
+      mic.position.set(side, 1.16, 0.85);
+      g.add(mic);
+    }
+    parent.add(g);
+    addBlockerRot(sink, p.x, p.z, 3.3, 3.4, p.face);
+    sink.seats.push({
+      id: `${room.id}-karaoke-${index}`,
+      label: 'Karaoke Booth',
+      x: p.x,
+      z: p.z - 1.1,
+      yaw: p.face + Math.PI,
+      kind: 'sofa',
+    });
+    sink.anchors.push({
+      id: `${room.id}-sing-${index}`,
+      label: 'Karaoke Booth',
+      hint: 'Pick a song and take the mic',
+      x: p.x,
+      z: p.z + 1.9,
+      range: 3.2,
+    });
+    // A dim warm bulb over each booth, so the room is dark but not black.
+    const glowBulb = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), F.bulb);
+    glowBulb.position.set(p.x, 3.0, p.z - 0.3);
+    upper.add(glowBulb);
+  });
+  return true;
+}
+
+/** A screening room: big screen, stepped rows, aisle lights, dark walls. */
+function furnishCinema(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions) {
+  const W = roomWidth(room, options);
+  const D = roomDepth(room, options);
+  const screen = roomPoint(room, options, 0.5, 0.5);
+  const screenW = Math.min(W - 3, 14);
+  block(parent, M.bronzeDark, screenW + 0.5, 4.6, 0.12, screen.x, 3.1, screen.z);
+  const screenMat = new THREE.MeshStandardMaterial({ color: 0x101820, emissive: 0x2f83b8, emissiveIntensity: 0.35, roughness: 0.4 });
+  panel(parent, screenMat, screenW, 4.0, screen.x, 3.1, screen.z + 0.09, screen.face);
+  block(parent, F.cove, screenW, 0.06, 0.06, screen.x, 1.02, screen.z + 0.12);
+  // The screen follows the room's front wall, so its blocker must turn with it.
+  addBlockerRot(sink, screen.x, screen.z, screenW + 0.5, 0.24, screen.face);
+  // Stepped rows, with a centre aisle.
+  const rows = Math.max(3, Math.min(7, Math.floor((D - 5) / 1.5)));
+  const cols = Math.max(4, Math.floor((W - 4) / 0.78));
+  const mid = (cols - 1) / 2;
+  for (let row = 0; row < rows; row += 1) {
+    const v = 3.4 + row * 1.45;
+    if (v > D - 1.4) break;
+    for (let col = 0; col < cols; col += 1) {
+      if (Math.abs(col - mid) < 0.6) continue;
+      const p = roomPoint(room, options, (col + 1) / (cols + 1), v);
+      const ry = p.face + Math.PI;
+      const y = row * 0.12;
+      block(parent, F.velvetNavy, 0.55, 0.34, 0.5, p.x, y, p.z);
+      block(parent, F.velvetNavy, 0.55, 0.52, 0.1, p.x, y + 0.34, p.z - 0.2);
+      if (col % 2 === 0) {
+        sink.seats.push({ id: `${room.id}-cinema-${row}-${col}`, label: 'Cinema Seat', x: p.x, z: p.z, y: y + 0.34, yaw: ry, kind: 'chair' });
+      }
+    }
+    // Aisle marker and a low step edge, so the rake reads in the dark.
+    const edge = roomPoint(room, options, 0.5, v - 0.62);
+    block(parent, F.cove, W - 3.4, 0.03, 0.05, edge.x, row * 0.12 + 0.04, edge.z);
+  }
+  // Wall sconces up the side walls.
+  for (const u of [0.18, 0.38, 0.58, 0.78]) {
+    for (const v of [0.28, 0.52, 0.76]) {
+      const p = roomPoint(room, options, u, D * v);
+      const sconce = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), F.amber);
+      sconce.position.set(p.x, 2.6, p.z);
+      parent.add(sconce);
+    }
+  }
+  const front = roomPoint(room, options, 0.5, D - 2.2);
+  sink.anchors.push({ id: `${room.id}-screen`, label: room.name, hint: 'Take a seat for the screening', x: front.x, z: front.z, range: 4 });
+  return true;
+}
+
+/** A billiards room: two or three tables under warm shades, cues on the wall. */
+function furnishPoolHall(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink) {
+  const W = room.rect.w;
+  const D = room.rect.d;
+  const count = W >= 17 ? 3 : 2;
+  // Tables line the far side of the room and leave the door wall as a clear
+  // cue-and-walk aisle.
+  for (let i = 0; i < count; i += 1) {
+    const x = room.rect.x + (count === 3 ? 2.6 + i * 2.6 : 2.8 + i * 3.2);
+    const z = room.rect.z + D * (count === 3 ? 0.3 + i * 0.2 : 0.3 + i * 0.4);
+    // Table: walnut frame, green felt bed, rails and six pockets.
+    block(parent, M.walnut, 2.5, 0.78, 1.35, x, 0, z);
+    block(parent, F.felt, 2.6, 0.08, 1.45, x, 0.8, z);
+    for (const side of [-1, 1]) {
+      block(parent, M.bronzeDark, 2.7, 0.12, 0.12, x, 0.86, z + side * 0.74);
+      block(parent, M.bronzeDark, 0.12, 0.12, 1.5, x + side * 1.32, 0.86, z);
+    }
+    for (const sx of [-1.24, 1.24]) {
+      for (const sz of [-0.68, 0, 0.68]) {
+        const pocket = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 10), F.black);
+        pocket.position.set(x + sx, 0.87, z + sz);
+        parent.add(pocket);
+      }
+    }
+    for (const [bx, bz, mat] of [[0.2, 0.1, F.marbleWhite], [-0.5, -0.2, F.amber], [0.7, -0.35, F.bulb]] as const) {
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), mat);
+      ball.position.set(x + bx, 0.9, z + bz);
+      parent.add(ball);
+    }
+    // The low shade over each table is the light you see from the door.
+    const shade = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.85), M.bronzeDark);
+    shade.position.set(x, 2.35, z);
+    parent.add(shade);
+    for (const sx of [-0.7, 0.7]) block(parent, F.cove, 0.5, 0.04, 0.5, x + sx, 2.3, z);
+    for (const sx of [-0.8, 0.8]) {
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.0, 6), M.bronzeDark);
+      rod.position.set(x + sx, 2.9, z);
+      parent.add(rod);
+    }
+    // Two stools and a cue leaning on the wall side.
+    for (const side of [-1, 1]) {
+      const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.62, 12), F.leatherDark);
+      stool.position.set(x + side * 1.7, 0.31, z + 0.75);
+      parent.add(stool);
+      sink.blockers.push({ x: x + side * 1.7, z: z + 0.75, hw: 0.3, hd: 0.3 });
+    }
+    sink.blockers.push({ x, z, hw: 1.45, hd: 0.85 });
+    sink.anchors.push({ id: `${room.id}-pool-${i}`, label: 'Pool Table', hint: 'Rack the balls and take a cue', x: x, z: z + 1.5, range: 3 });
+  }
+  // Cue rack on the back wall.
+  const rackZ = room.rect.z + 0.25;
+  for (let i = 0; i < count * 2; i += 1) {
+    const cue = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.028, 1.45, 6), M.walnut);
+    cue.position.set(room.rect.x + 2 + i * 0.55, 0.95, rackZ);
+    cue.rotation.x = 0.16;
+    parent.add(cue);
+  }
+  return true;
+}
+
+/** The residents' kitchen: island, pantry, fridge and a table for six. */
+function furnishResidentsKitchen(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions) {
+  const r = room.rect;
+  const cx = r.x + r.w / 2;
+  const cz = r.z + r.d / 2;
+  // Back run on the window wall, away from the door so the entry stays clear.
+  const runW = Math.max(3.4, Math.min(r.w - 3, 7.2));
+  const runZ = r.z + r.d - 0.55;
+  block(parent, M.walnut, runW, 2.3, 0.65, cx, 0, runZ);
+  block(parent, M.limestone, runW + 0.06, 0.06, 0.7, cx, 0.94, runZ - 0.05);
+  block(parent, F.steel, 1.0, 2.1, 0.7, cx - runW / 2 + 0.8, 0, runZ);
+  block(parent, F.screen, 0.9, 0.5, 0.04, cx - runW / 2 + 0.8, 1.5, runZ - 0.35);
+  for (let i = 0; i < 4; i += 1) block(parent, F.black, 0.5, 0.04, 0.36, cx + 0.4 + i * 0.62, 0.97, runZ - 0.03);
+  block(parent, F.steel, runW * 0.72, 0.24, 0.5, cx + 0.2, 2.06, runZ - 0.17);
+  sink.blockers.push({ x: cx, z: runZ, hw: runW / 2, hd: 0.4 });
+  // Island with a hob, sink and four stools.
+  const islandW = Math.max(2.8, Math.min(r.w - 4, 6.0));
+  const islandZ = r.z + 6.0;
+  block(parent, M.walnut, islandW, 0.88, 1.1, cx, 0, islandZ);
+  block(parent, M.limestone, islandW + 0.08, 0.07, 1.2, cx, 0.9, islandZ);
+  block(parent, F.black, 1.4, 0.03, 0.6, cx - 0.4, 0.94, islandZ);
+  block(parent, F.steel, 0.5, 0.03, 0.36, cx + 1.1, 0.94, islandZ);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 2; i += 1) {
+      const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.64, 12), F.leatherDark);
+      stool.position.set(cx + side * (0.9 + i * 0.9), 0.32, islandZ + 1.1);
+      parent.add(stool);
+      sink.blockers.push({ x: cx + side * (0.9 + i * 0.9), z: islandZ + 1.1, hw: 0.26, hd: 0.26 });
+    }
+  }
+  sink.blockers.push({ x: cx, z: islandZ, hw: islandW / 2, hd: 0.62 });
+  // Dining table for six, on the far side of the island.
+  const tz = r.z + 9.8;
+  block(parent, M.walnut, 2.8, 0.06, 1.1, cx, 0.74, tz);
+  for (const sx of [-1.1, 1.1]) block(parent, M.bronzeDark, 0.12, 0.74, 0.12, cx + sx, 0, tz);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 3; i += 1) {
+      const x = cx - 0.9 + i * 0.9;
+      block(parent, M.linen, 0.44, 0.42, 0.44, x, 0, tz + side * 0.85);
+      block(parent, M.linen, 0.44, 0.55, 0.1, x, 0.42, tz + side * 0.85 + side * 0.19);
+      sink.seats.push({ id: `${room.id}-dine-${side}-${i}`, label: 'Kitchen Table', x, z: tz + side * 0.85, yaw: side > 0 ? Math.PI : 0, kind: 'chair' });
+    }
+  }
+  sink.blockers.push({ x: cx, z: tz, hw: 1.5, hd: 0.7 });
+  // Open pantry shelving and jars on the side wall.
+  if (r.w > 8) {
+    shelvingRun(parent, r.x + r.w - 0.6, cz - 1.2, -Math.PI / 2, Math.min(3.4, r.d - 4), 2.1);
+    sink.blockers.push({ x: r.x + r.w - 0.6, z: cz - 1.2, hw: 0.35, hd: Math.min(1.7, (r.d - 4) / 2) });
+  }
+  // Three pendants over the island.
+  for (const dx of [-1.1, 0, 1.1]) {
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.26, 14, 1, true), M.bronze);
+    shade.position.set(cx + dx, 2.55, islandZ);
+    upper.add(shade);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), F.bulb);
+    bulb.position.set(cx + dx, 2.4, islandZ);
+    upper.add(bulb);
+  }
+  sink.anchors.push({ id: `${room.id}-island`, label: room.name, hint: 'Cook, eat and catch up with neighbours', x: cx, z: islandZ + 1.8, range: 3.4 });
+  return true;
 }
 
 function furnishMusic(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions) {
@@ -1806,11 +2073,48 @@ function furnishLibrary(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink
     lamp.position.set(cx + dx, 1.0, cz);
     parent.add(lamp);
   }
+  // Freestanding book aisles down the long room, with a rolling ladder.
+  const aisleLen = Math.min(6.2, r.d - 5);
+  if (r.w >= 16 && aisleLen > 3) {
+    for (const dx of [-14, 14]) {
+      if (Math.abs(dx) + 1 > r.w / 2 - 2) continue;
+      shelvingRun(parent, cx + dx, cz, Math.PI / 2, aisleLen, 2.35);
+      sink.blockers.push({ x: cx + dx, z: cz, hw: 0.4, hd: aisleLen / 2 });
+    }
+    const ladder = new THREE.Group();
+    ladder.position.set(cx - 14 + 0.6, 0, cz + aisleLen / 2 - 0.4);
+    for (const side of [-0.22, 0.22]) block(ladder, M.walnut, 0.06, 2.4, 0.06, side, 1.2, 0, 0.14);
+    for (let i = 0; i < 6; i += 1) block(ladder, M.bronze, 0.5, 0.04, 0.05, 0, 0.35 + i * 0.36, 0, 0.14);
+    parent.add(ladder);
+    sink.blockers.push({ x: cx - 13.4, z: cz + aisleLen / 2 - 0.4, hw: 0.35, hd: 0.35 });
+  }
+  // A stone fireplace on the wall opposite the door, with two reading chairs.
+  if (r.d >= 9 && options.front?.side !== 'south') {
+    const fz = r.z + r.d - 0.45;
+    block(parent, M.limestone, 4.2, 3.2, 0.5, cx, 1.6, fz);
+    block(parent, M.walnut, 4.6, 0.12, 0.75, cx, 1.32, fz - 0.1);
+    block(parent, F.black, 2.0, 1.2, 0.14, cx, 0.62, fz - 0.28);
+    block(parent, F.amber, 1.7, 0.1, 0.1, cx, 0.26, fz - 0.3);
+    block(parent, F.cove, 1.9, 0.03, 0.04, cx, 1.24, fz - 0.32);
+    sink.blockers.push({ x: cx, z: fz, hw: 2.2, hd: 0.4 });
+    for (const side of [-1, 1]) {
+      const chair = new THREE.Group();
+      chair.position.set(cx + side * 2.5, 0, fz - 2.2);
+      chair.rotation.y = Math.PI;
+      block(chair, F.leatherDark, 0.75, 0.42, 0.75, 0, 0, 0);
+      block(chair, F.leatherDark, 0.75, 0.75, 0.18, 0, 0.42, 0.3);
+      block(chair, F.leatherDark, 0.16, 0.5, 0.75, -0.3, 0.4, 0);
+      block(chair, F.leatherDark, 0.16, 0.5, 0.75, 0.3, 0.4, 0);
+      parent.add(chair);
+      sink.blockers.push({ x: cx + side * 2.5, z: fz - 2.2, hw: 0.45, hd: 0.45 });
+      sink.seats.push({ id: `${room.id}-fireside-${side}`, label: 'Fireside Chair', x: cx + side * 2.5, z: fz - 2.2, yaw: 0, kind: 'chair' });
+    }
+  }
   sink.anchors.push({ id: `${room.id}-library`, label: room.name, hint: 'Borrow a book and settle in', x: cx, z: cz + 1.8, range: 3 });
   return true;
 }
 
-function furnishGarden(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink) {
+function furnishGarden(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions) {
   const r = room.rect;
   const cx = r.x + r.w / 2;
   const cz = r.z + r.d / 2;
@@ -1827,6 +2131,33 @@ function furnishGarden(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink)
     sofa(parent, cx + dx, cz, dx < 0 ? Math.PI / 2 : -Math.PI / 2, M.linen, 2.2);
     sink.blockers.push({ x: cx + dx, z: cz, hw: 0.5, hd: 1.15 });
     sink.seats.push({ id: `${room.id}-garden-${dx}`, label: 'Garden Sofa', x: cx + dx, z: cz, yaw: dx < 0 ? Math.PI / 2 : -Math.PI / 2, kind: 'sofa' });
+  }
+  // A timber pergola over the seating, with strings of warm bulbs. On a 60 m
+  // garden floor this gives the middle of the room a ceiling and a scale.
+  if (r.w >= 18 && r.d >= 10) {
+    const postY = Math.min(2.8, options.ceilingHeight - 0.6);
+    const beams = new THREE.Group();
+    for (const x of [-7, 7]) {
+      for (const z of [-3.2, 3.2]) {
+        block(parent, M.walnut, 0.18, postY, 0.18, cx + x, postY / 2, cz + z);
+        sink.blockers.push({ x: cx + x, z: cz + z, hw: 0.14, hd: 0.14 });
+      }
+    }
+    for (const z of [-3.2, 3.2]) block(beams, M.walnut, 14.2, 0.16, 0.18, cx, postY, cz + z);
+    for (let i = 0; i < 9; i += 1) block(beams, M.walnut, 0.12, 0.1, 6.6, cx - 6.8 + i * 1.7, postY + 0.09, cz);
+    for (let i = 0; i < 8; i += 1) {
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), F.bulb);
+      bulb.position.set(cx - 6.4 + i * 1.8, postY - 0.18, cz - 1.6 + (i % 2) * 3.2);
+      beams.add(bulb);
+    }
+    parent.add(beams);
+    // Benches under the pergola, facing the sofas.
+    for (const z of [-4.6, 4.6]) {
+      block(parent, M.linen, 5.6, 0.34, 0.5, cx, 0.18, cz + z);
+      block(parent, M.bronze, 5.2, 0.18, 0.36, cx, 0.09, cz + z);
+      sink.blockers.push({ x: cx, z: cz + z, hw: 2.8, hd: 0.3 });
+      sink.seats.push({ id: `${room.id}-pergola-bench-${z}`, label: 'Garden Bench', x: cx, z: cz + z, yaw: z < 0 ? 0 : Math.PI, kind: 'bench' });
+    }
   }
   block(parent, M.limestone, 1.4, 0.38, 1.4, cx, 0, cz);
   const fire = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.06, 16), F.amber);

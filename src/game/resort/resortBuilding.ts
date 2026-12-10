@@ -1306,8 +1306,66 @@ function furnishPoolBar(ctx: FurnishContext, room: Rect) {
   furnishBar(ctx, room, 'Skyline Pool Bar');
 }
 
+/** A market stall: counter, striped awning, crates and a hanging name. */
+function furnishMarketStall(ctx: FurnishContext, room: Rect, name: string) {
+  const stalls = room.w >= 12 ? 2 : 1;
+  for (let i = 0; i < stalls; i += 1) {
+    const cx = room.x + room.w * ((i + 0.5) / stalls);
+    const cz = room.z + room.d * 0.32;
+    const len = Math.min(3.4, room.w / stalls - 1.4);
+    place(ctx.group, counter(len), cx, 0, cz, 0);
+    ctx.blockers.push({ x: cx, z: cz, hw: len / 2 + 0.1, hd: 0.5 });
+    // Crates on the floor in front of the counter.
+    for (let k = 0; k < 3; k += 1) {
+      const x = cx - len / 2 + 0.6 + k * (len / 3);
+      const crate = box(0.7, 0.5, 0.5, k % 2 ? MAT.oak : MAT.walnut);
+      crate.position.set(x, 0.25, cz + 1.1);
+      ctx.group.add(crate);
+      const goods = box(0.5, 0.14, 0.34, k % 2 ? FINISH.amber : FINISH.cove);
+      goods.position.set(x, 0.56, cz + 1.1);
+      ctx.group.add(goods);
+      ctx.blockers.push({ x, z: cz + 1.1, hw: 0.4, hd: 0.3 });
+    }
+    // Striped awning over the counter, tilted out towards the aisle.
+    const aw = Math.min(3.7, room.w / stalls - 0.9);
+    for (let s = 0; s < 6; s += 1) {
+      const stripe = box(aw / 6, 0.04, 1.5, s % 2 ? FINISH.cove : FINISH.pink);
+      stripe.position.set(cx - aw / 2 + (aw / 6) * (s + 0.5), 2.62, cz + 0.35);
+      stripe.rotation.x = -0.32;
+      ctx.group.add(stripe);
+    }
+    const rail = box(aw + 0.1, 0.06, 0.06, MAT.bronze);
+    rail.position.set(cx, 2.72, cz + 1.06);
+    ctx.group.add(rail);
+    atriumSign(
+      ctx.group,
+      [{ text: name.toUpperCase(), size: 52, color: '#e9c98f' }],
+      Math.min(3.6, aw),
+      0.48,
+      cx,
+      3.15,
+      room.z + 0.12,
+      0
+    );
+    ctx.anchors.push({
+      id: `${spaceAnchorId(name)}-${i}`,
+      label: name,
+      hint: 'Browse the stall',
+      x: cx,
+      z: cz + 1.8,
+      range: 2.8,
+      serves: i === 0 ? 'meal' : undefined,
+    });
+  }
+}
+
+function spaceAnchorId(name: string) {
+  return `market-stall-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+}
+
 export function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string; name: string; kind: string }, front?: Opening | null) {
   const label = space.name.toLowerCase();
+  if (label.includes('vendor') || label.includes('specialty')) return furnishMarketStall(ctx, room, space.name);
   const tiny = room.w < 4 || room.d < 3.2;
   if (label.includes('arrival hall')) {
     return furnishLounge(ctx, room, true);
