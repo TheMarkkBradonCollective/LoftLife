@@ -8,9 +8,11 @@ East and west walls: 8 loft room doors each.
 
 from PIL import Image, ImageDraw, ImageFont
 
+from plan_facts import draw_facts
+
 S = 10
 OX, OY = 130, 260
-W, H = 1060, 1500
+W, H = 1060, 1720
 
 BG = (255, 255, 255)
 INK = (38, 40, 46)
@@ -130,6 +132,17 @@ def draw_level(level):
         d.text((OX, y), line, font=font(16), fill=GREY)
         y += 29
 
+    y = draw_facts(d, OX, y + 10, [
+        ("Level", "Level %d" % level),
+        ("Size", "80 x 80 units"),
+        ("Capacity", "970 players"),
+        ("Rooms", "16 loft rooms: 8 west, 8 east. 10 x 10, cap 15 each"),
+        ("Room doors", "4 wide, at 5, 15, 25, 35, 45, 55, 65, 75"),
+        ("Lifts", "E1 to E4 south, LL to roof. E5 to E8 north, L3 to L9"),
+        ("Lift car", "10 players per car"),
+        ("Cost", "46,300 G"),
+    ])
+
     ly = y + 22
     sw = 24
     items = [("Wall", WALL), ("Loft door", INK), ("Lift doors", (214, 222, 232))]
@@ -145,7 +158,7 @@ def draw_level(level):
     d.line([OX + 10 * S, sy - 6, OX + 10 * S, sy + 6], fill=INK, width=3)
     d.text((OX + 10 * S + 12, sy - 10), "10 units", font=font(16), fill=INK)
 
-    path = "files/the-promenade-l%d-plan-v5.png" % level
+    path = "files/the-promenade-l%d-plan-v6.png" % level
     img.save(path)
     print("saved", path, img.size)
 

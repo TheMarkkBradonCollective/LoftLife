@@ -7,9 +7,11 @@ Lifts 5 to 8 are on the north wall. Lifts 1 to 4 are on the south wall.
 
 from PIL import Image, ImageDraw, ImageFont
 
+from plan_facts import draw_facts
+
 S = 9.5
 OX, OY = 110, 260
-W, H = 1000, 1320
+W, H = 1000, 1620
 
 BG = (255, 255, 255)
 INK = (38, 40, 46)
@@ -18,7 +20,7 @@ GREY = (90, 92, 100)
 F_OPEN = (253, 251, 246)
 LIFT = (70, 84, 104)
 
-LIFT_X = [26.5, 39.5, 52.5, 65.5]
+LIFT_X = [26.5, 39.5, 52.5, 65.5]   # core positions 20.5 to 59.5, +6 for the roof overhang
 
 
 def px(u):
@@ -103,6 +105,16 @@ for line in notes:
     d.text((OX, y), line, font=font(16), fill=GREY)
     y += 29
 
+y = draw_facts(d, OX, y + 10, [
+    ("Level", "Roof (R)"),
+    ("Size", "92 x 80 units"),
+    ("Capacity", "1,110 players"),
+    ("Rooms", "None. No shop doors on the roof"),
+    ("Lifts", "E1 to E4 south, LL to roof. E5 to E8 north, L3 to L9"),
+    ("Lift car", "10 players per car"),
+    ("Cost", "38,000 G"),
+], width=740)
+
 ly = y + 22
 sw = 24
 items = [("Wall", WALL), ("Lift doors", (214, 222, 232))]
@@ -118,5 +130,5 @@ d.line([OX, sy - 6, OX, sy + 6], fill=INK, width=3)
 d.line([OX + 10 * S, sy - 6, OX + 10 * S, sy + 6], fill=INK, width=3)
 d.text((OX + 10 * S + 12, sy - 10), "10 units", font=font(16), fill=INK)
 
-img.save("files/the-promenade-roof-plan-v3.png")
+img.save("files/the-promenade-roof-plan-v4.png")
 print("saved roof", img.size)
