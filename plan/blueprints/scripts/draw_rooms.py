@@ -3,7 +3,7 @@
 Two pages, not one page per shop. Shops that are the same (twins) share one
 form, the same way the lift car page covers every car in the building.
 
-  the-promenade-shop-room-v2.png       default form, 12 x 10, cap 18, 14 shops
+  the-promenade-shop-room-v3.png       default form, 12 x 10, cap 18, 14 shops
   the-promenade-shop-room-big-v2.png   big form, 16 x 10, cap 24, 3 shops
 
 Black and white, walls and doors only, no furniture.
@@ -11,6 +11,7 @@ Black and white, walls and doors only, no furniture.
 
 from PIL import Image, ImageDraw, ImageFont
 
+from door_std import DOUBLE_W, SINGLE_W, single_text
 from plan_facts import draw_facts
 
 W = 1060
@@ -71,7 +72,8 @@ def shop_form(big):
     width = 16.0 if big else 12.0
     area = int(width * DEPTH)
     cap = int(area / 6.6)               # the same rule as the lift car
-    mall_w = 4.0 if big else 2.0
+    mall_w = DOUBLE_W if big else SINGLE_W
+    mall_txt = "4 wide double" if big else single_text()
     mall_a = width / 2.0 - mall_w / 2.0
     mall_b = mall_a + mall_w
     ox = PAGE_MID - width * S / 2.0
@@ -86,8 +88,8 @@ def shop_form(big):
            font=font(30, True), fill=INK)
     d.text((130, 92), "The %s shop form: %d x 10, cap %d. One page for %d shops."
            % ("big" if big else "default", int(width), cap, count), font=font(17), fill=GREY)
-    d.text((130, 118), "One door only: the mall door, %d wide%s, centred in the south wall."
-           % (int(mall_w), " double" if big else ""), font=font(17), fill=GREY)
+    d.text((130, 118), "One door only: the mall door, %s, centred in the south wall."
+           % mall_txt, font=font(17), fill=GREY)
     d.text((950, 58), "BLUEPRINTS", font=font(15, True), fill=(150, 146, 136), anchor="ra")
 
     box(d, ox, 0, 0, width, DEPTH, fill=F_FLOOR, outline=WALL, width=6)
@@ -104,8 +106,8 @@ def shop_form(big):
     notes = [
         "The room is %d x 10, %d square units." % (int(width), area),
         "It is one form, not one page per shop: the %d twins share this page." % count,
-        "One door only: the mall door, %d wide%s, centred in the south wall. It is a trigger to the LL."
-        % (int(mall_w), " double" if big else ""),
+        "One door only: the mall door, %s, centred in the south wall. It is a trigger to the LL."
+        % mall_txt,
         "No back door. The room has one way in and one way out.",
         "No furniture on this page. The counter, the shelves and the sign go on the floor plan.",
     ]
@@ -118,8 +120,8 @@ def shop_form(big):
         ("Level", "LL"),
         ("Size", "%d x 10 units, %d square units" % (int(width), area)),
         ("Capacity", "%d players, 6.6 square units each" % cap),
-        ("Door", "%d wide%s, centred in the south wall. The only door. A trigger to the LL"
-         % (int(mall_w), " double" if big else "")),
+        ("Door", "%s, centred in the south wall. The only door. A trigger to the LL"
+         % mall_txt),
         ("Used by", "Shops %s" % shops),
         ("Furniture", "None on this page. On the floor plan"),
         ("Cost", "In the LL cost"),
@@ -138,7 +140,7 @@ def shop_form(big):
     d.line([130 + 5 * S, syv - 6, 130 + 5 * S, syv + 6], fill=INK, width=3)
     d.text((130 + 5 * S + 12, syv - 10), "5 units", font=font(15), fill=INK)
 
-    name = "the-promenade-shop-room-big-v2.png" if big else "the-promenade-shop-room-v2.png"
+    name = "the-promenade-shop-room-big-v2.png" if big else "the-promenade-shop-room-v3.png"
     img.save("files/" + name)
 
 
