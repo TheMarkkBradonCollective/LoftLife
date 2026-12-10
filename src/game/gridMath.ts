@@ -1,4 +1,4 @@
-import { getCatalogItem, GRID_SIZE } from './catalog';
+import { getCatalogItem, GRID_SIZE, ROOM_WIDTH, ROOM_DEPTH } from './catalog';
 import {
   SUITE_DOOR_HALF_OPENING,
   SUITE_DOOR_WALL_X,
@@ -72,8 +72,8 @@ export function gridToWorldCenter(
   ed: number
 ): { x: number; z: number } {
   return {
-    x: -GRID_SIZE / 2 + gx + ew / 2,
-    z: -GRID_SIZE / 2 + gz + ed / 2,
+    x: -ROOM_WIDTH / 2 + gx + ew / 2,
+    z: -ROOM_DEPTH / 2 + gz + ed / 2,
   };
 }
 
@@ -98,7 +98,7 @@ export function getItemWorldTransform(
       start: along,
       span: cat.size[0],
       height: cat.wallHeight ?? 1.85,
-      gridSize: GRID_SIZE,
+      gridSize: onX ? ROOM_WIDTH : ROOM_DEPTH,
     });
     return { ...transform, y: transform.y + elevation };
   }
@@ -132,7 +132,7 @@ export function isValidPlacement(
     const onX = wallAxis(wall) === 'x';
     const start = onX ? candidate.gx : candidate.gz;
     // Window openings (west + south) and the west suite door reject overlap.
-    if (!wallAllowsPlacement(wall, start, span, GRID_SIZE)) return false;
+    if (!wallAllowsPlacement(wall, start, span, onX ? ROOM_WIDTH : ROOM_DEPTH)) return false;
     return !existingItems.some((other) => {
       if (other.uid === candidate.uid) return false;
       const otherCat = getCatalogItem(other.catalogId);
@@ -147,8 +147,8 @@ export function isValidPlacement(
   if (
     candidate.gx < -0.001 ||
     candidate.gz < -0.001 ||
-    candidate.gx + ew > GRID_SIZE + 0.001 ||
-    candidate.gz + ed > GRID_SIZE + 0.001
+    candidate.gx + ew > ROOM_WIDTH + 0.001 ||
+    candidate.gz + ed > ROOM_DEPTH + 0.001
   ) {
     return false;
   }
@@ -233,8 +233,8 @@ export function getSeatWorldInfos(placed: PlacedItem): SeatWorldInfo[] {
       slot: spec.id,
       seatPos: { x: t.x + sx, y: spec.offset[1] + elevation, z: t.z + sz },
       approachPos: {
-        x: Math.max(-GRID_SIZE / 2 + 0.4, Math.min(GRID_SIZE / 2 - 0.4, t.x + ax)),
-        z: Math.max(-GRID_SIZE / 2 + 0.4, Math.min(GRID_SIZE / 2 - 0.4, t.z + az)),
+        x: Math.max(-ROOM_WIDTH / 2 + 0.4, Math.min(ROOM_WIDTH / 2 - 0.4, t.x + ax)),
+        z: Math.max(-ROOM_DEPTH / 2 + 0.4, Math.min(ROOM_DEPTH / 2 - 0.4, t.z + az)),
       },
       facingYaw: t.rotY + (spec.facingOffset ?? 0),
       animation: spec.animation === 'lie' ? 'lie' : 'sit',
@@ -251,21 +251,22 @@ export function getSeatWorldInfo(placed: PlacedItem): SeatWorldInfo | null {
 // 0.5m Sub-Grid Collision & A* Pathfinding
 // ---------------------------------------------------------------------------
 const SUB = 2; // 2 cells per meter => 28 x 28 nav grid
-const NAV_SIZE = GRID_SIZE * SUB;
+const NAV_WIDTH = ROOM_WIDTH * SUB;
+const NAV_DEPTH = ROOM_DEPTH * SUB;
 
 export function buildNavGrid(items: PlacedItem[]): Uint8Array {
-  const grid = new Uint8Array(NAV_SIZE * NAV_SIZE); // 0 = walkable, 1 = blocked
+  const grid = new Uint8Array(NAV_WIDTH * NAV_DEPTH); // 0 = walkable, 1 = blocked
   for (const item of items) {
     const cat = getCatalogItem(item.catalogId);
     if (!cat || cat.layer !== 'floor' || cat.walkable) continue;
     const [ew, ed] = getEffectiveSize(item.catalogId, item.rot);
     const minX = Math.max(0, Math.round(item.gx * SUB));
-    const maxX = Math.min(NAV_SIZE - 1, Math.round((item.gx + ew) * SUB) - 1);
+    const maxX = Math.min(NAV_WIDTH - 1, Math.round((item.gx + ew) * SUB) - 1);
     const minZ = Math.max(0, Math.round(item.gz * SUB));
-    const maxZ = Math.min(NAV_SIZE - 1, Math.round((item.gz + ed) * SUB) - 1);
+    const maxZ = Math.min(NAV_DEPTH - 1, Math.round((item.gz + ed) * SUB) - 1);
     for (let z = minZ; z <= maxZ; z++) {
       for (let x = minX; x <= maxX; x++) {
-        grid[z * NAV_SIZE + x] = 1;
+        grid[z * NAV_WIDTH + x] = 1;
       }
     }
   }
@@ -273,15 +274,15 @@ export function buildNavGrid(items: PlacedItem[]): Uint8Array {
 }
 
 export function worldToNavCell(x: number, z: number): [number, number] {
-  const nx = Math.max(0, Math.min(NAV_SIZE - 1, Math.floor((x + GRID_SIZE / 2) * SUB)));
-  const nz = Math.max(0, Math.min(NAV_SIZE - 1, Math.floor((z + GRID_SIZE / 2) * SUB)));
+  const nx = Math.max(0, Math.min(NAV_WIDTH - 1, Math.floor((x + ROOM_WIDTH / 2) * SUB)));
+  const nz = Math.max(0, Math.min(NAV_DEPTH - 1, Math.floor((z + ROOM_DEPTH / 2) * SUB)));
   return [nx, nz];
 }
 
 export function navCellToWorld(nx: number, nz: number): { x: number; z: number } {
   return {
-    x: -GRID_SIZE / 2 + (nx + 0.5) / SUB,
-    z: -GRID_SIZE / 2 + (nz + 0.5) / SUB,
+    x: -ROOM_WIDTH / 2 + (nx + 0.5) / SUB,
+    z: -ROOM_DEPTH / 2 + (nz + 0.5) / SUB,
   };
 }
 
@@ -293,16 +294,17 @@ export function isWorldPosWalkable(
   doorUnlocked = false,
   _legacyBathroomDoorOpen = true
 ): boolean {
-  const half = GRID_SIZE / 2 - radius;
+  const halfX = ROOM_WIDTH / 2 - radius;
+  const halfZ = ROOM_DEPTH / 2 - radius;
   // One 4-unit opening is centered on the south wall. Keep the threshold
   // traversable only when the door is open, with clearance based on body radius.
-  const doorwayHalfWidth = Math.max(0.24, SUITE_DOOR_HALF_OPENING - radius * 0.6);
+  const doorwayHalfWidth = Math.max(0.05, 0.45 - radius * 0.6);
   const inDoorwayCorridor =
     doorUnlocked &&
     Math.abs(x - SUITE_DOOR_WALL_X) <= doorwayHalfWidth &&
     z >= SUITE_DOOR_Z - 0.3 &&
     z <= SUITE_DOOR_Z + 0.52;
-  if (!inDoorwayCorridor && (x < -half || x > half || z < -half || z > half)) {
+  if (!inDoorwayCorridor && (x < -halfX || x > halfX || z < -halfZ || z > halfZ)) {
     return false;
   }
 
@@ -310,9 +312,9 @@ export function isWorldPosWalkable(
     const cat = getCatalogItem(item.catalogId);
     if (!cat || cat.layer !== 'floor' || cat.walkable) continue;
     const [ew, ed] = getEffectiveSize(item.catalogId, item.rot);
-    const minX = -GRID_SIZE / 2 + item.gx - radius * 0.65;
+    const minX = -ROOM_WIDTH / 2 + item.gx - radius * 0.65;
     const maxX = -GRID_SIZE / 2 + item.gx + ew + radius * 0.65;
-    const minZ = -GRID_SIZE / 2 + item.gz - radius * 0.65;
+    const minZ = -ROOM_DEPTH / 2 + item.gz - radius * 0.65;
     const maxZ = -GRID_SIZE / 2 + item.gz + ed + radius * 0.65;
     if (x > minX && x < maxX && z > minZ && z < maxZ) return false;
   }
@@ -330,7 +332,7 @@ export function findPath(
   const [sx, sz] = worldToNavCell(startX, startZ);
   let [gx, gz] = worldToNavCell(goalX, goalZ);
 
-  if (nav[gz * NAV_SIZE + gx] === 1) {
+  if (nav[gz * NAV_WIDTH + gx] === 1) {
     let bestDist = Infinity;
     let best: [number, number] | null = null;
     for (let dz = -3; dz <= 3; dz++) {
@@ -351,17 +353,17 @@ export function findPath(
     gz = best[1];
   }
 
-  nav[sz * NAV_SIZE + sx] = 0;
+  nav[sz * NAV_WIDTH + sx] = 0;
 
-  const total = NAV_SIZE * NAV_SIZE;
+  const total = NAV_WIDTH * NAV_DEPTH;
   const gScore = new Float32Array(total).fill(Infinity);
   const fScore = new Float32Array(total).fill(Infinity);
   const cameFrom = new Int16Array(total).fill(-1);
   const closed = new Uint8Array(total);
   const open: number[] = [];
 
-  const startIdx = sz * NAV_SIZE + sx;
-  const goalIdx = gz * NAV_SIZE + gx;
+  const startIdx = sz * NAV_WIDTH + sx;
+  const goalIdx = gz * NAV_WIDTH + gx;
   gScore[startIdx] = 0;
   fScore[startIdx] = Math.hypot(gx - sx, gz - sz);
   open.push(startIdx);
@@ -387,7 +389,7 @@ export function findPath(
       const cells: [number, number][] = [];
       let p = curr;
       while (p !== -1 && p !== startIdx) {
-        cells.push([p % NAV_SIZE, Math.floor(p / NAV_SIZE)]);
+        cells.push([p % NAV_WIDTH, Math.floor(p / NAV_WIDTH)]);
         p = cameFrom[p];
       }
       cells.reverse();
@@ -399,17 +401,17 @@ export function findPath(
     }
 
     closed[curr] = 1;
-    const cx = curr % NAV_SIZE;
-    const cz = Math.floor(curr / NAV_SIZE);
+    const cx = curr % NAV_WIDTH;
+    const cz = Math.floor(curr / NAV_WIDTH);
 
     for (const [dx, dz, cost] of dirs) {
       const nx = cx + dx;
       const nz = cz + dz;
-      if (nx < 0 || nx >= NAV_SIZE || nz < 0 || nz >= NAV_SIZE) continue;
+      if (nx < 0 || nx >= NAV_WIDTH || nz < 0 || nz >= NAV_DEPTH) continue;
       const nIdx = nz * NAV_SIZE + nx;
       if (closed[nIdx] || nav[nIdx] === 1) continue;
       if (dx !== 0 && dz !== 0) {
-        if (nav[cz * NAV_SIZE + nx] === 1 || nav[nz * NAV_SIZE + cx] === 1) continue;
+        if (nav[cz * NAV_WIDTH + nx] === 1 || nav[nz * NAV_WIDTH + cx] === 1) continue;
       }
       const tentative = gScore[curr] + cost;
       if (tentative < gScore[nIdx]) {
