@@ -2,7 +2,7 @@
 
 _Last updated: 9 December 2026_
 
-> **Update — 9 December 2026 (owner-approved, docs-only, supersedes the earlier 9 December 2026 note on footprint, levels, elevators and Roof):** one unified building plan — **LL → 1 → 2 → 3–9 → R** (§11). Lower Level (formerly B1 / basement, Marketplace), L3–L9 and Roof are huge and square, 124.0 m × 124.0 m covering the whole plus bounding box; only L1 and L2 are plus / cross-shaped, and the square's four corners overhang empty space outside L1/L2, leaving four corners of covered empty space below (shade from the sun). L9 is not the rooftop — Roof is a separate level after L9. Elevators: 4 per bank, 8 total; only the back-side bank (Bank A, main L1 bank) goes all the way up and down (Lower Level through Roof), the front-side bank (Bank B) serves L2–L9 only; each elevator is its own moving room, max 10 people per elevator. Roof is reached only by Bank A, with a bar back-to-back with that main elevator by the pool and pool + bar + large lounge as one big room. L1 has five primary rooms — Grand Atrium centre plus Fashion Wing, Dining Wing, Entertainment Wing and Lifestyle Wing, all four wings equal size; L2 has 2 wings only, left Casino (free-chip virtual entertainment only) and right Cannabis Lounge, north arm Theatre, south arm Nightclub at the front; L2 is taller than L1; there are no stairs anywhere, elevators only; estimated total 131 people at once on L1/L2; currency is Yuanzi and Tongbao. Dimensions follow the LoftLife Meridian Blueprint (master plan); where a detail sheet and the master blueprint disagree, the master blueprint governs. No code, geometry, shell registry, tests or deployment were changed by this update, and no blueprint PDFs were uploaded to the repo. Implementation is held off until all floor plans are finished; Freebuff is to follow this merged plan. The built stack is the **ten-level** Meridian: Lower Level, L1, L2, L3–L8 and the Roof (R). L9 is not built and the Roof is the top level, reached by Bank A only.
+> **Update — 9 December 2026 (owner-approved, docs-only, supersedes the earlier 9 December 2026 note on footprint, levels, elevators and Roof):** one unified building plan — **LL → 1 → 2 → 3–9 → R** (§11). Lower Level (formerly B1 / basement, Marketplace), L3–L9 and Roof are huge and square, 124.0 m × 124.0 m covering the whole plus bounding box; only L1 and L2 are plus / cross-shaped, and the square's four corners overhang empty space outside L1/L2, leaving four corners of covered empty space below (shade from the sun). L9 is not the rooftop — Roof is a separate level after L9. Elevators: 4 per bank, 8 total; only the back-side bank (Bank A, main L1 bank) goes all the way up and down (Lower Level through Roof), the front-side bank (Bank B) serves L2–L9 only; each elevator is its own moving room, max 10 people per elevator. Roof is reached only by Bank A, with a bar back-to-back with that main elevator by the pool and pool + bar + large lounge as one big room. L1 has five primary rooms — Grand Atrium centre plus Fashion Wing, Dining Wing, Entertainment Wing and Lifestyle Wing, all four wings equal size; L2 has 2 wings only, left Casino (free-chip virtual entertainment only) and right Cannabis Lounge, north arm Theatre, south arm Nightclub at the front; L2 is taller than L1; there are no stairs anywhere, elevators only; per-room default capacities are recorded in §11.0 (the Grand Atrium alone holds 131; there is no single 131 total for L1/L2); currency is Yuanzi and Tongbao. Dimensions follow the LoftLife Meridian Blueprint (master plan); where a detail sheet and the master blueprint disagree, the master blueprint governs. No code, geometry, shell registry, tests or deployment were changed by this update, and no blueprint PDFs were uploaded to the repo. Implementation is held off until all floor plans are finished; Freebuff is to follow this merged plan. The built stack is the **ten-level** Meridian: Lower Level, L1, L2, L3–L8 and the Roof (R). L9 is not built and the Roof is the top level, reached by Bank A only.
 
 > **LoftLife is a living 3D social gaming world.** It combines immersive world exploration, responsive gameplay and multiplayer interaction with expressive avatars, personal spaces and player-created destinations. Players should have a great time without being required to roleplay.
 
@@ -333,10 +333,10 @@ is claimed as built.
 - **Unified stack — LL → 1 → 2 → 3–9 → R:** one complete building blueprint — Lower Level, L1, L2, L3, L4, L5, L6, L7, L8, L9, then Roof. No conflicting layouts, duplicated destinations, or disconnected architecture. One building, one plan.
 - **Footprint — square above and below, plus only in the middle:** Lower Level, L3–L9 and Roof are **huge and square, 124.0 m east–west × 124.0 m north–south**, covering the whole plus bounding box. **Only L1 and L2 are plus / cross-shaped** — one long north–south arm and one long east–west arm crossing in the centre, with the central gathering space and elevator bank at the crossing / centre. The square's four corners overhang empty space outside L1/L2, leaving four corners of covered empty space below — shade from the sun.
 - **Lower Level (LL, formerly B1 / basement):** the Marketplace level, huge and square like L3–L9 and Roof. The name is Lower Level throughout this plan; B1 / basement is the old name for the same level.
-- **L1 — five primary rooms:** Grand Atrium at the centre plus four wings — Fashion Wing, Dining Wing, Entertainment Wing and Lifestyle Wing. **All four wings are equal size: 44.0 m long × 36.0 m wide each.** Each wing has shops / destination rooms on both sides behind wall doors / storefronts, a central lounge in the middle, and generous clear circulation on both sides of the lounge — wide enough for a good amount of people at once. Sized for an estimated total of **131 people at once** on L1/L2.
+- **L1 — five primary rooms:** Grand Atrium at the centre plus four wings — Fashion Wing, Dining Wing, Entertainment Wing and Lifestyle Wing. **All four wings are equal size: 44.0 m long × 36.0 m wide each.** Each wing has shops / destination rooms on both sides behind wall doors / storefronts, a central lounge in the middle, and generous clear circulation on both sides of the lounge — wide enough for a good amount of people at once. Per-room capacities are in the table below — the Grand Atrium alone holds 131.
 - **Elevators back-to-back with the front desk:** the central elevator bank shares the same wall / core as the front desk / reception — the front desk faces the lobby on one side, the elevator doors face the central gathering space on the other side. Elevators are their own room / shell, with doors in the wall (§11.4).
 - **Elevators — 4 per bank, 8 total:** two banks back-to-back in the central core from L2 up (was 6 total, ELEV-1 to ELEV-6). **Only the back-side bank (Bank A, the main L1 bank, 4 elevators) goes all the way up and down** — full range Lower Level through Roof. The **front-side bank (Bank B, 4 elevators) serves L2–L9 only** — no Lower Level, no L1, no Roof. Each elevator is essentially its own moving up-and-down room, **max 10 people per elevator**.
-- **L2 — same plus footprint as L1, 2 wings only:** left wing = **Casino**, right wing = **Cannabis Lounge**; north arm = **Theatre**, south arm = **Nightclub** at the front — the south front window looks onto the Nightclub / nightlife, giving the front of the building a nice nightlife view. The centre covers the whole middle / atrium and the other wings and covers the north and south arms also, to keep the plus shape. The centre holds the gaming hall, arcade, live music venue, DJ stage / dance floor, social bar, event space and VIP lounge. L2 is sized for an estimated total of **131 people at once**.
+- **L2 — same plus footprint as L1, 2 wings only:** left wing = **Casino**, right wing = **Cannabis Lounge**; north arm = **Theatre**, south arm = **Nightclub** at the front — the south front window looks onto the Nightclub / nightlife, giving the front of the building a nice nightlife view. The centre covers the whole middle / atrium and the other wings and covers the north and south arms also, to keep the plus shape. The centre holds the gaming hall, arcade, live music venue, DJ stage / dance floor, social bar, event space and VIP lounge. Per-room capacities are in the table below — the Grand Atrium alone holds 131.
 - **L2 taller than L1:** L2 is 12.0 m floor-to-floor, 10.2 m clear, versus L1 at 9.6 m floor-to-floor; L1 is already tall. Heights are from the Meridian Blueprint (master plan); the second-floor detail sheet states no metre height, and the master blueprint governs.
 - **L3–L9 — elevators surrounded by rooms, lounge and chill around the floor:** on each of L3–L9 the elevators sit in the centre, surrounded by rooms, with lounge and chill / hangout stuff around the floor so players can hang out there if they choose. Per-floor amenities stay as hangout anchors: L3 Winter Garden, L4 Reading Library, L5 Fitness, L6 Sky Terrace, L7 Residents Kitchen, L8 Club Lounge.
 - **Roof — Bank A only, bar + pool + lounge as one big room:** only the main elevator that runs from L1 (Bank A) can get to the Roof — no back-to-back elevators up there, Bank B does not go to the Roof. A bar sits back-to-back with that main elevator on the Roof, by the pool area, and the pool + bar + large lounge are all one big room for players to hang out.
@@ -351,6 +351,32 @@ is claimed as built.
   - **L2:** the four arms are big rooms of their own (Casino left, Cannabis Lounge right, Theatre north, Nightclub front / south); the centre hall stays open around the elevator cores, and the gaming hall, arcade, live music venue, DJ stage / dance floor, social bar, event space and VIP lounge are rooms through doors off that centre hall, not boxes in it.
   - **L3–L9:** each floor is a big hall with both elevator cores at the centre and suite doors all around the walls, lounge seating in the open floor; each floor's hangout (L3 Winter Garden, L4 Reading Library, L5 Fitness, L6 Sky Terrace, L7 Residents Kitchen, L8 Club Lounge; L9 to be decided) is its own room off the hall.
   - **Roof:** Bank A only; pool, large lounge and the bar back-to-back with the elevator as one big room.
+- **Per-room default capacities (owner-approved, 9 December 2026):** every shell has its own default capacity. The default comes from a category base (`SHELL_CAPACITY_BASE`), capped by the room's area at roughly one person per 1.8 m² (minimum 2, maximum 160), with explicit overrides (`SHELL_CAPACITY_OVERRIDES`) for the rooms in the table below. Capacity is enforced server-side on every transition — entry is refused at capacity, occupancy is shown, and the slot is released on exit. Registry totals: 487 shells, total capacity 9615.
+
+  | Level | Room | Default capacity |
+  | --- | --- | ---: |
+  | Lower Level | Market Promenade | 90 |
+  | Lower Level | Metro Hall | 60 |
+  | Lower Level | Market Arcade | 60 |
+  | L1 | Grand Atrium | 131 |
+  | L1 | Fashion Wing | 60 |
+  | L1 | Dining Wing | 60 |
+  | L1 | Entertainment Wing | 60 |
+  | L1 | Lifestyle Wing | 60 |
+  | L2 | Theatre | 160 |
+  | L2 | Nightclub | 120 |
+  | L2 | Event Space | 120 |
+  | L2 | Gaming Hall | 100 |
+  | L2 | Cannabis Lounge | 90 |
+  | L2 | Music Venue | 80 |
+  | L2 | Arcade Hall | 80 |
+  | L2 | High-Limit | 60 |
+  | L2 | Ent Bar | 60 |
+  | L2 | Club Lounge | 50 |
+  | L2 | VIP Lounge | 40 |
+  | Roof | Roof (pool, bar and large lounge as one room) | 140 |
+
+  Every other shell uses the category-base + area rule above; the full per-shell list is in `docs/meridian-shells.json`. Source of truth for numbers: `docs/meridian-shells.json`, generated from `shared/meridian-shells.mjs`.
 - **Iso rule:** in iso / top-down view no ceiling shows, nothing hanging from the ceiling shows, and nothing on a gone wall shows; the only exception is third-person player mode.
 - **Currency:** Yuanzi and Tongbao, two currencies; no MARKS, no rates invented. **M3:** no local save of rooms / clothes — guest outfits / rooms stay temporary. **D9:** food / drink only from shops in the building; vitals are restored by eating / drinking bought items only, no reload reset, no free refill.
 
@@ -384,7 +410,7 @@ both sides behind wall doors / storefronts, a central lounge in the middle, and 
 circulation on both sides of the lounge. The central elevator bank sits back-to-back with the front
 desk / reception on the same wall / core: the front desk faces the lobby, the elevator doors face the
 central gathering space. Enclosed shops, restaurants, treatment rooms and event halls are separate
-shells behind real doors. Sized for an estimated total of 131 people at once.
+shells behind real doors. Per-room capacities are in the table in §11.0 — the Grand Atrium alone holds 131.
 - **L2** is one open Entertainment Lobby shell with the gathering and circulation space, on the same
 plus / cross footprint as L1. Its centre covers the whole middle / atrium and the other wings and
 covers the north arm and the south arm also, to keep the plus shape. Off the centre there are
@@ -396,7 +422,7 @@ separate shells behind wall doors. The Casino is free-chip virtual entertainment
 gambling, no cash in or out, no buying chips with real money. The Theatre is entered through a wall
 door in the L2 lobby and any level change inside it is by elevator only. L2 is taller than L1: 12.0 m
 floor-to-floor, 10.2 m clear, versus L1 at 9.6 m floor-to-floor (Meridian Blueprint, master plan; the
-second-floor detail sheet states no metre height). Sized for an estimated total of 131 people at once.
+second-floor detail sheet states no metre height). Per-room capacities are in the table in §11.0 — the Grand Atrium alone holds 131.
 - **L3–L9** each have one continuous rectangular hallway loop, a central open gathering space, the
 elevators in the centre surrounded by rooms, and suites and amenities around the outside opening onto the loop, with lounge and chill / hangout stuff around the floor so players can hang out there if they choose. Per-floor amenities stay as hangout anchors: L3 Winter Garden, L4 Reading Library, L5 Fitness, L6 Sky Terrace, L7 Residents Kitchen, L8 Club Lounge. No side
 corridors, dead ends or split hallway shells. That rectangular loop is the floor's public room shell.
