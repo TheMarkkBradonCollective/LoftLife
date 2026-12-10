@@ -47,6 +47,7 @@ import {
 import { handleEdgeMedia, type EdgeMediaPlayer } from './media';
 import { LOCAL_CHAT_RANGES, isSameScene } from '../../shared/presence.mjs';
 import {
+  arrivalShellForLevel,
   exitSpawnFor,
   resolveDoorTransition,
   resolveShellEntry,
@@ -56,6 +57,8 @@ import {
   shellDoors,
   shellOccupancy,
 } from '../../shared/meridian-shells.mjs';
+import { createMeridianElevators } from '../../scripts/elevators/shells/meridian.mjs';
+import { createElevatorSystem } from '../../scripts/elevators/multiplayer/index.mjs';
 
 interface Env {
   DATABASE_URL?: string;
@@ -102,6 +105,8 @@ type Player = {
     label: string;
   };
   mediaRecent?: number[];
+  /** The shared lift car this connection is riding, if any. */
+  cabId?: string | null;
 };
 const MAX_PLAYERS = 64;
 const MAX_CHAT_LENGTH = 280;
@@ -204,6 +209,264 @@ export class LoftLifeRealtime {
     });
   }
   private lastSnapshotAt = 0;
+
+  /**
+   * Shared lift cars. One authority per Durable Object, the same module the
+   * Node gateway runs: a car is a room with doors, passengers and travel.
+   * Cars reset if the object is evicted; that is the one durable-state gap.
+   */
+  private elevatorBuilt = createMeridianElevators() as any;
+  private elevator = createElevatorSystem({
+    cars: (this.elevatorBuilt as any).cars,
+    doorTiming: { dwellMs: 6000 },
+  }) as any;
+  private elevatorCarIds = new Set<string>(
+    ((this.elevatorBuilt as any).cars as any[])
+      .filter((car) => Boolean(shellById(car.shellId)))
+      .map((car) => String(car.id))
+  );
+  private elevatorTimer: ReturnType<typeof setInterval> | null = null;
+  private elevatorTicks = 0;
+  private lastElevatorStep = 0;
+
+  /** Step the cars every 250 ms while a socket is open; broadcast at 2 Hz. */
+  private ensureElevatorLoop() {
+    if (this.elevatorTimer) return;
+    this.elevatorTimer = setInterval(() => {
+      this.elevatorTicks += 1;
+      const at = Date.now();
+      const dt = this.lastElevatorStep ? Math.min(1000, at - this.lastElevatorStep) : 250;
+      this.lastElevatorStep = at;
+      this.elevator.step(dt);
+      if (this.elevatorTicks % 2 === 0) this.sendElevatorState();
+      const open = this.ctx.getWebSockets().some((socket) => socket.readyState === WebSocket.OPEN);
+      if (!open && this.elevatorTimer) {
+        clearInterval(this.elevatorTimer);
+        this.elevatorTimer = null;
+      }
+    }, 250);
+    // Node's test runner must not be held open by the simulation timer.
+    (this.elevatorTimer as unknown as { unref?: () => void }).unref?.();
+  }
+
+  private registeredElevatorCars(): any[] {
+    return (this.elevator.cars() as any[]).filter((car) => this.elevatorCarIds.has(String(car.id)));
+  }
+
+  private elevatorStatePayload() {
+    return {
+      t: 'elevator_state',
+      at: Date.now(),
+      cars: this.registeredElevatorCars().map((car) => this.elevator.snapshot(car)),
+    };
+  }
+
+  private sendElevatorState() {
+    this.broadcast(CITY_INSTANCE, this.elevatorStatePayload());
+  }
+
+  private elevatorResult(ws: HibernatableWebSocket, action: string, result: Record<string, unknown> = {}) {
+    send(ws, {
+      t: 'elevator_result',
+      action,
+      ok: Boolean(result.ok),
+      code: result.code,
+      message: result.message,
+      elevatorId: result.elevatorId ?? null,
+      floor: result.floor ?? null,
+      direction: result.direction ?? null,
+      shellId: result.shellId ?? null,
+    });
+  }
+
+  /** Remove a rider from its car, even if the doors are closed. */
+  private releaseElevator(player: Player) {
+    if (!player.cabId) return;
+    const car = this.elevator.car(player.cabId) as any;
+    const left = this.elevator.exit({ elevatorId: player.cabId, userId: player.userId });
+    if (!left.ok && car) {
+      const index = (car.passengers as any[]).findIndex((passenger) => passenger.userId === player.userId);
+      if (index >= 0) {
+        car.passengers.splice(index, 1);
+        car.updatedAt = Date.now();
+      }
+    }
+    player.cabId = null;
+  }
+
+  private async handleElevator(
+    ws: HibernatableWebSocket,
+    player: Player,
+    message: Record<string, unknown>,
+  ) {
+    const action = String(message.action ?? '');
+    this.ensureElevatorLoop();
+    if (action === 'call') {
+      const result = this.elevator.call({
+        bankId: String(message.bankId ?? ''),
+        floor: Number(message.floor),
+        direction: message.direction,
+      });
+      this.elevatorResult(ws, action, result);
+      this.sendElevatorState();
+      return;
+    }
+    if (action === 'enter') return this.enterElevator(ws, player, message);
+    if (action === 'press') {
+      if (player.isGuest) {
+        const target = Number(message.floor);
+        const ownFloor = Math.floor(Number(player.guestRoom ?? 0) / 100);
+        if (![0, 1, 2, 10].includes(target) && target !== ownFloor) {
+          return this.elevatorResult(ws, action, {
+            ok: false,
+            code: 'shell_forbidden',
+            message: 'Guests may ride to the Marketplace, the Lobby, Floor 2, the Roof and their own suite floor.',
+          });
+        }
+      }
+      const result = this.elevator.pressFloor({
+        elevatorId: String(message.elevatorId ?? ''),
+        userId: player.userId,
+        floor: Number(message.floor),
+      });
+      this.elevatorResult(ws, action, result);
+      this.sendElevatorState();
+      return;
+    }
+    if (action === 'door') {
+      const result = this.elevator.requestDoor({
+        elevatorId: String(message.elevatorId ?? ''),
+        userId: player.userId,
+        action: message.door === 'close' ? 'close' : 'open',
+      });
+      this.elevatorResult(ws, action, result);
+      this.sendElevatorState();
+      return;
+    }
+    if (action === 'exit') return this.exitElevator(ws, player, message);
+    this.elevatorResult(ws, action, { ok: false, code: 'bad_action', message: 'Unknown lift action.' });
+  }
+
+  private async enterElevator(
+    ws: HibernatableWebSocket,
+    player: Player,
+    message: Record<string, unknown>,
+  ) {
+    const action = 'enter';
+    const car = this.elevator.car(String(message.elevatorId ?? '')) as any;
+    if (!car || !this.elevatorCarIds.has(String(car.id))) {
+      return this.elevatorResult(ws, action, {
+        ok: false,
+        code: 'elevator_unknown',
+        message: 'That lift car is not in service.',
+      });
+    }
+    const staff = ['staff', 'owner', 'admin', 'moderator'].includes(String(player.role ?? ''));
+    if (car.access?.mode === 'staff' && !staff) {
+      return this.elevatorResult(ws, action, { ok: false, code: 'shell_forbidden', message: 'This lift is staff only.' });
+    }
+    const standing = Number(player.floor);
+    if (Number.isInteger(standing) && standing !== Number(car.floor)) {
+      return this.elevatorResult(ws, action, {
+        ok: false,
+        code: 'elevator_absent',
+        message: 'The lift is not on this floor.',
+      });
+    }
+    if (player.cabId && player.cabId !== car.id) this.releaseElevator(player);
+    const shell = shellById(car.shellId);
+    if (!shell) return this.elevatorResult(ws, action, { ok: false, code: 'shell_not_found' });
+    const boarded = this.elevator.enter({
+      elevatorId: car.id,
+      userId: player.userId,
+      name: player.name,
+      floor: car.floor,
+    });
+    if (!boarded.ok && boarded.code === 'doors_closed' && car.floor === standing && !car.travel) {
+      const top = Math.max(...(car.levels as any[]).map((level) => Number(level.number)));
+      this.elevator.call({ bankId: car.bankId, floor: car.floor, direction: car.floor < top ? 'up' : 'down' });
+      return this.elevatorResult(ws, action, {
+        ok: false,
+        code: 'doors_reopening',
+        elevatorId: car.id,
+        message: 'Doors opening — step in again.',
+      });
+    }
+    if (!boarded.ok) return this.elevatorResult(ws, action, { ...boarded, elevatorId: car.id });
+    const previous = player.shell ?? null;
+    player.cabId = car.id;
+    player.shell = shell.id;
+    player.entry = null;
+    player.shellSpawn = { ...(boarded.spawn as { x: number; z: number; yaw?: number }) };
+    player.x = boarded.spawn.x;
+    player.z = boarded.spawn.z;
+    if (Number.isFinite(boarded.spawn?.yaw)) player.yaw = Number(boarded.spawn.yaw);
+    player.positioned = false;
+    ws.serializeAttachment(player);
+    send(ws, {
+      t: 'shell_state',
+      shell: shell.id,
+      name: shell.name,
+      count: boarded.occupancy,
+      capacity: shell.capacity,
+      exits: shell.exits.map((exit) => exit.to),
+      doorId: null,
+      fromShell: previous,
+      spawn: boarded.spawn,
+    });
+    this.broadcast(player.instanceId, {
+      t: 'shell',
+      connId: player.connId,
+      userId: player.userId,
+      shell: shell.id,
+      name: shell.name,
+      count: boarded.occupancy,
+      capacity: shell.capacity,
+      from: previous,
+      doorId: null,
+    }, ws);
+    this.elevatorResult(ws, action, { ...boarded, elevatorId: car.id });
+    this.sendElevatorState();
+  }
+
+  private async exitElevator(
+    ws: HibernatableWebSocket,
+    player: Player,
+    message: Record<string, unknown>,
+  ) {
+    const action = 'exit';
+    const car = this.elevator.car(String(player.cabId ?? message.elevatorId ?? '')) as any;
+    if (!car || !player.cabId) {
+      return this.elevatorResult(ws, action, { ok: false, code: 'not_inside', message: 'You are not in a lift.' });
+    }
+    const arrival = arrivalShellForLevel(car.floor);
+    if (!arrival) return this.elevatorResult(ws, action, { ok: false, code: 'arrival_missing', floor: car.floor });
+    const actor = await this.shellActor(player);
+    const landing = resolveShellEntry({
+      shellId: arrival.id,
+      actor,
+      players: this.players(player.instanceId),
+      userId: player.userId,
+      connId: player.connId,
+      returning: true,
+    } as unknown as Parameters<typeof resolveShellEntry>[0]);
+    if (!landing.ok) return this.elevatorResult(ws, action, { ...landing, elevatorId: car.id });
+    const left = this.elevator.exit({ elevatorId: car.id, userId: player.userId });
+    if (!left.ok) return this.elevatorResult(ws, action, { ...left, elevatorId: car.id });
+    const previous = player.shell ?? null;
+    player.cabId = null;
+    player.entry = null;
+    player.lastExit = { room: previous, at: Date.now() };
+    this.commitShell(
+      ws,
+      player,
+      arrival,
+      landing as unknown as { count: number; capacity: number },
+      { doorId: null, fromShell: previous, spawn: left.spawn ?? null },
+    );
+    this.elevatorResult(ws, action, { ok: true, floor: car.floor, elevatorId: car.id });
+    this.sendElevatorState();
+  }
 
   private async mediaMap() {
     if (this.mediaHydrated) return this.media;
@@ -688,6 +951,9 @@ export class LoftLifeRealtime {
         });
         return;
       }
+      case 'elevator':
+        await this.handleElevator(ws, player, message);
+        return;
       case 'appearance':
         await this.appearance(ws, player, message);
         return;
@@ -746,7 +1012,7 @@ export class LoftLifeRealtime {
           // Floors repeat their local coordinates (hallways, suites), so the
           // floor travels with every pose and every broadcast.
           floor: Number.isFinite(Number(message.floor))
-            ? Math.min(9, Math.max(0, Math.floor(Number(message.floor))))
+            ? Math.min(10, Math.max(0, Math.floor(Number(message.floor))))
             : (player.floor ?? 1),
           zone: /^[a-z0-9/_-]{0,64}$/i.test(String(message.zone ?? '')) ? String(message.zone).slice(0, 64) : (player.zone ?? ''),
           // Suite identity: all suites share one coordinate space.
@@ -909,6 +1175,8 @@ export class LoftLifeRealtime {
     raw: unknown,
     options: { doorId?: unknown; exit?: boolean } = {},
   ): Promise<boolean> {
+    // Any other room transition ends a ride, exactly as on the Node gateway.
+    this.releaseElevator(player);
     const requestedDoor = typeof options.doorId === 'string' && options.doorId ? options.doorId : null;
     // Leaving through the door that was used: the return point is that door's
     // own outside point, so no default spawn is ever used.
@@ -1500,6 +1768,8 @@ export class LoftLifeRealtime {
   private async disconnectPlayer(ws: HibernatableWebSocket) {
     const player = ws.deserializeAttachment() as Player | undefined;
     if (!player?.userId || player.departed) return;
+    // Never hold a cab seat after the socket is gone.
+    this.releaseElevator(player);
     ws.serializeAttachment({ ...player, departed: true, voice: false });
     const stillConnected = this.ctx.getWebSockets().some((socket) => {
       if (socket === ws || socket.readyState !== WebSocket.OPEN) return false;
@@ -1560,6 +1830,8 @@ export class LoftLifeRealtime {
   }
 
   private scheduleSweep() {
+    // A join also starts the lift simulation; the guard makes this idempotent.
+    this.ensureElevatorLoop();
     const storage = this.ctx.storage;
     if (typeof storage.setAlarm !== 'function') return;
     try {

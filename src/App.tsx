@@ -1102,7 +1102,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     if (location === 'hallway') return hallwayFloor;
     // The marketplace is B1. It is a real floor above no one and below L1.
     if (location === 'marketplace') return 0;
-    if (location === 'rooftop') return 9;
+    if (location === 'rooftop') return ROOFTOP_FLOOR;
     if (location === 'casino' || location === 'entertainment-wing') return 2;
     if (location === 'resident_room') return activeResident?.floor ?? playerSuiteFloor;
     if (location === 'room') return playerSuiteFloor;
@@ -1879,17 +1879,23 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     [handleChangeLocation, showHint]
   );
 
-  /** The level the player stands on, used by the lift landing panel. */
-  const liftLevel =
-    location === 'marketplace'
-      ? 0
-      : location === 'lobby' || location === 'resort-wing'
-        ? 1
-        : location === 'casino' || location === 'entertainment-wing'
-          ? ENTERTAINMENT_FLOOR
-          : location === 'rooftop'
-            ? ROOFTOP_FLOOR
-            : hallwayFloor;
+  /**
+   * The level the player stands on. The server shell is authoritative: a
+   * capture-mode view can change before the location state catches up, and a
+   * stale `location` once opened the landing panel with the Roof while the
+   * player stood in the Lobby. Never use the shell while inside a lift car.
+   */
+  const liftLevel = (() => {
+    const serverShell = session.shellState?.shell ?? null;
+    const candidate = serverShell && !serverShell.includes('.lift.') ? serverShell : shellId;
+    const shellLevel = candidate ? shellById(candidate)?.level : null;
+    if (typeof shellLevel === 'number') return shellLevel;
+    if (location === 'marketplace') return 0;
+    if (location === 'lobby' || location === 'resort-wing') return 1;
+    if (location === 'casino' || location === 'entertainment-wing') return ENTERTAINMENT_FLOOR;
+    if (location === 'rooftop') return ROOFTOP_FLOOR;
+    return hallwayFloor;
+  })();
 
   const liftFloorAllowed = useCallback(
     (level: number) => {

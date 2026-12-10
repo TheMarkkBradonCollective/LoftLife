@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, DoorOpen, MoveVertical, Users, X } from 'lucide-react';
 import type { ElevatorCar } from '../net/realtime';
 
@@ -208,20 +208,119 @@ export const LiftCabView: React.FC<LiftCabViewProps> = ({
   message,
 }) => {
   const [sway, setSway] = useState(0);
+  const moving = car.availability === 'moving';
+  const doorOpen = car.door === 'open';
+  // The local player walks inside the cab. `z` runs from the back wall (0.06)
+  // to the doorway (0.94); `x` is the lateral position across the car.
+  const [pos, setPos] = useState({ x: 0.5, z: 0.16 });
+  const posRef = useRef(pos);
+  const keysRef = useRef<Set<string>>(new Set());
+  const targetRef = useRef<{ x: number; z: number } | null>(null);
+  const atDoors = doorOpen && pos.z > 0.86;
+
   useEffect(() => {
     setSway(car.door === 'closed' && car.availability === 'moving' ? 1 : 0);
   }, [car.floor, car.door, car.availability]);
 
+  // A closing door pushes the player back out of the threshold.
+  useEffect(() => {
+    if (doorOpen || posRef.current.z <= 0.8) return;
+    posRef.current = { ...posRef.current, z: 0.8 };
+    setPos(posRef.current);
+  }, [doorOpen]);
+
+  // WASD and the arrow keys walk. Escape is deliberately not handled here: the
+  // only way out of a car is through its doors.
+  useEffect(() => {
+    const down = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      if (!['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) return;
+      event.preventDefault();
+      keysRef.current.add(key);
+    };
+    const up = (event: KeyboardEvent) => keysRef.current.delete(event.key.toLowerCase());
+    const clear = () => keysRef.current.clear();
+    window.addEventListener('keydown', down, { passive: false });
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', clear);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', clear);
+    };
+  }, []);
+
+  useEffect(() => {
+    let raf = 0;
+    let last = performance.now();
+    const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+    const step = (time: number) => {
+      const dt = Math.min(0.05, (time - last) / 1000);
+      last = time;
+      if (!moving) {
+        let dx = 0;
+        let dz = 0;
+        const keys = keysRef.current;
+        if (keys.has('a') || keys.has('arrowleft')) dx -= 1;
+        if (keys.has('d') || keys.has('arrowright')) dx += 1;
+        if (keys.has('w') || keys.has('arrowup')) dz += 1;
+        if (keys.has('s') || keys.has('arrowdown')) dz -= 1;
+        const target = targetRef.current;
+        if (target) {
+          const tx = target.x - posRef.current.x;
+          const tz = target.z - posRef.current.z;
+          const distance = Math.hypot(tx, tz);
+          if (distance < 0.015) targetRef.current = null;
+          else {
+            dx += tx / distance;
+            dz += tz / distance;
+          }
+        }
+        const length = Math.hypot(dx, dz) || 1;
+        const speed = 0.46;
+        const maxZ = doorOpen ? 0.94 : 0.8;
+        const nextX = clamp(posRef.current.x + (dx / length) * speed * dt, 0.16, 0.84);
+        const nextZ = clamp(posRef.current.z + (dz / length) * speed * dt, 0.06, maxZ);
+        if (Math.abs(nextX - posRef.current.x) + Math.abs(nextZ - posRef.current.z) > 0.0006) {
+          posRef.current = { x: nextX, z: nextZ };
+          setPos(posRef.current);
+        }
+      }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [moving, doorOpen]);
+
+  // A tap or drag on the cab floor walks toward that point. Controls sit in a
+  // separate layer, so tapping a button never moves the player.
+  const walkTo = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (moving) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = Math.min(0.84, Math.max(0.16, (event.clientX - rect.left) / rect.width));
+    const y = Math.min(0.95, Math.max(0.1, (event.clientY - rect.top) / rect.height));
+    targetRef.current = { x, z: 0.08 + y * 0.86 };
+  };
+
   const offset = doorOffset(car.door);
-  const moving = car.availability === 'moving';
   const here = new Set(car.carCalls);
+  const camShift = (0.5 - pos.x) * 120;
+  const camRise = (pos.z - 0.16) * 22;
 
   return (
     <div className="fixed inset-0 z-[70] overflow-hidden bg-[#05070b] text-white" data-testid="lift-cab">
       {/* The cab, drawn in perspective so the player is standing inside it. */}
       <div
-        className="absolute inset-0 [perspective:900px]"
-        style={{ transform: sway ? 'translateY(1.5px)' : undefined, transition: 'transform 240ms ease-out' }}
+        className="absolute inset-0 touch-none [perspective:900px]"
+        onPointerDown={walkTo}
+        onPointerMove={(event) => {
+          if (event.buttons === 1) walkTo(event);
+        }}
+        style={{
+          transform: `translate3d(${camShift}px, ${camRise}px, 0) scale(${1 + pos.z * 0.1})`,
+          transformOrigin: '50% 78%',
+          transition: sway ? 'transform 240ms ease-out' : undefined,
+        }}
       >
         <div className="absolute inset-x-[8%] top-[6%] bottom-[24%] [transform-style:preserve-3d]">
           {/* Floor */}
@@ -295,6 +394,15 @@ export const LiftCabView: React.FC<LiftCabViewProps> = ({
         </div>
       </div>
 
+      {/* The local player's body, so walking has a visible reference point. */}
+      <div className="pointer-events-none absolute bottom-[44%] left-1/2 flex -translate-x-1/2 flex-col items-center gap-1 sm:bottom-[30%]">
+        <div
+          className="h-14 w-8 rounded-t-full rounded-b-md opacity-90 shadow-[0_10px_24px_rgba(0,0,0,0.6)]"
+          style={{ background: passengerColor(playerName) }}
+        />
+        <span className="rounded bg-black/55 px-1.5 text-[10px] font-semibold text-slate-200">You</span>
+      </div>
+
       {/* Header */}
       <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4 sm:p-5">
         <div className="rounded-2xl border border-white/10 bg-black/45 px-4 py-2.5 backdrop-blur">
@@ -310,10 +418,18 @@ export const LiftCabView: React.FC<LiftCabViewProps> = ({
         </div>
       </div>
 
-      {/* Passengers */}
-      <div className="absolute inset-x-0 bottom-[112px] flex flex-wrap items-end justify-center gap-2 px-4">
-        {car.passengers.map((passenger) => (
-          <div key={passenger.userId} className="flex w-16 flex-col items-center gap-1">
+      {/* Passengers stand on the cab floor. They shrink slightly with depth and
+          move opposite the camera, so they stay readable while walking. */}
+      <div className="absolute inset-x-0 bottom-[300px] flex max-h-[30vh] flex-wrap items-end justify-center gap-2 overflow-hidden px-4 sm:bottom-[150px] sm:max-h-none">
+        {car.passengers.map((passenger, index) => (
+          <div
+            key={passenger.userId}
+            className="flex w-16 flex-col items-center gap-1"
+            style={{
+              transform: `translateY(${-(pos.z - 0.16) * (12 + index * 2)}px) scale(${1 - index * 0.03})`,
+              opacity: 0.82 + (index % 3) * 0.06,
+            }}
+          >
             <div
               className="flex h-12 w-10 items-end justify-center rounded-t-full rounded-b-md shadow-lg"
               style={{ background: passengerColor(passenger.userId) }}
@@ -327,6 +443,29 @@ export const LiftCabView: React.FC<LiftCabViewProps> = ({
             </span>
           </div>
         ))}
+      </div>
+
+      {/* Door zone and walking hint */}
+      <div className="absolute left-3 top-24 flex max-w-[min(78vw,360px)] flex-col items-start gap-1 sm:left-5 sm:top-28">
+        <p className="rounded-lg bg-black/45 px-2 py-1 text-[11px] text-slate-300 backdrop-blur">
+          WASD to walk · step into the open doors to leave
+        </p>
+        {doorOpen && !atDoors && (
+          <button
+            type="button"
+            onClick={() => {
+              targetRef.current = { x: 0.5, z: 0.93 };
+            }}
+            className="rounded-lg border border-white/15 bg-black/45 px-2 py-1 text-[11px] font-semibold text-amber-200 backdrop-blur hover:bg-white/10"
+          >
+            Walk to the doors
+          </button>
+        )}
+        {atDoors && (
+          <p className="rounded-lg border border-emerald-300/50 bg-emerald-400/15 px-2 py-1 text-[11px] font-bold text-emerald-200 backdrop-blur">
+            At the doors — press Step out
+          </p>
+        )}
       </div>
 
       {/* Inside panel */}
@@ -387,7 +526,8 @@ export const LiftCabView: React.FC<LiftCabViewProps> = ({
           <button
             type="button"
             onClick={onExit}
-            disabled={car.door !== 'open'}
+            disabled={!atDoors}
+            title={atDoors ? 'Step out through the open doors' : 'Walk into the open doorway first'}
             className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-emerald-400 text-xs font-bold text-slate-950 transition enabled:hover:bg-emerald-300 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-slate-400"
           >
             <DoorOpen className="h-3.5 w-3.5" /> Step out

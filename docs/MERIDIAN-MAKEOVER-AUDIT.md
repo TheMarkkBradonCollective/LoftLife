@@ -309,3 +309,46 @@ the Roof and the player cannot board the car that answered on L1. The server
 protocol is not at fault: the same call/enter sequence passes from two raw
 clients. The client must take the landing floor from the player's authoritative
 shell/pose, not from a stale `location` closure. This is open.
+
+## 11. Fourth pass — panel floor, Durable Object parity, walkable cab
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Landing panel floor taken from the authoritative shell, not a stale `location` | Fixed | `App.tsx` `liftLevel`; live panel header showed **Grand Lobby** |
+| Roof presence reported level 9 | Fixed to Roof level 10 | `presenceFloor` |
+| Shared lift runtime in the Cloudflare Durable Object | Implemented | `src/cloudflare/realtime.ts`; 2 new Worker tests |
+| Edge guest floor rule, door-reopen retry, ghost-seat release, 6 s dwell | Implemented | Worker test `worker-multiplayer` |
+| Walkable cab interior (WASD/arrows, drag/tap, door barrier, exit zone) | Implemented | `LiftCabView.tsx`; not browser-verified |
+| Durable Object persistence across eviction | **Open** | Cars reset to seed on eviction; in-memory only |
+
+### Tests at this pass
+
+- `npx tsc --noEmit` — pass
+- `npm run build` — pass
+- `node --test server/test/*.test.mjs` — 672/672 pass (includes 2 new Worker lift tests)
+- Worker suites (`worker-multiplayer`, `worker-city`, `worker-doors`) — 19/19 pass
+- `npm run check:elevators` — 34/34 pass
+
+### Live client result and exact blocker
+
+The landing panel now opens on **Grand Lobby**. Pressing Up moved a Bank A car
+from LL to L1 and opened its doors — confirmed by a second observer client.
+The panel in the browser did **not** refresh to "Doors open" during the 20 s
+window, so the automated player never got a "Walk into" button. The same
+call → enter → ride path passes from raw clients and in the Worker tests.
+
+Therefore the remaining blocker is the browser receive/render path: under the
+VM's software WebGL the page runs very slowly, and the panel's snapshot state
+did not catch up. This needs profiling in a normal GPU browser, not a protocol
+change.
+
+### Still open
+
+- **Live browser boarding:** not completed. Panel call is proven; the panel did
+  not show the open doors in time.
+- **Android:** no device or emulator in this VM. Not tested, not claimed.
+- **Durable Object eviction:** car state is not persisted.
+- **L3–L9 fresh stills:** not captured; the `capture-floor` route still lands in
+  the guest room in this session type.
+- **Client frame time:** not measured; the page is visibly slow under software
+  rendering.
