@@ -1214,15 +1214,41 @@ function furnishClub(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRo
   for (const sx of [-1, 1]) block(g, F.black, 1.0, 2.4, 0.9, sx * Math.min(W / 2 - 1.2, 5.5), 0.5, -0.6);
   parent.add(g);
   addBlockerRot(sink, booth.x, booth.z, Math.min(W - 2, 8), 3.4, booth.face);
-  // LED pillars and booth seating along the side walls.
+  // Banquette booths along the side walls, each with its own low table and
+  // candle, so the room reads as a club floor and not a bare hall.
   if (!stageOnly) {
     for (const u of [0.04, 0.96]) {
       for (let k = 0; k < 3; k += 1) {
         const p = roomPoint(room, options, u, 4.5 + k * ((D - 7) / 2.5));
-        const s = sofaLong(parent, p.x, p.z, p.face + (u < 0.5 ? -Math.PI / 2 : Math.PI / 2), F.velvetNavy);
-        void s;
+        const yaw = p.face + (u < 0.5 ? -Math.PI / 2 : Math.PI / 2);
+        sofaLong(parent, p.x, p.z, yaw, F.velvetNavy);
         addBlockerRot(sink, p.x, p.z, 0.9, 2.4, p.face);
-        sink.seats.push({ id: `${room.id}-booth-${u}-${k}`, label: 'Club Booth', x: p.x, z: p.z, yaw: p.face + (u < 0.5 ? -Math.PI / 2 : Math.PI / 2), kind: 'sofa' });
+        sink.seats.push({ id: `${room.id}-booth-${u}-${k}`, label: 'Club Booth', x: p.x, z: p.z, yaw, kind: 'sofa' });
+        // Pull the table towards the middle of the room, never into the wall.
+        const rx = room.rect.x + room.rect.w / 2 - p.x;
+        const rz = room.rect.z + room.rect.d / 2 - p.z;
+        const reach = Math.hypot(rx, rz) || 1;
+        const tx = p.x + (rx / reach) * 1.45;
+        const tz = p.z + (rz / reach) * 1.45;
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 18), M.walnut);
+        top.position.set(tx, 0.62, tz);
+        parent.add(top);
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 0.6, 12), M.bronzeDark);
+        base.position.set(tx, 0.31, tz);
+        parent.add(base);
+        const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.16, 8), F.amber);
+        candle.position.set(tx, 0.73, tz);
+        parent.add(candle);
+        sink.blockers.push({ x: tx, z: tz, hw: 0.42, hd: 0.42 });
+      }
+    }
+    // Planted screens beside the stage, clear of the bar: they mark the booth
+    // rows and soften the shell without closing the sight line to the stage.
+    if (W >= 30) {
+      for (const u of [0.27, 0.73]) {
+        const p = roomPoint(room, options, u, 2.8);
+        planterBed(parent, 2.4, 1.1, p.x, p.z);
+        sink.blockers.push({ x: p.x, z: p.z, hw: 1.2, hd: 0.55 });
       }
     }
   }
@@ -1239,6 +1265,117 @@ function furnishClub(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRo
     t.add(lamp);
   }
   upper.add(t);
+
+  // Steps up to the DJ stage, so the platform reads as a stage and a player
+  // can see how to reach it.
+  {
+    const steps = new THREE.Group();
+    steps.position.set(booth.x, 0, booth.z);
+    steps.rotation.y = booth.face;
+    const stepW = Math.max(2.4, Math.min(6.2, W - 2.2));
+    for (let i = 0; i < 3; i += 1) {
+      block(steps, F.charcoal, stepW - i * (stepW * 0.06), 0.14 * (i + 1), 0.52, 0, 0, 3.3 - i * 0.52);
+    }
+    block(steps, F.pink, stepW - 0.6, 0.03, 0.05, 0, 0.14, 3.56);
+    parent.add(steps);
+    const stepCentre = localPoint(booth, 0, 2.85);
+    addBlockerRot(sink, stepCentre.x, stepCentre.z, stepW + 0.2, 1.7, booth.face);
+  }
+
+  // A proper back bar on the stage wall beside the booth: bottle shelves, a
+  // stone counter, stools and pendants. It faces the dance floor.
+  if (!stageOnly && W >= 14 && D >= 12) {
+    const barLen = Math.min(7.4, W * 0.36);
+    const barU = (barLen / 2 + 0.9) / W;
+    const p = roomPoint(room, options, barU, 1.5);
+    const g = new THREE.Group();
+    g.position.set(p.x, 0, p.z);
+    g.rotation.y = p.face;
+    block(g, M.walnut, barLen - 0.4, 2.8, 0.18, 0, 0, -0.95);
+    panel(g, goodsMat('bar'), barLen - 0.8, 2.0, 0, 1.55, -0.85, 0);
+    for (let i = 0; i < 10; i += 1) {
+      const bx = -(barLen - 1.4) / 2 + (i % 5) * ((barLen - 1.4) / 4);
+      const by = i < 5 ? 1.2 : 1.85;
+      block(g, i % 3 === 0 ? F.amber : i % 3 === 1 ? F.cyan : F.pink, 0.1, 0.34, 0.08, bx, by, -0.72);
+    }
+    block(g, M.bronze, barLen - 0.2, 0.07, 0.24, 0, 2.86, -0.86);
+    block(g, F.cove, barLen - 1.0, 0.05, 0.05, 0, 2.74, -0.78);
+    block(g, M.walnut, barLen, 1.02, 0.62, 0, 0, 0);
+    block(g, F.marbleWhite, barLen + 0.2, 0.06, 0.72, 0, 1.02, 0.02);
+    block(g, M.bronze, barLen, 0.06, 0.06, 0, 0.18, 0.34);
+    const stoolPitch = Math.min(1.8, barLen / 4);
+    const stoolXs = [-1.5, -0.5, 0.5, 1.5].map((n) => n * stoolPitch);
+    for (const sx of stoolXs) stool(g, sx, 0.95);
+    parent.add(g);
+    addBlockerRot(sink, p.x, p.z, barLen + 0.4, 1.65, p.face);
+    stoolXs.forEach((sx, index) => {
+      const sp = localPoint(p, sx, 1.05);
+      sink.seats.push({ id: `${room.id}-bar-stool-${index}`, label: 'Bar Stool', x: sp.x, z: sp.z, y: 0.66, yaw: p.face + Math.PI, kind: 'chair' });
+    });
+    const ap = localPoint(p, 0, 2.2);
+    sink.anchors.push({ id: `${room.id}-bar`, label: 'Club Bar', hint: 'Order a drink at the bar', x: ap.x, z: ap.z, range: 3.2, serves: 'drink' });
+    for (const sx of [-barLen / 3, 0, barLen / 3]) {
+      const lp = localPoint(p, sx, -0.2);
+      const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.34, 0.26, 10, 1, true), M.bronze);
+      shade.position.set(lp.x, 2.5, lp.z);
+      upper.add(shade);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), F.bulb);
+      bulb.position.set(lp.x, 2.38, lp.z);
+      upper.add(bulb);
+    }
+  }
+
+  // The entrance wall is the face a player turns to on the way out, so it gets
+  // fluted walnut panelling and a neon cove either side of the door.
+  const front = options.front;
+  if (front) {
+    const frame = sideFrame(room.rect, front.side);
+    const doorFrom = front.at - front.width / 2 - 0.9;
+    const doorTo = front.at + front.width / 2 + 0.9;
+    const spans: [number, number][] = [
+      [frame.from + 0.8, Math.min(doorFrom, frame.to - 0.8)],
+      [Math.max(doorTo, frame.from + 0.8), frame.to - 0.8],
+    ];
+    for (const [a, b] of spans) {
+      const len = b - a;
+      if (len < 2.2) continue;
+      const w = Math.min(len, 9);
+      const c = (a + b) / 2;
+      const facePoint = onFace(room.rect, front.side, c, -0.13);
+      panel(parent, M.walnut, w, 2.9, facePoint.x, 1.55, facePoint.z, facePoint.ry + Math.PI);
+      const ribs = Math.max(3, Math.round(w / 0.55));
+      for (let i = 0; i <= ribs; i += 1) {
+        const t = a + (len - w) / 2 + (w / ribs) * i;
+        const rib = onFace(room.rect, front.side, t, -0.2);
+        block(parent, M.bronzeDark, frame.along === 'x' ? 0.045 : 0.1, 2.7, frame.along === 'x' ? 0.1 : 0.045, rib.x, 0.1, rib.z);
+      }
+      const cove = onFace(room.rect, front.side, c, -0.23);
+      block(parent, F.pink, frame.along === 'x' ? w - 0.15 : 0.05, 0.06, frame.along === 'x' ? 0.05 : w - 0.15, cove.x, 2.82, cove.z);
+    }
+    // Planted plinths flank the door, inside the room and clear of the opening.
+    for (const side of [-1, 1]) {
+      const t = front.at + side * (front.width / 2 + 2.3);
+      if (t <= frame.from + 1 || t >= frame.to - 1) continue;
+      const p = onFace(room.rect, front.side, t, -frame.out * 0.62);
+      planterBed(parent, 1.1, 1.1, p.x, p.z);
+      sink.blockers.push({ x: p.x, z: p.z, hw: 0.55, hd: 0.55 });
+    }
+  }
+
+  // A ring of practical bulbs over the floor and a mirror ball under the truss.
+  {
+    const ringY = Math.min(options.ceilingHeight - 1.3, trussY - 0.45);
+    for (let i = 0; i < 10; i += 1) {
+      const a = (i / 10) * Math.PI * 2;
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), i % 2 ? F.pink : F.cyan);
+      bulb.position.set(centre.x + Math.cos(a) * 3.2, ringY, centre.z + Math.sin(a) * 3.2);
+      upper.add(bulb);
+    }
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), F.mirror);
+    ball.position.set(centre.x, Math.min(options.ceilingHeight - 0.7, 6.0), centre.z);
+    upper.add(ball);
+  }
+
   sink.anchors.push({ id: `${room.id}-dance`, label: stageOnly ? 'DJ Stage' : 'Dance Floor', hint: stageOnly ? 'Take the decks for a set' : 'Dance to the resident DJ', x: centre.x, z: centre.z, range: 4 });
   return true;
 }
@@ -1277,7 +1414,7 @@ function furnishMusic(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanR
   void piano;
   parent.add(g);
   addBlockerRot(sink, stage.x, stage.z, sw + 2.8, 5.2, stage.face);
-  // Standing tables on the floor and a rail.
+  // Standing tables on the floor, each with a candle.
   for (let k = 0; k < 4; k += 1) {
     const p = roomPoint(room, options, 0.2 + k * 0.2, D * 0.62);
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.28, 1.05, 8), M.bronze);
@@ -1286,8 +1423,77 @@ function furnishMusic(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanR
     const top = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.05, 16), M.walnut);
     top.position.set(p.x, 1.07, p.z);
     parent.add(top);
+    const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.16, 8), F.amber);
+    candle.position.set(p.x, 1.18, p.z);
+    parent.add(candle);
     sink.blockers.push({ x: p.x, z: p.z, hw: 0.45, hd: 0.45 });
   }
+
+  // A compact bar against a side wall, clear of the stage and the door, with a
+  // bottle shelf, three stools and warm pendants. This gives the venue a second
+  // place to gather and finishes the long blank wall.
+  const frontSide = options.front?.side ?? 'south';
+  const alongX = frontSide === 'north' || frontSide === 'south';
+  if (W >= 10 && D >= 12) {
+    const barLen = Math.min(4.2, (alongX ? D : W) * 0.28);
+    const mid = alongX ? room.rect.z + room.rect.d * 0.62 : room.rect.x + room.rect.w * 0.62;
+    const wall = alongX
+      ? { x: room.rect.x + 1.05, z: mid, yaw: Math.PI / 2 }
+      : { x: mid, z: room.rect.z + 1.05, yaw: 0 };
+    const g = new THREE.Group();
+    g.position.set(wall.x, 0, wall.z);
+    g.rotation.y = wall.yaw;
+    block(g, M.walnut, barLen + 0.3, 2.5, 0.16, 0, 0, -0.82);
+    panel(g, goodsMat('bar'), barLen - 0.2, 1.7, 0, 1.45, -0.72, 0);
+    block(g, M.walnut, barLen, 1.02, 0.58, 0, 0, 0);
+    block(g, F.marbleWhite, barLen + 0.12, 0.06, 0.66, 0, 1.02, 0.02);
+    block(g, F.cove, barLen - 0.4, 0.05, 0.05, 0, 2.55, -0.68);
+    for (const sx of [-1.25, 0, 1.25]) stool(g, sx, 0.85);
+    parent.add(g);
+    addBlockerRot(sink, wall.x, wall.z, barLen + 0.6, 1.55, wall.yaw);
+    [-1.25, 0, 1.25].forEach((sx, index) => {
+      const sp = localPoint({ x: wall.x, z: wall.z, face: wall.yaw }, sx, 0.95);
+      sink.seats.push({ id: `${room.id}-bar-stool-${index}`, label: 'Bar Stool', x: sp.x, z: sp.z, y: 0.66, yaw: wall.yaw + Math.PI, kind: 'chair' });
+    });
+    const ap = localPoint({ x: wall.x, z: wall.z, face: wall.yaw }, 0, 1.9);
+    sink.anchors.push({ id: `${room.id}-bar`, label: 'Venue Bar', hint: 'Order a drink between sets', x: ap.x, z: ap.z, range: 3.2, serves: 'drink' });
+    for (const sx of [-1.2, 1.2]) {
+      const lp = localPoint({ x: wall.x, z: wall.z, face: wall.yaw }, sx, -0.1);
+      const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.3, 0.24, 10, 1, true), M.bronze);
+      shade.position.set(lp.x, 2.32, lp.z);
+      upper.add(shade);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), F.bulb);
+      bulb.position.set(lp.x, 2.21, lp.z);
+      upper.add(bulb);
+    }
+  }
+
+  // Acoustic timber panels on the two walls away from the door: vertical slats
+  // over a dark felt backing, the standard treatment that also breaks up the
+  // blank wall.
+  {
+    const wallA = alongX ? { line: room.rect.x, ry: Math.PI / 2 } : { line: room.rect.z, ry: 0 };
+    const wallB = alongX ? { line: room.rect.x + room.rect.w, ry: -Math.PI / 2 } : { line: room.rect.z + room.rect.d, ry: Math.PI };
+    const from = alongX ? room.rect.z + 3.2 : room.rect.x + 3.2;
+    const to = alongX ? room.rect.z + room.rect.d - 3.2 : room.rect.x + room.rect.w - 3.2;
+    if (to - from > 4) {
+      const len = Math.min(to - from, 10);
+      for (const wall of [wallA, wallB]) {
+        const mid = (from + to) / 2;
+        const cx = alongX ? wall.line + (wall.ry > 0 ? 0.16 : -0.16) : mid;
+        const cz = alongX ? mid : wall.line + (wall.ry === 0 ? 0.16 : -0.16);
+        panel(parent, F.charcoal, len, 2.3, cx, 1.75, cz, wall.ry);
+        const slats = Math.max(4, Math.round(len / 0.6));
+        for (let i = 0; i <= slats; i += 1) {
+          const t = mid - len / 2 + (len / slats) * i;
+          const sx = alongX ? wall.line + (wall.ry > 0 ? 0.23 : -0.23) : t;
+          const sz = alongX ? t : wall.line + (wall.ry === 0 ? 0.23 : -0.23);
+          block(parent, M.walnut, alongX ? 0.07 : 0.12, 2.3, alongX ? 0.12 : 0.07, sx, 0.6, sz);
+        }
+      }
+    }
+  }
+
   const trussY = Math.min(options.ceilingHeight - 1.0, 5.8);
   const t = new THREE.Group();
   t.position.set(stage.x, trussY, stage.z);
