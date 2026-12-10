@@ -1,0 +1,63 @@
+# Map data archive — 2026-12-10
+
+Snapshot taken before the LoftLife city map was deleted. The world surface is
+now empty, ready to be rebuilt from scratch.
+
+## What was deleted from the active tree
+
+All outdoor map content and the modules that built it:
+
+- `src/game/worldBuilder.ts` — the whole city builder (terrain, road network,
+  markings, sidewalks, buildings, venue shells, hotel exterior, airport campus,
+  clothing store, salon, props, planting, NPCs, seats and placements).
+  Replaced with an empty-surface builder that keeps the sky, the ground plate
+  and the suite entrance transition.
+- `src/game/venueBuilder.ts` — the eleven walk-up destinations and interiors'
+  exterior shells/placements.
+- `src/game/cityAssets.ts` — procedural street furniture, planting, planters
+  and city massing.
+- `src/game/cityKenneyBuildings.ts` — city block massing placements.
+- `src/game/cityStreetProps.ts` — street furniture placements.
+- `src/game/cityNatureTrees.ts` — street tree placements.
+- `src/game/cityFoliage.ts` — shrub and foliage placements.
+- `src/game/cityHotelProps.ts` — hotel forecourt props.
+- `src/game/cityHotelEntrance.ts` — hotel entrance dressing.
+- `src/game/meridianExterior.ts` — the Meridian exterior on its parcel.
+- `src/game/airportCampusMesh.ts` — the airport campus exterior.
+- `src/dev/exteriorPreview.ts` and `exterior-preview.html` — the hotel
+  exterior preview harness.
+- `src/hud/cityMapDraw.ts` — the street/block/landmark map renderer. Replaced
+  with an empty-surface map.
+- `src/components/CityMapModal.tsx` — the landmark, district, transit and
+  destination lists. Replaced with the empty map plus the hotel directory.
+
+## Snapshot kept for reference (not deleted)
+
+These files describe coordinates and interiors that live systems still use.
+They are copied here so the old layout can be restored or compared:
+
+- `src/game/cityLayout.ts` — street grid, blocks, districts, landmark
+  coordinates (kept for the suite entrance and walking bounds).
+- `src/game/venues.ts` — destination interiors (kept; their outdoor shells are
+  deleted).
+- `shared/city-landmarks.mjs`, `shared/airport-campus.mjs`,
+  `shared/airport-layout.mjs`, `shared/meridian-parcel.mjs`,
+  `shared/transit-lines.mjs`, `shared/city-street-lines.mjs` — generated
+  coordinates and layouts.
+- `src/game/cityCrowd.ts`, `src/game/cityTraffic.ts`,
+  `src/game/cityCaptureSpawns.ts` — unwired crowd/traffic systems and the
+  development capture positions.
+
+## What still works
+
+Accounts, characters, suites, the Meridian interiors (lobby, hallway, suites,
+amenities, boutique, rooftop), the airport terminal interior, the clothing
+store interior, multiplayer, economy, social systems, the backend and all
+unrelated assets are unchanged.
+
+## Restore
+
+Copy a file from `files/` back to the same relative path. To restore the whole
+map, copy every file back, then remove the empty-world replacement of
+`src/game/worldBuilder.ts`, `src/hud/cityMapDraw.ts` and
+`src/components/CityMapModal.tsx` in favour of the archived versions.
