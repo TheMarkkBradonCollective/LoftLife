@@ -54,11 +54,11 @@ test('wall axes: north/south use gx, east/west use gz', () => {
   assert.equal(wallAxis('west'), 'z');
 });
 
-test('only the centered four-unit south doorway rejects overlapping wall furniture', () => {
+test('only the centered two-unit south doorway rejects overlapping wall furniture', () => {
   assert.equal(wallAllowsPlacement('south', 3, 2, GRID), false);
   assert.equal(wallAllowsPlacement('south', 4, 2, GRID), false);
   assert.equal(wallAllowsPlacement('south', 0, 3, GRID), true);
-  assert.equal(wallAllowsPlacement('south', 7, 2, GRID), true);
+  assert.equal(wallAllowsPlacement('south', 6, 2, GRID), true);
   for (const wall of ['north', 'east', 'west']) {
     assert.equal(wallAllowsPlacement(wall, 3, 2, GRID), true, `${wall} is solid`);
   }
@@ -76,7 +76,7 @@ test('openings never cover the walls that must stay solid', () => {
   assert.deepEqual(WALL_OPENINGS.east, []);
   assert.ok(WALL_OPENINGS.south.length > 0);
   assert.deepEqual(WALL_OPENINGS.west, []);
-  assert.deepEqual(WALL_OPENINGS.south, [{ from: 3, to: 7, kind: 'door' }]);
+  assert.deepEqual(WALL_OPENINGS.south, [{ from: 4, to: 6, kind: 'door' }]);
 });
 
 test('legacy saved walls normalise to north; unknown sides are safe', () => {

@@ -22,13 +22,13 @@ export const WALL_ROT_STEPS = { north: 0, east: 3, south: 2, west: 1 };
 
 /**
  * Openings measured in 1 m grid tiles along the wall.
- * The south wall has one centered 4-unit entry door. The other walls are solid.
+ * The south wall has one centered 2-unit entry door. The other walls are solid.
  * @type {Record<WallSide, {from: number, to: number, kind: 'window'|'door'}[]>}
  */
 export const WALL_OPENINGS = {
   north: [],
   east: [],
-  south: [{ from: 3, to: 7, kind: 'door' }],
+  south: [{ from: 4, to: 6, kind: 'door' }],
   west: [],
 };
 

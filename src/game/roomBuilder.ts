@@ -4,6 +4,7 @@ import { createDoorRig, type DoorRig } from './doorRig';
 import { createFloorTexture } from './textures';
 import type { FloorStyleId, LightingMood, WallStyleId } from './types';
 import { suiteDoorId } from '../../shared/doors.mjs';
+import { SUITE_DOOR_WIDTH } from '../../shared/hotel-door-geometry.mjs';
 
 export const SUITE_DOOR_Z = GRID_SIZE / 2;
 
@@ -90,10 +91,11 @@ export function buildRoomArchitecture(
   addWall('north', GRID_SIZE + wallThick, wallThick, 0, -half - wallThick / 2);
   addWall('west', wallThick, GRID_SIZE, -half - wallThick / 2, 0);
   addWall('east', wallThick, GRID_SIZE, half + wallThick / 2, 0);
-  // South wall is split around the 4-unit centered doorway.
-  addWall('south', (GRID_SIZE - 4) / 2, wallThick, -(GRID_SIZE + 4) / 4, half + wallThick / 2);
-  addWall('south', (GRID_SIZE - 4) / 2, wallThick, (GRID_SIZE + 4) / 4, half + wallThick / 2);
-  const southHeader = new THREE.Mesh(new THREE.BoxGeometry(4, wallHeight - 2.28, wallThick), wallMat);
+  // South wall is split around the centered 2-unit doorway.
+  const doorWidth = SUITE_DOOR_WIDTH;
+  addWall('south', (GRID_SIZE - doorWidth) / 2, wallThick, -(GRID_SIZE + doorWidth) / 4, half + wallThick / 2);
+  addWall('south', (GRID_SIZE - doorWidth) / 2, wallThick, (GRID_SIZE + doorWidth) / 4, half + wallThick / 2);
+  const southHeader = new THREE.Mesh(new THREE.BoxGeometry(doorWidth, wallHeight - 2.28, wallThick), wallMat);
   southHeader.position.set(0, 2.28 + (wallHeight - 2.28) / 2, half + wallThick / 2);
   southHeader.castShadow = true;
   roomGroup.add(southHeader);
@@ -117,7 +119,7 @@ export function buildRoomArchitecture(
   const entryDoorRig = createDoorRig({
     id: suiteDoorId(PLAYER_SUITE_NUMBER),
     style: 'suite',
-    width: 4,
+    width: doorWidth,
     height: 2.28,
     hinge: 'left',
     swing: -1,
