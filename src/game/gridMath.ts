@@ -338,7 +338,7 @@ export function findPath(
       for (let dx = -3; dx <= 3; dx++) {
         const cx = gx + dx;
         const cz = gz + dz;
-        if (cx >= 0 && cx < NAV_SIZE && cz >= 0 && cz < NAV_SIZE && nav[cz * NAV_SIZE + cx] === 0) {
+        if (cx >= 0 && cx < NAV_WIDTH && cz >= 0 && cz < NAV_DEPTH && nav[cz * NAV_WIDTH + cx] === 0) {
           const d = dx * dx + dz * dz;
           if (d < bestDist) {
             bestDist = d;
