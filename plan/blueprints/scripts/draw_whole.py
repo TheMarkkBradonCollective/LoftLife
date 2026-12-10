@@ -160,13 +160,16 @@ def draw_ll(d, x0, y0):
     east = [(12.8, 4), (26.4, 4), (40, 8), (53.6, 4), (67.2, 4)]
     south = [(10, 4), (70, 4)]
 
-    # 17 shop rooms, 12 x 10, behind the 17 doors.
+    # 17 shop rooms behind the 17 doors: 12 x 10, and 16 x 10 for the 3 big shops.
     for c, w in north:
-        s.room(c - 6, -10, c + 6, 0)
+        half = 8 if w > 4 else 6
+        s.room(c - half, -10, c + half, 0)
     for c, w in west:
-        s.room(-12, c - 5, 0, c + 5)
+        far = -16 if w > 4 else -12
+        s.room(far, c - 5, 0, c + 5)
     for c, w in east:
-        s.room(80, c - 5, 92, c + 5)
+        far = 96 if w > 4 else 92
+        s.room(80, c - 5, far, c + 5)
     s.room(0, 80, 12, 90)
     s.room(68, 80, 80, 90)
 
@@ -337,7 +340,7 @@ for name, kind, w, ymin, ymax, note in FLOORS:
 # --- notes -------------------------------------------------------------
 ny = OY + y * S + 26
 notes = [
-    "The LL has 17 shop rooms, 12 x 10, behind the 17 shop doors. Each shop is its own room.",
+    "The LL has 17 shop rooms behind the 17 shop doors: 14 at 12 x 10, and 3 big shops at 16 x 10.",
     "L3 to L9 have 16 loft rooms, 10 x 10, behind the 16 doors: 8 west, 8 east.",
     "The cars are drawn behind the lift doors: 11 x 6, cap 10. 4 in the lobby, 4 on the roof.",
     "L1 and L2 are 440 wide: hall 20, wing 140, lobby 120, wing 140, hall 20.",
