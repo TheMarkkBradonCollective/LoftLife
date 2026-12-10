@@ -1,6 +1,5 @@
 import { getCatalogItem, GRID_SIZE, ROOM_WIDTH, ROOM_DEPTH } from './catalog';
 import {
-  SUITE_DOOR_HALF_OPENING,
   SUITE_DOOR_WALL_X,
   SUITE_DOOR_Z,
 } from '../../shared/hotel-door-geometry.mjs';
@@ -313,9 +312,9 @@ export function isWorldPosWalkable(
     if (!cat || cat.layer !== 'floor' || cat.walkable) continue;
     const [ew, ed] = getEffectiveSize(item.catalogId, item.rot);
     const minX = -ROOM_WIDTH / 2 + item.gx - radius * 0.65;
-    const maxX = -GRID_SIZE / 2 + item.gx + ew + radius * 0.65;
+    const maxX = -ROOM_WIDTH / 2 + item.gx + ew + radius * 0.65;
     const minZ = -ROOM_DEPTH / 2 + item.gz - radius * 0.65;
-    const maxZ = -GRID_SIZE / 2 + item.gz + ed + radius * 0.65;
+    const maxZ = -ROOM_DEPTH / 2 + item.gz + ed + radius * 0.65;
     if (x > minX && x < maxX && z > minZ && z < maxZ) return false;
   }
   return true;
@@ -408,7 +407,7 @@ export function findPath(
       const nx = cx + dx;
       const nz = cz + dz;
       if (nx < 0 || nx >= NAV_WIDTH || nz < 0 || nz >= NAV_DEPTH) continue;
-      const nIdx = nz * NAV_SIZE + nx;
+      const nIdx = nz * NAV_WIDTH + nx;
       if (closed[nIdx] || nav[nIdx] === 1) continue;
       if (dx !== 0 && dz !== 0) {
         if (nav[cz * NAV_WIDTH + nx] === 1 || nav[nz * NAV_WIDTH + cx] === 1) continue;
