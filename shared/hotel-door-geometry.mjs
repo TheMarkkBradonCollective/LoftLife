@@ -201,7 +201,7 @@ export function restroomStandPoint() {
   return lobbyDoorStandPoint('lobby:restrooms');
 }
 
-/** Suite-side standing point for the west entry door, inside the room. */
+/** Suite-side standing point for the centered south entry door, inside the room. */
 export function suiteDoorRoomStandPoint() {
   return { x: SUITE_DOOR_WALL_X, z: SUITE_DOOR_Z - 0.85 };
 }
