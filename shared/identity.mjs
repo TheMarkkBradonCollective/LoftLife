@@ -1,5 +1,5 @@
 /**
- * LoftLife identity and social reputation rules, shared by the server, the
+ * FRIENDR identity and social reputation rules, shared by the server, the
  * edge and the client.
  *
  * Every number a player sees on their profile is produced by these rules on the
@@ -69,7 +69,7 @@ export const AURA_SIGNALS = Object.freeze({
   verified_identity: {
     id: 'verified_identity',
     label: 'Verified identity',
-    description: 'A completed identity verification reviewed by LoftLife staff.',
+    description: 'A completed identity verification reviewed by FRIENDR staff.',
     points: 15,
     dailyCap: 1,
     once: true,
@@ -132,7 +132,7 @@ export const PULSE_SIGNALS = Object.freeze({
   purchase: {
     id: 'purchase',
     label: 'Take part in the economy',
-    description: 'Completed purchases from LoftLife shops.',
+    description: 'Completed purchases from FRIENDR shops.',
     points: 3,
     dailyCap: 5,
   },
@@ -146,7 +146,7 @@ export const PULSE_SIGNALS = Object.freeze({
   travel: {
     id: 'travel',
     label: 'Ride the city',
-    description: 'LoftLine, bus and taxi journeys that complete.',
+    description: 'FRIENDR Line, bus and taxi journeys that complete.',
     points: 1,
     dailyCap: 8,
   },
@@ -226,7 +226,7 @@ export const VERIFICATION_STATE_META = Object.freeze({
   },
   verified: {
     label: 'Verified',
-    description: 'Identity verified by LoftLife staff.',
+    description: 'Identity verified by FRIENDR staff.',
   },
   rejected: {
     label: 'Verification declined',
@@ -257,9 +257,9 @@ export const VERIFICATION_RULES = Object.freeze({
 
 /** Membership status shown on the profile. Derived from real account state. */
 export const MEMBERSHIP_TIERS = Object.freeze({
-  member: { label: 'Member', description: 'A LoftLife resident account.' },
+  member: { label: 'Member', description: 'A FRIENDR resident account.' },
   city_creator: { label: 'City Creator', description: 'Approved creator of a published city space.' },
-  staff: { label: 'Staff', description: 'A member of the LoftLife team.' },
+  staff: { label: 'Staff', description: 'A member of the FRIENDR team.' },
 });
 
 /* ------------------------------- ACHIEVEMENTS ----------------------------- */
@@ -346,7 +346,7 @@ export const ACHIEVEMENTS = Object.freeze([
   {
     id: 'chatterbox',
     name: 'Chatterbox',
-    description: 'Take part in the conversation across LoftLife chat.',
+    description: 'Take part in the conversation across FRIENDR chat.',
     category: 'Social',
     metric: 'messages',
     thresholds: [25, 500],
@@ -355,7 +355,7 @@ export const ACHIEVEMENTS = Object.freeze([
   {
     id: 'shopper',
     name: 'Shopper',
-    description: 'Buy from LoftLife shops with Yuanzi and Tongbao.',
+    description: 'Buy from FRIENDR shops with Yuanzi and Tongbao.',
     category: 'Economy',
     metric: 'purchases',
     thresholds: [3, 25],
@@ -364,7 +364,7 @@ export const ACHIEVEMENTS = Object.freeze([
   {
     id: 'verified_you',
     name: 'Verified You',
-    description: 'Complete identity verification with LoftLife staff.',
+    description: 'Complete identity verification with FRIENDR staff.',
     category: 'Identity',
     metric: 'verified',
     thresholds: [1],

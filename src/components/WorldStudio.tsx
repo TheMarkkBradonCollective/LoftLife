@@ -335,7 +335,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
     // Build areas.
     for (const plot of state?.plots ?? []) {
       const tone =
-        plot.status === 'approved' ? 'rgba(244, 114, 182,0.18)'
+        plot.status === 'approved' ? 'rgba(248, 165, 194,0.18)'
           : plot.status === 'requested' ? 'rgba(255,184,120,0.20)'
           : plot.status === 'denied' ? 'rgba(255,90,90,0.16)'
           : 'rgba(255,255,255,0.10)';
@@ -366,7 +366,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
       const z = Math.min(plotStart.z, hover.z);
       const w = Math.max(1, Math.abs(hover.x - plotStart.x) + 1);
       const d = Math.max(1, Math.abs(hover.z - plotStart.z) + 1);
-      tileDiamond(ctx, x, z, zoom, origin, 'rgba(244, 114, 182,0.20)', w, d);
+      tileDiamond(ctx, x, z, zoom, origin, 'rgba(248, 165, 194,0.20)', w, d);
     } else if (hover && editable && !selectMode && !moveId) {
       const [w, d] = footprint(toolId, rot);
       tileDiamond(ctx, hover.x, hover.z, zoom, origin, 'rgba(255,255,255,0.28)', w, d);
@@ -375,7 +375,7 @@ export const WorldStudio: React.FC<WorldStudioProps> = ({ worldId, onClose, onWo
       const object = displayLayout.objects.find((entry) => entry.id === moveId);
       if (object) {
         const [w, d] = footprint(object.tool, object.rot);
-        tileDiamond(ctx, hover.x, hover.z, zoom, origin, 'rgba(244, 114, 182,0.28)', w, d);
+        tileDiamond(ctx, hover.x, hover.z, zoom, origin, 'rgba(248, 165, 194,0.28)', w, d);
       }
     }
   }, [displayLayout, state?.plots, selectedId, plotStart, hover, editable, selectMode, moveId, toolId, rot, zoom, origin.x, origin.y]);
@@ -990,7 +990,7 @@ function drawObject(
   }
 
   if (selected) {
-    ctx.strokeStyle = '#f472b6';
+    ctx.strokeStyle = '#f8a5c2';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(edges[0].x, edges[0].y);

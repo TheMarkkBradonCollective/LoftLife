@@ -542,7 +542,7 @@ test('shells: spawn points derive from the wall, not from a literal table', () =
 
 test('interface: the hardware is branded, sized and always transient', () => {
   assert.equal(paletteIsValid(), true);
-  assert.equal(ELEVATOR_BRAND.name, 'LoftLife');
+  assert.equal(ELEVATOR_BRAND.name, 'FRIENDR');
   const car = testCar();
   const hardware = hardwareSpec(car);
   assert.ok(hardware.inside.controls.some((control) => control.action === 'door-open'));

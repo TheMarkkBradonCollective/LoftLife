@@ -44,7 +44,7 @@ const ROWS: VitalsRow[] = [
     label: 'Thirst',
     short: 'H2O',
     icon: <Droplet className="ll-vitals__icon" aria-hidden="true" />,
-    tone: '#38bdf8',
+    tone: '#7ecbe3',
   },
 ];
 

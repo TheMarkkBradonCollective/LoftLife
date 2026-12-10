@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Read-only audit of the live LoftLife Discord guild.
+ * Read-only audit of the live FRIENDR Discord guild.
  *
  *   DISCORD_BOT_TOKEN=... GUILD_ID=... node audit.mjs [--out .discord-audit.json]
  *

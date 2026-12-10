@@ -5,7 +5,7 @@ This document records the implementation state of issue #8. It distinguishes cod
 ## Implemented in this PR
 
 ### Guest access and public landing
-- Signed-out visitors see a simple LoftLife landing page with only **Sign In** and **Visit as Guest** as primary actions.
+- Signed-out visitors see a simple FRIENDR landing page with only **Sign In** and **Visit as Guest** as primary actions.
 - Guest visitors choose a display name before entry.
 - The Worker issues a separate, signed, 12-hour guest token; its session identifier is hashed at rest, can be revoked, and is checked again when the realtime socket joins. The Node dev server now implements the same `/api/guest/session` contract for local parity.
 - Guests enter the same shared `city:main` Durable Object as registered players. The server only accepts guest principals into TheCity. Both runtimes use one logical city at capacity 64; clients request `city`, and the server canonicalizes it to `city:main`. Other `city:*` values are rejected before a Durable Object is allocated.

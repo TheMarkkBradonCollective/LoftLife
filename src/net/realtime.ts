@@ -1,5 +1,5 @@
 /**
- * WebSocket client for the LoftLife realtime gateway.
+ * WebSocket client for the FRIENDR realtime gateway.
  *
  * Reconnects with exponential backoff, keeps handlers fresh via a ref so React
  * re-renders never tear down the socket, and exposes a small typed surface.

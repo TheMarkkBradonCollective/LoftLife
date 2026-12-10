@@ -1,9 +1,9 @@
 # Main cast: Dre & Myah (3D)
 
-LoftLife's two main characters run on the same CharacterCreator rig as every
+FRIENDR's two main characters run on the same CharacterCreator rig as every
 other avatar (same skeleton, same idle / walk / run / jump clips, same
-loader in `src/game/characterCreatorAvatar.ts`), but on LoftLife's own
-**cartoon cast body**, and their clothes, hair and jewelry are LoftLife's own
+loader in `src/game/characterCreatorAvatar.ts`), but on FRIENDR's own
+**cartoon cast body**, and their clothes, hair and jewelry are FRIENDR's own
 wearables fitted to it. Regular players are unaffected: they keep the stock
 CharacterCreator body unless a config opts in through `cast.body`.
 

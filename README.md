@@ -1,4 +1,6 @@
-# LoftLife
+# FRIENDR
+
+**FRIENDR — Our world. Our people.**
 
 A 3D social world: a modern American city around the **Main Hotel**, with a personal suite, a
 third-person avatar, a grid-based furniture builder, and — as of this build — real accounts,
@@ -6,6 +8,16 @@ persistent characters, player-owned worlds, a server-authoritative economy and l
 
 Built with React 19 + TypeScript + Three.js + Vite, and a small Node/Express + SQLite backend
 using Node's built-in `node:sqlite` (no native modules, no paid services).
+
+## Branding
+
+The identity system (wordmark, symbol, palette, asset names and usage rules) is in
+[docs/BRAND.md](docs/BRAND.md); the rename audit and every reference that was kept on purpose are in
+[docs/BRAND-MIGRATION.md](docs/BRAND-MIGRATION.md). Internal identifiers are deliberately unchanged
+for compatibility: environment variables (`LOFTLIFE_*`), the `LoftLifeRealtime` Durable Object, the
+R2 bucket, the model paths under `public/models/loftlife-*`, on-device storage keys and the live
+Discord role names. Renaming any of them needs the migration steps listed in that audit, not a
+search-and-replace.
 
 ---
 
@@ -114,7 +126,7 @@ split and the pieces that still need a live Neon sign-in test.
 
 ## Product vision
 
-**LoftLife is a living 3D social gaming world.** Its guiding principles are:
+**FRIENDR is a living 3D social gaming world.** Its guiding principles are:
 
 - **Explore a world, not a lobby:** a coherent, believable city with districts, streets, landmarks,
   destinations and interiors designed to feel connected.
@@ -130,7 +142,7 @@ split and the pieces that still need a live Neon sign-in test.
   proximity voice, parties and shared activities must work reliably across devices.
 
 The design shorthand is **FiveM-inspired world immersion + HighRise-inspired social creativity +
-LoftLife gameplay and interaction**. These are inspirations, not templates to copy.
+FRIENDR gameplay and interaction**. These are inspirations, not templates to copy.
 
 See the new root [`plan.md`](plan.md) for the complete product vision, design rules, feature pillars,
 known gaps, priorities and long-term roadmap. The more implementation-specific status remains in
@@ -161,7 +173,7 @@ known gaps, priorities and long-term roadmap. The more implementation-specific s
   and staff-only asset retirement/administration. See
   [docs/CREATOR-ASSET-LIBRARY.md](docs/CREATOR-ASSET-LIBRARY.md).
 - Character studio: skin tones, 6 hairstyles, 4 tops, accessories, hair/outfit colours.
-- **LoftLife Meridian**: the eleven-level city resort, marketplace and residence that replaced the
+- **FRIENDR Meridian**: the eleven-level city resort, marketplace and residence that replaced the
   earlier casino hotel — a double-height arrival hall with reception, concierge, lounge, lobby bar,
   shops, garden terrace cafeteria, spa and back of house; the B1 Marketplace (fashion, beauty,
   home and living, food hall and metro concourse); a gaming hall with sky bar, VIP salons and a
@@ -184,7 +196,7 @@ known gaps, priorities and long-term roadmap. The more implementation-specific s
   walkable streets. The deterministic sidewalk crowd (50 agents on high quality) and the ambient
   traffic system are implemented and validated, but they are **not currently wired into the
   rendered city**; restoring them is Phase 7 of the [recovery plan](docs/RECOVERY-PLAN.md).
-  Rideable LoftLine routes and the elevated metro remain part of the transit system. See
+  Rideable FRIENDR Line routes and the elevated metro remain part of the transit system. See
   [docs/CITY-MASTERPLAN.md](docs/CITY-MASTERPLAN.md) and
   [docs/CHARACTERS-NPCS-VEHICLES.md](docs/CHARACTERS-NPCS-VEHICLES.md).
 
@@ -246,7 +258,7 @@ known gaps, priorities and long-term roadmap. The more implementation-specific s
   toggle-to-talk, voice activation with a sensitivity slider, open mic and push-to-mute. Settings →
   Audio & Voice holds the mode picker, sensitivity, permission status, input device and a live
   mic test; preferences save on-device offline and to the account when signed in.
-- **Rideable transit**: six LoftLine routes (four buses, two elevated light-rail lines) with marked
+- **Rideable transit**: six FRIENDR Line routes (four buses, two elevated light-rail lines) with marked
   stops, plus a Central Station hub and 15 taxi destinations. Seats are assigned by the server,
   rider positions are server-authoritative, and passengers who board the same line share the tram.
 - **Device-aware game HUD**: one cohesive interface built from `src/hud/`, composed for six
@@ -272,7 +284,7 @@ known gaps, priorities and long-term roadmap. The more implementation-specific s
   the sign-in wall no longer ships Three.js.
 - **Asset pipeline**: 476 transparent 512×512 PNG previews rendered offline from the same object the
   game places, with manifests tying item id → model signature → image hash.
-  The catalog now holds only LoftLife-authored models; the third-party Kenney kit was removed.
+  The catalog now holds only FRIENDR-authored models; the third-party Kenney kit was removed.
   `npm test` fails if a preview is missing, opaque, off-centre, unlinked from its model, or priced
   differently on the server than in the catalog.
 - Reports and admin moderation endpoints; audit log.
@@ -305,7 +317,7 @@ server/            API + realtime (plain ESM JavaScript, no build step)
   worlds.mjs       suites + player worlds, access rules, collaborators
   social.mjs       profiles, friends, blocks, chat, reports
   parties.mjs      in-memory party object, invites, membership
-  transit.mjs      server-owned LoftLine routes, vehicles and seats
+  transit.mjs      server-owned FRIENDR Line routes, vehicles and seats
   realtime.mjs     WebSocket gateway, city instances, presence, chat, party, voice, transit
   index.mjs        Express app, routes, static hosting, error handling
   test/            integration tests (node:test)

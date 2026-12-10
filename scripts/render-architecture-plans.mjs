@@ -329,7 +329,7 @@ function northArrow(out, cx, cy, r = 16) {
 function sheetHeader(out, { title, subtitle, drawingId, sheet }) {
   out.push(rect(40, 34, 1520, 66, { fill: PAPER, stroke: INK, width: 1.2 }));
   out.push(line(40, 66, 1560, 66, { stroke: INK, width: 0.8 }));
-  out.push(text(58, 56, `LOFTLIFE · ${BUILDING_NAME.toUpperCase()}`, { size: 12.5, weight: 700, letter: 1.4 }));
+  out.push(text(58, 56, `FRIENDR · ${BUILDING_NAME.toUpperCase()}`, { size: 12.5, weight: 700, letter: 1.4 }));
   out.push(text(58, 84, 'CONTEMPORARY CITY RESORT · ARCHITECTURAL DRAWING SET', { size: 8.5, fill: MID, letter: 1.1 }));
   out.push(text(1542, 55, drawingId, { size: 17, anchor: 'end', weight: 700, family: MONO }));
   out.push(text(1542, 82, sheet, { size: 8.5, anchor: 'end', fill: MID, family: MONO }));
@@ -347,7 +347,7 @@ function titleBlock(out, { drawingId, title, subtitle, scale, area, extra = [], 
   out.push(line(x, y + 74, x + w, y + 74, { stroke: INK, width: 0.9 }));
   out.push(line(x, y + 166, x + w, y + 166, { stroke: INK, width: 0.9 }));
   out.push(line(x + 96, y + 74, x + 96, y + 166, { stroke: INK, width: 0.9 }));
-  out.push(text(x + 14, y + 23, 'LOFTLIFE', { size: 13, weight: 700, letter: 2 }));
+  out.push(text(x + 14, y + 23, 'FRIENDR', { size: 13, weight: 700, letter: 2 }));
   out.push(text(x + w - 14, y + 23, BUILDING_NAME.toUpperCase(), { size: 8.5, anchor: 'end', fill: MID, letter: 0.8 }));
   out.push(text(x + 14, y + 53, 'DRAWING', { size: 7.5, fill: MID, letter: 0.9 }));
   out.push(text(x + 14, y + 68, title, { size: 11.5, weight: 700 }));
@@ -370,7 +370,7 @@ function titleBlock(out, { drawingId, title, subtitle, scale, area, extra = [], 
   out.push(text(x + 300, y + 136, 'ISSUED FOR BUILD', { size: 8.5 }));
   out.push(text(x + 14, y + 190, 'ARCHITECTURAL · BLACK & WHITE PRESENTATION', { size: 8, fill: MID, letter: 0.7 }));
   out.push(text(x + 14, y + 208, 'Do not scale from this drawing. All dimensions in metres.', { size: 7.5, fill: FAINT }));
-  out.push(text(x + 14, y + 224, 'Original LoftLife design. Suites 14.0 × 14.0 m; gallery levels as drawn.', { size: 7.5, fill: FAINT }));
+  out.push(text(x + 14, y + 224, 'Original FRIENDR design. Suites 14.0 × 14.0 m; gallery levels as drawn.', { size: 7.5, fill: FAINT }));
   out.push(text(x + 14, y + 238, `Level heights: ${LEVELS.map((level) => `${level.label} ${n(level.height)} m`).join(' · ')}`, { size: 6.6, fill: FAINT }));
 }
 
@@ -735,7 +735,7 @@ function drawLevel(level) {
   return svgDoc(
     1600,
     1100,
-    `Level ${levelTag(level)} — ${level.name} — LoftLife architectural plan`,
+    `Level ${levelTag(level)} — ${level.name} — FRIENDR architectural plan`,
     out.join('\n')
   );
 }
@@ -900,7 +900,7 @@ function drawSuite(plan) {
     sheet: `A-${plan.number} / ROOM`,
   });
 
-  return svgDoc(1600, 1100, `Suite ${plan.number} plan — LoftLife`, out.join('\n'));
+  return svgDoc(1600, 1100, `Suite ${plan.number} plan — FRIENDR`, out.join('\n'));
 }
 
 /* ───────────────────────────── overview ───────────────────────────── */
@@ -1270,7 +1270,7 @@ function readme() {
   const lines = [];
   lines.push('# The Meridian — Architectural Drawing Set');
   lines.push('');
-  lines.push('Original black-and-white architectural drawings for the **LoftLife Meridian**,');
+  lines.push('Original black-and-white architectural drawings for the **FRIENDR Meridian**,');
   lines.push('generated directly from `shared/resort-architecture.mjs` and `shared/hotel-layout.mjs` —');
   lines.push('the same data the in-game building, directory, map and automated tests read. Every');
   lines.push('floor in this set is the floor that exists in the game: plate sizes, core positions,');

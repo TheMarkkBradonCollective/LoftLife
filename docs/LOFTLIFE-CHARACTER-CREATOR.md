@@ -1,4 +1,4 @@
-# LoftLife Character Creator (free base bodies)
+# FRIENDR Character Creator (free base bodies)
 
 Players can build their own character for free: pick a **base**, a **skin tone**, move **body and
 face sliders**, and dress it from a free **starter wardrobe** (hair, facial hair, top, bottom, shoes,
@@ -49,7 +49,7 @@ then splits into its decrease/increase keys.
 - 26 skin tones: 22 natural tones from very fair to very deep, plus 4 fantasy tones (lavender,
   pink, blue, mint).
 - 12 hair colours. Hair, brows and lashes use them.
-- 14 clothing colours, in LoftLife pink `#F26AA8`, lavender `#A98BD8`, blue `#69C4F4` and darks.
+- 14 clothing colours, in FRIENDR pink `#F26AA8`, lavender `#A98BD8`, blue `#69C4F4` and darks.
   They apply to the tintable pieces (`tint: 'color'`). Logo tees, varsity, jeans, plaid and shoes
   keep their baked colours.
 
@@ -58,7 +58,7 @@ then splits into its decrease/increase keys.
 - Hair: buzz, curly top + fade, big afro, long curls, high puff, short crop, textured top, bob,
   side-swept bob, ponytail, long straight, side braid.
 - Facial hair: goatee, stubble.
-- Tops: basic tank, plain tee, white/black LoftLife logo tee, hoodie, crop hoodie, crop tank, crop
+- Tops: basic tank, plain tee, white/black FRIENDR logo tee, hoodie, crop hoodie, crop tank, crop
   logo tee, sports top, tube top, lavender varsity, puffer.
 - Bottoms: basic shorts, cargo, ripped jeans, denim shorts, sweats, leggings, pleated skirt, plaid
   pants.

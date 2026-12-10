@@ -1,5 +1,5 @@
 /**
- * The official LoftLife Discord role hierarchy.
+ * The official FRIENDR Discord role hierarchy.
  *
  * Exactly eight roles, highest first, each carrying the `LoftLife | ` prefix:
  *
@@ -45,7 +45,7 @@ export const ROLE_PREFIX = 'LoftLife | ';
 const hex = (value) => Number.parseInt(String(value).replace('#', ''), 16);
 
 /**
- * The shared LoftLife palette. These are the same shades the platform
+ * The shared FRIENDR palette. These are the same shades the platform
  * administration surfaces use for the same six staff tiers, so a member sees
  * one identity across the game and Discord. Every role has its own colour.
  */
@@ -179,7 +179,7 @@ const TIER_DEFINITIONS = [
     color: ROLE_COLORS.founder,
     permissions: ['Administrator'],
     hoist: true,
-    duties: 'Owns LoftLife and the server; the only role with Administrator.',
+    duties: 'Owns FRIENDR and the server; the only role with Administrator.',
     extra: { manualOnly: true },
   },
   {
@@ -290,9 +290,9 @@ function titleFor(key) {
 export const ROLE_ALIASES = Object.freeze({
   // Direct spellings and plurals.
   Founders: 'founder',
-  'LoftLife Founder': 'founder',
+  'FRIENDR Founder': 'founder',
   Directors: 'director',
-  'LoftLife Director': 'director',
+  'FRIENDR Director': 'director',
   Management: 'management',
   Managers: 'management',
   Administrator: 'administrator',
@@ -313,7 +313,7 @@ export const ROLE_ALIASES = Object.freeze({
   'Creator Community': 'city-creator',
   Member: 'member',
   Members: 'member',
-  'LoftLife Member': 'member',
+  'FRIENDR Member': 'member',
   'Verified Member': 'member',
   Player: 'member',
   Guest: 'member',
@@ -322,7 +322,7 @@ export const ROLE_ALIASES = Object.freeze({
   'Co-Founder': 'director',
   'Executive Director': 'director',
   'Assistant Director': 'director',
-  'LoftLife Administration': 'director',
+  'FRIENDR Administration': 'director',
 
   // Previous development tiers: no development role exists in the official
   // hierarchy, so those staff fold into Support, which has staff visibility
@@ -614,20 +614,20 @@ export function planRoleReconciliation(roles, botHighestPosition, options = {}) 
   const warnings = [];
   if (botHighestPosition <= 1) {
     blockers.push(
-      'The LoftLife bot role is at the bottom of the role list, so it cannot manage anything. ' +
-        'Move it above the LoftLife roles in Server Settings → Roles, then retry.'
+      'The FRIENDR bot role is at the bottom of the role list, so it cannot manage anything. ' +
+        'Move it above the FRIENDR roles in Server Settings → Roles, then retry.'
     );
   }
   if (aboveBot.length > 0) {
     warnings.push(
-      `${aboveBot.map((entry) => entry.tier.name).join(', ')} sit at or above the LoftLife bot role, so the bot leaves them untouched — ` +
+      `${aboveBot.map((entry) => entry.tier.name).join(', ')} sit at or above the FRIENDR bot role, so the bot leaves them untouched — ` +
         'they are configured by the owner.'
     );
   }
   if (blockers.length === 0 && lowestPosition < 1) {
     warnings.push(
-      `The bot role is at position ${botHighestPosition}; Discord needs room for all ${orderedCount} LoftLife roles below it. ` +
-        'Roles are created and normalized now — drag the LoftLife bot role above the LoftLife roles and run /update again to apply the order.'
+      `The bot role is at position ${botHighestPosition}; Discord needs room for all ${orderedCount} FRIENDR roles below it. ` +
+        'Roles are created and normalized now — drag the FRIENDR bot role above the FRIENDR roles and run /update again to apply the order.'
     );
   }
 
@@ -688,7 +688,7 @@ export function canManageRole(
   if (!targetTier) {
     return {
       allowed: false,
-      reason: `${targetName ?? 'That role'} is outside the LoftLife hierarchy.`,
+      reason: `${targetName ?? 'That role'} is outside the FRIENDR hierarchy.`,
     };
   }
   if (actorIsOwner) return { allowed: true };
@@ -701,12 +701,12 @@ export function canManageRole(
   if (targetTier.automationOnly) {
     return {
       allowed: false,
-      reason: `${targetTier.name} is granted automatically from LoftLife and cannot be assigned by hand.`,
+      reason: `${targetTier.name} is granted automatically from FRIENDR and cannot be assigned by hand.`,
     };
   }
-  if (!actorTiers) return { allowed: false, reason: 'Your role is not a LoftLife staff tier.' };
+  if (!actorTiers) return { allowed: false, reason: 'Your role is not a FRIENDR staff tier.' };
   if (!canManageRolesAsTier(actorTiers)) {
-    return { allowed: false, reason: 'Only Founder, Director or Management can assign LoftLife roles.' };
+    return { allowed: false, reason: 'Only Founder, Director or Management can assign FRIENDR roles.' };
   }
   if (!assignableTargetKeys(actorTiers).includes(targetTier.key)) {
     return {

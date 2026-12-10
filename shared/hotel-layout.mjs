@@ -1,5 +1,5 @@
 /**
- * Canonical LoftLife Meridian room layout.
+ * Canonical FRIENDR Meridian room layout.
  *
  * Eleven levels: the Lower Level (0), the Grand Lobby (1), the casino and
  * entertainment floor (2), seven residential levels (3-9) and the Roof (10).

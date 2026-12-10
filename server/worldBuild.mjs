@@ -108,7 +108,7 @@ export function buildStateFor(viewerId, worldId) {
   if (!world) throw notFound('World not found');
   const staff = isStaffUser(viewerId);
   if (world.is_official === 1 && !staff) {
-    throw forbidden('The official Main City is developed by LoftLife staff only.');
+    throw forbidden('The official Main City is developed by FRIENDR staff only.');
   }
   const permissions = worldPermissionsFor(world, viewerId);
   if (!permissions.canViewStudio && world.owner_id !== viewerId) {
@@ -166,7 +166,7 @@ export function buildStateFor(viewerId, worldId) {
 function requireStudio(world, userId) {
   const staff = isStaffUser(userId);
   if (world.is_official === 1 && !staff) {
-    throw forbidden('The official Main City is developed by LoftLife staff only.');
+    throw forbidden('The official Main City is developed by FRIENDR staff only.');
   }
   const permissions = worldPermissionsFor(world, userId);
   if (!(world.owner_id === userId || permissions.canViewStudio)) {
@@ -395,7 +395,7 @@ export function publishBuild(userId, worldId, activeCount = 0) {
 
 export function ensureOfficialMainCity(userId) {
   if (!isStaffUser(userId)) {
-    throw forbidden('The official Main City workspace is restricted to LoftLife staff.');
+    throw forbidden('The official Main City workspace is restricted to FRIENDR staff.');
   }
   let world = db.prepare('SELECT * FROM worlds WHERE is_official = 1 LIMIT 1').get();
   if (!world) {
@@ -407,7 +407,7 @@ export function ensureOfficialMainCity(userId) {
          surfaces_json, mood, max_visitors, status, foundation, layout_json, settings_json,
          layout_version, published_version, undo_json, redo_json, is_official, created_at, updated_at)
        VALUES (?, ?, 'Main City', 'neighborhood',
-         'Official LoftLife city. Staff workspace only.', 'private', 0, '[]', '{}', 'morning', 64,
+         'Official FRIENDR city. Staff workspace only.', 'private', 0, '[]', '{}', 'morning', 64,
          'offline', ?, ?, ?, 0, 0, '[]', '[]', 1, ?, ?)`
     ).run(id, userId, DEFAULT_FOUNDATION_ID, JSON.stringify(layout), JSON.stringify(layout.settings), timestamp, timestamp);
     recordSnapshot(id, 0, userId, 'foundation', 'Official Main City foundation', layout);

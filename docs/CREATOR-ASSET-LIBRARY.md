@@ -1,6 +1,6 @@
 # Creator Asset Library
 
-The creator layer for LoftLife interiors: a versioned asset catalog, a real
+The creator layer for FRIENDR interiors: a versioned asset catalog, a real
 variation/finish system, placement and editing tools, room themes, server-validated
 persistence, live multiplayer room sync and staff-only asset administration.
 
@@ -272,7 +272,7 @@ physical Android device was used.
   selected pieces jump to their new positions on release.
 - **Rotate** applies to the primary selection; rotate-all is not implemented.
 - **Imported kits** remain part of the library under their own filter. The
-  original LoftLife procedural pieces are the default "LoftLife Signature"
+  original FRIENDR procedural pieces are the default "FRIENDR Signature"
   filter; the catalog does not yet hide imported kits by default.
 - **Live sync** covers registered suites. Guest rooms keep their existing
   in-memory guest-layout channel; worlds keep their server-authoritative build

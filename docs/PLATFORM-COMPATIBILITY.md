@@ -1,6 +1,6 @@
 # Platform compatibility, responsive design & performance
 
-LoftLife is **one multiplayer game** on every supported platform: one web client
+FRIENDR is **one multiplayer game** on every supported platform: one web client
 (React + Three.js), one authoritative Node/realtime backend, one Cloudflare
 Worker path, and one account/settings store. Mobile, tablet, the browser, the
 installable PWA and the Windows shell are runtime presentations of the same
@@ -99,12 +99,12 @@ See [`desktop/windows/README.md`](../desktop/windows/README.md).
 
 - Same deployment origin, same auth, same multiplayer, same account settings.
 - Persistent `persist:loftlife` session partition across updates.
-- Window size/position persisted to `%APPDATA%/LoftLife/window-state.json`.
+- Window size/position persisted to `%APPDATA%/FRIENDR/window-state.json`.
 - F11 fullscreen; single-instance lock; external links open in the browser.
-- Microphone/media permission is granted only for the configured LoftLife
+- Microphone/media permission is granted only for the configured FRIENDR
   origin; everything else is denied.
 - Renderer crash, hang and failed load are logged to
-  `%APPDATA%/LoftLife/logs/main.log` with a Reload / Open logs / Quit dialog.
+  `%APPDATA%/FRIENDR/logs/main.log` with a Reload / Open logs / Quit dialog.
 - Configure the origin with `LOFTLIFE_APP_URL` or `loftlife.json` next to the
   executable. Without it the app shows a setup page instead of a blank window.
 - Installer: `electron-builder` NSIS, x64 + arm64, per-user install with a
@@ -274,9 +274,9 @@ files); it reduces how much is drawn and at what resolution.
 ## 12. Installation and PWA
 
 - Manifest: single identity (`id: "/"`, `start_url: "/"`, `scope: "/"`),
-  `standalone` with a `fullscreen` override, LoftLife theme/background, 192 and
+  `standalone` with a `fullscreen` override, FRIENDR theme/background, 192 and
   512 PNG + SVG icons and a maskable 512 icon for Android.
-- `src/pwa.ts` captures `beforeinstallprompt` and exposes **Install LoftLife**
+- `src/pwa.ts` captures `beforeinstallprompt` and exposes **Install FRIENDR**
   in Settings → Graphics → Display & app; `appinstalled` and standalone display
   are reflected honestly. iOS has no prompt event — the UI tells the player to
   use the browser's Install / Add to Home Screen action instead.

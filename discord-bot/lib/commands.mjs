@@ -4,37 +4,37 @@
  * Plain data so registration, permission checks and tests agree on one
  * definition. `defaultPermission` only hides a command in Discord's picker;
  * real enforcement always happens server-side in `handlers.mjs`, against the
- * caller's LoftLife role and the capability the command needs.
+ * caller's FRIENDR role and the capability the command needs.
  *
  * The catalog deliberately stays small: no command duplicates something
  * Discord already does (no `/serverinfo`, no `/userinfo`, no `/ping`), and
  * staff commands appear only for the tiers that can use them.
  */
 
-/** Minimum LoftLife tier required; `member` means everyone in the server. */
+/** Minimum FRIENDR tier required; `member` means everyone in the server. */
 export const COMMANDS = Object.freeze([
   /* ------------------------------- everyone -------------------------------- */
   {
     name: 'help',
-    description: 'List LoftLife commands and where to get help',
+    description: 'List FRIENDR commands and where to get help',
     tier: 'member',
     options: [],
   },
   {
     name: 'verify',
-    description: 'Show your LoftLife connection status and re-apply your role',
+    description: 'Show your FRIENDR connection status and re-apply your role',
     tier: 'member',
     options: [],
   },
   {
     name: 'link-account',
-    description: 'Link your LoftLife account with a code from Settings',
+    description: 'Link your FRIENDR account with a code from Settings',
     tier: 'member',
     options: [
       {
         type: 'string',
         name: 'code',
-        description: 'Code from LoftLife → Settings → Account → Discord',
+        description: 'Code from FRIENDR → Settings → Account → Discord',
         required: true,
         max: 40,
       },
@@ -42,13 +42,13 @@ export const COMMANDS = Object.freeze([
   },
   {
     name: 'unlink-account',
-    description: 'Disconnect your LoftLife account from Discord',
+    description: 'Disconnect your FRIENDR account from Discord',
     tier: 'member',
     options: [],
   },
   {
     name: 'support',
-    description: 'Open a private support ticket with the LoftLife team',
+    description: 'Open a private support ticket with the FRIENDR team',
     tier: 'member',
     options: [
       {
@@ -93,19 +93,19 @@ export const COMMANDS = Object.freeze([
   },
   {
     name: 'player-info',
-    description: 'Show your LoftLife profile summary (staff can look up members)',
+    description: 'Show your FRIENDR profile summary (staff can look up members)',
     tier: 'member',
     options: [{ type: 'user', name: 'member', description: 'Member to look up (staff only)', required: false }],
   },
   {
     name: 'game-status',
-    description: 'Show gateway and LoftLife connection status',
+    description: 'Show gateway and FRIENDR connection status',
     tier: 'member',
     options: [],
   },
   {
     name: 'updates',
-    description: 'Show recent approved LoftLife release updates',
+    description: 'Show recent approved FRIENDR release updates',
     tier: 'member',
     options: [],
   },
@@ -247,7 +247,7 @@ export const COMMANDS = Object.freeze([
   /* ------------------------------ staff/leadership -------------------------- */
   {
     name: 'sync',
-    description: 'Re-apply a member’s LoftLife role from the platform',
+    description: 'Re-apply a member’s FRIENDR role from the platform',
     tier: 'management',
     defaultPermission: 'ManageRoles',
     options: [{ type: 'user', name: 'member', description: 'Member to synchronize', required: true }],
@@ -265,21 +265,21 @@ export const COMMANDS = Object.freeze([
   },
   {
     name: 'publish-updates',
-    description: 'Publish approved LoftLife development announcements now',
+    description: 'Publish approved FRIENDR development announcements now',
     tier: 'management',
     defaultPermission: 'ManageMessages',
     options: [],
   },
   {
     name: 'setup',
-    description: 'Provision the LoftLife categories, channels, guides and privacy',
+    description: 'Provision the FRIENDR categories, channels, guides and privacy',
     tier: 'founder',
     defaultPermission: 'Administrator',
     options: [],
   },
   {
     name: 'update',
-    description: 'Create and reconcile the eight official LoftLife roles',
+    description: 'Create and reconcile the eight official FRIENDR roles',
     tier: 'founder',
     defaultPermission: 'Administrator',
     options: [],

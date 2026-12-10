@@ -1,5 +1,5 @@
 /**
- * LoftLife API server.
+ * FRIENDR API server.
  *
  *   npm run server      # API + realtime on :8787 (also serves ./dist if built)
  *

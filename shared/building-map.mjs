@@ -1,5 +1,5 @@
 /**
- * Canonical LoftLife building map and navigation model.
+ * Canonical FRIENDR building map and navigation model.
  *
  * This module is the single source of truth for every in-game map surface:
  * the full building map, the HUD minimap, location search, floor switching and
@@ -56,7 +56,7 @@ import {
 import { STAIR_POINTS, stairDestination } from './stairs.mjs';
 
 export const MAP_BUILDING_ID = 'building:meridian';
-export const MAP_BUILDING_NAME = 'LoftLife Meridian';
+export const MAP_BUILDING_NAME = 'FRIENDR Meridian';
 export const MAP_FLOOR_COUNT = LEVEL_COUNT;
 
 /** Access classes a map space can carry. */

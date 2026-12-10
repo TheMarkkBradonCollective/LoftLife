@@ -1,7 +1,7 @@
 # Windows desktop app (Electron shell)
 
-`desktop/windows` is the **LoftLife Windows application**: a thin, secure
-Electron shell that loads the same deployed LoftLife web app. It is not a
+`desktop/windows` is the **FRIENDR Windows application**: a thin, secure
+Electron shell that loads the same deployed FRIENDR web app. It is not a
 second game. Accounts, characters, outfits, inventory, MARKS/CUBITS, friends,
 messages, worlds, presence, chat, voice and multiplayer are all served by the
 same backend as the browser.
@@ -14,10 +14,14 @@ shell supplies the only things a browser cannot:
 
 - a real Windows window that remembers its size and position,
 - a persistent session (`persist:loftlife` partition) that survives updates,
-- microphone permission scoped to the trusted LoftLife origin,
+- microphone permission scoped to the trusted FRIENDR origin,
 - F11 fullscreen and a native single-instance lock,
 - crash/unresponsive logging with a recovery dialog,
 - external links opening in the default browser instead of the game window.
+
+The config filename `loftlife.json`, the `world.loftlife.desktop` appId and the `window.LoftLifeDesktop`
+bridge name are kept on purpose: installed copies find their config by that name and Windows treats a
+changed appId as a different application, so renaming them would break updates and existing installs.
 
 The page sees a tiny bridge (`window.LoftLifeDesktop`) and the existing
 `shared/device-platform.mjs` detector classifies it as `windows-exe` with the
@@ -25,7 +29,7 @@ desktop keyboard/mouse HUD. No web code branches on Electron.
 
 ## Configure the origin
 
-The shell needs to know where LoftLife is deployed. Either:
+The shell needs to know where FRIENDR is deployed. Either:
 
 1. Edit `loftlife.json` next to the executable (or in `desktop/windows` during
    development):
@@ -57,7 +61,7 @@ npm --prefix desktop/windows install
 LOFTLIFE_APP_URL="https://your-loftlife-deployment.example" npm run windows:build
 ```
 
-Output: `desktop/windows/dist/LoftLife-<version>-<arch>.exe` (NSIS, per-user
+Output: `desktop/windows/dist/FRIENDR-<version>-<arch>.exe` (NSIS, per-user
 install, choice of directory, desktop and Start-menu shortcuts). Code signing is
 not configured: add a certificate through `electron-builder`'s `win.certificateFile`
 or `CSC_LINK`/`CSC_KEY_PASSWORD` before distributing, otherwise Windows
@@ -75,7 +79,7 @@ wired to a fake endpoint.
 ## Error reporting
 
 Renderer crashes, hangs and failed loads are appended to
-`%APPDATA%/LoftLife/logs/main.log` and surfaced in a dialog with **Reload**,
+`%APPDATA%/FRIENDR/logs/main.log` and surfaced in a dialog with **Reload**,
 **Open logs folder** and **Quit**. Settings → Graphics → Display & app exposes
 the same log folder through `LoftLifeDesktop.openLogs()` when the UI chooses to
 surface it.

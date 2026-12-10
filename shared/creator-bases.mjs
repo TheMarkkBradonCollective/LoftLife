@@ -1,5 +1,5 @@
 /**
- * LoftLife free character creator: base bodies, sliders, palettes and the
+ * FRIENDR free character creator: base bodies, sliders, palettes and the
  * starter wardrobe. Shared by the client (src/game/characterCreatorAvatar.ts,
  * src/components/CreatorPanel.tsx) and the server (server/validate.mjs), so a
  * saved look is interpreted identically everywhere.
@@ -96,16 +96,16 @@ export const CREATOR_HAIR_COLORS = Object.freeze([
   { label: 'Honey Blonde', hex: '#d4a65a' },
   { label: 'Platinum', hex: '#eadfc8' },
   { label: 'Silver', hex: '#cfd4dc' },
-  { label: 'LoftLife Pink', hex: '#f26aa8' },
-  { label: 'LoftLife Lavender', hex: '#a98bd8' },
-  { label: 'LoftLife Blue', hex: '#69c4f4' },
+  { label: 'FRIENDR Pink', hex: '#f26aa8' },
+  { label: 'FRIENDR Lavender', hex: '#a98bd8' },
+  { label: 'FRIENDR Blue', hex: '#69c4f4' },
 ]);
 
 /** Recolour palette for tintable wearables (brand colours first). */
 export const CREATOR_CLOTHING_COLORS = Object.freeze([
-  { label: 'LoftLife Pink', hex: '#f26aa8' },
-  { label: 'LoftLife Lavender', hex: '#a98bd8' },
-  { label: 'LoftLife Blue', hex: '#69c4f4' },
+  { label: 'FRIENDR Pink', hex: '#f26aa8' },
+  { label: 'FRIENDR Lavender', hex: '#a98bd8' },
+  { label: 'FRIENDR Blue', hex: '#69c4f4' },
   { label: 'Ink', hex: '#2d2d2d' },
   { label: 'Black', hex: '#1c1c20' },
   { label: 'White', hex: '#f7f7f9' },

@@ -22,7 +22,7 @@ export const SuiteMiniMap: React.FC<{
       ctx.clearRect(0, 0, size, size);
       ctx.fillStyle = 'rgb(26,31,53)';
       ctx.fillRect(0, 0, size, size);
-      ctx.strokeStyle = 'rgba(244, 114, 182, 0.55)';
+      ctx.strokeStyle = 'rgba(248, 165, 194, 0.55)';
       ctx.lineWidth = 2;
       ctx.strokeRect(pad, pad, GRID_SIZE * scale, GRID_SIZE * scale);
       ctx.strokeStyle = 'rgba(148,184,158,0.18)';

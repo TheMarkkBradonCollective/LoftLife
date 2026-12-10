@@ -2,7 +2,7 @@
  * Discord account linking (Node/SQLite development backend).
  *
  * Mirrors the Cloudflare Worker implementation and shares its rules from
- * `shared/discord-link.mjs`. The LoftLife account, not Discord, stays the
+ * `shared/discord-link.mjs`. The FRIENDR account, not Discord, stays the
  * source of truth: a link is a verified association between `users.id` and a
  * Discord snowflake, never an account of its own.
  */
@@ -133,7 +133,7 @@ export async function createLinkCode(userId) {
   return {
     code: display,
     expiresAt: at + LINK_CODE_TTL_MS,
-    instructions: `In the LoftLife Discord server run: /link code:${display}`,
+    instructions: `In the FRIENDR Discord server run: /link code:${display}`,
   };
 }
 
@@ -202,18 +202,18 @@ export async function verifyDiscordLink({ code, discordUserId, discordUsername }
     throw new ApiError(404, 'invalid_code', 'That code is invalid or has expired.');
   }
   if (entry.suspended_until > now()) {
-    throw new ApiError(403, 'suspended', 'That LoftLife account is suspended.');
+    throw new ApiError(403, 'suspended', 'That FRIENDR account is suspended.');
   }
 
   const discordTaken = db
     .prepare('SELECT user_id FROM discord_links WHERE discord_user_id = ?')
     .get(String(discordUserId));
   if (discordTaken && discordTaken.user_id !== entry.user_id) {
-    throw conflict('That Discord account is already linked to another LoftLife account.');
+    throw conflict('That Discord account is already linked to another FRIENDR account.');
   }
   const userTaken = db.prepare('SELECT discord_user_id FROM discord_links WHERE user_id = ?').get(entry.user_id);
   if (userTaken && userTaken.discord_user_id !== String(discordUserId)) {
-    throw conflict('That LoftLife account is already linked to a different Discord account. Unlink it first.');
+    throw conflict('That FRIENDR account is already linked to a different Discord account. Unlink it first.');
   }
 
   const at = now();
@@ -329,7 +329,7 @@ function announcementView(row) {
 }
 
 /**
- * Upsert a ticket record. The LoftLife account behind a Discord id is resolved
+ * Upsert a ticket record. The FRIENDR account behind a Discord id is resolved
  * from the link table; a client-supplied user id is never trusted.
  */
 function upsertTicket(input = {}) {

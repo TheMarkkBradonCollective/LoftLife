@@ -1486,7 +1486,7 @@ export default {
       }
 
       if (env.ASSETS) return env.ASSETS.fetch(request);
-      return new Response('LoftLife edge is running.', { status: 200 });
+      return new Response('FRIENDR edge is running.', { status: 200 });
     } catch (error) {
       console.error('Worker request failed:', error);
       return fail('Unexpected edge error.', 500, 'internal_error');

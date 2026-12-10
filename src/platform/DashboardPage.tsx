@@ -499,7 +499,7 @@ export function DashboardPage({
               </div>
               <p className="mt-1 leading-relaxed text-amber-100/70">
                 Your suite and room builder work on this device. Messages, friends, destinations and
-                TheCity need a LoftLife account.
+                TheCity need a FRIENDR account.
               </p>
             </section>
           )}
@@ -515,7 +515,7 @@ export function DashboardPage({
         </span>
         <span className="inline-flex items-center gap-2">
           <StatusDot tone={session.status === 'online' ? 'green' : 'amber'} />
-          {session.status === 'online' ? 'Signed in to LoftLife' : 'Playing offline'}
+          {session.status === 'online' ? 'Signed in to FRIENDR' : 'Playing offline'}
           {session.connection === 'connected' ? ` · connected ${clockTime(Date.now())}` : ''}
         </span>
       </div>

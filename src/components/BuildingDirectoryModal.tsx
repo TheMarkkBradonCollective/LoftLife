@@ -780,6 +780,6 @@ export const BuildingDirectoryModal: React.FC<BuildingDirectoryModalProps> = ({
 if (import.meta.env?.DEV) {
   const problems = validateArchitecture();
   if (problems.length > 0) {
-    console.warn('[LoftLife] Building architecture problems:', problems);
+    console.warn('[FRIENDR] Building architecture problems:', problems);
   }
 }

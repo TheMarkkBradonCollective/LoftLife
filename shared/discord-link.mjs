@@ -2,9 +2,9 @@
  * Discord account-linking rules shared by the Cloudflare Worker and the Node
  * API server.
  *
- * One LoftLife account ↔ one Discord account. A short-lived, single-use code
+ * One FRIENDR account ↔ one Discord account. A short-lived, single-use code
  * proves the person controls both: it is created from an authenticated
- * LoftLife session and redeemed by the Discord bot, which calls the platform
+ * FRIENDR session and redeemed by the Discord bot, which calls the platform
  * with a signed service request. Codes are stored only as SHA-256 digests.
  */
 

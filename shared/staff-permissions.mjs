@@ -1,5 +1,5 @@
 /**
- * LoftLife staff roles and granular permissions — the single source of truth.
+ * FRIENDR staff roles and granular permissions — the single source of truth.
  *
  * The Worker, the in-game administration console, the Discord gateway and the
  * tests all read this module. Authority is never inferred from a role's rank:
@@ -54,7 +54,7 @@ export const ASSIGNABLE_TARGETS = Object.freeze({
 });
 
 /**
- * The shared LoftLife palette. Identical to `ROLE_COLORS` in the Discord
+ * The shared FRIENDR palette. Identical to `ROLE_COLORS` in the Discord
  * gateway; `server/test/staff-permissions.test.mjs` fails if they drift.
  */
 export const ROLE_COLORS = Object.freeze({

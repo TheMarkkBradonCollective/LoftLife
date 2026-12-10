@@ -14,7 +14,7 @@ export interface AvatarCreatorSource {
 /**
  * External creator projects are treated as source/authoring tools, not runtime
  * dependencies. Only individually licensed, normalized assets may enter the
- * LoftLife wardrobe or avatar runtime.
+ * FRIENDR wardrobe or avatar runtime.
  */
 export const AVATAR_CREATOR_SOURCES: readonly AvatarCreatorSource[] = [
   {
@@ -35,7 +35,7 @@ export const AVATAR_CREATOR_SOURCES: readonly AvatarCreatorSource[] = [
     importFormats: ['glb', 'gltf'],
     integration: 'external-authoring',
     licenseStatus: 'review-required',
-    notes: 'The application is AGPL-3.0 and alpha. Do not vendor its application code into LoftLife. Its separately published MakeHuman core bundle is stated to be CC0; validate each exported asset and rig before import.',
+    notes: 'The application is AGPL-3.0 and alpha. Do not vendor its application code into FRIENDR. Its separately published MakeHuman core bundle is stated to be CC0; validate each exported asset and rig before import.',
   },
   {
     id: 'lurax-character-creator',

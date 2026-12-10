@@ -6,7 +6,7 @@
  *
  *   owner   the suite's owner: full customization, template reset, grants
  *   editor  a player the owner authorized: furniture changes only
- *   staff   LoftLife staff: full access for support and shared venues
+ *   staff   FRIENDR staff: full access for support and shared venues
  *   viewer  everyone else: view only
  *
  * A public venue or shared building space has no resident owner, so only staff

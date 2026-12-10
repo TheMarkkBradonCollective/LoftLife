@@ -4,7 +4,7 @@
  *
  * Every command re-checks authorization server-side; Discord's
  * `defaultMemberPermissions` is treated as cosmetic only. Account authority
- * always belongs to the LoftLife platform: a Discord role never grants an
+ * always belongs to the FRIENDR platform: a Discord role never grants an
  * in-game permission and a Discord moderation action never becomes an in-game
  * punishment by itself.
  */
@@ -181,7 +181,7 @@ export function createGateway({ client, config, logger, state, platform }) {
           inline: true,
         },
         { name: 'Reason', value: reason || 'No reason provided', inline: true },
-        { name: 'In-game effect', value: 'None — validate in the LoftLife console first', inline: true },
+        { name: 'In-game effect', value: 'None — validate in the FRIENDR console first', inline: true },
         ...extra,
       ],
     });
@@ -253,7 +253,7 @@ export function createGateway({ client, config, logger, state, platform }) {
     const removed = [];
 
     for (const name of desired) {
-      const result = await addRoleIfMissing(member, name, 'LoftLife account verification');
+      const result = await addRoleIfMissing(member, name, 'FRIENDR account verification');
       if (result.missing) notes.push(`The ${name} role is missing; run /update.`);
       else if (result.granted) granted.push(name);
     }
@@ -262,7 +262,7 @@ export function createGateway({ client, config, logger, state, platform }) {
     // longer authorizes. Founder is never in this list.
     for (const name of INTEGRATION_ROLES) {
       if (desired.has(name)) continue;
-      if (await removeRoleIfPresent(member, name, 'LoftLife role synchronization')) removed.push(name);
+      if (await removeRoleIfPresent(member, name, 'FRIENDR role synchronization')) removed.push(name);
     }
 
     if (granted.length + removed.length > 0) {
@@ -289,7 +289,7 @@ export function createGateway({ client, config, logger, state, platform }) {
     const removed = [];
     for (const tier of ROLE_TIERS) {
       if (tier.key === 'founder' || tier.key === 'member') continue;
-      if (await removeRoleIfPresent(member, tier.name, 'LoftLife account unlinked')) {
+      if (await removeRoleIfPresent(member, tier.name, 'FRIENDR account unlinked')) {
         removed.push(tier.name);
       }
     }
@@ -348,7 +348,7 @@ export function createGateway({ client, config, logger, state, platform }) {
       parent: categoryId,
       userLimit: config.rooms.userLimit,
       permissionOverwrites: voiceOverwrites,
-      reason: `LoftLife Join-to-Create for ${member.user.tag}`,
+      reason: `FRIENDR Join-to-Create for ${member.user.tag}`,
     });
 
     let chat = null;
@@ -373,7 +373,7 @@ export function createGateway({ client, config, logger, state, platform }) {
             ],
           },
         ],
-        reason: 'LoftLife Join-to-Create companion chat',
+        reason: 'FRIENDR Join-to-Create companion chat',
       });
       await chat.send({
         embeds: [roomPanel(voice.name, member.id)],
@@ -385,7 +385,7 @@ export function createGateway({ client, config, logger, state, platform }) {
     }
 
     state.rooms.register({ voiceId: voice.id, ownerId: member.id, chatId: chat?.id ?? null });
-    await member.voice.setChannel(voice, 'LoftLife temporary room').catch((error) => {
+    await member.voice.setChannel(voice, 'FRIENDR temporary room').catch((error) => {
       logger.warn('Could not move member into room', { error: error.message });
     });
 
@@ -419,7 +419,7 @@ export function createGateway({ client, config, logger, state, platform }) {
       return true;
     }
     if (channel.members.size > 0) return false;
-    await deleteRoom(voiceId, 'LoftLife temporary room is empty');
+    await deleteRoom(voiceId, 'FRIENDR temporary room is empty');
     return true;
   }
 
@@ -441,10 +441,10 @@ export function createGateway({ client, config, logger, state, platform }) {
       .map((channel) => describeChannel(channel));
     const plan = planRoomRecovery(channels, { lobbyId: state.lobbyId, categoryId: state.categoryId });
     for (const id of plan.deleteChats) {
-      await guild.channels.delete(id, 'LoftLife recovery: orphaned room chat').catch(() => {});
+      await guild.channels.delete(id, 'FRIENDR recovery: orphaned room chat').catch(() => {});
     }
     for (const id of plan.deleteVoices) {
-      await guild.channels.delete(id, 'LoftLife recovery: empty temporary room').catch(() => {});
+      await guild.channels.delete(id, 'FRIENDR recovery: empty temporary room').catch(() => {});
     }
     for (const room of plan.rooms) state.rooms.register(room);
     for (const item of plan.needsAttention) logger.warn('Temporary room needs attention', item);
@@ -636,7 +636,7 @@ export function createGateway({ client, config, logger, state, platform }) {
         type: ChannelType.PrivateThread,
         invitable: false,
         autoArchiveDuration: 10080,
-        reason: `LoftLife ${kind}: ${id}`,
+        reason: `FRIENDR ${kind}: ${id}`,
       })
       .catch((error) => {
         logger.warn('Ticket thread creation failed', { error: error.message });
@@ -794,8 +794,8 @@ export function createGateway({ client, config, logger, state, platform }) {
         .send({ embeds: [ticketClosedEmbed(updated, interaction.user.id)] })
         .catch(() => {});
       await thread.members.remove(updated.discordUserId).catch(() => {});
-      await thread.setArchived(true, 'LoftLife ticket closed').catch(() => {});
-      if (thread.setLocked) await thread.setLocked(true, 'LoftLife ticket closed').catch(() => {});
+      await thread.setArchived(true, 'FRIENDR ticket closed').catch(() => {});
+      if (thread.setLocked) await thread.setLocked(true, 'FRIENDR ticket closed').catch(() => {});
     }
     await postLog({
       title: 'Ticket closed',
@@ -815,8 +815,8 @@ export function createGateway({ client, config, logger, state, platform }) {
     }
     const thread = await state.guild.channels.fetch(record.threadId).catch(() => null);
     if (thread) {
-      await thread.setArchived(false, 'LoftLife ticket reopened').catch(() => {});
-      if (thread.setLocked) await thread.setLocked(false, 'LoftLife ticket reopened').catch(() => {});
+      await thread.setArchived(false, 'FRIENDR ticket reopened').catch(() => {});
+      if (thread.setLocked) await thread.setLocked(false, 'FRIENDR ticket reopened').catch(() => {});
       await thread.members.add(updated.discordUserId).catch(() => {});
       await thread
         .send({ embeds: [ticketReopenedEmbed(updated, interaction.user.id)] })
@@ -977,7 +977,7 @@ export function createGateway({ client, config, logger, state, platform }) {
       try {
         const summary = await setupCommunityServer(state.guild, { config, state, logger });
         const lines = [
-          '**LoftLife server layout is set up.**',
+          '**FRIENDR server layout is set up.**',
           `Categories: ${summary.categories.join(' · ')}`,
           `Official roles present: ${summary.rolesVerified}/${ROLE_TIERS.length}`,
           `Guides posted: ${summary.embeds.posted} · updated: ${summary.embeds.updated}`,
@@ -1018,7 +1018,7 @@ export function createGateway({ client, config, logger, state, platform }) {
       if (!botMember.permissions.has(P.ManageRoles)) {
         return interaction.editReply({
           content:
-            'I cannot update roles: give the LoftLife bot role **Manage Roles**, then run /update again. No changes were made.',
+            'I cannot update roles: give the FRIENDR bot role **Manage Roles**, then run /update again. No changes were made.',
         });
       }
       try {
@@ -1027,13 +1027,13 @@ export function createGateway({ client, config, logger, state, platform }) {
           logger,
         });
         const lines = [
-          '**LoftLife role hierarchy updated.**',
+          '**FRIENDR role hierarchy updated.**',
           '',
           report.hierarchy.join('\n'),
           '',
           report.orderedCorrectly
             ? `Order verified in Discord: all ${report.hierarchy.length} roles are in hierarchy order.`
-            : 'Discord did not report the expected order. Check that the bot role sits above the LoftLife roles.',
+            : 'Discord did not report the expected order. Check that the bot role sits above the FRIENDR roles.',
           report.created.length ? `Created: ${report.created.join(', ')}` : 'No new roles were needed.',
           report.renamed.length ? `Renamed in place: ${report.renamed.join(', ')}` : '',
           report.migrated.length ? `Migrated members: ${report.migrated.join(', ')}` : '',
@@ -1045,7 +1045,7 @@ export function createGateway({ client, config, logger, state, platform }) {
             : 'Permissions verified for every role in Discord.',
           report.colorIssues.length
             ? `Colour mismatches: ${report.colorIssues.join('; ')}`
-            : 'Role colours verified against the LoftLife palette.',
+            : 'Role colours verified against the FRIENDR palette.',
           report.warnings.length ? `Action needed: ${report.warnings.join(' ')}` : '',
           'Founder was not assigned automatically and can only be managed by the server owner.',
         ].filter(Boolean);
@@ -1057,7 +1057,7 @@ export function createGateway({ client, config, logger, state, platform }) {
       } catch (error) {
         logger.exception('/update failed', error);
         await interaction.editReply({
-          content: `Role update failed: ${error.message}\nMove the LoftLife bot role above the LoftLife roles (Server Settings → Roles), then retry.`,
+          content: `Role update failed: ${error.message}\nMove the FRIENDR bot role above the FRIENDR roles (Server Settings → Roles), then retry.`,
         });
       }
     },
@@ -1071,7 +1071,7 @@ export function createGateway({ client, config, logger, state, platform }) {
               (channel) => channel.name === CHANNEL_NAMES.announcements && channel.isTextBased?.()
             );
       if (!target) return respond(interaction, 'I could not find #announcements. Run /setup first.');
-      const title = interaction.options.getString('title') || 'LoftLife announcement';
+      const title = interaction.options.getString('title') || 'FRIENDR announcement';
       const message = interaction.options.getString('message', true);
       await target.send({
         embeds: [
@@ -1079,7 +1079,7 @@ export function createGateway({ client, config, logger, state, platform }) {
             title,
             description: message,
             color: BRAND.accent,
-            footer: `LoftLife · posted by ${interaction.user.tag}`,
+            footer: `FRIENDR · posted by ${interaction.user.tag}`,
           }),
         ],
       });
@@ -1093,11 +1093,11 @@ export function createGateway({ client, config, logger, state, platform }) {
       if (result.disabled) return interaction.editReply({ content: 'Automated announcements are disabled.' });
       if (result.unavailable) {
         return interaction.editReply({
-          content: 'LoftLife announcements need the platform service secret configured.',
+          content: 'FRIENDR announcements need the platform service secret configured.',
         });
       }
       if (result.failed) {
-        return interaction.editReply({ content: 'Could not reach LoftLife to claim approved updates.' });
+        return interaction.editReply({ content: 'Could not reach FRIENDR to claim approved updates.' });
       }
       await interaction.editReply({
         content: `Published ${result.posted} approved update(s)${
@@ -1332,7 +1332,7 @@ export function createGateway({ client, config, logger, state, platform }) {
         name: 'Need help?',
         value: `\`/support\` opens a private ticket. Bugs go to **#${CHANNEL_NAMES.bugReports}**, general help to **#${CHANNEL_NAMES.questions}** and **#${CHANNEL_NAMES.playerHelp}**.`,
       });
-      return embedReply(interaction, actionEmbed({ title: 'LoftLife commands', description: '', fields }));
+      return embedReply(interaction, actionEmbed({ title: 'FRIENDR commands', description: '', fields }));
     },
 
     async verify(interaction, member) {
@@ -1347,18 +1347,18 @@ export function createGateway({ client, config, logger, state, platform }) {
       if (!info?.linked) {
         return interaction.editReply({
           content:
-            'You are not linked yet.\n1. Sign in to LoftLife.\n2. Settings → Account → Discord → **Get link code**.\n3. Run `/link-account` with that code.',
+            'You are not linked yet.\n1. Sign in to FRIENDR.\n2. Settings → Account → Discord → **Get link code**.\n3. Run `/link-account` with that code.',
         });
       }
       if (Number(info.suspendedUntil ?? 0) > Date.now()) {
         return interaction.editReply({
-          content: 'Your LoftLife account is currently suspended, so roles cannot be synchronized. Open a ticket with `/support`.',
+          content: 'Your FRIENDR account is currently suspended, so roles cannot be synchronized. Open a ticket with `/support`.',
         });
       }
       const { granted, removed, notes } = await applyLinkedRoles(member, info);
       return interaction.editReply({
         content: [
-          `Linked to **${info.handle ?? info.displayName ?? 'your LoftLife account'}**.`,
+          `Linked to **${info.handle ?? info.displayName ?? 'your FRIENDR account'}**.`,
           granted.length ? `Roles added: ${granted.join(', ')}.` : 'Your roles were already up to date.',
           removed.length ? `Roles removed: ${removed.join(', ')}.` : '',
           ...notes,
@@ -1391,26 +1391,26 @@ export function createGateway({ client, config, logger, state, platform }) {
         if (info?.suspendedUntil && Number(info.suspendedUntil) > Date.now()) {
           return interaction.editReply({
             content:
-              'That LoftLife account is suspended, so it cannot be linked right now. Open a ticket with `/support`.',
+              'That FRIENDR account is suspended, so it cannot be linked right now. Open a ticket with `/support`.',
           });
         }
         const { granted, notes } = await applyLinkedRoles(member, info);
         const lines = [
-          `Linked to LoftLife account **${info.handle ?? info.displayName ?? 'account'}**.`,
+          `Linked to FRIENDR account **${info.handle ?? info.displayName ?? 'account'}**.`,
           granted.length ? `Roles applied: ${granted.join(', ')}.` : 'Your roles were already up to date.',
           ...notes,
         ].filter(Boolean);
         await interaction.editReply({ content: lines.join('\n') });
         await postLog({
           title: 'Account linked',
-          description: `${member.user.tag} (${member.id}) linked to ${info.handle ?? 'a LoftLife account'}.`,
+          description: `${member.user.tag} (${member.id}) linked to ${info.handle ?? 'a FRIENDR account'}.`,
         });
       } catch (error) {
         const message =
           error?.status === 404 || error?.status === 410
-            ? 'That code is invalid or has expired. Generate a new one in LoftLife → Settings → Account → Discord.'
+            ? 'That code is invalid or has expired. Generate a new one in FRIENDR → Settings → Account → Discord.'
             : error?.status === 409
-              ? 'That Discord or LoftLife account is already linked. Use `/unlink-account` first or open a ticket.'
+              ? 'That Discord or FRIENDR account is already linked. Use `/unlink-account` first or open a ticket.'
               : error?.message || 'Linking failed. Try again shortly.';
         logger.warn('Link failed', { status: error?.status, code: error?.code });
         await interaction.editReply({ content: message });
@@ -1481,7 +1481,7 @@ export function createGateway({ client, config, logger, state, platform }) {
       if (platform.enabled && (self || isStaff(member))) {
         const info = await platform.lookup({ discordUserId: target.id }).catch(() => null);
         fields.push({
-          name: 'LoftLife account',
+          name: 'FRIENDR account',
           value: info?.linked
             ? `Linked to **${info.handle ?? info.displayName ?? 'account'}**${
                 info.linkedAt ? ` · <t:${Math.floor(Number(info.linkedAt) / 1000)}:R>` : ''
@@ -1497,7 +1497,7 @@ export function createGateway({ client, config, logger, state, platform }) {
         }
       } else {
         fields.push({
-          name: 'LoftLife account',
+          name: 'FRIENDR account',
           value: 'Private — only visible to you and staff.',
         });
       }
@@ -1510,7 +1510,7 @@ export function createGateway({ client, config, logger, state, platform }) {
       const fields = [
         { name: 'Gateway', value: ready ? 'Connected' : 'Starting', inline: true },
         { name: 'Discord latency', value: `${client.ws.ping}ms`, inline: true },
-        { name: 'LoftLife platform', value: platform.enabled ? 'Linked' : 'Not configured', inline: true },
+        { name: 'FRIENDR platform', value: platform.enabled ? 'Linked' : 'Not configured', inline: true },
         { name: 'Temporary voice rooms', value: String(state.rooms.size), inline: true },
         { name: 'Open tickets', value: String([...state.tickets.values()].filter((r) => r.status !== 'closed').length), inline: true },
         {
@@ -1524,7 +1524,7 @@ export function createGateway({ client, config, logger, state, platform }) {
       return embedReply(
         interaction,
         actionEmbed({
-          title: `${state.guild?.name ?? 'LoftLife'} · status`,
+          title: `${state.guild?.name ?? 'FRIENDR'} · status`,
           description: `Checked in ${Date.now() - started}ms. No credentials or account data are shown here.`,
           color: BRAND.info,
           fields,
@@ -1534,7 +1534,7 @@ export function createGateway({ client, config, logger, state, platform }) {
 
     async updates(interaction) {
       if (!platform.enabled) {
-        return respond(interaction, 'Release updates need the LoftLife platform connection.');
+        return respond(interaction, 'Release updates need the FRIENDR platform connection.');
       }
       await interaction.deferReply({ flags: EPHEMERAL });
       const result = await platform
@@ -1605,7 +1605,7 @@ export function createGateway({ client, config, logger, state, platform }) {
         return null;
       });
       if (!info?.linked) {
-        return interaction.editReply({ content: `${target.user.tag} has no linked LoftLife account.` });
+        return interaction.editReply({ content: `${target.user.tag} has no linked FRIENDR account.` });
       }
       const { granted, removed, notes } = await applyLinkedRoles(target, info);
       await interaction.editReply({
@@ -1689,7 +1689,7 @@ export function createGateway({ client, config, logger, state, platform }) {
     const definition = COMMAND_BY_NAME[interaction.commandName];
     if (!definition) return respond(interaction, 'That command is not available.');
     if (!interaction.inGuild() || interaction.guildId !== config.guildId) {
-      return respond(interaction, 'LoftLife commands only work in the official LoftLife server.');
+      return respond(interaction, 'FRIENDR commands only work in the official FRIENDR server.');
     }
     const guild = state.guild ?? interaction.guild;
     const member = await guild.members.fetch(interaction.user.id).catch(() => null);
@@ -1950,7 +1950,7 @@ export function createGateway({ client, config, logger, state, platform }) {
       const baseline = await addRoleIfMissing(
         member,
         baselineRoleName(),
-        'LoftLife automatic member onboarding'
+        'FRIENDR automatic member onboarding'
       );
       if (baseline.missing) logger.warn('Member role is missing; run /update', { member: member.id });
       if (platform.enabled) {
@@ -1979,9 +1979,9 @@ export function createGateway({ client, config, logger, state, platform }) {
     if (recent.length >= 7) {
       spam.delete(message.author.id);
       await message.delete().catch(() => {});
-      await message.member.timeout(60_000, 'LoftLife anti-spam: message rate limit').catch(() => {});
+      await message.member.timeout(60_000, 'FRIENDR anti-spam: message rate limit').catch(() => {});
       await modLog('AutoMod timeout', {
-        actor: { user: { tag: 'LoftLife AutoMod' } },
+        actor: { user: { tag: 'FRIENDR AutoMod' } },
         target: message.member,
         reason: '7 messages in 6 seconds',
       });

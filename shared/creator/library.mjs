@@ -1,5 +1,5 @@
 /**
- * LoftLife Creator Asset Library — the versioned creator-layer metadata.
+ * FRIENDR Creator Asset Library — the versioned creator-layer metadata.
  *
  * The model catalog already answers "what can be placed" (`src/game/catalog.ts`,
  * `shared/catalog/expansion.mjs`, `shared/catalog/kenney-library.mjs`). This
@@ -263,7 +263,7 @@ export const CREATOR_FINISHES = [
   { id: 'light_cool', label: 'Cool 5000K', role: 'light', hex: '#dfeaff', sheen: 'light', roughness: 0.3 },
   { id: 'light_amber', label: 'Amber Glow', role: 'light', hex: '#ffb347', sheen: 'light', roughness: 0.3 },
   { id: 'light_cyan', label: 'Cyan Pulse', role: 'light', hex: '#22d3ee', sheen: 'light', roughness: 0.3 },
-  { id: 'light_magenta', label: 'Magenta Neon', role: 'light', hex: '#f472b6', sheen: 'light', roughness: 0.3 },
+  { id: 'light_magenta', label: 'Magenta Neon', role: 'light', hex: '#f8a5c2', sheen: 'light', roughness: 0.3 },
 ];
 
 export const FINISH_BY_ID = new Map(CREATOR_FINISHES.map((finish) => [finish.id, finish]));
@@ -752,7 +752,7 @@ export function placementRulesFor(item) {
 export const CREATOR_THEMES = [
   {
     id: 'theme_loftlife_signature',
-    name: 'LoftLife Signature',
+    name: 'FRIENDR Signature',
     blurb: 'The house look: oatmeal bouclé, oak, brass and one very good rug.',
     category: 'living',
     surfaces: { floor: 'oak_parquet', wall: 'warm_chalk' },
@@ -1038,7 +1038,7 @@ export const ASSET_FILTERS = [
   { id: 'interactive', label: 'Interactive' },
   { id: 'decorative', label: 'Decorative' },
   { id: 'structural', label: 'Structural' },
-  { id: 'signature', label: 'LoftLife Signature' },
+  { id: 'signature', label: 'FRIENDR Signature' },
   { id: 'imported', label: 'Imported kits' },
 ];
 

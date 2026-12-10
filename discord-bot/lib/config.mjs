@@ -1,5 +1,5 @@
 /**
- * Environment parsing for the LoftLife Discord gateway.
+ * Environment parsing for the FRIENDR Discord gateway.
  *
  * Everything the gateway needs is read once here, so the rest of the service
  * never touches `process.env` directly. Optional features degrade to "off"

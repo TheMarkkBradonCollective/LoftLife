@@ -145,7 +145,7 @@ export async function handleAdminRoute(request: Request, sql: Sql, user: User | 
   const actor = await actorFor(sql, user.id);
   if (!actor.staff) {
     if (!bootstrap.configured) return fail('Founder setup is required. Configure exactly two email addresses in LOFTLIFE_FOUNDER_EMAILS.', 503, 'founder_setup_required');
-    return fail('LoftLife staff access required.', 403, 'forbidden');
+    return fail('FRIENDR staff access required.', 403, 'forbidden');
   }
   if (!can(actor.role, PERMISSIONS.VIEW_ADMIN_DASHBOARD)) {
     return fail('Your role does not include administration access.', 403, 'forbidden');
@@ -272,8 +272,8 @@ export async function handleAdminRoute(request: Request, sql: Sql, user: User | 
     });
     await notify(sql, {
       userId: accounts[0].id, kind: 'role_assigned',
-      title: `Your LoftLife role is now ${roleDisplayName(role)}`,
-      body: existing?.role ? `Previous role: ${roleDisplayName(existing.role)}.` : 'Welcome to the LoftLife staff team.',
+      title: `Your FRIENDR role is now ${roleDisplayName(role)}`,
+      body: existing?.role ? `Previous role: ${roleDisplayName(existing.role)}.` : 'Welcome to the FRIENDR staff team.',
       dedupeKey: `role:${accounts[0].id}:${now}`,
     });
     return json({ ok: true, role, displayRole: roleDisplayName(role), color: roleColor(role) });
@@ -293,7 +293,7 @@ export async function handleAdminRoute(request: Request, sql: Sql, user: User | 
     await sql.query('UPDATE ll_staff_assignments SET active=FALSE,updated_at=$2 WHERE user_id=$1', [targetId, Date.now()]);
     await audit(sql, user.id, targetId, 'staff.removed', { previousRole: target?.role ?? null, newRole: 'member' });
     await notify(sql, {
-      userId: targetId, kind: 'role_removed', title: 'Your LoftLife staff role was removed',
+      userId: targetId, kind: 'role_removed', title: 'Your FRIENDR staff role was removed',
       body: `Previous role: ${roleDisplayName(target?.role ?? 'member')}.`,
       dedupeKey: `role-removed:${targetId}:${Date.now()}`,
     });

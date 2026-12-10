@@ -1,5 +1,5 @@
 /**
- * Universal door domain for LoftLife.
+ * Universal door domain for FRIENDR.
  *
  * One module owns door identity, state, permissions and the legal action set.
  * The client renders and predicts with it, the Node gateway and the Cloudflare

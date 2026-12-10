@@ -6,7 +6,7 @@
  * errors return messages without stack traces or secrets.
  *
  * The existing music endpoints and city-space endpoints are preserved for the
- * LoftLife interaction Worker; temporary-room controls are extended so the
+ * FRIENDR interaction Worker; temporary-room controls are extended so the
  * backend can manage a room without impersonating a Discord user.
  */
 import express from 'express';
@@ -207,11 +207,11 @@ export function createControlApi({ client, config, logger, state, gateway }) {
       const parsed = parseRoomChatTopic(channel.topic);
       voiceId = parsed?.voiceId ?? null;
     }
-    if (!voiceId) throw Object.assign(new Error('This channel is not a temporary LoftLife room'), { status: 404 });
+    if (!voiceId) throw Object.assign(new Error('This channel is not a temporary FRIENDR room'), { status: 404 });
     const room = state.rooms.get(voiceId);
-    if (!room) throw Object.assign(new Error('LoftLife temporary room not found'), { status: 404 });
+    if (!room) throw Object.assign(new Error('FRIENDR temporary room not found'), { status: 404 });
     const voice = await guild.channels.fetch(voiceId).catch(() => null);
-    if (!voice) throw Object.assign(new Error('LoftLife temporary room not found'), { status: 404 });
+    if (!voice) throw Object.assign(new Error('FRIENDR temporary room not found'), { status: 404 });
     return { guild, room, voice };
   }
 
@@ -254,7 +254,7 @@ export function createControlApi({ client, config, logger, state, gateway }) {
       const { guild, room, voice } = await roomForRequest(req.body ?? {});
       assertRoomPermission(room, req.body?.ownerUserId);
       if (action === 'delete') {
-        await gateway.deleteRoom(voice.id, 'Deleted through the LoftLife control API');
+        await gateway.deleteRoom(voice.id, 'Deleted through the FRIENDR control API');
         return res.json({ ok: true, deleted: true });
       }
       const open = action === 'unlock';

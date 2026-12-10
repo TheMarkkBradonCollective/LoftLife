@@ -8,7 +8,7 @@
  *
  * Rules enforced here:
  * - Only players and staff can open tickets; every ticket belongs to exactly
- *   one Discord user and one LoftLife account (resolved by the platform).
+ *   one Discord user and one FRIENDR account (resolved by the platform).
  * - Status moves open → assigned → pending → closed, and closed → open on
  *   reopen. Nothing else is accepted.
  * - A staff note is never posted into the player-visible thread; the gateway

@@ -1,7 +1,7 @@
 /**
  * TheCity under development: access policy, gateway enforcement and audit.
  *
- * LoftLife is hotel-first for now. The city stays built, but only staff, beta
+ * FRIENDR is hotel-first for now. The city stays built, but only staff, beta
  * testers and an explicit allowlist may enter it, and the gateway — not the
  * client — decides. These tests run with the shipping default (restricted).
  */

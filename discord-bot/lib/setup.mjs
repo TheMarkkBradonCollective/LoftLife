@@ -59,12 +59,12 @@ async function ensureCategory(guild, name, roleIds, summary) {
     );
     if (legacy) {
       const previous = legacy.name;
-      category = await legacy.setName(name, 'LoftLife server layout: canonical category name');
+      category = await legacy.setName(name, 'FRIENDR server layout: canonical category name');
       summary.renamed.push(`category ${previous} → ${name}`);
       // A legacy category must not keep granting access it granted before.
       if (category.permissionOverwrites?.set) {
         await category.permissionOverwrites
-          .set(categoryOverwrites(name, roleIds, FLAGS, guild.roles.everyone.id), 'LoftLife category privacy')
+          .set(categoryOverwrites(name, roleIds, FLAGS, guild.roles.everyone.id), 'FRIENDR category privacy')
           .catch(() => {});
       }
     }
@@ -75,12 +75,12 @@ async function ensureCategory(guild, name, roleIds, summary) {
       name,
       type: ChannelType.GuildCategory,
       permissionOverwrites: overwrites,
-      reason: 'LoftLife server layout',
+      reason: 'FRIENDR server layout',
     });
   } else if (overwrites.length > 0) {
     // Re-assert privacy every run: a drifted overwrite is the one thing that
     // can expose a staff channel.
-    await category.permissionOverwrites.set(overwrites, 'LoftLife staff category privacy');
+    await category.permissionOverwrites.set(overwrites, 'FRIENDR staff category privacy');
   }
   return category;
 }
@@ -119,14 +119,14 @@ async function ensureChannel(guild, category, spec, roleIds, { config, summary }
       topic: type === ChannelType.GuildText ? spec.topic : undefined,
       userLimit: type === ChannelType.GuildVoice ? 0 : undefined,
       permissionOverwrites: channelOverwrites(spec, roleIds, FLAGS, guild.roles.everyone.id),
-      reason: 'LoftLife server layout',
+      reason: 'FRIENDR server layout',
     });
     summary.created.push(`#${name}`);
   } else {
     if (channel.parentId !== category.id) {
       await channel.setParent(category.id, {
         lockPermissions: false,
-        reason: 'LoftLife server layout',
+        reason: 'FRIENDR server layout',
       });
       summary.moved.push(`#${channel.name}`);
     }
@@ -136,22 +136,22 @@ async function ensureChannel(guild, category, spec, roleIds, { config, summary }
       );
       if (!taken) {
         const previous = channel.name;
-        await channel.setName(name, 'LoftLife server layout: canonical channel name');
+        await channel.setName(name, 'FRIENDR server layout: canonical channel name');
         summary.renamed.push(`#${previous} → #${name}`);
         channel = guild.channels.cache.get(channel.id) ?? channel;
       }
     }
     if (type === ChannelType.GuildText && channel.topic !== spec.topic) {
-      await channel.setTopic(spec.topic, 'LoftLife server layout');
+      await channel.setTopic(spec.topic, 'FRIENDR server layout');
       summary.updated.push(`#${channel.name} topic`);
     }
     if (spec.slowmode !== undefined && channel.rateLimitPerUser !== spec.slowmode) {
-      await channel.setRateLimitPerUser(spec.slowmode, 'LoftLife channel pacing');
+      await channel.setRateLimitPerUser(spec.slowmode, 'FRIENDR channel pacing');
       summary.updated.push(`#${channel.name} slowmode`);
     }
     await channel.permissionOverwrites.set(
       channelOverwrites(spec, roleIds, FLAGS, guild.roles.everyone.id),
-      'LoftLife channel permissions'
+      'FRIENDR channel permissions'
     );
   }
 
@@ -269,7 +269,7 @@ export async function setupCommunityServer(guild, { config, state, logger }) {
       // Only remove a duplicate that has never held a message; anything else
       // is reported so a human decides.
       if (!duplicate.lastMessageId && duplicate.type !== ChannelType.GuildCategory) {
-        await duplicate.delete('LoftLife setup: empty duplicate channel').catch(() => {});
+        await duplicate.delete('FRIENDR setup: empty duplicate channel').catch(() => {});
         summary.duplicatesRemoved.push(duplicate.name);
       } else {
         summary.duplicatesSkipped.push(duplicate.name);
@@ -296,7 +296,7 @@ export async function setupCommunityServer(guild, { config, state, logger }) {
       summary.duplicatesSkipped.push(`category ${name} still has channels`);
       continue;
     }
-    await legacy.delete('LoftLife setup: empty legacy category').catch(() => {});
+    await legacy.delete('FRIENDR setup: empty legacy category').catch(() => {});
     summary.removed.push(`category ${name}`);
   }
 
@@ -304,7 +304,7 @@ export async function setupCommunityServer(guild, { config, state, logger }) {
   try {
     await guild.channels.setPositions(
       CATEGORY_ORDER.map((name, index) => ({ id: categories[name].id, position: index })),
-      'LoftLife category order'
+      'FRIENDR category order'
     );
   } catch (error) {
     logger?.warn('Could not reorder categories', { error: error.message });
@@ -319,7 +319,7 @@ export async function setupCommunityServer(guild, { config, state, logger }) {
       .map((entry) => ({ id: entry.channel.id, position: entry.position }));
     if (payload.length === 0) continue;
     try {
-      await guild.channels.setPositions(payload, 'LoftLife channel order');
+      await guild.channels.setPositions(payload, 'FRIENDR channel order');
     } catch (error) {
       logger?.warn('Could not reorder channels', { category: name, error: error.message });
     }
@@ -335,7 +335,7 @@ export async function setupCommunityServer(guild, { config, state, logger }) {
     const issues = verifyChannelAccess(channel, spec, roleIds, guild.roles.everyone.id);
     for (const issue of issues) {
       summary.privacyIssues.push(`#${spec.name} ${issue}`);
-      logger?.warn('Channel access does not match the LoftLife plan', {
+      logger?.warn('Channel access does not match the FRIENDR plan', {
         channel: spec.name,
         issue,
       });

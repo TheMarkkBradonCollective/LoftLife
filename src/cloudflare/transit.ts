@@ -71,18 +71,18 @@ export const TRANSIT_LINES = SHARED_TRANSIT_LINES as TransitLine[];
 export const CITY_TRAVEL_DESTINATIONS: CityTravelDestination[] = [
   {
     id: 'city-plaza',
-    label: 'LoftLife Plaza',
+    label: 'FRIENDR Plaza',
     kind: 'city',
     location: 'world',
     spawn: { x: 0, z: 0, yaw: Math.PI },
-    blurb: 'The downtown civic plaza and LoftLife Tower.',
+    blurb: 'The downtown civic plaza and FRIENDR Tower.',
   },
   {
     id: 'city-hotel',
-    label: 'LoftLife Meridian',
+    label: 'FRIENDR Meridian',
     kind: 'city',
     location: 'lobby',
-    blurb: "LoftLife's nine-level flagship resort, from the grand lobby to the rooftop pool.",
+    blurb: "FRIENDR's nine-level flagship resort, from the grand lobby to the rooftop pool.",
   },
   {
     id: 'city-airport',
@@ -93,7 +93,7 @@ export const CITY_TRAVEL_DESTINATIONS: CityTravelDestination[] = [
   },
   {
     id: 'city-threads',
-    label: 'LoftLife Threads',
+    label: 'FRIENDR Threads',
     kind: 'city',
     location: 'clothing_store',
     blurb: 'Clothing and accessories in the Main City.',

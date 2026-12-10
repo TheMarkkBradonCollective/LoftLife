@@ -1,5 +1,5 @@
 /**
- * LoftLife furnished room templates.
+ * FRIENDR furnished room templates.
  *
  * Five default arrangements — studio, one-bedroom, two-bedroom, larger suite
  * and penthouse — built from the existing furniture catalog and the existing

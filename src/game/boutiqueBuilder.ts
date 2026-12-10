@@ -5,7 +5,7 @@ import { buildClothingStore } from './clothingStoreBuilder';
  * The Loft Boutique — the Meridian's gift & clothing shop.
  *
  * The room, the racks, the fitting rooms, the checkout counter and every
- * purchase path are the existing LoftLife Threads build (one catalogue, one
+ * purchase path are the existing FRIENDR Threads build (one catalogue, one
  * inventory, one checkout). This module only adds the gift-merchandise display
  * the hotel needs and exposes the same handles the store already provides, so
  * the city store and the hotel shop can never drift apart.

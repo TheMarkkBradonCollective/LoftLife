@@ -11,7 +11,7 @@ import {
   Users,
 } from 'lucide-react';
 import type { VoiceSnapshot } from '../session';
-import { LoftMark } from '../brand/Mark';
+import { FriendrMark } from '../brand/Mark';
 import { VoiceControl } from './VoiceControl';
 import { cx } from './primitives';
 import type { ResolvedHudElement } from './hudLayoutTypes';
@@ -150,8 +150,8 @@ export const TopHud: React.FC<TopHudProps> = ({
         data-hud="top"
       >
         <div className="flex h-12 items-center gap-2.5 px-3">
-          <LoftMark size={18} className="shrink-0" />
-          <span className="ll-hud-text text-sm font-extrabold tracking-tight">LoftLife</span>
+          <FriendrMark size={18} className="shrink-0" />
+          <span className="ll-hud-text text-sm font-extrabold tracking-tight">FRIENDR</span>
           <span aria-hidden="true" className="h-4 w-px bg-white/50" />
           {showPlace && (
             <div className="flex min-w-0 items-baseline gap-2">
@@ -264,8 +264,8 @@ export const TopHud: React.FC<TopHudProps> = ({
       <div className="flex min-w-0 flex-1 flex-col pt-0.5" data-hud="place">
         {!compact && (
           <span className="ll-hud-chip text-xs uppercase tracking-[0.2em] text-white/85">
-            <LoftMark size={14} />
-            LoftLife
+            <FriendrMark size={14} />
+            FRIENDR
           </span>
         )}
         <span className="ll-hud-title text-base leading-[1.15]">{locationTitle}</span>

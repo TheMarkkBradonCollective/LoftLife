@@ -1,5 +1,5 @@
 /**
- * LoftLife Meridian — canonical architecture of the ten-level city resort.
+ * FRIENDR Meridian — canonical architecture of the ten-level city resort.
  *
  * One building, not a campus. The massing is a composite of offset and angled
  * plates rather than a box: a 212 m wide podium of seven connected wings, four
@@ -84,7 +84,7 @@ export const LEVEL_ROOF = LEVEL_ROOFTOP;
 export const ROOF_DESIGNATION = 'R';
 export const LEVEL_COUNT = 11;
 
-export const BUILDING_NAME = 'LoftLife Meridian';
+export const BUILDING_NAME = 'FRIENDR Meridian';
 export const BUILDING_TAGLINE = 'City Resort, Marketplace & Residences';
 
 /** Structural storey height, metres. */

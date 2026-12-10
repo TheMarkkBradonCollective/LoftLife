@@ -65,7 +65,7 @@ export const ANNOUNCEMENT_KINDS = Object.freeze({
   },
   update: {
     channel: CHANNEL_NAMES.updates,
-    label: 'LoftLife update',
+    label: 'FRIENDR update',
     color: 0xff4fa3,
   },
 });
@@ -109,7 +109,7 @@ export function announcementChannelFor(kind) {
 
 /** Human label used in the embed title and the audit log. */
 export function announcementLabelFor(kind) {
-  return ANNOUNCEMENT_KINDS[String(kind ?? '').trim().toLowerCase()]?.label ?? 'LoftLife update';
+  return ANNOUNCEMENT_KINDS[String(kind ?? '').trim().toLowerCase()]?.label ?? 'FRIENDR update';
 }
 
 /**
@@ -154,7 +154,7 @@ export function announcementEmbed(item) {
     description: item.body,
     color: kind?.color ?? 0xff4fa3,
     fields,
-    footer: { text: `LoftLife · ${kind?.label ?? 'Update'}` },
+    footer: { text: `FRIENDR · ${kind?.label ?? 'Update'}` },
     timestamp: new Date().toISOString(),
   };
 }

@@ -69,13 +69,13 @@ export const HUD_ANCHOR_INFO = Object.freeze({
 });
 
 /**
- * Accents stay close to the LoftLife palette but remain quiet enough to be a
+ * Accents stay close to the FRIENDR palette but remain quiet enough to be a
  * HUD detail rather than a theme. `neutral` is the default.
  */
 export const HUD_ACCENTS = Object.freeze([
   { id: 'neutral', label: 'Neutral', hex: '#e5e9f2' },
-  { id: 'pink', label: 'Loft Pink', hex: '#f472b6' },
-  { id: 'violet', label: 'Loft Violet', hex: '#a78bfa' },
+  { id: 'pink', label: 'Loft Pink', hex: '#f8a5c2' },
+  { id: 'violet', label: 'Loft Violet', hex: '#c9b6d9' },
   { id: 'blue', label: 'Loft Blue', hex: '#7dd3fc' },
   { id: 'mint', label: 'Mint', hex: '#6ee7b7' },
   { id: 'amber', label: 'Amber', hex: '#fbbf24' },

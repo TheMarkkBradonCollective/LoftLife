@@ -2,7 +2,7 @@
 
 _Last updated: 9 December 2026 · branch `freebuff/22a27dc9a2276e3c90b409fb`_
 
-This record covers the interior design of every location in the LoftLife Meridian, using the
+This record covers the interior design of every location in the FRIENDR Meridian, using the
 assets the repository already owns. It states what was audited, how each category is designed,
 what changed, what is missing, and exactly what was and was not verified.
 
@@ -171,7 +171,7 @@ no room, and three do not exist.
 
 | Venue | Status | Evidence |
 | --- | --- | --- |
-| **Cinema** | **Exists — city, not Meridian.** A walk-up LoftLife Cinema with a facade, an interior, a box office, seat rows and a screen, a ticket item, a taxi stop, a map landmark and a capture shot. | `src/game/venues.ts` (`cinema`, “LoftLife Cinema”), `src/game/venueBuilder.ts` `buildCinemaInterior()`, `shared/finance.mjs` `cinema_ticket`, `shared/taxi-destinations.mjs`, `shared/city-landmarks.mjs`. No cinema shell exists in the Meridian plan. |
+| **Cinema** | **Exists — city, not Meridian.** A walk-up FRIENDR Cinema with a facade, an interior, a box office, seat rows and a screen, a ticket item, a taxi stop, a map landmark and a capture shot. | `src/game/venues.ts` (`cinema`, “FRIENDR Cinema”), `src/game/venueBuilder.ts` `buildCinemaInterior()`, `shared/finance.mjs` `cinema_ticket`, `shared/taxi-destinations.mjs`, `shared/city-landmarks.mjs`. No cinema shell exists in the Meridian plan. |
 | **Theatre** | **Partial — engine support, no room.** A raked-seat and stage furnisher exists but matches only room names containing “theatre”, and no Meridian or city space is named that, so it never runs. The city's Event Hall has a real stage and seating and serves the live-performance role. | `src/game/resort/resortBuilding.ts` `furnishTheatre()` and its name match; `src/game/venueBuilder.ts` `buildEventHallInterior()`; `shared/building-map.mjs` search aliases and a stale plate comment still say “theatre”. |
 | **Bowling** | **Partial — orphan code, no room.** A lane-and-pin furnisher exists and is wired by name, but there is no bowling space in the plan, no city venue and no catalog asset. Unreachable today. | `src/game/resort/resortBuilding.ts` `furnishBowling()`; no match in `shared/resort-architecture.mjs` or `shared/catalog/expansion.mjs`. |
 | **Karaoke** | **Not implemented.** One tag in the creator asset library, no room, no machine asset. | `shared/creator/library.mjs` (asset-matching tag only). |

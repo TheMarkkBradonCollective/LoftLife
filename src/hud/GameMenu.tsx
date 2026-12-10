@@ -53,7 +53,7 @@ import {
   type WorldSummary,
 } from '../net/api';
 import { useSession } from '../session';
-import { LoftMark } from '../brand/Mark';
+import { FriendrMark } from '../brand/Mark';
 import { useSettings } from '../platform/settings';
 import { AvatarFigure } from '../platform/AvatarFigure';
 import { FURNITURE_CATALOG } from '../game/catalog';
@@ -195,7 +195,7 @@ const SECTIONS: {
   { id: 'controls', label: 'Controls', hint: 'Keys & touch layout', icon: <Keyboard className="w-4 h-4" />, group: 'System' },
   { id: 'manage', label: 'Manage', hint: 'World settings & staff', icon: <Shield className="w-4 h-4" />, group: 'System' },
   { id: 'leave', label: 'Leave world', hint: 'Travel & account', icon: <LogOut className="w-4 h-4" />, group: 'System' },
-  { id: 'admin', label: 'Administration', hint: 'LoftLife staff console', icon: <Shield className="w-4 h-4" />, group: 'System' },
+  { id: 'admin', label: 'Administration', hint: 'FRIENDR staff console', icon: <Shield className="w-4 h-4" />, group: 'System' },
 ];
 
 function itemLabel(catalogId: string): string {
@@ -210,7 +210,7 @@ function itemLabel(catalogId: string): string {
  * The single game menu.
  *
  * One consistent entry point replaces the permanent top toolbars and bottom
- * dock. Light surfaces keep it readable against the world, and LoftLife green
+ * dock. Light surfaces keep it readable against the world, and FRIENDR pink
  * appears only as the brand mark, the selected-section pip and live status.
  */
 export const GameMenu: React.FC<GameMenuProps> = (props) => {
@@ -272,7 +272,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
     : location === 'clothing_store'
     ? 'Threads'
     : location === 'lobby'
-    ? 'LoftLife Meridian'
+    ? 'FRIENDR Meridian'
     : location === 'hallway'
     ? 'Hallway'
     : location === 'resident_room'
@@ -439,7 +439,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
       size="xl"
       title="Game menu"
       eyebrow={`${locationTitle} · ${locationDetail}`}
-      icon={<LoftMark size={28} />}
+      icon={<FriendrMark size={28} />}
       headerExtra={
         <HudBadge tone={online ? 'live' : 'neutral'}>
           <span className="hidden sm:inline">{guest ? 'Guest visit · ' : ''}</span>
@@ -966,7 +966,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                   {guest && (
                     <p className="text-xs leading-relaxed text-black/45">
                       Guest visits include city and nearby chat. Direct messages, parties and friend
-                      requests need a LoftLife account.
+                      requests need a FRIENDR account.
                     </p>
                   )}
                 </>
@@ -1184,12 +1184,12 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       title={
                         discordStatus?.linked
                           ? `Linked as ${discordStatus.discordUsername || discordStatus.handle || 'Discord account'}`
-                          : 'Link your LoftLife account'
+                          : 'Link your FRIENDR account'
                       }
                       detail={
                         discordStatus?.linked
                           ? 'Your Discord account is verified. Staff roles sync automatically.'
-                          : 'Generate a one-time code, then run /link in the LoftLife Discord server.'
+                          : 'Generate a one-time code, then run /link in the FRIENDR Discord server.'
                       }
                       icon={<MessageCircle className="w-4 h-4" />}
                     >
@@ -1217,7 +1217,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                           {discordCode.code}
                         </p>
                         <p>
-                          In the LoftLife Discord run{' '}
+                          In the FRIENDR Discord run{' '}
                           <span className="font-mono-tabular">/link code:{discordCode.code}</span>.
                         </p>
                         <p>
@@ -1456,7 +1456,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                     </MenuRow>
                     {props.onExitPlatform && (
                       <MenuRow
-                        title="Exit to LoftLife"
+                        title="Exit to FRIENDR"
                         detail="Return to the platform without signing out."
                         icon={<LogOut className="w-4 h-4" />}
                       >
@@ -1514,7 +1514,7 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
 
               {section === 'admin' && (
                 <MenuCard className="space-y-3">
-                  <SectionHeading>LoftLife Administration</SectionHeading>
+                  <SectionHeading>FRIENDR Administration</SectionHeading>
                   <p className="text-sm text-black/60">Open the secure staff dashboard for platform leadership, staff appointments, player accounts, moderation and audit history.</p>
                   <HudButton theme="light" variant="primary" icon={<Shield className="w-4 h-4" />} onClick={() => closeThen(props.onOpenAdmin)}>
                     Open Admin Dashboard
@@ -1529,8 +1529,8 @@ export const GameMenu: React.FC<GameMenuProps> = (props) => {
                       <SectionHeading>Check out</SectionHeading>
                       <p className="text-xs leading-relaxed text-black/55">
                         {guest
-                          ? 'End your guest visit and return to LoftLife. The reception desk in the lobby does the same.'
-                          : 'Leave the game and return to LoftLife. You stay signed in. The reception desk in the lobby does the same.'}
+                          ? 'End your guest visit and return to FRIENDR. The reception desk in the lobby does the same.'
+                          : 'Leave the game and return to FRIENDR. You stay signed in. The reception desk in the lobby does the same.'}
                       </p>
                       <HudButton
                         theme="light"

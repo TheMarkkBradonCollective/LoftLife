@@ -2081,11 +2081,11 @@ export class LoftLifeRealtime {
       return;
     }
     if(action==='hailTaxi'){
-      error(ws,'not_found','Autonomous taxis are disabled in LoftLife');
+      error(ws,'not_found','Autonomous taxis are disabled in FRIENDR');
       return;
     }
     if(action==='taxiDestination'){
-      error(ws,'not_found','Autonomous taxis are disabled in LoftLife');
+      error(ws,'not_found','Autonomous taxis are disabled in FRIENDR');
       return;
     }
     if(action==='exit'){
@@ -2148,9 +2148,9 @@ export class LoftLifeRealtime {
       if(player.riding){error(ws,'conflict','Step off transit before starting a journey');return;}
       if(player.journey){error(ws,'conflict','You are already travelling');return;}
       if(mode==='rail'){
-        if(player.location!=='world'){error(ws,'conflict','Walk to LoftLife Central Station first');return;}
+        if(player.location!=='world'){error(ws,'conflict','Walk to FRIENDR Central Station first');return;}
         const hub=TRANSIT_HUBS.find(entry=>entry.mode==='rail');
-        if(!hub||Math.hypot(player.x-hub.x,player.z-hub.z)>18){error(ws,'conflict','Walk to LoftLife Central Station to board the train');return;}
+        if(!hub||Math.hypot(player.x-hub.x,player.z-hub.z)>18){error(ws,'conflict','Walk to FRIENDR Central Station to board the train');return;}
       } else if(player.location!=='airport'){
         error(ws,'conflict','Check in at the airport before boarding a flight');
         return;
@@ -2183,7 +2183,7 @@ export class LoftLifeRealtime {
         departAt:now+departMs,
         arriveAt:now+departMs+travelMs,
         vehicleId:`${mode}_${now}`,
-        label:mode==='rail'?'LoftLife Intercity':'LoftLife Air',
+        label:mode==='rail'?'FRIENDR Intercity':'FRIENDR Air',
       };
       const next:Player={...player,journey,location:'transit',riding:null,transitLineId:null,transitSeat:null,lastSeen:now};
       ws.serializeAttachment(next);

@@ -1,7 +1,7 @@
 # Characters, city population and vehicles
 
 > **History note (2026-12):** the imported third-party asset library described below has been
-> removed from the project. Only LoftLife-authored models remain in the catalog and in
+> removed from the project. Only FRIENDR-authored models remain in the catalog and in
 > `public/models/loftlife-creator` and `public/models/loftlife-cast`. This page is kept as the
 > record of that earlier character/vehicle expansion; references to imported kits no longer
 > describe the current build.
@@ -16,13 +16,13 @@ deliberately **not** used, how NPCs and vehicles work inside TheCity, and what w
 | Area | Result |
 | --- | --- |
 | Character assets inspected | 51 classified humanoid/accessibility records from 6 character-bearing kits |
-| Player avatars | **Unchanged** custom LoftLife rig; no imported model is player-compatible |
+| Player avatars | **Unchanged** custom FRIENDR rig; no imported model is player-compatible |
 | NPC population | 50 deterministic agents on high, 34 medium, 20 low |
 | NPC rendering | Full animated rigs near the player, no distant static props (imported pedestrians removed) |
 | Animation states | 13 shared states, server-validated, distance-driven gait |
 | Vehicle catalogue | Removed with the imported library; the live fleet is procedural |
 | Live city fleet | Procedural cars (including 4 ambient taxis), 4 buses, 2 three-car metro trains, 6 parked cars |
-| Transit | Existing server-owned LoftLine routes, taxi hailing, rail and 15 taxi destinations preserved |
+| Transit | Existing server-owned FRIENDR Line routes, taxi hailing, rail and 15 taxi destinations preserved |
 | Free driving | **Not added**; vehicle enter/exit animation and interaction points are ready for it |
 
 The integration is live in the world, not a preview-only gallery: `buildMainWorld` creates the crowd
@@ -105,7 +105,7 @@ speed and sends the full state set, and `server/realtime.mjs` accepts only norma
 avatars are rendered with the same rig and animation function as the local player.
 
 **Honest limitation:** the imported kits had no skeleton, skinning or animation clips. All
-movement comes from the existing LoftLife procedural rig.
+movement comes from the existing FRIENDR procedural rig.
 
 ---
 
@@ -188,13 +188,13 @@ filters with the same labels.
 
 ## 7. Vehicles in the world
 
-The live city uses procedural meshes to match LoftLife's visual identity. Imported vehicles were
+The live city uses procedural meshes to match FRIENDR's visual identity. Imported vehicles were
 removed with the rest of the third-party library, so every moving and parked car is hand-built.
 
 - **16 moving cars** across the major avenue and diagonal corridors: sedans, SUVs, coupes and four
   ambient taxis. They accelerate, brake at signals, stop for kerbside pauses and resume. The
   server-owned hailable taxi is a separate transit vehicle, not one of these background cars.
-- **4 LoftLine buses** on 15th Street and M Street, with destination signs and kerbside stops.
+- **4 FRIENDR Line buses** on 15th Street and M Street, with destination signs and kerbside stops.
 - **2 elevated metro trains**, three cars each, on the 16th Street viaduct with station dwell.
 - **6 parked cars** along 15th Street kerbs, so private vehicles exist without pretending every car is
   driven.
@@ -288,8 +288,8 @@ In-game checks (desktop browser against the running dev server):
 
 - signed in and entered TheCity at the Grand Hotel;
 - fast-travelled to the Community Center and Market Hall;
-- confirmed the pedestrian crowd renders with animated LoftLife rigs and varied outfits;
-- confirmed a LoftLine bus stopped at the 15th Street shelter with a second vehicle behind it;
+- confirmed the pedestrian crowd renders with animated FRIENDR rigs and varied outfits;
+- confirmed a FRIENDR Line bus stopped at the 15th Street shelter with a second vehicle behind it;
 - confirmed Settings exposes Low/Medium/High and the crowd tier is wired to the selected quality
   (the renderer's resolution/shadow change takes effect on the next world entry);
 - found no crowd, GLB-loading or world-build console exceptions; the only console entries were a
@@ -316,7 +316,7 @@ tests cover server state; they do not replace a two-device visual acceptance run
 ## 13. Known limitations
 
 1. **The imported character kits had no rigged/animated models.** They were removed; all movement
-   comes from the LoftLife rig.
+   comes from the FRIENDR rig.
 2. **Toon and Animated character kits could not be inspected** because they are absent from the source
    collection; see §2.
 3. **Distant NPCs do not animate.** They bob slightly while moving and face their travel direction;

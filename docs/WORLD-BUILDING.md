@@ -1,6 +1,6 @@
 # Player World Building
 
-LoftLife's player worlds now use a city-scale layout layer on top of the existing
+FRIENDR's player worlds now use a city-scale layout layer on top of the existing
 world, membership and realtime system. The hotel-suite furniture editor is
 untouched; this is an additive foundation for player-created cities.
 

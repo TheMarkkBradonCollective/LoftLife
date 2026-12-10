@@ -1,5 +1,5 @@
 /**
- * LoftLife Meridian — the furniture a room design may place.
+ * FRIENDR Meridian — the furniture a room design may place.
  *
  * A design can move the room's own furniture, so the catalogue is the shared
  * contract for three consumers:

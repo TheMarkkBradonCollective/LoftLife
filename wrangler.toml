@@ -1,4 +1,7 @@
 name = "loftlife"
+# The Worker name keeps the legacy `loftlife` value on purpose: renaming it
+# creates a new Cloudflare Worker and detaches the existing routes, custom
+# domains, secrets and Durable Object namespace. See docs/BRAND-MIGRATION.md.
 workers_dev = true
 main = "src/cloudflare/worker.ts"
 compatibility_date = "2026-11-25"
@@ -14,6 +17,8 @@ binding = "ASSETS"
 run_worker_first = ["/ws", "/ws/*", "/api", "/api/*"]
 
 # Multiplayer coordination: one durable object per city shard or world.
+# `LoftLifeRealtime` is a persisted class name. Renaming it needs a Durable
+# Object migration and an export rename in src/cloudflare/worker.ts, so it stays.
 [[durable_objects.bindings]]
 name = "REALTIME"
 class_name = "LoftLifeRealtime"
@@ -30,4 +35,4 @@ enabled = true
 
 # Required Worker secrets (set outside source control):
 #   DATABASE_URL
-#   LOFTLIFE_SESSION_SECRET
+#   LOFTLIFE_SESSION_SECRET   (name kept; it must match the Node server exactly)

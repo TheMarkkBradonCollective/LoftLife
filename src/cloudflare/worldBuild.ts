@@ -186,7 +186,7 @@ export async function handleWorldBuildRoute(request: Request, sql: Sql, user: Us
 
   if (path === '/api/official/main-city' && request.method === 'GET') {
     if (!user) return fail('Sign in to continue.', 401, 'unauthorized');
-    if (!isStaff(user)) return fail('The official Main City workspace is restricted to LoftLife staff.', 403, 'forbidden');
+    if (!isStaff(user)) return fail('The official Main City workspace is restricted to FRIENDR staff.', 403, 'forbidden');
     let rows = (await sql.query('SELECT * FROM ll_worlds WHERE is_official=TRUE LIMIT 1')) as World[];
     if (!rows[0]) {
       const id = `wld_${crypto.randomUUID()}`;
@@ -196,7 +196,7 @@ export async function handleWorldBuildRoute(request: Request, sql: Sql, user: Us
         `INSERT INTO ll_worlds (id,owner_id,name,kind,description,access,published,status,items_json,
            surfaces_json,mood,max_visitors,foundation,layout_json,settings_json,layout_version,
            published_version,undo_json,redo_json,is_official,created_at,updated_at)
-         VALUES ($1,$2,'Main City','neighborhood','Official LoftLife city. Staff workspace only.',
+         VALUES ($1,$2,'Main City','neighborhood','Official FRIENDR city. Staff workspace only.',
            'private',FALSE,'offline','[]','{}','morning',64,$3,$4,$5,0,0,'[]','[]',TRUE,$6,$6)
          RETURNING *`,
         [id, user.id, DEFAULT_FOUNDATION_ID, JSON.stringify(layout), JSON.stringify(layout.settings), at]
@@ -218,7 +218,7 @@ export async function handleWorldBuildRoute(request: Request, sql: Sql, user: Us
   const world = await worldById(sql, worldId);
   if (!world) return fail('World not found.', 404, 'not_found');
   if (Boolean(world.is_official) && !isStaff(user)) {
-    return fail('The official Main City is developed by LoftLife staff only.', 403, 'forbidden');
+    return fail('The official Main City is developed by FRIENDR staff only.', 403, 'forbidden');
   }
   const permissions = await permissionsFor(sql, world, user);
   const isOwner = world.owner_id === user.id;

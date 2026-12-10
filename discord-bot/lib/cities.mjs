@@ -12,7 +12,7 @@ const P = PermissionsBitField.Flags;
 
 export function cityKey(value) {
   const id = String(value || '').trim();
-  if (!/^[a-zA-Z0-9_-]{3,80}$/.test(id)) throw new Error('A valid LoftLife city ID is required.');
+  if (!/^[a-zA-Z0-9_-]{3,80}$/.test(id)) throw new Error('A valid FRIENDR city ID is required.');
   return id;
 }
 
@@ -56,7 +56,7 @@ async function ensureCityRole(guild, kind, suffix, color) {
       color,
       hoist: kind === 'Owner',
       mentionable: false,
-      reason: 'LoftLife city integration',
+      reason: 'FRIENDR city integration',
     })
   );
 }
@@ -68,7 +68,7 @@ async function ensureCityChannel(guild, category, name, topic, overwrites) {
   );
   if (existing) {
     if (existing.topic !== topic) await existing.setTopic(topic);
-    await existing.permissionOverwrites.set(overwrites, 'LoftLife city permission reconciliation');
+    await existing.permissionOverwrites.set(overwrites, 'FRIENDR city permission reconciliation');
     return existing;
   }
   return guild.channels.create({
@@ -77,7 +77,7 @@ async function ensureCityChannel(guild, category, name, topic, overwrites) {
     parent: category.id,
     topic,
     permissionOverwrites: overwrites,
-    reason: 'LoftLife city space provisioning',
+    reason: 'FRIENDR city space provisioning',
   });
 }
 
@@ -118,11 +118,11 @@ export async function cityProvision(guild, body) {
       name: categoryName,
       type: ChannelType.GuildCategory,
       permissionOverwrites: baseOverwrites,
-      reason: `LoftLife private city space ${cityId}`,
+      reason: `FRIENDR private city space ${cityId}`,
     });
   } else {
     if (category.name !== categoryName) await category.setName(categoryName);
-    await category.permissionOverwrites.set(baseOverwrites, 'LoftLife city permission reconciliation');
+    await category.permissionOverwrites.set(baseOverwrites, 'FRIENDR city permission reconciliation');
   }
   const staffOnly = [
     { id: everyone, deny: [P.ViewChannel] },
@@ -147,7 +147,7 @@ export async function cityProvision(guild, body) {
     ensureCityChannel(guild, category, 'staff-room', `${marker}:staff`, staffOnly),
   ]);
   const owner = await guild.members.fetch(ownerDiscordId);
-  await owner.roles.add([ownerRole, staffRole, memberRole], 'LoftLife city owner provisioning');
+  await owner.roles.add([ownerRole, staffRole, memberRole], 'FRIENDR city owner provisioning');
   return {
     ok: true,
     cityId,
@@ -170,11 +170,11 @@ export async function cityMembership(guild, body) {
   if (!role) throw new Error('City role does not exist.');
   const member = await guild.members.fetch(discordUserId);
   if (action === 'join') {
-    await member.roles.add(role, `LoftLife city ${kind.toLowerCase()} membership sync`);
+    await member.roles.add(role, `FRIENDR city ${kind.toLowerCase()} membership sync`);
   } else {
     await member.roles.remove(
       [roles.member, roles.staff, roles.owner].filter(Boolean),
-      'LoftLife city membership revoked'
+      'FRIENDR city membership revoked'
     );
   }
   return { ok: true, cityId, discordUserId, action, role: kind.toLowerCase() };
@@ -187,7 +187,7 @@ export async function cityArchive(guild, body) {
   await category.permissionOverwrites.edit(
     guild.roles.everyone,
     { ViewChannel: false },
-    { reason: 'LoftLife city archived' }
+    { reason: 'FRIENDR city archived' }
   );
   for (const role of Object.values(roles)) {
     if (role) await category.permissionOverwrites.delete(role).catch(() => {});

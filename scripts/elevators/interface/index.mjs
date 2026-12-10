@@ -1,7 +1,7 @@
 /**
  * Elevator interface — the branded hardware model.
  *
- * This module is data, not React. It describes the LoftLife panel: the pink,
+ * This module is data, not React. It describes the FRIENDR panel: the pink,
  * purple and blue palette, the physical button size, the engraved landing
  * labels, and the text each control uses. A renderer (browser, Android, Unity)
  * draws from this so the elevator looks the same everywhere and no screen
@@ -15,8 +15,8 @@
  */
 
 export const ELEVATOR_BRAND = Object.freeze({
-  name: 'LoftLife',
-  product: 'LoftLife Lift',
+  name: 'FRIENDR',
+  product: 'FRIENDR Lift',
   palette: Object.freeze({
     pink: '#F472B6',
     purple: '#A78BFA',

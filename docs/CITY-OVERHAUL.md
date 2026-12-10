@@ -10,7 +10,7 @@ but **block spans, district read and building massing may change** whenever
 | Source | License | Use in TheCity |
 | --- | --- | --- |
 | Kenney modular buildings / city kits | **CC0-1.0** | District building shells, boulevard props |
-| LoftLife procedural PBR textures | Project | Ground, facades where Kenney does not replace massing |
+| FRIENDR procedural PBR textures | Project | Ground, facades where Kenney does not replace massing |
 | Character Creator avatars | Project | Palette reference for materials (`loftlife-city` style group) |
 
 Full Kenney provenance: `docs/KENNEY-ASSET-LIBRARY.md`, `public/models/kenney/LICENSE.txt`.

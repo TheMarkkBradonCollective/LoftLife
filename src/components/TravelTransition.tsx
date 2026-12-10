@@ -20,14 +20,14 @@ const MODE_META: Record<
 > = {
   rail: {
     icon: TrainFront,
-    kicker: 'LoftLife Intercity',
+    kicker: 'FRIENDR Intercity',
     accent: 'var(--ll-lamp)',
     track:
       'linear-gradient(90deg, var(--ll-night), color-mix(in srgb, var(--ll-lamp) 32%, var(--ll-night)), var(--ll-lamp))',
   },
   air: {
     icon: Plane,
-    kicker: 'LoftLife Air',
+    kicker: 'FRIENDR Air',
     accent: 'var(--ll-lamp-soft)',
     track:
       'linear-gradient(180deg, var(--ll-night), color-mix(in srgb, var(--ll-blue) 30%, var(--ll-night)), var(--ll-lamp-soft))',
@@ -48,7 +48,7 @@ const MODE_META: Record<
   },
   bus: {
     icon: Bus,
-    kicker: 'LoftLine Bus',
+    kicker: 'FRIENDR Line Bus',
     accent: 'var(--ll-lamp)',
     track:
       'linear-gradient(90deg, var(--ll-night), color-mix(in srgb, var(--ll-lamp) 32%, var(--ll-night)), var(--ll-lamp))',

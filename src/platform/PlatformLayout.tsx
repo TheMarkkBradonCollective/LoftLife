@@ -15,6 +15,7 @@ import {
   X,
   ChevronRight,
 } from 'lucide-react';
+import { FriendrMark, FriendrWordmark } from '../brand/Mark';
 import { useSession } from '../session';
 import { AuthGate } from '../components/AuthGate';
 import { usePlatformData } from './data';
@@ -39,7 +40,7 @@ const secondaryNav: { id: PlatformPage; label: string; icon: React.ReactNode }[]
 ];
 
 const pageTitles: Record<PlatformPage, { title: string; subtitle: string }> = {
-  home: { title: 'Home', subtitle: 'Your LoftLife, before you step into a world.' },
+  home: { title: 'Home', subtitle: 'Your FRIENDR home, before you step into a world.' },
   explore: { title: 'Explore', subtitle: 'TheCity, public worlds and community spaces.' },
   messages: { title: 'Messages', subtitle: 'Direct messages and party chat without entering a world.' },
   friends: { title: 'Friends', subtitle: 'Requests, your list, and the worlds they share with you.' },
@@ -135,7 +136,7 @@ export function PlatformLayout({
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(circle at 20% -10%, rgba(244, 114, 182,0.10), transparent 38%), radial-gradient(circle at 85% 0%, rgba(66,153,225,0.10), transparent 40%)',
+            'radial-gradient(circle at 20% -10%, rgba(248, 165, 194,0.10), transparent 38%), radial-gradient(circle at 85% 0%, rgba(66,153,225,0.10), transparent 40%)',
         }}
       />
 
@@ -146,12 +147,12 @@ export function PlatformLayout({
           onClick={() => go('home')}
           className="flex items-center gap-2 px-2 pb-4 text-left"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] shadow-[0_0_22px_rgba(244, 114, 182,0.35)]">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] shadow-[0_0_22px_rgba(248, 165, 194,0.35)]">
             <DoorOpen className="h-5 w-5" />
           </span>
           <span>
             <span className="block font-display text-xl font-bold leading-none tracking-tight text-[var(--ll-lamp)]">
-              LoftLife
+              friendr
             </span>
             <span className="text-xs uppercase tracking-[0.18em] text-slate-500">Social world</span>
           </span>
@@ -224,12 +225,10 @@ export function PlatformLayout({
             type="button"
             onClick={() => go('home')}
             className="flex items-center gap-2 lg:hidden"
-            aria-label="LoftLife home"
+            aria-label="FRIENDR home"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)]">
-              <DoorOpen className="h-4 w-4" />
-            </span>
-            <span className="font-display text-lg font-bold tracking-tight text-[var(--ll-lamp)]">LoftLife</span>
+            <FriendrMark size={26} />
+            <FriendrWordmark className="!text-lg" />
           </button>
 
           <div className="hidden min-w-0 lg:block">

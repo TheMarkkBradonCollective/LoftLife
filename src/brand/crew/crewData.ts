@@ -29,7 +29,7 @@ export interface CrewSlotSpec {
 }
 
 const base = (over: Partial<AvatarConfig>): AvatarConfig => ({
-  name: 'Lofter',
+  name: 'friendr',
   skinTone: '#e8b896',
   bodyPreset: 'balanced',
   height: 'average',
@@ -40,7 +40,7 @@ const base = (over: Partial<AvatarConfig>): AvatarConfig => ({
   hairStyle: 'bob',
   hairColor: '#2d2320',
   topStyle: 'tee',
-  topColor: '#f472b6',
+  topColor: '#f8a5c2',
   bottomStyle: 'jeans',
   bottomColor: '#364152',
   shoeColor: '#f0ece3',
@@ -60,7 +60,7 @@ export const HERO_SLOT: CrewSlotSpec = {
     {
       id: 'maya',
       config: base({ name: 'Maya', skinTone: '#ae7248', hairStyle: 'afro', hairColor: '#1d1612', topStyle: 'hoodie', eyeStyle: 'deep_brown' }),
-      outfit: { top: '#f472b6', bottom: '#2b3150', shoes: '#ffffff' },
+      outfit: { top: '#f8a5c2', bottom: '#2b3150', shoes: '#ffffff' },
       pose: 'wave',
       femme: 0.85,
       x: -0.95,
@@ -71,7 +71,7 @@ export const HERO_SLOT: CrewSlotSpec = {
     {
       id: 'jay',
       config: base({ name: 'Jay', skinTone: '#e8b896', hairStyle: 'fade', hairColor: '#3b2a1e', topStyle: 'button_shirt', eyeStyle: 'blue' }),
-      outfit: { top: '#38bdf8', bottom: '#1f2937', shoes: '#f8f9ff' },
+      outfit: { top: '#7ecbe3', bottom: '#1f2937', shoes: '#f8f9ff' },
       pose: 'wave',
       femme: 0.1,
       x: 0.95,
@@ -82,7 +82,7 @@ export const HERO_SLOT: CrewSlotSpec = {
     {
       id: 'remi',
       config: base({ name: 'Remi', skinTone: '#6f452d', hairStyle: 'locs', hairColor: '#24160f', topStyle: 'tee', bottomStyle: 'shorts', eyeStyle: 'warm_brown' }),
-      outfit: { top: '#a78bfa', bottom: '#e0f2fe', shoes: '#f472b6' },
+      outfit: { top: '#c9b6d9', bottom: '#e9f7fb', shoes: '#f8a5c2' },
       pose: 'thumbs',
       femme: 0.2,
       x: 0,
@@ -102,7 +102,7 @@ export const FEATURE_SLOTS: CrewSlotSpec[] = [
       {
         id: 'ana',
         config: base({ name: 'Ana', skinTone: '#d3976d', hairStyle: 'ponytail', hairColor: '#4a2b1a', topStyle: 'dress', eyeStyle: 'hazel' }),
-        outfit: { top: '#f9a8d4', bottom: '#f9a8d4', shoes: '#ffffff' },
+        outfit: { top: '#fbc7da', bottom: '#fbc7da', shoes: '#ffffff' },
         pose: 'hips',
         femme: 0.95,
         x: 0,
@@ -119,7 +119,7 @@ export const FEATURE_SLOTS: CrewSlotSpec[] = [
       {
         id: 'theo',
         config: base({ name: 'Theo', skinTone: '#f6d5be', hairStyle: 'spiky', hairColor: '#c58b4a', topStyle: 'hoodie', bottomStyle: 'joggers', eyeStyle: 'green' }),
-        outfit: { top: '#38bdf8', bottom: '#312e81', shoes: '#f472b6' },
+        outfit: { top: '#7ecbe3', bottom: '#312e81', shoes: '#f8a5c2' },
         pose: 'cheer',
         femme: 0.05,
         x: 0,
@@ -136,7 +136,7 @@ export const FEATURE_SLOTS: CrewSlotSpec[] = [
       {
         id: 'zoe',
         config: base({ name: 'Zoe', skinTone: '#4a2c1d', hairStyle: 'long_waves', hairColor: '#1a1110', topStyle: 'raincoat', eyeStyle: 'deep_brown' }),
-        outfit: { top: '#a78bfa', bottom: '#111827', shoes: '#fce7f3' },
+        outfit: { top: '#c9b6d9', bottom: '#111827', shoes: '#fcebf2' },
         pose: 'wave',
         femme: 0.9,
         x: 0,
@@ -155,7 +155,7 @@ export const CTA_SLOT: CrewSlotSpec = {
     {
       id: 'kai',
       config: base({ name: 'Kai', skinTone: '#e8b896', hairStyle: 'buzz', hairColor: '#111111', topStyle: 'sweater', eyeStyle: 'gray' }),
-      outfit: { top: '#f472b6', bottom: '#1f2937', shoes: '#ffffff' },
+      outfit: { top: '#f8a5c2', bottom: '#1f2937', shoes: '#ffffff' },
       pose: 'cheer',
       femme: 0.1,
       x: -0.55,
@@ -166,7 +166,7 @@ export const CTA_SLOT: CrewSlotSpec = {
     {
       id: 'lena',
       config: base({ name: 'Lena', skinTone: '#f6d5be', hairStyle: 'bob', hairColor: '#e6c27a', topStyle: 'button_shirt', bottomStyle: 'skirt', eyeStyle: 'blue' }),
-      outfit: { top: '#e0f2fe', bottom: '#a78bfa', shoes: '#f472b6' },
+      outfit: { top: '#e9f7fb', bottom: '#c9b6d9', shoes: '#f8a5c2' },
       pose: 'thumbs',
       femme: 0.95,
       x: 0.55,

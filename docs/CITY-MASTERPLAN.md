@@ -1,6 +1,6 @@
 # TheCity master plan
 
-TheCity is the public world around LoftLife Plaza. This document is the design
+TheCity is the public world around FRIENDR Plaza. This document is the design
 brief, the geography, and the validation record for the 2026 world rebuild.
 
 The **addressing grid** (A–Z × 1st–30th) stays the civic coordinate system for
@@ -16,7 +16,7 @@ massing and authored Kenney (CC0) building shells to change as long as
 The city was planned as three concentric bands around the civic core, crossed by
 an east–west civic axis and a north–south nightlife/retail axis:
 
-- **Centre** — LoftLife Plaza, the civic institutions and the M Street
+- **Centre** — FRIENDR Plaza, the civic institutions and the M Street
   boulevard. Everything a new player needs is within a two-minute walk.
 - **Inner ring** — Downtown towers, Arts & Culture, Entertainment, Retail & Food
   and the Medical campus. Dense, walkable, mixed-use, with landmarks on every
@@ -53,19 +53,19 @@ The playable grid is 25 × 29 blocks (725 blocks) inside a footprint of roughly
 | West Residential | 138 | 0–7 × 0–18 | Townhouses, garden apartments, corner shops |
 | South Residential | 87 | 7–20 × 21–29 | Family blocks, schools, community gardens |
 | Industrial & Service | 70 | 0–6 × 19–29 | Warehouses, depots, container yards |
-| Airport & Transport | 24 | 21–25 × 23–29 | LoftLife Meridian, long-stay parking. The airfield is south of 30th |
+| Airport & Transport | 24 | 21–25 × 23–29 | FRIENDR Meridian, long-stay parking. The airfield is south of 30th |
 | Parks & Recreation | 10 | distributed | Central Park, West Commons, pocket parks |
 
 Landmarks anchor the mental map:
 
-- **LoftLife Tower and Plaza** at the centre of the grid.
+- **FRIENDR Tower and Plaza** at the centre of the grid.
 - **M Street** as the eight-lane spine running north-west to south-east.
 - **Central Park** directly west of the plaza, with a lake, gazebo, playground
   and paths.
 - **West Commons** as a two-block superpark in the western neighbourhoods.
 - **The river** along the east edge beyond Z Street, with a planted esplanade.
 - **TheCity International Airport** as a fenced airfield south of 30th Street,
-  running the full length of A–Z, with the LoftLife Meridian on the old approach.
+  running the full length of A–Z, with the FRIENDR Meridian on the old approach.
 
 ## 3. Street hierarchy
 
@@ -101,14 +101,14 @@ point on the correct side of the shell.
 
 | Destination | Block | District | Access |
 | --- | --- | --- | --- |
-| LoftLife Plaza / Tower | 12,14 | Civic Core | Open plaza, all four sides |
-| LoftLife Meridian | 22,27 | Airport & Transport | North forecourt |
+| FRIENDR Plaza / Tower | 12,14 | Civic Core | Open plaza, all four sides |
+| FRIENDR Meridian | 22,27 | Airport & Transport | North forecourt |
 | TheCity International Airport | south of 30th, A–Z | Airport & Transport | Terminal doors face north, onto the avenue drop-off |
-| LoftLife Threads (clothing) | 13,18 | Retail & Food | South sidewalk, standalone store |
+| FRIENDR Threads (clothing) | 13,18 | Retail & Food | South sidewalk, standalone store |
 | Community Center | 11,13 | Civic Core | East door to the plaza |
 | Bean & Loft Café | 12,13 | Civic Core | East door, terrace on the plaza |
 | Public Library | 11,15 | Civic Core | East door to the civic lawn |
-| LoftLife Cinema | 10,9 | Arts & Culture | East door to the arts plaza |
+| FRIENDR Cinema | 10,9 | Arts & Culture | East door to the arts plaza |
 | The Loft Hall (events) | 11,9 | Arts & Culture | East door to the arts plaza |
 | Neon Loft (nightclub) | 15,11 | Entertainment | South door to the nightlife strip |
 | The Brass Tap (bar) | 16,12 | Entertainment | South door |

@@ -1,4 +1,4 @@
-# LoftLife — Official age status (Trust & Safety)
+# FRIENDR — Official age status (Trust & Safety)
 
 Every player is classified into exactly one of three age statuses. The label and
 colour are fixed by product policy and used on every surface:

@@ -1,14 +1,14 @@
-# LoftLife imported furniture — first curated set
+# FRIENDR imported furniture — first curated set
 
 ## Visual direction
 
-The first imported collection is **LoftLife Warm Contemporary**: modern and mid-century silhouettes, warm natural wood, restrained stone and metal, upholstered seating, and a small shared finish palette. The existing catalog palette remains the source of LoftLife colors: chalk, warm greige, natural oak, smoked walnut, charcoal, brushed brass and sage.
+The first imported collection is **FRIENDR Warm Contemporary**: modern and mid-century silhouettes, warm natural wood, restrained stone and metal, upholstered seating, and a small shared finish palette. The existing catalog palette remains the source of FRIENDR colors: chalk, warm greige, natural oak, smoked walnut, charcoal, brushed brass and sage.
 
 We intentionally do not mix unrelated low-poly packs into this collection. Every model in this first wave comes from the Poly Haven CC0 source collection, surfaced through the open-source `nirholas/three.ws` object library.
 
 ## First-wave model mapping
 
-| LoftLife catalog item | Source model | Finish |
+| FRIENDR catalog item | Source model | Finish |
 | --- | --- | --- |
 | `coffee_table` | `modern_coffee_table_01` | Wood |
 | `coffee_table_round` | `coffee_table_round_01` | Mixed |
@@ -25,9 +25,9 @@ We intentionally do not mix unrelated low-poly packs into this collection. Every
 - Only entries whose manifest says both `source: polyhaven` and `license: CC0` are accepted.
 - Only the eight explicit slugs in `shared/catalog/imported-furniture.mjs` are loaded; this is not an unrestricted third-party catalog.
 - GLB models are loaded with Three.js `GLTFLoader`, normalized with uniform scaling (never stretched), grounded and centered, then cloned per placed object.
-- Original PBR textures and material maps are preserved. LoftLife finish swatches apply a restrained tint, while metal details are protected from broad recoloring.
+- Original PBR textures and material maps are preserved. FRIENDR finish swatches apply a restrained tint, while metal details are protected from broad recoloring.
 - Existing placement, seat anchors, item IDs, pricing, inventory and room persistence remain unchanged.
-- If the remote manifest or a model is unavailable, the existing procedural LoftLife builder remains the fallback.
+- If the remote manifest or a model is unavailable, the existing procedural FRIENDR builder remains the fallback.
 - The first successful preload rebuilds current furniture, the placement ghost and the live 3D inspector so imported models appear without a page refresh.
 - Existing static catalog PNGs are intentionally not overwritten by this first integration; their thumbnails still use the established renderer until a dedicated GLB thumbnail pass is added.
 

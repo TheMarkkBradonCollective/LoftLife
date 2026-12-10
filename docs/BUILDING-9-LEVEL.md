@@ -1,4 +1,4 @@
-# LoftLife Grand Resort — the nine-level building
+# FRIENDR Grand Resort — the nine-level building
 
 > **Superseded.** The building described below was retired in the Meridian rebuild.
 > The live architecture is defined in `shared/resort-architecture.mjs` and

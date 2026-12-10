@@ -1,6 +1,6 @@
-# LoftLife — Yuanzi & Tongbao economy, inventory and shopping
+# FRIENDR — Yuanzi & Tongbao economy, inventory and shopping
 
-LoftLife runs on **two physical currencies that share one economy**:
+FRIENDR runs on **two physical currencies that share one economy**:
 
 | Currency | Form | Wallet | Bank | Typical use |
 | --- | --- | --- | --- | --- |

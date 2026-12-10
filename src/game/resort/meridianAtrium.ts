@@ -537,7 +537,7 @@ export function buildMeridianAtrium() {
   // Hanging atrium sign under the L2 slab edge, facing the arrival hall.
   sign(
     upper,
-    [{ text: 'LOFTLIFE MERIDIAN', size: 110, color: '#ecd3a2' }, { text: 'THE ATRIUM', size: 46, color: '#d9ccb5', weight: '400' }],
+    [{ text: 'FRIENDR MERIDIAN', size: 110, color: '#ecd3a2' }, { text: 'THE ATRIUM', size: 46, color: '#d9ccb5', weight: '400' }],
     11,
     2.2,
     0,

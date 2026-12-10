@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Upload the complete LoftLife asset set to Cloudflare R2.
+ * Upload the complete FRIENDR asset set to Cloudflare R2.
  *
  * Versioned layout:
  *   catalog/v1/catalog-previews/<file>.png

@@ -1,5 +1,5 @@
 /**
- * Voice policy shared by every LoftLife surface.
+ * Voice policy shared by every FRIENDR surface.
  *
  * Voice *range* (how far the voice carries) and microphone *mode* (when the
  * microphone transmits) are deliberately separate settings:

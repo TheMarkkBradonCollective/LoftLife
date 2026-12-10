@@ -1,9 +1,9 @@
 /**
- * LoftLife Discord gateway.
+ * FRIENDR Discord gateway.
  *
  * Long-running Node service: Discord Gateway connection, join-to-create voice
  * rooms, onboarding, moderation commands, account linking and the
- * authenticated control API used by the LoftLife backend.
+ * authenticated control API used by the FRIENDR backend.
  *
  * Configuration is environment-only (see .env.example); no secret is ever
  * logged or returned from an endpoint.

@@ -1,5 +1,5 @@
 /**
- * Scheduled LoftLine routes.
+ * Scheduled FRIENDR Line routes.
  *
  * The city map has been deleted and archived under
  * `archive/map-data-2026-12-10/`. There are no routes or stops until it is

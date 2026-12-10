@@ -1,8 +1,8 @@
 {
   "generatedBy": "scripts/check-meridian-shells.mjs",
-  "building": "LoftLife Meridian",
+  "building": "FRIENDR Meridian",
   "summary": {
-    "building": "LoftLife Meridian",
+    "building": "FRIENDR Meridian",
     "shells": 495,
     "lifts": 8,
     "suites": 305,
@@ -318,7 +318,7 @@
         "planter",
         "luggage_cart"
       ],
-      "signage": "LOFTLIFE MERIDIAN"
+      "signage": "FRIENDR MERIDIAN"
     },
     "meridian.l4.suite-402": {
       "materials": {

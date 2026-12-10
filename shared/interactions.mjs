@@ -1,5 +1,5 @@
 /**
- * LoftLife universal interaction domain.
+ * FRIENDR universal interaction domain.
  *
  * One module owns what it means to interact with something: how far away a
  * player may be, whether the avatar has to walk first, what animation plays,
@@ -341,7 +341,7 @@ export function resolveApproach(input) {
 /**
  * Decide whether one player may use one seat, and where they stand first.
  *
- * This is the only seat-availability rule in LoftLife: the renderer, the
+ * This is the only seat-availability rule in FRIENDR: the renderer, the
  * E-key prompt and the tests all call it. Occupancy comes from authoritative
  * positions, so two clients resolve the same seat to the same occupant.
  *

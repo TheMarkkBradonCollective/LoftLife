@@ -1,5 +1,5 @@
 /**
- * Installable LoftLife PWA: registration, install prompt and update handoff.
+ * Installable FRIENDR PWA: registration, install prompt and update handoff.
  *
  * The service worker caches the app shell so the window still opens offline,
  * but gameplay needs the authoritative server. Offline state is reported
@@ -159,7 +159,7 @@ function start() {
       .then(watchRegistration)
       .catch((error) => {
         // PWA installation remains optional; never prevent the game from starting.
-        console.warn('[LoftLife] Service worker registration failed:', error);
+        console.warn('[FRIENDR] Service worker registration failed:', error);
       });
   };
   if (document.readyState === 'complete') register();

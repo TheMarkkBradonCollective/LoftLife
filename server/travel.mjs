@@ -3,7 +3,7 @@
  *
  * The gateway owns the departure, the arrival time and the destination check.
  * A client can only start a journey when it is physically standing at the
- * matching gateway (LoftLife Central Station, or inside the airport), and every
+ * matching gateway (FRIENDR Central Station, or inside the airport), and every
  * destination is re-checked here — including private worlds, using the same
  * access rules as entering the world normally. Ineligible destinations are
  * never returned and cannot be started.
@@ -30,18 +30,18 @@ const HUB_RADIUS = 18;
 export const CITY_TRAVEL_DESTINATIONS = [
   {
     id: 'city-plaza',
-    label: 'LoftLife Plaza',
+    label: 'FRIENDR Plaza',
     kind: 'city',
     location: 'world',
     spawn: { x: 26.56, z: 24, yaw: Math.PI },
-    blurb: 'The downtown civic plaza and LoftLife Tower.',
+    blurb: 'The downtown civic plaza and FRIENDR Tower.',
   },
   {
     id: 'city-hotel',
     label: 'Meridian Lobby',
     kind: 'city',
     location: 'lobby',
-    blurb: 'LoftLife\'s seven-floor flagship hotel.',
+    blurb: 'FRIENDR\'s seven-floor flagship hotel.',
   },
   {
     id: 'city-airport',
@@ -52,7 +52,7 @@ export const CITY_TRAVEL_DESTINATIONS = [
   },
   {
     id: 'city-threads',
-    label: 'LoftLife Threads',
+    label: 'FRIENDR Threads',
     kind: 'city',
     location: 'clothing_store',
     blurb: 'Clothing and accessories in the Main City.',
@@ -141,10 +141,10 @@ export function startJourney(player, { mode, destinationId, access } = {}) {
   if (player.journey) throw conflict('You are already travelling');
 
   if (kind === 'rail') {
-    if (player.location !== 'world') throw conflict('Walk to LoftLife Central Station first');
+    if (player.location !== 'world') throw conflict('Walk to FRIENDR Central Station first');
     const { hub, distance } = nearestHub(player);
     if (!hub || distance > HUB_RADIUS) {
-      throw conflict('Walk to LoftLife Central Station to board the train');
+      throw conflict('Walk to FRIENDR Central Station to board the train');
     }
   } else if (player.location !== 'airport') {
     throw conflict('Check in at the airport before boarding a flight');
@@ -163,7 +163,7 @@ export function startJourney(player, { mode, destinationId, access } = {}) {
     departAt: nowMs + departMs,
     arriveAt: nowMs + departMs + travelMs,
     vehicleId: `${kind}_${nowMs}`,
-    label: kind === 'rail' ? 'LoftLife Intercity' : 'LoftLife Air',
+    label: kind === 'rail' ? 'FRIENDR Intercity' : 'FRIENDR Air',
   };
   player.journey = journey;
   // Travelling players leave the street scene; their pose is server-owned until

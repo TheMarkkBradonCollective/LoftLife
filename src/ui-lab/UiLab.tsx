@@ -69,7 +69,7 @@ export const UiLab: React.FC = () => {
           <p className="ll-t-caption uppercase tracking-[0.16em] text-white/60">
             Phase 2A · real components, mock data
           </p>
-          <h1 className="ll-t-h1 text-white">LoftLife design foundation</h1>
+          <h1 className="ll-t-h1 text-white">FRIENDR design foundation</h1>
           <p className="max-w-2xl text-sm leading-relaxed text-white/70">
             The same <code>Dialog</code>, buttons and fields the game ships. Resize the browser to
             check the mobile sheet, landscape and desktop panel; the overlays keep their logic,

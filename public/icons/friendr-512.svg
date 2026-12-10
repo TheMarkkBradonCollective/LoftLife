@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="FRIENDR">
+  <rect width="512" height="512" rx="112.64" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="511" height="511" rx="112.64" fill="none" stroke="#E9E2EF"/>
+  <svg x="112.64" y="157.14" width="286.72" height="197.72" viewBox="0 0 480 331">
+    <circle cx="165.0" cy="165.5" r="165.5" fill="#F8A5C2"/><circle cx="314.0" cy="165.5" r="165.5" fill="#7ECBE3"/><path d="M239.500 17.716 A165.5 165.5 0 0 1 239.500 313.284 A165.5 165.5 0 0 1 239.500 17.716 Z" fill="#C9B6D9"/>
+  </svg>
+</svg>

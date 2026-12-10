@@ -1,4 +1,4 @@
-# LoftLife interiors, doors and ISO camera
+# FRIENDR interiors, doors and ISO camera
 
 This is the reference for the reusable systems added across the Grand Hotel lobby,
 the hotel hallways, every suite/guest room, the ensuite bathrooms and the other

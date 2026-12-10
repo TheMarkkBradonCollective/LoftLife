@@ -1,6 +1,6 @@
 {
-  "name": "Loftline",
-  "description": "An interactive 3D animated room builder and avatar hangout where you customize your character, decorate your loft on a tactile grid, and walk around interacting with furniture.",
+  "name": "FRIENDR",
+  "description": "Our world. Our people. A 3D social world where you customize your character, build your own space on a tactile grid, and spend time with your people.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

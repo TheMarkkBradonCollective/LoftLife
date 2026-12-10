@@ -1,7 +1,7 @@
-# LoftLife ↔ Discord integration
+# FRIENDR ↔ Discord integration
 
-The official LoftLife Discord community, and the bridge between it and a player's
-LoftLife account: one bot owns the layout, the eight-role hierarchy, account
+The official FRIENDR Discord community, and the bridge between it and a player's
+FRIENDR account: one bot owns the layout, the eight-role hierarchy, account
 linking, role sync, private support tickets, member reports, approved development
 announcements, moderation, temporary voice rooms and music control.
 
@@ -32,7 +32,7 @@ operator what the server *currently is*.
 
 | Area | Before | Now |
 | --- | --- | --- |
-| Roles | A 41-tier ladder (`Founder` … `Newcomer`) plus aliases and notification opt-ins | Exactly eight `LoftLife \|` roles; every legacy name maps onto one of them and is migrated, then deleted |
+| Roles | A 41-tier ladder (`Founder` … `Newcomer`) plus aliases and notification opt-ins | Exactly eight `FRIENDR \|` roles; every legacy name maps onto one of them and is migrated, then deleted |
 | Role colours | Ad-hoc per tier, unrelated to the game | The platform palette for the six staff tiers, two extension colours for City Creator and Member (`lib/roles.mjs`) |
 | Staff authority | Manager tiers held `Administrator`; rank alone granted power | Only Founder has `Administrator`; rank and an explicit capability are both required |
 | Channels | Flat set with partial overwrites | Seven categories plus the preserved voice lounges; declarative overwrites re-asserted and verified on every `/setup` |
@@ -99,8 +99,8 @@ overwrite on every run. Renaming never loses pins or history.
 
 ## 4. Account linking
 
-A Discord account is not a LoftLife account. Linking is the only way a Discord
-member proves which LoftLife player they are, and the platform remains the
+A Discord account is not a FRIENDR account. Linking is the only way a Discord
+member proves which FRIENDR player they are, and the platform remains the
 authority on everything a link implies.
 
 ```
@@ -113,7 +113,7 @@ show CODE (8 chars)                                  player types /link-account 
                                                        ▼
                        POST /api/discord/service/verify  (HMAC-signed)
                        ├─ constant-time code check, single use, TTL
-                       ├─ resolve LoftLife account + staffRole/cityCreator/player
+                       ├─ resolve FRIENDR account + staffRole/cityCreator/player
                        ├─ bind discord_user_id ↔ account (unique both ways)
                        └─ return identity + role plan
                                                        │
@@ -125,7 +125,7 @@ show CODE (8 chars)                                  player types /link-account 
 - The code is generated in game, shown once, valid for 10 minutes, usable once,
   and stored only as a SHA-256 digest. There is no token in a URL, no OAuth
   redirect and no client secret in the bot.
-- Linking an already-linked Discord account or an already-linked LoftLife account
+- Linking an already-linked Discord account or an already-linked FRIENDR account
   is refused with an explanation and the existing link is left intact.
 - `/verify` re-runs the sync; `/link-account` reports the current link;
   `/unlink-account` removes the game-derived roles and keeps Member. A platform
@@ -220,7 +220,7 @@ capability is checked separately.
 | `/warn`, `/timeout`, `/untimeout` | Moderator + capability | Member moderation with audit trail |
 | `/purge`, `/slowmode`, `/lock`, `/unlock` | Moderator + capability | Channel hygiene |
 | `/kick`, `/ban`, `/unban` | Administrator + capability | Destructive moderation, protected targets refused |
-| `/sync` | Management | Re-apply one member's LoftLife role from the platform |
+| `/sync` | Management | Re-apply one member's FRIENDR role from the platform |
 | `/announce` | Director | Post a staff announcement through the approved path |
 | `/publish-updates` | Management | Poll the announcement outbox now |
 | `/setup`, `/update` | Founder | Provision the layout, reconcile the hierarchy |

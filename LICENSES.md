@@ -1,6 +1,6 @@
-# LoftLife licenses
+# FRIENDR licenses
 
-Third-party assets used by the LoftLife interface. World models and textures keep their own notices (Kenney CC0 under `public/models/kenney/LICENSE.txt`, city textures under `public/textures/city/LICENSES.md`).
+Third-party assets used by the FRIENDR interface. World models and textures keep their own notices (Kenney CC0 under `public/models/kenney/LICENSE.txt`, city textures under `public/textures/city/LICENSES.md`).
 
 ## Fonts — SIL Open Font License 1.1
 
@@ -148,14 +148,14 @@ SOFTWARE.
 
 ## Sound
 
-UI clicks, placement tones, the keycard beep, the intercom, and the elevator ding are synthesized in `src/game/audio.ts` with the Web Audio API. They are original to LoftLife. No recorded sample is shipped.
+UI clicks, placement tones, the keycard beep, the intercom, and the elevator ding are synthesized in `src/game/audio.ts` with the Web Audio API. They are original to FRIENDR. No recorded sample is shipped.
 
 ## Mark
 
-The overlapping-circles mark is Markk's own Friendr brand mark, reused from [TheMarkkBradonCollective/Friendr](https://github.com/TheMarkkBradonCollective/Friendr) (`apps/web/public/brand/mark.png` and the app icons generated from it). The LoftLife wordmark uses the same Quicksand style and the Friendr pink (`#f472b6`) → lavender (`#a78bfa`) → blue (`#38bdf8`) gradient; it does not include the word "Friendr". Home-screen icons, the favicon, and `public/brand/og-image.png` place that mark on LoftLife's night background (`#111827`).
+The overlapping-circles mark is Markk's own Friendr brand mark, reused from [TheMarkkBradonCollective/Friendr](https://github.com/TheMarkkBradonCollective/Friendr) (`apps/web/public/brand/mark.png` and the app icons generated from it). The FRIENDR wordmark uses the same Quicksand style and the Friendr pink (`#f472b6`) → lavender (`#a78bfa`) → blue (`#38bdf8`) gradient; it does not include the word "Friendr". Home-screen icons, the favicon, and `public/brand/og-image.png` place that mark on FRIENDR's night background (`#111827`).
 
 ## Landing crew
 
-The illustrated Lofters on the home page (`public/brand/lofters/*.webp`) are Markk's own original artwork, cut from his 30-character LoftLife merch lineup. Each file is a transparent full-body WebP, about 600px tall, named for the character (for example `deshawn.webp` for DeShawn). The cut script is `scripts/cut-lofters.py`.
+The illustrated FRIENDR crew on the home page (`public/brand/lofters/*.webp`) are Markk's own original artwork, cut from his 30-character FRIENDR merch lineup. Each file is a transparent full-body WebP, about 600px tall, named for the character (for example `deshawn.webp` for DeShawn). The cut script is `scripts/cut-lofters.py`.
 
 The earlier code-made CharacterCreator poses and poster stills in `public/brand/crew/` and `src/brand/crew/` remain in the repo but are no longer the stars of the landing page (CC0, see `docs/CHARACTERCREATOR-ASSETS.md`).

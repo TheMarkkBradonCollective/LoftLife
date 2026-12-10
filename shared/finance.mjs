@@ -1,7 +1,7 @@
 /**
- * LoftLife money: YUANZI (paper banknotes) and TONGBAO (coins).
+ * FRIENDR money: YUANZI (paper banknotes) and TONGBAO (coins).
  *
- * This module is the single source of truth for money in LoftLife and is shared
+ * This module is the single source of truth for money in FRIENDR and is shared
  * by the Node authority, the Cloudflare edge, the client and the finance checks.
  *
  * The two currencies belong to one economy but are never interchangeable:
@@ -223,15 +223,15 @@ export const GENERAL_STORE = Object.freeze({
     merchant: 'market_hall',
   },
   loftline_day_pass: {
-    label: 'LoftLine Day Pass',
-    description: 'A receipt for a full day of LoftLine and bus travel.',
+    label: 'FRIENDR Line Day Pass',
+    description: 'A receipt for a full day of FRIENDR Line and bus travel.',
     price: 25,
     currency: TONGBAO,
     merchant: 'transit',
   },
   cinema_ticket: {
     label: 'Cinema Ticket',
-    description: 'One seat at the LoftLife Cinema.',
+    description: 'One seat at the FRIENDR Cinema.',
     price: 18,
     currency: TONGBAO,
     merchant: 'cinema',
@@ -292,7 +292,7 @@ export const TRANSACTION_STATUSES = Object.freeze(['completed', 'failed', 'refun
 /** Human-readable descriptions for ledger reasons, used by the wallet UI. */
 export const TRANSACTION_REASONS = Object.freeze({
   welcome: {
-    label: 'Welcome to LoftLife',
+    label: 'Welcome to FRIENDR',
     description: 'Starting Yuanzi and Tongbao for your new account.',
   },
   daily_reward: {
@@ -301,7 +301,7 @@ export const TRANSACTION_REASONS = Object.freeze({
   },
   purchase: {
     label: 'Purchase',
-    description: 'An item bought from a LoftLife shop.',
+    description: 'An item bought from a FRIENDR shop.',
   },
   purchase_failed: {
     label: 'Purchase failed',
@@ -313,7 +313,7 @@ export const TRANSACTION_REASONS = Object.freeze({
   },
   admin_adjustment: {
     label: 'Account adjustment',
-    description: 'A correction made by LoftLife staff.',
+    description: 'A correction made by FRIENDR staff.',
   },
   promo_grant: {
     label: 'Promotional grant',
@@ -337,11 +337,11 @@ export const TRANSACTION_REASONS = Object.freeze({
   },
   player_transfer_out: {
     label: 'Payment sent',
-    description: 'Money paid to another LoftLife player.',
+    description: 'Money paid to another FRIENDR player.',
   },
   player_transfer_in: {
     label: 'Payment received',
-    description: 'Money received from another LoftLife player.',
+    description: 'Money received from another FRIENDR player.',
   },
   character_makeover: {
     label: 'Character makeover',

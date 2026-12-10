@@ -7,7 +7,7 @@ import type {
 } from './types';
 import { EXPANSION_CATALOG } from './catalogExpansion';
 
-export const GRID_SIZE = 14; // 14 x 14m LoftLife Meridian Penthouse Suite
+export const GRID_SIZE = 14; // 14 x 14m FRIENDR Meridian Penthouse Suite
 export const PLAYER_SUITE_NUMBER = '402';
 export const PLAYER_SUITE_FLOOR = 4;
 

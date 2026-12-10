@@ -215,7 +215,7 @@ The lift module is in `scripts/elevators/`:
 | Authority | `multiplayer/index.mjs` | call, enter, press, exit, step, snapshot, view |
 | Landing panel | `call-panels/index.mjs` | Up/Down only, no destinations, transient |
 | Inside panel | `floor-panels/index.mjs` | per-player, illuminated shared queue, door controls |
-| Hardware | `interface/index.mjs` | LoftLife palette, 44 mm buttons, plate sizes, wording |
+| Hardware | `interface/index.mjs` | FRIENDR palette, 44 mm buttons, plate sizes, wording |
 | Tests | `tests/elevator-system.test.mjs` | 34 tests |
 
 Run:

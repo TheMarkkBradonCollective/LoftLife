@@ -1,5 +1,5 @@
 /**
- * LoftLife Meridian — Lower Level (LL) Marketplace.
+ * FRIENDR Meridian — Lower Level (LL) Marketplace.
  *
  * This is the canonical plan for the Marketplace level. It supersedes the
  * earlier basement layout (`MARKET_PLATES` / `MARKET_SPACES`, a 212 × 144 m
@@ -129,7 +129,7 @@ export const LL_DISTRICTS = Object.freeze([
     id: 'metro',
     name: 'Metro Concourse',
     kind: 'circulation',
-    blurb: 'South hall: LoftLine gates, news and sundries, and the street way in.',
+    blurb: 'South hall: FRIENDR Line gates, news and sundries, and the street way in.',
     anchorSpaceId: 'market-metro-hall',
     palette: 'metro',
   },
@@ -473,7 +473,7 @@ const HALLS = [
     name: 'Metro Concourse',
     kind: 'circulation',
     rect: rect(-62, LL_BANDS.metroHall.z, 124, LL_BANDS.metroHall.d),
-    note: 'LoftLine gates and the street entrance to LL',
+    note: 'FRIENDR Line gates and the street entrance to LL',
   },
 ];
 
@@ -536,7 +536,7 @@ export const LL_SERVICE_LIFT = Object.freeze({
 /** The street / Metro entrance to the Lower Level, on the south wall. */
 export const LL_STREET_ENTRANCE = Object.freeze({
   id: 'll:metro',
-  name: 'LoftLine Metro Entrance',
+  name: 'FRIENDR Line Metro Entrance',
   wall: 'south',
   x: 0,
   z: 62,

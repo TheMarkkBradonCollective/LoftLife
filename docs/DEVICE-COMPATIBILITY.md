@@ -1,6 +1,6 @@
 # Device Recognition, Gameplay Access & Responsive HUD
 
-LoftLife is one web game (React + Three.js) with one movement/camera system. The
+FRIENDR is one web game (React + Three.js) with one movement/camera system. The
 interface around it is chosen from the runtime environment and the input the
 player is actually using — never from window width alone.
 
@@ -78,7 +78,7 @@ controls for the current state and keeps the world dominant.
 | Social sheet or chat open | Joystick and action cluster are unmounted; the sheet owns the screen and typing never moves the avatar |
 | Game menu open | All gameplay HUD hidden, world input paused, camera state preserved; closing restores the previous state |
 | Editing | Walking controls replaced by the build panel: catalog, surfaces, layouts, selection, done |
-| Vehicle | While `session.riding` (LoftLine transit), walking actions are replaced by ride controls; not exercised offline |
+| Vehicle | While `session.riding` (FRIENDR Line transit), walking actions are replaced by ride controls; not exercised offline |
 
 Desktop HUD contains no joystick or look strip. The touch layer only mounts on
 touch presentations, so a narrow desktop window stays keyboard/mouse.

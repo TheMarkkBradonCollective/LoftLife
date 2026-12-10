@@ -1,4 +1,4 @@
-# LoftLife maps and navigation
+# FRIENDR maps and navigation
 
 > **Updated for the eleven-level Meridian.** The building is now B1 (Marketplace),
 > L1 (Grand Lobby), L2 (Casino), L3–L9 (seven residential floors) and Roof (`10`),

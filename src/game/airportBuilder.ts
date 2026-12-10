@@ -594,7 +594,7 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
   }
 
   signMesh(airportGroup, 'DEPARTURES', 'TERMINAL 1 · CHECK-IN · SECURITY', 0, 9.4, 30.6, 12, 1.6, '#0d1b23', '#ffffff', '#39ff14', maxAnisotropy);
-  signMesh(airportGroup, 'ARRIVALS', 'TERMINAL 2 · BAGGAGE · GROUND TRANSPORT', 36, 9.4, 30.6, 12, 1.6, '#0d1b23', '#ffffff', '#38bdf8', maxAnisotropy);
+  signMesh(airportGroup, 'ARRIVALS', 'TERMINAL 2 · BAGGAGE · GROUND TRANSPORT', 36, 9.4, 30.6, 12, 1.6, '#0d1b23', '#ffffff', '#7ecbe3', maxAnisotropy);
 
   // Departure lounge waiting area (before security).
   airportGroup.add(createAirportLoungeTelevision());
@@ -689,7 +689,7 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
 
   // ── Airside concourse ────────────────────────────────────────────────────
   signMesh(airportGroup, 'CONCOURSE A', 'GATES A1–A6 · HORIZON LOUNGE', -36, 8.6, -2.5, 9, 1.4, '#0d1b23', '#ffffff', '#39ff14', maxAnisotropy);
-  signMesh(airportGroup, 'CONCOURSE B', 'GATES B1–B6 · SKY CLUB', 34, 8.6, -2.5, 9, 1.4, '#0d1b23', '#ffffff', '#38bdf8', maxAnisotropy);
+  signMesh(airportGroup, 'CONCOURSE B', 'GATES B1–B6 · SKY CLUB', 34, 8.6, -2.5, 9, 1.4, '#0d1b23', '#ffffff', '#7ecbe3', maxAnisotropy);
 
   // Central duty-free and retail islands.
   for (const [x, label] of [
@@ -752,7 +752,7 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
   // Horizon Lounge (west) and Sky Club (east) with glazed fronts.
   for (const [x, label, accent] of [
     [-45, 'HORIZON LOUNGE', '#d4af5a'],
-    [45, 'SKY CLUB', '#38bdf8'],
+    [45, 'SKY CLUB', '#7ecbe3'],
   ] as const) {
     b.box('glass', 0.16, 3.2, 14, x + 5, 1.8, -24);
     b.box('wood', 0.5, 0.2, 14, x + 5, 3.4, -24);
@@ -772,7 +772,7 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
   signMesh(airportGroup, 'RESTROOMS', 'CONCOURSE B', 53.2, 4.2, -30, 3.0, 0.7, '#0d1b23', '#ffffff', '#9fb6c2', maxAnisotropy, -Math.PI / 2);
 
   // ── Arrivals Hall ────────────────────────────────────────────────────────
-  signMesh(airportGroup, 'ARRIVALS', 'BAGGAGE CLAIM · CUSTOMS · EXIT', 36, 5.4, 14.5, 10, 1.3, '#0d1b23', '#ffffff', '#38bdf8', maxAnisotropy);
+  signMesh(airportGroup, 'ARRIVALS', 'BAGGAGE CLAIM · CUSTOMS · EXIT', 36, 5.4, 14.5, 10, 1.3, '#0d1b23', '#ffffff', '#7ecbe3', maxAnisotropy);
   signMesh(airportGroup, 'GROUND TRANSPORT', 'TAXI · HOTEL SHUTTLE · RAIL', 45, 4.4, 6.2, 8, 1.1, '#0d1b23', '#ffffff', '#39ff14', maxAnisotropy);
 
   for (const carousel of BAGGAGE_CAROUSELS) {
@@ -800,7 +800,7 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
   signMesh(airportGroup, 'CUSTOMS', 'ALL ARRIVALS', 35, 3.4, 23.4, 4.4, 0.8, '#102027', '#ffffff', '#fbbf24', maxAnisotropy);
   b.box('wood', 6, 1.0, 1.0, 49, 0.5, 26);
   b.box('stone', 6.1, 0.08, 1.1, 49, 1.04, 26);
-  signMesh(airportGroup, 'CAR RENTAL', 'DESKS 1–4', 49, 2.9, 25.3, 3.4, 0.7, '#0d1b23', '#ffffff', '#38bdf8', maxAnisotropy);
+  signMesh(airportGroup, 'CAR RENTAL', 'DESKS 1–4', 49, 2.9, 25.3, 3.4, 0.7, '#0d1b23', '#ffffff', '#7ecbe3', maxAnisotropy);
   b.cylinder('panel', 1.4, 1.5, 1.15, 16, 36, 0.58, 9);
   b.cylinder('dark', 1.55, 1.55, 0.08, 16, 36, 1.16, 9);
   b.cylinder('steel', 0.05, 0.05, 2.4, 8, 36, 2.5, 9);
@@ -810,7 +810,7 @@ export function buildAirportTerminal(maxAnisotropy: number): AirportHandles {
   // Ground transport desks.
   for (const [x, label, sub] of [
     [43, 'TAXI', 'RANK 1 · LEVEL 0'],
-    [48, 'HOTEL SHUTTLE', 'LOFTLIFE LOFTLIFE MERIDIAN'],
+    [48, 'HOTEL SHUTTLE', 'FRIENDR MERIDIAN'],
     [52, 'AIRPORT RAIL', 'CITY LINE · 6 MIN'],
   ] as const) {
     b.box('panel', 3.0, 1.0, 0.9, x, 0.5, 12);

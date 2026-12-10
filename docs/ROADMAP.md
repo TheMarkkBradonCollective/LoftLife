@@ -1,4 +1,4 @@
-# LoftLife — Roadmap
+# FRIENDR — Roadmap
 
 The product direction and design principles live in the root [`plan.md`](../plan.md). This file tracks implementation status and engineering sequence; keep both documents aligned when priorities change.
 
@@ -20,7 +20,7 @@ Status legend: **Done** (implemented and verified) · **Partial** (real function
 | 4 | Hotel navigation, personal room, furniture, guest access | **Partial** — navigation/decoration/visibility done; suite guest visits go through worlds, not the hotel door |
 | 5 | Social: friends, messaging, presence, synchronised interaction | **Done** — friends, DMs, city/world/party chat, proximity text, proximity voice, presence, movement sync |
 | 6 | Building, ownership, permissions, collaboration, publishing | **Partial** — create/decorate/publish/5 access modes/collaborators. Advanced piece-level construction and custom assets not started |
-| 7 | Main City, transportation, vehicles, interactive locations | **Partial** — city and two rideable LoftLine routes with server-assigned seats; the ambient traffic and crowd modules are not wired into the rendered city |
+| 7 | Main City, transportation, vehicles, interactive locations | **Partial** — city and two rideable FRIENDR Line routes with server-assigned seats; the ambient traffic and crowd modules are not wired into the rendered city |
 | 8 | Economy: Yuanzi & Tongbao, TG-Banking, wallets, transactions, shops | **Partial** — two separate currency balances, immutable ledger, TG-Bank accounts/cards per currency, ATM deposits/withdrawals, general-store payments, player-to-player payments and daily rewards. No earned income loop from activities; legacy MARKS/cubit balances stay frozen pending an approved conversion decision |
 | 9 | Cross-platform (browser / Windows / Android, Unity 6) | **Partial** — the web client is responsive with dedicated touch controls; the protocol is documented for a Unity client, which is not started |
 | 10 | Testing and launch preparation | **Partial** — the acceptance suite (542 tests at the last baseline) covers API, permissions, economy, parties, voice, transit, city presence/capacity and the Worker path. Live two-client guest validation against Neon/Durable Objects, migration verification and load testing remain open |

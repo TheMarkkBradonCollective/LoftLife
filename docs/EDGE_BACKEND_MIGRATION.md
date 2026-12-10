@@ -1,4 +1,4 @@
-# LoftLife edge backend migration
+# FRIENDR edge backend migration
 
 ## Production topology
 
@@ -32,7 +32,7 @@ The Worker routes city:main to the city object and world instance IDs to their o
 - 0002_game_domain.sql creates the game-domain tables.
 - 0003_account_moderation.sql adds ll_accounts.suspended_until.
 
-Both migrations have been applied to the LoftLife Neon main branch. Existing local SQLite data is not automatically copied; Neon is the active persistent backend for new edge registrations and requests.
+Both migrations have been applied to the FRIENDR Neon main branch. Existing local SQLite data is not automatically copied; Neon is the active persistent backend for new edge registrations and requests.
 
 ## Required production secrets
 

@@ -287,7 +287,9 @@ test('the installable app advertises one identity and one entry point', () => {
   assert.equal(manifest.start_url, '/');
   assert.equal(manifest.scope, '/');
   assert.ok(manifest.display === 'standalone' || manifest.display === 'fullscreen');
-  assert.equal(manifest.theme_color, '#111827');
+  assert.equal(manifest.name, 'FRIENDR');
+  assert.equal(manifest.theme_color, '#FFFFFF');
+  assert.equal(manifest.background_color, '#FFFFFF');
   const sizes = manifest.icons.map((icon) => icon.sizes);
   assert.ok(sizes.includes('192x192'));
   assert.ok(sizes.includes('512x512'));

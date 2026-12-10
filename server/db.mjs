@@ -1,5 +1,5 @@
 /**
- * LoftLife persistence layer.
+ * FRIENDR persistence layer.
  *
  * Uses Node's built-in `node:sqlite` (Node >= 22.5, stable in Node 24) so the
  * whole server runs with zero native dependencies. The database file lives in
@@ -404,7 +404,7 @@ CREATE TABLE IF NOT EXISTS audit_log (
 );
 CREATE INDEX IF NOT EXISTS audit_created ON audit_log(created_at DESC);
 
--- One LoftLife account <-> one Discord account. Codes are single-use and
+-- One FRIENDR account <-> one Discord account. Codes are single-use and
 -- stored as digests only; the plaintext code exists only to be pasted into
 -- Discord once.
 CREATE TABLE IF NOT EXISTS discord_links (
@@ -735,7 +735,7 @@ for (const [column, definition] of Object.entries(WORLD_COLUMN_DEFAULTS)) {
 }
 
 /* ------------------------------ MARKS migration ----------------------------
- * LoftLife used to carry several currencies (yuanzi, tongbao, cubits). MARKS
+ * FRIENDR used to carry several currencies (yuanzi, tongbao, cubits). MARKS
  * replaced all of them. This block upgrades an existing SQLite file in place:
  * it adds the MARKS balance, rebuilds the ledger so its currency CHECK accepts
  * MARKS (and its new status columns), and then moves every legacy balance into

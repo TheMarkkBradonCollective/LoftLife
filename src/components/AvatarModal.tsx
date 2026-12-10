@@ -91,7 +91,7 @@ const MODE_META: Record<StudioMode, { title: string; subtitle: string; categorie
     categories: ['hair', 'makeup'],
   },
   salon: {
-    title: 'LoftLife Salon',
+    title: 'FRIENDR Salon',
     subtitle: 'Hair and makeup are free. Foundational changes use the paid makeover service.',
     categories: ['creator', 'body', 'face', 'hair', 'makeup'],
   },
@@ -398,7 +398,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
   const optionClass = (active: boolean, locked = false) =>
     `min-h-[44px] rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition ${
       active
-        ? 'border-[var(--ll-lamp)] bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] shadow-[0_0_0_1px_rgba(244, 114, 182,.35)]'
+        ? 'border-[var(--ll-lamp)] bg-[var(--ll-lamp)] text-[var(--ll-lamp-ink)] shadow-[0_0_0_1px_rgba(248, 165, 194,.35)]'
         : locked
           ? dark
             ? 'cursor-not-allowed border-white/6 bg-black/20 text-slate-600'
@@ -542,7 +542,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
         key={id}
         type="button"
         disabled={locked}
-        title={locked ? `Buy ${label} at LoftLife Threads` : label}
+        title={locked ? `Buy ${label} at FRIENDR Threads` : label}
         onClick={() => {
           if (!locked) update({ topStyle: id as TopStyleId });
         }}
@@ -794,7 +794,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                 {draft.creator ? (
                   <div className={`rounded-xl border p-3 ${panel}`}>
                     <p className={`text-xs leading-relaxed ${muted}`}>
-                      This character wears the authored LoftLife wardrobe. Change the hair, top,
+                      This character wears the authored FRIENDR wardrobe. Change the hair, top,
                       bottom, shoes and extras in the <strong>Creator</strong> tab — those are the
                       garments the 3D body actually renders, and saved outfits carry them too.
                     </p>
@@ -928,7 +928,7 @@ export const AvatarModal: React.FC<AvatarModalProps> = ({
                 </div>
                 <p className={`rounded-xl border px-3 py-2 text-xs leading-relaxed ${panel} ${muted}`}>
                   <Lock className="mr-1 inline h-3 w-3" />
-                  Locked pieces are purchased at LoftLife Threads. Ownership follows your account to
+                  Locked pieces are purchased at FRIENDR Threads. Ownership follows your account to
                   every device.
                 </p>
                   </>

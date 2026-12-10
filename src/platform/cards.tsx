@@ -87,11 +87,11 @@ export function CityEntryCard({
     >
       <img
         src={cityImage}
-        alt="TheCity street grid with the LoftLife Meridian"
+        alt="TheCity street grid with the FRIENDR Meridian"
         className="absolute inset-0 h-full w-full object-cover opacity-45"
       />
       <div className="absolute inset-0 bg-gradient-to-r from-[#050a06] via-[var(--ll-lamp-ink)]/92 to-[var(--ll-lamp-ink)]/30" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(244, 114, 182,0.16),transparent_45%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(248, 165, 194,0.16),transparent_45%)]" />
 
       <div className={`relative ${compact ? 'p-5 sm:p-6' : 'p-5 sm:p-8 lg:p-10'}`}>
         <div className="flex flex-wrap items-center gap-2">
@@ -113,7 +113,7 @@ export function CityEntryCard({
           The Grand <span className="text-[var(--ll-lamp)]">Hotel</span>
         </h1>
         <p className={`mt-2 max-w-lg leading-relaxed text-slate-300 ${compact ? 'text-xs' : 'text-sm'}`}>
-          LoftLife&apos;s city-resort social experience: the Meridian arrival hall, the gaming
+          FRIENDR&apos;s city-resort social experience: the Meridian arrival hall, the gaming
           floor, the cafeteria, the boutique, the spa, resident suite floors and the rooftop
           pool, with everyone who happens to be around. TheCity returns in a future release.
         </p>
@@ -248,7 +248,7 @@ export function LoftSummaryCard({
   return (
     <div className={`overflow-hidden ${panelClass}`}>
       <div className="relative h-28">
-        <img src={suiteImage} alt="A furnished LoftLife suite" className="h-full w-full object-cover opacity-80" />
+        <img src={suiteImage} alt="A furnished FRIENDR suite" className="h-full w-full object-cover opacity-80" />
         <div className="absolute inset-0 bg-gradient-to-t from-[var(--ll-panel)] to-transparent" />
         <div className="absolute bottom-2 left-3 right-3 flex items-end justify-between gap-2">
           <div>

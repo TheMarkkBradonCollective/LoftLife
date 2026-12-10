@@ -1,5 +1,5 @@
 /**
- * LoftLife Meridian — independent networked location shells.
+ * FRIENDR Meridian — independent networked location shells.
  *
  * Every independently enterable space in the building is one shell: a shop, a
  * restaurant, a lounge, a gaming salon, a corridor, a lift lobby, a gallery, a
@@ -1334,7 +1334,7 @@ export function shellNeighbours(shellId) {
  * `shared/resort-architecture.mjs`.
  */
 export const MASTER_PLAN = Object.freeze({
-  name: 'LoftLife Meridian',
+  name: 'FRIENDR Meridian',
   envelope: Object.freeze({ x: -106, z: -72, w: 212, d: 144 }),
   levels: Object.freeze(
     LEVELS.map((level) => ({

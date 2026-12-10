@@ -3,12 +3,12 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { makeMat, place, type KitOptions } from './helpers';
 
 /**
- * LoftLife World Asset Pack: living room, kitchen and bath.
+ * FRIENDR World Asset Pack: living room, kitchen and bath.
  *
  * Built to match the official reference sheets in
  * plan/concept-art/world-assets/ (02 Living Room, 04 Kitchen & Bath): soft
  * rounded edges, matte upholstery, warm oak, white lacquer, brushed steel,
- * and the LoftLife pink / lavender / blue accents. Every model faces +Z (the
+ * and the FRIENDR pink / lavender / blue accents. Every model faces +Z (the
  * seat or door side) and stands on y = 0; wall pieces grow up from y = 0 with
  * their back on z = 0.
  */

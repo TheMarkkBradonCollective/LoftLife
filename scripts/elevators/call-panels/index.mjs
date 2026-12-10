@@ -1,7 +1,7 @@
 /**
  * Call panels — the hardware beside the doors, outside the car.
  *
- * Outside there is no destination choice. The player sees a small LoftLife panel
+ * Outside there is no destination choice. The player sees a small FRIENDR panel
  * with UP and DOWN, the car's current floor and its direction. The panel is
  * transient: it is built when the player taps the call button, and the client
  * closes it after `autoCloseMs`. Nothing here is permanently on screen.
@@ -62,7 +62,7 @@ export function callPanelView(system, input) {
   return {
     device: 'call-panel',
     elevatorId: car.id,
-    title: 'LoftLife Lift',
+    title: 'FRIENDR Lift',
     subtitle: 'Call',
     floor: { number: floor, label: levelLabelOf(car, floor) },
     carFloorLabel: displayFloorLabel(car),
@@ -106,7 +106,7 @@ export function bankPanelView(system, input) {
   return {
     device: 'bank-panel',
     bankId: String(input?.bankId ?? ''),
-    title: 'LoftLife Lifts',
+    title: 'FRIENDR Lifts',
     floor: { number: floor, label: levelLabelOf(cars[0], floor) },
     cars: cars.map((car) => ({
       elevatorId: car.id,

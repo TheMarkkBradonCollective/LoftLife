@@ -1,7 +1,7 @@
 /**
  * Vehicle HUD contract, resolved from real vehicle state.
  *
- * LoftLife has no player-owned vehicles yet, so the vehicle HUD appears only
+ * FRIENDR has no player-owned vehicles yet, so the vehicle HUD appears only
  * when the player is actually aboard a live vehicle. `resolveVehicleHud`
  * returns null when nobody is riding: walking never shows a speedometer, and no
  * value is invented. Each field is emitted only when the caller supplies real
