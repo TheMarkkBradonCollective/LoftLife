@@ -1,8 +1,10 @@
 # The Promenade — blueprints
 
-Every page of the building, labelled. One page per room, one page per floor.
-Page one is the shell: walls, doors and lift doors. Every page one is marked BLUEPRINTS.
-Page two is the furniture. Every page two is marked FLOOR PLANS.
+Every page of the building, labelled. One page per floor and per wing.
+Rooms that are twins share one form, the same way the lift car page covers
+every car. Page one is the shell: walls, doors and lift doors. Every page one
+is marked BLUEPRINTS. Page two is the furniture. Every page two is marked
+FLOOR PLANS.
 
 Scale: 1 unit = 1 game unit. The lift car holds 10 players, so 6.6 square units
 hold one player. Every cap below uses that rule.
@@ -40,27 +42,14 @@ Each wing has its own page. Nothing is shared between floors.
 
 ## Rooms
 
-| # | Page | Size | Cap | File |
-|---|---|---|---|---|
-| 20 | Room (loft room) | 10 × 10 | 15 | the-promenade-loft-room-v3.png |
-| 21 | Lift car | 11 × 6 | 10 | the-promenade-lift-car-room-v3.png |
-| 22 | Shop 1 | 12 × 10 | 18 | the-promenade-shop-01.png |
-| 23 | Shop 2 | 12 × 10 | 18 | the-promenade-shop-02.png |
-| 24 | Shop 3 | 12 × 10 | 18 | the-promenade-shop-03.png |
-| 25 | Shop 4 (big) | 16 × 10 | 24 | the-promenade-shop-04.png |
-| 26 | Shop 5 | 12 × 10 | 18 | the-promenade-shop-05.png |
-| 27 | Shop 6 | 12 × 10 | 18 | the-promenade-shop-06.png |
-| 28 | Shop 7 | 12 × 10 | 18 | the-promenade-shop-07.png |
-| 29 | Shop 8 | 12 × 10 | 18 | the-promenade-shop-08.png |
-| 30 | Shop 9 (big) | 16 × 10 | 24 | the-promenade-shop-09.png |
-| 31 | Shop 10 | 12 × 10 | 18 | the-promenade-shop-10.png |
-| 32 | Shop 11 | 12 × 10 | 18 | the-promenade-shop-11.png |
-| 33 | Shop 12 | 12 × 10 | 18 | the-promenade-shop-12.png |
-| 34 | Shop 13 | 12 × 10 | 18 | the-promenade-shop-13.png |
-| 35 | Shop 14 (big) | 16 × 10 | 24 | the-promenade-shop-14.png |
-| 36 | Shop 15 | 12 × 10 | 18 | the-promenade-shop-15.png |
-| 37 | Shop 16 | 12 × 10 | 18 | the-promenade-shop-16.png |
-| 38 | Shop 17 | 12 × 10 | 18 | the-promenade-shop-17.png |
+Twins share one form. Two pages cover the 17 shops.
+
+| # | Page | Size | Cap | Used by | File |
+|---|---|---|---|---|---|
+| 20 | Loft room | 10 × 10 | 15 | All 16 on each of L3 to L9 | the-promenade-loft-room-v3.png |
+| 21 | Lift car | 11 × 6 | 10 | All 11 cars | the-promenade-lift-car-room-v3.png |
+| 22 | Shop room, default | 12 × 10 | 18 | Shops 1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17 | the-promenade-shop-room-v1.png |
+| 23 | Shop room, big | 16 × 10 | 24 | Shops 4, 9, 14 | the-promenade-shop-room-big-v1.png |
 
 ## Lifts
 
@@ -86,6 +75,6 @@ into this folder:
 | draw_lofts.py | L3 to L9 |
 | draw_roof.py | Roof (R) |
 | draw_loft_room.py | Room |
-| draw_rooms.py | Shops 1 to 17 |
+| draw_rooms.py | The two shop room forms |
 | draw_whole.py | The whole building |
 | draw_elevator.py | The lift car page |
