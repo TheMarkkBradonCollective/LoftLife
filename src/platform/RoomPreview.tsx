@@ -1,6 +1,6 @@
 import React from 'react';
 import { FLOOR_STYLES, WALL_STYLES, getCatalogItem } from '../game/catalog';
-import { GRID_SIZE } from '../game/catalog';
+import { ROOM_WIDTH, ROOM_DEPTH } from '../game/catalog';
 import type { SuiteState } from '../net/api';
 
 /**
@@ -10,15 +10,17 @@ import type { SuiteState } from '../net/api';
 export function RoomPreview({ suite, className = '' }: { suite: SuiteState | null; className?: string }) {
   const floor = FLOOR_STYLES.find((style) => style.id === suite?.surfaces.floor)?.color ?? '#c8a678';
   const wall = WALL_STYLES.find((style) => style.id === suite?.surfaces.wall)?.color ?? '#e7dfd1';
-  const cells = Math.max(1, GRID_SIZE);
+  const cellsX = ROOM_WIDTH;
+  const cellsZ = ROOM_DEPTH;
   const cell = 12;
   const padding = 10;
-  const width = cells * cell + padding * 2;
+  const width = cellsX * cell + padding * 2;
+  const height = cellsZ * cell + padding * 2;
   const items = suite?.items ?? [];
 
   return (
     <svg
-      viewBox={`0 0 ${width} ${width}`}
+      viewBox={`0 0 ${width} ${height}`}
       className={className}
       role="img"
       aria-label={suite ? `${suite.name} room preview with ${items.length} items` : 'Suite preview'}
@@ -33,32 +35,32 @@ export function RoomPreview({ suite, className = '' }: { suite: SuiteState | nul
         </filter>
       </defs>
 
-      <rect width={width} height={width} rx="12" fill="var(--ll-panel)" />
+      <rect width={width} height={height} rx="12" fill="var(--ll-panel)" />
       <rect
         x={padding - 3}
         y={padding - 3}
-        width={cells * cell + 6}
-        height={cells * cell + 6}
+        width={cellsX * cell + 6}
+        height={cellsZ * cell + 6}
         rx="6"
         fill="none"
         stroke={wall}
         strokeOpacity="0.7"
         strokeWidth="5"
       />
-      <rect x={padding} y={padding} width={cells * cell} height={cells * cell} fill="url(#room-floor)" />
+      <rect x={padding} y={padding} width={cellsX * cell} height={cellsZ * cell} fill="url(#room-floor)" />
 
-      {Array.from({ length: cells + 1 }).map((_, index) => (
+      {Array.from({ length: Math.max(cellsX, cellsZ) + 1 }).map((_, index) => (
         <g key={index} stroke="#000" strokeOpacity="0.08">
           <line
             x1={padding + index * cell}
             y1={padding}
             x2={padding + index * cell}
-            y2={padding + cells * cell}
+            y2={padding + cellsZ * cell}
           />
           <line
             x1={padding}
             y1={padding + index * cell}
-            x2={padding + cells * cell}
+            x2={padding + cellsX * cell}
             y2={padding + index * cell}
           />
         </g>
@@ -71,14 +73,14 @@ export function RoomPreview({ suite, className = '' }: { suite: SuiteState | nul
         const w = (rotated ? base[1] : base[0]) * cell;
         const h = (rotated ? base[0] : base[1]) * cell;
         const isWall = catalog?.layer === 'wall';
-        const x = padding + Math.max(0, Math.min(cells - 1, item.gx)) * cell;
-        const y = padding + Math.max(0, Math.min(cells - 1, item.gz)) * cell;
+        const x = padding + Math.max(0, Math.min(cellsX - 1, item.gx)) * cell;
+        const y = padding + Math.max(0, Math.min(cellsZ - 1, item.gz)) * cell;
         return (
           <rect
             key={item.uid}
             x={isWall && item.wall === 'west' ? padding - 2 : x}
             y={isWall && item.wall === 'north' ? padding - 2 : y}
-            width={isWall ? Math.max(cell * 0.7, Math.min(w, cells * cell)) : Math.max(cell * 0.7, w)}
+            width={isWall ? Math.max(cell * 0.7, Math.min(w, cellsX * cell)) : Math.max(cell * 0.7, w)}
             height={isWall ? cell * 0.55 : Math.max(cell * 0.7, h)}
             rx="2"
             fill={item.color}
