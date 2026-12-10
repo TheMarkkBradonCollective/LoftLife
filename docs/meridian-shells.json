@@ -3,7 +3,8 @@
   "building": "LoftLife Meridian",
   "summary": {
     "building": "LoftLife Meridian",
-    "shells": 487,
+    "shells": 495,
+    "lifts": 8,
     "suites": 305,
     "byLevel": {
       "LL": 52,
@@ -16,7 +17,8 @@
       "L7": 55,
       "L8": 55,
       "L9": 34,
-      "R": 5
+      "R": 5,
+      "Lift": 8
     },
     "byCategory": {
       "circulation": 27,
@@ -31,9 +33,10 @@
       "nightlife": 3,
       "gaming": 4,
       "residential": 305,
-      "outdoor": 18
+      "outdoor": 18,
+      "elevator": 8
     },
-    "totalCapacity": 9615
+    "totalCapacity": 9695
   },
   "capacities": {
     "meridian.b1.market-promenade": 90,
@@ -15685,6 +15688,570 @@
           "to": "meridian.r.roof",
           "via": "concourse",
           "vertical": false
+        }
+      ]
+    },
+    {
+      "id": "meridian.lift.bank-a-1",
+      "name": "Lift Bank A · Car 1",
+      "level": 0,
+      "label": "Lift",
+      "category": "elevator",
+      "role": "elevator",
+      "room": null,
+      "capacity": 10,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "circulation.navigate",
+        "elevator.ride"
+      ],
+      "interactions": [
+        "elevator.call",
+        "elevator.press",
+        "elevator.exit"
+      ],
+      "exits": [
+        {
+          "to": "meridian.b1.market-promenade",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l1.grand-atrium",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l3.residential-loop-3",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l4.residential-loop-4",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l5.residential-loop-5",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l6.residential-loop-6",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l7.residential-loop-7",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l8.residential-loop-8",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l9.residential-loop-9",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.r.roof",
+          "via": "lift",
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "id": "meridian.lift.bank-a-2",
+      "name": "Lift Bank A · Car 2",
+      "level": 0,
+      "label": "Lift",
+      "category": "elevator",
+      "role": "elevator",
+      "room": null,
+      "capacity": 10,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "circulation.navigate",
+        "elevator.ride"
+      ],
+      "interactions": [
+        "elevator.call",
+        "elevator.press",
+        "elevator.exit"
+      ],
+      "exits": [
+        {
+          "to": "meridian.b1.market-promenade",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l1.grand-atrium",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l3.residential-loop-3",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l4.residential-loop-4",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l5.residential-loop-5",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l6.residential-loop-6",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l7.residential-loop-7",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l8.residential-loop-8",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l9.residential-loop-9",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.r.roof",
+          "via": "lift",
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "id": "meridian.lift.bank-a-3",
+      "name": "Lift Bank A · Car 3",
+      "level": 0,
+      "label": "Lift",
+      "category": "elevator",
+      "role": "elevator",
+      "room": null,
+      "capacity": 10,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "circulation.navigate",
+        "elevator.ride"
+      ],
+      "interactions": [
+        "elevator.call",
+        "elevator.press",
+        "elevator.exit"
+      ],
+      "exits": [
+        {
+          "to": "meridian.b1.market-promenade",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l1.grand-atrium",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l3.residential-loop-3",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l4.residential-loop-4",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l5.residential-loop-5",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l6.residential-loop-6",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l7.residential-loop-7",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l8.residential-loop-8",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l9.residential-loop-9",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.r.roof",
+          "via": "lift",
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "id": "meridian.lift.bank-a-4",
+      "name": "Lift Bank A · Car 4",
+      "level": 0,
+      "label": "Lift",
+      "category": "elevator",
+      "role": "elevator",
+      "room": null,
+      "capacity": 10,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "circulation.navigate",
+        "elevator.ride"
+      ],
+      "interactions": [
+        "elevator.call",
+        "elevator.press",
+        "elevator.exit"
+      ],
+      "exits": [
+        {
+          "to": "meridian.b1.market-promenade",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l1.grand-atrium",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l3.residential-loop-3",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l4.residential-loop-4",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l5.residential-loop-5",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l6.residential-loop-6",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l7.residential-loop-7",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l8.residential-loop-8",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l9.residential-loop-9",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.r.roof",
+          "via": "lift",
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "id": "meridian.lift.bank-b-1",
+      "name": "Lift Bank B · Car 1",
+      "level": 2,
+      "label": "Lift",
+      "category": "elevator",
+      "role": "elevator",
+      "room": null,
+      "capacity": 10,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "circulation.navigate",
+        "elevator.ride"
+      ],
+      "interactions": [
+        "elevator.call",
+        "elevator.press",
+        "elevator.exit"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l3.residential-loop-3",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l4.residential-loop-4",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l5.residential-loop-5",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l6.residential-loop-6",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l7.residential-loop-7",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l8.residential-loop-8",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l9.residential-loop-9",
+          "via": "lift",
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "id": "meridian.lift.bank-b-2",
+      "name": "Lift Bank B · Car 2",
+      "level": 2,
+      "label": "Lift",
+      "category": "elevator",
+      "role": "elevator",
+      "room": null,
+      "capacity": 10,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "circulation.navigate",
+        "elevator.ride"
+      ],
+      "interactions": [
+        "elevator.call",
+        "elevator.press",
+        "elevator.exit"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l3.residential-loop-3",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l4.residential-loop-4",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l5.residential-loop-5",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l6.residential-loop-6",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l7.residential-loop-7",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l8.residential-loop-8",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l9.residential-loop-9",
+          "via": "lift",
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "id": "meridian.lift.bank-b-3",
+      "name": "Lift Bank B · Car 3",
+      "level": 2,
+      "label": "Lift",
+      "category": "elevator",
+      "role": "elevator",
+      "room": null,
+      "capacity": 10,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "circulation.navigate",
+        "elevator.ride"
+      ],
+      "interactions": [
+        "elevator.call",
+        "elevator.press",
+        "elevator.exit"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l3.residential-loop-3",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l4.residential-loop-4",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l5.residential-loop-5",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l6.residential-loop-6",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l7.residential-loop-7",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l8.residential-loop-8",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l9.residential-loop-9",
+          "via": "lift",
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "id": "meridian.lift.bank-b-4",
+      "name": "Lift Bank B · Car 4",
+      "level": 2,
+      "label": "Lift",
+      "category": "elevator",
+      "role": "elevator",
+      "room": null,
+      "capacity": 10,
+      "access": "public",
+      "private": false,
+      "scripts": [
+        "circulation.navigate",
+        "elevator.ride"
+      ],
+      "interactions": [
+        "elevator.call",
+        "elevator.press",
+        "elevator.exit"
+      ],
+      "exits": [
+        {
+          "to": "meridian.l2.casino-entry",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l3.residential-loop-3",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l4.residential-loop-4",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l5.residential-loop-5",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l6.residential-loop-6",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l7.residential-loop-7",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l8.residential-loop-8",
+          "via": "lift",
+          "vertical": true
+        },
+        {
+          "to": "meridian.l9.residential-loop-9",
+          "via": "lift",
+          "vertical": true
         }
       ]
     }

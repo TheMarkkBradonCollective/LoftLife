@@ -78,7 +78,7 @@ test('every independently enterable plan space has exactly one shell', () => {
 test('every shell id is unique, well formed and has a capacity and an access rule', () => {
   const ids = new Set();
   for (const shell of SHELLS) {
-    assert.match(shell.id, /^meridian\.(b1|r|l[1-9])\.[a-z0-9-]+$/);
+    assert.match(shell.id, /^meridian\.(b1|r|l[1-9]|lift)\.[a-z0-9-]+$/);
     assert.equal(ids.has(shell.id), false, `duplicate ${shell.id}`);
     ids.add(shell.id);
     assert.ok(shell.capacity >= 2 && shell.capacity <= 160, `${shell.id} capacity`);
@@ -87,8 +87,80 @@ test('every shell id is unique, well formed and has a capacity and an access rul
     assert.ok(shell.interactions.length > 0, `${shell.id} has no interactions`);
     assert.ok(shell.exits.length > 0, `${shell.id} has no exit`);
   }
-  // The Roof is one shared shell plus its four enclosed service rooms.
-  assert.equal(SHELLS.length, 487);
+  // 487 plan spaces plus the eight shared lift cars.
+  assert.equal(SHELLS.length, 495);
+  assert.equal(
+    SHELLS.reduce((sum, shell) => sum + shell.capacity, 0),
+    9695,
+    'registry capacity includes the eight lift cars'
+  );
+});
+
+test('every lift car is one shared room with ten seats', () => {
+  const lifts = SHELLS.filter((shell) => shell.vertical);
+  assert.equal(lifts.length, 8, 'four cars per bank, two banks');
+  const ids = new Set(lifts.map((shell) => shell.id));
+  assert.equal(ids.size, 8, 'each car has its own shell id');
+  for (const car of lifts) {
+    assert.match(car.id, /^meridian\.lift\.bank-[ab]-[1-4]$/);
+    assert.equal(car.category, 'elevator');
+    assert.equal(car.role, 'elevator');
+    assert.equal(car.capacity, 10, `${car.id} holds ten passengers`);
+    assert.equal(car.access.mode, 'public');
+    assert.ok(car.levels.length >= 2, `${car.id} serves at least two levels`);
+    assert.equal(car.exits.length, car.levels.length, `${car.id} has one exit per served level`);
+    for (const level of car.levels) {
+      const arrival = arrivalShellForLevel(level);
+      assert.ok(arrival, `level ${level} has an arrival shell`);
+      assert.ok(
+        car.exits.some((exit) => exit.to === arrival.id),
+        `${car.id} opens onto level ${level}`
+      );
+    }
+  }
+  // Bank A runs from the Lower Level to the Roof; Bank B serves L2-L9 only.
+  const bankA = lifts.filter((car) => car.id.includes('bank-a'));
+  const bankB = lifts.filter((car) => car.id.includes('bank-b'));
+  assert.equal(bankA.length, 4);
+  assert.equal(bankB.length, 4);
+  for (const car of bankA) {
+    assert.ok(car.levels.includes(0), 'Bank A serves the Lower Level');
+    assert.ok(car.levels.includes(10), 'Bank A serves the Roof');
+  }
+  for (const car of bankB) {
+    assert.equal(car.levels.includes(0), false, 'Bank B does not serve the Lower Level');
+    assert.equal(car.levels.includes(1), false, 'Bank B does not serve L1');
+    assert.equal(car.levels.includes(10), false, 'Bank B does not serve the Roof');
+  }
+  // A lift car is never found by walking: it is entered through its door.
+  assert.equal(shellAt(1, 0, 0)?.vertical ?? false, false);
+});
+
+test('open plan areas keep their shell but are marked open', () => {
+  // The approved plan puts lounges, desks and stages on the hall floor rather
+  // than behind walls. They keep their own identity, capacity and occupancy,
+  // but the renderer must not isolate them and hide the hall around them.
+  const openPlan = SHELLS.filter((shell) => shell.open);
+  assert.ok(openPlan.length >= 9, `expected the L1 open plan areas, found ${openPlan.length}`);
+  for (const shell of openPlan) {
+    assert.equal(shell.level, 1, `${shell.id} is an L1 open plan area`);
+    assert.notEqual(shell.category, 'circulation', `${shell.id} keeps its own category`);
+  }
+  for (const id of [
+    'meridian.l1.atrium-lounge',
+    'meridian.l1.fashion-lounge',
+    'meridian.l1.dining-lounge',
+    'meridian.l1.ent-lounge',
+    'meridian.l1.life-lounge',
+  ]) {
+    const shell = shellById(id);
+    assert.ok(shell, `${id} exists`);
+    assert.equal(shell.open, true, `${id} is an open plan area`);
+  }
+  // A walled destination is never marked open.
+  for (const id of ['meridian.l1.fashion-atelier', 'meridian.l2.theatre', 'meridian.b1.fashion-footwear']) {
+    assert.equal(shellById(id)?.open, false, `${id} is an enclosed room`);
+  }
 });
 
 test('the building inventory matches the brief per level', () => {
@@ -312,7 +384,8 @@ test('the master plan and the shell rectangles stay in agreement', () => {
   assert.equal(MASTER_PLAN.name, 'LoftLife Meridian');
   assert.deepEqual(MASTER_PLAN.envelope, { x: -106, z: -72, w: 212, d: 144 });
   for (const level of MASTER_PLAN.levels) {
-    const levelShells = SHELLS.filter((shell) => shell.level === level.number);
+    // Lift cabs are vertical shells and are counted in their own group.
+    const levelShells = SHELLS.filter((shell) => !shell.vertical && shell.level === level.number);
     assert.equal(level.shells, levelShells.length);
     assert.equal(level.arrival, arrivalShellForLevel(level.number).id);
     for (const shell of levelShells) {

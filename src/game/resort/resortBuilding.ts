@@ -1083,20 +1083,99 @@ function furnishBar(ctx: FurnishContext, room: Rect, name: string, front?: Openi
 }
 
 function furnishGym(ctx: FurnishContext, room: Rect) {
-  const count = Math.max(2, Math.floor(room.w / 3));
-  for (let i = 0; i < count; i += 1) {
-    const x = room.x + 1.6 + i * ((room.w - 3.2) / Math.max(1, count - 1));
-    const z = room.z + room.d / 2;
-    place(ctx.group, gymRig(), x, 0, z, 0);
-    ctx.blockers.push({ x, z, hw: 0.95, hd: 0.65 });
+  const z0 = room.z;
+  const z1 = room.z + room.d;
+  const cx = room.x + room.w / 2;
+  const block = (parent: THREE.Object3D, mat: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number) => {
+    const mesh = box(w, h, d, mat);
+    mesh.position.set(x, y + h / 2, z);
+    parent.add(mesh);
+    return mesh;
+  };
+  // Mirror wall along the back: a long reflective band over a dark plinth,
+  // so the room reads as a training studio and the floor looks twice as deep.
+  block(ctx.group, MAT.charcoal, room.w - 1.2, 0.28, 0.16, cx, 0, z0 + 0.55);
+  block(ctx.group, FINISH.mirror, room.w - 1.6, 2.1, 0.08, cx, 0.42, z0 + 0.6);
+  block(ctx.group, FINISH.steel, room.w - 1.6, 0.1, 0.14, cx, 2.52, z0 + 0.6);
+
+  // Cardio row: treadmills facing the mirror, with a clear 4 m aisle behind.
+  const treadmills = Math.max(3, Math.min(8, Math.floor((room.w - 7) / 2.4)));
+  for (let i = 0; i < treadmills; i += 1) {
+    const x = room.x + 4.2 + i * 2.4;
+    const z = z0 + 2.9;
+    block(ctx.group, MAT.wallDark, 1.05, 0.16, 1.9, x, 0.16, z);
+    block(ctx.group, MAT.charcoal, 0.82, 0.05, 1.3, x, 0.34, z + 0.16);
+    block(ctx.group, FINISH.steel, 0.12, 1.05, 0.12, x, 0.32, z - 0.78);
+    block(ctx.group, MAT.screen, 0.74, 0.4, 0.08, x, 1.36, z - 0.78);
+    block(ctx.group, FINISH.steel, 0.9, 0.06, 0.06, x, 1.2, z - 0.42);
+    ctx.blockers.push({ x, z, hw: 0.55, hd: 1.0 });
   }
+  place(ctx.group, gymRig(), room.x + room.w - 5.4, 0, z0 + 3.4, -Math.PI / 2);
+  ctx.blockers.push({ x: room.x + room.w - 5.4, z: z0 + 3.4, hw: 0.7, hd: 1.0 });
+
+  // Free-weights run along the south wall: two racks, a bench and a plate tree.
+  for (let i = 0; i < 2; i += 1) {
+    const x = room.x + 5 + i * 5.2;
+    const z = z1 - 1.35;
+    block(ctx.group, MAT.walnut, 3.6, 0.16, 0.55, x, 0.72, z);
+    block(ctx.group, FINISH.steel, 3.4, 0.08, 0.5, x, 0.88, z);
+    for (const side of [-1, 1]) block(ctx.group, FINISH.steel, 0.12, 0.72, 0.5, x + side * 1.75, 0, z);
+    for (let d = 0; d < 5; d += 1) {
+      const weight = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.22, 12), d % 2 ? MAT.brass : MAT.charcoal);
+      weight.rotation.z = Math.PI / 2;
+      weight.position.set(x - 1.3 + d * 0.65, 1.02, z);
+      ctx.group.add(weight);
+    }
+    ctx.blockers.push({ x, z, hw: 1.9, hd: 0.4 });
+  }
+  const benchX = room.x + 17.2;
+  const benchZ = z1 - 1.4;
+  block(ctx.group, MAT.charcoal, 1.9, 0.42, 0.62, benchX, 0.18, benchZ);
+  block(ctx.group, MAT.fabricLinen, 1.9, 0.12, 0.62, benchX, 0.48, benchZ);
+  ctx.blockers.push({ x: benchX, z: benchZ, hw: 1.0, hd: 0.36 });
+
+  // Mat zone in the middle-west: mats, blocks and two stability balls.
+  for (let i = 0; i < 4; i += 1) {
+    const x = room.x + 4.4 + (i % 2) * 2.2;
+    const z = room.z + 6.4 + Math.floor(i / 2) * 2.4;
+    const mat = box(1.9, 0.05, 1.0, i % 2 ? MAT.fabricSage : MAT.fabricBlush);
+    mat.position.set(x, 0.03, z);
+    ctx.group.add(mat);
+    ctx.blockers.push({ x, z, hw: 0.95, hd: 0.5 });
+  }
+  for (const [x, z] of [[room.x + 9.4, room.z + 7.2], [room.x + 10.6, room.z + 9.4]] as const) {
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10), MAT.fabricBlush);
+    ball.position.set(x, 0.42, z);
+    ctx.group.add(ball);
+    ctx.blockers.push({ x, z, hw: 0.42, hd: 0.42 });
+  }
+
+  // Water station and towel shelf by the entrance, clear of the doorway.
+  const stationX = room.x + 2.6;
+  const stationZ = z1 - 2.2;
+  block(ctx.group, MAT.stone, 2.4, 0.94, 0.7, stationX, 0, stationZ);
+  block(ctx.group, FINISH.steel, 2.4, 0.08, 0.7, stationX, 0.94, stationZ);
+  for (let i = 0; i < 4; i += 1) {
+    const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.34, 10), FINISH.cyan);
+    bottle.position.set(stationX - 0.7 + i * 0.45, 1.14, stationZ);
+    ctx.group.add(bottle);
+  }
+  ctx.blockers.push({ x: stationX, z: stationZ, hw: 1.2, hd: 0.4 });
+  for (let i = 0; i < 2; i += 1) {
+    const x = room.x + room.w - 2.0;
+    const z = room.z + 6.6 + i * 3.2;
+    place(ctx.group, planter(0.9), x, 0, z);
+    ctx.blockers.push({ x, z, hw: 0.4, hd: 0.4 });
+  }
+
+  ctx.seats.push({ id: `gym-bench-${Math.round(room.x)}`, label: 'Gym Bench', x: benchX, z: benchZ, y: 0.56, yaw: 0, kind: 'bench' });
   ctx.anchors.push({
     id: `gym-${Math.round(room.x)}`,
     label: 'Fitness Studio',
     hint: 'Start a workout',
-    x: room.x + room.w / 2,
-    z: room.z + 1.2,
-    range: 3,
+    x: cx,
+    z: z0 + 5.6,
+    range: 3.4,
   });
 }
 
@@ -1227,8 +1306,66 @@ function furnishPoolBar(ctx: FurnishContext, room: Rect) {
   furnishBar(ctx, room, 'Skyline Pool Bar');
 }
 
+/** A market stall: counter, striped awning, crates and a hanging name. */
+function furnishMarketStall(ctx: FurnishContext, room: Rect, name: string) {
+  const stalls = room.w >= 12 ? 2 : 1;
+  for (let i = 0; i < stalls; i += 1) {
+    const cx = room.x + room.w * ((i + 0.5) / stalls);
+    const cz = room.z + room.d * 0.32;
+    const len = Math.min(3.4, room.w / stalls - 1.4);
+    place(ctx.group, counter(len), cx, 0, cz, 0);
+    ctx.blockers.push({ x: cx, z: cz, hw: len / 2 + 0.1, hd: 0.5 });
+    // Crates on the floor in front of the counter.
+    for (let k = 0; k < 3; k += 1) {
+      const x = cx - len / 2 + 0.6 + k * (len / 3);
+      const crate = box(0.7, 0.5, 0.5, k % 2 ? MAT.oak : MAT.walnut);
+      crate.position.set(x, 0.25, cz + 1.1);
+      ctx.group.add(crate);
+      const goods = box(0.5, 0.14, 0.34, k % 2 ? FINISH.amber : FINISH.cove);
+      goods.position.set(x, 0.56, cz + 1.1);
+      ctx.group.add(goods);
+      ctx.blockers.push({ x, z: cz + 1.1, hw: 0.4, hd: 0.3 });
+    }
+    // Striped awning over the counter, tilted out towards the aisle.
+    const aw = Math.min(3.7, room.w / stalls - 0.9);
+    for (let s = 0; s < 6; s += 1) {
+      const stripe = box(aw / 6, 0.04, 1.5, s % 2 ? FINISH.cove : FINISH.pink);
+      stripe.position.set(cx - aw / 2 + (aw / 6) * (s + 0.5), 2.62, cz + 0.35);
+      stripe.rotation.x = -0.32;
+      ctx.group.add(stripe);
+    }
+    const rail = box(aw + 0.1, 0.06, 0.06, MAT.bronze);
+    rail.position.set(cx, 2.72, cz + 1.06);
+    ctx.group.add(rail);
+    atriumSign(
+      ctx.group,
+      [{ text: name.toUpperCase(), size: 52, color: '#e9c98f' }],
+      Math.min(3.6, aw),
+      0.48,
+      cx,
+      3.15,
+      room.z + 0.12,
+      0
+    );
+    ctx.anchors.push({
+      id: `${spaceAnchorId(name)}-${i}`,
+      label: name,
+      hint: 'Browse the stall',
+      x: cx,
+      z: cz + 1.8,
+      range: 2.8,
+      serves: i === 0 ? 'meal' : undefined,
+    });
+  }
+}
+
+function spaceAnchorId(name: string) {
+  return `market-stall-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+}
+
 export function furnishRoom(ctx: FurnishContext, room: Rect, space: { id: string; name: string; kind: string }, front?: Opening | null) {
   const label = space.name.toLowerCase();
+  if (label.includes('vendor') || label.includes('specialty')) return furnishMarketStall(ctx, room, space.name);
   const tiny = room.w < 4 || room.d < 3.2;
   if (label.includes('arrival hall')) {
     return furnishLounge(ctx, room, true);
@@ -3938,6 +4075,65 @@ export function buildMeridianGallery(): HotelHallwayHandles {
       rect: part,
     }, 3.6);
   }
+
+  // The public ring between the central rooms and the loop corridor is the
+  // shared residents' lounge. It is the same on every residential floor, so
+  // the floors read as one building; each floor's own amenity stays separate.
+  // The ring is 14 m deep, so every island keeps 4 m of clear circulation.
+  {
+    const islands: [number, number][] = [
+      [37, 0], [-37, 0], [0, 37], [0, -37],
+      [37, 37], [-37, 37], [37, -37], [-37, -37],
+    ];
+    islands.forEach(([x, z], index) => {
+      const rug = box(6.6, 0.02, 4.8, index % 2 ? MAT.fabricForest : MAT.fabricSage);
+      rug.position.set(x, 0.015, z);
+      group.add(rug);
+      // Two sofas face each other across a low table.
+      for (const side of [-1, 1]) {
+        place(group, sofa(index % 2 ? MAT.fabricSage : MAT.fabricLinen), x, 0, z + side * 1.55, side < 0 ? 0 : Math.PI);
+        blockers.push({ x, z: z + side * 1.55, hw: 1.15, hd: 0.5 });
+      }
+      const table = box(1.7, 0.34, 0.85, MAT.walnut);
+      table.position.set(x, 0.17, z);
+      group.add(table);
+      const tableTop = box(1.8, 0.05, 0.95, MAT.stone);
+      tableTop.position.set(x, 0.36, z);
+      group.add(tableTop);
+      blockers.push({ x, z, hw: 0.9, hd: 0.48 });
+      for (const side of [-1, 1]) {
+        place(group, planter(0.9), x + side * 2.9, 0, z);
+        blockers.push({ x: x + side * 2.9, z, hw: 0.4, hd: 0.4 });
+      }
+      // A warm pendant marks each island from across the floor.
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 6), MAT.bronze);
+      stem.position.set(x, 3.1, z);
+      loopUpper.add(stem);
+      const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.5, 0.34, 16), MAT.brass);
+      shade.position.set(x, 2.84, z);
+      loopUpper.add(shade);
+      const bulb = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 16), MAT.bulb);
+      bulb.position.set(x, 2.64, z);
+      loopUpper.add(bulb);
+    });
+    // Benches and planting along the four sides of the ring, clear of the loop.
+    for (const side of [-1, 1]) {
+      for (const offset of [-22, -11, 11, 22]) {
+        const bench = box(2.6, 0.14, 0.62, MAT.oak);
+        bench.position.set(offset, 0.45, side * 41);
+        group.add(bench);
+        const legs = box(2.2, 0.36, 0.44, MAT.bronze);
+        legs.position.set(offset, 0.18, side * 41);
+        group.add(legs);
+        blockers.push({ x: offset, z: side * 41, hw: 1.3, hd: 0.35 });
+        const benchX = box(0.62, 0.14, 2.6, MAT.oak);
+        benchX.position.set(side * 41, 0.45, offset);
+        group.add(benchX);
+        blockers.push({ x: side * 41, z: offset, hw: 0.35, hd: 1.3 });
+      }
+    }
+  }
+
   isolateMaterials(loopUpper);
   ceilings.push(loopUpper);
 
@@ -4457,6 +4653,31 @@ export function buildMeridianRooftop(): RooftopHandles {
     step.position.set(pool.x + 0.9 + i * 0.55, -0.86 + i * 0.18, pool.z + pool.d / 2);
     group.add(step);
   }
+  // Pale stone apron around the water, so the pool reads as a designed deck
+  // and not a blue rectangle on the timber.
+  for (const [w, d, x, z] of [
+    [pool.w + 4.4, 1.8, pool.x + pool.w / 2, pool.z - 1.1],
+    [pool.w + 4.4, 1.8, pool.x + pool.w / 2, pool.z + pool.d + 1.1],
+    [1.8, pool.d + 4.0, pool.x - 1.1, pool.z + pool.d / 2],
+    [1.8, pool.d + 4.0, pool.x + pool.w + 1.1, pool.z + pool.d / 2],
+  ] as const) {
+    const apron = box(w, 0.05, d, copingMat);
+    apron.position.set(x, 0.045, z);
+    group.add(apron);
+  }
+  // Shade parasols between the lounger rows on the north and south decks.
+  for (const [x, z] of [
+    [20.5, deckNorth.z + 1.4], [28.9, deckNorth.z + 1.4], [37.3, deckNorth.z + 1.4], [45.7, deckNorth.z + 1.4],
+    [20.5, deckSouth.z + 4.4], [28.9, deckSouth.z + 4.4], [37.3, deckSouth.z + 4.4], [45.7, deckSouth.z + 4.4],
+  ] as const) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.7, 10), bronzeMat);
+    pole.position.set(x, 1.35, z);
+    group.add(pole);
+    const canopy = new THREE.Mesh(new THREE.ConeGeometry(1.45, 0.45, 10), shadeMat);
+    canopy.position.set(x, 2.72, z);
+    group.add(canopy);
+    blockers.push({ x, z, hw: 0.2, hd: 0.2 });
+  }
   for (const [x, z] of [
     [pool.x + 1, pool.z + 1],
     [pool.x + pool.w - 1, pool.z + 1],
@@ -4527,25 +4748,45 @@ export function buildMeridianRooftop(): RooftopHandles {
     });
   }
   anchors.push({ id: 'roof-bar', label: 'Rooftop Bar', hint: 'Order a drink by the pool', x: counterX + 2.6, z: barCentre.z + 4.6, range: 3.2, serves: 'drink' });
-  // Bar pergola and its pendant run.
-  for (const [x, z] of [
-    [barRect.x + 1, barRect.z + 1],
-    [barRect.x + barRect.w - 1, barRect.z + 1],
-    [barRect.x + 1, barRect.z + barRect.d - 1],
-    [barRect.x + barRect.w - 1, barRect.z + barRect.d - 1],
-  ] as const) {
-    const post = box(0.14, 3.1, 0.14, bronzeMat);
-    post.position.set(x, 1.55, z);
-    group.add(post);
-    blockers.push({ x, z, hw: 0.12, hd: 0.12 });
-  }
+  // Bar pergola: a bronze frame with timber slats over the counter, so the
+  // bar reads as a designed pavilion and not a floating white slab.
   {
-    const canopy = box(barRect.w, 0.16, 4.4, shadeMat);
-    canopy.position.set(barCentre.x, 3.15, barRect.z + 2.4);
-    group.add(canopy);
+    const canopyW = 9;
+    const canopyD = Math.min(barRect.d - 1, 12);
+    const canopyX = counterX - 1.6;
+    const canopyZ = barCentre.z;
+    for (const [w, d, x, z] of [
+      [canopyW, 0.12, canopyX, canopyZ - canopyD / 2],
+      [canopyW, 0.12, canopyX, canopyZ + canopyD / 2],
+      [0.12, canopyD, canopyX - canopyW / 2, canopyZ],
+      [0.12, canopyD, canopyX + canopyW / 2, canopyZ],
+    ] as const) {
+      const beam = box(w, 0.16, d, bronzeMat);
+      beam.position.set(x, 3.02, z);
+      group.add(beam);
+    }
+    for (let i = 0; i <= Math.round(canopyD / 0.55); i += 1) {
+      const slat = box(canopyW, 0.07, 0.1, MAT.oak);
+      slat.position.set(canopyX, 3.12, canopyZ - canopyD / 2 + i * 0.55);
+      group.add(slat);
+    }
+    for (const [x, z] of [
+      [canopyX - canopyW / 2 + 0.2, canopyZ - canopyD / 2 + 0.2],
+      [canopyX + canopyW / 2 - 0.2, canopyZ - canopyD / 2 + 0.2],
+      [canopyX - canopyW / 2 + 0.2, canopyZ + canopyD / 2 - 0.2],
+      [canopyX + canopyW / 2 - 0.2, canopyZ + canopyD / 2 - 0.2],
+    ] as const) {
+      const post = box(0.14, 3.0, 0.14, bronzeMat);
+      post.position.set(x, 1.5, z);
+      group.add(post);
+      blockers.push({ x, z, hw: 0.12, hd: 0.12 });
+    }
+    const strip = box(0.08, 0.06, canopyD - 1, glowMat);
+    strip.position.set(canopyX - canopyW / 2 + 0.6, 2.92, canopyZ);
+    group.add(strip);
     for (let i = 0; i < 5; i += 1) {
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), glowMat);
-      lamp.position.set(barRect.x + 3 + i * 4.4, 2.6, barRect.z + barRect.d - 2.2);
+      lamp.position.set(canopyX - 2.4 + i * 1.2, 2.62, canopyZ + canopyD / 2 - 1.2);
       group.add(lamp);
     }
   }
@@ -4555,13 +4796,42 @@ export function buildMeridianRooftop(): RooftopHandles {
   for (let i = 0; i < 6; i += 1) {
     const x = cabanas.x + 2.6 + i * 5.6;
     const z = cabanas.z + cabanas.d / 2;
-    const canopy = box(4.2, 0.16, 3.4, shadeMat);
-    canopy.position.set(x, 2.55, z);
+    const canopy = box(4.0, 0.14, 3.2, shadeMat);
+    canopy.position.set(x, 2.68, z);
     group.add(canopy);
+    // A shallow hipped roof over the flat canopy: from the deck and from the
+    // aerial view a cabana reads as a small pavilion, not a white slab.
+    const hip = new THREE.Mesh(new THREE.ConeGeometry(2.9, 0.55, 4), shadeMat);
+    hip.rotation.y = Math.PI / 4;
+    hip.scale.z = 0.8;
+    hip.position.set(x, 2.98, z);
+    group.add(hip);
+    // A bronze edge beam and a short fabric valance give the canopy a real
+    // edge, so it reads as a cabana roof and not a floating white slab.
+    for (const [w, d, ox, oz] of [
+      [4.0, 0.08, 0, -1.6],
+      [4.0, 0.08, 0, 1.6],
+      [0.08, 3.2, -2.0, 0],
+      [0.08, 3.2, 2.0, 0],
+    ] as const) {
+      const beam = box(w, 0.1, d, bronzeMat);
+      beam.position.set(x + ox, 2.6, z + oz);
+      group.add(beam);
+    }
+    for (const [w, d, ox, oz] of [
+      [4.0, 0.03, 0, -1.6],
+      [4.0, 0.03, 0, 1.6],
+      [0.03, 3.2, -2.0, 0],
+      [0.03, 3.2, 2.0, 0],
+    ] as const) {
+      const valance = box(w, 0.22, d, shadeMat);
+      valance.position.set(x + ox, 2.48, z + oz);
+      group.add(valance);
+    }
     for (const sx of [-1.9, 1.9]) {
       for (const sz of [-1.5, 1.5]) {
-        const post = box(0.1, 2.5, 0.1, bronzeMat);
-        post.position.set(x + sx, 1.25, z + sz);
+        const post = box(0.1, 2.6, 0.1, bronzeMat);
+        post.position.set(x + sx, 1.3, z + sz);
         group.add(post);
       }
     }
@@ -4615,15 +4885,49 @@ export function buildMeridianRooftop(): RooftopHandles {
   }
   // Two sail shades over the north loungers.
   for (const x of [deckNorth.x + 9, deckNorth.x + 26]) {
-    const sail = box(7.2, 0.1, 5.6, shadeMat);
-    sail.position.set(x, 3.0, deckNorth.z + 3);
-    sail.rotation.z = 0.06;
+    const sail = box(5.4, 0.08, 4.2, shadeMat);
+    sail.position.set(x, 3.35, deckNorth.z + 3);
+    sail.rotation.z = 0.05;
     group.add(sail);
-    for (const sx of [-3.4, 3.4]) {
-      const post = box(0.12, 3.0, 0.12, steelMat);
-      post.position.set(x + sx, 1.5, deckNorth.z + 3);
-      group.add(post);
+    for (const sx of [-2.5, 2.5]) {
+      for (const sz of [-1.9, 1.9]) {
+        const post = box(0.1, 3.3, 0.1, steelMat);
+        post.position.set(x + sx, 1.65, deckNorth.z + 3 + sz);
+        group.add(post);
+        blockers.push({ x: x + sx, z: deckNorth.z + 3 + sz, hw: 0.1, hd: 0.1 });
+      }
     }
+  }
+  // Outdoor showers and a towel station at the deck edge: the details that
+  // make a pool deck read as a pool deck rather than a hole with chairs.
+  for (const [x, z] of [
+    [deckWest.x + 2.4, deckWest.z + 1.4],
+    [deckWest.x + 2.4, deckWest.z + deckWest.d - 1.4],
+  ] as const) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 2.5, 10), steelMat);
+    post.position.set(x, 1.25, z);
+    group.add(post);
+    const arm = box(0.36, 0.08, 0.08, steelMat);
+    arm.position.set(x + 0.18, 2.46, z);
+    group.add(arm);
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.06, 14), steelMat);
+    head.position.set(x + 0.36, 2.42, z);
+    group.add(head);
+    const base = box(0.9, 0.06, 0.9, tileMat);
+    base.position.set(x + 0.2, 0.03, z);
+    group.add(base);
+    blockers.push({ x, z, hw: 0.15, hd: 0.15 });
+  }
+  {
+    const cart = box(1.1, 0.75, 0.7, MAT.oak);
+    cart.position.set(cabanas.x + 1.2, 0.38, cabanas.z + cabanas.d - 1.6);
+    group.add(cart);
+    for (let i = 0; i < 3; i += 1) {
+      const towel = box(0.9, 0.08, 0.6, MAT.fabricLinen);
+      towel.position.set(cabanas.x + 1.2, 0.8 + i * 0.09, cabanas.z + cabanas.d - 1.6);
+      group.add(towel);
+    }
+    blockers.push({ x: cabanas.x + 1.2, z: cabanas.z + cabanas.d - 1.6, hw: 0.6, hd: 0.4 });
   }
   anchors.push({ id: 'roof-pool', label: 'Meridian Sky Pool', hint: 'Swim above the city', x: deckSouth.x + 6, z: deckSouth.z + 1.6, range: 3.4 });
 
@@ -4880,13 +5184,79 @@ export function buildMeridianRooftop(): RooftopHandles {
     anchors.push({ id: 'roof-event-deck', label: 'Event Deck', hint: 'Host a rooftop gathering', x: eventDeck.x + eventDeck.w / 2, z: eventDeck.z + 6, range: 4 });
   }
 
-  /* ── Palm court between the arrival and the garden ────────────────────── */
+  /* ── Arrival court: a pergola east of the lift walk, open pool view ────── */
 
+  // The palms used to stand at (-10,-6) and (4,-4), directly in front of the
+  // lift doors, so the first thing a rider saw was a frond across the camera.
+  // The court keeps the lift axis clear and puts the greenery in the pergola
+  // and the garden instead.
+  {
+    const pergX0 = arrival.x + arrival.w - 14;
+    const pergX1 = arrival.x + arrival.w - 2;
+    const pergZ0 = arrival.z + 2;
+    const pergZ1 = arrival.z + arrival.d - 2;
+    const beamY = 3.1;
+    const pergW = pergX1 - pergX0;
+    const pergD = pergZ1 - pergZ0;
+    const cx = (pergX0 + pergX1) / 2;
+    const cz = (pergZ0 + pergZ1) / 2;
+    // Four posts, two beams each way, and slats across the short span.
+    for (const x of [pergX0, pergX1]) {
+      for (const z of [pergZ0, pergZ1]) {
+        const post = box(0.18, beamY, 0.18, bronzeMat);
+        post.position.set(x, beamY / 2, z);
+        group.add(post);
+        blockers.push({ x, z, hw: 0.16, hd: 0.16 });
+      }
+    }
+    for (const z of [pergZ0, pergZ1]) {
+      const beam = box(pergW + 0.3, 0.18, 0.16, bronzeMat);
+      beam.position.set(cx, beamY, z);
+      group.add(beam);
+    }
+    for (let i = 0; i <= Math.round(pergD / 0.6); i += 1) {
+      const slat = box(pergW + 0.6, 0.07, 0.09, MAT.oak);
+      slat.position.set(cx, beamY + 0.12, pergZ0 + i * 0.6);
+      group.add(slat);
+    }
+    // Climbing greenery: low planting boxes at the posts plus a green fringe
+    // hanging from the slats, so the pergola reads as a garden room.
+    for (const x of [pergX0 + 0.6, pergX1 - 0.6]) {
+      const trough = box(1.8, 0.5, 0.7, planterMat);
+      trough.position.set(x, 0.25, pergZ1 + 0.4);
+      group.add(trough);
+      const leaves = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8, 1), MAT.greenery);
+      leaves.position.set(x, 0.85, pergZ1 + 0.4);
+      group.add(leaves);
+      blockers.push({ x, z: pergZ1 + 0.4, hw: 0.9, hd: 0.35 });
+    }
+    for (let i = 0; i < 6; i += 1) {
+      const vine = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), MAT.greenery);
+      vine.position.set(pergX0 + 1.2 + i * (pergW - 2.4) / 5, beamY + 0.45, pergZ0 + (i % 2 ? 0.4 : pergD - 0.4));
+      vine.scale.set(1.3, 0.55, 1);
+      group.add(vine);
+    }
+    // A small bar-height table under the pergola.
+    const table = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.95, 16), MAT.stone);
+    table.position.set(cx, 0.47, cz);
+    group.add(table);
+    blockers.push({ x: cx, z: cz, hw: 0.6, hd: 0.6 });
+    // Festoon lights zig-zagging under the slats: warm points that read at
+    // night without changing the daylight look.
+    for (let i = 0; i < 18; i += 1) {
+      const t = i / 17;
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), glowMat);
+      bulb.position.set(pergX0 + t * pergW, beamY - 0.28 - Math.sin(t * Math.PI * 6) * 0.08, pergZ0 + (i % 2 ? pergD * 0.35 : pergD * 0.65));
+      group.add(bulb);
+    }
+  }
+  // Palm court moved into the garden edge, clear of the lift doors and the
+  // pool sightline.
   for (const [x, z, lean] of [
-    [-10, -6, 0.4],
-    [4, -4, -0.4],
-    [-6, 10, 0.3],
-    [6, 12, -0.3],
+    [garden.x + 3, garden.z + 3, 0.4],
+    [garden.x + garden.w - 4, garden.z + 4, -0.4],
+    [garden.x + 8, garden.z + garden.d - 4, 0.3],
+    [garden.x + garden.w - 12, garden.z + garden.d - 3, -0.3],
   ] as const) {
     place(group, planter(1.1), x, 0, z);
     blockers.push({ x, z, hw: 0.45, hd: 0.45 });
@@ -4895,10 +5265,10 @@ export function buildMeridianRooftop(): RooftopHandles {
   for (let i = 0; i < 6; i += 1) {
     const x = -12 + i * 5.2;
     const bench = box(2.2, 0.14, 0.6, MAT.oak);
-    bench.position.set(x, 0.45, 2);
+    bench.position.set(x, 0.45, 6);
     group.add(bench);
-    blockers.push({ x, z: 2, hw: 1.1, hd: 0.35 });
-    seats.push({ id: `roof-court-bench-${i}`, label: 'Court Bench', seatPos: { x, y: 0.52, z: 2 }, approachPos: { x, z: 3.5 }, facingYaw: Math.PI });
+    blockers.push({ x, z: 6, hw: 1.1, hd: 0.35 });
+    seats.push({ id: `roof-court-bench-${i}`, label: 'Court Bench', seatPos: { x, y: 0.52, z: 6 }, approachPos: { x, z: 7.5 }, facingYaw: Math.PI });
   }
 
   /* ── Enclosed service rooms: changing, restrooms, plant, store ────────── */
@@ -4951,9 +5321,38 @@ export function buildMeridianRooftop(): RooftopHandles {
     mat.position.set(lift.x + lift.w / 2, 0.035, lift.z + lift.d + 2.6);
     group.add(mat);
     // A slim, high canopy: the arrival view must show the deck, not a roof.
+    const canopyX = lift.x + lift.w / 2;
+    const canopyZ = lift.z + lift.d + 1.1;
     const canopy = box(9, 0.16, 3.2, MAT.stone);
-    canopy.position.set(lift.x + lift.w / 2, 4.8, lift.z + lift.d + 1.1);
+    canopy.position.set(canopyX, 4.8, canopyZ);
     group.add(canopy);
+    // A bronze fascia and a lit soffit tie the canopy into the architecture;
+    // without them it read as a white slab floating over the deck.
+    for (const [w, d, ox, oz] of [
+      [9.1, 0.2, 0, -1.6],
+      [9.1, 0.2, 0, 1.6],
+      [0.2, 3.2, -4.5, 0],
+      [0.2, 3.2, 4.5, 0],
+    ] as const) {
+      const fascia = box(w, 0.3, d, bronzeMat);
+      fascia.position.set(canopyX + ox, 4.7, canopyZ + oz);
+      group.add(fascia);
+    }
+    for (let i = 0; i < 4; i += 1) {
+      const down = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), glowMat);
+      down.position.set(canopyX - 2.7 + i * 1.8, 4.62, canopyZ);
+      group.add(down);
+    }
+    // Pairs of planting troughs at the posts make the arrival a threshold.
+    for (const dx of [-3.4, 3.4]) {
+      const trough = box(1.6, 0.5, 0.8, planterMat);
+      trough.position.set(canopyX + dx, 0.25, lift.z + lift.d + 2.9);
+      group.add(trough);
+      const shrub = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 1), MAT.greenery);
+      shrub.position.set(canopyX + dx, 0.8, lift.z + lift.d + 2.9);
+      group.add(shrub);
+      blockers.push({ x: canopyX + dx, z: lift.z + lift.d + 2.9, hw: 0.8, hd: 0.4 });
+    }
     for (const dx of [-4.1, 4.1]) {
       const post = box(0.18, 4.8, 0.18, bronzeMat);
       post.position.set(lift.x + lift.w / 2 + dx, 2.4, lift.z + lift.d + 2.6);

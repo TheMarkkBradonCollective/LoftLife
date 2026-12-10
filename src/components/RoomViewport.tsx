@@ -1183,8 +1183,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         ? pinnedTier
         : 'high'
       : profile.tier;
+    // Diagnostic switch for the performance audit: `?fx=off` drops shadows and
+    // post effects so the draw path can be measured on its own.
+    const fxOff =
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('fx') === 'off';
     renderer.setPixelRatio(profile.pixelRatio);
-    renderer.shadowMap.enabled = profile.shadows;
+    renderer.shadowMap.enabled = profile.shadows && !fxOff;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     renderer.domElement.style.display = 'block';
@@ -1234,7 +1239,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     controls.update();
 
     // Effects off is a real direct-render path; captures keep the full chain.
-    const usePostFX = captureCity ? renderTier !== 'low' : profile.effects !== 'off';
+    const usePostFX = !fxOff && (captureCity ? renderTier !== 'low' : profile.effects !== 'off');
     const postFX = usePostFX
       ? createCityPostFX(renderer, scene, camera, renderTier, {
           // SSAO at 1400² is too slow on llvmpipe to finish a capture.
@@ -1628,12 +1633,117 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     // QA-only still camera (?dev=qa-doorway): a scripted capture can frame a
     // view the chase camera cannot reach, such as looking up an atrium.
     let qaCamera: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
+    // Light budget: the Meridian scene can hold 150+ point lights, and every
+    // lit fragment loops over all of them. Keep only the nearest few visible;
+    // the rest stay in the scene and return as the camera moves.
+    const lightCap = renderTier === 'high' ? 12 : renderTier === 'medium' ? 8 : 6;
+    let lastLightCull = 0;
+    const lightWorld = new THREE.Vector3();
+    const cullLights = (now: number) => {
+      if (now - lastLightCull < 400) return;
+      lastLightCull = now;
+      const lights: THREE.Light[] = [];
+      scene.traverse((object) => {
+        const light = object as THREE.Light & {
+          isAmbientLight?: boolean;
+          isHemisphereLight?: boolean;
+          isDirectionalLight?: boolean;
+        };
+        if (!light.isLight) return;
+        if (light.isAmbientLight || light.isHemisphereLight || light.isDirectionalLight) return;
+        lights.push(light);
+      });
+      lights.sort((a, b) => {
+        const da = a.getWorldPosition(lightWorld).distanceToSquared(camera.position);
+        const db = b.getWorldPosition(lightWorld).distanceToSquared(camera.position);
+        return da - db;
+      });
+      lights.forEach((light, index) => {
+        light.visible = index < lightCap;
+      });
+    };
+
+    // Adaptive quality: if the browser cannot present a frame in 45 ms, drop
+    // the post chain, shadows and extra pixel ratio once. Hardware that keeps
+    // up never sees this; slow runtimes stay playable instead of frozen.
+    let postFxOn = Boolean(postFX);
+    let qualityDropped = false;
+    const frameSamples: number[] = [];
+    const adaptQuality = (deltaSeconds: number) => {
+      if (qualityDropped) return;
+      frameSamples.push(deltaSeconds * 1000);
+      if (frameSamples.length > 24) frameSamples.shift();
+      if (frameSamples.length < 24) return;
+      const sorted = [...frameSamples].sort((a, b) => a - b);
+      const median = sorted[Math.floor(sorted.length / 2)];
+      if (median <= 45) return;
+      qualityDropped = true;
+      postFxOn = false;
+      renderer.shadowMap.enabled = false;
+      renderer.setPixelRatio(1);
+    };
+
     const drawFrame = () => {
+      cullLights(performance.now());
       if (qaCamera) {
         camera.position.copy(qaCamera.pos);
         camera.lookAt(qaCamera.target);
       }
-      return postFX ? postFX.render() : renderer.render(scene, camera);
+      // Count every pass in one frame, not just the last fullscreen quad.
+      renderer.info.autoReset = false;
+      renderer.info.reset();
+      const renderStart = performance.now();
+      const out = postFxOn && postFX ? postFX.render() : renderer.render(scene, camera);
+      const renderMs = performance.now() - renderStart;
+      // Dev probe: draw-call and memory numbers for the performance audit.
+      if (import.meta.env.DEV) {
+        const info = renderer.info;
+        let lights = 0;
+        let transparent = 0;
+        let skinned = 0;
+        let instanced = 0;
+        scene.traverse((object) => {
+          const anyObject = object as unknown as {
+            isLight?: boolean;
+            isSkinnedMesh?: boolean;
+            isInstancedMesh?: boolean;
+            material?: { transparent?: boolean } | Array<{ transparent?: boolean }>;
+          };
+          if (anyObject.isLight) lights += 1;
+          if (anyObject.isSkinnedMesh) skinned += 1;
+          if (anyObject.isInstancedMesh) instanced += 1;
+          const material = anyObject.material;
+          const list = Array.isArray(material) ? material : material ? [material] : [];
+          if (list.some((entry) => entry.transparent)) transparent += 1;
+        });
+        (window as unknown as Record<string, unknown>).__loftlifeScene = scene;
+        (window as unknown as Record<string, unknown>).__loftlifeRenderer = renderer;
+        (window as unknown as Record<string, unknown>).__renderStats = {
+          visibleLights: (() => {
+            let visible = 0;
+            scene.traverse((object) => {
+              const light = object as unknown as { isLight?: boolean; visible?: boolean };
+              if (light.isLight && light.visible) visible += 1;
+            });
+            return visible;
+          })(),
+          lights,
+          transparent,
+          skinned,
+          instanced,
+          calls: info.render.calls,
+          triangles: info.render.triangles,
+          programs: info.programs?.length ?? 0,
+          geometries: info.memory.geometries,
+          textures: info.memory.textures,
+          renderMs: Math.round(renderMs),
+          tier: renderTier,
+          pixelRatio: renderer.getPixelRatio(),
+          shadows: renderer.shadowMap.enabled,
+          effects: profile.effects,
+        };
+      }
+      return out;
     };
 
     const handles = {
@@ -6851,6 +6961,12 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       } else {
         keyLight.target.position.set(av.x, 0, av.z);
         keyLight.position.set(av.x - 12, 18, av.z + 8);
+        // The city world is only on screen outdoors. Updating its traffic, NPCs
+        // and props while the player stands inside the Meridian cost most of
+        // the frame budget for nothing.
+        if (currentLoc !== 'world') {
+          // Interior locations keep their own rig; nothing else to update here.
+        } else {
         mainWorld.updateWorld(elapsed, delta, av.x, av.z, propsRef.current.mood);
         const venueId = findCityVenueAt(av.x, av.z);
         if (venueId !== handles.cityVenueId) {
@@ -6867,12 +6983,14 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             }
           );
         }
+        }
       }
 
       // Room geometry follows the player, not the network: this only attaches
       // or detaches shell groups and never changes location or presence.
       // The studio may frame a room far from the player. Focus loading follows
       // the player, so it must not unload the room being edited underneath it.
+      const tickA = performance.now();
       if (!propsRef.current.designStudio?.active) {
         if (currentLoc === 'lobby') {
           handles.shellManagers.lobby?.setFocus(av.x, av.z);
@@ -6898,11 +7016,16 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
                 ? `amenity:${amenityIdFor(currentLoc)}`
                 : null;
         const shellUnitId = currentShell ? geometryIdForShell(currentShell.id) : null;
+        // An open plan area (a lounge, desk or stage on the hall floor) keeps
+        // its occupancy but has no walls of its own: isolating it would hide
+        // the hall and leave its furniture floating in the dark.
+        const openPlanShell = currentShell?.open === true;
         for (const [key, manager] of Object.entries(handles.shellManagers)) {
           if (
             key === shellManagerKey &&
             currentShell &&
             currentShell.category !== 'circulation' &&
+            !openPlanShell &&
             shellUnitId
           ) {
             manager.isolate(shellUnitId, isolationKeep(key, shellUnitId));
@@ -6912,6 +7035,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         }
       }
 
+      const shellMs = performance.now() - tickA;
       syncTransit();
       postFX?.setGrade(currentLoc === 'world' && !handles.cityVenueId ? 1 : 0);
       const venueNow = currentLoc === 'world' ? findCityVenueAt(av.x, av.z) : null;
@@ -6933,6 +7057,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         lastMediaSpace = '';
       }
       if (propsRef.current.playbackUnmuted) mediaStage.setUnmuted(true);
+      const tickB = performance.now();
       mediaStage.update({
         camera,
         scene,
@@ -6949,6 +7074,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         delta,
         now: Date.now(),
       });
+      const mediaMs = performance.now() - tickB;
       interiorFrame += 1;
       const captureMood =
         interiorShot === 'day' || interiorShot === 'window-out' || interiorShot === 'window-in'
@@ -6956,6 +7082,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           : interiorShot === 'night' || interiorShot === 'mirror' || interiorShot === 'placement'
             ? 'night'
             : propsRef.current.mood;
+      const tickC = performance.now();
       interiorLighting.update({
         location: currentLoc,
         mood: captureMood,
@@ -7011,9 +7138,22 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         camera.position.set(3.8, 4.6, 5.4);
         camera.lookAt(-1.4, 0.9, -2.2);
       }
+      const lightMs = performance.now() - tickC;
+      const tickD = performance.now();
       mirrors.update(scene, camera, renderTier);
       windowPortals.render(currentLoc, renderTier, av, captureMood);
+      const portalMs = performance.now() - tickD;
+      adaptQuality(delta);
       drawFrame();
+      if (import.meta.env.DEV) {
+        (window as unknown as Record<string, unknown>).__tickStats = {
+          shellMs: Math.round(shellMs),
+          mediaMs: Math.round(mediaMs),
+          lightMs: Math.round(lightMs),
+          portalMs: Math.round(portalMs),
+          renderMs: (window as unknown as { __renderStats?: { renderMs?: number } }).__renderStats?.renderMs ?? null,
+        };
+      }
       if (interiorShot && interiorFrame > 18) {
         (window as Window & { __LOFTLIFE_INTERIOR_CAPTURE_READY__?: boolean }).__LOFTLIFE_INTERIOR_CAPTURE_READY__ =
           true;

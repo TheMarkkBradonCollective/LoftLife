@@ -207,7 +207,7 @@ export function elevatorShellRecord(car, input) {
  *
  * @param {any[]} shells
  * @param {any[]} cars
- * @param {{ knownShell?: (id: string) => boolean, platesFor?: (level: number) => object[] }} [options]
+ * @param {{ knownShell?: (id: string) => boolean, registeredCar?: (id: string) => boolean, platesFor?: (level: number) => object[] }} [options]
  * @returns {string[]}
  */
 export function validateElevatorShells(shells, cars, options = {}) {
@@ -218,7 +218,10 @@ export function validateElevatorShells(shells, cars, options = {}) {
     if (seen.has(shell.id)) problems.push(`${shell.id}: duplicate elevator shell id`);
     seen.add(shell.id);
     if (!idPattern.test(shell.id)) problems.push(`${shell.id}: malformed elevator shell id`);
-    if (options.knownShell?.(shell.id)) problems.push(`${shell.id}: collides with an existing shell`);
+    // A registered car is the same shell, not a second copy of a room.
+    if (options.knownShell?.(shell.id) && !options.registeredCar?.(shell.id)) {
+      problems.push(`${shell.id}: collides with an existing shell`);
+    }
     if (!Number.isInteger(shell.capacity) || shell.capacity < 1 || shell.capacity > 24) {
       problems.push(`${shell.id}: capacity outside 1-24`);
     }

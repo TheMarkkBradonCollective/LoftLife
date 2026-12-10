@@ -154,6 +154,9 @@ export function createMeridianElevators() {
 export function validateMeridianElevators(built = createMeridianElevators()) {
   const problems = validateElevatorShells(built.shells, built.cars, {
     knownShell: (id) => hasShell(id) || Boolean(shellById(id)),
+    // The eight cab shells are in the registry: they are the same shells, so
+    // they do not collide with themselves.
+    registeredCar: (id) => shellById(id)?.vertical === true,
   });
   const bankIds = new Set(built.banks.map((bank) => bank.id));
   for (const car of built.cars) {
