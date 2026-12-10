@@ -32,14 +32,14 @@ export const HALLWAY_END_DOOR_X = 11.96;
 /** Depth of the corridor-side doorway recess used by collision. */
 export const HALLWAY_DOOR_RECESS = 1.2;
 
-export const SUITE_GRID_SIZE = 14;
+export const SUITE_GRID_SIZE = 10;
 export const SUITE_HALF = SUITE_GRID_SIZE / 2;
-/** West wall doorway centre Z and the wall plane X. */
-export const SUITE_DOOR_Z = 5.0;
-export const SUITE_DOOR_WALL_X = -SUITE_HALF;
-export const SUITE_DOOR_WIDTH = 0.96;
-/** Clear opening either side of the doorway centre, in metres. */
-export const SUITE_DOOR_HALF_OPENING = 0.5;
+/** Center of the 4-unit entry opening on the south wall. */
+export const SUITE_DOOR_Z = SUITE_HALF;
+export const SUITE_DOOR_WALL_X = 0;
+export const SUITE_DOOR_WIDTH = 4;
+/** Clear opening either side of the centered doorway. */
+export const SUITE_DOOR_HALF_OPENING = 2;
 
 /* ───────────────────────── residential loop plan ───────────────────────── */
 
@@ -203,7 +203,7 @@ export function restroomStandPoint() {
 
 /** Suite-side standing point for the west entry door, inside the room. */
 export function suiteDoorRoomStandPoint() {
-  return { x: SUITE_DOOR_WALL_X + 0.85, z: SUITE_DOOR_Z };
+  return { x: SUITE_DOOR_WALL_X, z: SUITE_DOOR_Z - 0.85 };
 }
 
 /**
