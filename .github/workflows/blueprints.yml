@@ -1,0 +1,44 @@
+name: Blueprints
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "plan/blueprints/scripts/**"
+      - ".github/workflows/blueprints.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Pillow
+        run: pip install pillow
+
+      - name: Draw the building pages
+        run: |
+          for s in draw_plan draw_l1 draw_lofts draw_roof; do
+            python "plan/blueprints/scripts/$s.py"
+          done
+
+      - name: Copy them into public
+        run: |
+          mkdir -p public/blueprints
+          cp files/*.png public/blueprints/
+
+      - name: Commit the pages
+        run: |
+          git config user.name "blueprints-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/blueprints
+          git commit -m "blueprints: build the building pages" || echo "nothing to commit"
+          git push
