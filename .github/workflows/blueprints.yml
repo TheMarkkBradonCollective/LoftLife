@@ -27,7 +27,7 @@ jobs:
       - name: Draw the building pages
         run: |
           mkdir -p files public/blueprints
-          for s in draw_plan draw_l1 draw_halls draw_lofts draw_roof; do
+          for s in draw_plan draw_l1 draw_halls draw_lofts draw_roof draw_whole; do
             python "plan/blueprints/scripts/$s.py"
           done
 
