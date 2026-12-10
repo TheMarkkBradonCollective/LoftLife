@@ -51,35 +51,34 @@ Roof 140, and so on) also match the registry.
 
 ---
 
-## 3. Plan conflicts found (reported before changing anything)
+## 3. Plan conflicts (decided 10 December 2026)
 
 These are places where the plan contradicts itself or the city, or where the plan
 asks for something the current data model cannot hold without a decision. **No
 geometry was changed for these items.**
 
-1. **Exterior footprint.** plan.md §11.0 says the Lower Level, L3–L9 and Roof are
-   **124.0 m × 124.0 m square**, and only L1/L2 are plus-shaped. The approved G1
-   parcel is **212 m × 144 m** and can hold the 124 m square with room to spare.
-   The current exterior is only **112.2 m × 23.4 m** because it is built from the
-   residential gallery strips, not the square plates. The conflict is between the
-   plan and the exterior massing, not between the plan and the city. See
-   [MERIDIAN-MAKEOVER-DECISIONS.md](MERIDIAN-MAKEOVER-DECISIONS.md) §1.
-2. **Lift cabs as rooms vs the registry total.** §11.4 says each cab is a shared
-   room with a 10-person cap. §11.0 fixes the registry at **487 shells / 9,615
-   capacity**, and the registry has no lift-cab shells. Adding eight cabs changes
-   both totals. The lift module (`scripts/elevators/`) is complete and tested but is
-   not wired into the registry, the gateway or the renderer.
-3. **L9 built or not built.** The plan's opening note says the built stack is
-   ten-level and "L9 is not built", while §11.0 and the floor list include L9. The
-   code builds L9 (34 shells) and the Roof above it. The plan text needs one answer.
-4. **Roof shell count.** §11.0 says the Roof is "one shared Roof room shell"
-   (capacity 140). The registry has that room plus four enclosed service rooms
-   (changing rooms, restrooms, plant, store) — 5 shells, 214 capacity. The service
-   rooms are reasonable architecture, but the plan's wording says one room.
-5. **Door-initiated entry.** §11.2 requires a door tap to be the transition and the
-   entry door to be remembered. The client still resolves the shell from the live
-   pose every 100 ms; no `{ fromShell, doorId }` is stored. This is a protocol and
-   server change, not a visual one.
+1. **Exterior footprint — resolved.** plan.md §11.0 says the Lower Level, L3–L9
+   and Roof are **124.0 m × 124.0 m square**, and only L1/L2 are plus-shaped. The
+   approved G1 parcel is **212 m × 144 m** and holds the 124 m square. The
+   exterior was rebuilt to that massing; the old 112.2 × 23.4 m three-wing block
+   is gone. See [MERIDIAN-MAKEOVER-DECISIONS.md](MERIDIAN-MAKEOVER-DECISIONS.md) §1.
+2. **Lift cabs — registry resolved, runtime open.** §11.4 says each cab is a
+   shared room with a 10-person cap. The registry now holds **eight cab shells**
+   (`meridian.lift.bank-a-1` … `bank-b-4`), so the totals are **495 shells /
+   9,695 capacity** (plan.md updated). The cab shells are not yet wired into the
+   gateway simulation or the cab renderer; the lift UI still teleports.
+3. **L9 — resolved.** The plan's opening note said ten-level and "L9 is not
+   built", while §11.0 and the code include L9 (34 shells, penthouses 901–924).
+   The owner chose to keep L9; the plan text now says eleven levels.
+4. **Roof — resolved.** §11.0 said "one shared Roof room shell" (140). The
+   registry keeps that public room plus four enclosed service rooms (changing
+   rooms, restrooms, plant, store) — 5 shells, 214 capacity. The plan text now
+   names the service rooms explicitly.
+5. **Door-initiated entry — implemented.** §11.2 requires a door tap to be the
+   transition and the entry door to be remembered. `{ t:'shell', shell, doorId }`
+   is stored per connection, entry spawns inside that door, exit spawns outside
+   the same door, and a refused entry does not move the player. The Cloudflare
+   authority was aligned with the Node authority and a 10-test suite was added.
 
 ---
 
@@ -202,7 +201,23 @@ software renderer. They are not evidence for Android, touch input or frame rate.
 
 ---
 
-## 8. Commands used
+## 8. Second pass — 10 December 2026
+
+After the owner approved all five decision-report options, this branch added:
+
+| Work | State | Evidence |
+| --- | --- | --- |
+| Exterior rebuilt to 124 × 124 on the existing parcel | Done, seen in stills | `meridianExterior.ts`; exterior-124 day, night and entrance stills |
+| Eight lift cab shells, 10 seats each | Registry done, gate passes | `meridian-shells.mjs`; 495 shells / 9,695 capacity |
+| L9 and Roof wording in the plan | Done | `plan.md` update of 10 December 2026 |
+| Door-tap entry, same-door return, refusal | Done in both authorities, 10 tests | `door-shell-transition.test.mjs` |
+| L3–L9 loop lounges, L5 gym, Roof deck detail | Built; Roof seen, loop not framed | `resortBuilding.ts` |
+| Lift cab simulation and cab renderer | **Not wired**; the lift UI still teleports | — |
+| LL, L1 and L2 full visual pass | **Open**; Nightclub lighting still harsh | — |
+| Entrance presentation | **Open**; the plaza still reads plain and clips the sign | `exterior-124-entrance.png` |
+| Android, two-client, frame-time | **Open** | Exterior only: 33 draw calls, 23,836 triangles, 94.8 ms software first frame |
+
+## 9. Commands used
 
 ```bash
 node scripts/check-meridian.mjs

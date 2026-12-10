@@ -5,8 +5,14 @@
 **Plan of record:** [plan.md](../plan.md) §11
 
 This report gives the real geometry and the available choices for the five
-conflicts found in the makeover audit. No approved dimension, capacity or
-structure has been changed. The choices are yours.
+conflicts found in the makeover audit.
+
+**Decisions (approved 10 December 2026, all recommended options):** the exterior
+is rebuilt to 124 × 124 on the existing parcel; eight lift cab shells are added
+(495 shells / 9,695 capacity); L9 stays and the plan text is corrected; the Roof
+keeps one public room plus four service rooms; door-based entry and same-door
+return are implemented. The sections below record the options that were
+approved.
 
 ---
 
