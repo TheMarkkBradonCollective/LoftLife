@@ -98,7 +98,7 @@ export function buildRoomArchitecture(
   addWall('south', (ROOM_WIDTH - doorWidth) / 2, wallThick, -(ROOM_WIDTH + doorWidth) / 4, halfZ + wallThick / 2);
   addWall('south', (ROOM_WIDTH - doorWidth) / 2, wallThick, (ROOM_WIDTH + doorWidth) / 4, halfZ + wallThick / 2);
   const southHeader = new THREE.Mesh(new THREE.BoxGeometry(doorWidth, wallHeight - FOUNDATION_DOOR_HEIGHT, wallThick), wallMat);
-  southHeader.position.set(0, 2.28 + (wallHeight - 2.28) / 2, half + wallThick / 2);
+  southHeader.position.set(0, FOUNDATION_DOOR_HEIGHT + (wallHeight - FOUNDATION_DOOR_HEIGHT) / 2, halfZ + wallThick / 2);
   southHeader.castShadow = true;
   roomGroup.add(southHeader);
   wallGroups.south.add(southHeader);
@@ -144,7 +144,7 @@ export function buildRoomArchitecture(
   bathroomDoor.group.visible = false;
 
   const ceiling = new THREE.Mesh(
-    new THREE.PlaneGeometry(GRID_SIZE, GRID_SIZE),
+    new THREE.PlaneGeometry(ROOM_WIDTH, ROOM_DEPTH),
     new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.9, side: THREE.DoubleSide })
   );
   ceiling.rotation.x = Math.PI / 2;
