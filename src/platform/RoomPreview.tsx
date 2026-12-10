@@ -49,7 +49,7 @@ export function RoomPreview({ suite, className = '' }: { suite: SuiteState | nul
       />
       <rect x={padding} y={padding} width={cellsX * cell} height={cellsZ * cell} fill="url(#room-floor)" />
 
-      {Array.from({ length: Math.max(cellsX, cellsZ) + 1 }).map((_, index) => (
+      {Array.from({ length: cellsX + 1 }).map((_, index) => (
         <g key={index} stroke="#000" strokeOpacity="0.08">
           <line
             x1={padding + index * cell}
@@ -64,6 +64,9 @@ export function RoomPreview({ suite, className = '' }: { suite: SuiteState | nul
             y2={padding + index * cell}
           />
         </g>
+      ))}
+      {Array.from({ length: cellsZ + 1 }).map((_, index) => (
+        <line key={`row-${index}`} x1={padding} y1={padding + index * cell} x2={padding + cellsX * cell} y2={padding + index * cell} stroke="#000" strokeOpacity="0.08" />
       ))}
 
       {items.map((item) => {
