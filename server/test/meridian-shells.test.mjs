@@ -91,6 +91,33 @@ test('every shell id is unique, well formed and has a capacity and an access rul
   assert.equal(SHELLS.length, 487);
 });
 
+test('open plan areas keep their shell but are marked open', () => {
+  // The approved plan puts lounges, desks and stages on the hall floor rather
+  // than behind walls. They keep their own identity, capacity and occupancy,
+  // but the renderer must not isolate them and hide the hall around them.
+  const openPlan = SHELLS.filter((shell) => shell.open);
+  assert.ok(openPlan.length >= 9, `expected the L1 open plan areas, found ${openPlan.length}`);
+  for (const shell of openPlan) {
+    assert.equal(shell.level, 1, `${shell.id} is an L1 open plan area`);
+    assert.notEqual(shell.category, 'circulation', `${shell.id} keeps its own category`);
+  }
+  for (const id of [
+    'meridian.l1.atrium-lounge',
+    'meridian.l1.fashion-lounge',
+    'meridian.l1.dining-lounge',
+    'meridian.l1.ent-lounge',
+    'meridian.l1.life-lounge',
+  ]) {
+    const shell = shellById(id);
+    assert.ok(shell, `${id} exists`);
+    assert.equal(shell.open, true, `${id} is an open plan area`);
+  }
+  // A walled destination is never marked open.
+  for (const id of ['meridian.l1.fashion-atelier', 'meridian.l2.theatre', 'meridian.b1.fashion-footwear']) {
+    assert.equal(shellById(id)?.open, false, `${id} is an enclosed room`);
+  }
+});
+
 test('the building inventory matches the brief per level', () => {
   const summary = shellSummary();
   assert.equal(summary.suites, 305, '281 approved suites plus 24 Sky Penthouses');

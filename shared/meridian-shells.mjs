@@ -58,7 +58,7 @@ export const MIN_SHELL_CAPACITY = 2;
  *   capacity: number, rect: { x: number, z: number, w: number, d: number },
  *   centre: { x: number, z: number }, area: number, note: string|null,
  *   door: object|null, designKey: string, scripts: string[], interactions: string[],
- *   geometrySpaceId: string, exits: ShellExit[]
+ *   geometrySpaceId: string, exits: ShellExit[], open: boolean
  * }} ShellRecord
  */
 
@@ -483,6 +483,12 @@ function makeShell({ space, level, rect, id, parentSpaceId, geometrySpaceId, suf
     // Floor 1 destinations record the wing they open onto, for navigation.
     wing: space.wing ?? null,
     entrance: space.entrance ?? null,
+    /**
+     * An open plan area: a lounge, desk or stage standing on the hall floor,
+     * with no walls or door of its own. It keeps its own identity, capacity
+     * and occupancy, but it must not hide the hall around it.
+     */
+    open: space.open === true,
     // The plan space whose geometry this shell draws. Four cabanas share the
     // one cabana block, so they share one geometry unit.
     geometrySpaceId: geometrySpaceId ?? space.id,

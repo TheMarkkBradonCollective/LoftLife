@@ -6898,11 +6898,16 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
                 ? `amenity:${amenityIdFor(currentLoc)}`
                 : null;
         const shellUnitId = currentShell ? geometryIdForShell(currentShell.id) : null;
+        // An open plan area (a lounge, desk or stage on the hall floor) keeps
+        // its occupancy but has no walls of its own: isolating it would hide
+        // the hall and leave its furniture floating in the dark.
+        const openPlanShell = currentShell?.open === true;
         for (const [key, manager] of Object.entries(handles.shellManagers)) {
           if (
             key === shellManagerKey &&
             currentShell &&
             currentShell.category !== 'circulation' &&
+            !openPlanShell &&
             shellUnitId
           ) {
             manager.isolate(shellUnitId, isolationKeep(key, shellUnitId));
