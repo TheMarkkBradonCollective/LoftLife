@@ -293,18 +293,16 @@ def draw_roof(d, x0, y0):
     s = Sheet(d, x0, y0)
     lifts = [(c, 4) for c in (26.5, 39.5, 52.5, 65.5)]
 
-    # 8 lift cars: 4 behind the south wall, 4 behind the north wall.
+    # 4 lift cars behind the south wall. Lifts 5 to 8 stop at L9.
     for c, w in lifts:
         s.car(c - 5.5, 80, c + 5.5, 86)
-        s.car(c - 5.5, -6, c + 5.5, 0)
 
     s.box(0, 0, 92, 80, fill=F_OPEN)
-    s.wall_h(0, 0, 92, lifts)
+    s.wall_h(0, 0, 92, [])
     s.wall_h(80, 0, 92, lifts)
     s.wall_v(0, 0, 80, [])
     s.wall_v(92, 0, 80, [])
     for c, w in lifts:
-        s.lift_h(c, 0, 1)
         s.lift_h(c, 80, -1)
 
     s.label(46, 38, "ROOF (R)  92 x 80")
@@ -342,10 +340,10 @@ ny = OY + y * S + 26
 notes = [
     "The LL has 17 shop rooms behind the 17 shop doors: 14 at 12 x 10, and 3 big shops at 16 x 10.",
     "L3 to L9 have 16 loft rooms, 10 x 10, behind the 16 doors: 8 west, 8 east.",
-    "The cars are drawn behind the lift doors: 11 x 6, cap 10. 4 in the lobby, 4 on the roof.",
+    "The cars are drawn behind the lift doors: 11 x 6, cap 10. 4 in the lobby, 4 on L3 to L9.",
     "L1 and L2 are 440 wide: hall 20, wing 140, lobby 120, wing 140, hall 20.",
     "L2 also has a north wing, 120 x 80, on top of the lobby. That makes it 440 x 160.",
-    "Lifts E1 to E4: lobby south wall, LL to roof. E5 to E8: north wall, L3 to L9 and the roof.",
+    "Lifts E1 to E4: lobby south wall, LL to roof. E5 to E8: north wall, L3 to L9 only.",
     "Lifts E10 and E11: in the back halls, L1 to L2 only.",
     "The roof is 92 x 80: it covers the loft rooms below, so it is wider than L3 to L9.",
 ]
@@ -359,7 +357,7 @@ ny = draw_facts(d, OX, ny + 14, [
     ("Floors", "11: LL, L1, L2, L3 to L9, Roof (R)"),
     ("Sizes", "L1 440 x 80, L2 440 x 160, L3 to L9 80 x 80, roof 92 x 80"),
     ("Rooms", "17 shops on the LL, 16 loft rooms on each of L3 to L9"),
-    ("Lifts", "E1-E4 LL to roof. E5-E8 L3 to L9 and roof. E10, E11 L1 to L2"),
+    ("Lifts", "E1-E4 LL to roof. E5-E8 L3 to L9. E10, E11 L1 to L2"),
     ("Cars", "11 cars, 11 x 6, cap 10 each"),
     ("Caps", "LL 250, L1 and L2 1,450, wings 1,690, halls 240, L3 to L9 970, roof 1,110"),
     ("Cost", "See each floor page"),
@@ -387,5 +385,5 @@ d.line([OX, sy - 6, OX, sy + 6], fill=INK, width=3)
 d.line([OX + 10 * S, sy - 6, OX + 10 * S, sy + 6], fill=INK, width=3)
 d.text((OX + 10 * S + 12, sy - 10), "10 units", font=font(15), fill=INK)
 
-img.save("files/the-promenade-whole-building-v3.png")
+img.save("files/the-promenade-whole-building-v4.png")
 print("saved whole building", img.size)
