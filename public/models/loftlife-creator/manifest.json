@@ -708,6 +708,78 @@
     }
    },
    {
+    "id": "lineup_hair_box_braids",
+    "slot": "hair",
+    "label": "Box Braids",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_hair_box_braids.glb",
+     "female": "lineup/female/ll_hair_box_braids.glb"
+    },
+    "source": "o4",
+    "tint": "hair",
+    "meta": {
+     "male": {
+      "tris": 5712,
+      "bytes": 554244,
+      "sha": "59a125a45f92b732"
+     },
+     "female": {
+      "tris": 5712,
+      "bytes": 544876,
+      "sha": "85676c96e2581b33"
+     }
+    }
+   },
+   {
+    "id": "lineup_hair_space_buns",
+    "slot": "hair",
+    "label": "Space Buns",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_hair_space_buns.glb",
+     "female": "lineup/female/ll_hair_space_buns.glb"
+    },
+    "source": "o5",
+    "tint": "hair",
+    "meta": {
+     "male": {
+      "tris": 4993,
+      "bytes": 365900,
+      "sha": "289d811850892ab7"
+     },
+     "female": {
+      "tris": 4972,
+      "bytes": 383212,
+      "sha": "8e9a37a04962b067"
+     }
+    }
+   },
+   {
+    "id": "lineup_hair_high_ponytail",
+    "slot": "hair",
+    "label": "High Ponytail",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_hair_high_ponytail.glb",
+     "female": "lineup/female/ll_hair_high_ponytail.glb"
+    },
+    "source": "o6",
+    "tint": "hair",
+    "meta": {
+     "male": {
+      "tris": 4174,
+      "bytes": 400368,
+      "sha": "6883c7e39ebbf138"
+     },
+     "female": {
+      "tris": 4148,
+      "bytes": 413736,
+      "sha": "358d9b06b1fbc6d2"
+     }
+    }
+   },
+   {
     "id": "lineup_top_tee_logo_white",
     "slot": "top",
     "label": "White LoftLife Tee",
@@ -823,6 +895,79 @@
       "tris": 14822,
       "bytes": 1019028,
       "sha": "fff65df08615b1d4"
+     }
+    }
+   },
+   {
+    "id": "lineup_top_crop_hoodie_pink",
+    "slot": "top",
+    "label": "Pink Crop Hoodie",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_top_crop_hoodie_pink.glb",
+     "female": "lineup/female/ll_top_crop_hoodie_pink.glb"
+    },
+    "source": "o4",
+    "tint": "color",
+    "defaultColor": "#f26aa8",
+    "meta": {
+     "male": {
+      "tris": 13592,
+      "bytes": 957140,
+      "sha": "8582aca968380c4a"
+     },
+     "female": {
+      "tris": 13592,
+      "bytes": 883968,
+      "sha": "8e9db0cdb7f79033"
+     }
+    }
+   },
+   {
+    "id": "lineup_top_denim_jacket_tank",
+    "slot": "top",
+    "label": "Denim Jacket + Tank",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_top_denim_jacket_tank.glb",
+     "female": "lineup/female/ll_top_denim_jacket_tank.glb"
+    },
+    "source": "o5",
+    "meta": {
+     "male": {
+      "tris": 11434,
+      "bytes": 869892,
+      "sha": "e5c39513b88b8354"
+     },
+     "female": {
+      "tris": 11434,
+      "bytes": 850132,
+      "sha": "700c626ae873c0bc"
+     }
+    }
+   },
+   {
+    "id": "lineup_top_baby_tee_white",
+    "slot": "top",
+    "label": "White Baby Tee",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_top_baby_tee_white.glb",
+     "female": "lineup/female/ll_top_baby_tee_white.glb"
+    },
+    "source": "o6",
+    "tint": "color",
+    "defaultColor": "#f7f7f9",
+    "meta": {
+     "male": {
+      "tris": 7868,
+      "bytes": 588008,
+      "sha": "bb12727daf1abee9"
+     },
+     "female": {
+      "tris": 7868,
+      "bytes": 558328,
+      "sha": "73c1d9fd8cfcfeb6"
      }
     }
    },
@@ -950,6 +1095,81 @@
     }
    },
    {
+    "id": "lineup_bottom_sweats_grey",
+    "slot": "bottom",
+    "label": "Grey Sweatpants",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_bottom_sweats_grey.glb",
+     "female": "lineup/female/ll_bottom_sweats_grey.glb"
+    },
+    "source": "o4",
+    "tint": "color",
+    "defaultColor": "#a9abb0",
+    "meta": {
+     "male": {
+      "tris": 21716,
+      "bytes": 1382920,
+      "sha": "ea50e9df447fb46a"
+     },
+     "female": {
+      "tris": 21716,
+      "bytes": 1302804,
+      "sha": "b6f95300b592d6ad"
+     }
+    }
+   },
+   {
+    "id": "lineup_bottom_skirt_pleated_black",
+    "slot": "bottom",
+    "label": "Black Pleated Skirt",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_bottom_skirt_pleated_black.glb",
+     "female": "lineup/female/ll_bottom_skirt_pleated_black.glb"
+    },
+    "source": "o5",
+    "tint": "color",
+    "defaultColor": "#1f1f23",
+    "meta": {
+     "male": {
+      "tris": 13382,
+      "bytes": 1040884,
+      "sha": "675e1d93a041774f"
+     },
+     "female": {
+      "tris": 13382,
+      "bytes": 984284,
+      "sha": "5f08723ac62cdc00"
+     }
+    }
+   },
+   {
+    "id": "lineup_bottom_cargo_lavender",
+    "slot": "bottom",
+    "label": "Lavender Cargos",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_bottom_cargo_lavender.glb",
+     "female": "lineup/female/ll_bottom_cargo_lavender.glb"
+    },
+    "source": "o6",
+    "tint": "color",
+    "defaultColor": "#a98bd8",
+    "meta": {
+     "male": {
+      "tris": 27736,
+      "bytes": 1663796,
+      "sha": "b5c47dd7192aea14"
+     },
+     "female": {
+      "tris": 27736,
+      "bytes": 1484856,
+      "sha": "363b4bb581d7efda"
+     }
+    }
+   },
+   {
     "id": "lineup_shoes_sneaker_pink",
     "slot": "shoes",
     "label": "Pink/White Sneakers",
@@ -1065,6 +1285,77 @@
       "tris": 4396,
       "bytes": 301372,
       "sha": "1a85872a855cf82d"
+     }
+    }
+   },
+   {
+    "id": "lineup_shoes_chunky_white",
+    "slot": "shoes",
+    "label": "Chunky White Sneakers",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_shoes_chunky_white.glb",
+     "female": "lineup/female/ll_shoes_chunky_white.glb"
+    },
+    "source": "o4",
+    "tint": "color",
+    "defaultColor": "#f7f7f9",
+    "meta": {
+     "male": {
+      "tris": 5378,
+      "bytes": 317908,
+      "sha": "196e660f71a6be52"
+     },
+     "female": {
+      "tris": 5378,
+      "bytes": 305232,
+      "sha": "37c3525d8bcef06e"
+     }
+    }
+   },
+   {
+    "id": "lineup_shoes_boots_combat_black",
+    "slot": "shoes",
+    "label": "Black Combat Boots",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_shoes_boots_combat_black.glb",
+     "female": "lineup/female/ll_shoes_boots_combat_black.glb"
+    },
+    "source": "o5",
+    "meta": {
+     "male": {
+      "tris": 8906,
+      "bytes": 491588,
+      "sha": "ec1bafba7ccc4792"
+     },
+     "female": {
+      "tris": 8906,
+      "bytes": 487536,
+      "sha": "b7d783aae8ed4351"
+     }
+    }
+   },
+   {
+    "id": "lineup_shoes_sneaker_lavender_low",
+    "slot": "shoes",
+    "label": "Lavender Low Sneakers",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_shoes_sneaker_lavender_low.glb",
+     "female": "lineup/female/ll_shoes_sneaker_lavender_low.glb"
+    },
+    "source": "o6",
+    "meta": {
+     "male": {
+      "tris": 4704,
+      "bytes": 303900,
+      "sha": "ac1da77cd5fc3d1d"
+     },
+     "female": {
+      "tris": 4704,
+      "bytes": 301820,
+      "sha": "d646b130e5aa672a"
      }
     }
    }

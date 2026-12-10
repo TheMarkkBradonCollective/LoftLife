@@ -63,3 +63,19 @@ These follow `shared/creator-wearables.mjs`.
 - Skin, hair and cloth tint aren't wired up yet; the textures are baked colour.
 - Hair textures are baked; there are no hair cards. The curly hair reads well from the back but is noisy near the shoulders.
 - The tee logo is the lineup circles; the old renders had a "LoftLife" wordmark.
+
+## Creator v2 pipeline (lineup family)
+1. **Outfit set:** use GenerateImage on `gen/base_<g>_{front,back,side}.png` to dress the base body in one look (hair + top + bottom + shoes), keeping the same pose. Save the results as `gen/oN_{front,back,side}.png`.
+2. **Character:** `BASE=base_<g> [HAIRCLEAN=1] SPECKCLEAN=1 pipeline/run_char.sh oN <height>`.
+   - Runs shape → bake → rig.
+   - Arm and hip landmarks come from the base body, so baggy sleeves can't throw off the rig.
+3. **Segmentation:** create `pipeline/creator/seg/oN.json`. For each class (skin, hair, top, bottom, shoes) list the colour prototypes plus a height band given as a fraction of H.
+4. **Fit to both bodies:** `pipeline/creator/build_set.sh oN base_male hair top bottom shoes`, then the same with `base_female`.
+5. **Catalogue:** add rows to `pipeline/creator/items.tsv`. Columns: src, slot, id, label, tint (hair|color|none), texture size, default colour.
+6. **Finalise:** `ONLY="ids…" pipeline/creator/finalize_all.sh`. This step adds:
+   - tint masks: a grey detail map plus `extras.tint {slot, gain}`, with gain computed in linear space
+   - body hide regions
+   - a texture repack to a 512/1024 atlas per piece
+   - `REBODY=1` rebuilds the bodies as well.
+7. **Preview:** `pipeline/creator/preview.sh NAME male|female rest 0 "skin=#hex,hair=#hex,top=#hex" ll_<id>.glb …`. It applies the hides and tints the same way the game does.
+8. **Publish:** `./venv/bin/python pipeline/creator/gen_lineup.py <repo>` copies the files into `public/models/loftlife-creator/lineup/` and writes `manifest.json` → `lineup` plus `shared/creator-lineup.mjs`.
