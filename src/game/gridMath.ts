@@ -295,7 +295,7 @@ export function isWorldPosWalkable(
 ): boolean {
   const halfX = ROOM_WIDTH / 2 - radius;
   const halfZ = ROOM_DEPTH / 2 - radius;
-  // One 4-unit opening is centered on the south wall. Keep the threshold
+  // One 0.90m opening is centered on the south wall. Keep the threshold
   // traversable only when the door is open, with clearance based on body radius.
   const doorwayHalfWidth = Math.max(0.05, 0.45 - radius * 0.6);
   const inDoorwayCorridor =
