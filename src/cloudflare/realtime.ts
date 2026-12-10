@@ -1135,8 +1135,8 @@ export class LoftLifeRealtime {
               .filter((other) => other.userId !== next.userId && sameLocationBucket(next, other))
               .map((other) => other.userId)
           ).size;
-          if (occupants >= 15) {
-            error(ws, 'location_full', 'This room is full (15/15).');
+          if (occupants >= 12) {
+            error(ws, 'location_full', 'This room is full (12/12).');
             return;
           }
         }
