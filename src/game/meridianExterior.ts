@@ -82,11 +82,11 @@ function signTexture(label: string, sub: string, width = 1024, height = 192): TH
     ctx.strokeRect(10, 10, width - 20, height - 20);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#fdf6ea';
-    ctx.font = '600 76px Fraunces, Georgia, serif';
-    ctx.fillText(label, width / 2, height / 2 + 14);
+    ctx.font = `600 ${Math.round(height * 0.4)}px Fraunces, Georgia, serif`;
+    ctx.fillText(label, width / 2, height / 2 + Math.round(height * 0.07));
     ctx.fillStyle = '#e7c98f';
-    ctx.font = '500 28px "Plus Jakarta Sans", Helvetica, Arial, sans-serif';
-    ctx.fillText(sub, width / 2, height - 30);
+    ctx.font = `500 ${Math.round(height * 0.145)}px "Plus Jakarta Sans", Helvetica, Arial, sans-serif`;
+    ctx.fillText(sub, width / 2, height - Math.round(height * 0.155));
   };
   paint();
   const texture = new THREE.CanvasTexture(canvas);
@@ -121,6 +121,8 @@ type MatKey =
   | 'rail'
   | 'accentPink'
   | 'accentBlue'
+  | 'lobbyGlow'
+  | 'soffit'
   | 'lightLine';
 
 /** Convert a non-indexed geometry so it can merge with the box geometries. */
@@ -182,6 +184,10 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
     rail: std({ color: 0xbfd8e2, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.4 }),
     accentPink: std({ color: 0xff7eb6, emissive: 0xff5fa2, emissiveIntensity: 0.9, roughness: 0.4 }),
     accentBlue: std({ color: 0x6fc3ff, emissive: 0x4aa8ff, emissiveIntensity: 0.9, roughness: 0.4 }),
+    // The lit interior seen through the entrance glass, and the warm soffit
+    // that closes the underside of the tower overhang.
+    lobbyGlow: std({ color: 0xffe3b8, emissive: 0xffb877, emissiveIntensity: 0.85, roughness: 0.62 }),
+    soffit: std({ color: 0xe7d9c2, emissive: 0xffcf9a, emissiveIntensity: 0.38, roughness: 0.72 }),
     lightLine: std({ color: 0xfff1d6, emissive: 0xffd9a0, emissiveIntensity: 0.9, roughness: 0.4 }),
   };
 
@@ -315,6 +321,30 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
   const canopyX = porch.x - 10;
   const canopyZ = front;
 
+  /* ── Ground-floor presentation either side of the doors ─────────────────── */
+  // Stone piers every 9 m, recessed display bays with warm lit interiors and a
+  // continuous bronze fascia. The central 20 m stays clear for the porch.
+  // Visual only: the collision rectangles below are not changed.
+  const bayClear = 10.5;
+  for (let x = hall.x + 1.2; x < hall.x + hall.w - 1.2; x += 9) {
+    const pierX = Math.min(x, hall.x + hall.w - 2.1);
+    box('limestone', pierX, front - 1.05, 0.9, 0.85, Y1, Y2 - capH);
+    box('bronzeDark', pierX - 0.04, front - 1.1, 0.98, 0.14, Y1 + 4.2, 0.22);
+  }
+  for (let x = hall.x + 10.2; x < hall.x + hall.w - 7.5; x += 9) {
+    const cx = x + 3.1;
+    if (Math.abs(cx) < bayClear) continue;
+    // Dark frame, recessed glass, a lit display and a bronze fascia.
+    box('bronzeDark', x - 0.1, front - 1.18, 6.2, 0.34, Y1 + 0.35, 4.05);
+    box('lobbyGlass', x + 0.15, front - 1.14, 5.9, 0.18, Y1 + 0.45, 3.3);
+    box('lobbyGlow', x + 0.55, front - 1.1, 2.2, 0.05, Y1 + 0.8, 2.3);
+    box('bronzeDark', x + 3.05, front - 1.16, 0.14, 0.3, Y1 + 0.45, 3.3);
+    box('lightLine', x + 0.3, front - 1.08, 5.6, 0.06, Y1 + 3.88, 0.06);
+    box('bronze', x - 0.16, front - 1.12, 6.5, 0.26, Y1 + 4.22, 0.22);
+  }
+  box('bronzeDark', hall.x + 0.6, front - 1.22, hall.w - 1.2, 0.4, Y1 + 4.0, 0.34);
+  box('lightLine', hall.x + 0.8, front - 1.24, hall.w - 1.6, 0.05, Y1 + 3.97, 0.05);
+
   // Bronze portal frame around the doors.
   for (const side of [-1, 1]) {
     box('bronzeDark', side * 3.4 - 0.35, front - 0.6, 0.7, 1.2, Y1, 5.2);
@@ -323,13 +353,52 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
   box('bronzeDark', -3.75, front - 0.6, 7.5, 1.2, Y1 + 5.2, 0.8);
   box('lightLine', -3.3, front - 0.55, 6.6, 0.1, Y1 + 5.15, 0.08);
 
+  // Inside the recess: a lit lobby wall, a soffit with a light slot and two
+  // bronze-framed glass doors. The recess itself and the city portal stay open.
+  box('lobbyGlow', -2.0, front - 4.3, 4.0, 0.08, Y1 + 0.15, 3.0);
+  box('soffit', -2.15, front - 4.25, 4.3, 3.25, 3.35, 0.1);
+  box('lightLine', -1.9, front - 3.9, 3.8, 0.06, 3.32, 0.05);
+  box('bronzeDark', -2.35, front - 4.35, 4.7, 0.14, Y1 + 3.15, 0.26);
+  for (const side of [-1, 1]) {
+    const x0 = side < 0 ? -1.68 : 0.06;
+    // Two leaves: bronze stiles and rails with a full-height glass centre.
+    box('bronzeDark', x0, front - 1.06, 0.1, 0.12, Y1 + 0.02, 3.05);
+    box('bronzeDark', x0 + 1.52, front - 1.06, 0.1, 0.12, Y1 + 0.02, 3.05);
+    box('bronzeDark', x0, front - 1.06, 1.62, 0.12, Y1 + 3.0, 0.07);
+    box('bronzeDark', x0, front - 1.06, 1.62, 0.12, Y1 + 0.02, 0.16);
+    box('bridgeGlass', x0 + 0.1, front - 1.11, 1.42, 0.06, Y1 + 0.18, 2.8);
+    box('bronze', side < 0 ? -0.18 : 0.08, front - 1.13, 0.08, 0.08, Y1 + 0.9, 1.1);
+  }
+  // Threshold: granite sill, a contrasting stone band and a bronze inlay that
+  // leads from the plaza to the doors.
+  box('granite', -9.2, front - 0.1, 18.4, 1.1, Y1 + 0.01, 0.04);
+  box('limestoneWarm', -9.2, front + 1.0, 18.4, 0.3, Y1 + 0.02, 0.03);
+  box('limestone', -9.2, front + 2.0, 18.4, 0.16, Y1 + 0.02, 0.03);
+  box('bronze', -1.8, front - 0.1, 3.6, 4.4, Y1 + 0.02, 0.02);
+  // Two low planters flank the doors, with uplights on the canopy columns.
+  for (const side of [-1, 1]) {
+    const px = side * 5.6;
+    box('granite', px - 1.1, front + 1.2, 2.2, 1.2, Y1 + 0.04, 0.62);
+    box('green', px - 0.95, front + 1.35, 1.9, 0.9, Y1 + 0.66, 0.5);
+    box('lightLine', px - 0.75, front + 1.25, 1.5, 0.06, Y1 + 1.1, 0.05);
+  }
+
   // The long porch roof, its lit soffit and the pink-to-blue leading edge.
   box('bronze', canopyX, canopyZ, canopyW, canopyD, 7.0, 0.7);
   box('roofCanvas', canopyX + 0.2, canopyZ, canopyW - 0.4, canopyD - 0.2, 7.7, 0.22);
   box('accentPink', canopyX, canopyZ + canopyD - 0.1, canopyW / 2, 0.18, 7.15, 0.3);
   box('accentBlue', canopyX + canopyW / 2, canopyZ + canopyD - 0.1, canopyW / 2, 0.18, 7.15, 0.3);
-  box('lightLine', canopyX + 0.6, canopyZ + 0.6, canopyW - 1.2, canopyD - 1.2, 6.96, 0.05);
+  // A real lit soffit under the canopy: the panel sits below the dark trim,
+  // with recessed downlights, so the underside never reads as a black slab.
   box('bronzeDark', canopyX - 0.15, canopyZ - 0.15, canopyW + 0.3, canopyD + 0.3, 6.94, 0.1);
+  box('soffit', canopyX + 0.5, canopyZ + 0.5, canopyW - 1.0, canopyD - 1.0, 6.9, 0.05);
+  box('bronzeDark', canopyX + 0.35, canopyZ + 0.35, canopyW - 0.7, 0.09, 6.86, 0.06);
+  box('bronzeDark', canopyX + 0.35, canopyZ + canopyD - 0.44, canopyW - 0.7, 0.09, 6.86, 0.06);
+  for (let i = 1; i < 9; i += 1) {
+    const lx = canopyX + 1.2 + ((canopyW - 2.4) * i) / 9;
+    box('lightLine', lx - 0.35, canopyZ + 2.0, 0.7, 0.7, 6.855, 0.04);
+    box('lightLine', lx - 0.35, canopyZ + canopyD - 2.7, 0.7, 0.7, 6.855, 0.04);
+  }
   box('bronzeDark', canopyX, canopyZ + canopyD, canopyW, 0.22, 6.4, 0.6);
 
   // A second, lower entry canopy gives the arrival two layers.
@@ -373,21 +442,27 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
     push('green', toIndexed(crown));
   }
 
-  // The building sign over the entrance.
+  // The building sign: a wide, centred band over the porch, plus a low strip
+  // on the canopy fascia that reads from across the plaza.
   {
-    const texture = signTexture(BUILDING_NAME.toUpperCase(), 'GRAND ATRIUM · LIFESTYLE · RESIDENCES');
+    const texture = signTexture(BUILDING_NAME.toUpperCase(), 'GRAND ATRIUM · LIFESTYLE · RESIDENCES', 1600, 220);
     const sign = new THREE.Mesh(
-      new THREE.PlaneGeometry(14, 2.6),
+      new THREE.PlaneGeometry(20, 1.25),
       new THREE.MeshStandardMaterial({
         map: texture,
         emissive: 0xffffff,
         emissiveMap: texture,
-        emissiveIntensity: 0.7,
-        roughness: 0.5,
+        emissiveIntensity: 0.85,
+        roughness: 0.45,
       })
     );
-    sign.position.set(0, 8.9, front + 0.08);
+    box('bronzeDark', -10.3, front + 0.02, 20.6, 0.14, Y1 + 7.78, 1.22);
+    box('lightLine', -10.0, front + 0.05, 20.0, 0.04, Y1 + 7.74, 0.05);
+    sign.position.set(0, 8.38, front + 0.2);
     group.add(sign);
+
+    // One sign only: the canopy already carries the name on its leading edge,
+    // and a second plane above it read as a doubled, clipped label.
   }
 
   /* ── Level 2: the plus podium band with a warm ribbon ───────────────────── */
@@ -398,8 +473,12 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
     box('bronzeDark', p.x - 0.2, p.z - 0.2, p.w + 0.4, p.d + 0.4, Y3 - 1.05, 0.72);
     box('limestoneWarm', p.x - 0.32, p.z - 0.32, p.w + 0.64, p.d + 0.64, Y3 - 0.36, 0.36);
     box('lightLine', p.x - 0.22, p.z - 0.22, p.w + 0.44, 0.05, Y3 - 1.12, 0.06);
-    box('stoneDark', p.x + 0.14, p.z + 0.14, p.w - 0.28, p.d - 0.28, Y2 + 2.35, 2.5);
-    box('amber', p.x + 0.18, p.z + 0.18, p.w - 0.36, p.d - 0.36, Y2 + 2.55, 2.1);
+    // The warm L2 ribbon: a lit amber band between two dark reveals. The old
+    // pair put the amber fully inside a solid dark box, so the band read as a
+    // black stripe from the plaza.
+    box('amber', p.x + 0.1, p.z + 0.1, p.w - 0.2, p.d - 0.2, Y2 + 2.4, 2.4);
+    box('bronzeDark', p.x + 0.04, p.z + 0.04, p.w - 0.08, p.d - 0.08, Y2 + 2.25, 0.15);
+    box('bronzeDark', p.x + 0.04, p.z + 0.04, p.w - 0.08, p.d - 0.08, Y2 + 4.8, 0.15);
     if (!low) {
       const pier = 0.46;
       for (let x = p.x + 4.5; x < p.x + p.w - 1; x += 4.5) {
@@ -453,6 +532,31 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
   box('bronzeDark', T.x - 0.35, T.z - 0.35, T.w + 0.7, T.d + 0.7, Y9 - 1.1, 1.1);
   box('lightLine', T.x - 0.4, T.z - 0.4, T.w + 0.8, 0.06, Y9 - 1.16, 0.06);
 
+  // The tower overhangs the plus podium, so its underside is a real soffit:
+  // a shadow gap at the edge, a warm plaster ceiling and recessed downlights.
+  // This replaces the unlit black wedges above the podium corners.
+  box('bronzeDark', T.x - 0.08, T.z - 0.08, T.w + 0.16, T.d + 0.16, Y3 - 0.2, 0.11);
+  box('soffit', T.x + 0.7, T.z + 0.7, T.w - 1.4, T.d - 1.4, Y3 - 0.16, 0.08);
+  for (let x = T.x + 4.5; x < T.x + T.w - 2; x += 6) {
+    box('lightLine', x - 0.3, T.z + 1.5, 0.6, 0.6, Y3 - 0.2, 0.04);
+    box('lightLine', x - 0.3, T.z + T.d - 2.1, 0.6, 0.6, Y3 - 0.2, 0.04);
+  }
+  for (let z = T.z + 4.5; z < T.z + T.d - 2; z += 6) {
+    box('lightLine', T.x + 1.5, z - 0.3, 0.6, 0.6, Y3 - 0.2, 0.04);
+    box('lightLine', T.x + T.w - 2.1, z - 0.3, 0.6, 0.6, Y3 - 0.2, 0.04);
+  }
+
+  // A projecting crown cornice and a lit parapet upstand finish the roofline.
+  box('limestoneWarm', T.x - 0.55, T.z - 0.55, T.w + 1.1, 0.55, Y9 - 0.15, 0.55);
+  box('limestoneWarm', T.x - 0.55, T.z + T.d, T.w + 1.1, 0.55, Y9 - 0.15, 0.55);
+  box('limestoneWarm', T.x - 0.55, T.z, 0.55, T.d, Y9 - 0.15, 0.55);
+  box('limestoneWarm', T.x + T.w, T.z, 0.55, T.d, Y9 - 0.15, 0.55);
+  box('bronzeDark', T.x - 0.62, T.z - 0.62, T.w + 1.24, 0.12, Y9 + 0.4, 0.12);
+  box('bronzeDark', T.x - 0.62, T.z + T.d + 0.5, T.w + 1.24, 0.12, Y9 + 0.4, 0.12);
+  box('bronzeDark', T.x - 0.62, T.z, 0.12, T.d, Y9 + 0.4, 0.12);
+  box('bronzeDark', T.x + T.w + 0.5, T.z, 0.12, T.d, Y9 + 0.4, 0.12);
+  box('lightLine', T.x - 0.4, T.z - 0.4, T.w + 0.8, 0.05, Y9 - 0.22, 0.05);
+
   // Corner piers: a strong vertical edge on all four corners.
   const corner = 2.4;
   for (const [cx, cz] of [
@@ -480,6 +584,19 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
       box('limestoneWarm', T.x + T.w, z - 0.25, 0.55, 0.5, Y3 + 0.9, towerH - 2.0);
       box('bronze', T.x - 0.62, z - 0.03, 0.08, 0.06, Y3 + 0.9, towerH - 2.0);
       box('bronze', T.x + T.w + 0.54, z - 0.03, 0.08, 0.06, Y3 + 0.9, towerH - 2.0);
+    }
+  }
+
+  // A bronze feature fin every third bay breaks the 9 m stone rhythm and
+  // gives each face a vertical accent without changing the massing.
+  if (!low) {
+    for (let x = T.x + 13.5; x < T.x + T.w - 4; x += 27) {
+      box('bronze', x - 0.35, T.z - 1.0, 0.7, 1.0, Y3 + 0.9, towerH - 2.0);
+      box('bronze', x - 0.35, T.z + T.d, 0.7, 1.0, Y3 + 0.9, towerH - 2.0);
+    }
+    for (let z = T.z + 13.5; z < T.z + T.d - 4; z += 27) {
+      box('bronze', T.x - 1.0, z - 0.35, 1.0, 0.7, Y3 + 0.9, towerH - 2.0);
+      box('bronze', T.x + T.w, z - 0.35, 1.0, 0.7, Y3 + 0.9, towerH - 2.0);
     }
   }
 
@@ -511,6 +628,12 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
         box('bronze', T.x + T.w - 0.08, z - 0.06, 0.1, 0.12, y + spandrel, windowH);
       }
     }
+    // A mid-height transom gives every window a second line, so the ribbon is
+    // not one flat sheet of glass.
+    box('bronze', T.x + 0.3, T.z - 0.03, T.w - 0.6, 0.06, y + spandrel + windowH * 0.58, 0.06);
+    box('bronze', T.x + 0.3, T.z + T.d - 0.03, T.w - 0.6, 0.06, y + spandrel + windowH * 0.58, 0.06);
+    box('bronze', T.x - 0.03, T.z + 0.3, 0.06, T.d - 0.6, y + spandrel + windowH * 0.58, 0.06);
+    box('bronze', T.x + T.w - 0.03, T.z + 0.3, 0.06, T.d - 0.6, y + spandrel + windowH * 0.58, 0.06);
     // Bronze floor band and a warm cove line under it.
     box('bronzeDark', T.x - 0.12, T.z - 0.12, T.w + 0.24, 0.24, y + SUITE_H - 0.22, 0.22);
     box('lightLine', T.x - 0.16, T.z - 0.16, T.w + 0.32, 0.05, y + SUITE_H - 0.28, 0.05);
@@ -684,6 +807,9 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
 
   const dayGlow: Partial<Record<MatKey, number>> = {
     lobbyGlass: 0.3,
+    lobbyGlow: 0.85,
+    soffit: 0.38,
+    bridgeGlass: 0.22,
     residenceGlass: 0.16,
     amber: 0.5,
     lightLine: 0.9,
@@ -691,12 +817,19 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
     accentBlue: 0.9,
     water: 0.35,
   };
+  const nightGain: Partial<Record<MatKey, number>> = {
+    residenceGlass: 1.5,
+    lobbyGlass: 1.1,
+    lobbyGlow: 1.3,
+    soffit: 0.9,
+    bridgeGlass: 1.4,
+  };
   const setNightBoost = (boost: number) => {
     const b = Math.max(0, Math.min(1, boost));
     for (const key of Object.keys(dayGlow) as MatKey[]) {
       const material = MAT[key];
       const base = dayGlow[key] ?? 0;
-      material.emissiveIntensity = base + b * (key === 'residenceGlass' ? 1.5 : key === 'lobbyGlass' ? 1.1 : 0.7);
+      material.emissiveIntensity = base + b * (nightGain[key] ?? 0.7);
     }
     MAT.amber.emissiveIntensity = 0.5 + b * 1.2;
     MAT.lightLine.emissiveIntensity = 0.9 + b * 1.4;
