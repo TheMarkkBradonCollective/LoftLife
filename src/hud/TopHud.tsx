@@ -19,7 +19,8 @@ import type { ResolvedHudElement } from './hudLayoutTypes';
 export interface TopHudProps {
   locationTitle: string;
   locationSub: string;
-  presence: number;
+  locationCount: number;
+  locationCapacity: number;
   connection: string;
   online: boolean;
   syncState: 'local' | 'saving' | 'synced' | 'error';
@@ -74,7 +75,8 @@ const CONNECTION_LABEL: Record<string, string> = {
 export const TopHud: React.FC<TopHudProps> = ({
   locationTitle,
   locationSub,
-  presence,
+  locationCount,
+  locationCapacity,
   connection,
   online,
   syncState,
@@ -107,6 +109,7 @@ export const TopHud: React.FC<TopHudProps> = ({
 }) => {
   // "Live" is only the connected socket. An unknown or dropped state must not
   // borrow that word, which is what left a yellow dot next to a false Live.
+  const occupancyLabel = `${String(Math.max(0, Math.floor(locationCount))).padStart(2, '0')}/${String(Math.max(0, Math.floor(locationCapacity))).padStart(2, '0')}`;
   const connectionLabel = !online
     ? 'Solo'
     : connection === 'connected'
@@ -186,13 +189,11 @@ export const TopHud: React.FC<TopHudProps> = ({
                 <CloudOff className="w-4 h-4" aria-hidden="true" />
               </button>
             )}
-            {online && (
-              <span className="ll-hud-chip px-1 text-xs" title={`${presence} online`}>
-                <Users className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className="text-xs font-semibold">{presence}</span>
-                <span className="text-xs font-semibold">{connectionLabel}</span>
-              </span>
-            )}
+            <span className="ll-hud-chip px-1 text-xs" title={`${locationCount} of ${locationCapacity} players in this location`} aria-label={`${occupancyLabel} players in this location`} data-hud="occupancy">
+              <Users className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="text-xs font-semibold tabular-nums">{occupancyLabel}</span>
+              <span className="text-xs font-semibold">{connectionLabel}</span>
+            </span>
             {partyInvite && (
               <button
                 type="button"
@@ -275,11 +276,9 @@ export const TopHud: React.FC<TopHudProps> = ({
         )}
         <span
           className="ll-hud-chip mt-1 text-xs"
-          title={online ? `Connection: ${connectionLabel}` : 'Playing locally on this device'}
-          aria-label={
-            online ? `${presence} players, ${connectionLabel}` : 'Playing locally on this device'
-          }
-          data-hud="presence"
+          title={`${locationCount} of ${locationCapacity} players in this location · ${connectionLabel}`}
+          aria-label={`${occupancyLabel} players in this location, ${connectionLabel}`}
+          data-hud="occupancy"
         >
           <span
             aria-hidden="true"
@@ -290,12 +289,8 @@ export const TopHud: React.FC<TopHudProps> = ({
             )}
           />
           <span>{connectionLabel}</span>
-          {online && (
-            <>
-              <Users className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
-              <span className="tabular-nums">{presence}</span>
-            </>
-          )}
+          <Users className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
+          <span className="tabular-nums font-semibold">{occupancyLabel}</span>
           {!compact && !conflict && syncState !== 'local' && syncState !== 'error' && (
             <span className="ml-1 inline-flex items-center gap-1 text-white/80" title={syncState === 'saving' ? 'Saving to your account' : 'Saved to your account'}>
               {syncState === 'saving' ? (
