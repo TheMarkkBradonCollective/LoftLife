@@ -262,34 +262,20 @@ test('rotated suite doors use their world rotation for collision', () => {
   assert.equal(api.doorsBlockPoint([alongZ.doorRig], alongZ.x, alongZ.z, 0.28), false);
 });
 
-test('suite entry and bathroom doors collide in the suite with two bodies', () => {
+test('the centered south-wall room door blocks when closed and clears for two bodies when open', () => {
   const items = [];
-  const suiteDoor = { x: -6.2, z: 5.0 };
-  const into = { x: -1, z: 0 };
-  const suiteWalk = (open, bathOpen) => (x, z) =>
-    api.isWorldPosWalkable(x, z, items, 0.25, open, bathOpen);
+  const start = { x: 0, z: 4.2 };
+  const outward = { x: 0, z: 1 };
+  const roomWalk = (open) => (x, z) => api.isWorldPosWalkable(x, z, items, 0.25, open);
 
-  const closed = [walk(suiteDoor, into, 1.6, suiteWalk(false, true)), walk(suiteDoor, into, 1.6, suiteWalk(false, true))];
-  for (const result of closed) {
-    assert.equal(result.blocked, true);
-    assert.ok(result.x > -6.85, `blocked inside the suite (x=${result.x.toFixed(3)})`);
-  }
-  const open = [walk(suiteDoor, into, 1.6, suiteWalk(true, true)), walk(suiteDoor, into, 1.6, suiteWalk(true, true))];
-  for (const result of open) {
-    assert.ok(result.x < -6.9, `crossed an open suite entry (x=${result.x.toFixed(3)})`);
-  }
+  for (const x of [-1.5, 1.5]) {
+    const closed = walk({ x, z: start.z }, outward, 1.5, roomWalk(false));
+    assert.equal(closed.blocked, true, 'closed door holds the player inside');
+    assert.ok(closed.z <= 4.75, `player remains inside at z=${closed.z.toFixed(3)}`);
 
-  const bathStart = { x: 5.05, z: -2.3 };
-  const bathInto = { x: 0, z: -1 };
-  const bathWalk = (bathOpen) => (x, z) => api.isWorldPosWalkable(x, z, items, 0.25, true, bathOpen);
-  const bathClosed = [walk(bathStart, bathInto, 2.0, bathWalk(false)), walk(bathStart, bathInto, 2.0, bathWalk(false))];
-  for (const result of bathClosed) {
-    assert.equal(result.blocked, true);
-    assert.ok(result.z > -2.95, `bathroom leaf held both players out (z=${result.z.toFixed(3)})`);
-  }
-  const bathOpen = [walk(bathStart, bathInto, 2.0, bathWalk(true)), walk(bathStart, bathInto, 2.0, bathWalk(true))];
-  for (const result of bathOpen) {
-    assert.ok(result.z < -3.4, `both players entered the bathroom (z=${result.z.toFixed(3)})`);
+    const open = walk({ x, z: start.z }, outward, 1.2, roomWalk(true));
+    assert.equal(open.blocked, false, 'open door clears the threshold');
+    assert.ok(open.z > 5.2, `player crosses the south-wall doorway at z=${open.z.toFixed(3)}`);
   }
 });
 

@@ -1530,120 +1530,16 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
   const handleChangeLocation = useCallback(
     (next: WorldLocation) => {
-      // FRIENDR clean-room foundation: the legacy Meridian/city is no longer
-      // a playable destination. Keep the room renderer and player systems.
       if (next !== 'room') {
         showHint('The world is being rebuilt from one room outward.');
         return;
       }
-      if (!gameplayAllowed && next !== 'room') {
-        showHint(MOBILE_GAMEPLAY_MESSAGE);
-        return;
-      }
-      // TheCity is under development. Hotel, rooms and the new amenities stay
-      // open; the gateway enforces the same rule server-side.
-      if (next === 'world' && !session.worldAccess.allowed) {
-        showHint(`${session.worldAccess.title} · ${session.worldAccess.message}`);
-        return;
-      }
-      sfx.playToggle(next === 'world');
-      setLocation(next);
+      sfx.playToggle(false);
+      setLocation('room');
       setNpcChat(null);
-      if (next !== 'room') {
-        setMode('walk');
-        setSelectedUid(null);
-        setPlacingCatalogId(null);
-        setMovingUid(null);
-      }
-      if (next !== 'world') {
-        setCityMapOpen(false);
-      }
-      if (next === 'world') {
-        showHint(
-          touchDevice
-            ? 'Main City · Tap the street to walk · Tap the Hotel doors for Keycard / Intercom'
-            : 'Main City · Walk to Hotel Main Entrance & press E for Keycard / Guest Intercom'
-        );
-      } else if (next === 'lobby') {
-        showHint(
-          'LoftLife Meridian · Arrival hall, reception, lobby bar, shops and the atrium lifts to every level'
-        );
-      } else if (next === 'casino') {
-        showHint(
-          'Entertainment Floor 2 · Theatre, nightclub, free-chip casino, cannabis lounge, arcade and live music'
-        );
-      } else if (next === 'marketplace') {
-        showHint(
-          'The Marketplace (B1) · Fashion Row, Beauty Row, Home & Living, the food hall and the metro concourse'
-        );
-      } else if (next === 'rooftop') {
-        showHint('The Roof · Pool, bar, lounge, cabanas, decks and sky garden');
-      } else if (next === 'food_court') {
-        showHint('Meridian Cafeteria · Service counters, shared seating and tray return');
-      } else if (next === 'restrooms') {
-        showHint('Public Restrooms · Women, men and a family/accessible room');
-      } else if (next === 'offices') {
-        showHint('Casino Offices · Security, managers, meeting room and the staff break room');
-      } else if (next === 'boutique') {
-        showHint('Meridian Boutique · Clothing racks, gifts and the fitting rooms');
-      } else if (next === 'airport') {
-        showHint('TheCity International Airport · Check in at a counter, clear security, then find your gate');
-      } else if (next === 'clothing_store') {
-        showHint('LoftLife Threads · Browse racks and mannequins, then purchase at the checkout counter');
-      } else if (next === 'hallway') {
-        setActiveResident(null);
-        showHint(`Floor ${hallwayFloor} Hallway · Find a numbered suite door or ride the elevator`);
-      } else if (next === 'room') {
-        setActiveResident(null);
-        setHallwayFloor(playerSuiteFloor);
-        showHint(
-          touchDevice
-            ? `${roomName} (Suite ${playerSuiteNumber}) · Tap the West door for your Keycard`
-            : `${roomName} (Suite ${playerSuiteNumber}) · Walk to West door & press E for Keycard`
-        );
-      }
     },
-    [
-      gameplayAllowed,
-      hallwayFloor,
-      playerSuiteFloor,
-      playerSuiteNumber,
-      roomName,
-      session.worldAccess,
-      showHint,
-      touchDevice,
-    ]
+    [showHint]
   );
-
-  useEffect(() => {
-    if (!activeResident || activeResident.status !== 'Guest stay') return;
-    const live = session.guestLayouts.find((layout) => layout.userId === activeResident.id && !layout.reset);
-    if (!live) {
-      // A live layout is only sent when the guest room changes. Absence is not
-      // an eviction; wait for an explicit reset before leaving the room.
-      const reset = session.guestLayouts.some(
-        (layout) => layout.userId === activeResident.id && layout.reset
-      );
-      if (!reset) return;
-      setActiveResident(null);
-      setHallwayFloor(activeResident.floor);
-      setLocation('hallway');
-      showHint('That guest left. Their room has been reset.');
-      return;
-    }
-    setActiveResident((prev) => {
-      if (!prev || prev.id !== live.userId || prev.items === live.items) return prev;
-      return {
-        ...prev,
-        items: live.items,
-        mood: live.mood as LightingMood,
-        surfaces: {
-          floor: live.surfaces.floor as RoomSurfaceConfig['floor'],
-          wall: live.surfaces.wall as RoomSurfaceConfig['wall'],
-        },
-      };
-    });
-  }, [session.guestLayouts, activeResident, showHint]);
 
   const handleEnterGuestRoom = useCallback(() => {
     if (session.status !== 'guest') return;
