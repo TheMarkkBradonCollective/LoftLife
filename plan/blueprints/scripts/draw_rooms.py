@@ -3,8 +3,8 @@
 Two pages, not one page per shop. Shops that are the same (twins) share one
 form, the same way the lift car page covers every car in the building.
 
-  the-promenade-shop-room-v1.png       default form, 12 x 10, cap 18, 14 shops
-  the-promenade-shop-room-big-v1.png   big form, 16 x 10, cap 24, 3 shops
+  the-promenade-shop-room-v2.png       default form, 12 x 10, cap 18, 14 shops
+  the-promenade-shop-room-big-v2.png   big form, 16 x 10, cap 24, 3 shops
 
 One door only: the mall door. No back door, no staff door.
 Black and white, walls and doors only, no furniture.
@@ -139,7 +139,7 @@ def shop_form(big):
     d.line([130 + 5 * S, syv - 6, 130 + 5 * S, syv + 6], fill=INK, width=3)
     d.text((130 + 5 * S + 12, syv - 10), "5 units", font=font(15), fill=INK)
 
-    name = "the-promenade-shop-room-big-v1.png" if big else "the-promenade-shop-room-v1.png"
+    name = "the-promenade-shop-room-big-v2.png" if big else "the-promenade-shop-room-v2.png"
     img.save("files/" + name)
 
 
