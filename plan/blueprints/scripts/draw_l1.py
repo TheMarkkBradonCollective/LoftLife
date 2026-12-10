@@ -1,10 +1,12 @@
-"""Draw Level 1 (L1), Level 2 (L2) and the wings, page one of each.
+"""Draw Level 1 (L1), Level 2 (L2) and the two wings, page one of each.
 
 L1 and L2 are the same layout: 120 x 80, wider east to west than the LL, the same
 80 north to south. The wings are separate rooms, each 140 x 80.
 """
 
 from PIL import Image, ImageDraw, ImageFont
+
+from plan_facts import draw_facts
 
 INK = (38, 40, 46)
 WALL = (44, 47, 55)
@@ -87,11 +89,13 @@ class Page:
             self.d.arc([self.px(x - half), self.py(hinge - half),
                         self.px(x + half), self.py(hinge + half)], a0, a1, fill=INK, width=2)
 
-    def notes(self, lines, legend, y):
+    def notes(self, lines, legend, y, facts=None):
         for line in lines:
             self.d.text((self.OX, y), line, font=font(15), fill=GREY)
             y += 27
         y += 16
+        if facts:
+            y = draw_facts(self.d, self.OX, y, facts) + 22
         sw = 22
         x = self.OX
         for name, col in legend:
@@ -112,8 +116,9 @@ class Page:
 LEGEND = [("Wall", WALL), ("Door and swing", INK), ("Lift doors", (214, 222, 232))]
 
 
-def lobby_page(title, sub, notes, path, north_wing=False, cap="1,450"):
-    p = Page("THE PROMENADE  -  " + title, sub, 6.5, 130, 260, 1140)
+def lobby_page(title, sub, notes, path, north_wing=False, cap="1,450", facts=None):
+    """The lobby floor. L1 has main doors; L2 has a north wing instead."""
+    p = Page("THE PROMENADE  -  " + title, sub, 6.5, 130, 260, 1400)
 
     p.box(0, 0, 120, 80, fill=F_OPEN)
     p.box(0, 0, 120, 80, outline=WALL, width=5)
@@ -122,10 +127,12 @@ def lobby_page(title, sub, notes, path, north_wing=False, cap="1,450"):
     p.run_v(120, 0, 80, [(c, 8) for c in WING_DOORS])
 
     if north_wing:
+        # no main doors on this floor: three double doors into the north wing
         p.run_h(0, 0, 120, [(c, 8) for c in NORTH_DOORS])
         for c in NORTH_DOORS:
             p.double_door_h(c, 8, 0, -1)
     else:
+        # front doors: mat, opening, 4 leaves with swing arcs
         p.box(54, 1.9, 66, 5.2, fill=(233, 227, 215))
         p.box(54, 0, 66, 0.6, fill=F_OPEN)
         for i in range(4):
@@ -133,10 +140,12 @@ def lobby_page(title, sub, notes, path, north_wing=False, cap="1,450"):
             p.d.line([p.px(hinge), p.py(0.5), p.px(hinge), p.py(3.5)], fill=INK, width=2)
             p.d.arc([p.px(hinge - 3), p.py(0.5 - 3), p.px(hinge + 3), p.py(0.5 + 3)], 0, 90, fill=INK, width=2)
 
+    # wing doors: three double doors each side, swinging into the wings
     for c in WING_DOORS:
         p.double_door_v(c, 8, 0, -1)
         p.double_door_v(c, 8, 120, 1)
 
+    # lift doors: 4 double sliding doors in the bottom wall
     for cxs in LIFT_DOORS:
         p.box(cxs - 2, 79.3, cxs + 2, 80.7, fill=F_OPEN, outline=(70, 84, 104), width=2)
         p.d.line([p.px(cxs - 2), p.py(78.9), p.px(cxs - 0.25), p.py(78.9)], fill=(70, 84, 104), width=3)
@@ -160,7 +169,7 @@ def lobby_page(title, sub, notes, path, north_wing=False, cap="1,450"):
     p.label(14, 40, "TO WEST WING", size=11, bold=True, fill=(120, 116, 104))
     p.label(106, 40, "TO EAST WING", size=11, bold=True, fill=(120, 116, 104))
 
-    p.notes(notes, LEGEND, 820)
+    p.notes(notes, LEGEND, 820, facts)
     p.save(path)
 
 
@@ -177,7 +186,18 @@ lobby_page(
         "No shops on this floor. The desk and the lounges are on page two.",
         "Page one is the shell: walls, openings and the lift doors.",
     ],
-    "files/the-promenade-l1-plan-v3.png",
+    "files/the-promenade-l1-plan-v4.png",
+    facts=[
+        ("Level", "Level 1 (L1)"),
+        ("Size", "120 x 80 units"),
+        ("Capacity", "1,450 players"),
+        ("Front doors", "12 wide, dead centre on the north wall"),
+        ("Wing doors", "3 double doors each side, 8 wide, at 20, 40, 60"),
+        ("Lifts", "E1 to E4, south wall. LL to roof. 10 players per car"),
+        ("Wings", "West and east, 140 x 80 each, cap 1,690 each"),
+        ("Shops", "None on this floor. The shops are on the LL"),
+        ("Cost", "55,100 G"),
+    ],
 )
 
 lobby_page(
@@ -192,17 +212,29 @@ lobby_page(
         "4 lift doors in the bottom wall, in the same spot as the LL and L1.",
         "No shops on this floor. The desk and the lounges are on page two.",
     ],
-    "files/the-promenade-l2-plan-v4.png",
+    "files/the-promenade-l2-plan-v5.png",
     north_wing=True,
+    facts=[
+        ("Level", "Level 2 (L2)"),
+        ("Size", "120 x 80 units"),
+        ("Capacity", "1,450 players"),
+        ("Front doors", "None. The way in is the lifts"),
+        ("Wing doors", "3 north at 20, 60, 100. 3 each side at 20, 40, 60"),
+        ("Lifts", "E1 to E4, south wall. LL to roof. 10 players per car"),
+        ("Wings", "West and east 140 x 80, cap 1,690. North 120 x 80, cap 1,450"),
+        ("Shops", "None on this floor. The shops are on the LL"),
+        ("Cost", "55,100 G"),
+    ],
 )
 
 
-def wing(name, doors_x, into, path, cap="1,690", level="L1"):
+# --------------------------------------------------------------- wings
+def wing(name, doors_x, into, path, cap="1,690", level="L1 and L2", facts=None):
     w = Page(
         "THE PROMENADE  -  %s  -  %s" % (name, level.upper()),
         ["On %s. Its own room, 140 x 80. The same 80 north to south as L1." % level,
          "Page one: the shell. The way in is three double doors from the lobby."],
-        6.0, 110, 260, 1200,
+        6.0, 110, 260, 1460,
     )
     w.box(0, 0, 140, 80, fill=F_OPEN)
     w.box(0, 0, 140, 80, outline=WALL, width=5)
@@ -227,22 +259,40 @@ def wing(name, doors_x, into, path, cap="1,690", level="L1"):
         "Same 80 north to south as L1. Wider east to west.",
         "Three double doors in the %s wall, at 20, 40 and 60. They lead to the lobby." % side,
         "Page one is the shell. Furniture, if any, goes on page two.",
-    ], [("Wall", WALL), ("Door and swing", INK)], 780)
+    ], [("Wall", WALL), ("Door and swing", INK)], 780, facts)
     w.save(path)
 
 
-wing("WEST WING", 140, -1, "files/the-promenade-l1-west-wing-v1.png", level="L1")
-wing("EAST WING", 0, 1, "files/the-promenade-l1-east-wing-v1.png", level="L1")
-wing("WEST WING", 140, -1, "files/the-promenade-l2-west-wing-v1.png", level="L2")
-wing("EAST WING", 0, 1, "files/the-promenade-l2-east-wing-v1.png", level="L2")
+def wing_facts(name, level, side, cost):
+    return [
+        ("Level", level),
+        ("Size", "140 x 80 units"),
+        ("Capacity", "1,690 players"),
+        ("Doors", "3 double doors, 8 wide, in the %s wall at 20, 40, 60" % side),
+        ("Leads to", "The %s lobby" % level),
+        ("Lifts", "None in the wing. Use the lobby lifts, 10 per car"),
+        ("Rooms", "None. The wing is one open room"),
+        ("Cost", cost),
+    ]
 
 
+wing("WEST WING", 140, -1, "files/the-promenade-l1-west-wing-v2.png", level="L1",
+     facts=wing_facts("WEST WING", "L1", "east", "26,200 G"))
+wing("EAST WING", 0, 1, "files/the-promenade-l1-east-wing-v2.png", level="L1",
+     facts=wing_facts("EAST WING", "L1", "west", "26,200 G"))
+wing("WEST WING", 140, -1, "files/the-promenade-l2-west-wing-v2.png", level="L2",
+     facts=wing_facts("WEST WING", "L2", "east", "26,200 G"))
+wing("EAST WING", 0, 1, "files/the-promenade-l2-east-wing-v2.png", level="L2",
+     facts=wing_facts("EAST WING", "L2", "west", "26,200 G"))
+
+
+# ----------------------------------------------------------- north wing
 def north_wing_page():
     w = Page(
         "THE PROMENADE  -  NORTH WING  -  L2",
         ["On L2. Its own room, 120 x 80. The same width and depth as L2.",
          "Page one: the shell. The way in is three double doors from L2."],
-        6.5, 130, 260, 1140,
+        6.5, 130, 260, 1400,
     )
     w.box(0, 0, 120, 80, fill=F_OPEN)
     w.box(0, 0, 120, 80, outline=WALL, width=5)
@@ -264,8 +314,17 @@ def north_wing_page():
         "No main doors here. The way in is through L2.",
         "Nothing else is built here yet.",
         "Page one is the shell. Furniture, if any, goes on page two.",
-    ], [("Wall", WALL), ("Door and swing", INK)], 820)
-    w.save("files/the-promenade-l2-north-wing-v1.png")
+    ], [("Wall", WALL), ("Door and swing", INK)], 820, [
+        ("Level", "L2"),
+        ("Size", "120 x 80 units"),
+        ("Capacity", "1,450 players"),
+        ("Doors", "3 double doors, 8 wide, in the south wall at 20, 60, 100"),
+        ("Leads to", "L2"),
+        ("Lifts", "None in the wing. Use the L2 lifts, 10 per car"),
+        ("Rooms", "None. The wing is one open room"),
+        ("Cost", "23,200 G"),
+    ])
+    w.save("files/the-promenade-l2-north-wing-v2.png")
 
 
 north_wing_page()
