@@ -1,9 +1,9 @@
 name: Deploy LoftLife to Cloudflare
 
+# Production deploy is manual only. A merge to main must not publish the live
+# game; run this workflow from the Actions tab when a deploy is authorised.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 jobs:
   deploy:
