@@ -42,6 +42,8 @@ export interface PlanRoom {
   name: string;
   kind: string;
   rect: Rect;
+  /** Public service rooms (for example the atrium restrooms) get a frontage. */
+  access?: string;
 }
 
 export type Theme =
@@ -53,6 +55,9 @@ export type Theme =
 /** What a plan room is, read from its id and name. */
 export function themeFor(space: { id: string; name: string; kind: string }): Theme {
   const n = `${space.id} ${space.name}`.toLowerCase();
+  // Reception and the service desks are front desks whether the plan files
+  // them as service or as an open amenity in the atrium.
+  if (/reception|front desk|frontdesk|concierge|guest services|journey desk/.test(n)) return 'frontdesk';
   if (space.kind === 'service') {
     if (n.includes('kitchen') || n.includes('bakery')) return 'kitchen';
     if (n.includes('loading')) return 'dock';
@@ -69,15 +74,20 @@ export function themeFor(space: { id: string; name: string; kind: string }): The
   if (n.includes('nightclub')) return 'club';
   if (n.includes('dj stage')) return 'dj';
   if (n.includes('music')) return 'music';
+  // "Arcade & Competition Hall" is an arcade, not an arena: check the arcade
+  // word first so the giant arena screen is not built in the cabinet hall.
+  if (n.includes('arcade') || n.includes('game lounge')) return 'arcade';
   if (n.includes('competition') || n.includes('arena')) return 'arena';
+  // "Private Gaming Salon" is a private table room, not a sofa salon: the
+  // hyphen-only check missed it and left the salons without a game.
+  if (n.includes('private') && (n.includes('gaming') || n.includes('poker'))) return 'highlimit';
   if (n.includes('vip') || n.includes('private salon') || n.includes('private-room') || n.includes('private dining')) return 'vip';
   if (n.includes('high-limit')) return 'highlimit';
   if (n.includes('gaming hall') || n.includes('poker')) return 'casino';
   if (n.includes('food hall') || n.includes('food-hall')) return 'foodhall';
   if (n.includes('bar') && !n.includes('barber')) return 'bar';
-  if (n.includes('arcade') || n.includes('game lounge')) return 'arcade';
   if (n.includes('café') || n.includes('cafe') || n.includes('dining') || n.includes('restaurant') || n.includes('grill') || n.includes('kitchen')) return 'dining';
-  if (n.includes('spa') || n.includes('treatment') || n.includes('wellness') || n.includes('sauna')) return 'spa';
+  if (/\bspa\b/.test(n) || n.includes('treatment') || n.includes('wellness') || n.includes('sauna')) return 'spa';
   if (n.includes('salon') || n.includes('barber') || n.includes('makeup') || n.includes('nail') || n.includes('beauty') || n.includes('fragrance') || n.includes('style studio')) return 'beauty';
   if (n.includes('furniture') || n.includes('living') || n.includes('lighting') || n.includes('interior design') || n.includes('home')) return 'home';
   if (
@@ -416,11 +426,15 @@ export function shopfront(parent: THREE.Object3D, room: PlanRoom, front: Opening
   const faceOff = 0.125;
   const neon = ['club', 'dj', 'arcade', 'arena', 'music'].includes(theme);
   // Fascia sign.
-  const fw = Math.min(len - 0.6, Math.max(3.2, front.width + 2.6));
-  const fy = Math.min(wallHeight - 0.55, 3.25);
+  // Keep the sign inside the doorway sight line and close to the 512:96
+  // texture ratio. The old 6.6 m plate stretched the text and ran off both
+  // edges of the screen when the player stood at the door.
+  const fw = Math.min(len - 0.6, Math.max(3.0, front.width - 0.4));
+  const signHeight = Math.min(0.72, Math.max(0.4, fw / 5.33));
+  const fy = Math.min(wallHeight - signHeight / 2 - 0.06, 2.86);
   const fc = Math.min(Math.max(front.at, f.from + fw / 2 + 0.2), f.to - fw / 2 - 0.2);
   const sp = onFace(room.rect, front.side, fc, faceOff + 0.02);
-  panel(parent, signMat(room.name, undefined, neon ? 'neon' : 'walnut'), fw, 0.62, sp.x, fy, sp.z, sp.ry);
+  panel(parent, signMat(room.name, undefined, neon ? 'neon' : 'walnut'), fw, signHeight, sp.x, fy, sp.z, sp.ry);
   // Bronze portal.
   const jambs = [front.at - front.width / 2 - 0.07, front.at + front.width / 2 + 0.07];
   for (const t of jambs) {
@@ -563,8 +577,13 @@ export function finishRoom(parent: THREE.Object3D, upper: THREE.Object3D, room: 
   const theme = themeFor(room);
   const r = room.rect;
   floorFinish(parent, theme, r);
-  const publicRoom = room.kind !== 'service' && room.kind !== 'circulation' && room.kind !== 'suite' && room.kind !== 'core';
-  if (publicRoom && options.front) shopfront(parent, room, options.front, options.wallHeight, theme);
+  const publicRoom =
+    room.kind !== 'service' && room.kind !== 'circulation' && room.kind !== 'suite' && room.kind !== 'core';
+  // A public restroom is a destination too: name it and frame its door instead
+  // of leaving a plain white box in the hall.
+  if ((publicRoom || room.access === 'public') && options.front) {
+    shopfront(parent, room, options.front, options.wallHeight, theme);
+  }
   const back: Side = options.front ? opposite[options.front.side] : 'north';
   if (['fashion', 'beauty', 'market', 'home', 'library'].includes(theme) && r.w >= 5 && r.d >= 5) stockedWall(parent, room, back, theme);
   const cx = r.x + r.w / 2;
@@ -707,13 +726,16 @@ function furnishEvent(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanR
     range: 3.4,
   });
 
-  // Banquet rounds, leaving the aisles and the entrance clear.
+  // Banquet rounds, leaving the aisles and the entrance clear. A shallow
+  // gathering room holds the stage only; a round placed past its depth would
+  // sit in the next room.
   const twoColumns = W >= 11;
   const radius = twoColumns ? 0.85 : 0.75;
   const fromBack = 6.4;
-  const rows = Math.max(1, Math.floor((D - fromBack - 1.8) / 3.4));
+  const lastRow = D - 1.8;
+  const rows = lastRow < fromBack ? 0 : Math.max(1, Math.floor((lastRow - fromBack) / 3.4) + 1);
   for (let row = 0; row < rows; row += 1) {
-    const v = fromBack + row * 3.4;
+    const v = Math.min(lastRow, fromBack + row * 3.4);
     const columns = twoColumns ? [0.3, 0.7] : [0.5];
     for (const u of columns) {
       const p = roomPoint(room, options, u, v);
@@ -1077,6 +1099,30 @@ function furnishFrontDesk(parent: THREE.Object3D, room: PlanRoom, sink: FinishSi
     const seat = localPoint(p, sx, -0.62);
     stool(parent, seat.x, seat.z);
   }
+  // Finished feature wall behind the desk: fluted walnut, bronze trim, a lit
+  // wordmark and two sconces. It gives reception a clear identity from the
+  // arrival hall instead of a blank masonry face.
+  {
+    const fw = roomPoint(room, options, 0.5, 0.14);
+    const wall = new THREE.Group();
+    wall.position.set(fw.x, 0, fw.z);
+    wall.rotation.y = fw.face;
+    const fwW = Math.min(W - 1.2, 7.2);
+    block(wall, M.walnut, fwW, 3.7, 0.16, 0, 0, 0.08);
+    for (let i = 0; i < 13; i += 1) {
+      const fx = -fwW / 2 + 0.3 + ((fwW - 0.6) / 12) * i;
+      block(wall, M.bronze, 0.045, 3.55, 0.05, fx, 0.05, 0.19);
+    }
+    block(wall, M.bronze, fwW + 0.12, 0.08, 0.22, 0, 3.7, 0.06);
+    block(wall, M.bronze, fwW + 0.12, 0.08, 0.22, 0, 0, 0.06);
+    block(wall, F.cove, fwW - 0.5, 0.06, 0.06, 0, 3.55, 0.23);
+    panel(wall, signMat('MERIDIAN', 'Front Desk · Check-in · Concierge'), Math.min(fwW - 1.4, 4.6), 0.9, 0, 2.62, 0.23, 0);
+    for (const sx of [-fwW / 2 + 0.75, fwW / 2 - 0.75]) {
+      block(wall, M.bronze, 0.16, 0.62, 0.1, sx, 2.1, 0.22);
+      block(wall, F.cove, 0.12, 0.5, 0.04, sx, 2.16, 0.29);
+    }
+    parent.add(wall);
+  }
   // Fascia sign above the desk, on the back wall.
   const fs = roomPoint(room, options, 0.5, 0.32);
   panel(parent, signMat(room.name, 'Meridian guest services'), Math.min(W - 2, 4.2), 0.6, fs.x, Math.min(options.wallHeight - 0.5, 2.9), fs.z, fs.face);
@@ -1211,7 +1257,13 @@ function furnishMusic(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanR
   const sw = Math.min(W - 3, 16);
   block(g, M.walnut, sw, 0.9, 5, 0, 0, 0);
   block(g, M.bronze, sw + 0.1, 0.06, 0.1, 0, 0.9, 2.5);
-  block(g, F.velvet, sw, Math.min(options.ceilingHeight - 1.5, 4.6), 0.12, 0, 0.9, -2.45);
+  block(g, F.charcoal, sw, Math.min(options.ceilingHeight - 1.5, 4.6), 0.12, 0, 0.9, -2.45);
+  // A dark projection screen with a bronze frame and a warm lit strip, so the
+  // back of the stage reads as a venue wall, not a blank board.
+  const screenW = Math.min(sw * 0.82, 10);
+  block(g, M.bronze, screenW + 0.24, 1.7, 0.1, 0, 3.3, -2.33);
+  block(g, F.charcoal, screenW, 1.46, 0.08, 0, 3.3, -2.38);
+  block(g, F.cove, screenW, 0.06, 0.06, 0, 2.5, -2.28);
   for (const sx of [-1, 1]) {
     block(g, F.black, 1.2, 2.6, 1.0, sx * (sw / 2 + 0.9), 0, 1.6);
     block(g, F.charcoal, 1.0, 0.7, 0.9, sx * (sw / 2 - 1.2), 0.9, 1.6);
@@ -1247,6 +1299,18 @@ function furnishMusic(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanR
     t.add(lamp);
   }
   upper.add(t);
+  // Dance floor between the stage and the door, with side banquettes. They
+  // give the venue a floor and a crowd edge instead of open boards.
+  const r = room.rect;
+  const dance = roomPoint(room, options, 0.5, D * 0.52);
+  flat(parent, F.charcoal, Math.min(W - 5, 9), Math.min(D - 9, 7), dance.x, 0.02, dance.z);
+  for (const [zWall, ry] of [[r.z + 1.3, 0], [r.z + r.d - 1.3, Math.PI]] as const) {
+    for (const x of [r.x + r.w * 0.32, r.x + r.w * 0.62]) {
+      sofaLong(parent, x, zWall, ry, F.velvet);
+      addBlockerRot(sink, x, zWall, 2.4, 1.0, ry);
+      sink.seats.push({ id: `${room.id}-banquette-${Math.round(x)}-${Math.round(zWall)}`, label: 'Venue Banquette', x, z: zWall, yaw: ry, kind: 'sofa' });
+    }
+  }
   sink.anchors.push({ id: `${room.id}-stage`, label: room.name, hint: 'Catch tonight’s live set', x: stage.x + Math.sin(stage.face) * 4.2, z: stage.z + Math.cos(stage.face) * 4.2, range: 4 });
   return true;
 }
@@ -1332,6 +1396,14 @@ function furnishVip(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRoo
     }
     block(parent, F.marbleWhite, 1.6, 0.4, 1.0, cx, 0, cz);
     sink.blockers.push({ x: cx, z: cz, hw: 0.85, hd: 0.55 });
+    // A private gaming salon needs its table: the general VIP kit only adds
+    // salon sofas, which left the private rooms without a game.
+    if (/gaming|poker/i.test(room.name)) {
+      block(parent, F.felt, 3.0, 0.06, 1.5, cx, 0.82, cz);
+      block(parent, M.walnut, 0.3, 0.8, 1.3, cx, 0, cz);
+      block(parent, F.cove, 3.0, 0.03, 0.04, cx, 0.86, cz - 0.75);
+      sink.blockers.push({ x: cx, z: cz, hw: 1.7, hd: 0.9 });
+    }
   }
   // Bar cabinet on the back wall.
   const back = roomPoint(room, options, 0.5, 0.45);

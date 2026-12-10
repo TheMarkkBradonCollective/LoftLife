@@ -26,12 +26,9 @@ import {
   roomPlanFor,
   suiteNumbersOnLevel,
 } from '../shared/resort-architecture.mjs';
-import {
-  LOBBY_DOOR_GEOMETRY,
-  RESIDENTIAL_DOOR_SLOTS,
-  hallwaySlotForRoom,
-} from '../shared/hotel-door-geometry.mjs';
-import { HOTEL_FLOORS, HOTEL_FLOOR_COUNT, MAX_GUEST_ROOMS } from '../shared/hotel-layout.mjs';
+import { LOBBY_DOOR_GEOMETRY } from '../shared/hotel-door-geometry.mjs';
+import { FLOOR1_DESTINATIONS } from '../shared/meridian-floor1.mjs';
+import { HOTEL_FLOORS, HOTEL_TOTAL_ROOMS, MAX_GUEST_ROOMS, roomsOnFloor } from '../shared/hotel-layout.mjs';
 import { BUILDING_HEIGHT, MERIDIAN_PARCEL_ID } from '../shared/resort-architecture.mjs';
 import { MERIDIAN_SITE, buildingRectToWorld, parcelStudy } from '../shared/meridian-parcel.mjs';
 
@@ -90,6 +87,8 @@ for (const level of LEVELS) {
 /* ── cores and escalators ───────────────────────────────────────────────── */
 
 for (const core of Object.values(CORES)) {
+  // Retired cores stay as exterior massing and change no level.
+  if (core.retired) continue;
   if (!Array.isArray(core.serves) || core.serves.length === 0) {
     note(`core ${core.id}: serves no level`);
   }
@@ -113,7 +112,7 @@ for (const escalator of Object.values(ESCALATORS)) {
 /* ── suites ─────────────────────────────────────────────────────────────── */
 
 const suites = allSuiteNumbers();
-const expectedSuites = HOTEL_FLOORS.length * RESIDENTIAL_DOOR_SLOTS.length - 1; // 710 is the housekeeping store
+const expectedSuites = HOTEL_TOTAL_ROOMS;
 if (suites.length !== expectedSuites) {
   note(`expected ${expectedSuites} suites, found ${suites.length}`);
 }
@@ -123,7 +122,7 @@ if (new Set(suites).size !== suites.length) {
 
 for (const floor of HOTEL_FLOORS) {
   const onFloor = suiteNumbersOnLevel(floor);
-  const expected = floor === 7 ? RESIDENTIAL_DOOR_SLOTS.length - 1 : RESIDENTIAL_DOOR_SLOTS.length;
+  const expected = roomsOnFloor(floor);
   if (onFloor.length !== expected) {
     note(`floor ${floor}: ${onFloor.length} suites planned, expected ${expected}`);
   }
@@ -147,28 +146,38 @@ for (const number of suites) {
   if (!Array.isArray(plan.fixtures) || plan.fixtures.length < 10) {
     note(`suite ${number}: plan is missing fixtures`);
   }
-
-  const slot = hallwaySlotForRoom(number);
-  if (!slot) note(`suite ${number}: has no physical door slot`);
 }
 
-/* ── doors ──────────────────────────────────────────────────────────────── */
+/* ── doors and the residential loop ─────────────────────────────────────── */
 
-if (RESIDENTIAL_DOOR_SLOTS.length !== 47) {
-  note(`expected 47 residential door slots, found ${RESIDENTIAL_DOOR_SLOTS.length}`);
-}
-for (const slot of RESIDENTIAL_DOOR_SLOTS) {
-  if (!Number.isInteger(slot.index)) note(`door slot ${slot.index}: has no index`);
-  const room = `${HOTEL_FLOORS[0]}${String(slot.index + 1).padStart(2, '0')}`;
-  const resolved = hallwaySlotForRoom(room);
-  if (!resolved || resolved.index !== slot.index) {
-    note(`door slot ${slot.index}: does not resolve from room ${room}`);
+for (const floor of HOTEL_FLOORS) {
+  const level = levelByNumber(floor);
+  const spaces = levelSpaces(level);
+  const loop = spaces.find((space) => space.id === `residential-loop-${floor}`);
+  if (!loop) {
+    note(`level ${floor}: has no residential loop`);
+    continue;
+  }
+  if (!Array.isArray(loop.parts) || loop.parts.length < 4) {
+    note(`level ${floor}: the residential loop is not continuous`);
+  }
+  for (const suite of spaces.filter((space) => space.kind === 'suite')) {
+    if (!suite.door) note(`suite ${suite.id}: has no physical door`);
+    if (suite.rect.w !== 14 || suite.rect.d !== 14) {
+      note(`suite ${suite.id}: is ${suite.rect.w}×${suite.rect.d} m, expected 14×14 m`);
+    }
+  }
+  for (const part of loop.parts ?? []) {
+    if (!insideEnvelope(part)) note(`level ${floor}: a loop part leaves the building envelope`);
   }
 }
 
 const lobbyDoors = Object.entries(LOBBY_DOOR_GEOMETRY);
-if (lobbyDoors.length !== 7) {
-  note(`expected 7 lobby doors, found ${lobbyDoors.length}`);
+// Four wing mouths and the atrium restroom have leaves; every one of the 24
+// approved destinations adds its own.
+const expectedLobbyDoors = FLOOR1_DESTINATIONS.length + 5;
+if (lobbyDoors.length !== expectedLobbyDoors) {
+  note(`expected ${expectedLobbyDoors} lobby doors, found ${lobbyDoors.length}`);
 }
 for (const [id, door] of lobbyDoors) {
   if (!door.stand) {
@@ -183,8 +192,16 @@ for (const [id, door] of lobbyDoors) {
   }
 }
 const restrooms = LOBBY_DOOR_GEOMETRY['lobby:restrooms'];
-if (restrooms && !(restrooms.stand.x < restrooms.x)) {
-  note('lobby restroom stand point is on the room side of its leaf');
+if (restrooms) {
+  const corridorSide =
+    restrooms.side === 'east'
+      ? restrooms.stand.x > restrooms.x
+      : restrooms.side === 'west'
+        ? restrooms.stand.x < restrooms.x
+        : restrooms.side === 'south'
+          ? restrooms.stand.z > restrooms.z
+          : restrooms.stand.z < restrooms.z;
+  if (!corridorSide) note('lobby restroom stand point is on the room side of its leaf');
 }
 
 /* ── envelope equality (M1.2) ───────────────────────────────────────────── */
@@ -226,6 +243,6 @@ if (problems.length) {
 const liftBanks = Object.values(CORES).filter((core) => core.kind === 'elevator').length;
 console.log(
   `Meridian structure gate passed: ${LEVEL_COUNT} levels, ${suites.length} suites, ` +
-    `${RESIDENTIAL_DOOR_SLOTS.length} door slots per residential floor, ${liftBanks} lift banks, ` +
-    `${lobbyDoors.length} lobby doors, ${HOTEL_FLOOR_COUNT} floors, ${MAX_GUEST_ROOMS} guest rooms.`
+    `seven residential loops, ${liftBanks} lift banks, ` +
+    `${lobbyDoors.length} lobby doors, ${HOTEL_FLOORS.length} residential floors, ${MAX_GUEST_ROOMS} guest rooms.`
 );

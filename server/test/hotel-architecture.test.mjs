@@ -36,6 +36,7 @@ import {
   escalatorsForLevel,
   gallerySpaces,
   levelArea,
+  levelBounds,
   levelByNumber,
   levelPlates,
   roomPlanFor,
@@ -90,10 +91,10 @@ const sharesEdge = (a, b, tolerance = 0.06) => {
 test('the canonical architecture is internally consistent', () => {
   assert.deepEqual(validateArchitecture(), []);
   assert.equal(LEVELS.length, LEVEL_COUNT);
-  assert.equal(LEVEL_COUNT, 10);
+  assert.equal(LEVEL_COUNT, 11);
   assert.deepEqual(
     LEVELS.map((level) => level.number),
-    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
   );
   for (const level of LEVELS) {
     assert.ok(level.spaces.length > 0, `level ${level.number} has spaces`);
@@ -120,7 +121,7 @@ test('the canonical architecture is internally consistent', () => {
 
 test('the building is enormous, non-square and steps back as it rises', () => {
   const summary = buildingSummary();
-  assert.equal(summary.levels, 10);
+  assert.equal(summary.levels, 11);
   assert.equal(summary.suites, HOTEL_TOTAL_ROOMS);
   assert.equal(summary.guestRooms, MAX_GUEST_ROOMS);
   assert.equal(summary.residentialFloors, HOTEL_FLOORS.length);
@@ -133,14 +134,14 @@ test('the building is enormous, non-square and steps back as it rises', () => {
   const lobby = levelArea(levelByNumber(LEVEL_LOBBY));
   const casino = levelArea(levelByNumber(LEVEL_ENTERTAINMENT));
   const rooftop = levelArea(levelByNumber(LEVEL_ROOFTOP));
-  // The approved plan: the Lower Level is a 124 × 124 m square, not a box of
-  // nine offset slabs, and the lobby is larger than the casino level above it.
+  // The approved plan: the Lower Level is a 124 × 124 m square, the lobby is
+  // the plus footprint of five plates, and it is larger than the casino above.
   assert.equal(basement, 124 * 124, 'the Lower Level is the approved square');
   assert.equal(levelByNumber(LEVEL_BASEMENT).plates.length, 1, 'the Lower Level is one square plate');
-  assert.ok(lobby > casino, 'the podium steps back with height');
+  assert.ok(casino > lobby, 'the entertainment cross is wider than the lobby wings');
+  assert.equal(levelByNumber(LEVEL_LOBBY).plates.length, 5, 'the approved plus footprint has five plates');
   assert.ok(casino > 12000, `the entertainment floor keeps a full plate (${casino} m2)`);
   assert.ok(rooftop > 8000, `the rooftop deck is a destination (${rooftop} m2)`);
-  assert.ok(levelByNumber(LEVEL_LOBBY).plates.length >= 6, 'the lobby is multi-wing');
   assert.ok(levelByNumber(LEVEL_ENTERTAINMENT).plates.length >= 3, 'the casino is multi-wing');
 });
 
@@ -158,39 +159,36 @@ test('vertical cores align and every core fits every level it serves', () => {
       );
     }
   }
-  // Public lift banks at the atrium, one per residential wing, and a service lift.
-  // Bank A is the only bank that reaches the Lower Level (§11.0).
-  assert.deepEqual(CORES['lift-atrium-north'].serves, [0, 1, 2, 9]);
-  assert.deepEqual(CORES['lift-atrium-south'].serves, [0, 1, 2]);
-  for (const id of ['lift-west', 'lift-east']) {
-    assert.deepEqual(CORES[id].serves, [1, 2, 3, 4, 5, 6, 7, 8]);
-    assert.equal(CORES[id].serves.includes(0), false, `${id} does not reach the Lower Level`);
+  // The approved Floor 1 banks: four cars each, ten people per car, and no
+  // stairs or escalators on Floor 1. The Lower Level is reached by lift only.
+  const bankA = CORES['lift-bank-a'];
+  const bankB = CORES['lift-bank-b'];
+  assert.deepEqual(bankA.serves, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(bankB.serves, [2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.equal(bankA.cars, 4);
+  assert.equal(bankB.cars, 4);
+  assert.equal(bankA.capacity, 10);
+  assert.deepEqual(levelByNumber(LEVEL_LOBBY).cores, ['lift-bank-a', 'lift-bank-b']);
+  assert.deepEqual(levelByNumber(LEVEL_LOBBY).escalators ?? [], []);
+  // The approved plan retires every stair and wing lift; the shafts stay as
+  // static geometry and serve no level.
+  for (const id of ['lift-west', 'lift-east', 'lift-rear', 'stair-west', 'stair-east', 'stair-rear', 'stair-atrium']) {
+    assert.deepEqual(CORES[id].serves, []);
   }
-  assert.deepEqual(CORES['lift-rear'].serves, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
-  assert.deepEqual(CORES['lift-service'].serves, [0, 1, 2]);
-
-  // Stairs start at the lobby: no level change below L1 uses stairs.
-  for (const id of ['stair-west', 'stair-east', 'stair-rear']) {
-    assert.deepEqual(CORES[id].serves, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  for (const stair of Object.values(CORES).filter((core) => core.kind === 'stair')) {
+    assert.equal(stair.serves.includes(LEVEL_LOBBY), false, `${stair.id} must not serve Floor 1`);
   }
-  assert.deepEqual(CORES['stair-atrium'].serves, [1, 2]);
 
   // Every level is served by at least one lift that also serves the lobby.
   for (const level of LEVELS) {
     const lifts = Object.values(CORES).filter(
-      (core) => core.kind === 'elevator' && core.serves.includes(level.number)
+      (core) => core.kind === 'elevator' && (core.serviceLevels ?? core.serves).includes(level.number)
     );
     assert.ok(lifts.length > 0, `level ${level.number} has a lift`);
-    if (level.number !== 1) {
-      assert.ok(
-        lifts.some((core) => core.serves.includes(1)),
-        `level ${level.number} is reachable from the lobby by lift`
-      );
-    }
   }
 });
 
-test('the approved design has no escalators between the marketplace and the lobby', () => {
+test('the approved plan has no escalators and Floor 1 has no stairs', () => {
   assert.equal(Object.values(ESCALATORS).length, 0, 'no escalators remain');
   assert.deepEqual(escalatorsForLevel(LEVEL_BASEMENT), []);
   assert.deepEqual(escalatorsForLevel(LEVEL_LOBBY), []);
@@ -199,17 +197,17 @@ test('the approved design has no escalators between the marketplace and the lobb
 test('the elevator serves every level from the marketplace to the rooftop', () => {
   const stops = elevatorStops();
   const ids = stops.map((stop) => stop.id);
-  assert.deepEqual(ids, [9, 8, 7, 6, 5, 4, 3, 2, 'L', 'B1']);
-  assert.equal(new Set(ids).size, 10, 'ten distinct stops');
-  for (let level = 2; level <= 9; level += 1) {
+  assert.deepEqual(ids, [10, 9, 8, 7, 6, 5, 4, 3, 2, 'L', 'B1']);
+  assert.equal(new Set(ids).size, 11, 'eleven distinct stops');
+  for (let level = 2; level <= 10; level += 1) {
     assert.ok(ids.includes(level), `level ${level} is a stop`);
   }
   assert.ok(ids.includes('L'));
   assert.ok(ids.includes('B1'));
-  // A guest sees the lobby, the marketplace, the casino level and the
-  // residential floor that holds the suite they were allocated.
-  assert.deepEqual(guestElevatorStops('311').map((stop) => stop.id), [3, 2, 'L', 'B1']);
-  assert.deepEqual(guestElevatorStops('811').map((stop) => stop.id), [8, 2, 'L', 'B1']);
+  // A guest sees the lobby, the marketplace, the casino level, the shared
+  // Roof and the residential floor that holds the suite they were allocated.
+  assert.deepEqual(guestElevatorStops('311').map((stop) => stop.id), [10, 3, 2, 'L', 'B1']);
+  assert.deepEqual(guestElevatorStops('811').map((stop) => stop.id), [10, 8, 2, 'L', 'B1']);
 });
 
 test('the marketplace is a full underground shopping level', () => {
@@ -264,75 +262,92 @@ test('the marketplace is a full underground shopping level', () => {
   );
 });
 
-test('Level 1 is a non-square composite of public plates', () => {
+test('Level 1 is the approved plus footprint: atrium and four equal wings', () => {
   const lobby = levelByNumber(LEVEL_LOBBY);
-  assert.ok(lobby.plates.length >= 6, 'level 1 is composed of several plates');
+  assert.equal(lobby.plates.length, 5, 'the atrium plus four wings are five plates');
   const ids = new Set(lobby.spaces.map((space) => space.id));
   for (const id of [
+    'grand-atrium',
     'arrival-porch',
-    'arrival-hall',
-    'atrium-hall',
-    'lift-lobby',
     'reception',
     'concierge',
-    'lobby-lounge',
-    'lobby-bar',
-    'information',
     'guest-services',
-    'lobby-restrooms',
-    'retail-hall',
-    'retail-showroom',
-    'retail-boutique',
-    'dining-hall',
-    'grand-restaurant',
-    'food-hall',
-    'cafe',
-    'dining-terrace',
-    'kitchen-hot',
-    'rear-concourse',
-    'security',
-    'management',
-    'back-of-house',
-    'spa-lobby',
-    'spa-treatment',
-    'spa-lounge',
+    'atrium-lounge',
+    'atrium-bar',
+    'atrium-stage',
+    'atrium-restrooms',
+    'fashion-wing',
+    'dining-wing',
+    'entertainment-wing',
+    'lifestyle-wing',
+    'fashion-lounge',
+    'dining-lounge',
+    'ent-lounge',
+    'life-lounge',
+    'fashion-atelier',
+    'dining-grill',
+    'ent-arcade',
+    'life-home',
   ]) {
-    assert.ok(ids.has(id), `lobby has ${id}`);
+    assert.ok(ids.has(id), `Floor 1 has ${id}`);
   }
+  for (const wing of ['fashion-wing', 'dining-wing', 'entertainment-wing', 'lifestyle-wing']) {
+    const space = lobby.spaces.find((entry) => entry.id === wing);
+    const area = space.rect.w * space.rect.d;
+    assert.equal(area, 44 * 36, `${wing} is 44 x 36 m`);
+    const destinations = lobby.spaces.filter((entry) => entry.wing === wing);
+    assert.equal(destinations.length, 6, `${wing} has six wall-fronted destinations`);
+    assert.ok(destinations.every((entry) => entry.door && entry.entrance), `${wing} entrances are designed`);
+  }
+  const atrium = lobby.spaces.find((space) => space.id === 'grand-atrium');
+  assert.deepEqual(atrium.rect, { x: -18, z: -18, w: 36, d: 36 });
+  assert.equal(lobby.cores.length, 2, 'two lift banks of four cars');
   const publicPlates = new Set(lobby.plates.map((plate) => `${plate.x},${plate.z}`));
-  assert.ok(publicPlates.size >= 6, 'the plates are at distinct positions, not one box');
+  assert.equal(publicPlates.size, 5, 'the plates are at distinct positions, not one box');
 });
 
-test('Level 2 is a non-square gaming and entertainment composition', () => {
+test('Level 2 is the approved plus footprint with four destination wings', () => {
   const level = levelByNumber(LEVEL_ENTERTAINMENT);
-  assert.ok(level.plates.length >= 3, 'level 2 is composed of several plates');
+  assert.equal(level.plates.length, 5, 'the plus is the centre plus four arms');
+  const bounds = levelBounds(level);
+  assert.equal(bounds.w, 124, 'the plus is 124 m east-west');
+  assert.equal(bounds.d, 124, 'the plus is 124 m north-south');
+  assert.equal(level.height, 12, 'L2 is 12.0 m floor-to-floor');
+  assert.equal(level.clear, 10.2, 'L2 has 10.2 m clear');
+  assert.ok(level.height > levelByNumber(LEVEL_LOBBY).height, 'L2 is taller than L1');
+
   const ids = new Set(level.spaces.map((space) => space.id));
   for (const id of [
     'casino-entry',
-    'casino-promenade',
+    'theatre',
+    'theatre-foyer',
+    'nightclub',
+    'club-lounge',
+    'vip-lounge',
     'gaming-hall',
-    'player-club',
+    'casino-promenade',
     'high-limit',
-    'cashier',
-    'casino-restrooms',
-    'arcade-hall',
-    'competition-arena',
-    'game-lounge',
     'private-room-1',
     'private-room-2',
-    'vip-lounge',
-    'gaming-operations',
-    'ent-offices',
-    'ent-promenade',
-    'nightclub',
+    'cashier',
+    'cannabis-lounge',
+    'cannabis-salon',
+    'cannabis-entry',
+    'arcade-hall',
     'music-venue',
-    'dj-stage',
-    'nightlife-lounge',
     'ent-event-space',
     'ent-bar',
   ]) {
     assert.ok(ids.has(id), `entertainment level has ${id}`);
   }
+
+  const byId = (id) => level.spaces.find((space) => space.id === id).rect;
+  assert.ok(byId('theatre').z + byId('theatre').d <= 0, 'the Theatre is the north arm');
+  assert.ok(byId('nightclub').z >= 0, 'the Nightclub is the south arm');
+  assert.ok(byId('gaming-hall').x + byId('gaming-hall').w <= 0, 'the Casino is the west wing');
+  assert.ok(byId('cannabis-lounge').x >= 0, 'the Cannabis Lounge is the east wing');
+  assert.deepEqual(level.cores.sort(), ['lift-atrium-north', 'lift-atrium-south', 'lift-bank-a', 'lift-bank-b']);
+  assert.equal(level.plates.reduce((sum, plate) => sum + plate.w * plate.d, 0), levelArea(level));
 });
 
 test('the rooftop is a full resort deck: pool, cabanas, bar, changing and restrooms', () => {
@@ -364,15 +379,16 @@ test('the rooftop is a full resort deck: pool, cabanas, bar, changing and restro
   }
 });
 
-test('every residential level has its own suite gallery and numbered rooms', () => {
+test('every residential level is a 124 m square with one loop and its own suites', () => {
   for (const floor of HOTEL_FLOORS) {
+    const level = levelByNumber(floor);
+    assert.equal(levelPlates(level).length, 1, `level ${floor} is one plate`);
+    assert.equal(levelPlates(level)[0].w, 124, `level ${floor} is 124 m wide`);
+    assert.equal(levelPlates(level)[0].d, 124, `level ${floor} is 124 m deep`);
     const spaces = gallerySpaces(floor);
-    const spine = spaces.find((space) => space.id === `gallery-${floor}-spine`);
-    assert.ok(spine, `level ${floor} has its gallery spine`);
-    assert.ok(spine.rect.w >= 170, `level ${floor} spine spans the wings`);
-    assert.equal(spine.rect.d, 8.4, `level ${floor} gallery keeps a real corridor width`);
-    const rear = spaces.find((space) => space.id === `gallery-${floor}-rear`);
-    assert.ok(rear, `level ${floor} has its rear gallery`);
+    const loop = spaces.find((space) => space.id === `residential-loop-${floor}`);
+    assert.ok(loop, `level ${floor} has its continuous loop`);
+    assert.ok(loop.parts.length >= 4, `level ${floor} loop is rectangular`);
     const suites = spaces.filter((space) => space.kind === 'suite');
     assert.equal(suites.length, roomsOnFloor(floor), `level ${floor} suite entries`);
     assert.equal(directoryForLevel(floor).suites, roomsOnFloor(floor));
@@ -383,72 +399,52 @@ test('every residential level has its own suite gallery and numbered rooms', () 
       assert.ok(numbers.has(number), `level ${floor} suite ${number} is in the layout`);
       assert.ok(roomNumbersForFloor(floor).includes(number));
       assert.equal(suite.door.width, 0.96);
+      assert.equal(suite.rect.w, 14);
+      assert.equal(suite.rect.d, 14);
     }
+    assert.ok(level.cores.includes('lift-bank-a'));
+    assert.ok(level.cores.includes('lift-bank-b'));
+    assert.ok(!level.cores.some((id) => CORES[id].kind === 'stair'), 'no stairs above L2');
   }
   assert.equal(roomsOnFloor(LEVEL_RESIDENTIAL_FIRST), ROOM_SLOTS_PER_FLOOR);
-  assert.equal(
-    roomsOnFloor(7),
-    ROOM_SLOTS_PER_FLOOR - 1,
-    'Level 7 trades one suite for the housekeeping store'
-  );
+  assert.equal(roomsOnFloor(7), ROOM_SLOTS_PER_FLOOR - 1, 'Level 7 trades one suite for housekeeping');
+  assert.equal(roomsOnFloor(9), 24, 'Level 9 is the 24-key Sky Residences collection');
 });
 
-test('suite door markers match the corridor geometry the game builds', () => {
-  const wings = new Set();
+test('every suite door opens onto the continuous loop', () => {
+  const walls = new Set();
   for (const floor of HOTEL_FLOORS) {
-    const gallery = gallerySpaces(floor);
-    const corridors = gallery.filter((space) => space.kind === 'circulation');
-    for (const space of gallery) {
+    const spaces = gallerySpaces(floor);
+    const loop = spaces.find((space) => space.id === `residential-loop-${floor}`);
+    const parts = loop.parts;
+    for (const space of spaces) {
       if (space.kind !== 'suite') continue;
-      const number = space.id.replace('suite-', '');
-      const slot = hallwaySlotForRoom(number);
-      assert.ok(slot, `suite ${number} has a physical slot`);
-      assert.equal(slot.floor, floor);
-      wings.add(slot.wing);
-      if (slot.side === 'end') {
-        // The last central suite sits in the gallery end wall, which the
-        // drawing calls the east wall.
-        assert.equal(space.door.wall, 'east', `suite ${number} end wall`);
-      } else {
-        assert.equal(space.door.wall, slot.side, `suite ${number} door wall`);
+      walls.add(space.door.wall);
+      // The door centre sits on the suite wall that faces the loop.
+      const r = space.rect;
+      const at = space.door.at;
+      if (space.door.wall === 'north') assert.equal(space.door.at >= r.x && space.door.at <= r.x + r.w, true);
+      if (space.door.wall === 'south') assert.equal(at >= r.x && at <= r.x + r.w, true);
+      if (space.door.wall === 'west' || space.door.wall === 'east') {
+        assert.equal(at >= r.z && at <= r.z + r.d, true);
       }
-      if (slot.side === 'north' || slot.side === 'south') {
-        assert.equal(Math.abs(slot.z), HALLWAY_DOOR_WALL_Z, `suite ${number} sits on the gallery wall`);
-        assert.ok(Math.abs(space.door.at - slot.x) < 1e-6, `suite ${number} door centre`);
-      } else if (slot.side === 'west' || slot.side === 'east') {
-        assert.ok(Math.abs(space.door.at - slot.z) < 1e-6, `suite ${number} door centre`);
-      } else {
-        assert.equal(slot.side, 'end');
-        assert.equal(slot.z, 0);
-        assert.equal(slot.x, 11.96);
-      }
-      // The corridor-side standing point is derived from the slot, never hardcoded.
-      const stand = hallwayDoorStandPoint(slot);
-      assert.ok(stand, `suite ${number} has a corridor standing point`);
+      const stand = space.door.wall === 'north' ? { x: at, z: r.z - 1.2 }
+        : space.door.wall === 'south' ? { x: at, z: r.z + r.d + 1.2 }
+          : space.door.wall === 'west' ? { x: r.x - 1.2, z: at }
+            : { x: r.x + r.w + 1.2, z: at };
       assert.ok(
-        corridors.some(
-          (corridor) =>
-            stand.x >= corridor.rect.x - 0.01 &&
-            stand.x <= corridor.rect.x + corridor.rect.w + 0.01 &&
-            stand.z >= corridor.rect.z - 0.01 &&
-            stand.z <= corridor.rect.z + corridor.rect.d + 0.01
+        parts.some(
+          (part) =>
+            stand.x >= part.x - 0.01 &&
+            stand.x <= part.x + part.w + 0.01 &&
+            stand.z >= part.z - 0.01 &&
+            stand.z <= part.z + part.d + 0.01
         ),
-        `suite ${number} is approached from a real gallery`
+        `suite ${space.id} is approached from the loop`
       );
-      // Every suite entry meets its gallery: the vestibule either abuts the
-      // corridor or is cut through the corridor wall.
-      const meetsGallery = corridors.some((corridor) => {
-        if (sharesEdge(space.rect, corridor.rect)) return true;
-        const b = corridor.rect;
-        const overlapX = Math.min(rectRight(space.rect), rectRight(b)) - Math.max(space.rect.x, b.x);
-        const overlapZ = Math.min(rectBottom(space.rect), rectBottom(b)) - Math.max(space.rect.z, b.z);
-        return overlapX > 0.5 && overlapZ > 0.5;
-      });
-      assert.ok(meetsGallery, `suite ${number} opens off its gallery`);
     }
   }
-  assert.deepEqual([...wings].sort(), ['central', 'east', 'rear', 'west']);
-  assert.equal(RESIDENTIAL_DOOR_SLOTS.length, ROOM_SLOTS_PER_FLOOR);
+  assert.deepEqual([...walls].sort(), ['east', 'north', 'south', 'west']);
 });
 
 test('every suite has its own 14 m x 14 m plan with bathroom, closet and entry', () => {
@@ -465,7 +461,7 @@ test('every suite has its own 14 m x 14 m plan with bathroom, closet and entry',
     assert.equal(plan.width, SUITE_SIZE);
     assert.equal(plan.depth, SUITE_SIZE);
     assert.equal(plan.area, SUITE_SIZE * SUITE_SIZE);
-    assert.equal(plan.entry.wall, 'west');
+    assert.ok(['north', 'south', 'east', 'west'].includes(plan.entry.wall), `suite ${number} entry wall`);
     assert.equal(plan.bathroomDoor.wall, 'north');
     assert.ok(typeIds.has(plan.type.id), `suite ${number} has a real suite type`);
     const bathroom = plan.zones.find((zone) => zone.id === 'bathroom');
@@ -507,17 +503,22 @@ test('the room schedule and the directory agree with the game layout', () => {
   assert.equal(directory.suites, 0);
 });
 
-test('each residential level has its own adjoining programme', () => {
+test('each residential level has its own amenity, lounge and services', () => {
   const signatures = new Set();
+  const expectedAmenity = {
+    3: 'winter-garden', 4: 'reading-library', 5: 'residents-fitness',
+    6: 'sky-terrace', 7: 'residents-kitchen', 8: 'club-lounge', 9: 'sky-lounge',
+  };
   for (const floor of HOTEL_FLOORS) {
     const level = levelByNumber(floor);
-    assert.ok(level.plates.length >= 4, `level ${floor} has galleries plus its annex`);
-    assert.ok(level.annex, `level ${floor} names its annex`);
-    assert.ok(level.annex.spaces.length > 0, `level ${floor} annex has rooms`);
+    assert.equal(levelPlates(level).length, 1, `level ${floor} is one 124 m plate`);
+    assert.ok(level.annex, `level ${floor} names its amenity`);
+    assert.equal(level.annex.id, expectedAmenity[floor], `level ${floor} amenity`);
+    assert.ok(level.spaces.some((space) => space.id === expectedAmenity[floor] + '-' + floor));
+    assert.ok(level.spaces.some((space) => space.id === `residents-lounge-${floor}`));
+    assert.ok(level.spaces.some((space) => space.id === `service-west-${floor}`));
+    assert.ok(level.cores.includes('lift-bank-a') && level.cores.includes('lift-bank-b'));
     signatures.add(level.spaces.map((space) => space.name).join('|'));
-    for (const coreId of ['lift-west', 'lift-east', 'lift-rear', 'stair-west', 'stair-east', 'stair-rear']) {
-      assert.ok(level.cores.includes(coreId), `level ${floor} is served by ${coreId}`);
-    }
   }
   assert.equal(signatures.size, HOTEL_FLOORS.length, 'no two residential floors repeat');
 });

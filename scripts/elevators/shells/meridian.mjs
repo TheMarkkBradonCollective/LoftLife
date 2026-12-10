@@ -32,7 +32,7 @@ export function meridianLevels() {
   return ordered.map((level) => {
     const entry = {
       number: level.number,
-      label: level.number === 0 ? 'LL' : `L${level.number}`,
+      label: level.number === 0 ? 'LL' : (level.label ?? `L${level.number}`),
       name: level.name,
       elevation: Math.round(elevation * 100) / 100,
     };
@@ -45,10 +45,18 @@ export function meridianLevels() {
 export const LIFT_BANK_CONFIG = Object.freeze({
   'lift-atrium-north': { units: 2, capacity: 10 },
   'lift-atrium-south': { units: 2, capacity: 10 },
+  // The two residential banks: four cars each (approved plan). Bank A runs
+  // Lower Level to Roof, Bank B serves Floor 2 to Floor 9.
+  'lift-bank-a': { units: 4, capacity: 10 },
+  'lift-bank-b': { units: 4, capacity: 10 },
   'lift-west': { units: 2, capacity: 8 },
   'lift-east': { units: 2, capacity: 8 },
   'lift-rear': { units: 1, capacity: 8 },
   'lift-service': { units: 1, capacity: 6 },
+  // Approved Floor 1 banks: four cars each, ten people per car. Bank A runs
+  // Lower Level to Roof; Bank B serves L2 to Roof only.
+  'lift-bank-a': { units: 4, capacity: 10 },
+  'lift-bank-b': { units: 4, capacity: 10 },
 });
 
 /**
@@ -76,7 +84,10 @@ export function createMeridianElevators() {
   for (const [bankId, config] of Object.entries(LIFT_BANK_CONFIG)) {
     const core = CORES[bankId];
     if (!core || core.kind !== 'elevator') continue;
-    const served = levels.filter((level) => core.serves.includes(level.number));
+    // The geometry validates the floors a core physically sits on; a bank's
+    // full service range is declared in `serviceLevels`.
+    const stops = core.serviceLevels ?? core.serves;
+    const served = levels.filter((level) => stops.includes(level.number));
     if (served.length < 2) continue;
     const target = arrivalShells[served[0].number]?.centre ?? { x: 0, z: 0 };
     const outward = doorFacing(core, target);

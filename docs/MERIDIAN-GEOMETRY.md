@@ -59,7 +59,7 @@ into the live arrays. Rebuilding one room cannot touch a neighbour because the
 neighbour is a different group with its own arrays and its own RNG seed.
 
 Four cabanas share one plan space, so `geometryIdForShell()` maps all four shell
-ids to one `meridian.l9.roof-cabanas` geometry block. Loading one loads the
+ids to one `meridian.r.roof-cabanas` geometry block. Loading one loads the
 block; unloading the last cabana releases it.
 
 Everything structural stays outside the units: floor plates, the exterior
@@ -191,7 +191,7 @@ Verified in this workspace:
 - `npx tsc --noEmit` — 0 errors.
 - `npm run build` — success.
 - `npm test` — 587 pass, 0 fail.
-- `node scripts/check-meridian-shells.mjs` — 483 shells, 0 problems.
+- `node scripts/check-meridian-shells.mjs` — 479 shells, 0 problems.
 - Live browser: the suite renders; the scene contains **162 shell groups**;
   the lobby manager reports **50 units, 11 always loaded**.
 - Live focus: moving geometry focus to the atrium unloaded **2 rooms**

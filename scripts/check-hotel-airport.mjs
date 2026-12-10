@@ -2,9 +2,10 @@
  * Programmatic hotel + airport invariants.
  *
  * `npm run check:hotel` prints the floor-by-floor suite table and fails when the
- * Meridian stops matching its own layout module: ten levels, six residential
- * galleries, 47 door slots per floor (46 on the housekeeping level), 281 suites,
- * a 24-room guest reserve, and the preserved 301–311 … 801–811 numbers.
+ * Meridian stops matching its own layout module: eleven levels, seven
+ * residential floors, 47 suites per standard floor (46 on housekeeping, 24 Sky
+ * Penthouses on L9), 305 suites, a 24-room guest reserve, and the preserved
+ * 301–311 … 801–811 numbers.
  *
  * Every expectation below is derived from `shared/hotel-layout.mjs`; this file
  * must never restate a second capacity contract by hand.
@@ -83,13 +84,13 @@ for (const floor of [HOTEL_LOBBY_FLOOR, ...HOTEL_FLOORS]) {
 }
 console.log(`  total enterable suites: ${HOTEL_TOTAL_ROOMS}`);
 
-check('the building has the planned ten-level programme', () => {
+check('the building has the planned eleven-level programme', () => {
   assert.equal(BUILDING_LEVELS.length, HOTEL_FLOOR_COUNT);
-  assert.deepEqual(BUILDING_LEVELS, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(BUILDING_LEVELS, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.equal(BUILDING_LEVELS[0], BASEMENT_FLOOR);
   assert.equal(HOTEL_LOBBY_FLOOR, 1);
   assert.equal(ENTERTAINMENT_FLOOR, 2);
-  assert.equal(ROOFTOP_FLOOR, 9);
+  assert.equal(ROOFTOP_FLOOR, 10);
   assert.equal(HOTEL_TOP_FLOOR, HOTEL_FLOORS[HOTEL_FLOORS.length - 1]);
   assert.equal(HOTEL_FLOORS.length, HOTEL_FLOOR_COUNT - 4);
   for (let index = 1; index < HOTEL_FLOORS.length; index++) {
@@ -101,10 +102,13 @@ check('every residential floor carries the planned door slots', () => {
   for (const floor of HOTEL_FLOORS) {
     const rooms = roomNumbersForFloor(floor);
     assert.equal(rooms.length, roomsOnFloor(floor));
-    assert.equal(
-      roomsOnFloor(floor),
-      floor === HOUSEKEEPING_FLOOR ? ROOMS_PER_STANDARD_FLOOR - 1 : ROOMS_PER_STANDARD_FLOOR
-    );
+    const expected = floor === 9 ? 24 : floor === HOUSEKEEPING_FLOOR ? ROOMS_PER_STANDARD_FLOOR - 1 : ROOMS_PER_STANDARD_FLOOR;
+    assert.equal(roomsOnFloor(floor), expected, `level ${floor} suite count`);
+    if (floor === 9) {
+      assert.equal(roomNumberForSlot(floor, 23), '924');
+      assert.equal(roomNumberForSlot(floor, 24), null);
+      continue;
+    }
     assert.equal(roomNumberForSlot(floor, END_SLOT) === null, floor === HOUSEKEEPING_FLOOR);
     if (floor !== HOUSEKEEPING_FLOOR) {
       assert.ok(roomNumberForSlot(floor, ROOM_SLOTS_PER_FLOOR - 1), 'the last rear slot is a suite');
@@ -118,7 +122,7 @@ check('all suite numbers are unique, floor-prefixed and preserve the original ra
   assert.equal(new Set(slots.map((slot) => slot.number)).size, HOTEL_TOTAL_ROOMS);
   for (const slot of slots) {
     assert.equal(Number(slot.number.slice(0, 1)), slot.floor);
-    assert.match(slot.number, /^[3-8]\d{2}$/);
+    assert.match(slot.number, /^[3-9]\d{2}$/);
   }
   for (const floor of HOTEL_FLOORS) {
     const rooms = roomNumbersForFloor(floor);

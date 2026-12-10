@@ -123,8 +123,18 @@ function floorScene(level: number): MapScene | null {
 }
 
 function floorBadge(level: number) {
+  if (level === 0) return 'B1';
   if (level === 1) return 'L';
+  if (level === 9) return 'R';
   return String(level);
+}
+
+/** The roof is R, never "Level 9". */
+function levelTagLabel(level: number) {
+  if (level === 0) return 'B1';
+  if (level === 1) return 'Lobby';
+  if (level === 9) return 'Roof (R)';
+  return `Level ${level}`;
 }
 
 function sceneName(scene: MapScene, location: string) {
@@ -395,9 +405,9 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
       id: space.suiteNumber ? `suite:${space.suiteNumber}` : space.id,
       kind: space.suiteNumber ? 'suite' : space.kind,
       name: space.suiteNumber ? `Suite ${space.suiteNumber}` : space.name,
-      subtitle: `Level ${viewScene.level} · ${KIND_LABEL[space.kind] ?? space.kind}`,
+      subtitle: `${levelTagLabel(viewScene.level)} · ${KIND_LABEL[space.kind] ?? space.kind}`,
       level: viewScene.level,
-      floorLabel: `Level ${viewScene.level}`,
+      floorLabel: levelTagLabel(viewScene.level),
       spaceId: space.id,
       suiteNumber: space.suiteNumber ?? null,
       access: space.access ?? MAP_ACCESS.public,
@@ -446,7 +456,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
       className="h-[95dvh] sm:h-[92dvh] sm:!max-w-6xl"
       bodyClassName="!p-0 flex min-h-0 flex-1 flex-col overflow-hidden"
       title="Building map"
-      eyebrow={`${sceneName(scene, currentLocation)} · Level ${currentLevel}${target && routeOk ? ` · Navigating to ${target.name}` : ''}`}
+      eyebrow={`${sceneName(scene, currentLocation)} · ${levelTagLabel(currentLevel)}${target && routeOk ? ` · Navigating to ${target.name}` : ''}`}
       icon={<Compass className="h-5 w-5" />}
       headerExtra={
         onOpenDirectory ? (
@@ -554,7 +564,7 @@ export const BuildingMapModal: React.FC<BuildingMapModalProps> = ({
                 />
                 <div className="pointer-events-none absolute left-2 top-2 flex flex-wrap items-center gap-1.5">
                   <span className="rounded-full border border-[var(--ll-lamp)]/40 bg-black/55 px-2 py-0.5 text-xs font-bold uppercase tracking-[0.14em] text-[var(--ll-lamp)] backdrop-blur">
-                    {viewLevel === 1 ? 'Lobby' : `Level ${viewLevel}`}
+                    {levelTagLabel(viewLevel)}
                   </span>
                   {currentHere && (
                     <span className="rounded-full border border-emerald-400/40 bg-emerald-400/15 px-2 py-0.5 text-xs font-bold uppercase tracking-[0.14em] text-emerald-300 backdrop-blur">

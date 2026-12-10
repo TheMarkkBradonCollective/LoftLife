@@ -659,22 +659,41 @@ export function drawBuildingMap(
     drawScaleBar(ctx, width - 142 * dpr, height - 28 * dpr, transform.scale, dpr);
 
     ctx.textAlign = 'left';
+    // A short (handheld) frame has no room for a title block over the plan, so
+    // the designation lives in the sheet header there. A tall frame keeps the
+    // usual bottom-left caption.
+    const captionTop = height / dpr < 470;
+    const levelBaseline = height - 38 * dpr;
+    const labelBaseline = height - 22 * dpr;
     ctx.fillStyle = COLOURS.lamp;
     ctx.font = `700 ${10 * dpr}px 'JetBrains Mono', ui-monospace, monospace`;
-    ctx.fillText(`LEVEL ${scene.level}`, 18 * dpr, height - 34 * dpr);
+    // The roof reads R; the other storeys keep their number.
+    if (captionTop) {
+      ctx.textAlign = 'left';
+      return transform;
+    }
+    ctx.fillText(`LEVEL ${scene.level === 9 ? 'R' : scene.level === 1 ? 'L' : scene.level}`, 18 * dpr, levelBaseline);
     ctx.fillStyle = COLOURS.soft;
     ctx.font = `600 ${9 * dpr}px 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif`;
-    ctx.fillText(scene.label.toUpperCase(), 18 * dpr, height - 20 * dpr);
+    // One short line on the left; the plate note sits on the right at the same
+    // baseline, so the two texts cannot collide at any font size.
+    let caption = scene.level === 9 ? 'ROOF' : scene.label.toUpperCase();
+    if (caption.length > 30) caption = `${caption.slice(0, 29).trimEnd()}…`;
+    ctx.fillText(caption, 18 * dpr, labelBaseline);
     ctx.font = `400 ${8 * dpr}px 'JetBrains Mono', ui-monospace, monospace`;
+    // Right-aligned on the caption baseline, so a long level name can never sit
+    // on top of this line at any font size.
+    ctx.textAlign = 'right';
     ctx.fillText(
       scene.kind === 'suite'
         ? 'SUITE PLAN · 14 × 14 m'
         : scene.kind === 'interior'
           ? 'INTERIOR PLAN · PORTAL ROOM'
           : `${scene.plates.length > 1 ? `${scene.plates.length} PLATES` : 'PLATE'} · CLG ${(scene as unknown as { height?: number }).height?.toFixed(2) ?? '—'} m`,
-      18 * dpr,
-      height - 8 * dpr
+      width - 18 * dpr,
+      labelBaseline
     );
+    ctx.textAlign = 'left';
   }
 
   return transform;

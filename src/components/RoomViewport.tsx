@@ -612,6 +612,43 @@ function syncOutdoorExposure(
       : CITY_ENVIRONMENT.indoorExposure;
 }
 
+/**
+ * Capture-only camera positions for the 25 Floor 2 shells. Each view stands
+ * inside the room on its entrance side and looks at the furniture the room
+ * actually holds, so a still shows the room as a player sees it. Positions are
+ * plan coordinates (metres); they never change movement or network state.
+ */
+const L2_CAPTURE_VIEWS: Record<string, { x: number; z: number; h: number; tx: number; tz: number; th?: number }> = {
+  'casino-entry': { x: 2, z: 18, h: 6.5, tx: 0, tz: -10, th: 1.6 },
+  'arcade-hall': { x: -22.4, z: -24, h: 6.2, tx: -32, tz: -24, th: 1.0 },
+  'music-venue': { x: 23.6, z: -24, h: 3.6, tx: 33, tz: -24, th: 1.6 },
+  'ent-event-space': { x: -29, z: 14, h: 2.8, tx: -29, tz: 32 },
+  'ent-bar': { x: 29, z: 32, h: 2.6, tx: 29, tz: 15 },
+  'theatre-foyer': { x: 18, z: -45.5, h: 4, tx: -30, tz: -45.5 },
+  'theatre-restrooms': { x: 23.5, z: -43.4, h: 2.6, tx: 33, tz: -46.5 },
+  'theatre': { x: -7, z: -43.5, h: 7.0, tx: -7, tz: -58 },
+  'theatre-backstage': { x: 29, z: -44, h: 2.4, tx: 29, tz: -58 },
+  'club-entry': { x: 0, z: 38.5, h: 4, tx: -30, tz: 38.5 },
+  'nightclub': { x: -14, z: 44, h: 3.4, tx: -14, tz: 58 },
+  'club-lounge': { x: 17, z: 44, h: 2.8, tx: 17, tz: 58 },
+  'vip-lounge': { x: 31, z: 44, h: 2.8, tx: 31, tz: 58 },
+  'casino-promenade': { x: -39, z: -32, h: 3, tx: -39, tz: 20 },
+  'gaming-hall': { x: -43, z: 33, h: 6.5, tx: -55, tz: 8 },
+  'high-limit': { x: -44, z: -13, h: 3, tx: -58, tz: -13 },
+  'private-room-1': { x: -44, z: -32, h: 2.4, tx: -58, tz: -32 },
+  'private-room-2': { x: -44, z: -24, h: 2.4, tx: -58, tz: -24 },
+  'cashier': { x: -39, z: 25, h: 2.4, tx: -39, tz: 35 },
+  'cannabis-entry': { x: 39, z: -32, h: 3, tx: 39, tz: 20 },
+  'cannabis-lounge': { x: 52, z: 33, h: 3.6, tx: 52, tz: 8 },
+  'cannabis-salon': { x: 44, z: -15, h: 2.6, tx: 58, tz: -15 },
+  'cannabis-private-1': { x: 44, z: -33, h: 2.4, tx: 58, tz: -33 },
+  'cannabis-private-2': { x: 44, z: -27, h: 2.4, tx: 58, tz: -27 },
+  'cannabis-service': { x: 39, z: 25, h: 2.4, tx: 39, tz: 35 },
+};
+function l2CaptureView(roomId: string | null | undefined) {
+  return roomId ? L2_CAPTURE_VIEWS[roomId] : undefined;
+}
+
 export const RoomViewport: React.FC<RoomViewportProps> = ({
   onRingDoorbell,
   mediaWorldId = null,
@@ -2092,6 +2129,49 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     // same walkability function movement uses, and can place a body for a
     // scripted test. It is never installed outside the QA capture URL.
     const qaWindow = window as Window & { __loftlife_qa_view?: Record<string, unknown> };
+    if (captureParams?.get('dev') === 'capture-interior') {
+      // Still-camera probe for the Floor 1 visual QA pass: frame any view,
+      // render it and return the PNG without the slow browser screenshot path.
+      (window as Window & { __loftlife_capture?: Record<string, unknown> }).__loftlife_capture = {
+        setCamera(view: { pos: [number, number, number]; target: [number, number, number] } | null) {
+          qaCamera = view
+            ? { pos: new THREE.Vector3(...view.pos), target: new THREE.Vector3(...view.target) }
+            : null;
+        },
+        setPose(x: number, z: number, yaw?: number) {
+          const av = handles.avatarState;
+          av.x = x;
+          av.z = z;
+          if (typeof yaw === 'number') av.yaw = yaw;
+          av.path = [];
+        },
+        clearCamera() {
+          qaCamera = null;
+        },
+        openAllDoors() {
+          for (const rig of doorRigsHere()) rig.setState(true, false, true);
+        },
+        openDoor(id: string) {
+          activateDoor(id);
+        },
+        doors() {
+          return doorRigsHere().map((rig) => ({ id: rig.id, open: rig.isOpen() }));
+        },
+        canStand(x: number, z: number) {
+          return checkWalkableForLoc(x, z, propsRef.current.location, propsRef.current.items);
+        },
+        get location() {
+          return propsRef.current.location;
+        },
+        get ready() {
+          return (window as Window & { __LOFTLIFE_INTERIOR_CAPTURE_READY__?: boolean }).__LOFTLIFE_INTERIOR_CAPTURE_READY__ === true;
+        },
+        png() {
+          drawFrame();
+          return renderer.domElement.toDataURL('image/png');
+        },
+      };
+    }
     if (
       captureParams?.get('dev') === 'qa-doorway' ||
       captureParams?.get('dev') === 'capture-interior'
@@ -4766,7 +4846,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         }
 
         const doorHits = raycaster.intersectObjects(
-          hallwayHandles.doors.map((d) => d.doorGroup),
+          hallwayHandles.doors.filter((d) => d.doorGroup.visible).map((d) => d.doorGroup),
           true
         );
         if (doorHits.length > 0) {
@@ -5760,16 +5840,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         // whenever a player stepped near a bank.
         } else if (currentLoc === 'hallway') {
           for (const d of hallwayHandles.doors) {
-                          const doorState = doorRecord(d.doorId);
-              const entersFromNorth = d.side === 'north' && av.z < -3.58;
-              const entersFromSouth = d.side === 'south' && av.z > 3.58;
-              const entersFromEnd = d.side === 'end' && av.x > 11.42;
-              if (
-                doorState?.open &&
-                !doorState.locked &&
-                Math.abs(av.x - d.x) < 0.52 &&
-                (entersFromNorth || entersFromSouth || entersFromEnd)
-              ) {
+              if (!d.doorGroup.visible) continue;
+              const doorState = doorRecord(d.doorId);
+              const atThreshold = Math.hypot(av.x - d.x, av.z - d.z) < 1.25;
+              if (doorState?.open && !doorState.locked && atThreshold) {
                 av.portalCooldown = 1.0;
                 av.path = [];
                 av.pendingHallDoor = null;
@@ -5961,7 +6035,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       // 2. Camera Update (Play View Third-Person GTA Chase vs Isometric Orbit)
       // Viewport changes (phone rotation, tablet split view, desktop resize)
       // refit the ISO arm and FOV. Play View keeps its own fixed lens.
-      if (currentView !== 'play') {
+      if (currentView !== 'play' && !handles.captureCameraLock) {
         const wantedFov = interiorFov(camera.aspect);
         if (Math.abs(camera.fov - wantedFov) > 0.01) {
           camera.fov = wantedFov;
@@ -6049,15 +6123,12 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           }
           hitScale = Math.max(0.28, hitScale);
         } else if (currentLoc === 'hallway') {
-          if (desiredX < -11.6 && targetX > -11.6) {
-            hitScale = Math.min(hitScale, (targetX - -11.6) / (targetX - desiredX));
-          }
-          if (desiredX > 11.6 && targetX < 11.6) {
-            hitScale = Math.min(hitScale, (11.6 - targetX) / (desiredX - targetX));
-          }
-          if (desiredZ < -2.9 && targetZ > -2.9) {
-            hitScale = Math.min(hitScale, (targetZ - -2.9) / (targetZ - desiredZ));
-          }
+          // The residential plate is 124 m square, not the old 24 m gallery.
+          const edge = 61.6;
+          if (desiredX < -edge && targetX > -edge) hitScale = Math.min(hitScale, (targetX + edge) / (targetX - desiredX));
+          if (desiredX > edge && targetX < edge) hitScale = Math.min(hitScale, (edge - targetX) / (desiredX - targetX));
+          if (desiredZ < -edge && targetZ > -edge) hitScale = Math.min(hitScale, (targetZ + edge) / (targetZ - desiredZ));
+          if (desiredZ > edge && targetZ < edge) hitScale = Math.min(hitScale, (edge - targetZ) / (desiredZ - targetZ));
           hitScale = Math.max(0.32, hitScale);
         } else if (amenityIdFor(currentLoc) && amenities[amenityIdFor(currentLoc)!].bounds) {
           // Keep the chase camera inside the floor's outer walls. The bounds
@@ -6154,7 +6225,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         }
         // Follow Character: translate the target and camera onto the avatar
         // while preserving the player's orbit angle and zoom distance.
-        if (propsRef.current.followCharacter && !handles.cameraAnim.active) {
+        if (propsRef.current.followCharacter && !handles.cameraAnim.active && !handles.captureCameraLock) {
           const follow = followCamera({
             camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
             target: { x: controls.target.x, y: controls.target.y, z: controls.target.z },
@@ -6572,6 +6643,26 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         av.x = 5.15;
         av.z = -4.9;
         av.yaw = Math.PI;
+      } else if (interiorShot === 'floor1-atrium') {
+        av.x = 0;
+        av.z = -8;
+        av.yaw = 0;
+      } else if (interiorShot === 'floor1-fashion') {
+        av.x = -40;
+        av.z = 0;
+        av.yaw = -Math.PI / 2;
+      } else if (interiorShot === 'floor1-dining') {
+        av.x = 40;
+        av.z = 0;
+        av.yaw = Math.PI / 2;
+      } else if (interiorShot === 'floor1-entertainment') {
+        av.x = 0;
+        av.z = -40;
+        av.yaw = Math.PI;
+      } else if (interiorShot === 'floor1-lifestyle') {
+        av.x = 0;
+        av.z = 40;
+        av.yaw = 0;
       } else if (interiorShot === 'guest-tv' || interiorShot === 'guest-dresser') {
         av.x = -2.2;
         av.z = -2.4;
@@ -6580,6 +6671,36 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         av.x = 3.2;
         av.z = 2.4;
         av.yaw = Math.PI;
+      } else if (interiorShot === 'roof-pool') {
+        // South pool deck, looking north across the water.
+        av.x = 30;
+        av.z = -24.6;
+        av.yaw = 0;
+      } else if (interiorShot === 'roof-bar') {
+        // Bar terrace, back to the lift, looking along the counter.
+        av.x = 0;
+        av.z = -33.2;
+        av.yaw = Math.PI;
+      } else if (interiorShot === 'roof-lounge') {
+        // The large lounge, looking across the fire seat to the garden.
+        av.x = -37;
+        av.z = -9;
+        av.yaw = 0.35;
+      } else if (interiorShot === 'roof-cabanas') {
+        // Cabana row, looking north along the daybeds.
+        av.x = 28;
+        av.z = -9.5;
+        av.yaw = 0;
+      } else if (interiorShot === 'roof-arrival') {
+        // Arrival court, looking south from the Bank A mat.
+        av.x = -1;
+        av.z = -13.5;
+        av.yaw = Math.PI;
+      } else if (interiorShot === 'roof') {
+        // Arrival mat by Bank A, the roof's whole deck beyond.
+        av.x = -6;
+        av.z = -18;
+        av.yaw = 0;
       }
       avatarRig.root.position.set(av.x, av.y + (av.seatedUid ? 0 : storeyElevation), av.z);
       avatarRig.root.rotation.y = av.yaw;
@@ -6869,7 +6990,24 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       } else if (interiorShot === 'suite-tv') {
         camera.position.set(1.4, 2.05, 0.6);
         camera.lookAt(-1.2, 1.05, -5.6);
-      } else if (interiorShot) {
+      } else if (interiorShot?.startsWith('l2-') && currentLoc === 'casino') {
+        // Floor 2 destination still: use its recorded in-room view. Capture
+        // only; movement and network state are untouched. The player model is
+        // hidden so the room is the subject and a late-loading guest outfit
+        // never appears in a still.
+        avatarRig.root.visible = false;
+        const roomId = new URLSearchParams(window.location.search).get('room');
+        const view = l2CaptureView(roomId);
+        const capShell = roomId ? shellById(`meridian.l2.${roomId}`) : null;
+        if (view) {
+          camera.position.set(view.x, view.h, view.z);
+          camera.lookAt(view.tx, view.th ?? 1.2, view.tz);
+        } else if (capShell) {
+          const c = capShell.centre;
+          camera.position.set(c.x, 6, c.z + 8);
+          camera.lookAt(c.x, 1.2, c.z - 4);
+        }
+      } else if (interiorShot && currentLoc === 'room') {
         camera.position.set(3.8, 4.6, 5.4);
         camera.lookAt(-1.4, 0.9, -2.2);
       }
@@ -6930,6 +7068,13 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   useEffect(() => {
     const h = sceneHandlesRef.current;
     if (!h) return;
+    // A whole-floor still owns the camera until its page is reloaded.
+    if (
+      h.captureCameraLock ||
+      new URLSearchParams(window.location.search).get('dev') === 'capture-floor'
+    ) {
+      return;
+    }
     const loc = propsRef.current.location;
 
     if (viewMode === 'play') {
@@ -7151,38 +7296,237 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.keyLight.position.set(-8, 12, 8);
       propsRef.current.onEmoteChange('idle');
     } else if (location === 'hallway') {
-      if (prev.loc === 'room') {
-        // Stepped out of Suite 402
-        const slot = h.hallwayHandles.doors.find((d) => d.roomNumber === playerSuiteNumber);
-        h.avatarState.x = slot ? slot.x : -2.0;
-        h.avatarState.z = -2.0;
-        h.avatarState.yaw = 0;
-        h.playCam.yaw = Math.PI;
-      } else if (prev.loc === 'resident_room' && prev.roomNumber) {
-        const slot = h.hallwayHandles.doors.find((d) => d.roomNumber === prev.roomNumber);
-        h.avatarState.x = slot ? slot.x : -2.0;
-        h.avatarState.z = -2.0;
-        h.avatarState.yaw = 0;
-        h.playCam.yaw = Math.PI;
+      const floorCapture =
+        typeof window !== 'undefined' &&
+        new URLSearchParams(window.location.search).get('dev') === 'capture-floor';
+      if (floorCapture) {
+        // Whole-plate still: stand on the public loop and look down over the
+        // suites and the central core. Not reachable in normal play.
+        h.avatarState.x = 0;
+        h.avatarState.z = -46;
+        h.avatarState.y = 0;
+        h.avatarState.yaw = Math.PI;
+        h.playCam.yaw = 0;
+        // A floor cut-away: hide this floor's ceilings so the camera can look
+        // straight into the suites and the loop.
+        for (const ceiling of h.hallwayHandles.ceilings) ceiling.visible = false;
+        // Hide every other location container and the city shell. Their
+        // stacked geometry sits above this floor and blacks out the overhead
+        // view even when this floor's own ceilings are hidden.
+        let captureRoot: THREE.Object3D = h.hallwayContainer;
+        while (captureRoot.parent) captureRoot = captureRoot.parent;
+        const inHallway = (object: THREE.Object3D) => {
+          let node: THREE.Object3D | null = object;
+          while (node) {
+            if (node === h.hallwayContainer) return true;
+            node = node.parent;
+          }
+          return false;
+        };
+        captureRoot.traverse((object) => {
+          const mesh = object as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          if (!inHallway(mesh)) {
+            mesh.visible = false;
+            return;
+          }
+          const bounds = new THREE.Box3().setFromObject(mesh);
+          if (bounds.min.y > 4) mesh.visible = false;
+        });
+        h.captureCameraLock = true;
+        h.cameraAnim.active = false;
+        // Fit the whole 124 m plate. The old 112 m camera sat inside the fog
+        // band, so the far half of the floor turned black.
+        h.camera.fov = 95;
+        h.camera.far = 1200;
+        h.camera.updateProjectionMatrix();
+        h.controls.target.set(0, 0, 0);
+        h.controls.minPolarAngle = 0.1;
+        h.controls.maxPolarAngle = Math.PI / 2;
+        h.camera.position.set(0, 75, 6);
+        h.camera.lookAt(0, 0, 0);
+        h.controls.minDistance = 10;
+        h.controls.maxDistance = 340;
+        h.controls.update();
+        (window as unknown as Record<string, unknown>).__loftlife_capture = {
+          camera: () => ({ x: h.camera.position.x, y: h.camera.position.y, z: h.camera.position.z }),
+          projection: () => ({ near: h.camera.near, far: h.camera.far, fov: h.camera.fov }),
+          probe: () => {
+            let probeRoot: THREE.Object3D = h.hallwayContainer;
+            while (probeRoot.parent) probeRoot = probeRoot.parent;
+            const ray = new THREE.Raycaster(new THREE.Vector3(0, 180, 0), new THREE.Vector3(0, -1, 0));
+            return ray.intersectObjects(probeRoot.children, true).slice(0, 12).map((hit) => ({
+              name: hit.object.name || hit.object.type,
+              y: Math.round(hit.point.y * 100) / 100,
+              dist: Math.round(hit.distance * 10) / 10,
+            }));
+          },
+          target: () => ({ x: h.controls.target.x, y: h.controls.target.y, z: h.controls.target.z }),
+          ceilings: h.hallwayHandles.ceilings.length,
+          visibleCeilings: h.hallwayHandles.ceilings.filter((object) => object.visible).length,
+          hallwayVisible: h.hallwayContainer.visible,
+          setView: (x: number, y: number, z: number, tx: number, ty: number, tz: number, fov = 95) => {
+            h.captureCameraLock = true;
+            h.cameraAnim.active = false;
+            h.camera.fov = fov;
+            h.camera.far = 1600;
+            h.camera.updateProjectionMatrix();
+            h.camera.position.set(x, y, z);
+            h.controls.target.set(tx, ty, tz);
+            h.controls.update();
+            return { camera: { x: h.camera.position.x, y: h.camera.position.y, z: h.camera.position.z }, target: { x: h.controls.target.x, y: h.controls.target.y, z: h.controls.target.z } };
+          },
+          pose: (x: number, z: number, yaw: number, half = 14) => {
+            h.avatarState.x = x;
+            h.avatarState.z = z;
+            h.avatarState.yaw = yaw;
+            frameInteriorCamera(h.controls, h.cameraAnim, x, z, half, true, h.camera.aspect);
+            return { x: h.avatarState.x, z: h.avatarState.z };
+          },
+          bigParts: () => {
+            const parts: Array<{ name: string; visible: boolean; w: number; d: number; h: number; y: number }> = [];
+            h.hallwayContainer.traverse((object) => {
+              const mesh = object as THREE.Mesh;
+              if (!mesh.isMesh || !mesh.geometry) return;
+              mesh.geometry.computeBoundingBox();
+              const box = mesh.geometry.boundingBox;
+              if (!box) return;
+              const w = box.max.x - box.min.x;
+              const d = box.max.z - box.min.z;
+              if (w < 20 && d < 20) return;
+              parts.push({ name: mesh.name, visible: mesh.visible, w, d, h: box.max.y - box.min.y, y: mesh.position.y });
+            });
+            return parts;
+          },
+        };
+        console.info('[capture-floor] framed level', propsRef.current.hallwayFloor);
+        fog.near = 700;
+        fog.far = 1900;
+        const d = 100;
+        h.keyLight.shadow.camera.left = -d;
+        h.keyLight.shadow.camera.right = d;
+        h.keyLight.shadow.camera.top = d;
+        h.keyLight.shadow.camera.bottom = -d;
+        h.keyLight.shadow.camera.updateProjectionMatrix();
+        h.keyLight.target.position.set(0, 0, 0);
+        h.keyLight.position.set(-18, 40, 18);
       } else {
-        // Arrived via the west residential lift bank.
-        h.avatarState.x = -76;
-        h.avatarState.z = 0;
-        h.avatarState.yaw = Math.PI / 2;
-        h.playCam.yaw = -Math.PI / 2;
+        if (prev.loc === 'room') {
+          // Stepped out of Suite 402
+          const slot = h.hallwayHandles.doors.find((d) => d.roomNumber === playerSuiteNumber);
+          h.avatarState.x = slot ? slot.x : -2.0;
+          h.avatarState.z = -2.0;
+          h.avatarState.yaw = 0;
+          h.playCam.yaw = Math.PI;
+        } else if (prev.loc === 'resident_room' && prev.roomNumber) {
+          const slot = h.hallwayHandles.doors.find((d) => d.roomNumber === prev.roomNumber);
+          h.avatarState.x = slot ? slot.x : -2.0;
+          h.avatarState.z = -2.0;
+          h.avatarState.yaw = 0;
+          h.playCam.yaw = Math.PI;
+        } else {
+          // Arrived at the residential core: step out of the lift lobby into
+          // the gallery, not in front of a stranger's suite door. Bank A opens
+          // north of the core, Bank B south, so the side the player came from
+          // picks the arrival face.
+          const fromSouth = h.avatarState.z > 0;
+          h.avatarState.x = 0;
+          h.avatarState.z = fromSouth ? 21 : -21;
+          h.avatarState.yaw = fromSouth ? Math.PI : 0;
+          h.playCam.yaw = fromSouth ? 0 : Math.PI;
+        }
+        h.avatarState.y = 0;
+        h.captureCameraLock = false;
+        frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 16, vm === 'isometric', h.camera.aspect);
+        fog.near = 35;
+        fog.far = 90;
+        const d = 18;
+        h.keyLight.shadow.camera.left = -d;
+        h.keyLight.shadow.camera.right = d;
+        h.keyLight.shadow.camera.top = d;
+        h.keyLight.shadow.camera.bottom = -d;
+        h.keyLight.shadow.camera.updateProjectionMatrix();
+        h.keyLight.target.position.set(0, 0, 0);
+        h.keyLight.position.set(-4, 6, 4);
       }
-      h.avatarState.y = 0;
-      frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 12, vm === 'isometric', h.camera.aspect);
-      fog.near = 35;
-      fog.far = 90;
-      const d = 18;
-      h.keyLight.shadow.camera.left = -d;
-      h.keyLight.shadow.camera.right = d;
-      h.keyLight.shadow.camera.top = d;
-      h.keyLight.shadow.camera.bottom = -d;
-      h.keyLight.shadow.camera.updateProjectionMatrix();
-      h.keyLight.target.position.set(0, 0, 0);
-      h.keyLight.position.set(-4, 6, 4);
+      if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('dev')) {
+        (window as unknown as Record<string, unknown>).__loftlife_view = {
+          pose: (x: number, z: number, yaw: number) => {
+            h.avatarState.x = x;
+            h.avatarState.z = z;
+            h.avatarState.yaw = yaw;
+            h.playCam.yaw = yaw + Math.PI;
+            return { x: h.avatarState.x, z: h.avatarState.z, playYaw: h.playCam.yaw };
+          },
+          iso: () => frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, 20, true, h.camera.aspect),
+          view: (x: number, y: number, z: number, tx: number, ty: number, tz: number) => {
+            h.cameraAnim.active = false;
+            h.camera.position.set(x, y, z);
+            h.controls.target.set(tx, ty, tz);
+            h.controls.update();
+          },
+          overview: () => {
+            // Dev-only whole-plate view. It hides only the ceilings and the
+            // overhead fixtures, as the approved ISO rule requires.
+            h.captureCameraLock = true;
+            h.cameraAnim.active = false;
+            for (const ceiling of h.hallwayHandles.ceilings) ceiling.visible = false;
+            // The city shell can leave a roof or upper slab above the room.
+            // Hide any mesh wholly above head height; the floor and walls stay.
+            let viewRoot: THREE.Object3D = h.hallwayContainer;
+            while (viewRoot.parent) viewRoot = viewRoot.parent;
+            const inViewHallway = (object: THREE.Object3D) => {
+              let node: THREE.Object3D | null = object;
+              while (node) {
+                if (node === h.hallwayContainer) return true;
+                node = node.parent;
+              }
+              return false;
+            };
+            viewRoot.traverse((object) => {
+              const mesh = object as THREE.Mesh;
+              if (!mesh.isMesh) return;
+              if (!inViewHallway(mesh)) {
+                mesh.visible = false;
+                return;
+              }
+              const bounds = new THREE.Box3().setFromObject(mesh);
+              if (bounds.min.y > 4) mesh.visible = false;
+            });
+            h.camera.fov = 95;
+            h.camera.far = 1200;
+            h.camera.updateProjectionMatrix();
+            h.camera.position.set(0, 75, 6);
+            h.controls.target.set(0, 0, 0);
+            h.controls.minPolarAngle = 0.1;
+            h.controls.maxPolarAngle = Math.PI / 2;
+            h.controls.minDistance = 20;
+            h.controls.maxDistance = 400;
+            fog.near = 700;
+            fog.far = 1900;
+            h.controls.update();
+            return { camera: { x: h.camera.position.x, y: h.camera.position.y, z: h.camera.position.z }, target: { x: 0, y: 0, z: 0 } };
+          },
+          hideUpperSlabs: () => {
+            let hidden = 0;
+            h.hallwayContainer.traverse((object) => {
+              const mesh = object as THREE.Mesh;
+              if (!mesh.isMesh || !mesh.geometry) return;
+              mesh.geometry.computeBoundingBox();
+              const box = mesh.geometry.boundingBox;
+              if (!box) return;
+              const w = box.max.x - box.min.x;
+              const d = box.max.z - box.min.z;
+              const worldY = mesh.getWorldPosition(new THREE.Vector3()).y;
+              if ((w > 50 || d > 50) && worldY + box.max.y > 3.5) {
+                mesh.visible = false;
+                hidden += 1;
+              }
+            });
+            return hidden;
+          },
+        };
+      }
       propsRef.current.onEmoteChange('idle');
     } else if (location === 'airport') {
       const seatShot =
@@ -7214,7 +7558,35 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.avatarState.yaw = Math.PI;
       h.avatarState.y = 0;
       h.playCam.yaw = 0;
+      // Capture-only: `?dev=capture-interior&shot=casino&room=theatre` frames
+      // one Floor 2 destination. It moves the avatar and the still camera; it
+      // never changes the network location.
+      const captureRoom =
+        new URLSearchParams(window.location.search).get('dev') === 'capture-interior'
+          ? new URLSearchParams(window.location.search).get('room')
+          : null;
+      const captureShell = captureRoom ? shellById(`meridian.l2.${captureRoom}`) : null;
+      if (captureShell && amenityIdFor(location) === 'casino') {
+        h.avatarState.x = captureShell.centre.x;
+        h.avatarState.z = captureShell.centre.z;
+        h.avatarState.yaw = 0;
+      }
       frameInteriorCamera(h.controls, h.cameraAnim, h.avatarState.x, h.avatarState.z, AMENITY_FRAME[amenityIdFor(location)!].half, vm === 'isometric', h.camera.aspect);
+      if (captureShell && amenityIdFor(location) === 'casino') {
+        h.captureCameraLock = true;
+        // Use the recorded in-room view for this shell; fall back to a general
+        // room view if the id has no entry yet.
+        const view = l2CaptureView(captureRoom);
+        const c = captureShell.centre;
+        if (view) {
+          h.cameraAnim.pos.set(view.x, view.h, view.z);
+          h.cameraAnim.target.set(view.tx, view.th ?? 1.2, view.tz);
+        } else {
+          h.cameraAnim.pos.set(c.x, 6, c.z + 8);
+          h.cameraAnim.target.set(c.x, 1.2, c.z - 4);
+        }
+        h.cameraAnim.active = true;
+      }
       // Full-plate floors (B1, Level 2) frame far wider than a pavilion.
       fog.near = Math.max(18, AMENITY_FRAME[amenityIdFor(location)!].half * 0.9);
       fog.far = Math.max(72, AMENITY_FRAME[amenityIdFor(location)!].half * 3);
@@ -7380,6 +7752,25 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       roomNumber: activeResident?.roomNumber ?? null,
     };
   }, [location, hallwayFloor, activeResident, activeMood]);
+
+  // A floor change inside the same hallway is an elevator arrival. Put the
+  // player on the public loop by the core, never at the suite door they used
+  // before boarding.
+  const lastHallwayFloorRef = useRef(hallwayFloor);
+  useEffect(() => {
+    const changed = lastHallwayFloorRef.current !== hallwayFloor;
+    lastHallwayFloorRef.current = hallwayFloor;
+    const h = sceneHandlesRef.current;
+    if (!changed || !h || location !== 'hallway') return;
+    if (new URLSearchParams(window.location.search).get('dev') === 'capture-floor') return;
+    const fromSouth = h.avatarState.z > 0;
+    h.avatarState.x = 0;
+    h.avatarState.z = fromSouth ? 21 : -21;
+    h.avatarState.y = 0;
+    h.avatarState.yaw = fromSouth ? Math.PI : 0;
+    h.playCam.yaw = fromSouth ? 0 : Math.PI;
+    frameInteriorCamera(h.controls, h.cameraAnim, 0, h.avatarState.z, 4, viewMode === 'isometric', h.camera.aspect);
+  }, [hallwayFloor, location, viewMode]);
 
   // Sync Hallway Floor Plaques & Lock Status
   useEffect(() => {

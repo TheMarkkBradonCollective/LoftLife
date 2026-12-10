@@ -15,7 +15,7 @@ import { DoorActionsModal } from './components/DoorActionsModal';
 import { TravelModal } from './components/TravelModal';
 import { TaxiDestinationModal } from './components/TaxiDestinationModal';
 import { TravelTransition, type TransitionMode } from './components/TravelTransition';
-import { roomRangeLabel } from '../shared/hotel-layout.mjs';
+import { isHousekeepingFloor, roomRangeLabel } from '../shared/hotel-layout.mjs';
 import { outfitFromAvatar } from '../shared/character.mjs';
 import {
   applyDoorAction,
@@ -340,21 +340,26 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   const devCaptureCity = devCaptureParams?.get('dev') === 'capture-city';
   const devQaDoorway = devCaptureParams?.get('dev') === 'qa-doorway';
   const devCaptureInterior = devCaptureParams?.get('dev') === 'capture-interior';
+  const devCaptureFloor = devCaptureParams?.get('dev') === 'capture-floor';
+  const devCaptureFloorNumber = Number(devCaptureParams?.get('floor') ?? 3);
   const devCaptureShot = devCaptureParams?.get('shot');
   const devCaptureQuality = devCaptureCity ? devCaptureParams?.get('quality') : null;
   const [location, setLocation] = useState<WorldLocation>(() => {
     // City entry used to drop people on the hotel doorstep. Everyone starts
     // inside their own room; capture mode is the only outdoor boot.
     if (devCaptureCity) return 'world';
+    if (devCaptureFloor) return 'hallway';
     if (devCaptureInterior && devCaptureShot === 'lobby') return 'lobby';
+    // Floor 1 destination stills (atrium and each wing) are lobby shots.
+    if (devCaptureInterior && devCaptureShot?.startsWith('floor1-')) return 'lobby';
     if (devCaptureInterior && devCaptureShot === 'airport') return 'airport';
     if (devCaptureInterior && devCaptureShot === 'store') return 'clothing_store';
-    if (devCaptureInterior && devCaptureShot === 'casino') return 'casino';
+    if (devCaptureInterior && (devCaptureShot === 'casino' || devCaptureShot?.startsWith('l2-'))) return 'casino';
     if (devCaptureInterior && devCaptureShot === 'marketplace') return 'marketplace';
     if (devCaptureInterior && devCaptureShot === 'hallway') return 'hallway';
     if (devCaptureInterior && devCaptureShot === 'resort-wing') return 'resort-wing';
     if (devCaptureInterior && devCaptureShot === 'entertainment-wing') return 'entertainment-wing';
-    if (devCaptureInterior && devCaptureShot === 'rooftop') return 'rooftop';
+    if (devCaptureInterior && devCaptureShot?.startsWith('roof')) return 'rooftop';
     if (devCaptureInterior && devCaptureShot === 'window-in') return 'world';
     return 'room';
   });
@@ -366,7 +371,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     setViewMode('isometric');
     session.enterCity();
   }, [devCaptureCity, session]);
-  const [hallwayFloor, setHallwayFloor] = useState<number>(playerSuiteFloor);
+  const [hallwayFloor, setHallwayFloor] = useState<number>(() =>
+    devCaptureFloor && [3, 4, 5, 6, 7, 8, 9].includes(devCaptureFloorNumber) ? devCaptureFloorNumber : playerSuiteFloor
+  );
   useEffect(() => { if (session.suite) setHallwayFloor(session.suite.floor); }, [session.suite?.floor]);
   const [unlockedRooms, setUnlockedRooms] = useState<string[]>(() => session.status === 'guest' && session.guestRoomNumber ? [session.guestRoomNumber] : []);
   const [mainDoorUnlocked, setMainDoorUnlocked] = useState<boolean>(session.status === 'guest');
@@ -505,9 +512,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       });
       setActiveWorld(null);
       setActiveResident(null);
-      if (!devCaptureInterior) setLocation('room');
+      if (!devCaptureInterior && !devCaptureFloor) setLocation('room');
       setHallwayFloor(
-        session.guestRoomNumber ? floorForRoom(session.guestRoomNumber) : PLAYER_SUITE_FLOOR
+        devCaptureFloor ? devCaptureFloorNumber : session.guestRoomNumber ? floorForRoom(session.guestRoomNumber) : PLAYER_SUITE_FLOOR
       );
       setUnlockedRooms(session.guestRoomNumber ? [session.guestRoomNumber] : []);
       setMainDoorUnlocked(true);
@@ -523,8 +530,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       setActiveWorld(null);
       setActiveResident(null);
       // Capture shots own their location, including the new wing/rooftop shots.
-      if (!devCaptureInterior) setLocation('room');
-      setHallwayFloor(playerSuiteFloor);
+      if (!devCaptureInterior && !devCaptureFloor) setLocation('room');
+      setHallwayFloor(devCaptureFloor ? devCaptureFloorNumber : playerSuiteFloor);
       setUnlockedRooms([]);
       setMainDoorUnlocked(false);
       setRoomDoorUnlocked(false);
@@ -697,27 +704,41 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     if (devCaptureShot === 'lobby') setLocation('lobby');
     else if (devCaptureShot === 'airport') setLocation('airport');
     else if (devCaptureShot === 'store') setLocation('clothing_store');
-    else if (devCaptureShot === 'casino') setLocation('casino');
+    else if (devCaptureShot === 'casino' || devCaptureShot?.startsWith('l2-')) setLocation('casino');
     else if (devCaptureShot === 'marketplace') setLocation('marketplace');
     else if (devCaptureShot === 'hallway') setLocation('hallway');
     else if (devCaptureShot === 'resort-wing') setLocation('resort-wing');
     else if (devCaptureShot === 'entertainment-wing') setLocation('entertainment-wing');
-    else if (devCaptureShot === 'rooftop') setLocation('rooftop');
+    else if (devCaptureShot?.startsWith('roof')) setLocation('rooftop');
     else if (devCaptureShot === 'suite-tv') {
       const marco = HOTEL_RESIDENTS.find((resident) => resident.roomNumber === '608');
       if (marco) setActiveResident(marco);
       setLocation('resident_room');
     }
     setMode('walk');
-    setViewMode('isometric');
+    // `&view=play` keeps the normal chase camera for QA shots of the ceiling.
+    const play = new URLSearchParams(window.location.search).get('view') === 'play';
+    setViewMode(play ? 'play' : 'isometric');
   }, [devCaptureInterior, devCaptureShot, gameplayAllowed, session.status]);
+
+  // Dev-only still capture for each residential floor: land on the loop and
+  // frame the whole plate. Used by `scripts/capture-residential-floors.mjs`.
+  useEffect(() => {
+    if (!devCaptureFloor) return;
+    if ([3, 4, 5, 6, 7, 8, 9].includes(devCaptureFloorNumber)) {
+      setHallwayFloor(devCaptureFloorNumber);
+    }
+    setLocation('hallway');
+    setMode('walk');
+    setViewMode('isometric');
+  }, [devCaptureFloor, devCaptureFloorNumber, gameplayAllowed, session.status]);
 
   // Dev-only QA bridge for the two-client interior/door browser suite
   // (`?dev=qa-doorway`). It exposes the same React setters and gateway action
   // path the UI uses, so a headless browser can place two players and then
   // exercise real keyboard movement against authoritative door state.
   useEffect(() => {
-    if (!devQaDoorway) return;
+    if (!devQaDoorway && !devCaptureFloor) return;
     const target = window as unknown as Record<string, unknown>;
     target.__loftlife_qa = {
       get status() {
@@ -751,6 +772,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     };
   }, [
     devQaDoorway,
+    devCaptureFloor,
     location,
     viewMode,
     playerSuiteNumber,
@@ -810,7 +832,20 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     }
     // Lobby, airport and store shots own their location. Pulling them back
     // into the suite would undo that framing.
-    if (shot === 'lobby' || shot === 'airport' || shot === 'store' || shot === 'suite-tv') return;
+    if (
+      shot === 'lobby' ||
+      shot === 'airport' ||
+      shot === 'store' ||
+      shot === 'suite-tv' ||
+      shot === 'casino' ||
+      shot?.startsWith('l2-') ||
+      shot?.startsWith('floor1-') ||
+      shot?.startsWith('roof') ||
+      shot === 'entertainment-wing' ||
+      shot === 'resort-wing' ||
+      shot === 'hallway' ||
+      shot === 'rooftop'
+    ) return;
     const nextMood = shot === 'day' || shot === 'window-out' ? 'morning' : 'night';
     if (location !== 'room') setLocation('room');
     if (mood !== nextMood) setMood(nextMood);
@@ -1517,14 +1552,14 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         );
       } else if (next === 'casino') {
         showHint(
-          'Meridian Gaming Floor · Social gaming, arcade, poker, VIP salons and the nightclub'
+          'Entertainment Floor 2 · Theatre, nightclub, free-chip casino, cannabis lounge, arcade and live music'
         );
       } else if (next === 'marketplace') {
         showHint(
           'The Marketplace (B1) · Fashion Row, Beauty Row, Home & Living, the food hall and the metro concourse'
         );
       } else if (next === 'rooftop') {
-        showHint('Rooftop Pool · Deck, cabanas, poolside bar, changing rooms and restrooms');
+        showHint('The Roof · Pool, bar, lounge, cabanas, decks and sky garden');
       } else if (next === 'food_court') {
         showHint('Meridian Cafeteria · Service counters, shared seating and tray return');
       } else if (next === 'restrooms') {
@@ -1597,7 +1632,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     setRoomName('Guest Room'); setRoomDoorUnlocked(true); setMainDoorUnlocked(true);
     setHallwayFloor(playerSuiteFloor);
     setUnlockedRooms((prev) => prev.includes(playerSuiteNumber) ? prev : [...prev, playerSuiteNumber]);
-    setActiveResident(null); setMode('walk'); setLocation('room');
+    setActiveResident(null); setMode('walk');
+    if (!devCaptureFloor) setLocation('room');
     showHint(`Welcome to Guest Room ${playerSuiteNumber} · Level ${playerSuiteFloor}. Your room is temporary and is not saved.`);
   }, [session.status, playerSuiteNumber, playerSuiteFloor, showHint]);
 
@@ -1817,18 +1853,27 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         floor !== 'L' &&
         floor !== 'B1' &&
         floor !== playerSuiteFloor &&
-        floor !== ENTERTAINMENT_FLOOR
+        floor !== ENTERTAINMENT_FLOOR &&
+        // The Roof is the shared social destination, open to every guest.
+        floor !== ROOFTOP_FLOOR
       ) {
         setElevatorModalOpen(false);
         showHint(
-          `Guest elevator access is limited to the Grand Lobby, the Marketplace (B1), the Casino (Level ${ENTERTAINMENT_FLOOR}) and your suite on Level ${playerSuiteFloor}.`
+          `Guest elevator access is limited to the Grand Lobby, the Marketplace (B1), the Casino (Level ${ENTERTAINMENT_FLOOR}), the Roof (R) and your suite on Level ${playerSuiteFloor}.`
         );
         return;
       }
       setElevatorModalOpen(false);
       const startedAt = Date.now();
       setElevatorTransition({
-        label: floor === 'L' ? 'Grand Lobby' : floor === 'B1' ? 'The Marketplace' : `Level ${floor}`,
+        label:
+          floor === 'L'
+            ? 'Grand Lobby'
+            : floor === 'B1'
+              ? 'The Marketplace'
+              : floor === ROOFTOP_FLOOR
+                ? 'Roof (R)'
+                : `Level ${floor}`,
         detail:
           floor === 'L'
             ? 'Lobby · Reception & Concierge'
@@ -1845,16 +1890,19 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         handleChangeLocation('lobby');
       } else if (floor === ENTERTAINMENT_FLOOR) {
         handleChangeLocation('casino');
-        showHint('Casino & Entertainment · Gaming floor, poker, VIP rooms and the Cascade sky lounge');
+        showHint('Entertainment Floor 2 · Theatre (north), Nightclub (south), Casino (west), Cannabis Lounge (east)');
       } else if (floor === ROOFTOP_FLOOR) {
         handleChangeLocation('rooftop');
-        showHint('Rooftop Pool · Deck, cabanas, poolside bar and changing rooms');
+        showHint('The Roof · Pool, bar and lounge, one shared rooftop');
       } else {
         setHallwayFloor(floor);
         setLocation('hallway');
         setActiveResident(null);
         setMode('walk');
-        showHint(`Arrived on Level ${floor} · Walk the gallery to Suites ${roomRangeLabel(floor)}`);
+        showHint(
+          `Arrived on Level ${floor} · Walk the gallery to Suites ${roomRangeLabel(floor)}` +
+            (isHousekeepingFloor(floor) ? ' · 711 is housekeeping' : '')
+        );
       }
     },
     [gameplayAllowed, handleChangeLocation, session.status, showHint]
@@ -3753,7 +3801,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     : location === 'marketplace'
     ? 'Meridian Marketplace'
     : location === 'casino'
-    ? 'Meridian Gaming Floor'
+    ? 'Entertainment Floor 2'
     : location === 'food_court'
     ? 'Meridian Cafeteria'
     : location === 'restrooms'
@@ -3767,7 +3815,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     : location === 'entertainment-wing'
     ? 'Arcade & Theatre'
     : location === 'rooftop'
-    ? 'Rooftop Pool'
+    ? 'The Roof'
     : location === 'hallway'
     ? `Floor ${hallwayFloor}`
     : location === 'resident_room' && activeResident
@@ -3789,7 +3837,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     : location === 'marketplace'
     ? 'Level LL · Shops, food hall & metro'
     : location === 'casino'
-    ? 'Gaming floor'
+    ? 'Theatre · Nightclub · Casino · Cannabis Lounge'
     : location === 'food_court'
     ? 'Five restaurants'
     : location === 'restrooms'
@@ -3803,9 +3851,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     : location === 'entertainment-wing'
     ? 'Level 2 · Arcade, theatre & VIP'
     : location === 'rooftop'
-    ? 'Level 9 · Pool, cabanas & bar'
+    ? 'Roof (R) · Pool, bar & lounge'
     : location === 'hallway'
-    ? `Suites ${roomRangeLabel(hallwayFloor)}`
+    ? `Suites ${roomRangeLabel(hallwayFloor)}${isHousekeepingFloor(hallwayFloor) ? ' · 711 housekeeping' : ''}`
     : location === 'resident_room' && activeResident
     ? `Floor ${activeResident.floor}`
     : `Floor ${playerSuiteFloor}`;

@@ -41,7 +41,7 @@ const { shellVolume } = await import('../../shared/meridian-coordinates.mjs');
 const { SHELLS, shellById } = await import('../../shared/meridian-shells.mjs');
 
 const NIGHTCLUB = 'meridian.l2.nightclub';
-const NEIGHBOUR = 'meridian.l2.player-club';
+const NEIGHBOUR = 'meridian.l2.club-lounge';
 const SUITE = 'meridian.l4.suite-402';
 
 function seedActor(id, role) {
@@ -145,7 +145,7 @@ test('studio: dragging clamps a piece to its own room and never to a neighbour',
       // Sharing a wall is fine; being *inside* a neighbour is not, except for
       // the cabanas, which share one plan block.
       assert.ok(
-        other.id.includes('roof-cabanas') || shell.roomNumber,
+        other.id === 'meridian.r.roof' || shell.roomNumber,
         `${NIGHTCLUB} clamp must not land inside ${other.id}`
       );
     }

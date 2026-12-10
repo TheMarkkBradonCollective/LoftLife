@@ -22,9 +22,9 @@ import {
   CHECK_IN_COUNTER_COUNT,
 } from '../../shared/airport-layout.mjs';
 
-test('hotel is ten levels with forty-seven door slots and 281 suites', () => {
-  assert.equal(HOTEL_FLOOR_COUNT, 10);
-  assert.equal(HOTEL_TOTAL_ROOMS, 281);
+test('hotel is eleven levels with forty-seven door slots and 305 suites', () => {
+  assert.equal(HOTEL_FLOOR_COUNT, 11);
+  assert.equal(HOTEL_TOTAL_ROOMS, 305);
   assert.equal(ROOM_SLOTS_PER_FLOOR, 47);
   assert.equal(hotelRoomSlots().length, HOTEL_TOTAL_ROOMS);
   assert.equal(new Set(hotelRoomSlots().map((slot) => slot.number)).size, HOTEL_TOTAL_ROOMS);
@@ -34,13 +34,13 @@ test('hotel is ten levels with forty-seven door slots and 281 suites', () => {
   );
 });
 
-test('registered accounts can own any of the 281 suites, including Level 8', () => {
+test('registered accounts can own any of the 305 suites, including the Sky Penthouses', () => {
   assert.equal(roomForAllocationIndex(1).number, '402');
   assert.equal(roomForAllocationIndex(2).number, '301');
   assert.equal(roomForAllocationIndex(3).number, '302');
   const last = roomForAllocationIndex(HOTEL_TOTAL_ROOMS - MAX_GUEST_ROOMS);
-  assert.equal(last.floor, 8);
-  assert.equal(last.number, '847');
+  assert.equal(last.floor, 9);
+  assert.equal(last.number, '924');
   assert.equal(roomForAllocationIndex(HOTEL_TOTAL_ROOMS - MAX_GUEST_ROOMS + 1), null);
   assert.equal(firstFreeRoomNumber([]).number, '402');
   assert.equal(firstFreeRoomNumber(['402']).number, '301');

@@ -29,11 +29,11 @@ const outfile = path.join(dir, 'entry.mjs');
 writeFileSync(
   entry,
   `import * as THREE from 'three';
-import { LEVELS } from ${JSON.stringify(path.join(root, 'shared/resort-architecture.mjs'))};
+import { LEVELS, LEVEL_ROOFTOP } from ${JSON.stringify(path.join(root, 'shared/resort-architecture.mjs'))};
 import { finishRoom, themeFor } from ${JSON.stringify(path.join(root, 'src/game/resort/meridianFinish.ts'))};
 import { furnishRoom } from ${JSON.stringify(path.join(root, 'src/game/resort/resortBuilding.ts'))};
 import { MERIDIAN_OPEN_LOBBY_ROOMS } from ${JSON.stringify(path.join(root, 'src/game/resort/meridianAtrium.ts'))};
-export { LEVELS, THREE, MERIDIAN_OPEN_LOBBY_ROOMS, finishRoom, furnishRoom, themeFor };
+export { LEVELS, LEVEL_ROOFTOP, THREE, MERIDIAN_OPEN_LOBBY_ROOMS, finishRoom, furnishRoom, themeFor };
 `
 );
 
@@ -48,7 +48,7 @@ await build({
   nodePaths: [path.join(root, 'node_modules')],
 });
 
-const { LEVELS, THREE, MERIDIAN_OPEN_LOBBY_ROOMS, finishRoom, furnishRoom, themeFor } = await import(
+const { LEVELS, LEVEL_ROOFTOP, THREE, MERIDIAN_OPEN_LOBBY_ROOMS, finishRoom, furnishRoom, themeFor } = await import(
   pathToFileURL(outfile).href
 );
 rmSync(dir, { recursive: true, force: true });
@@ -70,7 +70,7 @@ for (const level of LEVELS) {
     const theme = themeFor(space);
     // The rooftop pool, decks, cabanas and lounges are placed by the rooftop
     // set-piece builder; its back-of-house and desk rooms use this same kit.
-    if (level.number === 9 && !['restroom', 'store', 'service', 'office', 'frontdesk'].includes(theme)) continue;
+    if (level.number === LEVEL_ROOFTOP && !['restroom', 'store', 'service', 'office', 'frontdesk'].includes(theme)) continue;
     const group = new THREE.Group();
     const upper = new THREE.Group();
     const sink = { blockers: [], seats: [], anchors: [] };

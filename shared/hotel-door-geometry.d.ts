@@ -2,7 +2,7 @@
 
 export interface HallwayDoorSlotGeometry {
   index: number;
-  side: 'north' | 'south' | 'end';
+  side: 'north' | 'south' | 'east' | 'west';
   x: number;
   z: number;
   floor: number;

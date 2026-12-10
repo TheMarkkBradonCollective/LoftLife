@@ -28,7 +28,7 @@ authorities and the client scene pipeline. The shell layer was designed around w
 
 ### What already worked and is preserved
 
-- `shared/resort-architecture.mjs` is a real master plan: ten levels, composite plates, 53 L1 and
+- `shared/resort-architecture.mjs` is a real master plan: ten levels, composite plates, 41 L1 and
   50 B1 spaces, cores that align through every level they serve, and `validateArchitecture()`.
 - `shared/hotel-layout.mjs` owns 281 suites, the preserved 301–311 … 801–811 ranges and the guest
   reserve. Nothing in this change renumbers a suite.
@@ -62,17 +62,18 @@ authorities and the client scene pipeline. The shell layer was designed around w
 `shared/meridian-shells.mjs` derives every shell from `LEVELS` and `HOTEL_FLOORS`. It is generated,
 never hand-listed, so a plan change cannot silently create an unnetworked room.
 
-**483 shells**: 50 on B1, 53 on L1, 29 on L2, 55 on each residential floor (47 suites plus the
-galleries, lift lobbies and amenity spaces; L7 has 46 suites because its central end slot is
-housekeeping), 21 on L9. 281 of them are residential suites.
+**487 shells**: 52 on the Lower Level, 41 on L1, 25 on L2, 55 on L3–L8, 34 on L9 and 5 on the
+Roof (R). Each residential floor carries 47 suites (L7 has 46 because its central end slot is
+housekeeping), so the tower has 305 suites: 281 rooms plus 24 Sky Penthouses on L9.
 
 | Level | Shells | Categories present |
 | --- | --- | --- |
 | B1 Marketplace | 50 | retail, beauty, food hall, arcade, service, circulation, metro |
-| L1 Grand Lobby | 53 | lobby, reception, concierge, retail halls, dining, spa, event hall, service |
-| L2 Entertainment | 29 | gaming, players club, arcade, arena, nightclub, music, event, lounges, service |
-| L3–L8 Residential | 55 each | galleries, lift lobbies, 47 suites (46 on L7), floor amenities |
-| L9 Rooftop | 21 | pool, four decks, four cabanas, bar, sky lounge, dining, event deck, garden, service |
+| L1 Grand Atrium & Four Wings | 41 | atrium, four wings, 24 destinations, lounges, restrooms |
+| L2 Entertainment | 25 | gaming, arcade, nightclub, music, event, lounges, circulation, service |
+| L3–L8 Residential | 55 each | residential loop, lift core, 47 suites (46 on L7), floor amenities |
+| L9 Sky Residences | 34 | residential loop, lift core, 24 Sky Penthouses, club and sky lounges |
+| R Roof | 5 | one shared roof shell (pool, bar and large lounge as one room) plus changing, restrooms, plant and service store |
 
 ### Identity
 
@@ -88,8 +89,8 @@ housekeeping), 21 on L9. 281 of them are residential suites.
 | `meridian.l2.private-room-2` | Private Salon 2 |
 | `meridian.l4.gallery-4-spine` | Level 4 central gallery (arrival) |
 | `meridian.l4.suite-402` | Signature suite 402 |
-| `meridian.l9.roof-cabanas-1` … `-4` | The four private cabanas |
-| `meridian.l9.roof-pool` | Meridian Sky Pool |
+| `meridian.r.roof` | The Roof: pool, bar, lounge, decks, cabanas and garden |
+| `meridian.r.roof-restrooms` | Rooftop restrooms (enclosed) |
 
 The complete registry, with every id, capacity, access mode, script, interaction and exit, is
 written to [`meridian-shells.json`](./meridian-shells.json) by
@@ -183,10 +184,10 @@ instance. A refused transition leaves the player in their previous shell.
 | Level | Arrival shell | Vertical links |
 | --- | --- | --- |
 | B1 | `meridian.b1.market-promenade` | stairs, all lift banks, two escalators to L1 |
-| L1 | `meridian.l1.arrival-hall` | stairs, all lift banks, two escalators to B1 |
+| L1 | `meridian.l1.grand-atrium` | both L1 lift banks, four wing openings |
 | L2 | `meridian.l2.casino-entry` | stairs, atrium lift banks, lift panel to every floor |
 | L3–L8 | `meridian.lN.gallery-N-spine` | west/east/rear galleries, lift lobbies, stairs |
-| L9 | `meridian.l9.roof-arrival` | atrium north lift, rear lift, three stairs |
+| R | `meridian.r.roof` | Bank A only (the atrium north lift); the rear lift and the stairs stop at L8 |
 
 Every room exits to its nearest circulation shell and to its level arrival. Every suite exits to
 the central gallery, or the rear garden gallery for rear-wing suites (336–347, 436–447).
@@ -287,10 +288,10 @@ definitions.
 
 | Check | Result |
 | --- | --- |
-| `node --test server/test/meridian-shells.test.mjs` | 17 tests, all pass |
-| `npm test` (full suite, including the 17 new tests) | 572 pass, 0 fail, 3 todo |
+| `node --test server/test/meridian-shells.test.mjs` | 18 tests, all pass |
+| `npm test` (full suite, including the L2 and shell tests) | 627 pass, 0 fail |
 | `npx tsc --noEmit` | exit 0 |
-| `node scripts/check-meridian-shells.mjs` | exit 0, 483 shells, 0 problems |
+| `node scripts/check-meridian-shells.mjs` | exit 0, 487 shells, 0 problems |
 | `npm run check:docs` | exit 0 |
 | `npm run check:meridian` | exit 0 |
 | `validateArchitecture()` | empty problem list |
@@ -315,7 +316,7 @@ device. Those remain unchecked.
 
 ### Completed
 
-- 483 shells, each with a unique id, category, capacity, access mode, scripts, interactions, exits
+- 487 shells, each with a unique id, category, capacity, access mode, scripts, interactions, exits
   and design.
 - Master-plan gate that fails if a shell leaves its floor, loses an exit or cannot reach the
   building's arrivals.
@@ -370,7 +371,7 @@ device. Those remain unchecked.
 | `src/components/RoomViewport.tsx` | Shell in the local scene test |
 | `server/test/meridian-shells.test.mjs` | **New.** 17 acceptance tests |
 | `scripts/check-meridian-shells.mjs` | **New.** Plan/registry/design gate and registry export |
-| `docs/meridian-shells.json` | **New.** Generated registry for all 483 shells |
+| `docs/meridian-shells.json` | **New.** Generated registry for all 487 shells |
 | `package.json` | `check:meridian-shells` |
 | `docs/MERIDIAN-SHELLS.md` | This document |
 | `docs/MERIDIAN-BUILDING.md`, `README.md` | Links and the shell summary |
