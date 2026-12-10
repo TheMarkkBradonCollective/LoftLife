@@ -273,7 +273,7 @@ test('the centered south-wall room door blocks when closed and clears for two bo
     assert.equal(closed.blocked, true, 'closed door holds the player inside');
     assert.ok(closed.z <= 4.75, `player remains inside at z=${closed.z.toFixed(3)}`);
 
-    const open = walk({ x, z: start.z }, outward, 1.5, roomWalk(true));
+    const open = walk({ x, z: start.z }, outward, 1.2, roomWalk(true));
     assert.equal(open.blocked, false, 'open door clears the threshold');
     assert.ok(open.z > 5.2, `player crosses the south-wall doorway at z=${open.z.toFixed(3)}`);
   }
