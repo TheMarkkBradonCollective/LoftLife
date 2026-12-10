@@ -1,6 +1,4 @@
 import { getCatalogItem, GRID_SIZE } from './catalog';
-import { SUITE_BATHROOM } from './bathroomLayout';
-import { SUITE_CLOSET_BLOCK } from './suiteFixtures';
 import {
   SUITE_DOOR_HALF_OPENING,
   SUITE_DOOR_WALL_X,
@@ -306,35 +304,19 @@ export function isWorldPosWalkable(
   items: PlacedItem[],
   radius = 0.25,
   doorUnlocked = false,
-  bathroomDoorOpen = true
+  _legacyBathroomDoorOpen = true
 ): boolean {
   const half = GRID_SIZE / 2 - radius;
-  // The suite doorway is a threshold pocket cut through the west wall at the
-  // generated opening, not a floating rectangle. Its half-width is the real
-  // opening minus the body radius, so a player can never clip a jamb, and its
-  // depth spans the wall face so the exit trigger is always physically
-  // reachable from inside the room.
+  // One 4-unit opening is centered on the south wall. Keep the threshold
+  // traversable only when the door is open, with clearance based on body radius.
   const doorwayHalfWidth = Math.max(0.24, SUITE_DOOR_HALF_OPENING - radius * 0.6);
   const inDoorwayCorridor =
     doorUnlocked &&
-    Math.abs(z - SUITE_DOOR_Z) <= doorwayHalfWidth &&
-    x >= SUITE_DOOR_WALL_X - 0.3 &&
-    x <= SUITE_DOOR_WALL_X + 0.52;
+    Math.abs(x - SUITE_DOOR_WALL_X) <= doorwayHalfWidth &&
+    z >= SUITE_DOOR_Z - 0.3 &&
+    z <= SUITE_DOOR_Z + 0.52;
   if (!inDoorwayCorridor && (x < -half || x > half || z < -half || z > half)) {
     return false;
-  }
-
-  // The bathroom doorway is a real door: a closed leaf is solid collision at
-  // the opening instead of an always-open gap.
-  if (!bathroomDoorOpen) {
-    const plan = SUITE_BATHROOM;
-    const gapX = Math.abs(x - plan.door.x) < plan.doorWidth / 2 + radius * 0.35;
-    const gapZ = Math.abs(z - plan.door.z) < plan.doorWidth / 2 + radius * 0.35;
-    const wallX = Math.abs(x - plan.door.x) < 0.13 + radius * 0.7;
-    const wallZ = Math.abs(z - plan.door.z) < 0.13 + radius * 0.7;
-    const blocked =
-      plan.doorAxis === 'x' ? gapX && wallZ : gapZ && wallX;
-    if (blocked) return false;
   }
 
   for (const item of items) {
@@ -345,14 +327,7 @@ export function isWorldPosWalkable(
     const maxX = -GRID_SIZE / 2 + item.gx + ew + radius * 0.65;
     const minZ = -GRID_SIZE / 2 + item.gz - radius * 0.65;
     const maxZ = -GRID_SIZE / 2 + item.gz + ed + radius * 0.65;
-    if (x > minX && x < maxX && z > minZ && z < maxZ) {
-      return false;
-    }
-  }
-  for (const block of [...SUITE_BATHROOM.blocks, SUITE_CLOSET_BLOCK]) {
-    if (Math.abs(x - block.x) < block.hw + radius * 0.65 && Math.abs(z - block.z) < block.hd + radius * 0.65) {
-      return false;
-    }
+    if (x > minX && x < maxX && z > minZ && z < maxZ) return false;
   }
   return true;
 }
