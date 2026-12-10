@@ -110,7 +110,8 @@ import { BootScreen } from './brand/BootScreen';
 import {
   DEFAULT_AVATAR,
   getCatalogItem,
-  GRID_SIZE,
+  ROOM_WIDTH,
+  ROOM_DEPTH,
   HOTEL_RESIDENTS,
   PLAYER_SUITE_FLOOR,
   PLAYER_SUITE_NUMBER,
@@ -2420,8 +2421,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           const [ew, ed] = getEffectiveSize(it.catalogId, it.rot);
           return {
             ...it,
-            gx: Math.max(0, Math.min(GRID_SIZE - ew, it.gx + dx)),
-            gz: Math.max(0, Math.min(GRID_SIZE - ed, it.gz + dz)),
+            gx: Math.max(0, Math.min(ROOM_WIDTH - ew, it.gx + dx)),
+            gz: Math.max(0, Math.min(ROOM_DEPTH - ed, it.gz + dz)),
           };
         })
       );
@@ -2645,8 +2646,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       }
       const nextRot = ((selectedItem.rot + 1) % 4) as 0 | 1 | 2 | 3;
       const [ew, ed] = getEffectiveSize(selectedItem.catalogId, nextRot);
-      const clampedGx = snapGrid(Math.max(0, Math.min(selectedItem.gx, GRID_SIZE - ew)));
-      const clampedGz = snapGrid(Math.max(0, Math.min(selectedItem.gz, GRID_SIZE - ed)));
+      const clampedGx = snapGrid(Math.max(0, Math.min(selectedItem.gx, ROOM_WIDTH - ew)));
+      const clampedGz = snapGrid(Math.max(0, Math.min(selectedItem.gz, ROOM_DEPTH - ed)));
       const candidate = { ...selectedItem, gx: clampedGx, gz: clampedGz, rot: nextRot } as PlacedItem;
       delete candidate.yaw;
       if (
@@ -2703,8 +2704,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       return {
         ...item,
         uid: `it_${stamp}_${index}`,
-        gx: Math.max(0, Math.min(GRID_SIZE - ew, item.gx + 1)),
-        gz: Math.max(0, Math.min(GRID_SIZE - ed, item.gz + 1)),
+        gx: Math.max(0, Math.min(ROOM_WIDTH - ew, item.gx + 1)),
+        gz: Math.max(0, Math.min(ROOM_DEPTH - ed, item.gz + 1)),
         groupId,
       };
     });
@@ -2830,14 +2831,14 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         prev.map((it) => {
           if (!targets.has(it.uid) || it.uid === primary.uid) return it;
           const [ew, ed] = getEffectiveSize(it.catalogId, it.rot);
-          if (axis === 'x') return { ...it, gx: Math.max(0, Math.min(GRID_SIZE - ew, primary.gx)) };
-          if (axis === 'z') return { ...it, gz: Math.max(0, Math.min(GRID_SIZE - ed, primary.gz)) };
+          if (axis === 'x') return { ...it, gx: Math.max(0, Math.min(ROOM_WIDTH - ew, primary.gx)) };
+          if (axis === 'z') return { ...it, gz: Math.max(0, Math.min(ROOM_DEPTH - ed, primary.gz)) };
           if (axis === 'center-x') {
             const centre = primary.gx + pw / 2 - ew / 2;
-            return { ...it, gx: Math.max(0, Math.min(GRID_SIZE - ew, centre)) };
+            return { ...it, gx: Math.max(0, Math.min(ROOM_WIDTH - ew, centre)) };
           }
           const centre = primary.gz + pd / 2 - ed / 2;
-          return { ...it, gz: Math.max(0, Math.min(GRID_SIZE - ed, centre)) };
+          return { ...it, gz: Math.max(0, Math.min(ROOM_DEPTH - ed, centre)) };
         })
       );
     },
@@ -3012,10 +3013,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           e.preventDefault();
           // Precision mode nudges by a quarter tile instead of a full one.
           const nudge = snap.grid ? SNAP_STEP : PRECISION_STEP;
-          const nudgeSnap = (value: number, max: number) =>
+          const nudgeSnap = (value: number, max: number, dimension: number) =>
             Math.max(
               0,
-              Math.min(max, snapPosition(value, GRID_SIZE, { snapping: snap.grid, step: PRECISION_STEP }))
+              Math.min(max, snapPosition(value, dimension, { snapping: snap.grid, step: PRECISION_STEP }))
             );
           let dx = 0;
           let dz = 0;
@@ -3029,14 +3030,14 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           if (selectedCatalog.layer === 'wall') {
             // Wall items slide along their own wall: X on north/south, Z on east/west.
             if (wallAxis(selectedItem.wall ?? 'north') === 'z') {
-              nextGz = nudgeSnap(selectedItem.gz + dz, GRID_SIZE - selectedCatalog.size[0]);
+              nextGz = nudgeSnap(selectedItem.gz + dz, ROOM_DEPTH - selectedCatalog.size[0], ROOM_DEPTH);
             } else {
-              nextGx = nudgeSnap(selectedItem.gx + dx, GRID_SIZE - selectedCatalog.size[0]);
+              nextGx = nudgeSnap(selectedItem.gx + dx, ROOM_WIDTH - selectedCatalog.size[0], ROOM_WIDTH);
             }
           } else {
             const [ew, ed] = getEffectiveSize(selectedItem.catalogId, selectedItem.rot);
-            nextGx = nudgeSnap(selectedItem.gx + dx, GRID_SIZE - ew);
-            nextGz = nudgeSnap(selectedItem.gz + dz, GRID_SIZE - ed);
+            nextGx = nudgeSnap(selectedItem.gx + dx, ROOM_WIDTH - ew, ROOM_WIDTH);
+            nextGz = nudgeSnap(selectedItem.gz + dz, ROOM_DEPTH - ed, ROOM_DEPTH);
           }
 
           if (nextGx !== selectedItem.gx || nextGz !== selectedItem.gz) {
@@ -4133,7 +4134,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           shellId && session.shellState?.shell === shellId
             ? session.shellState.capacity
             : location === 'room' || location === 'resident_room'
-              ? 15
+              ? 12
               : (session.instance?.capacity ?? 64)
         }
         connection={session.connection}

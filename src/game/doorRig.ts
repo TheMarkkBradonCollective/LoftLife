@@ -52,7 +52,7 @@ const STYLE_SPEC: Record<
   DoorStyle,
   { width: number; height: number; leaf: number; frame: number; opening: number }
 > = {
-  suite: { width: 1.0, height: 2.3, leaf: 0x5c3a24, frame: 0x262932, opening: 1.28 },
+  suite: { width: 0.9, height: 2.1, leaf: 0x5c3a24, frame: 0x262932, opening: 1.28 },
   bathroom: { width: 0.9, height: 2.05, leaf: 0xece6dc, frame: 0xd6cec1, opening: 1.42 },
   amenity: { width: 1.6, height: 2.6, leaf: 0x4b3120, frame: 0x2a2d34, opening: 1.5 },
   housekeeping: { width: 0.95, height: 2.15, leaf: 0x6b6f75, frame: 0x2a2d34, opening: 1.2 },

@@ -7,7 +7,9 @@ import type {
 } from './types';
 import { EXPANSION_CATALOG } from './catalogExpansion';
 
-export const GRID_SIZE = 10; // FRIENDR foundation room: 10 × 10 units
+export const GRID_SIZE = 10; // Furniture grid depth; retained for saved placement compatibility.
+export const ROOM_WIDTH = 8;
+export const ROOM_DEPTH = 10;
 export const PLAYER_SUITE_NUMBER = '402';
 export const PLAYER_SUITE_FLOOR = 4;
 

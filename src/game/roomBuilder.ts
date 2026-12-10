@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { GRID_SIZE, PLAYER_SUITE_NUMBER, WALL_STYLES } from './catalog';
+import { ROOM_WIDTH, ROOM_DEPTH, PLAYER_SUITE_NUMBER, WALL_STYLES } from './catalog';
 import { createDoorRig, type DoorRig } from './doorRig';
 import { createFloorTexture } from './textures';
 import type { FloorStyleId, LightingMood, WallStyleId } from './types';
 import { suiteDoorId } from '../../shared/doors.mjs';
-import { SUITE_DOOR_WIDTH } from '../../shared/hotel-door-geometry.mjs';
+const FOUNDATION_DOOR_WIDTH = 0.9;
+const FOUNDATION_DOOR_HEIGHT = 2.1;
 
-export const SUITE_DOOR_Z = GRID_SIZE / 2;
+export const SUITE_DOOR_Z = ROOM_DEPTH / 2;
 
 export interface RoomEnvironmentHandles {
   roomGroup: THREE.Group;
@@ -33,7 +34,7 @@ export interface RoomEnvironmentHandles {
   setRoomBadge: (suiteNumber: string, maxAnisotropy: number) => void;
 }
 
-/** The FRIENDR starting room: a bare 10 × 10 shell with one centered south door. */
+/** The FRIENDR starting room: a bare 8 × 10 shell with one centered south door. */
 export function buildRoomArchitecture(
   initialFloor: FloorStyleId,
   initialWall: WallStyleId,
@@ -41,7 +42,8 @@ export function buildRoomArchitecture(
 ): RoomEnvironmentHandles {
   const roomGroup = new THREE.Group();
   roomGroup.name = 'friendr-foundation-room';
-  const half = GRID_SIZE / 2;
+  const halfX = ROOM_WIDTH / 2;
+  const halfZ = ROOM_DEPTH / 2;
   const wallHeight = 3.45;
   const wallThick = 0.2;
 
@@ -50,13 +52,13 @@ export function buildRoomArchitecture(
     roughness: 0.78,
     metalness: 0,
   });
-  const floorTopMesh = new THREE.Mesh(new THREE.PlaneGeometry(GRID_SIZE, GRID_SIZE), floorTopMat);
+  const floorTopMesh = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_WIDTH, ROOM_DEPTH), floorTopMat);
   floorTopMesh.rotation.x = -Math.PI / 2;
   floorTopMesh.receiveShadow = true;
   roomGroup.add(floorTopMesh);
 
   const floorRaycastPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(GRID_SIZE, GRID_SIZE),
+    new THREE.PlaneGeometry(ROOM_WIDTH, ROOM_DEPTH),
     new THREE.MeshBasicMaterial({ visible: false })
   );
   floorRaycastPlane.rotation.x = -Math.PI / 2;
@@ -88,15 +90,15 @@ export function buildRoomArchitecture(
     wall.add(baseboard);
   };
 
-  addWall('north', GRID_SIZE + wallThick, wallThick, 0, -half - wallThick / 2);
-  addWall('west', wallThick, GRID_SIZE, -half - wallThick / 2, 0);
-  addWall('east', wallThick, GRID_SIZE, half + wallThick / 2, 0);
-  // South wall is split around the centered 2-unit doorway.
-  const doorWidth = SUITE_DOOR_WIDTH;
-  addWall('south', (GRID_SIZE - doorWidth) / 2, wallThick, -(GRID_SIZE + doorWidth) / 4, half + wallThick / 2);
-  addWall('south', (GRID_SIZE - doorWidth) / 2, wallThick, (GRID_SIZE + doorWidth) / 4, half + wallThick / 2);
-  const southHeader = new THREE.Mesh(new THREE.BoxGeometry(doorWidth, wallHeight - 2.28, wallThick), wallMat);
-  southHeader.position.set(0, 2.28 + (wallHeight - 2.28) / 2, half + wallThick / 2);
+  addWall('north', ROOM_WIDTH + wallThick, wallThick, 0, -halfZ - wallThick / 2);
+  addWall('west', wallThick, ROOM_DEPTH, -halfX - wallThick / 2, 0);
+  addWall('east', wallThick, ROOM_DEPTH, halfX + wallThick / 2, 0);
+  // South wall is split around the centered 0.90m doorway.
+  const doorWidth = FOUNDATION_DOOR_WIDTH;
+  addWall('south', (ROOM_WIDTH - doorWidth) / 2, wallThick, -(ROOM_WIDTH + doorWidth) / 4, halfZ + wallThick / 2);
+  addWall('south', (ROOM_WIDTH - doorWidth) / 2, wallThick, (ROOM_WIDTH + doorWidth) / 4, halfZ + wallThick / 2);
+  const southHeader = new THREE.Mesh(new THREE.BoxGeometry(doorWidth, wallHeight - FOUNDATION_DOOR_HEIGHT, wallThick), wallMat);
+  southHeader.position.set(0, FOUNDATION_DOOR_HEIGHT + (wallHeight - FOUNDATION_DOOR_HEIGHT) / 2, halfZ + wallThick / 2);
   southHeader.castShadow = true;
   roomGroup.add(southHeader);
   wallGroups.south.add(southHeader);
@@ -108,26 +110,26 @@ export function buildRoomArchitecture(
     roomGroup.add(plane);
     return plane;
   };
-  const northWallRaycastPlane = raycastPlane(GRID_SIZE, wallHeight, 0, wallHeight / 2, -half + 0.01, 0);
-  const southWallRaycastPlane = raycastPlane(GRID_SIZE, wallHeight, 0, wallHeight / 2, half - 0.01, Math.PI);
-  const eastWallRaycastPlane = raycastPlane(GRID_SIZE, wallHeight, half - 0.01, wallHeight / 2, 0, -Math.PI / 2);
-  const westWallRaycastPlane = raycastPlane(GRID_SIZE, wallHeight, -half + 0.01, wallHeight / 2, 0, Math.PI / 2);
+  const northWallRaycastPlane = raycastPlane(ROOM_WIDTH, wallHeight, 0, wallHeight / 2, -halfZ + 0.01, 0);
+  const southWallRaycastPlane = raycastPlane(ROOM_WIDTH, wallHeight, 0, wallHeight / 2, halfZ - 0.01, Math.PI);
+  const eastWallRaycastPlane = raycastPlane(ROOM_DEPTH, wallHeight, halfX - 0.01, wallHeight / 2, 0, -Math.PI / 2);
+  const westWallRaycastPlane = raycastPlane(ROOM_DEPTH, wallHeight, -halfX + 0.01, wallHeight / 2, 0, Math.PI / 2);
 
   const exitDoorGroup = new THREE.Group();
-  exitDoorGroup.position.set(0, 0, half + 0.01);
+  exitDoorGroup.position.set(0, 0, halfZ + 0.01);
   exitDoorGroup.userData.isExitDoor = true;
   const entryDoorRig = createDoorRig({
     id: suiteDoorId(PLAYER_SUITE_NUMBER),
     style: 'suite',
     width: doorWidth,
-    height: 2.28,
+    height: FOUNDATION_DOOR_HEIGHT,
     hinge: 'left',
     swing: -1,
     frameColor: 0x262932,
     leafColor: 0x5c3a24,
     keypad: false,
   });
-  entryDoorRig.setInteractionPoint(0, half - 0.85, 3.2);
+  entryDoorRig.setInteractionPoint(0, halfZ - 0.85, 3.2);
   exitDoorGroup.add(entryDoorRig.group);
   roomGroup.add(exitDoorGroup);
 
@@ -142,7 +144,7 @@ export function buildRoomArchitecture(
   bathroomDoor.group.visible = false;
 
   const ceiling = new THREE.Mesh(
-    new THREE.PlaneGeometry(GRID_SIZE, GRID_SIZE),
+    new THREE.PlaneGeometry(ROOM_WIDTH, ROOM_DEPTH),
     new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.9, side: THREE.DoubleSide })
   );
   ceiling.rotation.x = Math.PI / 2;
@@ -153,10 +155,13 @@ export function buildRoomArchitecture(
   gridOverlay.visible = false;
   const gridMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22 });
   const points: THREE.Vector3[] = [];
-  for (let i = 0; i <= GRID_SIZE; i += 1) {
-    const p = -half + i;
-    points.push(new THREE.Vector3(p, 0.012, -half), new THREE.Vector3(p, 0.012, half));
-    points.push(new THREE.Vector3(-half, 0.012, p), new THREE.Vector3(half, 0.012, p));
+  for (let i = 0; i <= ROOM_WIDTH; i += 1) {
+    const x = -halfX + i;
+    points.push(new THREE.Vector3(x, 0.012, -halfZ), new THREE.Vector3(x, 0.012, halfZ));
+  }
+  for (let i = 0; i <= ROOM_DEPTH; i += 1) {
+    const z = -halfZ + i;
+    points.push(new THREE.Vector3(-halfX, 0.012, z), new THREE.Vector3(halfX, 0.012, z));
   }
   gridOverlay.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points), gridMat));
   roomGroup.add(gridOverlay);
