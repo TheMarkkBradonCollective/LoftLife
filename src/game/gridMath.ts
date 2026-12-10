@@ -91,6 +91,7 @@ export function getItemWorldTransform(
 
   if (cat.layer === 'wall') {
     const wall = normalizeWallSide(placed.wall) as WallSide;
+    const onX = wallAxis(wall) === 'x';
     const along = wallAxis(wall) === 'x' ? placed.gx : placed.gz;
     const transform = wallItemTransform({
       wall,
