@@ -300,13 +300,13 @@ test('the foundation room exit is reachable through its centered south doorway',
   assert.ok(shutPoint.z <= 4.75, 'the closed leaf keeps the player inside');
 });
 
-test('the centered doorway uses body radius rather than a fixed rectangle', () => {
+test('the 0.90m centered doorway uses body radius rather than a fixed rectangle', () => {
   const wide = (x, z) => api.isWorldPosWalkable(x, z, [], 0.4, true);
   const narrow = (x, z) => api.isWorldPosWalkable(x, z, [], 0.25, true);
   assert.equal(narrow(0, 5), true, 'the doorway centre is open');
   assert.equal(wide(0, 5), true, 'a wide body still fits the centre');
-  assert.equal(narrow(0.8, 5), true, 'a narrow body clears the jamb');
-  assert.equal(wide(0.8, 5), false, 'a wide body is stopped by the jamb');
+  assert.equal(narrow(0.25, 5), true, 'a narrow body clears the 0.90m opening');
+  assert.equal(wide(0.25, 5), false, 'a wider body is stopped by the jamb');
 });
 
 test('shared interaction points equal the coordinates the builders actually create', () => {
