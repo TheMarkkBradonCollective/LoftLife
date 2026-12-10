@@ -1663,6 +1663,26 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       });
     };
 
+    // Adaptive quality: if the browser cannot present a frame in 45 ms, drop
+    // the post chain, shadows and extra pixel ratio once. Hardware that keeps
+    // up never sees this; slow runtimes stay playable instead of frozen.
+    let postFxOn = Boolean(postFX);
+    let qualityDropped = false;
+    const frameSamples: number[] = [];
+    const adaptQuality = (deltaSeconds: number) => {
+      if (qualityDropped) return;
+      frameSamples.push(deltaSeconds * 1000);
+      if (frameSamples.length > 24) frameSamples.shift();
+      if (frameSamples.length < 24) return;
+      const sorted = [...frameSamples].sort((a, b) => a - b);
+      const median = sorted[Math.floor(sorted.length / 2)];
+      if (median <= 45) return;
+      qualityDropped = true;
+      postFxOn = false;
+      renderer.shadowMap.enabled = false;
+      renderer.setPixelRatio(1);
+    };
+
     const drawFrame = () => {
       cullLights(performance.now());
       if (qaCamera) {
@@ -1673,7 +1693,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       renderer.info.autoReset = false;
       renderer.info.reset();
       const renderStart = performance.now();
-      const out = postFX ? postFX.render() : renderer.render(scene, camera);
+      const out = postFxOn && postFX ? postFX.render() : renderer.render(scene, camera);
       const renderMs = performance.now() - renderStart;
       // Dev probe: draw-call and memory numbers for the performance audit.
       if (import.meta.env.DEV) {
@@ -7123,6 +7143,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       mirrors.update(scene, camera, renderTier);
       windowPortals.render(currentLoc, renderTier, av, captureMood);
       const portalMs = performance.now() - tickD;
+      adaptQuality(delta);
       drawFrame();
       if (import.meta.env.DEV) {
         (window as unknown as Record<string, unknown>).__tickStats = {

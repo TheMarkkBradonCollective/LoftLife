@@ -742,3 +742,59 @@ No device and no emulator. `adb devices` has no target. Not tested, not claimed.
 
 `tsc`, build, 673/673 server tests, `check:interiors`, `check:meridian`,
 `check:elevators`, `check:meridian-shells` all pass.
+
+## 18. Final technical pass
+
+### Presentation bottleneck — traced attempt, adaptive fix, honest limit
+
+Chrome tracing is not available in this environment. Both the page session and
+the browser-level session reject `Tracing.start` ("wasn't found"), so no
+timeline could be captured. A desktop Chrome trace is still required to name the
+native call that blocks.
+
+What was ruled out, with numbers:
+
+| Change | Frame rate |
+| --- | --- |
+| Baseline, tier high | 1.0–1.6 fps |
+| Pixel ratio 1.25 → 0.35 | no change |
+| `shadowMap.enabled = false` | no change |
+| 113 draw calls, 50k triangles, 16 lights | no change |
+| Canvas hidden | 12.7 fps |
+| Raw WebGL clear in the same tab | 60.8 fps |
+| Main thread busy / JS / layout in 5 s | 5.048 s / 0.142 s / 0 s |
+
+The block is native GL or present work. It is not JavaScript, layout, draw
+count, resolution or shadow cost.
+
+**Fix shipped: adaptive quality.** `RoomViewport` samples the last 24 frame
+times. If the median exceeds 45 ms, it drops the post chain, shadows and extra
+pixel ratio once, and keeps them off. Hardware that keeps up is unchanged.
+
+Measured in this environment, same page, same view:
+
+- Before: 1.00 fps, shadows on, post chain on, pixel ratio 1.25.
+- After: 2.33 fps, shadows off, post chain off, pixel ratio 1.0.
+
+That is a 2.3× improvement and it removes the worst stalls, but it is **not**
+playable here. The remaining cost is the native present path of this preview
+browser, which no scene change can fix. Performance is not declared acceptable.
+
+### Cloudflare test database — prepared, still blocked
+
+`docs/CLOUDFLARE-TEST-DB.md` now holds the exact requirements: the two secrets,
+the migration command, the seed command, the `wrangler dev --persist-to`
+command, the restart test steps and the expected result. No credentials exist in
+this workspace and none were invented. The logic is covered by
+`worker-multiplayer.test.mjs` against an in-process storage double; a real
+workerd eviction remains untested.
+
+### Android — documented, unverified
+
+`docs/ANDROID-TESTING.md` holds the device requirement and the test script. No
+device or emulator is present, so Android stays unverified.
+
+### Regression
+
+`tsc`, build, 673/673 server tests, `check:interiors`, `check:meridian`,
+`check:elevators`, `check:meridian-shells` all pass.
