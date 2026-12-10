@@ -27,7 +27,7 @@ import {
   validateMeridianElevators,
 } from '../shells/meridian.mjs';
 import { elevatorShellId, parseElevatorShellId, spawnPointsForUnit } from '../shells/index.mjs';
-import { hasShell } from '../../../shared/meridian-shells.mjs';
+import { hasShell, shellById } from '../../../shared/meridian-shells.mjs';
 
 const LEVELS = [
   { number: 0, label: 'LL', name: 'Lower Level', elevation: 0 },
@@ -450,7 +450,14 @@ test('shells: every Meridian car is one unique networked shell with doors on eve
     assert.ok(shell.levels.length >= 2);
     assert.ok(shell.exits.length >= 2, `${shell.id} must open onto its levels`);
     assert.ok(shell.capacity >= 1 && shell.capacity <= 24);
-    assert.equal(hasShell(shell.id), false, 'the car id must not collide with a room id');
+    if (hasShell(shell.id)) {
+      // The Meridian banks share one registry: a registered car is a vertical
+      // shell with ten seats, never a second copy of a room.
+      const registered = shellById(shell.id);
+      assert.equal(registered.vertical, true, `${shell.id} is vertical in the registry`);
+      assert.equal(registered.capacity, 10, `${shell.id} holds ten passengers`);
+      assert.equal(registered.access.mode, 'public');
+    }
   }
   assert.deepEqual(validateMeridianElevators(built), []);
 });

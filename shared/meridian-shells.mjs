@@ -43,6 +43,7 @@ import {
   roomPlanFor,
 } from './resort-architecture.mjs';
 import { HOTEL_FLOORS, floorForRoom } from './hotel-layout.mjs';
+import { FLOOR1_LIFTS } from './meridian-floor1.mjs';
 
 export const SHELL_PREFIX = 'meridian';
 export const MAX_SHELL_ID_LENGTH = 64;
@@ -105,6 +106,7 @@ export const SHELL_CATEGORIES = Object.freeze([
   'lounge',
   'service',
   'residential',
+  'elevator',
 ]);
 
 /** How a shell is entered. */
@@ -129,6 +131,7 @@ export const SHELL_CAPACITY_BASE = Object.freeze({
   lounge: 36,
   service: 10,
   residential: 8,
+  elevator: 10,
 });
 
 /** Named per-shell capacity overrides. This is the capacity configuration. */
@@ -559,7 +562,57 @@ for (const level of LEVELS) {
   }
 }
 
-/** All shells, plan order (level, then space order, then cabana bay). */
+/* ─────────────────────────── lift cab shells ─────────────────────────── */
+
+// Each approved lift car is one shared room of the registry: one instance per
+// car, ten passengers, entered through its door in the core wall. The cab has
+// no floor rectangle of its own (it moves), so it is marked `vertical` and is
+// excluded from the per-level point lookup. Its exits are the arrival shell of
+// every level the bank serves.
+for (const lift of FLOOR1_LIFTS) {
+  const core = CORES[lift.bankId];
+  const rect = core ? { x: core.x, z: core.z, w: core.w, d: core.d } : { x: 0, z: 0, w: 2.8, d: 2.8 };
+  const bankName = lift.bank === 'a' ? 'Lift Bank A' : 'Lift Bank B';
+  const id = `${SHELL_PREFIX}.lift.${lift.bankId.replace('lift-bank-', 'bank-')}-${lift.index}`;
+  rawShells.push({
+    id,
+    key: id.slice(SHELL_PREFIX.length + 1),
+    name: `${bankName} · Car ${lift.index}`,
+    level: Math.min(...lift.levels),
+    floor: Math.min(...lift.levels),
+    label: 'Lift',
+    kind: 'elevator',
+    category: 'elevator',
+    role: 'elevator',
+    spaceId: id.slice(SHELL_PREFIX.length + 1),
+    parentSpaceId: id.slice(SHELL_PREFIX.length + 1),
+    parts: null,
+    hole: null,
+    wing: null,
+    entrance: null,
+    open: false,
+    geometrySpaceId: id.slice(SHELL_PREFIX.length + 1),
+    roomNumber: null,
+    private: false,
+    access: { mode: 'public', private: false },
+    capacity: lift.capacity,
+    rect,
+    centre: rectCentre(rect),
+    area: Math.round(rect.w * rect.d * 10) / 10,
+    note: 'Shared lift car; ten passengers; the panel is inside the cab',
+    door: null,
+    front: null,
+    doors: [],
+    designKey: id.replace(/^meridian\./, ''),
+    scripts: ['circulation.navigate', 'elevator.ride'],
+    interactions: ['elevator.call', 'elevator.press', 'elevator.exit'],
+    exits: [],
+    vertical: true,
+    levels: [...lift.levels],
+  });
+}
+
+/** All shells, plan order (level, then space order, then cabana bay, then lifts). */
 export const SHELLS = Object.freeze(rawShells);
 
 const BY_ID = new Map(SHELLS.map((shell) => [shell.id, shell]));
@@ -604,7 +657,9 @@ export function geometryIdForShell(shellId) {
 
 /** @param {number} level */
 export function shellsForLevel(level) {
-  return SHELLS.filter((shell) => shell.level === Number(level));
+  // A lift cab has no fixed floor; it is reached through its door, not by a
+  // point lookup on a level.
+  return SHELLS.filter((shell) => !shell.vertical && shell.level === Number(level));
 }
 
 /** @param {string} category */
@@ -670,6 +725,15 @@ function nearestCirculation(shell) {
 function exitsFor(shell) {
   /** @type {{ to: string, via: 'door'|'concourse'|'gallery'|'lift'|'stair'|'escalator', vertical: boolean }[]} */
   const exits = [];
+  // A lift cab is a moving room: its exits are the arrival shells of the
+  // levels its bank serves, and nothing else.
+  if (shell.vertical) {
+    for (const level of shell.levels ?? []) {
+      const arrival = arrivalShellForLevel(level);
+      if (arrival) exits.push({ to: arrival.id, via: 'lift', vertical: true });
+    }
+    return exits;
+  }
   const add = (to, via, vertical = false) => {
     if (!to || to === shell.id) return;
     if (!BY_ID.has(to)) return;
@@ -1310,6 +1374,7 @@ export function shellSummary() {
   return {
     building: MASTER_PLAN.name,
     shells: SHELLS.length,
+    lifts: SHELLS.filter((shell) => shell.vertical).length,
     suites: SHELLS.filter((shell) => shell.roomNumber).length,
     byLevel,
     byCategory,
@@ -1319,7 +1384,7 @@ export function shellSummary() {
 
 /* ───────────────────────────── validation ───────────────────────────── */
 
-const SHELL_ID_RE = /^meridian\.(b1|r|l[1-9])\.[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SHELL_ID_RE = /^meridian\.(b1|r|l[1-9]|lift)\.[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
  * Acceptance gate for the shell layer. An empty list means every enterable
@@ -1343,6 +1408,17 @@ export function validateShellRegistry() {
     }
     if (!SHELL_CATEGORIES.includes(shell.category)) problems.push(`${shell.id}: unknown category ${shell.category}`);
     if (!SHELL_ACCESS_MODES.includes(shell.access.mode)) problems.push(`${shell.id}: unknown access mode`);
+    if (shell.vertical) {
+      if (!Array.isArray(shell.levels) || shell.levels.length < 2) {
+        problems.push(`${shell.id}: a lift cab needs at least two served levels`);
+      }
+      if (shell.capacity !== 10) problems.push(`${shell.id}: a lift cab holds ten passengers`);
+      if (shell.access.mode !== 'public') problems.push(`${shell.id}: a lift cab is public`);
+      if (shell.exits.length !== (shell.levels?.length ?? 0)) {
+        problems.push(`${shell.id}: a lift cab needs one exit per served level`);
+      }
+      continue;
+    }
     const level = levelByNumber(shell.level);
     if (!level) {
       problems.push(`${shell.id}: unknown level ${shell.level}`);
@@ -1460,6 +1536,8 @@ export function shellView(shell, options = {}) {
     name: shell.name,
     label: shell.label,
     level: shell.level,
+    vertical: shell.vertical === true,
+    levels: shell.levels ? [...shell.levels] : null,
     category: shell.category,
     role: shell.role,
     capacity: shell.capacity,
