@@ -16,15 +16,13 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
 import WebSocket from 'ws';
-import { CITY_LANDMARKS } from '../../shared/city-landmarks.mjs';
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'loftlife-acceptance-'));
 process.env.LOFTLIFE_DATA_DIR = dataDir;
 process.env.LOFTLIFE_AUTH_RATE_MAX = '500';
 
-// TheCity airport drop-off. It sits past the street grid, so a server that
-// clamps to the old plaza would move it.
-const AIRPORT_SPAWN = CITY_LANDMARKS.airport.arrival;
+// The empty world has no airport drop-off, so the test uses the world origin.
+const AIRPORT_SPAWN = { x: 0, z: 0 };
 
 let startServer;
 let closeDb;

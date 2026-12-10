@@ -860,7 +860,7 @@ test('realtime: voice signalling is relayed to the same instance', async () => {
   clientB.close();
 });
 
-test('realtime: boarding a LoftLine bus assigns a server-owned seat', async () => {
+test('realtime: transit is empty until the map is rebuilt', async () => {
   const rider = await newAccount();
   const port = Number(new URL(base).port);
   const client = makeClient(port);
@@ -870,66 +870,23 @@ test('realtime: boarding a LoftLine bus assigns a server-owned seat', async () =
 
   const routes = await api('GET', '/api/transit');
   assert.equal(routes.status, 200);
-  assert.ok(routes.json.lines.length >= 3, 'several bus routes share the city');
-  assert.ok(
-    routes.json.lines.some((entry) => entry.kind === 'rail' && entry.stops.length >= 4),
-    'light rail exposes a multi-stop line'
-  );
-  assert.deepEqual(routes.json.taxis, [], 'the city does not publish autonomous taxi services');
-  assert.ok(routes.json.hubs.some((hub) => hub.id === 'central-station'));
-  const line = routes.json.lines.find((entry) => entry.kind === 'bus');
-  assert.ok(line.stops.length >= 3, 'the 15th Street line has several stops');
-
-  const stop = line.stops[1];
-  client.send({ t: 'pose', x: stop.x, y: 0, z: stop.z, yaw: 0, location: 'world' });
-  client.send({ t: 'transit', action: 'board', lineId: line.id, stopId: stop.id });
-  const boarded = await client.waitFor((m) => m.t === 'transit' && m.riding);
-  assert.equal(boarded.riding.lineId, line.id);
-  assert.equal(typeof boarded.riding.seat, 'number');
-
-  const moving = await client.waitFor(
-    (m) =>
-      m.t === 'snapshot' &&
-      (m.vehicles ?? []).some(
-        (vehicle) =>
-          vehicle.id === boarded.riding.vehicleId &&
-          vehicle.riders.some((entry) => entry.userId === rider.user.id)
-      )
-  );
-  assert.ok(moving.vehicles.length >= 1);
-
-  // While riding, a client pose is ignored; the bus drives the avatar.
-  client.send({ t: 'pose', x: 480, y: 0, z: 480, yaw: 0, location: 'world' });
-  const stillRiding = await client.waitFor(
-    (m) =>
-      m.t === 'snapshot' &&
-      (m.vehicles ?? []).some((vehicle) => vehicle.id === boarded.riding.vehicleId)
-  );
-  const me = stillRiding.players.find((player) => player.userId === rider.user.id);
-  assert.ok(me, 'rider remains in the instance');
-  assert.equal(me.location, 'transit');
-  assert.ok(Math.abs(me.x) < 480, 'client teleport was rejected while riding');
-
-  client.send({ t: 'transit', action: 'exit' });
-  const exited = await client.waitFor((m) => m.t === 'transit' && m.riding === null && m.exited);
-  assert.equal(typeof exited.exited.x, 'number');
-
+  assert.deepEqual(routes.json.lines, [], 'the map is empty, so no route is published');
+  assert.deepEqual(routes.json.taxis, []);
+  assert.deepEqual(routes.json.hubs, []);
   client.close();
 });
 
-test('realtime: the city does not spawn autonomous taxi cars', async () => {
+test('realtime: the empty map has no vehicles', async () => {
   const player = await newAccount();
   const port = Number(new URL(base).port);
   const client = makeClient(port);
   await client.opened;
   client.send({ t: 'hello', token: player.token, place: { kind: 'city' } });
   const ready = await client.waitFor((m) => m.t === 'ready');
-  assert.ok(ready.vehicles.some((vehicle) => vehicle.kind === 'bus'));
-  assert.ok(ready.vehicles.some((vehicle) => vehicle.kind === 'rail'));
-  assert.equal(ready.vehicles.some((vehicle) => vehicle.kind === 'taxi'), false);
+  assert.deepEqual(ready.vehicles, [], 'no vehicle exists on the empty map');
   client.close();
 });
-test('realtime: intercity rail checks the gateway and destination access', async () => {
+test('realtime: rail travel is refused while the map is empty', async () => {
   const traveller = await newAccount();
   const port = Number(new URL(base).port);
   const client = makeClient(port);
@@ -937,34 +894,12 @@ test('realtime: intercity rail checks the gateway and destination access', async
   client.send({ t: 'hello', token: traveller.token, place: { kind: 'city' } });
   await client.waitFor((m) => m.t === 'ready');
 
-  const routes = await api('GET', '/api/transit');
-  const hub = routes.json.hubs.find((entry) => entry.id === 'central-station');
-
-  // Stand at the station but inside the hotel: the server still refuses.
-  client.send({ t: 'pose', x: hub.x, y: 0, z: hub.z, yaw: 0, location: 'lobby' });
+  // There is no station on the empty map, so rail travel is refused.
+  client.send({ t: 'pose', x: 0, y: 0, z: 0, yaw: 0, location: 'world' });
   await new Promise((resolve) => setTimeout(resolve, 120));
   client.send({ t: 'travel', action: 'start', mode: 'rail', destinationId: 'city-plaza' });
-  const far = await client.waitFor((m) => m.t === 'error' && m.code === 'conflict');
-  assert.match(far.message, /Central Station/i);
-
-  client.send({ t: 'pose', x: hub.x, y: 0, z: hub.z, yaw: 0, location: 'world' });
-
-  // Unknown / foreign destinations are refused server-side.
-  client.send({ t: 'travel', action: 'start', mode: 'rail', destinationId: 'world:not-a-world' });
-  const missing = await client.waitFor((m) => m.t === 'error' && m.code === 'not_found');
-  assert.match(missing.message, /not available/i);
-
-  client.send({ t: 'travel', action: 'start', mode: 'rail', destinationId: 'city-plaza' });
-  const boarding = await client.waitFor((m) => m.t === 'travel' && m.action === 'boarding');
-  assert.equal(boarding.journey.destination.id, 'city-plaza');
-  assert.ok(boarding.journey.arriveAt > boarding.journey.departAt);
-  await client.waitFor((m) => m.t === 'travel' && m.action === 'departed');
-  const arrived = await client.waitFor(
-    (m) => m.t === 'travel' && m.action === 'arrived',
-    20_000
-  );
-  assert.equal(arrived.journey.destination.location, 'world');
-  assert.ok(arrived.journey.destination.spawn);
+  const refused = await client.waitFor((m) => m.t === 'error' && m.code === 'conflict');
+  assert.match(refused.message, /Central Station/i);
   client.close();
 });
 

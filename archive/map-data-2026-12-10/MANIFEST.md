@@ -49,6 +49,31 @@ They are copied here so the old layout can be restored or compared:
   `shared/transit-lines.mjs`, `shared/city-street-lines.mjs` — generated
   coordinates and layouts.
 
+## Second pass — remaining map data
+
+The rest of the city map data was deleted after the first merge:
+
+- `src/game/cityLayout.ts` — street grid, blocks, districts and landmark
+  coordinates. Replaced with neutral coordinate helpers and empty bounds.
+- `src/game/venues.ts` — destination data. The types stay; the lists are empty.
+- `src/game/venueInterior.ts` — venue lookup. It now always misses.
+- `src/game/cityArtDirection.ts` — district and facade direction. Only the
+  shared exposure and fill-light values stay.
+- `shared/city-landmarks.mjs`, `shared/city-street-lines.mjs`,
+  `shared/transit-lines.mjs`, `shared/transit-curb.mjs`,
+  `shared/transit-hubs.mjs`, `shared/taxi-destinations.mjs`,
+  `shared/safe-spawn.mjs` — emptied. No landmark, street, route, stop, taxi
+  destination or door collision remains.
+- `shared/airport-campus.mjs`, `shared/meridian-parcel.mjs` — deleted.
+- `scripts/check-city-venues.mjs`, `scripts/check-transit-network.mjs`,
+  `scripts/sync-city-landmarks.mjs`, `scripts/check-meridian.mjs`,
+  `scripts/meridian-parcel-study.mjs` — deleted with their npm scripts.
+- `server/test/city-landmarks.test.mjs`, `server/test/airport-campus.test.mjs`,
+  `server/test/transit-curb.test.mjs` — deleted.
+
+Transit, taxi and intercity travel now run with no routes or stations. They
+reconnect as the map is rebuilt.
+
 ## What still works
 
 Accounts, characters, suites, the Meridian interiors (lobby, hallway, suites,

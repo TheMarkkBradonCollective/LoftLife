@@ -2217,7 +2217,7 @@ export class LoftLifeRealtime {
     if(journey.phase==='enroute'&&now>=journey.arriveAt){
       const destination=journey.destination;
       const spawn=destination.kind==='city'?destination.spawn:undefined;
-      const hub=TRANSIT_HUBS[0];
+      const hub=TRANSIT_HUBS[0]??{x:0,z:0};
       const next:Player={
         ...player,
         journey:undefined,

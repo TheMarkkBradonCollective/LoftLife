@@ -25,13 +25,12 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { before } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { CITY_LANDMARKS } from '../../shared/city-landmarks.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const WORK_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'loftlife-worker-mp-'));
 const SECRET = 'worker-multiplayer-secret-0123456789abcdef';
 const ORIGIN = 'https://loftlife.test';
-const AIRPORT_SPAWN = CITY_LANDMARKS.airport.arrival;
+const AIRPORT_SPAWN = { x: 0, z: 0 };
 
 const realFetch = globalThis.fetch;
 const NativeResponse = globalThis.Response;

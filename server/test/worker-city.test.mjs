@@ -389,14 +389,13 @@ test('worker: two guests share TheCity, see movement and city chat', async () =>
     'remaining players receive the stale player leave event');
 });
 
-test('worker: scheduled transit and intercity gateways are exposed without AI cars', async () => {
+test('worker: the empty map publishes no transit or gateways', async () => {
   const transitResponse = await worker.fetch(new Request(`${ORIGIN}/api/transit`), env);
   assert.equal(transitResponse.status, 200);
   const transit = await transitResponse.json();
-  assert.ok(transit.lines.filter((line) => line.kind === 'bus').length >= 3);
-  assert.ok(transit.lines.filter((line) => line.kind === 'rail').length >= 2);
-  assert.deepEqual(transit.taxis, [], 'taxi destination data is not exposed as an active fleet');
-  assert.ok(transit.hubs.some((hub) => hub.id === 'central-station'));
+  assert.deepEqual(transit.lines, [], 'the map is empty, so no route is published');
+  assert.deepEqual(transit.taxis, []);
+  assert.deepEqual(transit.hubs, []);
 
   const destinationsResponse = await worker.fetch(
     new Request(`${ORIGIN}/api/travel/destinations`),
@@ -431,24 +430,5 @@ test('worker: scheduled transit and intercity gateways are exposed without AI ca
   const guest = await openGuest('Transit Guest');
   const snapshot = guest.pair.client.messages.filter((message) => message.t === 'snapshot').at(-1);
   assert.ok(snapshot, 'the city sends a vehicle snapshot');
-  assert.ok(snapshot.vehicles.some((vehicle) => vehicle.kind === 'bus'));
-  assert.ok(snapshot.vehicles.some((vehicle) => vehicle.kind === 'rail'));
-  assert.equal(snapshot.vehicles.some((vehicle) => vehicle.kind === 'taxi'), false);
-
-  const travelGuest = await openGuest('Rail Guest');
-  const hub = transit.hubs.find((entry) => entry.id === 'central-station');
-  await durable.webSocketMessage(
-    travelGuest.pair.server,
-    JSON.stringify({ t: 'pose', x: hub.x, y: 0, z: hub.z, yaw: 0, location: 'world' })
-  );
-  await durable.webSocketMessage(
-    travelGuest.pair.server,
-    JSON.stringify({ t: 'travel', action: 'start', mode: 'rail', destinationId: 'city-plaza' })
-  );
-  const boarding = travelGuest.pair.client.messages.find(
-    (message) => message.t === 'travel' && message.action === 'boarding'
-  );
-  assert.ok(boarding, 'boarding a server-owned intercity journey');
-  assert.equal(boarding.journey.destination.id, 'city-plaza');
-  assert.ok(boarding.journey.arriveAt > boarding.journey.departAt);
+  assert.deepEqual(snapshot.vehicles, [], 'the empty map has no vehicles');
 });
