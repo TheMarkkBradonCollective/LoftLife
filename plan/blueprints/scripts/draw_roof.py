@@ -2,7 +2,7 @@
 
 The roof covers the loft rooms below, so the space up there is wider than the
 floors under it: 92 x 80 open floor. No rooms on the roof.
-Lifts 5 to 8 are on the north wall. Lifts 1 to 4 are on the south wall.
+Lifts 1 to 4 are on the south wall. Lifts 5 to 8 stop at L9 and do not come up here.
 """
 
 from PIL import Image, ImageDraw, ImageFont
@@ -46,13 +46,6 @@ def label(d, x, y, text, size=14, bold=False, fill=INK):
     d.text((px(x), py(y)), text, font=font(size, bold), fill=fill, anchor="mm")
 
 
-def lift_north(d, c):
-    half = 2.0
-    rect(d, c - half, -0.7, c + half, 0.7, fill=F_OPEN, outline=LIFT, width=2)
-    d.line([px(c - half), py(1.1), px(c - 0.25), py(1.1)], fill=LIFT, width=3)
-    d.line([px(c + 0.25), py(1.1), px(c + half), py(1.1)], fill=LIFT, width=3)
-
-
 def lift_south(d, c):
     half = 2.0
     rect(d, c - half, 79.3, c + half, 80.7, fill=F_OPEN, outline=LIFT, width=2)
@@ -74,7 +67,6 @@ rect(d, 0, 0, 92, 80, fill=F_OPEN)
 rect(d, 0, 0, 92, 80, outline=WALL, width=5)
 
 for c in LIFT_X:
-    lift_north(d, c)
     lift_south(d, c)
 
 d.text((px(46), py(-7.6)), "NORTH", font=font(19, True), fill=INK, anchor="mm")
@@ -84,9 +76,7 @@ d.polygon([(px(46), py(-4.7)), (px(45.1), py(-5.9)), (px(46.9), py(-5.9))], fill
 label(d, 46, 40, "OPEN ROOF (R)  92 x 80", size=15, bold=True, fill=(150, 146, 136))
 label(d, 46, 44, "CAP 1,110  -  NO ROOMS UP HERE", size=12, bold=True, fill=(150, 146, 136))
 
-label(d, 46, 8.4, "ELEVATORS 5-8  -  L3 TO L9 ONLY, AND THE ROOF", size=11, bold=True, fill=LIFT)
-for i, c in enumerate(LIFT_X, start=5):
-    label(d, c, 4.2, "E%d" % i, size=10, bold=True, fill=LIFT)
+label(d, 46, 8.4, "NO LIFT DOORS ON THE NORTH WALL", size=11, bold=True, fill=LIFT)
 label(d, 46, 71.6, "ELEVATORS 1-4  -  LL TO ROOF", size=11, bold=True, fill=LIFT)
 for i, c in enumerate(LIFT_X, start=1):
     label(d, c, 76.4, "E%d" % i, size=10, bold=True, fill=LIFT)
@@ -96,7 +86,7 @@ notes = [
     "It covers the loft rooms below, which is why it is wider than L3 to L9.",
     "There are no rooms and no shop doors on the roof.",
     "The lifts sit over the same shafts: 20.5 to 59.5 in the core, 26.5 to 65.5 here.",
-    "Elevators 5 to 8: north wall. L3 to L9 only, and the roof.",
+    "Elevators 5 to 8 stop at L9. They do not come up to the roof.",
     "Elevators 1 to 4: south wall. They come up from the LL to the roof.",
     "Cap 1,110. No lounge island.",
 ]
@@ -110,7 +100,7 @@ y = draw_facts(d, OX, y + 10, [
     ("Size", "92 x 80 units"),
     ("Capacity", "1,110 players"),
     ("Rooms", "None. No shop doors on the roof"),
-    ("Lifts", "E1 to E4 south, LL to roof. E5 to E8 north, L3 to L9"),
+    ("Lifts", "E1 to E4 south, LL to roof. E5 to E8 north, L3 to L9 only"),
     ("Lift car", "10 players per car"),
     ("Cost", "38,000 G"),
 ], width=740)
@@ -130,5 +120,5 @@ d.line([OX, sy - 6, OX, sy + 6], fill=INK, width=3)
 d.line([OX + 10 * S, sy - 6, OX + 10 * S, sy + 6], fill=INK, width=3)
 d.text((OX + 10 * S + 12, sy - 10), "10 units", font=font(16), fill=INK)
 
-img.save("files/the-promenade-roof-plan-v4.png")
+img.save("files/the-promenade-roof-plan-v5.png")
 print("saved roof", img.size)
