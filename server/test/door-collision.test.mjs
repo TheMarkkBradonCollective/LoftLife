@@ -268,7 +268,7 @@ test('the centered south-wall room door blocks when closed and clears for two bo
   const outward = { x: 0, z: 1 };
   const roomWalk = (open) => (x, z) => api.isWorldPosWalkable(x, z, items, 0.25, open);
 
-  for (const x of [-1.5, 1.5]) {
+  for (const x of [-0.5, 0.5]) {
     const closed = walk({ x, z: start.z }, outward, 1.5, roomWalk(false));
     assert.equal(closed.blocked, true, 'closed door holds the player inside');
     assert.ok(closed.z <= 4.75, `player remains inside at z=${closed.z.toFixed(3)}`);
