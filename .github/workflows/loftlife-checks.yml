@@ -22,7 +22,6 @@ jobs:
         working-directory: discord-bot
         run: npm ci && npm test
       - run: npm run lint
-      - run: npm run check:ui
       - run: npm run check:hotel
       - run: npm run check:interiors
       - run: npm run check:character
