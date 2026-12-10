@@ -107,6 +107,8 @@ type MatKey =
   | 'limestone'
   | 'limestoneWarm'
   | 'stoneDark'
+  | 'granite'
+  | 'bronzeDark'
   | 'lobbyGlass'
   | 'residenceGlass'
   | 'bridgeGlass'
@@ -132,31 +134,35 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
 
   const std = (params: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(params);
   const MAT: Record<MatKey, THREE.MeshStandardMaterial> = {
-    limestone: std({ color: 0xe9dcc3, roughness: 0.78, metalness: 0.02 }),
-    limestoneWarm: std({ color: 0xdcc8a4, roughness: 0.8, metalness: 0.02 }),
+    limestone: std({ color: 0xeee3cf, roughness: 0.76, metalness: 0.02 }),
+    limestoneWarm: std({ color: 0xcdb28c, roughness: 0.8, metalness: 0.02 }),
     stoneDark: std({ color: 0x9c8664, roughness: 0.72, metalness: 0.08 }),
+    // A darker base and trim pair, so the podium reads as stone sitting on a
+    // shadow line instead of one flat cream volume.
+    granite: std({ color: 0x6d6257, roughness: 0.66, metalness: 0.06 }),
+    bronzeDark: std({ color: 0x4b3a28, roughness: 0.42, metalness: 0.62 }),
     lobbyGlass: std({
-      color: 0x7d98aa,
-      roughness: 0.1,
-      metalness: 0.45,
+      color: 0x22333f,
+      roughness: 0.08,
+      metalness: 0.58,
       emissive: 0xffc98e,
-      emissiveIntensity: 0.32,
+      emissiveIntensity: 0.26,
     }),
     residenceGlass: std({
-      color: 0x26323c,
-      roughness: 0.12,
-      metalness: 0.55,
-      emissive: 0xffd6a0,
-      emissiveIntensity: 0.22,
+      color: 0x17222b,
+      roughness: 0.08,
+      metalness: 0.68,
+      emissive: 0xffc487,
+      emissiveIntensity: 0.18,
     }),
     bridgeGlass: std({
-      color: 0x9fc0cf,
+      color: 0x93b6c8,
       roughness: 0.05,
-      metalness: 0.35,
+      metalness: 0.4,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.48,
       emissive: 0xffe2b8,
-      emissiveIntensity: 0.25,
+      emissiveIntensity: 0.22,
     }),
     amber: std({ color: 0xf2b866, roughness: 0.35, emissive: 0xff9a3c, emissiveIntensity: 0.55 }),
     bronze: std({ color: 0x7a5a36, roughness: 0.34, metalness: 0.78 }),
@@ -265,6 +271,47 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
     }
   }
 
+  // Podium articulation: a dark granite plinth, a projecting stone cornice on
+  // a bronze shadow line, vertical bronze mullions and lit retail display
+  // bays. It gives the glazed base the depth a hotel podium needs, without
+  // moving a wall or adding a door the plan does not have.
+  for (const p of l1Plates) {
+    const hall = isHall(p);
+    rectBox('granite', p, Y1, 0.42, -0.02);
+    box('stoneDark', p.x - 0.02, p.z - 0.02, p.w + 0.04, p.d + 0.04, Y1 + 0.42, 0.1);
+    // A cornice that oversails both faces, with a bronze reveal under it.
+    box('limestone', p.x - 0.32, p.z - 0.32, p.w + 0.64, p.d + 0.64, Y2 - capH - 0.06, 0.34);
+    box('bronzeDark', p.x - 0.3, p.z - 0.3, p.w + 0.6, p.d + 0.6, Y2 - capH - 0.12, 0.06);
+    if (low) continue;
+
+    // Vertical mullions on the street faces, at half the structural grid so
+    // the glass reads as bays and not one sheet.
+    const fin = 0.16;
+    const finH = Y2 - capH - 0.55;
+    for (let x = p.x + 4.5; x < p.x + p.w - 1; x += 4.5) {
+      if (hall && Math.abs(x) < 7) continue;
+      box('bronze', x - fin / 2, p.z - 0.16, fin, 0.2, Y1 + 0.52, finH);
+      box('bronze', x - fin / 2, p.z + p.d - 0.04, fin, 0.2, Y1 + 0.52, finH);
+    }
+    for (let z = p.z + 4.5; z < p.z + p.d - 1; z += 4.5) {
+      box('bronze', p.x - 0.16, z - fin / 2, 0.2, fin, Y1 + 0.52, finH);
+      box('bronze', p.x + p.w - 0.04, z - fin / 2, 0.2, fin, Y1 + 0.52, finH);
+    }
+
+    // Lit retail display bays on the long street faces: a stone frame, a
+    // recessed glazed panel and a warm display line low down.
+    if (!hall) {
+      const bays = Math.max(2, Math.round(p.w / 12));
+      const bayW = (p.w - 4) / bays;
+      for (let i = 0; i < bays; i += 1) {
+        const x = p.x + 2 + i * bayW;
+        box('limestoneWarm', x, p.z + p.d - 0.42, bayW - 0.5, 0.28, Y1 + 0.6, 3.4);
+        box('lobbyGlass', x + 0.3, p.z + p.d - 0.5, bayW - 1.1, 0.12, Y1 + 0.8, 2.9);
+        box('amber', x + 0.34, p.z + p.d - 0.4, bayW - 1.18, 0.08, Y1 + 0.72, 0.1);
+      }
+    }
+  }
+
   // Arrival hall frontage: bronze fins and a warm light line over the doors.
   const hall = l1Plates.reduce((best, p) => (p.z + p.d > best.z + best.d ? p : best), l1Plates[0]);
   const front = hall.z + hall.d;
@@ -289,10 +336,53 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
   box('accentPink', canopyX, canopyZ + canopyD - 0.1, canopyW / 2, 0.18, 7.15, 0.3);
   box('accentBlue', canopyX + canopyW / 2, canopyZ + canopyD - 0.1, canopyW / 2, 0.18, 7.15, 0.3);
   box('lightLine', canopyX + 0.6, canopyZ + 0.6, canopyW - 1.2, canopyD - 1.2, 6.96, 0.05);
+  // A second, lower entry canopy over the doors gives the arrival two layers:
+  // a close bronze portal and the long porch roof above it.
+  box('bronzeDark', -8.5, front - 0.4, 17, 3.2, 4.35, 0.42);
+  box('lightLine', -8.0, front - 0.1, 16, 2.6, 4.3, 0.05);
+  box('bronze', -8.6, front + 2.5, 17.2, 0.22, 4.2, 0.55);
+  for (const side of [-1, 1]) {
+    column('bronze', side * 7.4, front + 2.1, Y1, 4.35, 0.18, 10);
+    column('granite', side * 7.4, front + 2.1, Y1, 0.4, 0.28, 10);
+  }
+
+  // A deeper bronze fascia, a coffered lit soffit and slender tie rods back to
+  // the podium, so the canopy reads as a supported stone roof rather than a
+  // slab on posts.
+  box('bronzeDark', canopyX - 0.15, canopyZ - 0.15, canopyW + 0.3, canopyD + 0.3, 6.94, 0.1);
+  box('bronzeDark', canopyX, canopyZ + canopyD, canopyW, 0.22, 6.4, 0.6);
+  if (!low) {
+    for (let i = 1; i < 8; i += 1) {
+      const x = canopyX + (canopyW / 8) * i;
+      box('bronzeDark', x - 0.06, canopyZ + 0.8, 0.12, canopyD - 1.4, 6.9, 0.06);
+    }
+    // Tie rods from the outer canopy edge back up to the podium wall.
+    const rise = 2.3;
+    const run = canopyD - 0.8;
+    for (const side of [-1, 1]) {
+      const rod = new THREE.CylinderGeometry(0.05, 0.05, Math.hypot(rise, run), 8);
+      rod.rotateX(Math.atan2(run, rise));
+      rod.translate(side * (canopyW / 2 - 1.2), 6.95 + rise / 2, canopyZ + 0.5 + run / 2);
+      push('bronze', rod);
+    }
+  }
   for (const cx of [-canopyW / 2 + 2, -6.5, 6.5, canopyW / 2 - 2]) {
     column('bronze', cx, canopyZ + canopyD - 1.2, Y1, 7.0, 0.32, 12);
+    // A stone collar at the foot and a bronze capital, so no column floats.
+    column('granite', cx, canopyZ + canopyD - 1.2, Y1, 0.62, 0.44, 12);
+    column('bronzeDark', cx, canopyZ + canopyD - 1.2, 6.55, 0.5, 0.42, 12);
     const w = buildingToWorld(cx, canopyZ + canopyD - 1.2);
     obstacles.push({ type: 'circle', x: w.x, z: w.z, r: 0.45 });
+  }
+  // Flanking planters on the arrival frontage.
+  for (const side of [-1, 1]) {
+    const px = side * (canopyW / 2 + 3.2);
+    box('granite', px - 1.6, front + 1.4, 3.2, 1.8, Y1, 0.85);
+    box('green', px - 1.35, front + 1.65, 2.7, 1.3, Y1 + 0.85, 0.75);
+    column('trunk', px, front + 2.3, Y1 + 1.6, 1.5, 0.12, 6);
+    const crown = new THREE.IcosahedronGeometry(1.1, 0);
+    crown.translate(px, Y1 + 3.4, front + 2.3);
+    push('green', toIndexed(crown));
   }
 
   // Planted terraces on the Level 1 roof where Level 2 steps back.
@@ -301,16 +391,50 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
     l2Plates.some((p) => x > p.x && x < p.x + p.w && z > p.z && z < p.z + p.d);
   for (const p of l1Plates) {
     if (coveredByL2(p.x + p.w / 2, p.z + p.d / 2)) continue;
-    box('green', p.x + 1.5, p.z + 1.5, p.w - 3, 1.6, Y2, 0.8);
-    box('green', p.x + 1.5, p.z + p.d - 3.1, p.w - 3, 1.6, Y2, 0.8);
+    // A stone planter with a clipped hedge and a line of small trees, plus a
+    // bronze light line on the parapet: a planted terrace at podium level.
+    box('granite', p.x + 1.2, p.z + 1.2, p.w - 2.4, 2.1, Y2, 0.7);
+    box('green', p.x + 1.5, p.z + 1.5, p.w - 3, 1.6, Y2 + 0.7, 0.75);
+    box('granite', p.x + 1.2, p.z + p.d - 3.3, p.w - 2.4, 2.1, Y2, 0.7);
+    box('green', p.x + 1.5, p.z + p.d - 3.1, p.w - 3, 1.6, Y2 + 0.7, 0.75);
     box('rail', p.x + 0.2, p.z + p.d - 0.2, p.w - 0.4, 0.08, Y2, 1.1);
+    box('lightLine', p.x + 0.4, p.z + p.d - 0.16, p.w - 0.8, 0.06, Y2 + 1.02, 0.06);
+    if (!low) {
+      const trees = Math.max(2, Math.round(p.w / 16));
+      for (let i = 0; i < trees; i += 1) {
+        const tx = p.x + 5 + (i * (p.w - 10)) / Math.max(1, trees - 1);
+        column('trunk', tx, p.z + 2.25, Y2 + 1.45, 1.3, 0.1, 6);
+        const crown = new THREE.IcosahedronGeometry(1.0, 0);
+        crown.translate(tx, Y2 + 3.25, p.z + 2.25);
+        push('green', toIndexed(crown));
+      }
+    }
   }
 
   /* ── Level 2: limestone band with a warm amber ribbon ──────────────────── */
   for (const p of l2Plates) {
     rectBox('limestoneWarm', p, Y2, Y3 - Y2);
-    box('amber', p.x - 0.12, p.z - 0.12, p.w + 0.24, p.d + 0.24, Y2 + 2.2, 2.2);
-    box('stoneDark', p.x - 0.18, p.z - 0.18, p.w + 0.36, p.d + 0.36, Y3 - 0.5, 0.5);
+    // A dark plinth at the podium joint and a projecting cornice above, so the
+    // entertainment band reads as its own storey.
+    rectBox('granite', p, Y2, 0.5, -0.03);
+    box('bronzeDark', p.x - 0.5, p.z - 0.5, p.w + 1.0, p.d + 1.0, Y3 - 1.05, 0.72);
+    box('limestoneWarm', p.x - 0.62, p.z - 0.62, p.w + 1.24, p.d + 1.24, Y3 - 0.36, 0.36);
+    box('lightLine', p.x - 0.52, p.z - 0.52, p.w + 1.04, 0.05, Y3 - 1.12, 0.06);
+    // The warm ribbon window sits in a shadow reveal between stone piers.
+    box('stoneDark', p.x - 0.16, p.z - 0.16, p.w + 0.32, p.d + 0.32, Y2 + 2.35, 2.5);
+    box('amber', p.x - 0.12, p.z - 0.12, p.w + 0.24, p.d + 0.24, Y2 + 2.55, 2.1);
+    if (!low) {
+      const pier = 0.46;
+      for (let x = p.x + 4.5; x < p.x + p.w - 1; x += 4.5) {
+        box('limestoneWarm', x - pier / 2, p.z - pier, pier, pier, Y2 + 0.5, Y3 - Y2 - 1.45);
+        box('limestoneWarm', x - pier / 2, p.z + p.d, pier, pier, Y2 + 0.5, Y3 - Y2 - 1.45);
+        box('bronzeDark', x - pier / 2 - 0.04, p.z - pier - 0.02, pier + 0.08, 0.06, Y2 + 0.5, Y3 - Y2 - 1.45);
+      }
+      for (let z = p.z + 4.5; z < p.z + p.d - 1; z += 4.5) {
+        box('limestoneWarm', p.x - pier, z - pier / 2, pier, pier, Y2 + 0.5, Y3 - Y2 - 1.45);
+        box('limestoneWarm', p.x + p.w, z - pier / 2, pier, pier, Y2 + 0.5, Y3 - Y2 - 1.45);
+      }
+    }
     occlude(p, Y2, Y3);
   }
 
@@ -322,6 +446,19 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
   box('bronze', atrium.x, atrium.z, atrium.w, atrium.d, Y3, 0.45);
   box('bridgeGlass', atrium.x + 1, atrium.z + 1, atrium.w - 2, atrium.d - 2, Y3 + 0.45, 1.6);
   box('bridgeGlass', atrium.x + 6, atrium.z + 5, atrium.w - 12, atrium.d - 10, Y3 + 2.05, 1.4);
+  // Bronze mullions and a lit rim turn the skylight into the building's crown.
+  if (!low) {
+    const mullionTop = Y3 + 2.05;
+    for (let x = atrium.x + 3; x < atrium.x + atrium.w - 1; x += 3) {
+      box('bronze', x - 0.07, atrium.z + 0.9, 0.14, 0.18, Y3 + 0.45, 1.6);
+      box('bronze', x - 0.07, atrium.z + atrium.d - 1.08, 0.14, 0.18, Y3 + 0.45, 1.6);
+    }
+    for (let z = atrium.z + 3; z < atrium.z + atrium.d - 1; z += 3) {
+      box('bronze', atrium.x + 0.9, z - 0.07, 0.18, 0.14, Y3 + 0.45, 1.6);
+      box('bronze', atrium.x + atrium.w - 1.08, z - 0.07, 0.18, 0.14, Y3 + 0.45, 1.6);
+    }
+    box('lightLine', atrium.x + 6, atrium.z + 4.9, atrium.w - 12, 0.2, mullionTop + 1.38, 0.06);
+  }
   box('bronze', -0.3, atrium.z + 5, 0.6, atrium.d - 10, Y3 + 3.45, 0.3);
 
   /* ── Levels 3–8: limestone wings, glass bridges, the garden wing ───────── */
@@ -348,38 +485,74 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
   ];
   const gardenWing: Rect = { x: rear.x - SUITE_SIZE, z: rear.z, w: rear.w + SUITE_SIZE * 2, d: spine.z - rear.z };
 
-  const stoneWing = (r: Rect, y: number) => {
-    box('limestone', r.x, r.z, r.w, r.d, y, 1.0);
-    rectBox('residenceGlass', r, y + 1.0, SUITE_H - 1.0, 0.45);
+  const stoneWing = (r: Rect, y: number, index: number) => {
+    // A deeper spandrel with its own shadow reveal, a recessed glazed band and
+    // a projecting stone fin at every structural bay. The bay alternation
+    // (limestone / warm / dark) keeps a long wing from reading as one grid.
+    const spandrel = 1.15;
+    box('limestone', r.x, r.z, r.w, r.d, y, spandrel);
+    box('stoneDark', r.x - 0.04, r.z - 0.04, r.w + 0.08, r.d + 0.08, y + spandrel - 0.09, 0.09);
+    rectBox('residenceGlass', r, y + spandrel, SUITE_H - spandrel, 0.45);
+    // A dark shadow reveal at every floor line: the strongest single cue that
+    // the wing is a stack of floors rather than a lattice.
+    box('bronzeDark', r.x - 0.06, r.z - 0.06, r.w + 0.12, r.d + 0.12, y + SUITE_H - 0.24, 0.24);
     if (low) return;
+
+    const fin = index % 3 === 2 ? 'stoneDark' : index % 3 === 1 ? 'limestoneWarm' : 'limestone';
     for (let x = r.x + GRID / 2; x < r.x + r.w - 1; x += GRID) {
-      box('limestone', x - 0.25, r.z - 0.6, 0.5, 0.6, y, SUITE_H);
-      box('limestone', x - 0.25, r.z + r.d, 0.5, 0.6, y, SUITE_H);
+      box(fin, x - 0.34, r.z - 0.78, 0.68, 0.78, y, SUITE_H);
+      box(fin, x - 0.34, r.z + r.d, 0.68, 0.78, y, SUITE_H);
+      box('bronze', x - 0.36, r.z - 0.8, 0.72, 0.08, y + SUITE_H - 0.22, 0.22);
+      box('bronze', x - 0.36, r.z + r.d + 0.72, 0.72, 0.08, y + SUITE_H - 0.22, 0.22);
     }
     for (let z = r.z + GRID / 2; z < r.z + r.d - 1; z += GRID) {
-      box('limestone', r.x - 0.6, z - 0.25, 0.6, 0.5, y, SUITE_H);
-      box('limestone', r.x + r.w, z - 0.25, 0.6, 0.5, y, SUITE_H);
+      box(fin, r.x - 0.78, z - 0.34, 0.78, 0.68, y, SUITE_H);
+      box(fin, r.x + r.w, z - 0.34, 0.78, 0.68, y, SUITE_H);
+    }
+    // Slim bronze mullions split each glazed bay into three windows.
+    for (let x = r.x + 2.25; x < r.x + r.w - 1; x += 2.25) {
+      if (Math.abs((x - r.x) % GRID) < 0.4) continue;
+      box('bronze', x - 0.035, r.z - 0.05, 0.07, 0.1, y + spandrel, SUITE_H - spandrel - 0.06);
+      box('bronze', x - 0.035, r.z + r.d - 0.05, 0.07, 0.1, y + spandrel, SUITE_H - spandrel - 0.06);
+    }
+    // A stone corner pier at each corner, carried the full height of the wing.
+    for (const [cx, cz] of [
+      [r.x - 0.15, r.z - 0.15],
+      [r.x + r.w - 0.85, r.z - 0.15],
+      [r.x - 0.15, r.z + r.d - 0.85],
+      [r.x + r.w - 0.85, r.z + r.d - 0.85],
+    ] as const) {
+      box('limestone', cx, cz, 1.0, 1.0, y, SUITE_H);
+      box('bronzeDark', cx - 0.02, cz - 0.02, 1.04, 1.04, y + 0.06, 0.09);
     }
   };
 
   for (let f = 0; f < RES_FLOORS; f += 1) {
     const y = Y3 + f * SUITE_H;
-    stoneWing(westWing, y);
-    stoneWing(eastWing, y);
-    stoneWing(gardenWing, y);
+    stoneWing(westWing, y, f);
+    stoneWing(eastWing, y, f + 1);
+    stoneWing(gardenWing, y, f + 2);
     // Central atrium suites: bronze-framed glass, the building's lantern.
     box('bronze', centre.x, centre.z, centre.w, centre.d, y, 0.55);
     rectBox('residenceGlass', centre, y + 0.55, SUITE_H - 0.55, 0.3);
+    box('bronzeDark', centre.x - 0.06, centre.z - 0.06, centre.w + 0.12, centre.d + 0.12, y + SUITE_H - 0.22, 0.22);
     if (!low) {
       for (let x = centre.x; x <= centre.x + centre.w + 0.01; x += 4.67) {
         box('bronze', x - 0.12, centre.z - 0.3, 0.24, 0.3, y, SUITE_H);
         box('bronze', x - 0.12, centre.z + centre.d, 0.24, 0.3, y, SUITE_H);
       }
     }
-    // The gallery bridges.
+    // The gallery bridges, with a bronze mullion rhythm so they read as glazed
+    // galleries rather than plain glass slots.
     for (const b of bridges) {
       rectBox('bridgeGlass', b, y + 0.45, SUITE_H - 0.45);
       box('bronze', b.x, b.z - 0.2, b.w, b.d + 0.4, y, 0.45);
+      box('bronzeDark', b.x, b.z - 0.22, b.w, 0.06, y + SUITE_H - 0.2, 0.2);
+      if (!low) {
+        for (let x = b.x + 2; x < b.x + b.w - 0.5; x += 2) {
+          box('bronze', x - 0.05, b.z - 0.24, 0.1, 0.1, y + 0.45, SUITE_H - 0.65);
+        }
+      }
     }
     // Residents' amenity pods off the galleries.
     box('amber', annex.x, annex.z, annex.w, annex.d, y + 0.2, SUITE_H - 0.4);
@@ -406,6 +579,9 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
   }
   for (const r of [westWing, eastWing, gardenWing, centre]) {
     box('limestone', r.x - 0.3, r.z - 0.3, r.w + 0.6, r.d + 0.6, Y9 - 0.05, 0.4);
+    // A bronze crown band and a lit reveal under the floating roof deck.
+    box('bronzeDark', r.x - 0.42, r.z - 0.42, r.w + 0.84, r.d + 0.84, Y9 - 0.62, 0.62);
+    box('lightLine', r.x - 0.46, r.z - 0.46, r.w + 0.92, 0.06, Y9 - 0.7, 0.06);
     occlude(r, Y3, YTOP);
   }
 
@@ -445,6 +621,35 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
     box('lightLine', p.x, p.z + p.d - 0.1, p.w, 0.12, deckTop + 1.1, 0.04);
     box('lightLine', p.x, p.z - 0.02, p.w, 0.12, deckTop + 1.1, 0.04);
   }
+  // Rooftop crown: a bronze corner lantern at each corner, and low stone
+  // planters along the promenade ring, so the roof edge reads as a designed
+  // sky garden rather than an empty parapet.
+  for (const p of roofPlates) {
+    for (const [cx, cz] of [
+      [p.x + 2.2, p.z + 2.2],
+      [p.x + p.w - 2.2, p.z + 2.2],
+      [p.x + 2.2, p.z + p.d - 2.2],
+      [p.x + p.w - 2.2, p.z + p.d - 2.2],
+    ] as const) {
+      box('bronzeDark', cx - 0.7, cz - 0.7, 1.4, 1.4, deckTop, 0.35);
+      box('lightLine', cx - 0.55, cz - 0.55, 1.1, 1.1, deckTop + 2.1, 0.1);
+      for (const side of [-1, 1]) {
+        box('bronzeDark', cx + side * 0.62 - 0.04, cz - 0.62, 0.08, 1.24, deckTop, 2.1);
+        box('bronzeDark', cx - 0.62, cz + side * 0.62 - 0.04, 1.24, 0.08, deckTop, 2.1);
+      }
+    }
+    if (low) continue;
+    for (let x = p.x + 9; x < p.x + p.w - 4; x += 18) {
+      for (const z of [p.z + 1.5, p.z + p.d - 3.3]) {
+        // Keep the planter run clear of the pool and the arrival court.
+        const nearPool = x + 2.4 > pool.x - 1 && x < pool.x + pool.w + 1 && z > pool.z - 2 && z < pool.z + pool.d + 2;
+        if (nearPool) continue;
+        box('granite', x, z, 2.6, 1.2, deckTop, 0.55);
+        box('green', x + 0.18, z + 0.16, 2.24, 0.88, deckTop + 0.55, 0.5);
+      }
+    }
+  }
+
   // The sky pool: a lit basin cut through the deck.
   box('poolTile', pool.x, pool.z, pool.w, pool.d, Y9 - 0.6, 0.4);
   box('water', pool.x + 0.2, pool.z + 0.2, pool.w - 0.4, pool.d - 0.4, Y9 - 0.2, deckT + 0.05);
@@ -499,7 +704,20 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
       }
     }
   }
-  for (const c of colonnade) column('bronze', c.x, c.z, Y3, Y9 - Y3, 0.38, 10);
+  for (const c of colonnade) {
+    column('bronze', c.x, c.z, Y3, Y9 - Y3, 0.44, 12);
+    column('granite', c.x, c.z, Y3, 0.5, 0.62, 12);
+    column('bronzeDark', c.x, c.z, Y9 - 0.55, 0.55, 0.56, 12);
+  }
+  // Tie the free colonnade with a bronze edge beam at roof level, so the
+  // columns read as an exoskeleton carrying the floating deck and not as
+  // loose poles in the sky court.
+  for (const p of roofPlates) {
+    box('bronzeDark', p.x + 1.2, p.z + 1.35, p.w - 2.4, 0.42, Y9 - 0.95, 0.5);
+    box('bronzeDark', p.x + 1.2, p.z + p.d - 1.77, p.w - 2.4, 0.42, Y9 - 0.95, 0.5);
+    box('bronzeDark', p.x + 1.35, p.z + 1.2, 0.42, p.d - 2.4, Y9 - 0.95, 0.5);
+    box('bronzeDark', p.x + p.w - 1.77, p.z + 1.2, 0.42, p.d - 2.4, Y9 - 0.95, 0.5);
+  }
 
   /* ── Signage ─────────────────────────────────────────────────────────── */
   const sign = new THREE.Mesh(
