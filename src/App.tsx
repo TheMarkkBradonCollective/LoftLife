@@ -3014,10 +3014,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           e.preventDefault();
           // Precision mode nudges by a quarter tile instead of a full one.
           const nudge = snap.grid ? SNAP_STEP : PRECISION_STEP;
-          const nudgeSnap = (value: number, max: number) =>
+          const nudgeSnap = (value: number, max: number, dimension: number) =>
             Math.max(
               0,
-              Math.min(max, snapPosition(value, GRID_SIZE, { snapping: snap.grid, step: PRECISION_STEP }))
+              Math.min(max, snapPosition(value, dimension, { snapping: snap.grid, step: PRECISION_STEP }))
             );
           let dx = 0;
           let dz = 0;
@@ -3031,14 +3031,14 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           if (selectedCatalog.layer === 'wall') {
             // Wall items slide along their own wall: X on north/south, Z on east/west.
             if (wallAxis(selectedItem.wall ?? 'north') === 'z') {
-              nextGz = nudgeSnap(selectedItem.gz + dz, ROOM_DEPTH - selectedCatalog.size[0]);
+              nextGz = nudgeSnap(selectedItem.gz + dz, ROOM_DEPTH - selectedCatalog.size[0], ROOM_DEPTH);
             } else {
-              nextGx = nudgeSnap(selectedItem.gx + dx, ROOM_WIDTH - selectedCatalog.size[0]);
+              nextGx = nudgeSnap(selectedItem.gx + dx, ROOM_WIDTH - selectedCatalog.size[0], ROOM_WIDTH);
             }
           } else {
             const [ew, ed] = getEffectiveSize(selectedItem.catalogId, selectedItem.rot);
-            nextGx = nudgeSnap(selectedItem.gx + dx, ROOM_WIDTH - ew);
-            nextGz = nudgeSnap(selectedItem.gz + dz, ROOM_DEPTH - ed);
+            nextGx = nudgeSnap(selectedItem.gx + dx, ROOM_WIDTH - ew, ROOM_WIDTH);
+            nextGz = nudgeSnap(selectedItem.gz + dz, ROOM_DEPTH - ed, ROOM_DEPTH);
           }
 
           if (nextGx !== selectedItem.gx || nextGz !== selectedItem.gz) {
