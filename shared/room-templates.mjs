@@ -222,7 +222,7 @@ const PENTHOUSE = {
     item('p9', 'essentials_chair', 5, 13, 1, '#3a3d45'),
     item('p10', 'essentials_chair', 8, 13, 3, '#3a3d45'),
     item('p11', 'rug_round', 1, 9, 0, '#3a3e44'),
-    item('p12', 'world_sofa_charcoal', 0, 9, 0, '#2e3136'),
+    item('p12', 'world_sofa_charcoal', 0, 2, 0, '#2e3136'),
     item('p13', 'world_armchair_leather', 1, 8, 1, '#3a3d45'),
     item('p14', 'world_armchair_lavender', 0, 7, 3, '#d49a45'),
     item('p15', 'world_coffee_table_glass', 0, 8, 0, '#c89e6d'),
