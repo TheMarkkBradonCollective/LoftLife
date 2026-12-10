@@ -50,6 +50,7 @@
         grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
         gap: 18px;
       }
+      .grid.wide { grid-template-columns: 1fr; }
       figure {
         margin: 0;
         background: var(--card);
@@ -88,6 +89,13 @@
 
     <script>
       const groups = [
+        {
+          name: "Whole building",
+          wide: true,
+          pages: [
+            ["The whole building", "Every floor drawn whole, roof at the top, LL at the bottom", "the-promenade-whole-building-v1.png"],
+          ],
+        },
         {
           name: "Floors",
           pages: [
@@ -132,7 +140,7 @@
         main.appendChild(h2);
 
         const grid = document.createElement("div");
-        grid.className = "grid";
+        grid.className = group.wide ? "grid wide" : "grid";
         for (const [name, note, file] of group.pages) {
           const fig = document.createElement("figure");
           const img = document.createElement("img");
