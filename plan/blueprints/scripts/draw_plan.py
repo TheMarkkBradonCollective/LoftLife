@@ -156,7 +156,7 @@ if G:
 WEST_NUMS = [6, 5, 4, 3, 2]
 EAST_NUMS = [11, 10, 9, 8, 7]
 SIDE_Y = [6, 19.6, 33.2, 46.8, 60.4, 74]
-DOOR_W = 4.0
+DOOR_W = 2.0
 
 shops = []  # (number, x0, y0, x1, y1)
 for i, n in TOP_SLOTS:
@@ -169,13 +169,13 @@ shops.append((1, 0, 74, 14, 80))
 shops.append((17, 66, 74, 80, 80))
 
 # Corner shops: the door sits off-centre, away from the corner, so the whole
-# 4-wide door opens onto clear floor and not onto the side band.
+# 2-wide door opens onto clear floor and not onto the side band.
 DOOR_AT = {16: 11.0, 12: 69.0, 1: 10.0, 17: 70.0}
 
 # The centre shop on the north, west and east walls is a bigger shop, so it
-# gets a double door, 8 wide.
+# gets a double door, 4 wide.
 DOUBLE_SHOPS = {4, 9, 14}
-DOUBLE_W = 8.0
+DOUBLE_W = 4.0
 
 doors = {"n": [], "s": [], "e": [], "w": []}
 for n, x0, y0, x1, y1 in shops:
@@ -212,7 +212,7 @@ if G:
     box(d, 32, 0, 48, 6, fill=F_FRONT)
     box(d, 33.4, 1.2, 46.6, 3.4, fill=(52, 56, 64))
     d.text((px(40), py(2.3)), "THE PROMENADE", font=font(15, True), fill=(250, 250, 252), anchor="mm")
-    box(d, 34, 6.2, 46, 10.4, fill=(233, 227, 215))
+    box(d, 34, 6.2, 46, 10.4, fill=(233, 227, 215))          # mat, inside the doors
     for i in range(4):
         x0 = 34.2 + i * 2.9
         box(d, x0, 4.9, x0 + 2.6, 6.3, fill=F_GLASS, outline=(120, 140, 160), width=2)
@@ -224,11 +224,12 @@ if G:
 # No inner wall line. The doors sit in the outer wall, so there is no back
 # line behind them to build by mistake.
 
+# the 4 lift doors, drawn like the shop doors
 # lift doors are double sliding doors: two leaves with a gap in the middle
 for cxs in LIFT_DOORS:
-    box(d, cxs - 2, 79.3, cxs + 2, 80.7, fill=F_OPEN, outline=(70, 84, 104), width=2)
-    d.line([px(cxs - 2), py(78.9), px(cxs - 0.25), py(78.9)], fill=(70, 84, 104), width=3)
-    d.line([px(cxs + 0.25), py(78.9), px(cxs + 2), py(78.9)], fill=(70, 84, 104), width=3)
+    box(d, cxs - 1, 79.3, cxs + 1, 80.7, fill=F_OPEN, outline=(70, 84, 104), width=2)
+    d.line([px(cxs - 1), py(78.9), px(cxs - 0.15), py(78.9)], fill=(70, 84, 104), width=3)
+    d.line([px(cxs + 0.15), py(78.9), px(cxs + 1), py(78.9)], fill=(70, 84, 104), width=3)
 for i, cxs in enumerate(LIFT_DOORS, start=1):
     label(d, cxs, 77.1, "E%d" % i, size=10, bold=True, fill=(70, 84, 104))
 
@@ -287,7 +288,7 @@ LL_FACTS = [
     ("Size", "80 x 80 units"),
     ("Capacity", "250 players"),
     ("Shops", "17: 5 north, 5 west, 5 east, 2 south"),
-    ("Shop doors", "4 wide. Shops 4, 9 and 14 have 8 wide double doors"),
+    ("Shop doors", "2 wide. Shops 4, 9 and 14 have 4 wide double doors"),
     ("Lifts", "E1 to E4, south wall. LL to roof. 10 players per car"),
     ("Rooms", "None on this floor. Each shop is its own room"),
     ("Cost", "46,300 G"),
