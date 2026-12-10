@@ -55,7 +55,7 @@ test('wall axes: north/south use gx, east/west use gz', () => {
 });
 
 test('only the centered two-unit south doorway rejects overlapping wall furniture', () => {
-  assert.equal(wallAllowsPlacement('south', 4, 2, GRID), false);
+  assert.equal(wallAllowsPlacement('south', 3, 2, GRID), false);
   assert.equal(wallAllowsPlacement('south', 4, 2, GRID), false);
   assert.equal(wallAllowsPlacement('south', 0, 3, GRID), true);
   assert.equal(wallAllowsPlacement('south', 6, 2, GRID), true);
