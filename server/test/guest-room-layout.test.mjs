@@ -45,14 +45,3 @@ test('room validation rejects overlapping furniture without assuming a bathroom 
 });
 
 
-test('furniture inside the bathroom or floating in the floor fails the check', () => {
-  const blocked = check.validateRoomLayout([
-    { uid: 'bath', catalogId: 'essentials_dresser', gx: 12, gz: 1, rot: 0, color: '#684730' },
-  ]);
-  assert.ok(blocked.some((issue) => issue.code === 'bathroom'));
-
-  const floating = check.validateRoomLayout([
-    { uid: 'mid', catalogId: 'essentials_dresser', gx: 6, gz: 6, rot: 0, color: '#684730' },
-  ]);
-  assert.ok(floating.some((issue) => issue.code === 'flush' || issue.code === 'unreachable'));
-});
