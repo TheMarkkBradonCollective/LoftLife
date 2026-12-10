@@ -10,16 +10,16 @@ def tris(f):
 items=[]
 for row in open(R+'pipeline/creator/items.tsv'):
     if row.startswith('#') or not row.strip(): continue
-    src,slot,iid,label,tint,tex,dc=row.rstrip('\n').split('\t')
+    f=row.rstrip('\n').split('\t'); src,slot,iid,label,tint,tex,dc=f[:7]; pub=f[7] if len(f)>7 else slot
     if not all(os.path.exists(R+f'creator/final/{g}/ll_{iid}.glb') for g in ('male','female')): print('skip (not built)',iid); continue
-    items.append((src,slot,iid,label,tint,dc))
+    items.append((src,pub,iid,label,tint,dc))
 shutil.rmtree(L,ignore_errors=True)
 bodies={}; wear=[]
 for g in ('male','female'):
     os.makedirs(os.path.join(L,g)); f=os.path.join(L,g,'ll_lineup_body.glb'); shutil.copy(R+f'creator/final/{g}/ll_scan_body.glb',f)
     bodies[g]={'file':f'lineup/{g}/ll_lineup_body.glb','bytes':os.path.getsize(f),'sha':sha(f),'tris':tris(f)}
-order={'hair':0,'top':1,'bottom':2,'shoes':3}
-for src,slot,iid,label,tint,dc in sorted(items,key=lambda r:order[r[1]]):
+order={'hair':0,'top':1,'dress':2,'bottom':3,'shoes':4,'accessory':5,'jewelry':6}
+for src,slot,iid,label,tint,dc in sorted(items,key=lambda r:order.get(r[1],9)):
     e={'id':'lineup_'+iid,'slot':slot,'label':label,'family':'lineup','files':{},'source':src}
     if tint!='none': e['tint']=tint
     if dc!='-': e['defaultColor']=dc
@@ -28,6 +28,17 @@ for src,slot,iid,label,tint,dc in sorted(items,key=lambda r:order[r[1]]):
         f=os.path.join(L,g,f'll_{iid}.glb'); shutil.copy(R+f'creator/final/{g}/ll_{iid}.glb',f)
         e['files'][g]=f'lineup/{g}/ll_{iid}.glb'; meta[g]={'tris':tris(f),'bytes':os.path.getsize(f),'sha':sha(f)}
     wear.append((e,meta))
+# colour variants from catalog/catalog.tsv: same mesh files, different defaultColor (tintable sources only)
+byid={e['id']:e for e,_ in wear}
+for row in open(R+'catalog/catalog.tsv'):
+    if row.startswith('#'): continue
+    f=row.rstrip('\n').split('\t')
+    if len(f)<7 or f[4]!='variant': continue
+    srcid='lineup_'+f[5]; vid='lineup_'+f[3]
+    if srcid not in byid or 'tint' not in byid[srcid] or vid in byid: continue
+    b=byid[srcid]; v=dict(b,id=vid,label=f[1].title(),defaultColor=f[6],variantOf=srcid); byid[vid]=v
+    wear.append((v,{'variantOf':srcid}))
+wear.sort(key=lambda em:order.get(em[0]['slot'],9))
 mp=os.path.join(D,'manifest.json'); m=json.load(open(mp))
 m['lineup']={'note':'Lineup creator family: scan-style bodies from the 2D preview lineup on the same 53-bone rig + 12 clips. '
   'No shape keys; every wearable is fitted per body. Materials: Skin / Hair / LL_<slot> carry extras.tint {slot, gain} '

@@ -3,7 +3,7 @@
 cd /workspace/loftlife-characters; PY=./venv/bin/python; F=creator/final
 mkdir -p $F/male $F/female
 for g in male female; do [ -f $F/$g/ll_scan_body.glb ] && [ -z "$REBODY" ] || $PY pipeline/creator/finalize.py body rig/ll_base_$g.glb $F/$g/ll_scan_body.glb --name LL_scan_body_$g; done
-grep -v '^#' pipeline/creator/items.tsv | while IFS=$'\t' read src slot id label tint tex dc; do
+grep -v '^#' pipeline/creator/items.tsv | while IFS=$'\t' read src slot id label tint tex dc pub; do
   [ -n "$ONLY" ] && [[ ! " $ONLY " =~ " $id " ]] && continue
   for g in male female; do
     in=creator/out/ll_${slot}_${src}__base_$g.glb; [ -f $in ] || { echo "missing $in"; continue; }

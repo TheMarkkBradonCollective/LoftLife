@@ -839,14 +839,14 @@
     "source": "o1",
     "meta": {
      "male": {
-      "tris": 16072,
-      "bytes": 1112376,
-      "sha": "eeb565b726c0bc4e"
+      "tris": 17486,
+      "bytes": 1142620,
+      "sha": "833d2bf8525d88aa"
      },
      "female": {
-      "tris": 16072,
-      "bytes": 1098048,
-      "sha": "bc3df48cf26061b6"
+      "tris": 17486,
+      "bytes": 1191104,
+      "sha": "59638590549a2fc4"
      }
     }
    },
@@ -864,14 +864,14 @@
     "defaultColor": "#1d1d21",
     "meta": {
      "male": {
-      "tris": 23002,
-      "bytes": 1576172,
-      "sha": "be30f2f4a94c771c"
+      "tris": 23712,
+      "bytes": 1577972,
+      "sha": "5a8c52a7a1ccb543"
      },
      "female": {
-      "tris": 23002,
-      "bytes": 1653092,
-      "sha": "f3f5480f778a8f9e"
+      "tris": 23712,
+      "bytes": 1588448,
+      "sha": "5e803bf1dd743499"
      }
     }
    },
@@ -887,14 +887,14 @@
     "source": "o3",
     "meta": {
      "male": {
-      "tris": 14822,
-      "bytes": 944228,
-      "sha": "30e7fafd6942dc8c"
+      "tris": 15152,
+      "bytes": 899416,
+      "sha": "eafe39c102d71006"
      },
      "female": {
-      "tris": 14822,
-      "bytes": 1019028,
-      "sha": "fff65df08615b1d4"
+      "tris": 15152,
+      "bytes": 948700,
+      "sha": "00b12ca2f952e9c0"
      }
     }
    },
@@ -912,14 +912,14 @@
     "defaultColor": "#f26aa8",
     "meta": {
      "male": {
-      "tris": 13592,
-      "bytes": 957140,
-      "sha": "8582aca968380c4a"
+      "tris": 14322,
+      "bytes": 982032,
+      "sha": "ffea4790d240e8de"
      },
      "female": {
-      "tris": 13592,
-      "bytes": 883968,
-      "sha": "8e9db0cdb7f79033"
+      "tris": 14322,
+      "bytes": 951156,
+      "sha": "b5b15357386ab07b"
      }
     }
    },
@@ -935,14 +935,14 @@
     "source": "o5",
     "meta": {
      "male": {
-      "tris": 11434,
-      "bytes": 869892,
-      "sha": "e5c39513b88b8354"
+      "tris": 12968,
+      "bytes": 987676,
+      "sha": "648a22ef41d26539"
      },
      "female": {
-      "tris": 11434,
-      "bytes": 850132,
-      "sha": "700c626ae873c0bc"
+      "tris": 12968,
+      "bytes": 912444,
+      "sha": "24e1130c863285e3"
      }
     }
    },
@@ -960,15 +960,100 @@
     "defaultColor": "#f7f7f9",
     "meta": {
      "male": {
-      "tris": 7868,
-      "bytes": 588008,
-      "sha": "bb12727daf1abee9"
+      "tris": 8260,
+      "bytes": 626432,
+      "sha": "44d9cde6f11d306f"
      },
      "female": {
-      "tris": 7868,
-      "bytes": 558328,
-      "sha": "73c1d9fd8cfcfeb6"
+      "tris": 8260,
+      "bytes": 565632,
+      "sha": "1221615b77117a1c"
      }
+    }
+   },
+   {
+    "id": "lineup_top_puffer_grey",
+    "slot": "top",
+    "label": "Grey Puffer",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_top_puffer_black.glb",
+     "female": "lineup/female/ll_top_puffer_black.glb"
+    },
+    "source": "o2",
+    "tint": "color",
+    "defaultColor": "#6e6f74",
+    "variantOf": "lineup_top_puffer_black",
+    "meta": {
+     "variantOf": "lineup_top_puffer_black"
+    }
+   },
+   {
+    "id": "lineup_top_crop_tank_white",
+    "slot": "top",
+    "label": "White Crop Tank",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_top_crop_tank.glb",
+     "female": "lineup/female/ll_top_crop_tank.glb"
+    },
+    "source": "myah",
+    "tint": "color",
+    "defaultColor": "#f2f2f4",
+    "variantOf": "lineup_top_crop_tank",
+    "meta": {
+     "variantOf": "lineup_top_crop_tank"
+    }
+   },
+   {
+    "id": "lineup_top_crop_hoodie_grey",
+    "slot": "top",
+    "label": "Grey Cropped Hoodie",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_top_crop_hoodie_pink.glb",
+     "female": "lineup/female/ll_top_crop_hoodie_pink.glb"
+    },
+    "source": "o4",
+    "tint": "color",
+    "defaultColor": "#a9abb0",
+    "variantOf": "lineup_top_crop_hoodie_pink",
+    "meta": {
+     "variantOf": "lineup_top_crop_hoodie_pink"
+    }
+   },
+   {
+    "id": "lineup_top_crop_hoodie_lavender",
+    "slot": "top",
+    "label": "Lavender Cropped Hoodie",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_top_crop_hoodie_pink.glb",
+     "female": "lineup/female/ll_top_crop_hoodie_pink.glb"
+    },
+    "source": "o4",
+    "tint": "color",
+    "defaultColor": "#a98bd8",
+    "variantOf": "lineup_top_crop_hoodie_pink",
+    "meta": {
+     "variantOf": "lineup_top_crop_hoodie_pink"
+    }
+   },
+   {
+    "id": "lineup_top_baby_tee_blue",
+    "slot": "top",
+    "label": "Blue Baby Tee",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_top_baby_tee_white.glb",
+     "female": "lineup/female/ll_top_baby_tee_white.glb"
+    },
+    "source": "o6",
+    "tint": "color",
+    "defaultColor": "#9cc3ea",
+    "variantOf": "lineup_top_baby_tee_white",
+    "meta": {
+     "variantOf": "lineup_top_baby_tee_white"
     }
    },
    {
@@ -1033,14 +1118,14 @@
     "source": "o1",
     "meta": {
      "male": {
-      "tris": 15990,
-      "bytes": 1031860,
-      "sha": "3dd59bf75845b2a0"
+      "tris": 16538,
+      "bytes": 1067344,
+      "sha": "74d8ea6e6489c79d"
      },
      "female": {
-      "tris": 15990,
-      "bytes": 1000024,
-      "sha": "ecf23dd7232e09e4"
+      "tris": 16538,
+      "bytes": 1036516,
+      "sha": "24b2c34fd5d271eb"
      }
     }
    },
@@ -1058,14 +1143,14 @@
     "defaultColor": "#c7b08e",
     "meta": {
      "male": {
-      "tris": 18556,
-      "bytes": 1137672,
-      "sha": "8da7ef7791cee433"
+      "tris": 19068,
+      "bytes": 1095184,
+      "sha": "5c17c38bb2e7fd38"
      },
      "female": {
-      "tris": 18556,
-      "bytes": 1082752,
-      "sha": "19ea53517809c6f4"
+      "tris": 19068,
+      "bytes": 1116596,
+      "sha": "d74db3e84b8198b8"
      }
     }
    },
@@ -1083,14 +1168,14 @@
     "defaultColor": "#2b3a5a",
     "meta": {
      "male": {
-      "tris": 20060,
-      "bytes": 1301824,
-      "sha": "cb7df833366d0e89"
+      "tris": 20154,
+      "bytes": 1290224,
+      "sha": "5bb278789006de49"
      },
      "female": {
-      "tris": 20060,
-      "bytes": 1210300,
-      "sha": "599bb38cde90b704"
+      "tris": 20154,
+      "bytes": 1203132,
+      "sha": "12efc1de695e356b"
      }
     }
    },
@@ -1108,14 +1193,14 @@
     "defaultColor": "#a9abb0",
     "meta": {
      "male": {
-      "tris": 21716,
-      "bytes": 1382920,
-      "sha": "ea50e9df447fb46a"
+      "tris": 22778,
+      "bytes": 1415932,
+      "sha": "27dca1e78d1c54bb"
      },
      "female": {
-      "tris": 21716,
-      "bytes": 1302804,
-      "sha": "b6f95300b592d6ad"
+      "tris": 22778,
+      "bytes": 1309484,
+      "sha": "8bd10487cdb0e0d4"
      }
     }
    },
@@ -1133,14 +1218,14 @@
     "defaultColor": "#1f1f23",
     "meta": {
      "male": {
-      "tris": 13382,
-      "bytes": 1040884,
-      "sha": "675e1d93a041774f"
+      "tris": 14122,
+      "bytes": 1131196,
+      "sha": "dbc610bf8df40b79"
      },
      "female": {
-      "tris": 13382,
-      "bytes": 984284,
-      "sha": "5f08723ac62cdc00"
+      "tris": 14122,
+      "bytes": 988232,
+      "sha": "9a8471ca47dbb0c9"
      }
     }
    },
@@ -1158,15 +1243,49 @@
     "defaultColor": "#a98bd8",
     "meta": {
      "male": {
-      "tris": 27736,
-      "bytes": 1663796,
-      "sha": "b5c47dd7192aea14"
+      "tris": 28158,
+      "bytes": 1560192,
+      "sha": "1c632fa822b39066"
      },
      "female": {
-      "tris": 27736,
-      "bytes": 1484856,
-      "sha": "363b4bb581d7efda"
+      "tris": 28158,
+      "bytes": 1490736,
+      "sha": "202f74d4241a4d6e"
      }
+    }
+   },
+   {
+    "id": "lineup_bottom_cargo_grey",
+    "slot": "bottom",
+    "label": "Grey Cargos",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_bottom_cargo.glb",
+     "female": "lineup/female/ll_bottom_cargo.glb"
+    },
+    "source": "dre",
+    "tint": "color",
+    "defaultColor": "#6e6f74",
+    "variantOf": "lineup_bottom_cargo",
+    "meta": {
+     "variantOf": "lineup_bottom_cargo"
+    }
+   },
+   {
+    "id": "lineup_bottom_cargo_charcoal",
+    "slot": "bottom",
+    "label": "Charcoal Cargos",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_bottom_cargo_wide_chain.glb",
+     "female": "lineup/female/ll_bottom_cargo_wide_chain.glb"
+    },
+    "source": "myah",
+    "tint": "color",
+    "defaultColor": "#3a3a3f",
+    "variantOf": "lineup_bottom_cargo_wide_chain",
+    "meta": {
+     "variantOf": "lineup_bottom_cargo_wide_chain"
     }
    },
    {
@@ -1357,6 +1476,23 @@
       "bytes": 301820,
       "sha": "d646b130e5aa672a"
      }
+    }
+   },
+   {
+    "id": "lineup_shoes_chunky_pink",
+    "slot": "shoes",
+    "label": "Pink Chunky Sneakers",
+    "family": "lineup",
+    "files": {
+     "male": "lineup/male/ll_shoes_chunky_white.glb",
+     "female": "lineup/female/ll_shoes_chunky_white.glb"
+    },
+    "source": "o4",
+    "tint": "color",
+    "defaultColor": "#f6a9cc",
+    "variantOf": "lineup_shoes_chunky_white",
+    "meta": {
+     "variantOf": "lineup_shoes_chunky_white"
     }
    }
   ]

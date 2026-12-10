@@ -21,6 +21,13 @@ def load_w(n,P):
 sP,sN,sUV,sI,simg=load_static(SRC); sW,names=load_w(SRC,sP)
 bP,bN,bUV,bI,_=load_static(BASE); bW,bnames=load_w(BASE,bP); assert names==bnames
 sJ=json.load(open(R+f'rig/{SRC}_joints.json'))['joints']; bJ=json.load(open(R+f'rig/{BASE}_joints.json'))['joints']
+GBASE=None
+_segp=os.path.join(os.path.dirname(os.path.abspath(__file__)),'seg',SRC+'.json')
+if os.path.exists(_segp): GBASE=json.load(open(_segp)).get('base')
+if GBASE:
+    # garments generated on a base body: take skin weights + joints from that base (clean, arms apart) instead of the
+    # scan's own heat weights (which bleed sleeves into the torso where hands touched the hips)
+    sW,_=load_w(GBASE,sP); sJ=json.load(open(R+f'rig/{GBASE}_joints.json'))['joints']
 tex=np.asarray(Image.open(io.BytesIO(simg)).convert('RGB')).astype(np.float32)/255
 th,tw=tex.shape[:2]
 col=tex[np.clip((sUV[:,1]*th).astype(int),0,th-1),np.clip((sUV[:,0]*tw).astype(int),0,tw-1)]
@@ -70,8 +77,26 @@ for it in range(6):
     L=newL
 if not os.path.exists(SEG): L[y<0.115]=4
 print('labels',{c:int((L==i).sum()) for i,c in enumerate(CLS)},'unknown',int((L<0).sum()))
+if os.path.exists(SEG) and json.load(open(SEG)).get('base'):
+    gP,gN,gUV,gI,_=load_static(json.load(open(SEG))['base'])
+    import trimesh as _tm
+    _,gd,_=_tm.proximity.closest_point(_tm.Trimesh(gP,gI,process=False),sP)
+    far=(L==0)&(gd>0.022)
+    if far.any():
+        gar=np.where((L>=2)|(L==1))[0]; _,nn_=cKDTree(sP[gar]).query(sP[far]); L[np.where(far)[0]]=L[gar[nn_]]
+    print('skin->garment relabel',int(far.sum()))
 def select(): return L==CLS.index(PIECE)
 vm=select()
+if PIECE in ('top','bottom') and os.environ.get('CLOSE','6')!='0':
+    # morphological closing on the mesh: fill slits/holes inside a garment (bake specks, hand shadows)
+    import scipy.sparse as _sp
+    _,wv=np.unique(np.round(sP,5),axis=0,return_inverse=True); wv=wv.reshape(-1); nW=wv.max()+1; Fw_=wv[sI]
+    Adj=_sp.coo_matrix((np.ones(len(Fw_)*6),(np.r_[Fw_[:,0],Fw_[:,1],Fw_[:,2],Fw_[:,1],Fw_[:,2],Fw_[:,0]],np.r_[Fw_[:,1],Fw_[:,2],Fw_[:,0],Fw_[:,0],Fw_[:,1],Fw_[:,2]])),shape=(nW,nW)).tocsr()
+    Adj.data[:]=1; deg=np.asarray(Adj.sum(1)).ravel()+1e-9
+    sel=np.zeros(nW); np.maximum.at(sel,wv,vm.astype(float)); before=int(sel.sum())
+    for _ in range(int(os.environ.get('CLOSE','6'))):
+        frac=Adj@sel/deg; sel=np.maximum(sel,(frac>=0.5).astype(float))
+    vm=sel[wv]>0; print('closing added',int(sel.sum())-before)
 fm=vm[sI].sum(1)>=2   # face kept when 2+ verts selected
 F=sI[fm]; used=np.unique(F); remap=-np.ones(len(sP),int); remap[used]=np.arange(len(used))
 P=sP[used].copy(); N=sN[used]; UV=sUV[used]; W=sW[used]; F=remap[F]
@@ -90,7 +115,28 @@ if PIECE=='hair':
     s=(jp(bJ,'head')[1]-jp(bJ,'neck_01')[1]+0.12)/(jp(sJ,'head')[1]-jp(sJ,'neck_01')[1]+0.12)
     P=jp(bJ,'head')+(P-jp(sJ,'head'))*s
 else:
-    P=P+W@D
+    # linear blend of per-bone affine maps: each limb/spine bone maps its source segment onto the base segment
+    # (rotation + stretch along the bone), so sleeves and legs follow arm/leg length and direction instead of
+    # only translating (short sleeves / torn elbows when the two bodies differ)
+    TAIL={'pelvis':'spine_01','spine_01':'spine_02','spine_02':'spine_03','spine_03':'neck_01','neck_01':'head'}
+    for sd_ in 'lr':
+        TAIL.update({f'clavicle_{sd_}':f'upperarm_{sd_}',f'upperarm_{sd_}':f'lowerarm_{sd_}',f'lowerarm_{sd_}':f'hand_{sd_}',
+                     f'thigh_{sd_}':f'calf_{sd_}',f'calf_{sd_}':f'foot_{sd_}'})
+    def amap(n):
+        hs=jp(sJ,n); hb=jp(bJ,n)
+        if n not in TAIL: return np.eye(3),hs,hb
+        us=jp(sJ,TAIL[n])-hs; ub=jp(bJ,TAIL[n])-hb; ls=np.linalg.norm(us); lb=np.linalg.norm(ub)
+        if ls<1e-4 or lb<1e-4: return np.eye(3),hs,hb
+        us/=ls; ub/=lb; v=np.cross(us,ub); c=float(us@ub); vx=np.array([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]])
+        R=np.eye(3)+vx+vx@vx/(1+c) if c>-0.99 else np.eye(3)
+        S=np.eye(3)+(lb/ls-1)*np.outer(us,us)
+        return R@S,hs,hb
+    Pn=np.zeros_like(P)
+    for bi,n in enumerate(names):
+        w=W[:,bi]
+        if not (w>1e-6).any(): continue
+        M,hs,hb=amap(n); Pn+=w[:,None]*(hb+(P-hs)@M.T)
+    ws=W.sum(1,keepdims=True); P=np.where(ws>1e-6,Pn/np.maximum(ws,1e-6),P+W@D)
 # --- push out of the base body + take the base body's weights
 tb=cKDTree(bP)
 import trimesh
