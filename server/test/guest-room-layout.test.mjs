@@ -27,37 +27,23 @@ try {
   setTimeout(() => rmSync(dir, { recursive: true, force: true }), 0);
 }
 
-test('the default guest room is furnished with the Essentials set', () => {
-  const issues = check.validateRoomLayout(guestRoom.GUEST_ROOM_ITEMS);
-  assert.deepEqual(issues, [], issues.map((issue) => issue.message).join('; '));
-  const ids = guestRoom.GUEST_ROOM_ITEMS.map((item) => item.catalogId);
-  for (const id of [
-    'essentials_bed_black',
-    'essentials_bed_oak',
-    'essentials_dresser',
-    'essentials_wardrobe',
-    'essentials_nightstand_black',
-    'essentials_nightstand_oak',
-    'essentials_floor_mirror',
-    'essentials_wall_mirror',
-    'essentials_desk',
-    'essentials_chair',
-    'essentials_laundry_basket',
-    'essentials_bench',
-    'essentials_pillow_pink',
-    'essentials_pillow_blue',
-    'essentials_blanket',
-  ]) {
-    assert.ok(ids.includes(id), `missing ${id}`);
-  }
-  for (const legacy of ['king_bed', 'nightstand', 'dresser', 'tv_console', 'armchair', 'side_desk', 'dining_chair', 'luggage_rack']) {
-    assert.ok(!ids.includes(legacy), `legacy furniture still present: ${legacy}`);
-  }
-  const dresser = guestRoom.GUEST_ROOM_ITEMS.find((item) => item.uid === 'g-dresser');
-  assert.equal(dresser.rot, 3);
-  const desk = guestRoom.GUEST_ROOM_ITEMS.find((item) => item.uid === 'g-desk');
-  assert.equal(desk.rot, 2);
+test('the default guest room is an empty foundation room', () => {
+  assert.deepEqual(guestRoom.GUEST_ROOM_ITEMS, []);
+  assert.deepEqual(check.validateRoomLayout(guestRoom.GUEST_ROOM_ITEMS), []);
+  assert.equal(guestRoom.guestRoomSnapshot().roomName, 'Loft Room');
 });
+
+test('room validation rejects overlapping furniture without assuming a bathroom or closet', () => {
+  const blocked = check.validateRoomLayout([
+    { uid: 'a', catalogId: 'essentials_dresser', gx: 2, gz: 2, rot: 0, color: '#684730' },
+    { uid: 'b', catalogId: 'essentials_dresser', gx: 2, gz: 2, rot: 0, color: '#684730' },
+  ]);
+  assert.ok(blocked.some((issue) => issue.code === 'overlap'));
+
+  const empty = check.validateRoomLayout([]);
+  assert.deepEqual(empty, []);
+});
+
 
 test('furniture inside the bathroom or floating in the floor fails the check', () => {
   const blocked = check.validateRoomLayout([
