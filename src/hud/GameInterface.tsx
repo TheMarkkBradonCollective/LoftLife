@@ -89,7 +89,8 @@ export interface GameInterfaceProps {
 
   locationTitle: string;
   locationSub: string;
-  presence: number;
+  locationCount: number;
+  locationCapacity: number;
   connection: string;
   online: boolean;
   syncState: 'local' | 'saving' | 'synced' | 'error';
@@ -169,7 +170,8 @@ export const GameInterface: React.FC<GameInterfaceProps> = ({
   nearbyLabel,
   locationTitle,
   locationSub,
-  presence,
+  locationCount,
+  locationCapacity,
   connection,
   online,
   syncState,
@@ -247,7 +249,8 @@ export const GameInterface: React.FC<GameInterfaceProps> = ({
   const top = {
     locationTitle,
     locationSub,
-    presence,
+    locationCount,
+    locationCapacity,
     connection,
     online,
     syncState,
