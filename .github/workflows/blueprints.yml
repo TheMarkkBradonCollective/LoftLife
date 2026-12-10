@@ -30,6 +30,9 @@ jobs:
             python "plan/blueprints/scripts/$s.py"
           done
 
+      - name: Cut out the drawings
+        run: python "plan/blueprints/scripts/crop.py"
+
       - name: Get the brand font
         run: |
           mkdir -p plan/blueprints/scripts/fonts
@@ -43,6 +46,8 @@ jobs:
         run: |
           rm -f public/blueprints/*.png
           cp files/*.png public/blueprints/
+          mkdir -p public/blueprints/crops
+          cp files/crops/*.png public/blueprints/crops/
           ls -la public/blueprints
 
       - name: Commit the pages
