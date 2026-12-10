@@ -4231,7 +4231,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         locationCount={
           shellId && session.shellState?.shell === shellId
             ? session.shellState.count
-            : remoteInThisScene.length + 1
+            : new Set(remoteInThisScene.map((player) => player.userId)).size + 1
         }
         locationCapacity={
           shellId && session.shellState?.shell === shellId
