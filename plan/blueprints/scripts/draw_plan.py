@@ -9,6 +9,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
+from door_std import SINGLE_W, single_text
 from plan_facts import draw_facts
 
 # This page draws the LL only. Level 1 has its own script: draw_l1.py.
@@ -156,7 +157,7 @@ if G:
 WEST_NUMS = [6, 5, 4, 3, 2]
 EAST_NUMS = [11, 10, 9, 8, 7]
 SIDE_Y = [6, 19.6, 33.2, 46.8, 60.4, 74]
-DOOR_W = 2.0
+DOOR_W = SINGLE_W      # the single door standard: 0.90 m
 
 shops = []  # (number, x0, y0, x1, y1)
 for i, n in TOP_SLOTS:
@@ -169,7 +170,7 @@ shops.append((1, 0, 74, 14, 80))
 shops.append((17, 66, 74, 80, 80))
 
 # Corner shops: the door sits off-centre, away from the corner, so the whole
-# 2-wide door opens onto clear floor and not onto the side band.
+# door opens onto clear floor and not onto the side band.
 DOOR_AT = {16: 11.0, 12: 69.0, 1: 10.0, 17: 70.0}
 
 # The centre shop on the north, west and east walls is a bigger shop, so it
@@ -288,7 +289,7 @@ LL_FACTS = [
     ("Size", "80 x 80 units"),
     ("Capacity", "250 players"),
     ("Shops", "17: 5 north, 5 west, 5 east, 2 south"),
-    ("Shop doors", "2 wide. Shops 4, 9 and 14 have 4 wide double doors"),
+    ("Shop doors", "%s. Shops 4, 9 and 14 have 1.80 m double doors" % single_text()),
     ("Lifts", "E1 to E4, south wall. LL to roof. 10 players per car"),
     ("Rooms", "None on this floor. Each shop is its own room"),
     ("Cost", "46,300 G"),
@@ -315,5 +316,5 @@ d.line([OX, sy - 6, OX, sy + 6], fill=INK, width=3)
 d.line([OX + 10 * S, sy - 6, OX + 10 * S, sy + 6], fill=INK, width=3)
 d.text((OX + 10 * S + 12, sy - 10), "10 units", font=font(16), fill=INK)
 
-img.save("files/the-promenade-ll-plan-v23.png")
+img.save("files/the-promenade-ll-plan-v24.png")
 print("saved", FLOOR, img.size)

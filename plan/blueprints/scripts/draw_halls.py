@@ -8,6 +8,7 @@ Each hall lift runs between L1 and L2 only.
 
 from PIL import Image, ImageDraw, ImageFont
 
+from door_std import SINGLE_W
 from plan_facts import draw_facts
 
 S = 12
@@ -104,10 +105,10 @@ def draw_hall(level, side, lift, path):
     # The wing wall: the double door at 40, a single door at 20 and at 60.
     wing_x = HALL_W if side == "west" else 0
     into = -1 if side == "west" else 1
-    run_v(d, wing_x, 0, HALL_H, [(40, 8), (20, 4), (60, 4)])
+    run_v(d, wing_x, 0, HALL_H, [(40, 8), (20, SINGLE_W), (60, SINGLE_W)])
     double_door_v(d, 40, 8, wing_x, into)
     for c in (20, 60):
-        single_door_v(d, c, 4, wing_x, into)
+        single_door_v(d, c, SINGLE_W, wing_x, into)
 
     # The lift, across from the double door.
     lift_x = 0 if side == "west" else HALL_W
@@ -122,7 +123,7 @@ def draw_hall(level, side, lift, path):
     cx = HALL_W + 6
     d.text((px(cx), py(30)), "%s BACK HALL  20 x 80" % side.upper(), font=font(15, True), fill=(120, 116, 104))
     d.text((px(cx), py(36)), "CAP 240", font=font(13, True), fill=(120, 116, 104))
-    d.text((px(cx), py(44)), "LIFT %s  -  %s TO %s ONLY" % (lift, "L1", "L2"), font=font(13, True), fill=LIFT)
+    d.text((px(cx), py(44)), "LIFT %s  -  L1 TO L2 ONLY" % lift, font=font(13, True), fill=LIFT)
     d.text((px(cx), py(50)), "DOUBLE DOOR TO THE %s WING" % side.upper(), font=font(13, True),
            fill=(150, 146, 136))
     d.text((px(cx), py(56)), "SINGLE DOORS AT 20 AND 60", font=font(13, True), fill=(150, 146, 136))
@@ -145,7 +146,7 @@ def draw_hall(level, side, lift, path):
         ("Level", level),
         ("Size", "20 x 80 units"),
         ("Capacity", "240 players"),
-        ("Doors", "Double door at 40, single doors at 20 and 60"),
+        ("Doors", "Double door at 40. Single doors 0.90 m wide at 20 and 60"),
         ("Leads to", "The %s %s wing" % (level, side)),
         ("Lift", "%s, %s wall. L1 to L2 only. 10 players per car" % (lift, side)),
         ("Rooms", "None. The hall is one open room"),
@@ -171,7 +172,7 @@ def draw_hall(level, side, lift, path):
     print("saved", path, img.size)
 
 
-draw_hall("L1", "west", "E10", "files/the-promenade-l1-west-hall-v1.png")
-draw_hall("L1", "east", "E11", "files/the-promenade-l1-east-hall-v1.png")
-draw_hall("L2", "west", "E10", "files/the-promenade-l2-west-hall-v1.png")
-draw_hall("L2", "east", "E11", "files/the-promenade-l2-east-hall-v1.png")
+draw_hall("L1", "west", "E10", "files/the-promenade-l1-west-hall-v2.png")
+draw_hall("L1", "east", "E11", "files/the-promenade-l1-east-hall-v2.png")
+draw_hall("L2", "west", "E10", "files/the-promenade-l2-west-hall-v2.png")
+draw_hall("L2", "east", "E11", "files/the-promenade-l2-east-hall-v2.png")
