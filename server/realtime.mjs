@@ -52,7 +52,7 @@ import { advanceJourney, releaseJourney, startJourney } from './travel.mjs';
 import { worldAccessDeniedMessage, worldAccessPayload } from '../shared/world-access.mjs';
 import { accessForPlayer, recordWorldAccess } from './worldAccess.mjs';
 import { normalizeAnimation } from '../shared/animation.mjs';
-import { LOCAL_CHAT_RANGES, isSameScene } from '../shared/presence.mjs';
+import { LOCAL_CHAT_RANGES, isSameScene, sameLocationBucket } from '../shared/presence.mjs';
 import {
   arrivalShellForLevel,
   exitSpawnFor,
@@ -1355,6 +1355,24 @@ function handlePose(player, msg) {
     player.shellSpawn = null;
   }
   const location = String(msg.location ?? 'world');
+  // FRIENDR's foundation room is a single 10×10 location capped at 15.
+  // Check against the authoritative instance roster before committing the pose.
+  const targetRoom = typeof msg.room === 'string' && /^[0-9]{1,8}$/.test(msg.room)
+    ? msg.room
+    : msg.room === null || msg.room === '' ? null : (player.room ?? null);
+  const targetFloor = Number.isFinite(Number(msg.floor))
+    ? Math.min(10, Math.max(0, Math.floor(Number(msg.floor))))
+    : (player.floor ?? 1);
+  const targetBucket = { location, floor: targetFloor, room: targetRoom, shell: player.shell ?? null };
+  if (location === 'room' && !player.shell && !sameLocationBucket(player, targetBucket)) {
+    const occupants = instance
+      ? uniquePlayers(instance).filter((other) => other.userId !== player.userId && sameLocationBucket(targetBucket, other)).length
+      : 0;
+    if (occupants >= 15) {
+      fail(player.ws, 'location_full', 'This room is full (15/15).');
+      return;
+    }
+  }
   // Portal transitions jump between separate coordinate spaces, so distance
   // across them is meaningless. Snap on a location change instead of treating
   // the jump as impossible movement and leaving the server pose stale.
