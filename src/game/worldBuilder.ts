@@ -1,41 +1,18 @@
 import * as THREE from 'three';
-import { createCharacterCreatorAvatar as createAvatarRig } from './characterCreatorAvatar';
+import { CITY_LAYOUT, worldToU } from './cityLayout';
 import type { AvatarRig } from './avatar';
-import {
-  CITY_LAYOUT,
-  CITY_SLOPE,
-  DIAGONAL_LETTERS,
-  HORIZONTAL_COUNT,
-  FIFTEENTH_STREET_INDEX,
-  M_STREET_INDEX,
-  STREET_HIERARCHY,
-  ordinalStreet,
-  uzToWorldX,
-  worldToU,
-} from './cityLayout';
-import { buildCityVenues, type VenueBuildResult } from './venueBuilder';
-import {
-  mountKenneyCityBuildings,
-  placementFromBlock,
-  shouldUseKenneyMassing,
-  type KenneyCityPlacement,
-} from './cityKenneyBuildings';
-import { mountKenneyStreetProps } from './cityStreetProps';
-import { CITY_VENUES, type VenueInteractionPoint } from './venues';
-import { createBuildingFacadeTextures, createStorefrontWindowTexture } from './textures';
-import { buildMeridianExterior } from './meridianExterior';
-import { tuneCitySurfaceMaterial } from './cityMaterial';
-import { polishHotelPortalExterior } from './cityHotelEntrance';
-import { mountKenneyStreetTrees } from './cityNatureTrees';
-import { buildAirportCampusMesh } from './airportCampusMesh';
-import { createCitySurfaceMaterial } from './cityPbr';
-import { airportCampusBlocks } from '../../shared/airport-campus.mjs';
-import { mountFoliageShrubs, createFoliageCluster } from './cityFoliage';
-import { buildPlanterLayer } from './cityAssets';
-import { addHotelEntranceDepth, addHotelForecourtProps } from './cityHotelProps';
-import { districtFacadeStyle, districtStorefrontTint, facadeStyleForBlock } from './cityArtDirection';
-import type { AvatarConfig, EmoteType, LightingMood } from './types';
-import { mainCastAvatar, type CastId } from './cast/mainCast';
+import type { EmoteType, LightingMood } from './types';
+
+/**
+ * The public outdoor world.
+ *
+ * The previous city map — terrain, roads, buildings, destinations, props and
+ * placements — has been removed. This module now builds an empty ground
+ * surface with the sky dome and the one functional transition that the game
+ * still needs outdoors: the entrance that returns the player to their suite.
+ *
+ * The removed map is archived under `archive/map-data-2026-12-10/`.
+ */
 
 export interface WorldObstacle {
   type: 'circle' | 'box';
@@ -79,6 +56,18 @@ export interface CityCameraBox {
   y1: number;
 }
 
+export interface VenueInteractionPoint {
+  id: string;
+  venueId?: string;
+  x: number;
+  z: number;
+  radius: number;
+  label: string;
+  kind: 'shop_furniture' | 'atm' | 'inspect';
+  atmId?: string;
+  hint?: string;
+}
+
 export interface MainWorldHandles {
   worldGroup: THREE.Group;
   groundRaycastPlane: THREE.Mesh;
@@ -94,7 +83,7 @@ export interface MainWorldHandles {
   /** Counters, racks and desks in the public destinations. */
   venueInteractions: VenueInteractionPoint[];
   /** Building shell boxes for every public destination (u/z space). */
-  venueFootprints: ReturnType<typeof buildCityVenues>['occluders'];
+  venueFootprints: CityCameraBox[];
   obstacles: WorldObstacle[];
   cameraOccluders: CityCameraBox[];
   updateWorld: (
@@ -104,173 +93,13 @@ export interface MainWorldHandles {
     playerZ: number,
     mood: LightingMood
   ) => void;
-  setVenueWallCutaway: VenueBuildResult['setWallCutaway'];
+  setVenueWallCutaway: (
+    id: string,
+    cut: { north: boolean; south: boolean; east: boolean; west: boolean }
+  ) => void;
   togglePartyMode: () => boolean;
   setMainDoorUnlocked: (unlocked: boolean) => void;
   isMainDoorUnlocked: () => boolean;
-}
-
-interface MeshAccumulator {
-  positions: number[];
-  normals: number[];
-  uvs: number[];
-  indices: number[];
-}
-
-function createAccumulator(): MeshAccumulator {
-  return { positions: [], normals: [], uvs: [], indices: [] };
-}
-
-function pushQuadUV(
-  acc: MeshAccumulator,
-  p0: [number, number, number],
-  p1: [number, number, number],
-  p2: [number, number, number],
-  p3: [number, number, number],
-  uv0: [number, number],
-  uv1: [number, number],
-  uv2: [number, number],
-  uv3: [number, number]
-) {
-  const base = acc.positions.length / 3;
-  const ax = p1[0] - p0[0];
-  const ay = p1[1] - p0[1];
-  const az = p1[2] - p0[2];
-  const bx = p2[0] - p0[0];
-  const by = p2[1] - p0[1];
-  const bz = p2[2] - p0[2];
-  let nx = ay * bz - az * by;
-  let ny = az * bx - ax * bz;
-  let nz = ax * by - ay * bx;
-  const len = Math.hypot(nx, ny, nz) || 1;
-  nx /= len;
-  ny /= len;
-  nz /= len;
-
-  acc.positions.push(...p0, ...p1, ...p2, ...p3);
-  acc.normals.push(nx, ny, nz, nx, ny, nz, nx, ny, nz, nx, ny, nz);
-  acc.uvs.push(...uv0, ...uv1, ...uv2, ...uv3);
-  acc.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
-}
-
-function pushSlantedPrism(
-  acc: MeshAccumulator,
-  u0: number,
-  u1: number,
-  z0: number,
-  z1: number,
-  y0: number,
-  y1: number,
-  uvScaleU = 1,
-  uvScaleV = 1,
-  includeTop = true
-) {
-  const x00 = uzToWorldX(u0, z0);
-  const x10 = uzToWorldX(u1, z0);
-  const x11 = uzToWorldX(u1, z1);
-  const x01 = uzToWorldX(u0, z1);
-
-  const wSpan = (u1 - u0) / uvScaleU;
-  const dSpan = (Math.hypot(x01 - x00, z1 - z0)) / uvScaleU;
-  const hSpan = (y1 - y0) / uvScaleV;
-
-  if (includeTop) {
-    pushQuadUV(
-      acc,
-      [x01, y1, z1],
-      [x11, y1, z1],
-      [x10, y1, z0],
-      [x00, y1, z0],
-      [0, dSpan],
-      [wSpan, dSpan],
-      [wSpan, 0],
-      [0, 0]
-    );
-  }
-  // South (+Z)
-  pushQuadUV(
-    acc,
-    [x01, y0, z1],
-    [x11, y0, z1],
-    [x11, y1, z1],
-    [x01, y1, z1],
-    [0, 0],
-    [wSpan, 0],
-    [wSpan, hSpan],
-    [0, hSpan]
-  );
-  // North (-Z)
-  pushQuadUV(
-    acc,
-    [x10, y0, z0],
-    [x00, y0, z0],
-    [x00, y1, z0],
-    [x10, y1, z0],
-    [0, 0],
-    [wSpan, 0],
-    [wSpan, hSpan],
-    [0, hSpan]
-  );
-  // East (+U)
-  pushQuadUV(
-    acc,
-    [x11, y0, z1],
-    [x10, y0, z0],
-    [x10, y1, z0],
-    [x11, y1, z1],
-    [0, 0],
-    [dSpan, 0],
-    [dSpan, hSpan],
-    [0, hSpan]
-  );
-  // West (-U)
-  pushQuadUV(
-    acc,
-    [x00, y0, z0],
-    [x01, y0, z1],
-    [x01, y1, z1],
-    [x00, y1, z0],
-    [0, 0],
-    [dSpan, 0],
-    [dSpan, hSpan],
-    [0, hSpan]
-  );
-}
-
-/** Appends only the top quad of a slanted box (zero side walls, ideal for lane markings & crosswalks) */
-function pushSlantedTopQuad(
-  acc: MeshAccumulator,
-  u0: number,
-  u1: number,
-  z0: number,
-  z1: number,
-  y: number
-) {
-  const x00 = uzToWorldX(u0, z0);
-  const x10 = uzToWorldX(u1, z0);
-  const x11 = uzToWorldX(u1, z1);
-  const x01 = uzToWorldX(u0, z1);
-  pushQuadUV(
-    acc,
-    [x01, y, z1],
-    [x11, y, z1],
-    [x10, y, z0],
-    [x00, y, z0],
-    [0, 1],
-    [1, 1],
-    [1, 0],
-    [0, 0]
-  );
-}
-
-function finalizeAccumulator(acc: MeshAccumulator): THREE.BufferGeometry {
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(acc.positions, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(acc.normals, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(acc.uvs, 2));
-  geo.setIndex(acc.indices);
-  geo.computeBoundingSphere();
-  return geo;
 }
 
 function createSkyDome(): {
@@ -316,7 +145,7 @@ function createSkyDome(): {
     `,
   });
 
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(520, 28, 18), skyMat);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(900, 28, 18), skyMat);
 
   function setMood(mood: LightingMood) {
     if (mood === 'morning') {
@@ -340,1816 +169,87 @@ function createSkyDome(): {
   return { mesh, setMood };
 }
 
-function createStreetSignMesh(
-  labelTop: string,
-  labelBottom: string,
-  maxAnisotropy: number
-): THREE.Group {
-  const g = new THREE.Group();
-  const poleMat = new THREE.MeshStandardMaterial({
-    color: 0x262a33,
+/** A small, walk-through entrance back to the player suite. */
+function createSuiteEntrance(): {
+  group: THREE.Group;
+  intercomGroup: THREE.Group;
+  leftPivot: THREE.Group;
+  rightPivot: THREE.Group;
+  ledMaterial: THREE.MeshStandardMaterial;
+} {
+  const group = new THREE.Group();
+  group.userData.isLoftPortal = true;
+
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: 0x1e242c,
     roughness: 0.35,
-    metalness: 0.78,
+    metalness: 0.55,
   });
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 2.85, 8), poleMat);
-  pole.position.y = 1.425;
-  g.add(pole);
-
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 96;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#0f3d21';
-  ctx.fillRect(0, 0, 256, 96);
-  ctx.strokeStyle = '#39ff14';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(4, 4, 248, 88);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 28px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(labelTop, 128, 40);
-  ctx.fillStyle = '#bbf7d0';
-  ctx.font = '600 22px sans-serif';
-  ctx.fillText(labelBottom, 128, 72);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = maxAnisotropy;
-
-  const board = new THREE.Mesh(
-    new THREE.BoxGeometry(1.18, 0.44, 0.06),
-    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4 })
-  );
-  board.position.y = 2.72;
-  g.add(board);
-  return g;
-}
-
-function buildParkBench(): THREE.Group {
-  const bench = new THREE.Group();
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0x8c5c38, roughness: 0.56 });
-  const ironMat = new THREE.MeshStandardMaterial({
-    color: 0x22262e,
-    roughness: 0.36,
-    metalness: 0.76,
-  });
-
-  for (const bx of [-0.62, 0.62]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 0.5), ironMat);
-    leg.position.set(bx, 0.22, 0);
-    bench.add(leg);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 0.46), ironMat);
-    arm.position.set(bx, 0.56, -0.02);
-    bench.add(arm);
-  }
-  for (const sz of [-0.14, 0.02, 0.18]) {
-    const slat = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.05, 0.12), woodMat);
-    slat.position.set(0, 0.44, sz);
-    bench.add(slat);
-  }
-  for (const by of [0.64, 0.8]) {
-    const back = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.11, 0.05), woodMat);
-    back.position.set(0, by, -0.23);
-    back.rotation.x = -0.14;
-    bench.add(back);
-  }
-  return bench;
-}
-
-function buildBusShelter(maxAnisotropy: number): THREE.Group {
-  const g = new THREE.Group();
-  const steelMat = new THREE.MeshStandardMaterial({
-    color: 0x20252d,
-    roughness: 0.35,
-    metalness: 0.75,
-  });
-  const glassMat = new THREE.MeshPhysicalMaterial({
-    color: 0xdff4ff,
-    roughness: 0.08,
-    transparent: true,
-    opacity: 0.38,
-  });
-
-  // 2 Upright posts
-  for (const px of [-1.4, 1.4]) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.5, 10), steelMat);
-    post.position.set(px, 1.25, -0.35);
-    g.add(post);
-  }
-  // Curved/angled glass roof canopy
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.09, 1.4), steelMat);
-  roof.position.set(0, 2.52, 0.12);
-  roof.rotation.x = 0.08;
-  g.add(roof);
-
-  // Back glass windscreen
-  const backGlass = new THREE.Mesh(new THREE.BoxGeometry(2.7, 2.1, 0.04), glassMat);
-  backGlass.position.set(0, 1.25, -0.35);
-  g.add(backGlass);
-
-  // Ad / Route Sign Board
-  const signCanvas = document.createElement('canvas');
-  signCanvas.width = 192;
-  signCanvas.height = 384;
-  const ctx = signCanvas.getContext('2d')!;
-  ctx.fillStyle = '#09100c';
-  ctx.fillRect(0, 0, 192, 384);
-  ctx.strokeStyle = '#39ff14';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(6, 6, 180, 372);
-  ctx.fillStyle = '#39ff14';
-  ctx.font = 'bold 28px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('LOFTLINE', 96, 74);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 24px sans-serif';
-  ctx.fillText('BUS STOP', 96, 120);
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '18px sans-serif';
-  ctx.fillText('15TH · M ST', 96, 200);
-  const tex = new THREE.CanvasTexture(signCanvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = maxAnisotropy;
-
-  const totem = new THREE.Mesh(
-    new THREE.BoxGeometry(0.14, 2.2, 0.95),
-    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 })
-  );
-  totem.position.set(1.55, 1.2, 0.1);
-  g.add(totem);
-
-  // Waiting bench
-  const benchSeat = new THREE.Mesh(
-    new THREE.BoxGeometry(1.9, 0.07, 0.42),
-    new THREE.MeshStandardMaterial({ color: 0x8c5c38, roughness: 0.6 })
-  );
-  benchSeat.position.set(-0.2, 0.48, -0.05);
-  g.add(benchSeat);
-
-  return g;
-}
-
-export function buildMainWorld(
-  maxAnisotropy: number,
-  isSoftwareGl: boolean,
-  crowdQuality: 'high' | 'medium' | 'low' = isSoftwareGl ? 'low' : 'high'
-): MainWorldHandles {
-  const worldGroup = new THREE.Group();
-  const obstacles: WorldObstacle[] = [];
-  const seats: WorldSeatTarget[] = [];
-  const cameraOccluders: CityCameraBox[] = [];
-
-  const {
-    uLines,
-    zLines,
-    uHalfWidths,
-    zHalfWidths,
-    uIsMajor,
-    zIsMajor,
-    uClasses,
-    zClasses,
-    blocks,
-    bounds,
-    signalIntersections,
-    busStops,
-    metroLineZ,
-    waterfront,
-    loftCenter,
-    loftDoorPos,
-    airportCenter,
-    airportDoorPos,
-    airportEntrancePos,
-    clothingStoreCenter,
-    clothingStoreDoorPos,
-    salonPos,
-  } = CITY_LAYOUT;
-
-  // 0. Atmospheric Sky Dome
-  const skyDome = createSkyDome();
-  worldGroup.add(skyDome.mesh);
-
-  // 1. Ground plate, river and district surface layers.
-  // World-space planar maps (metres per tile) so a photo texture cannot pick
-  // up the old canvas repeat that stamped lane dashes across every street.
-  const grassMat = createCitySurfaceMaterial('grass', crowdQuality, maxAnisotropy, {
-    mode: 'planar',
-    tile: [2.2, 2.2],
-    roughness: 0.96,
-    metalness: 0,
-  });
-  const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), grassMat);
-  outerGround.rotation.x = -Math.PI / 2;
-  outerGround.position.y = -0.09;
-  worldGroup.add(outerGround);
-
-  const citySpanU = bounds.uMax - bounds.uMin + 24;
-  const citySpanZ = bounds.zMax - bounds.zMin + 24;
-
-  const asphaltMat = createCitySurfaceMaterial('asphalt', crowdQuality, maxAnisotropy, {
-    mode: 'planar',
-    tile: [3.6, 3.6],
-    roughness: 0.93,
-    metalness: 0.03,
-  });
-  const curbMat = createCitySurfaceMaterial('concrete', crowdQuality, maxAnisotropy, {
-    mode: 'planar',
-    tile: [1.5, 0.75],
-    color: 0x90897f,
-    roughness: 0.88,
-  });
-  const asphaltAcc = createAccumulator();
-  pushSlantedPrism(
-    asphaltAcc,
-    bounds.uMin - 12,
-    waterfront.uEdge,
-    bounds.zMin - 14,
-    bounds.zMax + 14,
-    -0.07,
-    0.0,
-    12,
-    12,
-    true
-  );
-  const asphaltMesh = new THREE.Mesh(finalizeAccumulator(asphaltAcc), asphaltMat);
-  asphaltMesh.receiveShadow = true;
-  worldGroup.add(asphaltMesh);
-
-  // The river runs the full length of the eastern edge beyond Z Street.
-  const waterAcc = createAccumulator();
-  pushSlantedTopQuad(
-    waterAcc,
-    waterfront.uEdge + 0.1,
-    waterfront.uEdge + 320,
-    waterfront.z0,
-    waterfront.z1,
-    waterfront.level
-  );
-  const riverMesh = new THREE.Mesh(
-    finalizeAccumulator(waterAcc),
-    new THREE.MeshPhysicalMaterial({
-      color: 0x2f6f86,
-      roughness: 0.16,
-      metalness: 0.28,
-      clearcoat: 0.9,
-      transparent: true,
-      opacity: 0.92,
-    })
-  );
-  riverMesh.receiveShadow = true;
-  worldGroup.add(riverMesh);
-
-  // Stone river wall and promenade railing.
-  const riverWallAcc = createAccumulator();
-  pushSlantedPrism(
-    riverWallAcc,
-    waterfront.uEdge - 1.6,
-    waterfront.uEdge + 0.1,
-    waterfront.z0,
-    waterfront.z1,
-    -1.6,
-    0.08,
-    3,
-    3,
-    true
-  );
-  const riverWall = new THREE.Mesh(
-    finalizeAccumulator(riverWallAcc),
-    new THREE.MeshStandardMaterial({ color: 0x6f7168, roughness: 0.9 })
-  );
-  riverWall.receiveShadow = true;
-  worldGroup.add(riverWall);
-
-  // Invisible raycast plane covering the whole walkable city.
-  const groundRaycastPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(citySpanU + 450, citySpanZ + 120),
-    new THREE.MeshBasicMaterial({ visible: false })
-  );
-  groundRaycastPlane.rotation.x = -Math.PI / 2;
-  groundRaycastPlane.position.set(0, 0.02, 0);
-  worldGroup.add(groundRaycastPlane);
-
-  // 2. Street hierarchy markings: boulevard lanes, avenue turn lanes,
-  //    residential parking bays, crosswalks and the M Street median.
-  const yellowLineAcc = createAccumulator();
-  const whiteLineAcc = createAccumulator();
-  const medianCurbAcc = createAccumulator();
-  const medianGreenAcc = createAccumulator();
-  const kenneyPlacements: KenneyCityPlacement[] = [];
-  const treeCoords: { x: number; z: number; scale: number }[] = [];
-  const lampCoords: { x: number; z: number; rotY: number }[] = [];
-  const benchCoords: { x: number; z: number; rotY: number }[] = [];
-  const planterCoords: { x: number; z: number; scale: number }[] = [];
-  const shrubCoords: { x: number; z: number; scale: number }[] = [];
-  const parkedCarCoords: { x: number; z: number; rotY: number; color: number }[] = [];
-  const containerCoords: { x: number; z: number; rotY: number; color: number }[] = [];
-  const waterTankCoords: { x: number; z: number; y: number; scale: number }[] = [];
-  const playgroundAcc = createAccumulator();
-  const plazaArtAcc = createAccumulator();
-  const greenRoofAcc = createAccumulator();
-  const balconyAcc = createAccumulator();
-  const loadingDockAcc = createAccumulator();
-  const stringLightCoords: { x: number; y: number; z: number }[] = [];
-  const detailLineAcc = createAccumulator();
-
-  const M_U = uLines[M_STREET_INDEX];
-  const BOULEVARD_MEDIAN_HALF = 1.6;
-
-  function dashAlongU(
-    acc: MeshAccumulator,
-    u: number,
-    z0: number,
-    z1: number,
-    dash = 2.8,
-    gap = 4.2,
-    width = 0.12
-  ) {
-    for (let z = z0; z < z1 - 1.2; z += dash + gap) {
-      pushSlantedTopQuad(acc, u - width / 2, u + width / 2, z, Math.min(z + dash, z1), 0.013);
-    }
-  }
-
-  function dashAlongZ(
-    acc: MeshAccumulator,
-    z: number,
-    u0: number,
-    u1: number,
-    dash = 2.8,
-    gap = 4.2,
-    width = 0.12
-  ) {
-    for (let u = u0; u < u1 - 1.2; u += dash + gap) {
-      pushSlantedTopQuad(acc, u, Math.min(u + dash, u1), z - width / 2, z + width / 2, 0.013);
-    }
-  }
-
-  for (let i = 0; i < DIAGONAL_LETTERS.length; i++) {
-    const u = uLines[i];
-    const hw = uHalfWidths[i];
-    const cls = uClasses[i];
-
-    for (let row = 0; row < HORIZONTAL_COUNT - 1; row++) {
-      const zStart = zLines[row] + zHalfWidths[row] + 2.8;
-      const zEnd = zLines[row + 1] - zHalfWidths[row + 1] - 2.8;
-      if (zEnd <= zStart) continue;
-
-      if (cls === 'boulevard') {
-        // Four lanes each way with a planted median; lane separators + shoulder.
-        for (const offset of [-5.3, -8.8, 5.3, 8.8]) {
-          dashAlongU(whiteLineAcc, u + offset, zStart, zEnd, 3.0, 4.8);
-        }
-        for (const offset of [-12.3, 12.3]) {
-          pushSlantedTopQuad(whiteLineAcc, u + offset - 0.07, u + offset + 0.07, zStart, zEnd, 0.013);
-        }
-      } else if (cls === 'avenue') {
-        pushSlantedTopQuad(yellowLineAcc, u - 0.14, u - 0.04, zStart, zEnd, 0.012);
-        pushSlantedTopQuad(yellowLineAcc, u + 0.04, u + 0.14, zStart, zEnd, 0.012);
-        for (const offset of [-3.5, 3.5]) {
-          dashAlongU(whiteLineAcc, u + offset, zStart, zEnd, 3.0, 5.0);
-        }
-      } else {
-        pushSlantedTopQuad(yellowLineAcc, u - 0.12, u - 0.03, zStart, zEnd, 0.012);
-        pushSlantedTopQuad(yellowLineAcc, u + 0.03, u + 0.12, zStart, zEnd, 0.012);
-      }
-
-      // Parallel parking bays on every street that allows kerbside parking.
-      if (STREET_HIERARCHY[cls].parking) {
-        for (const side of [-1, 1]) {
-          const edge = u + side * (hw - 2.1);
-          for (let z = zStart + 1.0; z < zEnd - 1.8; z += 6.2) {
-            pushSlantedTopQuad(
-              whiteLineAcc,
-              edge - 2.0,
-              edge - 1.9,
-              z,
-              z + 2.5,
-              0.012
-            );
-          }
-        }
-      }
-    }
-  }
-
-  for (let j = 0; j < HORIZONTAL_COUNT; j++) {
-    const z = zLines[j];
-    const hw = zHalfWidths[j];
-    const cls = zClasses[j];
-
-    for (let col = 0; col < DIAGONAL_LETTERS.length - 1; col++) {
-      const uStart = uLines[col] + uHalfWidths[col] + 2.8;
-      const uEnd = uLines[col + 1] - uHalfWidths[col + 1] - 2.8;
-      if (uEnd <= uStart) continue;
-
-      if (cls === 'avenue') {
-        pushSlantedTopQuad(yellowLineAcc, uStart, uEnd, z - 0.14, z - 0.04, 0.012);
-        pushSlantedTopQuad(yellowLineAcc, uStart, uEnd, z + 0.04, z + 0.14, 0.012);
-        for (const offset of [-3.5, 3.5]) {
-          dashAlongZ(whiteLineAcc, z + offset, uStart, uEnd, 3.0, 5.0);
-        }
-      } else if (cls !== 'boulevard') {
-        pushSlantedTopQuad(yellowLineAcc, uStart, uEnd, z - 0.12, z - 0.03, 0.012);
-        pushSlantedTopQuad(yellowLineAcc, uStart, uEnd, z + 0.03, z + 0.12, 0.012);
-      }
-
-      if (STREET_HIERARCHY[cls].parking) {
-        for (const side of [-1, 1]) {
-          const edge = z + side * (hw - 2.1);
-          for (let u = uStart + 1.0; u < uEnd - 1.8; u += 6.2) {
-            pushSlantedTopQuad(whiteLineAcc, u, u + 2.5, edge - 2.0, edge - 1.9, 0.012);
-          }
-        }
-      }
-    }
-  }
-
-  // Crosswalks and stop bars at every signalised junction.
-  for (const sig of signalIntersections) {
-    const { u, z, uHalfWidth, zHalfWidth } = sig;
-    for (const dirZ of [-1, 1]) {
-      const cz0 = z + dirZ * (zHalfWidth + 0.45);
-      const cz1 = z + dirZ * (zHalfWidth + 2.35);
-      const zMinC = Math.min(cz0, cz1);
-      const zMaxC = Math.max(cz0, cz1);
-      for (let su = -uHalfWidth + 0.9; su <= uHalfWidth - 1.3; su += 1.4) {
-        pushSlantedTopQuad(whiteLineAcc, u + su, u + su + 0.68, zMinC, zMaxC, 0.014);
-      }
-      // Stop bar across the approaching lanes.
-      const barZ = dirZ > 0 ? cz1 + 1.6 : cz1 - 1.8;
-      pushSlantedTopQuad(
-        whiteLineAcc,
-        u - uHalfWidth + 0.6,
-        u + uHalfWidth - 0.6,
-        Math.min(barZ, barZ + 0.35),
-        Math.max(barZ, barZ + 0.35),
-        0.014
-      );
-    }
-    for (const dirU of [-1, 1]) {
-      const cu0 = u + dirU * (uHalfWidth + 0.45);
-      const cu1 = u + dirU * (uHalfWidth + 2.35);
-      const uMinC = Math.min(cu0, cu1);
-      const uMaxC = Math.max(cu0, cu1);
-      for (let sz = -zHalfWidth + 0.9; sz <= zHalfWidth - 1.3; sz += 1.4) {
-        pushSlantedTopQuad(whiteLineAcc, uMinC, uMaxC, z + sz, z + sz + 0.68, 0.014);
-      }
-    }
-  }
-
-  // M Street's planted median: raised kerb, soil, trees and shrubs, with
-  // turning bays left open at every signalised junction.
-  for (let row = 0; row < HORIZONTAL_COUNT - 1; row++) {
-    const zStart = zLines[row] + zHalfWidths[row] + 8.5;
-    const zEnd = zLines[row + 1] - zHalfWidths[row + 1] - 8.5;
-    if (zEnd - zStart < 8) continue;
-    pushSlantedPrism(
-      medianCurbAcc,
-      M_U - BOULEVARD_MEDIAN_HALF - 0.25,
-      M_U + BOULEVARD_MEDIAN_HALF + 0.25,
-      zStart,
-      zEnd,
-      0.0,
-      0.17,
-      4,
-      4,
-      true
-    );
-    pushSlantedTopQuad(
-      medianGreenAcc,
-      M_U - BOULEVARD_MEDIAN_HALF,
-      M_U + BOULEVARD_MEDIAN_HALF,
-      zStart + 0.25,
-      zEnd - 0.25,
-      0.18
-    );
-    for (let z = zStart + 3.2; z <= zEnd - 2.4; z += 9.5) {
-      treeCoords.push({ x: uzToWorldX(M_U, z), z, scale: 0.78 });
-    }
-    for (let z = zStart + 7.4; z <= zEnd - 2.0; z += 19) {
-      shrubCoords.push({ x: uzToWorldX(M_U, z), z, scale: 0.7 });
-    }
-  }
-
-  // M Street boulevard gateway signs at the civic crossing (M × 15th).
-  const mCivicZ = zLines[FIFTEENTH_STREET_INDEX];
-  for (const side of [-1, 1] as const) {
-    const sign = createStreetSignMesh('M STREET', 'BOULEVARD', maxAnisotropy);
-    const sx = uzToWorldX(M_U + side * (uHalfWidths[M_STREET_INDEX] + 3.4), mCivicZ + side * 6);
-    sign.position.set(sx, 0, mCivicZ + side * 6);
-    sign.rotation.y = side > 0 ? -0.35 : Math.PI + 0.35;
-    worldGroup.add(sign);
-  }
-
-  if (yellowLineAcc.positions.length > 0) {
-    const yellowMesh = new THREE.Mesh(
-      finalizeAccumulator(yellowLineAcc),
-      new THREE.MeshBasicMaterial({ color: 0xeab308 })
-    );
-    worldGroup.add(yellowMesh);
-  }
-  if (whiteLineAcc.positions.length > 0) {
-    const whiteMesh = new THREE.Mesh(
-      finalizeAccumulator(whiteLineAcc),
-      new THREE.MeshBasicMaterial({ color: 0xe2e8f0 })
-    );
-    worldGroup.add(whiteMesh);
-  }
-  const medianCurbMesh = new THREE.Mesh(finalizeAccumulator(medianCurbAcc), curbMat);
-  medianCurbMesh.receiveShadow = true;
-  worldGroup.add(medianCurbMesh);
-  const medianGreenMesh = new THREE.Mesh(finalizeAccumulator(medianGreenAcc), grassMat);
-  medianGreenMesh.receiveShadow = true;
-  worldGroup.add(medianGreenMesh);
-
-  // 3. Blocks: sidewalks, district architecture, parks, plazas, parking,
-  //    waterfront promenades and industrial service yards.
-  const sidewalkAcc = createAccumulator();
-  const parkGrassAcc = createAccumulator();
-  const plazaPavingAcc = createAccumulator();
-  const parkingAcc = createAccumulator();
-  const storefrontByDistrict = new Map<string, MeshAccumulator>();
-  const storefrontAccFor = (district: string): MeshAccumulator => {
-    let acc = storefrontByDistrict.get(district);
-    if (!acc) {
-      acc = createAccumulator();
-      storefrontByDistrict.set(district, acc);
-    }
-    return acc;
-  };
-  const roofAcc = createAccumulator();
-  const crownAcc = createAccumulator();
-  const facadeAccs = Array.from({ length: 6 }, () => createAccumulator());
-
-  function addCityBuilding(
-    u0: number,
-    u1: number,
-    z0: number,
-    z1: number,
-    totalH: number,
-    setbackH: number,
-    styleIdx: number,
-    hasCrown: boolean,
-    district: string
-  ) {
-    if (u1 - u0 < 3.2 || z1 - z0 < 3.2) return;
-    styleIdx = districtFacadeStyle(district, styleIdx);
-
-    const commercial = district === 'downtown' || district === 'retail' || district === 'entertainment' || district === 'medical';
-    const podiumTop = commercial ? 4.4 : district.startsWith('residential') ? 3.2 : 3.8;
-
-    // Ground floor podium (retail frontage downtown, stoops in neighbourhoods).
-    pushSlantedPrism(storefrontAccFor(district), u0, u1, z0, z1, 0.14, podiumTop, 6, 4, true);
-
-    const mainAcc = facadeAccs[styleIdx % facadeAccs.length];
-    pushSlantedPrism(mainAcc, u0 + 0.12, u1 - 0.12, z0 + 0.12, z1 - 0.12, podiumTop, totalH, 10, 9, false);
-    pushSlantedTopQuad(roofAcc, u0 + 0.12, u1 - 0.12, z0 + 0.12, z1 - 0.12, totalH);
-    cameraOccluders.push({ u0, u1, z0, z1, y0: 0, y1: totalH });
-
-    let topY = totalH;
-    let topU0 = u0 + 0.12;
-    let topU1 = u1 - 0.12;
-    let topZ0 = z0 + 0.12;
-    let topZ1 = z1 - 0.12;
-
-    if (setbackH > 2 && u1 - u0 > 8 && z1 - z0 > 8) {
-      const insetU = (u1 - u0) * 0.18;
-      const insetZ = (z1 - z0) * 0.18;
-      topU0 = u0 + insetU;
-      topU1 = u1 - insetU;
-      topZ0 = z0 + insetZ;
-      topZ1 = z1 - insetZ;
-      topY = totalH + setbackH;
-      pushSlantedPrism(mainAcc, topU0, topU1, topZ0, topZ1, totalH, topY, 10, 9, false);
-      pushSlantedTopQuad(roofAcc, topU0, topU1, topZ0, topZ1, topY);
-      cameraOccluders.push({ u0: topU0, u1: topU1, z0: topZ0, z1: topZ1, y0: totalH, y1: topY });
-    }
-
-    if (hasCrown && topU1 - topU0 > 4 && topZ1 - topZ0 > 4) {
-      const cu0 = topU0 + (topU1 - topU0) * 0.24;
-      const cu1 = topU1 - (topU1 - topU0) * 0.24;
-      const cz0 = topZ0 + (topZ1 - topZ0) * 0.24;
-      const cz1 = topZ1 - (topZ1 - topZ0) * 0.24;
-      pushSlantedPrism(crownAcc, cu0, cu1, cz0, cz1, topY, topY + 3.0, 5, 5, true);
-    }
-
-    // Balcony bands on residential blocks give the street a human scale.
-    if (district.startsWith('residential') || district === 'luxury') {
-      const bands = district === 'luxury' ? 3 : 2;
-      for (let b = 0; b < bands; b++) {
-        const y = podiumTop + 2.4 + b * 3.2;
-        if (y > totalH - 2.0) break;
-        pushSlantedPrism(balconyAcc, u0 - 0.28, u1 + 0.28, z0 - 0.28, z1 + 0.28, y, y + 0.12, 4, 4, true);
-      }
-    }
-
-    // Rooftop water tanks are a New York-style silhouette detail.
-    if (district.startsWith('residential') && totalH < 40 && (topU1 - topU0) > 5) {
-      waterTankCoords.push({
-        x: uzToWorldX((topU0 + topU1) / 2, (topZ0 + topZ1) / 2),
-        z: (topZ0 + topZ1) / 2,
-        y: topY + 1.3,
-        scale: 1,
-      });
-    }
-
-    // Green roofs for the newest downtown and luxury towers.
-    if ((district === 'downtown' || district === 'luxury') && totalH > 45) {
-      pushSlantedTopQuad(
-        greenRoofAcc,
-        topU0 + 1.0,
-        topU1 - 1.0,
-        topZ0 + 1.0,
-        topZ1 - 1.0,
-        topY + 0.03
-      );
-    }
-  }
-
-  function addIndustrialBuilding(blk: (typeof blocks)[number]) {
-    const inset = blk.sidewalk + blk.setback + 1.4;
-    const yard = 7.0;
-    const u0 = blk.uMin + inset;
-    const u1 = blk.uMax - inset;
-    const z0 = blk.zMin + inset;
-    const z1 = blk.zMax - inset - yard;
-    if (u1 - u0 < 6 || z1 - z0 < 6) return;
-    const h = blk.height;
-    const acc = facadeAccs[3];
-    pushSlantedPrism(acc, u0, u1, z0, z1, 0.14, h, 10, 6, false);
-    pushSlantedTopQuad(roofAcc, u0, u1, z0, z1, h);
-    // Saw-tooth roof lights.
-    const teeth = Math.max(2, Math.floor((u1 - u0) / 7));
-    for (let t = 0; t < teeth; t += 1) {
-      const tu = u0 + 2.0 + (t * (u1 - u0 - 4.0)) / Math.max(1, teeth - 1);
-      pushSlantedPrism(acc, tu - 1.6, tu + 1.6, z0 + 1.2, z1 - 1.2, h, h + 1.3, 5, 5, true);
-    }
-    // Loading dock canopy and roll-up doors facing the street.
-    const dockZ = z0 - 1.9;
-    pushSlantedPrism(
-      loadingDockAcc,
-      u0 + 1.0,
-      u1 - 1.0,
-      dockZ,
-      z0 + 0.4,
-      4.2,
-      4.55,
-      3,
-      3,
-      true
-    );
-    for (let d = 0; d < 3; d += 1) {
-      const du = u0 + 3.0 + d * 6.0;
-      pushSlantedPrism(loadingDockAcc, du - 1.8, du + 1.8, z0 - 0.05, z0 + 0.8, 0.14, 3.8, 3, 3, true);
-    }
-    // Container yard in the reserved strip behind the shed.
-    for (let c = 0; c < 4; c += 1) {
-      const cu = u0 + 2.0 + c * 3.6;
-      const cz = blk.zMax - 4.2;
-      if (cu > u1 - 2.0) break;
-      containerCoords.push({
-        x: uzToWorldX(cu, cz),
-        z: cz,
-        rotY: 0,
-        color: [0x9a4b3a, 0x2f6f86, 0xb08c3c, 0x3f6b52][c % 4],
-      });
-    }
-    cameraOccluders.push({ u0, u1, z0, z1, y0: 0, y1: h + 1.3 });
-  }
-
-  function addPark(blk: (typeof blocks)[number]) {
-    const { uMin, uMax, zMin, zMax } = blk;
-    const width = uMax - uMin;
-    const depth = zMax - zMin;
-    const midU = (uMin + uMax) / 2;
-    const midZ = (zMin + zMax) / 2;
-    pushSlantedPrism(parkGrassAcc, uMin + 1.4, uMax - 1.4, zMin + 1.4, zMax - 1.4, 0.12, 0.16, 8, 8, true);
-    // Perimeter walking path and a crossing path.
-    const path = 1.9;
-    pushSlantedPrism(plazaPavingAcc, uMin + 1.4, uMax - 1.4, zMin + 1.4, zMin + 1.4 + path, 0.14, 0.19, 5, 5, true);
-    pushSlantedPrism(plazaPavingAcc, uMin + 1.4, uMax - 1.4, zMax - 1.4 - path, zMax - 1.4, 0.14, 0.19, 5, 5, true);
-    pushSlantedPrism(plazaPavingAcc, uMin + 1.4, uMin + 1.4 + path, zMin + 1.4, zMax - 1.4, 0.14, 0.19, 5, 5, true);
-    pushSlantedPrism(plazaPavingAcc, uMax - 1.4 - path, uMax - 1.4, zMin + 1.4, zMax - 1.4, 0.14, 0.19, 5, 5, true);
-    pushSlantedPrism(plazaPavingAcc, midU - 1.2, midU + 1.2, zMin + 1.4, zMax - 1.4, 0.14, 0.19, 5, 5, true);
-
-    const large = width > 34 && depth > 32;
-    if (large) {
-      // Pond with a stone rim and a small fountain jet.
-      const pondU = midU - width * 0.18;
-      const pondZ = midZ - depth * 0.12;
-      const pond = new THREE.Mesh(
-        new THREE.CylinderGeometry(5.2, 5.4, 0.34, 28),
-        new THREE.MeshStandardMaterial({ color: 0x5b6f6a, roughness: 0.9 })
-      );
-      pond.position.set(uzToWorldX(pondU, pondZ), 0.18, pondZ);
-      worldGroup.add(pond);
-      const pondWater = new THREE.Mesh(
-        new THREE.CylinderGeometry(4.8, 4.8, 0.2, 28),
-        new THREE.MeshPhysicalMaterial({
-          color: 0x4d94a8,
-          roughness: 0.12,
-          clearcoat: 0.9,
-          transparent: true,
-          opacity: 0.9,
-        })
-      );
-      pondWater.position.set(uzToWorldX(pondU, pondZ), 0.36, pondZ);
-      worldGroup.add(pondWater);
-      obstacles.push({ type: 'circle', x: uzToWorldX(pondU, pondZ), z: pondZ, r: 5.4 });
-
-      // Timber gazebo at the other corner.
-      const gazeboU = midU + width * 0.22;
-      const gazeboZ = midZ + depth * 0.2;
-      const gazebo = new THREE.Group();
-      gazebo.position.set(uzToWorldX(gazeboU, gazeboZ), 0.16, gazeboZ);
-      const timber = new THREE.MeshStandardMaterial({ color: 0x7a5636, roughness: 0.72 });
-      for (const [gx, gz] of [
-        [-2.4, -2.4],
-        [2.4, -2.4],
-        [-2.4, 2.4],
-        [2.4, 2.4],
-      ]) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.0, 0.22), timber);
-        post.position.set(gx, 1.5, gz);
-        gazebo.add(post);
-      }
-      const gazeboRoof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 1.5, 4), timber);
-      gazeboRoof.position.y = 3.75;
-      gazeboRoof.rotation.y = Math.PI / 4;
-      gazebo.add(gazeboRoof);
-      worldGroup.add(gazebo);
-      obstacles.push({ type: 'box', x: uzToWorldX(gazeboU, gazeboZ), z: gazeboZ, hw: 2.8, hd: 2.8 });
-    }
-
-    // Playground corner with colourful equipment.
-    const playU = uMax - 5.2;
-    const playZ = zMax - 5.2;
-    pushSlantedPrism(playgroundAcc, playU - 3.0, playU + 2.4, playZ - 2.6, playZ + 2.4, 0.18, 0.2, 2, 2, true);
-    pushSlantedPrism(playgroundAcc, playU - 2.2, playU - 0.4, playZ - 2.4, playZ - 0.8, 0.2, 1.6, 2, 2, true);
-    pushSlantedPrism(playgroundAcc, playU + 0.4, playU + 2.2, playZ - 2.4, playZ - 0.8, 0.2, 1.0, 2, 2, true);
-    pushSlantedPrism(playgroundAcc, playU - 1.6, playU + 1.6, playZ + 1.4, playZ + 1.9, 0.2, 2.4, 2, 2, true);
-
-    // Benches and trees around the park edges.
-    for (const [u, z, rotY] of [
-      [midU - 6, zMin + 4.0, 0],
-      [midU + 6, zMin + 4.0, 0],
-      [midU - 6, zMax - 4.0, Math.PI],
-      [midU + 6, zMax - 4.0, Math.PI],
-    ] as const) {
-      benchCoords.push({ x: uzToWorldX(u, z), z, rotY });
-    }
-    const treeCount = large ? 10 : 5;
-    for (let i = 0; i < treeCount; i += 1) {
-      const angle = (i / treeCount) * Math.PI * 2;
-      const tu = midU + Math.cos(angle) * width * 0.32;
-      const tz = midZ + Math.sin(angle) * depth * 0.3;
-      if (Math.abs(tu - midU) < 2.6) continue;
-      treeCoords.push({ x: uzToWorldX(tu, tz), z: tz, scale: 1.05 + (i % 3) * 0.12 });
-    }
-  }
-
-  function addParkingLot(blk: (typeof blocks)[number]) {
-    const { uMin, uMax, zMin, zMax } = blk;
-    pushSlantedPrism(parkingAcc, uMin + 0.6, uMax - 0.6, zMin + 0.6, zMax - 0.6, 0.0, 0.06, 10, 10, true);
-    const midU = (uMin + uMax) / 2;
-    const midZ = (zMin + zMax) / 2;
-    // Two rows of stalls with a drive aisle between them.
-    const stallWidth = 2.7;
-    for (const side of [-1, 1]) {
-      const rowU = midU + side * 5.2;
-      for (let z = zMin + 3.0; z < zMax - 3.0; z += stallWidth) {
-        pushSlantedTopQuad(detailLineAcc, rowU - 4.6, rowU + 4.6, z, z + 0.12, 0.07);
-        if ((Math.round(z) / stallWidth) % 2 === 0) {
-          parkedCarCoords.push({
-            x: uzToWorldX(rowU, z + 1.35),
-            z: z + 1.35,
-            rotY: Math.PI / 2,
-            color: [0x9aa4ad, 0x2f5a8a, 0x8f2d2d, 0xe6ebe7, 0x39465c][Math.abs(Math.round(z)) % 5],
-          });
-        }
-      }
-    }
-    // Kiosk + lighting.
-    const kioskU = uMax - 3.4;
-    const kioskZ = zMax - 3.4;
-    pushSlantedPrism(storefrontAccFor('civic'), kioskU - 1.6, kioskU + 1.6, kioskZ - 1.6, kioskZ + 1.6, 0.06, 3.2, 4, 4, true);
-    pushSlantedPrism(loadingDockAcc, kioskU - 2.0, kioskU + 2.0, kioskZ - 2.0, kioskZ + 2.0, 3.2, 3.4, 3, 3, true);
-    for (const [lu, lz] of [
-      [uMin + 3, zMin + 3],
-      [uMax - 3, zMin + 3],
-      [uMin + 3, zMax - 3],
-    ] as const) {
-      lampCoords.push({ x: uzToWorldX(lu, lz), z: lz, rotY: Math.PI / 2 });
-    }
-  }
-
-  /**
-   * The Meridian precinct: one continuous paved site over the retired streets,
-   * at kerb height, with the forecourt in front of the porch, planted margins
-   * around the building and lamps along the frontage.
-   */
-  function addMeridianPrecinct() {
-    const { uMin, uMax, zMin, zMax } = CITY_LAYOUT.meridianPrecinct;
-    const env = CITY_LAYOUT.meridianEnvelope;
-    pushSlantedPrism(sidewalkAcc, uMin, uMax, zMin, zMax, 0.0, 0.16, 12, 12, true);
-    pushSlantedPrism(plazaPavingAcc, uMin + 1.2, uMax - 1.2, zMin + 1.2, zMax - 1.2, 0.16, 0.17, 12, 12, true);
-    // Forecourt between the 26th Street kerb and the porch: avenues of trees,
-    // benches and planters either side of the arrival axis.
-    const doorX = CITY_LAYOUT.loftDoorPos.x;
-    const faceZ = env.z + 18; // the arrival hall face (plan z 54) in world space
-    for (let i = 0; i < 6; i += 1) {
-      for (const side of [-1, 1]) {
-        const x = doorX + side * (22 + i * 9);
-        const z = zMin + 6;
-        treeCoords.push({ x, z, scale: 1.05 });
-        if (i % 2 === 0) benchCoords.push({ x: x + side * 3, z: z + 2.5, rotY: Math.PI });
-        if (i < 4) planterCoords.push({ x: doorX + side * (14 + i * 9), z: faceZ - 12, scale: 1.1 });
-      }
-    }
-    for (let x = env.x + 4; x < env.x + env.w; x += 18) {
-      lampCoords.push({ x, z: zMin + 2.2, rotY: 0 });
-    }
-    // Planted margins along the sides and rear of the building.
-    for (let z = env.z + 30; z < env.z + env.d; z += 14) {
-      treeCoords.push({ x: env.x - 8, z, scale: 0.95 });
-      treeCoords.push({ x: env.x + env.w + 8, z, scale: 0.95 });
-    }
-    for (let x = env.x + 10; x < env.x + env.w; x += 16) {
-      treeCoords.push({ x, z: env.z + env.d + 6, scale: 0.9 });
-    }
-  }
-
-  function addPlaza(blk: (typeof blocks)[number]) {
-    const { uMin, uMax, zMin, zMax } = blk;
-    const midU = (uMin + uMax) / 2;
-    const midZ = (zMin + zMax) / 2;
-    pushSlantedPrism(plazaPavingAcc, uMin + 0.8, uMax - 0.8, zMin + 0.8, zMax - 0.8, 0.12, 0.17, 6, 6, true);
-    // Public art plinth and sculpture.
-    pushSlantedPrism(plazaArtAcc, midU - 1.1, midU + 1.1, midZ - 1.1, midZ + 1.1, 0.17, 1.1, 3, 3, true);
-    pushSlantedPrism(plazaArtAcc, midU - 0.45, midU + 0.45, midZ - 0.45, midZ + 0.45, 1.1, 4.4, 3, 3, true);
-    pushSlantedPrism(plazaArtAcc, midU - 1.5, midU + 1.5, midZ - 0.18, midZ + 0.18, 3.4, 3.9, 3, 3, true);
-    obstacles.push({ type: 'box', x: uzToWorldX(midU, midZ), z: midZ, hw: 1.4, hd: 1.4 });
-    // Planters and benches around the square.
-    for (const [du, dz, rotY] of [
-      [0, -3.6, Math.PI],
-      [0, 3.6, 0],
-      [-4.0, 0, Math.PI / 2],
-      [4.0, 0, -Math.PI / 2],
-    ] as const) {
-      const u = midU + du;
-      const z = midZ + dz;
-      benchCoords.push({ x: uzToWorldX(u, z), z, rotY });
-      planterCoords.push({ x: uzToWorldX(u - 2.2, z - 1.6), z: z - 1.6, scale: 1 });
-    }
-    for (const corner of [
-      [uMin + 3, zMin + 3],
-      [uMax - 3, zMin + 3],
-      [uMin + 3, zMax - 3],
-      [uMax - 3, zMax - 3],
-    ] as const) {
-      treeCoords.push({ x: uzToWorldX(corner[0], corner[1]), z: corner[1], scale: 0.95 });
-    }
-  }
-
-  function addPromenade(blk: (typeof blocks)[number]) {
-    const { uMin, uMax, zMin, zMax } = blk;
-    const midU = (uMin + uMax) / 2;
-    pushSlantedPrism(plazaPavingAcc, uMin, uMax, zMin, zMax, 0.14, 0.17, 5, 5, true);
-    // Planted centre line with benches facing the water or the shops.
-    const facingWater = uMax > waterfront.uEdge - 40;
-    for (let z = zMin + 4; z < zMax - 2; z += 7.5) {
-      treeCoords.push({ x: uzToWorldX(midU, z), z, scale: 0.9 });
-      benchCoords.push({
-        x: uzToWorldX(facingWater ? uMax - 3.6 : midU, z + 2.6),
-        z: z + 2.6,
-        rotY: facingWater ? -Math.PI / 2 : Math.PI,
-      });
-    }
-    for (let z = zMin + 6; z < zMax - 4; z += 10) {
-      stringLightCoords.push({ x: uzToWorldX(midU + 2.2, z), y: 3.6, z });
-      stringLightCoords.push({ x: uzToWorldX(midU - 2.2, z), y: 3.6, z });
-    }
-    // Market promenade gets stalls; the river esplanade gets a railing.
-    if (!facingWater) {
-      for (let s = 0; s < 3; s += 1) {
-        const su = uMin + 4.0 + s * 6.4;
-        const sz = zMax - 4.0;
-        pushSlantedPrism(storefrontAccFor('retail'), su - 2.0, su + 2.0, sz - 1.4, sz + 1.4, 0.17, 2.6, 3, 3, true);
-        pushSlantedPrism(loadingDockAcc, su - 2.5, su + 2.5, sz - 1.8, sz + 1.8, 2.6, 2.8, 3, 3, true);
-      }
-    }
-  }
-
-  addMeridianPrecinct();
-
-  for (const blk of blocks) {
-    if (blk.kind === 'loft_hotel') {
-      // The Meridian precinct is paved as one site; see addMeridianPrecinct.
-      continue;
-    }
-    if (blk.kind === 'park') {
-      addPark(blk);
-      continue;
-    }
-    if (blk.kind === 'parking') {
-      addParkingLot(blk);
-      continue;
-    }
-    if (blk.kind === 'plaza') {
-      addPlaza(blk);
-      continue;
-    }
-    if (blk.kind === 'promenade') {
-      addPromenade(blk);
-      continue;
-    }
-
-    // Every built block rests on a continuous raised sidewalk.
-    pushSlantedPrism(
-      sidewalkAcc,
-      blk.uMin,
-      blk.uMax,
-      blk.zMin,
-      blk.zMax,
-      0.0,
-      blk.walkHeight,
-      6,
-      6,
-      true
-    );
-
-    const onMStreetEdge = blk.col === M_STREET_INDEX || blk.col === M_STREET_INDEX - 1;
-    if (onMStreetEdge) {
-      const boulevardFaceEast = blk.col === M_STREET_INDEX - 1;
-      const bandU0 = boulevardFaceEast ? blk.uMax - blk.sidewalk : blk.uMin;
-      const bandU1 = boulevardFaceEast ? blk.uMax : blk.uMin + blk.sidewalk;
-      pushSlantedPrism(
-        plazaPavingAcc,
-        bandU0,
-        bandU1,
-        blk.zMin,
-        blk.zMax,
-        blk.walkHeight,
-        blk.walkHeight + 0.02,
-        4,
-        4,
-        true
-      );
-    }
-
-    if (blk.kind === 'loft_plaza') {
-      pushSlantedPrism(
-        plazaPavingAcc,
-        blk.uMin + 0.4,
-        blk.uMax - 0.4,
-        blk.zMin + 0.4,
-        blk.zMax - 0.4,
-        blk.walkHeight,
-        blk.walkHeight + 0.03,
-        6,
-        6,
-        true
-      );
-      for (const [du, dz] of [
-        [-0.34, -0.34],
-        [0.34, -0.34],
-        [-0.34, 0.34],
-        [0.34, 0.34],
-      ] as const) {
-        treeCoords.push({
-          x: uzToWorldX((blk.uMin + blk.uMax) / 2 + (blk.uMax - blk.uMin) * du, (blk.zMin + blk.zMax) / 2 + (blk.zMax - blk.zMin) * dz),
-          z: (blk.zMin + blk.zMax) / 2 + (blk.zMax - blk.zMin) * dz,
-          scale: 1.0,
-        });
-      }
-      continue;
-    }
-
-    if (
-      blk.kind === 'venue' ||
-      blk.kind === 'clothing_store'
-    ) {
-      // These landmarks build their own facades, forecourts and landscaping.
-      continue;
-    }
-
-    // Ordinary city block: one or two buildings behind the sidewalk.
-    const inset = blk.sidewalk + blk.setback;
-    const bu0 = blk.uMin + inset;
-    const bu1 = blk.uMax - inset;
-    const bz0 = blk.zMin + inset;
-    const bz1 = blk.zMax - inset;
-
-    const placeBuilding = (
-      u0: number,
-      u1: number,
-      z0: number,
-      z1: number,
-      height: number,
-      setbackH: number,
-      styleIdx: number,
-      crown: boolean
-    ) => {
-      if (shouldUseKenneyMassing(blk)) {
-        kenneyPlacements.push(placementFromBlock(u0, u1, z0, z1, blk, 0, height));
-        return;
-      }
-      addCityBuilding(
-        u0,
-        u1,
-        z0,
-        z1,
-        height,
-        setbackH,
-        facadeStyleForBlock(blk.district, styleIdx),
-        crown,
-        blk.district
-      );
-    };
-
-    if (blk.district === 'industrial') {
-      if (shouldUseKenneyMassing(blk)) {
-        kenneyPlacements.push(placementFromBlock(bu0, bu1, bz0, bz1, blk, 0, blk.height));
-      } else {
-        addIndustrialBuilding(blk);
-      }
-    } else if (blk.subSplit === 'split_u' && bu1 - bu0 > 13) {
-      const midU = (bu0 + bu1) / 2;
-      placeBuilding(bu0, midU - 0.7, bz0, bz1, blk.height, blk.setbackHeight, blk.facadeStyle, blk.hasTowerCrown);
-      placeBuilding(midU + 0.7, bu1, bz0, bz1, Math.max(8, blk.height * 0.76), 0, (blk.facadeStyle + 2) % 6, false);
-    } else if (blk.subSplit === 'split_z' && bz1 - bz0 > 13) {
-      const midZ = (bz0 + bz1) / 2;
-      placeBuilding(bu0, bu1, bz0, midZ - 0.7, blk.height, blk.setbackHeight, blk.facadeStyle, blk.hasTowerCrown);
-      placeBuilding(bu0, bu1, midZ + 0.7, bz1, Math.max(8, blk.height * 0.8), 0, (blk.facadeStyle + 3) % 6, false);
-    } else {
-      placeBuilding(bu0, bu1, bz0, bz1, blk.height, blk.setbackHeight, blk.facadeStyle, blk.hasTowerCrown);
-    }
-
-    // Street trees and lamps scale with the district.
-    const dist = CITY_LAYOUT.districts.find((d) => d.id === blk.district)!;
-    const spacing = dist.treeDensity >= 1.2 ? 11 : dist.treeDensity >= 0.8 ? 14 : 20;
-    const treeEdgeU = blk.uMin + Math.max(1.0, blk.sidewalk * 0.45);
-    for (let z = blk.zMin + 4.0; z < blk.zMax - 3.0; z += spacing) {
-      if ((Math.round(z * 3) + blk.col) % 3 === 0) continue;
-      treeCoords.push({ x: uzToWorldX(treeEdgeU, z), z, scale: 0.9 + ((blk.col + blk.row) % 3) * 0.08 });
-    }
-    if (dist.furniture > 0.8) {
-      lampCoords.push({ x: uzToWorldX(blk.uMin + 1.2, blk.zMin + 1.2), z: blk.zMin + 1.2, rotY: 0 });
-      lampCoords.push({ x: uzToWorldX(blk.uMax - 1.2, blk.zMax - 1.2), z: blk.zMax - 1.2, rotY: Math.PI });
-    } else {
-      lampCoords.push({ x: uzToWorldX(blk.uMin + 1.2, blk.zMin + 1.2), z: blk.zMin + 1.2, rotY: 0 });
-    }
-    if (dist.furniture >= 1.4 && (blk.col + blk.row) % 3 === 0) {
-      benchCoords.push({
-        x: uzToWorldX(blk.uMax - 1.5, (blk.zMin + blk.zMax) / 2),
-        z: (blk.zMin + blk.zMax) / 2,
-        rotY: -Math.PI / 2,
-      });
-      planterCoords.push({
-        x: uzToWorldX(blk.uMin + 1.6, blk.zMin + 1.6),
-        z: blk.zMin + 1.6,
-        scale: 1,
-      });
-    }
-  }
-
-  // Street furniture along the M Street boulevard frontage.
-  for (let row = 0; row < HORIZONTAL_COUNT - 1; row++) {
-    for (const side of [-1, 1]) {
-      const u = M_U + side * (uHalfWidths[M_STREET_INDEX] + 2.2);
-      for (let z = zLines[row] + 6; z < zLines[row + 1] - 6; z += 16) {
-        planterCoords.push({ x: uzToWorldX(u, z), z, scale: 1.05 });
-        if ((Math.round(z) + side) % 3 === 0) {
-          benchCoords.push({ x: uzToWorldX(u + side * 1.4, z + 4.2), z: z + 4.2, rotY: side > 0 ? -Math.PI / 2 : Math.PI / 2 });
-        }
-      }
-    }
-    for (let z = zLines[row] + 14; z < zLines[row + 1] - 14; z += 34) {
-      for (const side of [-1, 1]) {
-        const kerbU = M_U + side * (uHalfWidths[M_STREET_INDEX] + 2.5);
-        lampCoords.push({
-          x: uzToWorldX(kerbU, z),
-          z,
-          rotY: side > 0 ? -Math.PI / 2 : Math.PI / 2,
-        });
-      }
-    }
-  }
-
-  // Riverfront railing along the esplanade.
-  const railingAcc = createAccumulator();
-  const railZ0 = zLines[10] - 4;
-  const railZ1 = zLines[14] + 4;
-  pushSlantedPrism(railingAcc, waterfront.uEdge - 1.0, waterfront.uEdge - 0.8, railZ0, railZ1, 0.95, 1.05, 2, 2, true);
-  for (let z = railZ0; z <= railZ1; z += 3.4) {
-    pushSlantedPrism(railingAcc, waterfront.uEdge - 1.02, waterfront.uEdge - 0.78, z - 0.06, z + 0.06, 0.17, 1.0, 2, 2, true);
-  }
-
-  // Surface meshes.
-  const sidewalkMat = createCitySurfaceMaterial('concrete', crowdQuality, maxAnisotropy, {
-    mode: 'planar',
-    tile: [4.6, 2.3],
-    color: 0xd2ccc0,
-    roughness: 0.86,
-  });
-  const sidewalkMesh = new THREE.Mesh(finalizeAccumulator(sidewalkAcc), sidewalkMat);
-  sidewalkMesh.receiveShadow = true;
-  worldGroup.add(sidewalkMesh);
-
-  const parkGrassMesh = new THREE.Mesh(finalizeAccumulator(parkGrassAcc), grassMat);
-  parkGrassMesh.receiveShadow = true;
-  worldGroup.add(parkGrassMesh);
-
-  const plazaMat = createCitySurfaceMaterial('concrete', crowdQuality, maxAnisotropy, {
-    mode: 'planar',
-    tile: [3.8, 1.9],
+  const stoneMat = new THREE.MeshStandardMaterial({
     color: 0xd8d2c6,
     roughness: 0.8,
   });
-  const plazaPavingMesh = new THREE.Mesh(finalizeAccumulator(plazaPavingAcc), plazaMat);
-  plazaPavingMesh.receiveShadow = true;
-  worldGroup.add(plazaPavingMesh);
-
-  const parkingMesh = new THREE.Mesh(finalizeAccumulator(parkingAcc), asphaltMat);
-  parkingMesh.receiveShadow = true;
-  worldGroup.add(parkingMesh);
-
-  if (detailLineAcc.positions.length > 0) {
-    const detailLineMesh = new THREE.Mesh(
-      finalizeAccumulator(detailLineAcc),
-      new THREE.MeshBasicMaterial({ color: 0xe2e8f0 })
-    );
-    worldGroup.add(detailLineMesh);
-  }
-
-  for (const [district, acc] of storefrontByDistrict) {
-    if (acc.positions.length === 0) continue;
-    const tint = districtStorefrontTint(district);
-    const entertainment = district === 'entertainment';
-    const sfMesh = new THREE.Mesh(
-      finalizeAccumulator(acc),
-      new THREE.MeshStandardMaterial({
-        map: createStorefrontWindowTexture(maxAnisotropy),
-        color: tint,
-        emissive: new THREE.Color(entertainment ? 0x7040a8 : 0x102028),
-        emissiveIntensity: entertainment ? 0.14 : 0.08,
-        roughness: entertainment ? 0.28 : 0.22,
-        metalness: entertainment ? 0.52 : 0.28,
-      })
-    );
-    sfMesh.castShadow = true;
-    sfMesh.receiveShadow = true;
-    worldGroup.add(sfMesh);
-  }
-
-  if (roofAcc.positions.length > 0) {
-    const roofMesh = new THREE.Mesh(
-      finalizeAccumulator(roofAcc),
-      new THREE.MeshStandardMaterial({ color: 0x626872, roughness: 0.9 })
-    );
-    roofMesh.receiveShadow = true;
-    worldGroup.add(roofMesh);
-  }
-
-  if (loadingDockAcc.positions.length > 0) {
-    const dockMesh = new THREE.Mesh(
-      finalizeAccumulator(loadingDockAcc),
-      new THREE.MeshStandardMaterial({ color: 0x59616a, roughness: 0.82, metalness: 0.16 })
-    );
-    dockMesh.castShadow = true;
-    dockMesh.receiveShadow = true;
-    worldGroup.add(dockMesh);
-  }
-
-  if (balconyAcc.positions.length > 0) {
-    const balconyMesh = new THREE.Mesh(
-      finalizeAccumulator(balconyAcc),
-      new THREE.MeshStandardMaterial({ color: 0xb7ab98, roughness: 0.78 })
-    );
-    balconyMesh.castShadow = true;
-    balconyMesh.receiveShadow = true;
-    worldGroup.add(balconyMesh);
-  }
-
-  if (greenRoofAcc.positions.length > 0) {
-    const greenRoofMesh = new THREE.Mesh(
-      finalizeAccumulator(greenRoofAcc),
-      new THREE.MeshStandardMaterial({ color: 0x4b7a4d, roughness: 0.92 })
-    );
-    greenRoofMesh.receiveShadow = true;
-    worldGroup.add(greenRoofMesh);
-  }
-
-  if (plazaArtAcc.positions.length > 0) {
-    const artMesh = new THREE.Mesh(
-      finalizeAccumulator(plazaArtAcc),
-      new THREE.MeshStandardMaterial({ color: 0xc9a95a, roughness: 0.42, metalness: 0.62 })
-    );
-    artMesh.castShadow = true;
-    artMesh.receiveShadow = true;
-    worldGroup.add(artMesh);
-  }
-
-  if (playgroundAcc.positions.length > 0) {
-    const playMesh = new THREE.Mesh(
-      finalizeAccumulator(playgroundAcc),
-      new THREE.MeshStandardMaterial({ color: 0xd07a3a, roughness: 0.55 })
-    );
-    playMesh.castShadow = true;
-    playMesh.receiveShadow = true;
-    worldGroup.add(playMesh);
-  }
-
-  if (railingAcc.positions.length > 0) {
-    const railingMesh = new THREE.Mesh(
-      finalizeAccumulator(railingAcc),
-      new THREE.MeshStandardMaterial({ color: 0x2f3740, roughness: 0.35, metalness: 0.8 })
-    );
-    worldGroup.add(railingMesh);
-  }
-
-  const facadeMaterials: THREE.MeshStandardMaterial[] = [];
-  facadeAccs.forEach((acc, styleIdx) => {
-    if (acc.positions.length === 0) return;
-    const { map, emissiveMap, roughnessMap } = createBuildingFacadeTextures(styleIdx, maxAnisotropy);
-    const mat = new THREE.MeshStandardMaterial({
-      map,
-      emissiveMap,
-      emissive: new THREE.Color(0xffd8a0),
-      emissiveIntensity: crowdQuality === 'low' ? 0.18 : 0.28,
-      roughnessMap,
-      roughness: styleIdx === 0 || styleIdx === 3 || styleIdx === 5 ? 0.55 : 0.78,
-      metalness: styleIdx === 0 || styleIdx === 5 ? 0.42 : 0.12,
-    });
-    tuneCitySurfaceMaterial(mat, crowdQuality);
-    facadeMaterials.push(mat);
-    const m = new THREE.Mesh(finalizeAccumulator(acc), mat);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    worldGroup.add(m);
-  });
-
-  if (crownAcc.positions.length > 0) {
-    const crownMesh = new THREE.Mesh(
-      finalizeAccumulator(crownAcc),
-      new THREE.MeshStandardMaterial({ color: 0x353b45, roughness: 0.55, metalness: 0.4 })
-    );
-    worldGroup.add(crownMesh);
-  }
-
-  // 4. Instanced trees, streetlights, benches, planters, parked cars,
-  //    containers and rooftop water tanks.
-  const kenneyTreeCap = crowdQuality === 'low' ? 40 : crowdQuality === 'medium' ? 80 : 120;
-  mountKenneyStreetTrees(worldGroup, treeCoords, kenneyTreeCap, true);
-
-  const lampGlobeMat = new THREE.MeshStandardMaterial({
-    color: 0xfff8e6,
-    emissive: 0xffd07a,
-    emissiveIntensity: 0.35,
-    roughness: 0.2,
-  });
-  const streetPropsLayer = new THREE.Group();
-  streetPropsLayer.name = 'kenney-street-props';
-  worldGroup.add(streetPropsLayer);
-  const lampCap = crowdQuality === 'low' ? 36 : crowdQuality === 'medium' ? 72 : 120;
-  const benchCap = crowdQuality === 'low' ? 18 : crowdQuality === 'medium' ? 36 : 64;
-  mountKenneyStreetProps(streetPropsLayer, lampCoords, benchCoords, lampCap, benchCap);
-
-  if (planterCoords.length > 0) {
-    worldGroup.add(buildPlanterLayer(planterCoords));
-  }
-
-  mountFoliageShrubs(worldGroup, shrubCoords, crowdQuality);
-
-  if (parkedCarCoords.length > 0) {
-    const bodyInst = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(1.8, 0.72, 4.2),
-      new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.35 }),
-      parkedCarCoords.length
-    );
-    const cabinInst = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(1.6, 0.55, 2.1),
-      new THREE.MeshStandardMaterial({ color: 0x18242f, roughness: 0.15, metalness: 0.3 }),
-      parkedCarCoords.length
-    );
-    bodyInst.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(parkedCarCoords.length * 3), 3);
-    const dummy = new THREE.Object3D();
-    const color = new THREE.Color();
-    parkedCarCoords.forEach((car, i) => {
-      dummy.rotation.set(0, car.rotY, 0);
-      dummy.position.set(car.x, 0.45, car.z);
-      dummy.updateMatrix();
-      bodyInst.setMatrixAt(i, dummy.matrix);
-      bodyInst.setColorAt(i, color.setHex(car.color));
-      dummy.position.set(car.x, 1.02, car.z);
-      dummy.updateMatrix();
-      cabinInst.setMatrixAt(i, dummy.matrix);
-    });
-    bodyInst.computeBoundingSphere();
-    cabinInst.computeBoundingSphere();
-    worldGroup.add(bodyInst, cabinInst);
-  }
-
-  if (containerCoords.length > 0) {
-    const containerInst = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(2.6, 2.5, 6.2),
-      new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0.25 }),
-      containerCoords.length
-    );
-    containerInst.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(containerCoords.length * 3), 3);
-    const dummy = new THREE.Object3D();
-    const color = new THREE.Color();
-    containerCoords.forEach((c, i) => {
-      dummy.rotation.set(0, c.rotY, 0);
-      dummy.position.set(c.x, 1.25, c.z);
-      dummy.updateMatrix();
-      containerInst.setMatrixAt(i, dummy.matrix);
-      containerInst.setColorAt(i, color.setHex(c.color));
-    });
-    containerInst.computeBoundingSphere();
-    worldGroup.add(containerInst);
-  }
-
-  if (waterTankCoords.length > 0) {
-    const tankInst = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(1.05, 1.05, 2.2, 12),
-      new THREE.MeshStandardMaterial({ color: 0x5b4b3a, roughness: 0.85 }),
-      waterTankCoords.length
-    );
-    const roofInst = new THREE.InstancedMesh(
-      new THREE.ConeGeometry(1.15, 0.75, 12),
-      new THREE.MeshStandardMaterial({ color: 0x3f352b, roughness: 0.8 }),
-      waterTankCoords.length
-    );
-    const dummy = new THREE.Object3D();
-    waterTankCoords.forEach((t, i) => {
-      dummy.position.set(t.x, t.y, t.z);
-      dummy.scale.setScalar(t.scale);
-      dummy.updateMatrix();
-      tankInst.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(t.x, t.y + 1.45, t.z);
-      dummy.updateMatrix();
-      roofInst.setMatrixAt(i, dummy.matrix);
-    });
-    tankInst.computeBoundingSphere();
-    roofInst.computeBoundingSphere();
-    worldGroup.add(tankInst, roofInst);
-  }
-
-  if (stringLightCoords.length > 0) {
-    const bulbInst = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.1, 8, 6),
-      new THREE.MeshStandardMaterial({ color: 0xffe9a8, emissive: 0xffd27a, emissiveIntensity: 1.2 }),
-      stringLightCoords.length
-    );
-    const dummy = new THREE.Object3D();
-    stringLightCoords.forEach((p, i) => {
-      dummy.position.set(p.x, p.y, p.z);
-      dummy.updateMatrix();
-      bulbInst.setMatrixAt(i, dummy.matrix);
-    });
-    bulbInst.computeBoundingSphere();
-    worldGroup.add(bulbInst);
-  }
-
-  // 5. Working Traffic Signal Gantries at Major Intersections
-  const ewRedMat = new THREE.MeshStandardMaterial({ color: 0x3b0a0a, emissive: 0xef4444, emissiveIntensity: 0 });
-  const ewYellowMat = new THREE.MeshStandardMaterial({ color: 0x3b2a06, emissive: 0xf59e0b, emissiveIntensity: 0 });
-  const ewGreenMat = new THREE.MeshStandardMaterial({ color: 0x063b14, emissive: 0x39ff14, emissiveIntensity: 1.5 });
-  const nsRedMat = new THREE.MeshStandardMaterial({ color: 0x3b0a0a, emissive: 0xef4444, emissiveIntensity: 1.5 });
-  const nsYellowMat = new THREE.MeshStandardMaterial({ color: 0x3b2a06, emissive: 0xf59e0b, emissiveIntensity: 0 });
-  const nsGreenMat = new THREE.MeshStandardMaterial({ color: 0x063b14, emissive: 0x39ff14, emissiveIntensity: 0 });
-
-  const signalDarkMat = new THREE.MeshStandardMaterial({
-    color: 0x181c22,
-    roughness: 0.38,
-    metalness: 0.72,
-  });
-
-  if (signalIntersections.length > 0) {
-    const count = signalIntersections.length * 2;
-    const postInst = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(0.08, 0.11, 5.2, 8),
-      signalDarkMat,
-      count
-    );
-    const armInst = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(0.12, 0.14, 3.8),
-      signalDarkMat,
-      count
-    );
-    const boxInst = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(0.28, 0.76, 0.28),
-      signalDarkMat,
-      count
-    );
-
-    const bulbGeo = new THREE.SphereGeometry(0.085, 8, 8);
-    const ewRInst = new THREE.InstancedMesh(bulbGeo, ewRedMat, signalIntersections.length);
-    const ewYInst = new THREE.InstancedMesh(bulbGeo, ewYellowMat, signalIntersections.length);
-    const ewGInst = new THREE.InstancedMesh(bulbGeo, ewGreenMat, signalIntersections.length);
-    const nsRInst = new THREE.InstancedMesh(bulbGeo, nsRedMat, signalIntersections.length);
-    const nsYInst = new THREE.InstancedMesh(bulbGeo, nsYellowMat, signalIntersections.length);
-    const nsGInst = new THREE.InstancedMesh(bulbGeo, nsGreenMat, signalIntersections.length);
-
-    const dummy = new THREE.Object3D();
-    signalIntersections.forEach((sig, i) => {
-      // Corner A (governs East-West 1st-30th traffic)
-      const az = sig.z - sig.zHalfWidth - 0.5;
-      const ax = uzToWorldX(sig.u - sig.uHalfWidth - 0.5, az);
-
-      dummy.rotation.set(0, 0, 0);
-      dummy.position.set(ax, 2.6, az);
-      dummy.updateMatrix();
-      postInst.setMatrixAt(i * 2, dummy.matrix);
-
-      dummy.position.set(ax, 5.15, az + 1.85);
-      dummy.updateMatrix();
-      armInst.setMatrixAt(i * 2, dummy.matrix);
-
-      dummy.position.set(ax, 5.1, az + 3.2);
-      dummy.updateMatrix();
-      boxInst.setMatrixAt(i * 2, dummy.matrix);
-
-      dummy.position.set(ax, 5.32, az + 3.2);
-      dummy.updateMatrix();
-      ewRInst.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(ax, 5.1, az + 3.2);
-      dummy.updateMatrix();
-      ewYInst.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(ax, 4.88, az + 3.2);
-      dummy.updateMatrix();
-      ewGInst.setMatrixAt(i, dummy.matrix);
-
-      // Corner B (governs Diagonal A-Z traffic)
-      const bz = sig.z + sig.zHalfWidth + 0.5;
-      const bx = uzToWorldX(sig.u + sig.uHalfWidth + 0.5, bz);
-      dummy.rotation.set(0, Math.PI / 2, 0);
-      dummy.position.set(bx, 2.6, bz);
-      dummy.updateMatrix();
-      postInst.setMatrixAt(i * 2 + 1, dummy.matrix);
-
-      dummy.position.set(bx - 1.85, 5.15, bz);
-      dummy.updateMatrix();
-      armInst.setMatrixAt(i * 2 + 1, dummy.matrix);
-
-      dummy.position.set(bx - 3.2, 5.1, bz);
-      dummy.updateMatrix();
-      boxInst.setMatrixAt(i * 2 + 1, dummy.matrix);
-
-      dummy.position.set(bx - 3.2, 5.32, bz);
-      dummy.updateMatrix();
-      nsRInst.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(bx - 3.2, 5.1, bz);
-      dummy.updateMatrix();
-      nsYInst.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(bx - 3.2, 4.88, bz);
-      dummy.updateMatrix();
-      nsGInst.setMatrixAt(i, dummy.matrix);
-    });
-
-    [postInst, armInst, boxInst, ewRInst, ewYInst, ewGInst, nsRInst, nsYInst, nsGInst].forEach((im) => {
-      im.computeBoundingSphere();
-      worldGroup.add(im);
-    });
-  }
-
-  // 6. Bus Stop Shelters along 15th St & M St
-  for (const bs of busStops) {
-    const shelter = buildBusShelter(maxAnisotropy);
-    // The pad is already on the sidewalk. Nudge the shelter back so the
-    // boarding ring stays in front of the glass, still clear of the building.
-    const sbZ = bs.z + (bs.rotY === Math.PI ? 0.65 : bs.rotY === 0 ? -0.65 : 0);
-    const sbX = bs.x + (bs.rotY === Math.PI / 2 ? -0.65 : bs.rotY === -Math.PI / 2 ? 0.65 : 0);
-    shelter.position.set(sbX, 0.14, sbZ);
-    shelter.rotation.y = bs.rotY;
-    worldGroup.add(shelter);
-    obstacles.push({ type: 'box', x: sbX, z: sbZ, hw: 1.65, hd: 0.75 });
-  }
-
-  // 7. Elevated Metro Viaduct & Central M St Station along 16th St (metroLineZ)
-  const viaductMinX = bounds.uMin + CITY_SLOPE * metroLineZ - 35;
-  const viaductMaxX = bounds.uMax + CITY_SLOPE * metroLineZ + 35;
-  const viaductLen = viaductMaxX - viaductMinX;
-  const viaductMidX = (viaductMinX + viaductMaxX) / 2;
-
-  const concreteViaductMat = new THREE.MeshStandardMaterial({
-    color: 0x7c848e,
-    roughness: 0.85,
-    metalness: 0.05,
-  });
-  const railSteelMat = new THREE.MeshStandardMaterial({
-    color: 0x334155,
-    roughness: 0.35,
-    metalness: 0.82,
-  });
-
-  // Elevated concrete deck girder (y = 5.85 .. 6.45, clear 5.85m above 16th St cars/buses!)
-  const deck = new THREE.Mesh(
-    new THREE.BoxGeometry(viaductLen, 0.75, 7.8),
-    concreteViaductMat
-  );
-  deck.position.set(viaductMidX, 6.08, metroLineZ);
-  deck.castShadow = true;
-  deck.receiveShadow = true;
-  worldGroup.add(deck);
-
-  // Side concrete safety parapets
-  for (const pz of [-3.75, 3.75]) {
-    const wall = new THREE.Mesh(
-      new THREE.BoxGeometry(viaductLen, 0.65, 0.28),
-      concreteViaductMat
-    );
-    wall.position.set(viaductMidX, 6.72, metroLineZ + pz);
-    worldGroup.add(wall);
-  }
-
-  // Dual Eastbound & Westbound steel rail tracks
-  for (const trackZ of [metroLineZ - 1.85, metroLineZ + 1.85]) {
-    for (const rz of [-0.72, 0.72]) {
-      const rail = new THREE.Mesh(
-        new THREE.BoxGeometry(viaductLen, 0.14, 0.12),
-        railSteelMat
-      );
-      rail.position.set(viaductMidX, 6.52, trackZ + rz);
-      worldGroup.add(rail);
-    }
-  }
-
-  // Viaduct median support piers placed safely between intersections (in street center median)
-  const pierCoords: { x: number; z: number }[] = [];
-  for (let col = 0; col < DIAGONAL_LETTERS.length - 1; col++) {
-    const midU = (uLines[col] + uLines[col + 1]) / 2;
-    const px = uzToWorldX(midU, metroLineZ);
-    pierCoords.push({ x: px, z: metroLineZ });
-    obstacles.push({ type: 'box', x: px, z: metroLineZ, hw: 0.72, hd: 0.72 });
-  }
-  if (pierCoords.length > 0) {
-    const pierInst = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(0.55, 0.68, 5.75, 12),
-      concreteViaductMat,
-      pierCoords.length
-    );
-    const capInst = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(1.4, 0.55, 6.8),
-      concreteViaductMat,
-      pierCoords.length
-    );
-    const dummy = new THREE.Object3D();
-    pierCoords.forEach((pc, i) => {
-      dummy.position.set(pc.x, 2.88, pc.z);
-      dummy.updateMatrix();
-      pierInst.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(pc.x, 5.65, pc.z);
-      dummy.updateMatrix();
-      capInst.setMatrixAt(i, dummy.matrix);
-    });
-    pierInst.computeBoundingSphere();
-    capInst.computeBoundingSphere();
-    worldGroup.add(pierInst, capInst);
-  }
-
-  // M St Elevated Metro Station platform right south of Loft Plaza!
-  const stationX = uzToWorldX(uLines[12], metroLineZ);
-  const stationCanopy = new THREE.Mesh(
-    new THREE.BoxGeometry(28, 0.25, 10.6),
-    new THREE.MeshStandardMaterial({ color: 0x161c24, roughness: 0.38, metalness: 0.65 })
-  );
-  stationCanopy.position.set(stationX, 9.9, metroLineZ);
-  worldGroup.add(stationCanopy);
-  const stationNeon = new THREE.Mesh(
-    new THREE.BoxGeometry(28.1, 0.14, 10.7),
-    new THREE.MeshStandardMaterial({ color: 0x39ff14, emissive: 0x39ff14, emissiveIntensity: 1.1 })
-  );
-  stationNeon.position.set(stationX, 9.8, metroLineZ);
-  worldGroup.add(stationNeon);
-
-  // 8. Street Name Signs around Central District & City Corners
-  const signIntersections: [number, number][] = [
-    [12, 14], // M St & 15th St
-    [13, 14], // N St & 15th St
-    [12, 15], // M St & 16th St
-    [11, 14], // L St & 15th St
-    [12, 13], // M St & 14th St
-    [10, 14], // K St & 15th St
-    [14, 14], // O St & 15th St
-    [12, 17], // M St & 18th St
-    [12, 11], // M St & 12th St
-    [0, 0],   // A St & 1st St
-    [25, 29], // Z St & 30th St
-    [0, 29],  // A St & 30th St
-    [25, 0],  // Z St & 1st St
-  ];
-  for (const [col, row] of signIntersections) {
-    const sz = zLines[row] - zHalfWidths[row] - 0.85;
-    const sx = uzToWorldX(uLines[col] - uHalfWidths[col] - 0.85, sz);
-    const sign = createStreetSignMesh(
-      `${DIAGONAL_LETTERS[col]} St`,
-      ordinalStreet(row + 1),
-      maxAnisotropy
-    );
-    sign.position.set(sx, 0.14, sz);
-    worldGroup.add(sign);
-  }
-
-  // 9. Central Loft Plaza Features (M-N St & 15th-16th St)
-  const fX = loftCenter.x - 0.8;
-  const fZ = loftCenter.z + 2.4;
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xe6dfd3, roughness: 0.58 });
-  const basinOuter = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 2.0, 0.46, 28), stoneMat);
-  basinOuter.position.set(fX, 0.37, fZ);
-  basinOuter.castShadow = true;
-  basinOuter.receiveShadow = true;
-  worldGroup.add(basinOuter);
-
-  const waterPool = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.6, 1.6, 0.34, 28),
-    new THREE.MeshPhysicalMaterial({
-      color: 0x38bdf8,
-      roughness: 0.08,
-      clearcoat: 1.0,
-      transparent: true,
-      opacity: 0.86,
-    })
-  );
-  waterPool.position.set(fX, 0.4, fZ);
-  worldGroup.add(waterPool);
-
-  const fountainCol = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 1.35, 16), stoneMat);
-  fountainCol.position.set(fX, 0.84, fZ);
-  worldGroup.add(fountainCol);
-
-  const droplets: THREE.Mesh[] = [];
-  const dropMat = new THREE.MeshStandardMaterial({
-    color: 0xd0f4ff,
-    emissive: 0x38bdf8,
-    emissiveIntensity: 0.35,
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0xdff2ff,
+    roughness: 0.05,
+    metalness: 0.12,
+    transmission: 0.6,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.82,
+    thickness: 0.08,
   });
-  for (let i = 0; i < 12; i++) {
-    const drop = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), dropMat);
-    worldGroup.add(drop);
-    droplets.push(drop);
-  }
-  obstacles.push({ type: 'circle', x: fX, z: fZ, r: 2.15 });
-
-  // Sittable Park Benches near Fountain
-  const benchOffsets: { dx: number; dz: number; rotY: number; ax: number; az: number }[] = [
-    { dx: 0, dz: 3.65, rotY: Math.PI, ax: 0, az: 2.72 },
-    { dx: 3.65, dz: 0, rotY: -Math.PI / 2, ax: 2.72, az: 0 },
-    { dx: -3.65, dz: 0, rotY: Math.PI / 2, ax: -2.72, az: 0 },
-  ];
-  benchOffsets.forEach((bo, idx) => {
-    const bx = fX + bo.dx;
-    const bz = fZ + bo.dz;
-    const b = buildParkBench();
-    b.position.set(bx, 0.16, bz);
-    b.rotation.y = bo.rotY;
-    b.userData.worldSeatId = `plaza_bench_${idx}`;
-    worldGroup.add(b);
-    seats.push({
-      id: `plaza_bench_${idx}`,
-      label: 'Plaza Bench',
-      mesh: b,
-      seatPos: { x: bx, y: 0.58, z: bz },
-      approachPos: { x: fX + bo.ax, z: fZ + bo.az },
-      facingYaw: bo.rotY,
-    });
-    const isHoriz = Math.abs(Math.cos(bo.rotY)) > 0.5;
-    obstacles.push({
-      type: 'box',
-      x: bx,
-      z: bz,
-      hw: isHoriz ? 0.8 : 0.42,
-      hd: isHoriz ? 0.42 : 0.8,
-    });
-  });
-
-  // 10. Upgraded Realistic LoftLife Meridian Exterior Tower & Walk-Through Vestibule
-  const loftPortalGroup = new THREE.Group();
-  loftPortalGroup.position.set(loftDoorPos.x, 0.16, loftDoorPos.z);
-  // The arrival portal faces north, onto the plaza across 28th Street; the
-  // wings run south from this line. Local +z therefore points at -z world.
-  loftPortalGroup.rotation.y = Math.PI;
-  loftPortalGroup.userData.isLoftPortal = true;
-
-  const limestoneMat = createCitySurfaceMaterial('plaster', crowdQuality, maxAnisotropy, {
-    mode: 'triplanar',
-    tile: [1.6, 1.6],
-    color: 0xe4ddd2,
-    roughness: 0.74,
-  });
-  const hotelDarkMat = new THREE.MeshStandardMaterial({
-    color: 0x1e242c,
-    roughness: 0.3,
-    metalness: 0.55,
-  });
-  const hotelTex = createBuildingFacadeTextures(0, maxAnisotropy);
-  const hotelFacadeMat = new THREE.MeshStandardMaterial({
-    map: hotelTex.map,
-    emissiveMap: hotelTex.emissiveMap,
-    emissive: new THREE.Color(0xffe5b0),
-    emissiveIntensity: crowdQuality === 'low' ? 0.38 : 0.52,
-    roughnessMap: hotelTex.roughnessMap,
-    roughness: 0.45,
-    metalness: 0.35,
-  });
-  tuneCitySurfaceMaterial(hotelFacadeMat, crowdQuality);
   const brassMat = new THREE.MeshStandardMaterial({
     color: 0xd8b45a,
     roughness: 0.22,
     metalness: 0.88,
   });
 
-  // Ground-floor left & right grand limestone piers leaving walk-through 2.0m doorway
-  for (const px of [-3.35, 3.35]) {
-    const pier = new THREE.Mesh(new THREE.BoxGeometry(4.5, 4.2, 4.4), limestoneMat);
-    pier.position.set(px, 2.1, -2.0);
-    pier.castShadow = true;
-    pier.receiveShadow = true;
-    loftPortalGroup.add(pier);
-
-    // Ground storefront glass windows on each side of hotel entrance
-    const storeWin = new THREE.Mesh(
-      new THREE.BoxGeometry(3.2, 2.5, 0.12),
-      new THREE.MeshStandardMaterial({
-        color: 0xffe4b2,
-        emissive: 0xffc875,
-        emissiveIntensity: 0.42,
-        roughness: 0.15,
-      })
-    );
-    storeWin.position.set(px, 1.7, 0.22);
-    storeWin.userData.loftWindow = 'in';
-    loftPortalGroup.add(storeWin);
+  for (const px of [-1.62, 1.62]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.42, 3.0, 0.5), stoneMat);
+    post.position.set(px, 1.5, 0);
+    post.castShadow = true;
+    post.receiveShadow = true;
+    group.add(post);
   }
-  addHotelEntranceDepth(loftPortalGroup, limestoneMat, hotelDarkMat);
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(3.66, 0.34, 0.6), stoneMat);
+  lintel.position.set(0, 3.12, 0);
+  lintel.castShadow = true;
+  group.add(lintel);
 
-
-  // Warm interior lobby vestibule glow
-  const lobbyBack = new THREE.Mesh(
-    new THREE.BoxGeometry(2.2, 2.7, 0.16),
-    new THREE.MeshStandardMaterial({
-      color: 0xffe4b8,
-      emissive: 0xffc570,
-      emissiveIntensity: 0.28,
-      roughness: 0.5,
-    })
-  );
-  lobbyBack.position.set(0, 1.35, -1.6);
-  loftPortalGroup.add(lobbyBack);
-
-  // Openable Glass Double Doors
-  const doorGlassMat = new THREE.MeshPhysicalMaterial({
-    color: 0xdff2ff,
-    roughness: 0.05,
-    metalness: 0.12,
-    transmission: crowdQuality === 'low' ? 0 : 0.65,
-    transparent: true,
-    opacity: 0.82,
-    thickness: 0.08,
-    envMapIntensity: crowdQuality === 'high' ? 1.05 : 0.6,
-  });
-  const loftDoorLeftPivot = new THREE.Group();
-  loftDoorLeftPivot.position.set(-0.98, 0, 0.12);
-  const leftFrame = new THREE.Mesh(new THREE.BoxGeometry(0.96, 2.55, 0.08), hotelDarkMat);
+  const leftPivot = new THREE.Group();
+  leftPivot.position.set(-0.98, 0, 0.12);
+  const leftFrame = new THREE.Mesh(new THREE.BoxGeometry(0.96, 2.55, 0.08), frameMat);
   leftFrame.position.set(0.48, 1.275, 0);
-  loftDoorLeftPivot.add(leftFrame);
-  const leftGlass = new THREE.Mesh(new THREE.BoxGeometry(0.74, 2.1, 0.1), doorGlassMat);
+  leftPivot.add(leftFrame);
+  const leftGlass = new THREE.Mesh(new THREE.BoxGeometry(0.74, 2.1, 0.1), glassMat);
   leftGlass.position.set(0.48, 1.3, 0);
-  loftDoorLeftPivot.add(leftGlass);
+  leftPivot.add(leftGlass);
   const leftHandle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.45, 0.12), brassMat);
   leftHandle.position.set(0.84, 1.12, 0.05);
-  loftDoorLeftPivot.add(leftHandle);
-  loftPortalGroup.add(loftDoorLeftPivot);
+  leftPivot.add(leftHandle);
+  group.add(leftPivot);
 
-  const loftDoorRightPivot = new THREE.Group();
-  loftDoorRightPivot.position.set(0.98, 0, 0.12);
-  const rightFrame = new THREE.Mesh(new THREE.BoxGeometry(0.96, 2.55, 0.08), hotelDarkMat);
+  const rightPivot = new THREE.Group();
+  rightPivot.position.set(0.98, 0, 0.12);
+  const rightFrame = new THREE.Mesh(new THREE.BoxGeometry(0.96, 2.55, 0.08), frameMat);
   rightFrame.position.set(-0.48, 1.275, 0);
-  loftDoorRightPivot.add(rightFrame);
-  const rightGlass = new THREE.Mesh(new THREE.BoxGeometry(0.74, 2.1, 0.1), doorGlassMat);
+  rightPivot.add(rightFrame);
+  const rightGlass = new THREE.Mesh(new THREE.BoxGeometry(0.74, 2.1, 0.1), glassMat);
   rightGlass.position.set(-0.48, 1.3, 0);
-  loftDoorRightPivot.add(rightGlass);
+  rightPivot.add(rightGlass);
   const rightHandle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.45, 0.12), brassMat);
   rightHandle.position.set(-0.84, 1.12, 0.05);
-  loftDoorRightPivot.add(rightHandle);
-  loftPortalGroup.add(loftDoorRightPivot);
+  rightPivot.add(rightHandle);
+  group.add(rightPivot);
 
-  // Brass & Obsidian Keycard + Guest Directory Intercom Pedestal right beside Main Doors
   const intercomGroup = new THREE.Group();
   intercomGroup.position.set(1.48, 0, 0.72);
   intercomGroup.userData.isHotelIntercom = true;
-
-  const kioskPost = new THREE.Mesh(
-    new THREE.BoxGeometry(0.24, 1.18, 0.18),
-    hotelDarkMat
-  );
-  kioskPost.position.y = 0.59;
-  kioskPost.castShadow = true;
-  intercomGroup.add(kioskPost);
-
-  const kioskScreen = new THREE.Mesh(
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.18, 0.18), frameMat);
+  post.position.y = 0.59;
+  post.castShadow = true;
+  intercomGroup.add(post);
+  const screen = new THREE.Mesh(
     new THREE.BoxGeometry(0.19, 0.24, 0.03),
     new THREE.MeshStandardMaterial({
       color: 0x39ff14,
@@ -2158,365 +258,97 @@ export function buildMainWorld(
       roughness: 0.2,
     })
   );
-  kioskScreen.position.set(0, 1.0, 0.095);
-  intercomGroup.add(kioskScreen);
-
-  const mainDoorLedMat = new THREE.MeshStandardMaterial({
+  screen.position.set(0, 1.0, 0.095);
+  intercomGroup.add(screen);
+  const ledMaterial = new THREE.MeshStandardMaterial({
     color: 0xf59e0b,
     emissive: 0xf59e0b,
     emissiveIntensity: 1.5,
     roughness: 0.2,
   });
-  const kioskLed = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 0.04), mainDoorLedMat);
-  kioskLed.position.set(0, 1.15, 0.095);
-  intercomGroup.add(kioskLed);
-  loftPortalGroup.add(intercomGroup);
+  const led = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 0.04), ledMaterial);
+  led.position.set(0, 1.15, 0.095);
+  intercomGroup.add(led);
+  group.add(intercomGroup);
 
-  // Architectural Glass & Steel Entrance Canopy
-  const awning = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.16, 1.9), hotelDarkMat);
-  awning.name = 'hotel-legacy-awning';
-  awning.position.set(0, 2.86, 0.92);
-  loftPortalGroup.add(awning);
-
-  const carpetMat = createCitySurfaceMaterial('carpet', crowdQuality, maxAnisotropy, {
-    mode: 'uv',
-    repeat: [4.2, 3.4],
-    color: 0x8e1c28,
-    roughness: 0.9,
-    metalness: 0,
-  });
-  carpetMat.polygonOffset = true;
-  carpetMat.polygonOffsetFactor = -2;
-  carpetMat.polygonOffsetUnits = -2;
-  const carpetBorder = new THREE.Mesh(
-    new THREE.BoxGeometry(2.28, 0.028, 2.02),
-    new THREE.MeshStandardMaterial({ color: 0x4a1016, roughness: 0.92 })
-  );
-  carpetBorder.position.set(0, 0.02, 0.95);
-  loftPortalGroup.add(carpetBorder);
-  const entryMat = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.05, 1.74), carpetMat);
-  entryMat.name = 'hotel-entry-carpet';
-  entryMat.position.set(0, 0.045, 0.95);
-  entryMat.receiveShadow = true;
-  loftPortalGroup.add(entryMat);
-
-  // Hotel forecourt: pale stone paving, clipped topiary, brass bollards,
-  // benches and flagpoles. The entrance used to open onto a bare sidewalk
-  // slab; this gives the porte-cochere a readable, lived-in arrival court.
-  const forecourtMat = createCitySurfaceMaterial('concrete', crowdQuality, maxAnisotropy, {
-    mode: 'planar',
-    tile: [4.8, 2.4],
-    color: 0xd6d0c4,
-    roughness: 0.78,
-  });
-  forecourtMat.polygonOffset = true;
-  forecourtMat.polygonOffsetFactor = -1;
-  forecourtMat.polygonOffsetUnits = -1;
-  const forecourtPaving = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 6.6), forecourtMat);
-  forecourtPaving.rotation.x = -Math.PI / 2;
-  forecourtPaving.position.set(0, 0.025, 3.35);
-  forecourtPaving.receiveShadow = true;
-  loftPortalGroup.add(forecourtPaving);
-
-  addHotelForecourtProps(loftPortalGroup, crowdQuality, maxAnisotropy);
-  for (const sx of [-4.6, 4.6]) {
-    obstacles.push({ type: 'circle', x: loftDoorPos.x + sx, z: loftDoorPos.z - 2.0, r: 0.78 });
-  }
-  for (const sx of [-5.7, 5.7]) {
-    obstacles.push({ type: 'box', x: loftDoorPos.x + sx, z: loftDoorPos.z - 3.55, hw: 0.4, hd: 1.05 });
-  }
-
-  const flagMatGreen = new THREE.MeshStandardMaterial({
-    color: 0x1f4232,
-    roughness: 0.7,
-    side: THREE.DoubleSide,
-  });
-  for (const sx of [-6.9, 6.9]) {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 6.2, 10), brassMat);
-    pole.position.set(sx, 3.1, 1.2);
-    pole.castShadow = true;
-    loftPortalGroup.add(pole);
-    const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.85), flagMatGreen);
-    flag.position.set(sx + (sx > 0 ? 0.78 : -0.78), 5.55, 1.2);
-    flag.rotation.y = Math.PI / 2;
-    loftPortalGroup.add(flag);
-  }
-
-  obstacles.push({ type: 'box', x: loftDoorPos.x + 4.05, z: loftDoorPos.z - 3.55, hw: 0.55, hd: 0.4 });
-
-  polishHotelPortalExterior(loftPortalGroup, maxAnisotropy, crowdQuality);
-  worldGroup.add(loftPortalGroup);
-
-  // The Meridian itself, generated at full size from the plan
-  // (shared/resort-architecture.mjs) on its parcel. See meridianExterior.ts.
-  const meridian = buildMeridianExterior({ quality: crowdQuality, maxAnisotropy });
-  worldGroup.add(meridian.group);
-  obstacles.push(...meridian.obstacles);
-  cameraOccluders.push(...meridian.occluders);
-  obstacles.push({ type: 'box', x: loftDoorPos.x + 1.48, z: loftDoorPos.z - 0.72, hw: 0.22, hd: 0.22 });
-
-  // Dance Pad & DJ Booth in East Plaza Corner
-  const djX = loftCenter.x + 6.4;
-  const djZ = loftCenter.z - 0.5;
-  const danceTiles: THREE.MeshStandardMaterial[] = [];
-  const danceColors = [0x39ff14, 0x00ff7f, 0x9eff14, 0x16e05b, 0x6bff3b];
-  for (let gx = -1; gx <= 1; gx++) {
-    for (let gz = -1; gz <= 1; gz++) {
-      const mat = new THREE.MeshStandardMaterial({
-        color: danceColors[(gx + gz + 4) % danceColors.length],
-        emissive: danceColors[(gx + gz + 4) % danceColors.length],
-        emissiveIntensity: 0.45,
-        roughness: 0.25,
-        polygonOffset: true,
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -1,
-      });
-      const tile = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.03, 0.82), mat);
-      tile.position.set(djX + gx * 0.86, 0.175, djZ + 1.4 + gz * 0.86);
-      worldGroup.add(tile);
-      danceTiles.push(mat);
-    }
-  }
-
-  const djDeckGroup = new THREE.Group();
-  djDeckGroup.position.set(djX, 0.16, djZ - 0.2);
-  djDeckGroup.userData.isDjDeck = true;
-  const booth = new THREE.Mesh(
-    new THREE.BoxGeometry(1.4, 0.94, 0.58),
-    new THREE.MeshStandardMaterial({ color: 0x121814, roughness: 0.42, metalness: 0.35 })
-  );
-  booth.position.y = 0.47;
-  djDeckGroup.add(booth);
-  const speakerGlow = new THREE.Mesh(
-    new THREE.BoxGeometry(1.1, 0.14, 0.05),
+  const threshold = new THREE.Mesh(
+    new THREE.BoxGeometry(2.6, 0.02, 1.1),
     new THREE.MeshStandardMaterial({
       color: 0x39ff14,
       emissive: 0x39ff14,
-      emissiveIntensity: 1.4,
+      emissiveIntensity: 0.18,
+      roughness: 0.6,
     })
   );
-  speakerGlow.position.set(0, 0.54, 0.3);
-  djDeckGroup.add(speakerGlow);
+  threshold.position.set(0, 0.012, 0.55);
+  threshold.receiveShadow = true;
+  group.add(threshold);
+
+  return { group, intercomGroup, leftPivot, rightPivot, ledMaterial };
+}
+
+export function buildMainWorld(
+  maxAnisotropy: number,
+  isSoftwareGl: boolean,
+  _crowdQuality: 'high' | 'medium' | 'low' = isSoftwareGl ? 'low' : 'high'
+): MainWorldHandles {
+  void maxAnisotropy;
+  void isSoftwareGl;
+
+  const worldGroup = new THREE.Group();
+  worldGroup.name = 'empty-world';
+
+  const obstacles: WorldObstacle[] = [];
+  const seats: WorldSeatTarget[] = [];
+  const npcs: WorldNpc[] = [];
+  const cameraOccluders: CityCameraBox[] = [];
+
+  // 1. Sky.
+  const skyDome = createSkyDome();
+  worldGroup.add(skyDome.mesh);
+
+  // 2. One flat, neutral ground surface. Nothing is placed on it.
+  const groundMaterial = new THREE.MeshStandardMaterial({
+    color: 0x9a9b92,
+    roughness: 1,
+    metalness: 0,
+  });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), groundMaterial);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.02;
+  ground.receiveShadow = true;
+  worldGroup.add(ground);
+
+  // Invisible raycast plane used for click-to-walk on the open surface.
+  const groundRaycastPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(2400, 2400),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  groundRaycastPlane.rotation.x = -Math.PI / 2;
+  groundRaycastPlane.position.set(0, 0.02, 0);
+  worldGroup.add(groundRaycastPlane);
+
+  // 3. The suite entrance is the only outdoor transition point that remains.
+  const { group: loftPortalGroup, intercomGroup, leftPivot, rightPivot, ledMaterial } =
+    createSuiteEntrance();
+  const door = CITY_LAYOUT.loftDoorPos;
+  loftPortalGroup.position.set(door.x, 0, door.z);
+  // The entrance faces north; local +z points at -z world.
+  loftPortalGroup.rotation.y = Math.PI;
+  worldGroup.add(loftPortalGroup);
+
+  obstacles.push({ type: 'box', x: door.x - 1.62, z: door.z, hw: 0.24, hd: 0.28 });
+  obstacles.push({ type: 'box', x: door.x + 1.62, z: door.z, hw: 0.24, hd: 0.28 });
+  obstacles.push({ type: 'box', x: door.x + 1.48, z: door.z - 0.72, hw: 0.14, hd: 0.12 });
+
+  // The DJ interaction target is kept as an empty, unreachable group so the
+  // existing interaction code never fires in the empty world.
+  const djDeckGroup = new THREE.Group();
+  djDeckGroup.position.set(1_000_000, 0, 1_000_000);
+  djDeckGroup.userData.isDjDeck = true;
   worldGroup.add(djDeckGroup);
-  obstacles.push({ type: 'box', x: djX, z: djZ - 0.2, hw: 0.8, hd: 0.4 });
 
-
-  // 10a. TheCity International Airport — full-length airfield south of 30th Street.
-  // The walkable terminal interior is a separate scene. The doors face the city.
-  const airportCampus = buildAirportCampusMesh(CITY_LAYOUT.airportCampus, worldGroup, crowdQuality, maxAnisotropy);
-  cameraOccluders.push(airportCampus.occluder);
-
-  // 10b. LoftLife Threads — separate retail building and entrance.
-  const storeGroup = new THREE.Group();
-  storeGroup.position.set(clothingStoreDoorPos.x, 0.15, clothingStoreDoorPos.z);
-  storeGroup.userData.isClothingStore = true;
-  const storeWallMat = createCitySurfaceMaterial('plaster', crowdQuality, maxAnisotropy, {
-    mode: 'triplanar',
-    tile: [1.5, 1.5],
-    color: 0xe6ddd0,
-    roughness: 0.7,
-  });
-  const storeAccentMat = new THREE.MeshStandardMaterial({ color: 0x23302a, roughness: 0.5, metalness: 0.18 });
-  const storeGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xcfe7ef, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.48 });
-  const storeWoodMat = new THREE.MeshStandardMaterial({ color: 0x6b4730, roughness: 0.48 });
-  const storeAdd = (mesh: THREE.Object3D, x: number, y: number, z: number, ry = 0) => {
-    mesh.position.set(x, y, z);
-    mesh.rotation.y = ry;
-    storeGroup.add(mesh);
-  };
-  storeAdd(new THREE.Mesh(new THREE.BoxGeometry(15, 8.6, 10), storeWallMat), 0, 4.3, -5.2);
-  storeAdd(new THREE.Mesh(new THREE.BoxGeometry(12.6, 2.8, 8.2), storeWallMat), 0, 10.0, -5.2);
-  storeAdd(new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.45, 10.4), storeAccentMat), 0, 8.7, -5.2);
-  // Ground-floor glazing with a central door.
-  for (const [x0, x1] of [
-    [-6.6, -1.7],
-    [1.7, 6.6],
-  ]) {
-    storeAdd(new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 3.4, 0.14), storeGlassMat), (x0 + x1) / 2, 2.1, -0.24);
-    for (let x = x0 + 1.1; x < x1; x += 1.6) {
-      storeAdd(new THREE.Mesh(new THREE.BoxGeometry(0.09, 3.5, 0.2), storeAccentMat), x, 2.1, -0.18);
-    }
-  }
-  storeAdd(new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.5, 0.12), storeGlassMat), 0, 1.8, -0.2);
-  storeAdd(new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.16, 0.2), storeAccentMat), 0, 3.55, -0.14);
-  // Half-open door leaves.
-  for (const sx of [-1, 1]) {
-    const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.5, 3.2, 0.08), storeGlassMat);
-    storeAdd(leaf, sx * 1.5, 1.65, 0.05, sx * 0.55);
-  }
-  // Storefront sign, awning and window mannequins.
-  const storeSignCanvas = document.createElement('canvas');
-  storeSignCanvas.width = 768;
-  storeSignCanvas.height = 192;
-  const sctx = storeSignCanvas.getContext('2d')!;
-  sctx.fillStyle = '#1b2620';
-  sctx.fillRect(0, 0, 768, 192);
-  sctx.strokeStyle = '#d9c8a6';
-  sctx.lineWidth = 7;
-  sctx.strokeRect(7, 7, 754, 178);
-  sctx.fillStyle = '#f7f3ea';
-  sctx.font = 'bold 58px sans-serif';
-  sctx.textAlign = 'center';
-  sctx.fillText('LOFTLIFE THREADS', 384, 88);
-  sctx.fillStyle = '#39ff14';
-  sctx.font = '600 26px sans-serif';
-  sctx.fillText('CITY STYLE  ·  EVERYDAY WEAR', 384, 136);
-  const storeSign = new THREE.Mesh(
-    new THREE.PlaneGeometry(9.4, 2.35),
-    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(storeSignCanvas) })
-  );
-  storeAdd(storeSign, 0, 4.4, 0.52);
-  storeAdd(new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.16, 2.8), storeAccentMat), 0, 3.28, 0.9);
-  storeAdd(new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.55, 0.08), storeAccentMat), 0, 3.0, 2.2);
-  for (const sx of [-4.2, 4.2]) {
-    storeAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.2, 8), storeAccentMat), sx, 1.6, 1.5);
-  }
-  // Simple window mannequins.
-  for (const [mx, color] of [
-    [-4.6, 0xc86b51],
-    [-2.8, 0x3f6b56],
-    [3.2, 0x39465c],
-    [4.8, 0xd49a45],
-  ] as const) {
-    const mannequin = new THREE.Group();
-    const garment = new THREE.MeshStandardMaterial({ color, roughness: 0.8 });
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.65, 10), garment);
-    torso.position.y = 1.3;
-    mannequin.add(torso);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), new THREE.MeshStandardMaterial({ color: 0xe7ddd2, roughness: 0.5 }));
-    head.position.y = 1.75;
-    mannequin.add(head);
-    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.18, 1.0, 10), storeAccentMat);
-    stand.position.y = 0.5;
-    mannequin.add(stand);
-    storeAdd(mannequin, mx, 0.05, 0.3);
-  }
-  // Planter and bench beside the doors.
-  for (const sx of [-6.9, 6.9]) {
-    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.3, 0.55, 12), storeWoodMat);
-    pot.castShadow = true;
-    storeAdd(pot, sx, 0.28, 1.5);
-    const bush = createFoliageCluster(0.55, crowdQuality);
-    bush.position.set(sx, 0.45, 1.5);
-    storeGroup.add(bush);
-  }
-  worldGroup.add(storeGroup);
-  obstacles.push({ type: 'box', x: clothingStoreDoorPos.x, z: clothingStoreDoorPos.z - 5.2, hw: 7.6, hd: 5.2 });
-  storeAdd(new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.12, 0.5), storeWoodMat), 8.4, 0.5, 0.4);
-  obstacles.push({ type: 'box', x: clothingStoreDoorPos.x + 8.4, z: clothingStoreDoorPos.z + 0.4, hw: 0.9, hd: 0.3 });
-  const storeU = worldToU(clothingStoreDoorPos.x, clothingStoreDoorPos.z - 5.2);
-  cameraOccluders.push({
-    u0: storeU - 8,
-    u1: storeU + 8,
-    z0: clothingStoreDoorPos.z - 10.4,
-    z1: clothingStoreDoorPos.z,
-    y0: 0,
-    y1: 11.5,
-  });
-
-  // Store entrance threshold marking.
-  const storeThreshold = new THREE.Mesh(
-    new THREE.BoxGeometry(3.4, 0.03, 1.4),
-    new THREE.MeshStandardMaterial({ color: 0x39ff14, emissive: 0x39ff14, emissiveIntensity: 0.25 })
-  );
-  storeThreshold.position.set(clothingStoreDoorPos.x, 0.16, clothingStoreDoorPos.z + 0.7);
-  worldGroup.add(storeThreshold);
-
-  // Airport pavement threshold stripe.
-  const airportThreshold = new THREE.Mesh(
-    new THREE.BoxGeometry(4.8, 0.03, 1.6),
-    new THREE.MeshStandardMaterial({ color: 0x39ff14, emissive: 0x39ff14, emissiveIntensity: 0.25 })
-  );
-  airportThreshold.position.set(airportDoorPos.x, 0.16, airportDoorPos.z - 1.2);
-  worldGroup.add(airportThreshold);
-
-
-  // 10b. Walk-up salon in the central plaza district.
-  const salonGroup = new THREE.Group();
-  salonGroup.position.set(salonPos.x, 0.12, salonPos.z);
-  const salonWall = new THREE.MeshStandardMaterial({ color: 0xe9e3dc, roughness: 0.72 });
-  const salonDark = new THREE.MeshStandardMaterial({ color: 0x263038, roughness: 0.42, metalness: 0.18 });
-  const salonGlass = new THREE.MeshPhysicalMaterial({ color: 0xb7d7dc, roughness: 0.12, metalness: 0.12, transparent: true, opacity: 0.72 });
-  const salonBody = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.4, 3.4), salonWall);
-  salonBody.position.set(0, 1.7, -0.45); salonBody.castShadow = true; salonGroup.add(salonBody);
-  const salonRoof = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.24, 3.7), salonDark);
-  salonRoof.position.set(0, 3.45, -0.45); salonGroup.add(salonRoof);
-  const salonWindow = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.8, 0.08), salonGlass);
-  salonWindow.position.set(0, 1.9, 1.28); salonGroup.add(salonWindow);
-  const salonSignCanvas = document.createElement('canvas'); salonSignCanvas.width = 512; salonSignCanvas.height = 128;
-  const salonSignCtx = salonSignCanvas.getContext('2d')!; salonSignCtx.fillStyle = '#263038'; salonSignCtx.fillRect(0,0,512,128);
-  salonSignCtx.fillStyle = '#ffffff'; salonSignCtx.font = 'bold 62px sans-serif'; salonSignCtx.textAlign = 'center'; salonSignCtx.fillText('THE SALON',256,84);
-  const salonSign = new THREE.Mesh(new THREE.PlaneGeometry(3.2,0.8),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(salonSignCanvas)}));
-  salonSign.position.set(0,2.95,1.34); salonGroup.add(salonSign);
-  const salonAccent = new THREE.Mesh(new THREE.BoxGeometry(3.7,0.07,0.1),new THREE.MeshStandardMaterial({color:0x39ff14,emissive:0x39ff14,emissiveIntensity:0.45}));
-  salonAccent.position.set(0,2.43,1.36); salonGroup.add(salonAccent);
-  worldGroup.add(salonGroup);
-  obstacles.push({type:'box',x:salonPos.x,z:salonPos.z-0.45,hw:2.65,hd:1.75});
-
-  // 11. Animated City Visitors / NPCs
-  // LoftLife has no simulated pedestrians; only connected players walk the city. The
-  // main cast (Dre & Myah, cartoon scan models) stand on the hotel forecourt and greet
-  // players coming out of the lobby.
-  const mainCastSpots: { id: CastId; name: string; greeting: string; dx: number; dz: number }[] = [
-    { id: 'dre', name: 'Dre', greeting: "Yo, welcome to TheCity! The plaza's right here, and the party never really stops.", dx: -2.6, dz: 4.6 },
-    { id: 'myah', name: 'Myah', greeting: 'Hey! Love the fit. Come find us on the dance floor later.', dx: 2.6, dz: 4.6 },
-  ];
-  const npcs: WorldNpc[] = mainCastSpots.map((spot) => {
-    const rig = createAvatarRig(mainCastAvatar(spot.id));
-    const x = loftDoorPos.x + spot.dx;
-    const z = loftDoorPos.z + spot.dz;
-    // Face the lobby doors, turned slightly toward the walkway.
-    const yaw = Math.atan2(loftDoorPos.x - x, loftDoorPos.z + 2.2 - z);
-    rig.root.position.set(x, getCityGroundY(x, z), z);
-    rig.root.rotation.y = yaw;
-    rig.root.userData.npcId = `cast_${spot.id}`;
-    worldGroup.add(rig.root);
-    obstacles.push({ type: 'circle', x, z, r: 0.45 });
-    return {
-      id: `cast_${spot.id}`,
-      name: spot.name,
-      greeting: spot.greeting,
-      rig,
-      x,
-      z,
-      yaw,
-      waypoints: [],
-      wpIndex: 0,
-      waitTimer: 0,
-      idleEmote: 'idle' as EmoteType,
-      greetTimer: 0,
-    };
-  });
-
-  // 12. Real-time Cars, Buses & Elevated Metro Trains
-  // 10d. Public destinations: library, Med Deck, community centre, café, market,
-  // clothing store and cinema, each with a walkable interior.
-  const cityVenues = buildCityVenues(maxAnisotropy);
-  worldGroup.add(cityVenues.group);
-
-  for (const s of cityVenues.seats) {
-    const anchor = new THREE.Group();
-    anchor.position.set(s.x, 0.14, s.z);
-    worldGroup.add(anchor);
-    seats.push({
-      id: s.id,
-      label: s.label,
-      mesh: anchor,
-      seatPos: { x: s.x, y: 0.14, z: s.z },
-      approachPos: {
-        x: s.x + Math.sin(s.facingYaw) * 0.75,
-        z: s.z + Math.cos(s.facingYaw) * 0.75,
-      },
-      facingYaw: s.facingYaw,
-    });
-  }
-  obstacles.push(...cityVenues.obstacles.map((o) => ({ ...o })));
-  // Venue shells are intentionally not camera occluders: the front wall is a
-  // cutaway, and treating the whole block as an occluder snapped the chase
-  // camera into the facade whenever a player stood at a door.
-
-
-  let partyMode = true;
+  let partyMode = false;
   function togglePartyMode() {
     partyMode = !partyMode;
     return partyMode;
@@ -2526,15 +358,15 @@ export function buildMainWorld(
   function setMainDoorUnlocked(unlocked: boolean) {
     mainDoorUnlocked = unlocked;
     const hex = unlocked ? 0x39ff14 : 0xf59e0b;
-    mainDoorLedMat.color.setHex(hex);
-    mainDoorLedMat.emissive.setHex(hex);
+    ledMaterial.color.setHex(hex);
+    ledMaterial.emissive.setHex(hex);
   }
   function isMainDoorUnlocked() {
     return mainDoorUnlocked;
   }
 
-  const loftDoorEntryPos = { x: loftDoorPos.x, z: loftDoorPos.z - 2.2 };
-  const loftDoorThresholdPos = { x: loftDoorPos.x, z: loftDoorPos.z + 0.18 };
+  const loftDoorEntryPos = { x: door.x, z: door.z - 2.2 };
+  const loftDoorThresholdPos = { x: door.x, z: door.z + 0.18 };
 
   function updateWorld(
     elapsed: number,
@@ -2543,105 +375,35 @@ export function buildMainWorld(
     playerZ: number,
     mood: LightingMood
   ) {
+    void elapsed;
     skyDome.setMood(mood);
 
-    // 1. Fountain water droplets
-    droplets.forEach((drop, idx) => {
-      const phase = (elapsed * 0.95 + idx / droplets.length) % 1;
-      const angle = (idx / droplets.length) * Math.PI * 2 + elapsed * 0.35;
-      const radius = 0.1 + phase * 1.05;
-      const height = 1.54 + Math.sin(phase * Math.PI) * 0.85 - phase * 0.85;
-      drop.position.set(
-        fX + Math.cos(angle) * radius,
-        Math.max(0.46, height),
-        fZ + Math.sin(angle) * radius
-      );
-    });
-
-    // 2. Dance pad glow
-    danceTiles.forEach((mat, idx) => {
-      mat.emissiveIntensity = partyMode
-        ? 0.45 + Math.max(0, Math.sin(elapsed * 5.2 + idx * 0.9)) * 0.85
-        : 0.12;
-    });
-    speakerGlow.material.emissiveIntensity = partyMode
-      ? 0.9 + Math.abs(Math.sin(elapsed * 6)) * 0.9
-      : 0.15;
-
-    // 3. Streetlamps, Skyscraper Windows & Hotel Glow
-    const nightBoost = mood === 'night' ? 1.0 : mood === 'golden' ? 0.55 : 0.1;
-    lampGlobeMat.emissiveIntensity = 0.2 + nightBoost * 1.85;
-    hotelFacadeMat.emissiveIntensity = 0.25 + nightBoost * 0.95;
-    meridian.setNightBoost(nightBoost);
-    for (const fMat of facadeMaterials) {
-      fMat.emissiveIntensity = 0.18 + nightBoost * 0.85;
-    }
-
-    // 4. Main cast: idle, wave while greeting. Skip the work when the player is far away.
-    for (const npc of npcs) {
-      if (Math.hypot(playerX - npc.x, playerZ - npc.z) > 90) continue;
-      let emote: EmoteType = npc.idleEmote;
-      if (npc.greetTimer > 0) {
-        npc.greetTimer -= delta;
-        emote = 'wave';
-      }
-      npc.rig.updateAnimation(emote, false, elapsed, delta, 0);
-    }
-
-    // 5. Auto-swing Hotel Main Double Doors when UNLOCKED
-    const doorDist = Math.hypot(playerX - loftDoorPos.x, playerZ - loftDoorPos.z);
+    // Swing the suite doors open while they are unlocked and the player is close.
+    const doorDist = Math.hypot(playerX - door.x, playerZ - door.z);
     const targetDoorAngle = mainDoorUnlocked && doorDist < 2.8 ? 1.25 : 0;
     const dk = 1 - Math.exp(-9 * delta);
-    loftDoorLeftPivot.rotation.y = THREE.MathUtils.lerp(
-      loftDoorLeftPivot.rotation.y,
-      -targetDoorAngle,
-      dk
-    );
-    loftDoorRightPivot.rotation.y = THREE.MathUtils.lerp(
-      loftDoorRightPivot.rotation.y,
-      targetDoorAngle,
-      dk
-    );
-
+    leftPivot.rotation.y = THREE.MathUtils.lerp(leftPivot.rotation.y, -targetDoorAngle, dk);
+    rightPivot.rotation.y = THREE.MathUtils.lerp(rightPivot.rotation.y, targetDoorAngle, dk);
   }
-
-  const kenneyCityLayer = new THREE.Group();
-  kenneyCityLayer.name = 'kenney-city-shells';
-  worldGroup.add(kenneyCityLayer);
-  mountKenneyCityBuildings(
-    kenneyCityLayer,
-    kenneyPlacements,
-    crowdQuality === 'low' ? 40 : crowdQuality === 'medium' ? 80 : 150
-  );
-
-  const plazaAtm = {
-    id: 'hotel_plaza_atm',
-    x: loftDoorPos.x + 3.2,
-    z: loftDoorPos.z - 2.0,
-    radius: 2.2,
-    label: 'Use TG-Bank ATM',
-    kind: 'atm' as const,
-    atmId: 'hotel_plaza',
-  };
 
   return {
     worldGroup,
     groundRaycastPlane,
     loftPortalGroup,
     intercomGroup,
-    loftDoorLeftPivot,
-    loftDoorRightPivot,
+    loftDoorLeftPivot: leftPivot,
+    loftDoorRightPivot: rightPivot,
     loftDoorEntryPos,
     loftDoorThresholdPos,
     djDeckGroup,
     seats,
     npcs,
-    venueInteractions: [...cityVenues.interactions, plazaAtm],
-    venueFootprints: cityVenues.occluders,
+    venueInteractions: [],
+    venueFootprints: [],
     obstacles,
     cameraOccluders,
     updateWorld,
-    setVenueWallCutaway: cityVenues.setWallCutaway,
+    setVenueWallCutaway: () => {},
     togglePartyMode,
     setMainDoorUnlocked,
     isMainDoorUnlocked,
@@ -2650,7 +412,7 @@ export function buildMainWorld(
 
 /**
  * Analytical spring-arm ray-vs-AABB occlusion test in slanted (U, Y, Z) city space.
- * Returns normalized ray fraction t in [0.22, 1.0] so Play View camera stays clear of all buildings.
+ * Empty in the deleted map, but kept for the camera contract when map content returns.
  */
 export function resolveCityCameraScale(
   tx: number,
@@ -2740,40 +502,10 @@ export function resolveCityCameraScale(
     }
   }
 
-  // Also avoid Elevated Metro Viaduct girder along 16th St
-  const vz0 = CITY_LAYOUT.metroLineZ - 4.1;
-  const vz1 = CITY_LAYOUT.metroLineZ + 4.1;
-  if (maxRayZ >= vz0 && minRayZ <= vz1) {
-    let tMin = 0;
-    let tMax = bestT;
-    if (Math.abs(dz) >= 1e-6) {
-      let tz1 = (vz0 - tz) / dz;
-      let tz2 = (vz1 - tz) / dz;
-      if (tz1 > tz2) [tz1, tz2] = [tz2, tz1];
-      tMin = Math.max(tMin, tz1);
-      tMax = Math.min(tMax, tz2);
-    } else if (tz < vz0 || tz > vz1) {
-      tMin = 2;
-    }
-    if (tMin <= tMax) {
-      if (Math.abs(dy) >= 1e-6) {
-        let ty1 = (5.5 - ty) / dy;
-        let ty2 = (7.2 - ty) / dy;
-        if (ty1 > ty2) [ty1, ty2] = [ty2, ty1];
-        tMin = Math.max(tMin, ty1);
-        tMax = Math.min(tMax, ty2);
-      } else if (ty < 5.5 || ty > 7.2) {
-        tMin = 2;
-      }
-      if (tMin <= tMax && tMin > 0.02 && tMin < bestT) {
-        bestT = tMin;
-      }
-    }
-  }
-
   return Math.max(0.22, bestT);
 }
 
+/** Walkable check for the empty surface: the whole map bounds, minus solid props. */
 export function isMainWorldPosWalkable(
   x: number,
   z: number,
@@ -2782,13 +514,11 @@ export function isMainWorldPosWalkable(
   mainDoorOpen = true
 ): boolean {
   const u = worldToU(x, z);
-  const { bounds, blocks, loftDoorPos } = CITY_LAYOUT;
+  const { bounds, loftDoorPos } = CITY_LAYOUT;
 
   if (u < bounds.uMin || u > bounds.uMax || z < bounds.zMin || z > bounds.zMax) {
     return false;
   }
-
-  if (airportCampusBlocks(CITY_LAYOUT.airportCampus, u, z, radius)) return false;
 
   if (
     !mainDoorOpen &&
@@ -2809,55 +539,10 @@ export function isMainWorldPosWalkable(
     }
   }
 
-  // Public destinations: you may walk the interior floor and through the
-  // storefront doorway, but the rest of the shell is solid.
-  for (const blk of blocks) {
-    if (blk.kind !== 'venue') continue;
-    const venue = CITY_VENUES.find((v) => v.id === blk.venueId);
-    if (!venue) continue;
-    const inShell = u > venue.u0 - radius && u < venue.u1 + radius && z > venue.z0 - radius && z < venue.z1 + radius;
-    if (!inShell) continue;
-    const inInterior =
-      u > venue.iu0 + radius && u < venue.iu1 - radius && z > venue.iz0 + radius && z < venue.iz1 - radius;
-    if (inInterior) continue;
-    const halfDoor = Math.max(0.6, venue.doorWidth / 2 - radius);
-    const nearDoorU = Math.abs(u - venue.doorU) < halfDoor;
-    const nearDoorZ = Math.abs(z - venue.doorZ) < halfDoor;
-    const inDoorway =
-      (venue.doorSide === 'north' && nearDoorU && z >= venue.z0 - 1.4 && z <= venue.iz0 + 0.7) ||
-      (venue.doorSide === 'south' && nearDoorU && z <= venue.z1 + 1.4 && z >= venue.iz1 - 0.7) ||
-      (venue.doorSide === 'west' && nearDoorZ && u >= venue.u0 - 1.4 && u <= venue.iu0 + 0.7) ||
-      (venue.doorSide === 'east' && nearDoorZ && u <= venue.u1 + 1.4 && u >= venue.iu1 - 0.7);
-    if (inDoorway) continue;
-    return false;
-  }
-
-  // Check building footprints. The walkable band matches the district
-  // sidewalk + setback that the renderer uses, so collisions always agree
-  // with what the player can see.
-  for (const blk of blocks) {
-    if (blk.kind !== 'building') continue;
-    const inset = blk.sidewalk + blk.setback - radius;
-    const bu0 = blk.uMin + inset;
-    const bu1 = blk.uMax - inset;
-    const bz0 = blk.zMin + inset;
-    const bz1 = blk.zMax - inset;
-    if (u > bu0 && u < bu1 && z > bz0 && z < bz1) {
-      return false;
-    }
-  }
-
   return true;
 }
 
-export function getCityGroundY(x: number, z: number): number {
-  const u = worldToU(x, z);
-  const { blocks, meridianPrecinct: mp } = CITY_LAYOUT;
-  if (u >= mp.uMin && u <= mp.uMax && z >= mp.zMin && z <= mp.zMax) return 0.16;
-  for (const blk of blocks) {
-    if (u >= blk.uMin && u <= blk.uMax && z >= blk.zMin && z <= blk.zMax) {
-      return blk.walkHeight;
-    }
-  }
+/** The empty surface is one flat plate at y = 0. */
+export function getCityGroundY(_x: number, _z: number): number {
   return 0;
 }

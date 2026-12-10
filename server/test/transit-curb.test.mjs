@@ -81,20 +81,13 @@ try {
   setTimeout(() => rmSync(dir, { recursive: true, force: true }), 0);
 }
 
-test('the origin reads as M Street and 15th Street', () => {
-  const label = layout.getCityLocationLabel(0, 0);
-  assert.match(label, /M St & 15th St/);
-});
-
-test('the hotel precinct names the hotel and its forecourt address', () => {
-  // The Meridian stands on the S–Z × 26th–30th precinct with its streets
-  // retired; anywhere on the site reads as the building at its arrival address.
+test('the HUD no longer reports deleted street or destination data', () => {
+  // The city map is archived and the world surface is empty, so every outdoor
+  // position reports the neutral world name instead of a street address.
+  assert.equal(layout.getCityLocationLabel(0, 0), 'TheCity');
   const { hotelCenter, loftDoorPos } = layout.CITY_LAYOUT;
   for (const point of [hotelCenter, { x: loftDoorPos.x, z: loftDoorPos.z - 6 }]) {
-    const label = layout.getCityLocationLabel(point.x, point.z);
-    assert.match(label, /Meridian/);
-    assert.match(label, /26th St/);
-    assert.match(label, /W St/);
+    assert.equal(layout.getCityLocationLabel(point.x, point.z), 'TheCity');
   }
 });
 
