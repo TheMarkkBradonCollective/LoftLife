@@ -6,6 +6,7 @@ form, the same way the lift car page covers every car in the building.
   the-promenade-shop-room-v1.png       default form, 12 x 10, cap 18, 14 shops
   the-promenade-shop-room-big-v1.png   big form, 16 x 10, cap 24, 3 shops
 
+One door only: the mall door. No back door, no staff door.
 Black and white, walls and doors only, no furniture.
 """
 
@@ -24,7 +25,6 @@ S = 46
 OX, OY = 254, 250
 PAGE_MID = 530              # the room is centred on this x
 DEPTH = 10.0
-BACK_DOOR = (5.5, 8.5)      # 3 wide, in the east wall
 
 
 def sx(u, ox):
@@ -68,14 +68,6 @@ def door_south_double(d, ox, a, b, v):
           180, 270, fill=INK, width=2)
 
 
-def door_east(d, ox, a, b, u):
-    """A gap in the east wall, one leaf and a swing arc into the room."""
-    w = b - a
-    d.rectangle([sx(u - 0.35, ox), sy(a), sx(u + 0.35, ox), sy(b)], fill=BG)
-    d.line([sx(u, ox), sy(b), sx(u - w, ox), sy(b)], fill=INK, width=2)
-    d.arc([sx(u - w, ox), sy(b - w), sx(u + w, ox), sy(b + w)], 180, 270, fill=INK, width=2)
-
-
 def shop_form(big):
     width = 16.0 if big else 12.0
     area = int(width * DEPTH)
@@ -95,7 +87,7 @@ def shop_form(big):
            font=font(30, True), fill=INK)
     d.text((130, 92), "The %s shop form: %d x 10, cap %d. One page for %d shops."
            % ("big" if big else "default", int(width), cap, count), font=font(17), fill=GREY)
-    d.text((130, 118), "Mall door %d wide%s, centred in the south wall. Back door 3 wide, in the east wall."
+    d.text((130, 118), "One door only: the mall door, %d wide%s, centred in the south wall."
            % (int(mall_w), " double" if big else ""), font=font(17), fill=GREY)
     d.text((950, 58), "BLUEPRINTS", font=font(15, True), fill=(150, 146, 136), anchor="ra")
 
@@ -105,7 +97,6 @@ def shop_form(big):
         door_south_double(d, ox, mall_a, mall_b, DEPTH)
     else:
         door_south(d, ox, mall_a, mall_b, DEPTH)
-    door_east(d, ox, BACK_DOOR[0], BACK_DOOR[1], width)
 
     d.text((PAGE_MID, sy(4.4)), "SHOP  %d x 10" % int(width), font=font(20, True),
            fill=(150, 146, 136), anchor="mm")
@@ -114,9 +105,9 @@ def shop_form(big):
     notes = [
         "The room is %d x 10, %d square units." % (int(width), area),
         "It is one form, not one page per shop: the %d twins share this page." % count,
-        "Mall door %d wide%s, centred in the south wall. It is a trigger to the LL."
+        "One door only: the mall door, %d wide%s, centred in the south wall. It is a trigger to the LL."
         % (int(mall_w), " double" if big else ""),
-        "Back door 3 wide, in the east wall. It is the staff way out.",
+        "No back door. The room has one way in and one way out.",
         "No furniture on this page. The counter, the shelves and the sign go on the floor plan.",
     ]
     y = 780
@@ -128,9 +119,8 @@ def shop_form(big):
         ("Level", "LL"),
         ("Size", "%d x 10 units, %d square units" % (int(width), area)),
         ("Capacity", "%d players, 6.6 square units each" % cap),
-        ("Mall door", "%d wide%s, centred in the south wall. A trigger to the LL"
+        ("Door", "%d wide%s, centred in the south wall. The only door. A trigger to the LL"
          % (int(mall_w), " double" if big else "")),
-        ("Back door", "3 wide, in the east wall. Staff way out"),
         ("Used by", "Shops %s" % shops),
         ("Furniture", "None on this page. On the floor plan"),
         ("Cost", "In the LL cost"),
