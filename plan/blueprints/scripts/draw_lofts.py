@@ -1,17 +1,16 @@
-"""Draw L3 to L9: one page per level, 20 rooms on each floor.
+"""Draw L3 to L9: one page per level.
 
 80 x 80, the same as the LL.
 North wall: elevators 5 to 8. They serve L3 to L9 only.
 South wall: elevators 1 to 4, the same spot as the LL. They go LL to roof.
-East and west walls: 8 loft room doors each, R1 to R16.
-Four corner rooms, R17 to R20, sit inside the plate with one door to the lounge.
+East and west walls: 10 loft room doors each, at 4 to 76.
 """
 
 from PIL import Image, ImageDraw, ImageFont
 
 from door_std import SINGLE_W, single_text
-from layout import LIFT_X, NEW_ROOMS, SIDE_DOORS
 from plan_facts import draw_facts
+from layout import LIFT_X, SIDE_DOORS
 
 S = 10
 OX, OY = 130, 260
@@ -65,19 +64,6 @@ def door_side(d, c, x, into):
         d.arc(bb, 90, 180, fill=INK, width=2)
 
 
-def room_door(d, c, y, into_room):
-    """A single 0.90 m door in a room wall that faces the lounge."""
-    half = DOOR_W / 2.0
-    rect(d, c - half, y - 0.5, c + half, y + 0.5, fill=F_OPEN)
-    hinge = c - half
-    d.line([px(hinge), py(y), px(hinge), py(y + into_room * DOOR_W)], fill=INK, width=2)
-    bb = [px(hinge - DOOR_W), py(y - DOOR_W), px(hinge + DOOR_W), py(y + DOOR_W)]
-    if into_room > 0:
-        d.arc(bb, 0, 90, fill=INK, width=2)
-    else:
-        d.arc(bb, 270, 360, fill=INK, width=2)
-
-
 def lift_north(d, c):
     """Double sliding lift door in the north wall."""
     half = LIFT_W / 2.0
@@ -103,7 +89,7 @@ def draw_level(level):
     d.text((OX, 48), "THE PROMENADE  -  L%d" % level, font=font(30, True), fill=INK)
     d.text((OX, 94), "Level %d, page one: the building. 80 x 80, the same as the LL." % level,
            font=font(17), fill=GREY)
-    d.text((OX, 120), "20 rooms: 16 loft rooms on the side walls, 4 corner rooms. Lifts north and south.",
+    d.text((OX, 120), "20 rooms: 10 loft rooms behind the west wall, 10 behind the east wall.",
            font=font(17), fill=GREY)
     d.text((950, 58), "BLUEPRINTS", font=font(15, True), fill=(150, 146, 136), anchor="ra")
 
@@ -118,23 +104,12 @@ def draw_level(level):
         lift_north(d, c)
         lift_south(d, c)
 
-    # the 4 rooms added to every floor, in the free corner bays
-    for rid, x0, y0, x1, y1 in NEW_ROOMS:
-        rect(d, x0, y0, x1, y1, fill=F_OPEN, outline=WALL, width=4)
-        c = (x0 + x1) / 2.0
-        if y0 == 0:
-            room_door(d, c, y1, -1)
-        else:
-            room_door(d, c, y0, 1)
-        label(d, c, (y0 + y1) / 2.0 - 1.6, rid, size=12, bold=True, fill=(140, 136, 126))
-        label(d, c, (y0 + y1) / 2.0 + 1.4, "10 x 10  cap 15", size=9, fill=(150, 146, 136))
-
     d.text((px(40), py(-7.6)), "NORTH", font=font(19, True), fill=INK, anchor="mm")
     d.line([px(40), py(-6.2), px(40), py(-5.0)], fill=INK, width=3)
     d.polygon([(px(40), py(-4.7)), (px(39.1), py(-5.9)), (px(40.9), py(-5.9))], fill=INK)
 
     label(d, 40, 40, "OPEN FLOOR  80 x 80", size=15, bold=True, fill=(150, 146, 136))
-    label(d, 40, 44, "CAP 909  -  LOUNGE ON PAGE TWO", size=12, bold=True, fill=(150, 146, 136))
+    label(d, 40, 44, "CAP 969  -  LOUNGE ON PAGE TWO", size=12, bold=True, fill=(150, 146, 136))
 
     label(d, 40, 8.4, "ELEVATORS 5-8  -  L3 TO L9 ONLY", size=11, bold=True, fill=LIFT)
     for i, c in enumerate(LIFT_X, start=5):
@@ -143,18 +118,18 @@ def draw_level(level):
     for i, c in enumerate(LIFT_X, start=1):
         label(d, c, 76.4, "E%d" % i, size=10, bold=True, fill=LIFT)
 
-    label(d, 9.5, 40, "8 LOFT ROOMS", size=10, bold=False, fill=(160, 156, 146))
-    label(d, 70.5, 40, "8 LOFT ROOMS", size=10, bold=False, fill=(160, 156, 146))
+    label(d, 9.5, 40, "10 LOFT ROOMS", size=10, bold=False, fill=(160, 156, 146))
+    label(d, 70.5, 40, "10 LOFT ROOMS", size=10, bold=False, fill=(160, 156, 146))
 
     notes = [
         "L%d is its own page. L3 to L9 use the same plan, one page each." % level,
         "80 x 80, the same as the LL, so every wall stacks.",
-        "20 rooms: 16 loft rooms behind the side walls, at 5 to 75 on each side.",
-        "4 more rooms, R17 to R20, in the free corner bays: 10 x 10, cap 15.",
+        "20 rooms: 10 loft rooms behind each side wall, at 4, 12 ... 76.",
+        "Each room is 8 x 10, 80 square units, cap 12. Ten of them fill the 80 unit wall.",
         "Elevators 5 to 8: north wall. They serve L3 to L9 only.",
         "Elevators 1 to 4: south wall, the same spot as the LL. LL to roof.",
         "Single door standard: 0.90 x 2.10 m, centred in its opening. 1 unit = 0.475 m.",
-        "Cap 969: 909 in the lounge, 60 in the 4 corner rooms.",
+        "Cap 1,209: 969 in the lounge, 240 in the 20 rooms.",
     ]
     y = 1102
     for line in notes:
@@ -164,10 +139,10 @@ def draw_level(level):
     y = draw_facts(d, OX, y + 10, [
         ("Level", "Level %d" % level),
         ("Size", "80 x 80 units"),
-        ("Capacity", "969 players: 909 in the lounge, 60 in the 4 corner rooms"),
-        ("Rooms", "20: R1 to R16 loft rooms, R17 to R20 corner rooms. 10 x 10, cap 15"),
+        ("Capacity", "1,209 players: 969 in the lounge, 240 in the 20 rooms"),
+        ("Rooms", "20: R1 to R10 west, R11 to R20 east. 8 x 10, cap 12"),
         ("Room IDs", "L%d-R1 to L%d-R20" % (level, level)),
-        ("Room doors", "%s. 16 loft doors at 5 to 75, 4 corner doors" % single_text()),
+        ("Room doors", "%s. 10 loft doors on each side wall, at 4 to 76" % single_text()),
         ("Lifts", "E1 to E4 south, LL to roof. E5 to E8 north, L3 to L9"),
         ("Lift car", "10 players per car"),
         ("Cost", "46,300 G"),
