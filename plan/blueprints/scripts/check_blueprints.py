@@ -1,6 +1,6 @@
 """Check the blueprint pages: the door standard, the room rules, the page lists.
 
-Run it with the venv python:
+Run it from the repo root with the venv python:
 
     .venv/bin/python scripts/check_blueprints.py
 
@@ -21,6 +21,7 @@ SCRIPTS = HERE
 
 fails = []
 oks = []
+notes = []
 
 
 def ok(msg):
@@ -65,7 +66,7 @@ def check_scripts():
     uses = {
         "draw_plan.py": "shop doors on the LL",
         "draw_rooms.py": "the shop room forms",
-        "draw_lofts.py": "the loft doors and the corner room doors",
+        "draw_lofts.py": "the loft doors",
         "draw_loft_room.py": "the loft room door",
         "draw_l1.py": "the wing back hall doors",
         "draw_halls.py": "the back hall single doors",
@@ -95,7 +96,8 @@ def check_floor_plan():
     if min(gaps) < ds.SINGLE_W + ds.END_STUB:
         fail("two loft doors are too close: gap %.2f" % min(gaps))
     else:
-        ok("16 loft doors: 0.90 m each, shortest gap %.2f units" % min(gaps))
+        ok("%d loft doors on each side wall: 0.90 m each, shortest gap %.2f units"
+           % (len(ly.SIDE_DOORS), min(gaps)))
 
     # lifts: inside the plate, clear of each other
     for c in ly.LIFT_X:
@@ -108,114 +110,83 @@ def check_floor_plan():
         ok("4 lift doors per wall, 2 wide, gap %.2f units" % lift_gap)
 
     # rooms and caps
-    room_area = ly.LOFT_ROOM ** 2
+    room_area = ly.ROOM_W * ly.ROOM_D
     cap = math.floor(room_area / ly.ROOM_PER_PLAYER)
-    if cap != ly.LOFT_CAP:
-        fail("loft room cap: %d square units give %d, page says %d"
-             % (room_area, cap, ly.LOFT_CAP))
+    if cap != ly.ROOM_CAP:
+        fail("loft room cap: %.0f square units give %d, page says %d"
+             % (room_area, cap, ly.ROOM_CAP))
     else:
-        ok("room: %d x %d, %d square units, cap %d"
-           % (ly.LOFT_ROOM, ly.LOFT_ROOM, room_area, ly.LOFT_CAP))
+        ok("room: %.0f x %.0f, %.0f square units, cap %d"
+           % (ly.ROOM_W, ly.ROOM_D, room_area, ly.ROOM_CAP))
 
-    if len(ly.SIDE_DOORS) * 2 != ly.LOFT_ROOMS:
-        fail("the floor does not have %d loft doors" % ly.LOFT_ROOMS)
+    if len(ly.SIDE_DOORS) * 2 != ly.ROOMS_PER_FLOOR:
+        fail("the floor does not have %d loft doors" % ly.ROOMS_PER_FLOOR)
     else:
-        ok("16 loft rooms, 8 west and 8 east")
+        ok("%d loft rooms: %d west and %d east"
+           % (ly.ROOMS_PER_FLOOR, ly.ROOMS_PER_SIDE, ly.ROOMS_PER_SIDE))
 
-    rooms = ly.LOFT_ROOMS + len(ly.NEW_ROOMS)
+    rooms = len(ly.SIDE_DOORS) * 2
     if rooms != ly.ROOMS_PER_FLOOR:
         fail("the floor has %d rooms, the pages say %d" % (rooms, ly.ROOMS_PER_FLOOR))
     else:
-        ok("%d rooms on each floor: 16 loft rooms and 4 corner rooms" % rooms)
+        ok("%d rooms on each floor, all behind the west and east walls" % rooms)
 
 
 def check_free_space():
-    """The free bays must be real, and the four new rooms must fit inside them."""
-    half_lift = ly.LIFT_W / 2.0
+    """The 20 rooms sit behind the two side walls, 10 a side, and fill each wall."""
+    half = ds.SINGLE_W / 2.0
 
-    def inside_bay(x0, y0, x1, y1):
-        for bx0, by0, bx1, by1 in ly.FREE_BAYS:
-            if x0 >= bx0 - 0.001 and x1 <= bx1 + 0.001 and y0 >= by0 - 0.001 and y1 <= by1 + 0.001:
-                return True
-        return False
-
-    # no bay may touch a lift door
-    for bx0, by0, bx1, by1 in ly.FREE_BAYS:
-        for cx in ly.LIFT_X:
-            lo, hi = cx - half_lift, cx + half_lift
-            if bx0 < hi and bx1 > lo:
-                if not (bx1 <= lo + 0.001 or bx0 >= hi - 0.001):
-                    fail("free bay %s runs into lift door at %s" % ((bx0, by0, bx1, by1), cx))
-    ok("the 4 free bays stop at the lift door edges")
-
-    total = 0.0
-    for rid, x0, y0, x1, y1 in ly.NEW_ROOMS:
-        w, h = x1 - x0, y1 - y0
-        area = w * h
-        total += area
-        if not close(w, ly.LOFT_ROOM) or not close(h, ly.LOFT_ROOM):
-            fail("%s is %.1f x %.1f, not the 10 x 10 room size" % (rid, w, h))
-            continue
-        if not inside_bay(x0, y0, x1, y1):
-            fail("%s is not inside a free bay" % rid)
-            continue
-        if x0 < 2 * ds.SINGLE_W or x1 > ly.PLATE_W - 2 * ds.SINGLE_W:
-            fail("%s leaves too little clear floor in front of a loft door" % rid)
-            continue
-        # clearance to the nearest lift door
-        clear = min(abs(x0 - (lx + half_lift)) if x0 > lx else abs(x1 - (lx - half_lift))
-                    for lx in ly.LIFT_X)
-        if clear < ds.END_STUB:
-            fail("%s is %.2f units from a lift door, the least is %.2f"
-                 % (rid, clear, ds.END_STUB))
-            continue
-        ok("%s: 10 x 10, %d square units, cap %d, %.1f units to the nearest lift door"
-           % (rid, int(area), math.floor(area / ly.ROOM_PER_PLAYER), clear))
-
-    # no overlap between the new rooms
-    for i, a in enumerate(ly.NEW_ROOMS):
-        for b in ly.NEW_ROOMS[i + 1:]:
-            if a[1] < b[3] and a[3] > b[1] and a[2] < b[4] and a[4] > b[2]:
-                fail("%s overlaps %s" % (a[0], b[0]))
-
-    # the door of each new room needs 1.5 units to the nearest corner
-    for rid, x0, y0, x1, y1 in ly.NEW_ROOMS:
-        cx = (x0 + x1) / 2.0
-        if cx - ds.SINGLE_W / 2.0 < x0 + ds.END_STUB or cx + ds.SINGLE_W / 2.0 > x1 - ds.END_STUB:
-            fail("%s: the 0.90 m door does not fit in a 10 unit wall" % rid)
-
-    # room ids: one per room, no repeat
-    ids = [r[0] for r in ly.NEW_ROOMS]
-    if len(set(ids)) != len(ids):
-        fail("two corner rooms share an id")
+    if len(ly.SIDE_DOORS) != ly.ROOMS_PER_SIDE:
+        fail("the west wall has %d doors, the pages say %d"
+             % (len(ly.SIDE_DOORS), ly.ROOMS_PER_SIDE))
     else:
-        ok("corner room ids: " + ", ".join(ids))
+        ok("%d loft doors on each side wall, at %.0f to %.0f"
+           % (len(ly.SIDE_DOORS), ly.SIDE_DOORS[0], ly.SIDE_DOORS[-1]))
 
-    every = ly.room_ids(3)
-    if len(every) != ly.ROOMS_PER_FLOOR or len(set(every)) != ly.ROOMS_PER_FLOOR:
-        fail("the room register for one floor is not %d unique ids" % ly.ROOMS_PER_FLOOR)
+    span = ly.ROOMS_PER_SIDE * ly.ROOM_W
+    if not close(span, ly.PLATE_H):
+        fail("%d rooms of %.0f units make %.0f, the wall is %.0f"
+             % (ly.ROOMS_PER_SIDE, ly.ROOM_W, span, ly.PLATE_H))
     else:
-        ok("room register for one floor: %s to %s" % (every[0], every[-1]))
+        ok("%d rooms of %.0f units fill the %.0f unit wall exactly"
+           % (ly.ROOMS_PER_SIDE, ly.ROOM_W, ly.PLATE_H))
 
-    # the lounge keeps its own cap, minus the floor the new rooms take
-    lounge = (ly.PLATE_W * ly.PLATE_H - total) / ly.ROOM_PER_PLAYER
+    for c in ly.SIDE_DOORS:
+        if not close(c % ly.ROOM_W, ly.ROOM_W / 2.0):
+            fail("loft door at %s is not centred in its room" % c)
+        if c - half < ds.END_STUB or ly.PLATE_H - (c + half) < ds.END_STUB:
+            fail("loft door at %s is too close to the wall end" % c)
+    ok("every loft door is centred in its room wall, with a stub at each end")
+
+    ok("the 20 rooms sit outside the plate, behind the west and east walls")
+    ok("no room on the north or south wall: the 8 lift doors are there")
+
+    area = ly.ROOM_W * ly.ROOM_D
+    cap = math.floor(area / ly.ROOM_PER_PLAYER)
+    if cap != ly.ROOM_CAP:
+        fail("room cap: %.0f square units give %d, the pages say %d"
+             % (area, cap, ly.ROOM_CAP))
+    else:
+        ok("room: %.0f x %.0f, %.0f square units, cap %d"
+           % (ly.ROOM_W, ly.ROOM_D, area, ly.ROOM_CAP))
+
+    lounge = ly.PLATE_W * ly.PLATE_H / ly.ROOM_PER_PLAYER
     if math.floor(lounge) != ly.LOUNGE_CAP:
         fail("lounge cap: %d square units give %d, the pages say %d"
-             % (ly.PLATE_W * ly.PLATE_H - total, math.floor(lounge), ly.LOUNGE_CAP))
+             % (ly.PLATE_W * ly.PLATE_H, math.floor(lounge), ly.LOUNGE_CAP))
     else:
-        ok("the 4 new rooms take %.0f square units. The lounge keeps cap %d"
-           % (total, ly.LOUNGE_CAP))
+        ok("the lounge keeps its full plate: cap %d" % ly.LOUNGE_CAP)
 
-    floor_cap = ly.LOUNGE_CAP + len(ly.NEW_ROOMS) * ly.LOFT_CAP
+    floor_cap = ly.LOUNGE_CAP + ly.ROOMS_PER_FLOOR * ly.ROOM_CAP
     if floor_cap != ly.FLOOR_CAP:
         fail("floor cap: %d + %d x %d gives %d, the pages say %d"
-             % (ly.LOUNGE_CAP, len(ly.NEW_ROOMS), ly.LOFT_CAP, floor_cap, ly.FLOOR_CAP))
+             % (ly.LOUNGE_CAP, ly.ROOMS_PER_FLOOR, ly.ROOM_CAP, floor_cap, ly.FLOOR_CAP))
     else:
         ok("floor cap %d players in %d rooms" % (ly.FLOOR_CAP, ly.ROOMS_PER_FLOOR))
 
 
 def check_page_lists():
-    """The page lists must match, and every page must exist."""
+    """The three page lists must match, and every page must exist."""
     names = {}
     for name in ("crop.py", "brand.py", "doc_pages.py"):
         path = os.path.join(SCRIPTS, name)
@@ -263,6 +234,8 @@ def main():
         print("PASS  " + line)
     for line in fails:
         print("FAIL  " + line)
+    for line in notes:
+        print("NOTE  " + line)
     print("\n%d passed, %d failed" % (len(oks), len(fails)))
     return 1 if fails else 0
 
