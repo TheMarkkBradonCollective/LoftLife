@@ -300,6 +300,14 @@ test('the foundation room exit is reachable through its centered south doorway',
   assert.ok(shutPoint.z <= 4.75, 'the closed leaf keeps the player inside');
 });
 
+test('the foundation room is 8 units wide and 10 units deep', () => {
+  const walkable = (x, z) => api.isWorldPosWalkable(x, z, [], 0.25, false);
+  assert.equal(walkable(3.8, 0), true, 'inside the east wall');
+  assert.equal(walkable(4.0, 0), false, 'outside the 8-unit width');
+  assert.equal(walkable(0, 4.8), true, 'inside the south wall before the doorway');
+  assert.equal(walkable(0, 5.2), false, 'outside the 10-unit depth when the door is shut');
+});
+
 test('the 0.90m centered doorway uses body radius rather than a fixed rectangle', () => {
   const wide = (x, z) => api.isWorldPosWalkable(x, z, [], 0.4, true);
   const narrow = (x, z) => api.isWorldPosWalkable(x, z, [], 0.25, true);
