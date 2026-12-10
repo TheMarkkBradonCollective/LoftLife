@@ -36,8 +36,8 @@ function itemRect(item: PlacedItem): Rect | null {
   return { x0, z0, x1: x0 + ew, z1: z0 + ed };
 }
 
-/** The single centered 4-unit south-wall doorway. */
-const SUITE_DOOR: Rect = { x0: -2.05, z0: 4.45, x1: 2.05, z1: 5.55 };
+/** The single centered 2-unit south-wall doorway. */
+const SUITE_DOOR: Rect = { x0: -1.05, z0: 4.45, x1: 1.05, z1: 5.55 };
 
 function gapToWall(rect: Rect): number {
   return Math.min(rect.x0 + HALF, HALF - rect.x1, rect.z0 + HALF, HALF - rect.z1);
