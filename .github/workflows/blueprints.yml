@@ -42,6 +42,9 @@ jobs:
       - name: Stamp the brand
         run: python "plan/blueprints/scripts/brand.py"
 
+      - name: Sharpen and double the pages
+        run: python "plan/blueprints/scripts/sharpen.py"
+
       - name: Copy them into public
         run: |
           rm -f public/blueprints/*.png
