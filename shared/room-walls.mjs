@@ -22,19 +22,14 @@ export const WALL_ROT_STEPS = { north: 0, east: 3, south: 2, west: 1 };
 
 /**
  * Openings measured in 1 m grid tiles along the wall.
- * The west wall keeps the existing panoramic window (3..10) and suite door
- * (11..13); the south wall gets a matching window (3..10) so the room has
- * glazing on two sides. North and east stay solid for wall decor.
+ * The south wall has one centered 4-unit entry door. The other walls are solid.
  * @type {Record<WallSide, {from: number, to: number, kind: 'window'|'door'}[]>}
  */
 export const WALL_OPENINGS = {
   north: [],
   east: [],
-  south: [{ from: 3, to: 10, kind: 'window' }],
-  west: [
-    { from: 3, to: 10, kind: 'window' },
-    { from: 11, to: 13, kind: 'door' },
-  ],
+  south: [{ from: 3, to: 7, kind: 'door' }],
+  west: [],
 };
 
 /**
