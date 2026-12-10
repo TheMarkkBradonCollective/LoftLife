@@ -33,6 +33,7 @@ jobs:
 
       - name: Copy them into public
         run: |
+          rm -f public/blueprints/*.png
           cp files/*.png public/blueprints/
           ls -la public/blueprints
 
