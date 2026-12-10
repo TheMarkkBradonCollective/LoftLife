@@ -46,7 +46,7 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { FirstLoginPassword } from './components/FirstLoginPassword';
 import { SocialPanel } from './hud/SocialPanel';
 import { PlayerCard } from './hud/PlayerCard';
-import { isSameScene } from '../shared/presence.mjs';
+import { isSameScene, sameLocationBucket } from '../shared/presence.mjs';
 import { levelForLocation, shellAt, shellById, suiteShellForRoom } from '../shared/meridian-shells.mjs';
 import type { BuildAssetDetails, BuildController, SocialIntent } from './hud/types';
 import {
@@ -4029,7 +4029,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     const self = { location, floor: presenceFloor, room: sceneRoom, shell: shellId };
     return session.remotePlayers.filter(
       (player) =>
-        isSameScene(self, player) ||
+        sameLocationBucket(self, player) ||
         // Riders on the bus are still in the city scene.
         (location === 'world' && player.location === 'transit')
     );
@@ -4228,10 +4228,17 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         nearbyLabel={proximityPrompt}
         locationTitle={locationTitle}
         locationSub={locationSub}
-        presence={
-          session.connection === 'connected'
-            ? Math.max(1, session.instance?.count ?? 1)
-            : (session.instance?.count ?? session.presenceOnline)
+        locationCount={
+          shellId && session.shellState?.shell === shellId
+            ? session.shellState.count
+            : remoteInThisScene.length + 1
+        }
+        locationCapacity={
+          shellId && session.shellState?.shell === shellId
+            ? session.shellState.capacity
+            : location === 'room' || location === 'resident_room'
+              ? 15
+              : (session.instance?.capacity ?? 64)
         }
         connection={session.connection}
         online={session.status === 'online' || session.status === 'guest'}
