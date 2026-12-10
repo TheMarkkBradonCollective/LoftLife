@@ -21,7 +21,7 @@ BAND = (246, 244, 239)
 LINE = (206, 202, 194)
 
 FLOORS = ["ROOF (R)", "L9", "L8", "L7", "L6", "L5", "L4", "L3", "L2", "L1", "LL"]
-UPPER = {"ROOF (R)", "L9", "L8", "L7", "L6", "L5", "L4", "L3"}
+UPPER = {"L9", "L8", "L7", "L6", "L5", "L4", "L3"}
 LOW = {"L1", "L2"}
 
 BANKS = [
@@ -102,7 +102,7 @@ d.rectangle([130, CY + 20, 950, y - 2], outline=LINE, width=1)
 
 d.text((130, y + 10), "A dot is a stop. A line is no stop. E1-E4 run the full height.",
        font=font(14), fill=GREY)
-d.text((130, y + 32), "E5-E8 start at L3. E10 and E11 only run between L1 and L2.",
+d.text((130, y + 32), "E5-E8 start at L3 and stop at L9. E10 and E11 only run between L1 and L2.",
        font=font(14), fill=GREY)
 
 # --- notes -------------------------------------------------------------
@@ -125,7 +125,7 @@ ny = draw_facts(d, 130, ny + 14, [
     ("Door", "4 wide, double sliding, centred on one long wall"),
     ("Panel", "Thin box on the wall line, next to the door"),
     ("Banks", "E1-E4, E5-E8, E10, E11"),
-    ("Stops", "E1-E4: LL to roof. E5-E8: L3 to L9 and the roof. E10, E11: L1 and L2"),
+    ("Stops", "E1-E4: LL to roof. E5-E8: L3 to L9 only. E10, E11: L1 and L2"),
     ("Cars", "11 in all: 4 + 4 + 1 + 1"),
     ("Cost", "In the floor cost"),
 ])
@@ -146,5 +146,5 @@ d.line([130, sy - 6, 130, sy + 6], fill=INK, width=3)
 d.line([130 + 5 * S, sy - 6, 130 + 5 * S, sy + 6], fill=INK, width=3)
 d.text((130 + 5 * S + 12, sy - 10), "5 units", font=font(15), fill=INK)
 
-img.save("files/the-promenade-elevator-v3.png")
+img.save("files/the-promenade-elevator-v4.png")
 print("saved elevator", img.size)
