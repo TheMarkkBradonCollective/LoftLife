@@ -6,7 +6,6 @@ form, the same way the lift car page covers every car in the building.
   the-promenade-shop-room-v2.png       default form, 12 x 10, cap 18, 14 shops
   the-promenade-shop-room-big-v2.png   big form, 16 x 10, cap 24, 3 shops
 
-One door only: the mall door. No back door, no staff door.
 Black and white, walls and doors only, no furniture.
 """
 
@@ -72,7 +71,7 @@ def shop_form(big):
     width = 16.0 if big else 12.0
     area = int(width * DEPTH)
     cap = int(area / 6.6)               # the same rule as the lift car
-    mall_w = 8.0 if big else 4.0
+    mall_w = 4.0 if big else 2.0
     mall_a = width / 2.0 - mall_w / 2.0
     mall_b = mall_a + mall_w
     ox = PAGE_MID - width * S / 2.0
