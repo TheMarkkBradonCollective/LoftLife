@@ -11,8 +11,9 @@
  * every slider position.
  */
 import { CREATOR_WEARABLES } from './creator-wearables.mjs';
+import { CREATOR_LINEUP_BODIES, CREATOR_LINEUP_WEARABLES } from './creator-lineup.mjs';
 
-export { CREATOR_WEARABLES };
+export { CREATOR_WEARABLES, CREATOR_LINEUP_BODIES, CREATOR_LINEUP_WEARABLES };
 
 export const CREATOR_VERSION = 1;
 export const CREATOR_BODY_FILE = 'll_creator_body.glb';
@@ -26,7 +27,29 @@ export const CREATOR_BASES = Object.freeze([
   { id: 'fem_curvy', label: 'Feminine Curvy', hint: 'Fuller curves', morphs: { gender_female: 1, weight_max: 0.75, breast_cup_max: 0.45 } },
   { id: 'fem_athletic', label: 'Feminine Athletic', hint: 'Toned frame', morphs: { gender_female: 1, muscle_max: 0.6, weight_min: 0.25 } },
   { id: 'neutral', label: 'Neutral', hint: 'In-between frame', morphs: { gender_male: 0.35, gender_female: 0.35 } },
+  // Lineup family: the scan-style bodies from the 2D preview lineup (same rig + clips, no shape keys).
+  // Each lineup wearable is fitted per body, so these bases only take lineup wearables.
+  { id: 'lineup_masc', label: 'Lineup Masculine', hint: 'Preview-lineup style', family: 'lineup', gender: 'male', morphs: {} },
+  { id: 'lineup_fem', label: 'Lineup Feminine', hint: 'Preview-lineup style', family: 'lineup', gender: 'female', morphs: {} },
 ]);
+
+/** Starting wardrobe for each lineup body (used when a look switches family). */
+export const LINEUP_DEFAULTS = Object.freeze({
+  male: Object.freeze({ hair: 'lineup_hair_curly_top', top: 'lineup_top_tee_logo_white', bottom: 'lineup_bottom_cargo', shoes: 'lineup_shoes_sneaker_pink' }),
+  female: Object.freeze({ hair: 'lineup_hair_long_curls', top: 'lineup_top_crop_tank', bottom: 'lineup_bottom_cargo_wide_chain', shoes: 'lineup_shoes_sneaker_pink_low' }),
+});
+
+const BASE_BY_ID = new Map(CREATOR_BASES.map((b) => [b.id, b]));
+/** The lineup base for a look, or null for the shape-key (classic) bases. */
+export function lineupBaseOf(look) {
+  const base = BASE_BY_ID.get(look?.base);
+  return base?.family === 'lineup' ? base : null;
+}
+/** Body file (under models/loftlife-creator/) a look loads. */
+export function creatorBodyFile(look) {
+  const base = lineupBaseOf(look);
+  return base ? CREATOR_LINEUP_BODIES[base.gender] : CREATOR_BODY_FILE;
+}
 
 /**
  * Sliders. Range -1..1 (0 = the base's own shape). `keys` = [decrease, increase]
@@ -122,9 +145,14 @@ export const CREATOR_CLOTHING_COLORS = Object.freeze([
 export const CREATOR_EXTRA_SLOTS = Object.freeze(['accessory', 'jewelry']);
 export const CREATOR_MAX_EXTRAS = 4;
 
-const BY_ID = new Map(CREATOR_WEARABLES.map((item) => [item.id, item]));
+const ALL_WEARABLES = [...CREATOR_WEARABLES, ...CREATOR_LINEUP_WEARABLES];
+const BY_ID = new Map(ALL_WEARABLES.map((item) => [item.id, item]));
+const familyOf = (item) => item?.family ?? 'classic';
+const familyOfBase = (baseId) => BASE_BY_ID.get(baseId)?.family ?? 'classic';
 export const creatorWearable = (id) => BY_ID.get(id) ?? null;
-export const creatorWearablesFor = (slot) => CREATOR_WEARABLES.filter((item) => item.slot === slot);
+/** Wearables for a slot; pass the look's base id to get only the ones that fit that body family. */
+export const creatorWearablesFor = (slot, baseId) =>
+  ALL_WEARABLES.filter((item) => item.slot === slot && (baseId === undefined ? familyOf(item) === 'classic' : familyOf(item) === familyOfBase(baseId)));
 
 /** Starting look for new characters (fully free). */
 export const DEFAULT_CREATOR_LOOK = Object.freeze({
@@ -150,10 +178,15 @@ const HEX = /^#[0-9a-f]{6}$/i;
  */
 export function sanitizeCreatorLook(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const baseId = CREATOR_BASES.some((b) => b.id === input.base) ? input.base : DEFAULT_CREATOR_LOOK.base;
+  const family = familyOfBase(baseId);
+  const lineup = BASE_BY_ID.get(baseId)?.family === 'lineup' ? LINEUP_DEFAULTS[BASE_BY_ID.get(baseId).gender] : null;
   const pick = (id, slot, fallback, allowNone = false) => {
     if (allowNone && id === 'none') return 'none';
     const item = typeof id === 'string' ? BY_ID.get(id) : null;
-    return item && item.slot === slot ? item.id : fallback;
+    if (item && item.slot === slot && familyOf(item) === family) return item.id;
+    if (lineup) return lineup[slot] ?? 'none';
+    return fallback;
   };
   const sliders = {};
   const rawSliders = input.sliders && typeof input.sliders === 'object' ? input.sliders : {};
@@ -164,7 +197,7 @@ export function sanitizeCreatorLook(input) {
   const extras = [];
   for (const id of Array.isArray(input.extras) ? input.extras : []) {
     const item = typeof id === 'string' ? BY_ID.get(id) : null;
-    if (item && CREATOR_EXTRA_SLOTS.includes(item.slot) && !extras.includes(item.id)) extras.push(item.id);
+    if (item && familyOf(item) === family && CREATOR_EXTRA_SLOTS.includes(item.slot) && !extras.includes(item.id)) extras.push(item.id);
     if (extras.length >= CREATOR_MAX_EXTRAS) break;
   }
   const colors = {};
@@ -175,7 +208,7 @@ export function sanitizeCreatorLook(input) {
   const D = DEFAULT_CREATOR_LOOK;
   return {
     v: CREATOR_VERSION,
-    base: CREATOR_BASES.some((b) => b.id === input.base) ? input.base : D.base,
+    base: baseId,
     skin: typeof input.skin === 'string' && HEX.test(input.skin) ? input.skin.toLowerCase() : D.skin,
     sliders,
     hair: pick(input.hair, 'hair', D.hair, true),
@@ -195,6 +228,7 @@ export function sanitizeCreatorLook(input) {
  * @returns {Record<string, number>}
  */
 export function creatorMorphWeights(look) {
+  if (lineupBaseOf(look)) return {}; // lineup bodies have no shape keys
   const base = CREATOR_BASES.find((b) => b.id === look?.base) ?? CREATOR_BASES[0];
   const w = { ...base.morphs };
   for (const slider of CREATOR_SLIDERS) {
@@ -224,7 +258,15 @@ export function creatorHeightScale(look) {
 /** Wearable files (under models/loftlife-creator/) a look loads, hair first. */
 export function creatorWearableFiles(look) {
   const ids = [look.hair, look.facialHair, look.top, look.bottom, look.shoes, ...(look.extras ?? [])];
-  return ids.filter((id) => id && id !== 'none').map((id) => BY_ID.get(id)?.file).filter(Boolean);
+  const gender = lineupBaseOf(look)?.gender;
+  return ids
+    .filter((id) => id && id !== 'none')
+    .map((id) => {
+      const item = BY_ID.get(id);
+      if (!item) return null;
+      return item.files ? (gender ? item.files[gender] : null) : item.file;
+    })
+    .filter(Boolean);
 }
 
 /** Corrective shape keys present on the creator body (and on every wearable). */

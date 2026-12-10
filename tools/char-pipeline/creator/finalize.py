@@ -25,6 +25,7 @@ def read_prim(path):
     img=np.asarray(Image.open(io.BytesIO(bytes(gltfio.bv_bytes(j,b,j['images'][0]['bufferView'])))).convert('RGB')).astype(np.float32)/255
     return j,b,d,img
 
+def s2l(c): c=np.asarray(c,np.float64); return np.where(c<=0.04045,c/12.92,((c+0.055)/1.055)**2.4)
 def lum(c): return c@np.array([0.299,0.587,0.114],np.float32)
 
 def idmap(UV,I,TS):
@@ -53,9 +54,15 @@ def jpg(img,q=90):
     bio=io.BytesIO(); Image.fromarray((np.clip(img,0,1)*255+0.5).astype(np.uint8)).save(bio,'JPEG',quality=q); return bio.getvalue()
 
 HIP=98
+CLAMP=2.0
 def detail(img,mask):
-    """grey detail map + gain: tinted colour = hex * gain * detail  (mean over the piece == hex)."""
-    L=lum(img); hi=np.percentile(L[mask],HIP)+1e-4; D=np.clip(L/hi,0,1); m=float(D[mask].mean()); return np.repeat(D[...,None],3,2), 1.0/max(m,1e-3), img[mask].mean(0)
+    """grey detail map + gain: tinted colour = hex * gain * detail  (mean over the piece == hex).
+    Luminance is clamped at CLAMP x median first, so stray bright texels (skin/white specks at piece
+    edges, specular streaks) cannot blow out to gain x hex when tinted."""
+    L=lum(img); med=float(np.median(L[mask]))+1e-4; L=np.minimum(L,CLAMP*med)
+    D=L/(CLAMP*med)
+    # three.js decodes the sRGB texture to linear and multiplies by the (linear) tint colour, so the mean has to be 1 in linear space
+    Dl=np.where(D<=0.04045,D/12.92,((D+0.055)/1.055)**2.4); m=float(Dl[mask].mean()); return np.repeat(D[...,None],3,2), 1.0/max(m,1e-3), np.median(img[mask],0)
 
 def write_glb(j,b,prims,images,materials,path,mesh_extras=None):
     """Rewrite mesh 0 with new primitives; keep skins/animations; drop old buffer data not referenced."""
@@ -159,10 +166,10 @@ if A.kind=='body':
             w=np.where(r==nm)[0]; rs[str(nm)]=[int(w[0]),int(len(w))]
         prims.append({'POSITION':d['POSITION'],'NORMAL':d['NORMAL'],'TEXCOORD_0':UV,'JOINTS_0':d['JOINTS_0'],'WEIGHTS_0':d['WEIGHTS_0'],
                       'I':I[order],'material':k,'extras':{'loftlife':{'regions':rs}}})
-    fac=np.clip(mean*gain,0,1).tolist()
+    fac=np.clip(s2l(mean)*gain,0,1).tolist()
     mats=[{'name':'Skin','pbrMetallicRoughness':{'baseColorTexture':{'index':0},'baseColorFactor':fac+[1],'metallicFactor':0,'roughnessFactor':0.75},'emissiveTexture':{'index':1},'emissiveFactor':[1,1,1],'extras':{'tint':{'gain':round(gain,4)}}},
           {'name':'Eye','pbrMetallicRoughness':{'baseColorTexture':{'index':0},'metallicFactor':0,'roughnessFactor':0.5}},
-          {'name':'Underwear','pbrMetallicRoughness':{'baseColorTexture':{'index':0},'metallicFactor':0,'roughnessFactor':0.85}}]
+          {'name':'Underwear','pbrMetallicRoughness':{'baseColorTexture':{'index':0},'baseColorFactor':[0.18,0.18,0.2,1],'metallicFactor':0,'roughnessFactor':0.85}}]
     # materials referenced by index k; keep list complete even when a class is empty
     write_glb(j,b,prims,[jpg(out,88),jpg(fill_gutter(emis,m_t)*0+emis,85)],mats,A.out)
     print('body',A.out,'tris per material',[int((mat==k).sum()) for k in range(3)],'regions',len(set(reg)),'skin gain',round(gain,3),'default',np.round(mean,3))
@@ -180,9 +187,9 @@ tex=bary_sample(UVn,In,ids,UVo,img); tex=fill_gutter(tex,mt)
 mat={'name':'Hair' if A.slot=='hair' else f'LL_{A.slot}','pbrMetallicRoughness':{'baseColorTexture':{'index':0},'metallicFactor':0,'roughnessFactor':0.8 if A.slot!='shoes' else 0.6}}
 if A.slot=='hair': mat['doubleSided']=True
 if A.tint in ('color','hair'):
-    if A.tint=='hair': HIP=90
+    if A.tint=='hair': CLAMP=1.6
     D,gain,mean=detail(tex,mt); tex=fill_gutter(D,mt)
-    mat['pbrMetallicRoughness']['baseColorFactor']=np.clip(mean*gain,0,1).tolist()+[1]
+    mat['pbrMetallicRoughness']['baseColorFactor']=np.clip(s2l(mean)*gain,0,1).tolist()+[1]
     mat['extras']={'tint':{'slot':A.slot if A.tint=='color' else 'hair','gain':round(gain,4)}}
 P=d['POSITION'][vm]; prim={'POSITION':P,'NORMAL':d['NORMAL'][vm],'TEXCOORD_0':UVn,'JOINTS_0':d['JOINTS_0'][vm],'WEIGHTS_0':d['WEIGHTS_0'][vm],'I':In,'material':0}
 hides=[]

@@ -48,14 +48,27 @@ def initial():
         L[dark&(y<hip+0.12)&(y>0.115)]=3
     L[y<0.115]=4
     return L
-L=initial()
+SEG=os.path.join(os.path.dirname(os.path.abspath(__file__)),'seg',SRC+'.json')
+def seg_cfg():
+    """generic colour-prototype + height-band segmentation (seg/<SRC>.json: class -> [[rgb...], ymin/H, ymax/H])"""
+    C=json.load(open(SEG)); Hh=sP[:,1].max(); yf=sP[:,1]/Hh; D=np.full((len(sP),len(CLS)),1e9)
+    for ci,c in enumerate(CLS):
+        if c not in C: continue
+        protos,lo,hi=C[c]; pr=np.array(protos,np.float32)/255
+        d=np.sqrt(((col[:,None,:]-pr[None])**2).sum(2)).min(1)
+        d[(yf<lo)|(yf>hi)]=1e9; D[:,ci]=d
+    L=D.argmin(1); L[D.min(1)>=1e8]=-1
+    hz=jp(sJ,'head'); neck=jp(sJ,'neck_01')[1]
+    face=(np.abs(x)<0.07)&(z>hz[2]+0.02)&(y<hz[1]+0.09)&(y>neck-0.02); L[face]=0
+    return L
+L=seg_cfg() if os.path.exists(SEG) else initial()
 tr=cKDTree(sP); _,NN=tr.query(sP,k=40)
 for it in range(6):
     votes=np.zeros((len(sP),len(CLS)))
     for c in range(len(CLS)): votes[:,c]=(L[NN]==c).sum(1)
     newL=votes.argmax(1); newL[votes.max(1)==0]=-1
     L=newL
-L[y<0.115]=4
+if not os.path.exists(SEG): L[y<0.115]=4
 print('labels',{c:int((L==i).sum()) for i,c in enumerate(CLS)},'unknown',int((L<0).sum()))
 def select(): return L==CLS.index(PIECE)
 vm=select()

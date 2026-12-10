@@ -7,3 +7,27 @@ dre	bottom	bottom_cargo	Black Cargo Pants	color	1024	#1c1c20
 myah	bottom	bottom_cargo_wide_chain	Wide Cargos + Chain	color	1024	#1c1c20
 dre	shoes	shoes_sneaker_pink	Pink/White Sneakers	none	512	-
 myah	shoes	shoes_sneaker_pink_low	Pink Low Sneakers	none	512	-
+o1	hair	hair_long_locs	Long Locs	hair	1024	-
+o1	top	top_varsity_lavender_tee	Lavender Varsity + Tee	none	1024	-
+o1	bottom	bottom_jeans_ripped_light	Light Ripped Jeans	none	1024	-
+o1	shoes	shoes_sneaker_white_low	White Low Sneakers	color	512	#f7f7f9
+o2	hair	hair_low_fade_waves	Low Fade Waves	hair	512	-
+o2	top	top_puffer_black	Black Puffer Jacket	color	1024	#1d1d21
+o2	bottom	bottom_cargo_khaki	Khaki Cargos	color	1024	#c7b08e
+o2	shoes	shoes_boots_tan_work	Tan Work Boots	none	512	-
+o3	hair	hair_short_twists	Short Twists	hair	512	-
+o3	top	top_flannel_red	Red Plaid Flannel	none	1024	-
+o3	bottom	bottom_jeans_baggy_dark	Dark Baggy Jeans	color	1024	#2b3a5a
+o3	shoes	shoes_hightop_black	Black High-Tops	color	512	#1c1c20
+o4	hair	hair_box_braids	Box Braids	hair	1024	-
+o4	top	top_crop_hoodie_pink	Pink Crop Hoodie	color	1024	#f26aa8
+o4	bottom	bottom_sweats_grey	Grey Sweatpants	color	1024	#a9abb0
+o4	shoes	shoes_chunky_white	Chunky White Sneakers	color	512	#f7f7f9
+o5	hair	hair_space_buns	Space Buns	hair	512	-
+o5	top	top_denim_jacket_tank	Denim Jacket + Tank	none	1024	-
+o5	bottom	bottom_skirt_pleated_black	Black Pleated Skirt	color	1024	#1f1f23
+o5	shoes	shoes_boots_combat_black	Black Combat Boots	none	512	-
+o6	hair	hair_high_ponytail	High Ponytail	hair	1024	-
+o6	top	top_baby_tee_white	White Baby Tee	color	1024	#f7f7f9
+o6	bottom	bottom_cargo_lavender	Lavender Cargos	color	1024	#a98bd8
+o6	shoes	shoes_sneaker_lavender_low	Lavender Low Sneakers	none	512	-
