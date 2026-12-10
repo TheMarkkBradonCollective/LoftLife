@@ -153,7 +153,6 @@ function faceItemsIntoRoom(list: PlacedItem[]): PlacedItem[] {
   });
   return changed ? next : list;
 }
-const LEGACY_STORAGE_KEY = 'loftline_room_state_v1';
 // Copies kept when a device/account conflict is settled, so the losing side is
 // never destroyed. Local only; never uploaded.
 const ACCOUNT_BACKUP_KEY = 'loftlife_account_suite_backup_v1';
