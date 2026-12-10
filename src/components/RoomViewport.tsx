@@ -13,7 +13,6 @@ import { playerVitals } from '../game/vitals';
 import {
   DEFAULT_AVATAR,
   getCatalogItem,
-  GRID_SIZE,
   ROOM_WIDTH,
   ROOM_DEPTH,
   HOTEL_RESIDENTS,
