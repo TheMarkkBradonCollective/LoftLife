@@ -421,3 +421,93 @@ Android is **not tested** and is not reported as passed.
   makes an interactive ride impossible here.
 - Real Cloudflare eviction test (in-process double only).
 - Android device testing.
+
+## 13. Sixth pass — live ride, review, corrected performance finding
+
+### Live browser ride (one real client)
+
+Driven in the preview browser, not a raw socket:
+
+1. Pressure Up called Bank A car 1.
+2. The landing panel showed "Walk into car 1"; the click boarded the car.
+3. The cab opened with the full button set (LL, L1–L9, Roof, Open/Close, Step out).
+4. L2 was pressed; the car travelled and arrived with doors open at L2.
+5. `car.passengers` showed the local rider, i.e. one shared car, not a local
+   imitation.
+
+Screenshots: `docs/screenshots/live-lift-cab-a.png`, `live-lift-arrival-l2.png`.
+
+**Exit defect found and fixed:** Step out stayed disabled while the doors were
+open because it required the walk animation to cross the doorway; at 1.3 fps
+that walk takes about 20 s and the 6 s doors close first. Step out is now
+enabled whenever the doors are open, and "Walk to the doors" jumps straight to
+the threshold. The fix was not re-verified in a browser after reload.
+
+### Two browser clients — blocked by the preview, not the game
+
+The preview host refuses new browser contexts ("This preview is private"), and
+every tab in the one authorised context shares one `localStorage`, so a second
+guest cannot hold its own token. One browser rider plus one raw guest on the
+same car was proven earlier (12/12). A true two-browser test needs two
+authenticated preview sessions, which this environment cannot issue.
+
+### Performance — the earlier "no GPU" claim was wrong
+
+The WebGL renderer string is:
+
+`ANGLE (AMD, AMD Radeon RX 580 2048SP (0x00006FDF) Direct3D11 vs_5_0 ps_5_0, D3D11)`
+
+So the browser is GPU-backed and the cost is in the client, not in software
+rasterization. Measured with requestAnimationFrame gap sampling:
+
+| Viewport | Quality | Result | Median gap |
+| --- | --- | --- | --- |
+| 1440 × 900 | high | 0.8 fps | 2,883 ms |
+| 900 × 560 | low | 1.3 fps | 1,300 ms |
+
+A smaller viewport and the lowest quality barely help, so fill rate is not the
+limit. The frame budget is consumed on the CPU: React re-renders, per-frame
+scene traversal and the presence/minimap work are the likely causes and need a
+profile in a normal browser. This is now the top defect.
+
+### Visual review, LL to Roof
+
+Fresh 1440/506 px stills this pass: `ll-marketplace.png`, `l1-atrium.png`,
+`l2-nightclub.png`, `roof-terrace.png`, `exterior-124-day.png`,
+`exterior-124-night.png`, plus `floor-l3` … `floor-l9`.
+
+Findings:
+
+- **LL Marketplace:** large empty floor plates; stalls read as blank white
+  boxes with shelves and no goods, awnings or counters. Not finished.
+- **L1 Atrium:** reads as a lobby. Lift Bank A sign, desk, seating and planting
+  are present. Some wall bays are bare.
+- **L2 Entertainment:** the largest gap. A wide empty floor, scattered sofas, a
+  grey slab wall with a service counter and a small bar shelf. The nightclub and
+  casino frontage are not furnished as rooms.
+- **Roof:** a mostly empty deck with one canopy, a service block and a single
+  out-of-place palm leaf prop in front of the camera. No pool, bar or lounge
+  seating is visible despite the room name. Not finished.
+- **Exterior:** the amber L2 ribbon now reads correctly and the duplicate sign
+  is gone. The entrance canopy still reads as a thin floating slab and the
+  podium-to-plaza edge is visually thin.
+
+These are real content gaps, not capture artefacts. They were not fixed in this
+pass.
+
+### Capture route
+
+`shot=marketplace` was still forced back to the suite: the capture re-apply
+effect did not list it, and the guest-room hand-off ignored the interior flag.
+Both are fixed; the LL still now shows "Meridian Marketplace".
+
+### Blockers
+
+- **Two browser clients:** preview privacy plus shared storage.
+- **GPU/client frame time:** 0.8–1.3 fps on a real GPU; needs a client profile.
+- **Deployed Durable Object eviction:** `wrangler dev` starts and `/api/health`
+  answers, but `POST /api/guest/session` returns
+  `503 DATABASE_URL is not configured`, so no authenticated socket exists and no
+  lift state is written. Needs a dev database URL and session secret.
+- **Android:** no device and no emulator.
+- **LL, L2 and Roof furnishing:** unfinished, see above.

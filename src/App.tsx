@@ -840,6 +840,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     // into the suite would undo that framing.
     if (
       shot === 'lobby' ||
+      shot === 'marketplace' ||
       shot === 'airport' ||
       shot === 'store' ||
       shot === 'suite-tv' ||
@@ -1639,7 +1640,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     setHallwayFloor(playerSuiteFloor);
     setUnlockedRooms((prev) => prev.includes(playerSuiteNumber) ? prev : [...prev, playerSuiteNumber]);
     setActiveResident(null); setMode('walk');
-    if (!devCaptureFloor) setLocation('room');
+    if (!devCaptureInterior && !devCaptureFloor) setLocation('room');
     showHint(`Welcome to Guest Room ${playerSuiteNumber} · Level ${playerSuiteFloor}. Your room is temporary and is not saved.`);
   }, [session.status, playerSuiteNumber, playerSuiteFloor, showHint]);
 

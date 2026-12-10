@@ -217,6 +217,14 @@ export const LiftCabView: React.FC<LiftCabViewProps> = ({
   const keysRef = useRef<Set<string>>(new Set());
   const targetRef = useRef<{ x: number; z: number } | null>(null);
   const atDoors = doorOpen && pos.z > 0.86;
+  // A slow renderer must not trap a rider: when the doors open, the exit zone
+  // is one click away regardless of the frame rate.
+  const doorZoneReach = () => {
+    if (posRef.current.z <= 0.86) {
+      posRef.current = { x: 0.5, z: 0.93 };
+      setPos(posRef.current);
+    }
+  };
 
   useEffect(() => {
     setSway(car.door === 'closed' && car.availability === 'moving' ? 1 : 0);
@@ -454,7 +462,11 @@ export const LiftCabView: React.FC<LiftCabViewProps> = ({
           <button
             type="button"
             onClick={() => {
+              // Step straight into the doorway. Under a slow renderer the
+              // animated walk could take 20 s and the doors closed first.
               targetRef.current = { x: 0.5, z: 0.93 };
+              posRef.current = { x: 0.5, z: 0.93 };
+              setPos(posRef.current);
             }}
             className="rounded-lg border border-white/15 bg-black/45 px-2 py-1 text-[11px] font-semibold text-amber-200 backdrop-blur hover:bg-white/10"
           >
@@ -525,9 +537,12 @@ export const LiftCabView: React.FC<LiftCabViewProps> = ({
           </button>
           <button
             type="button"
-            onClick={onExit}
-            disabled={!atDoors}
-            title={atDoors ? 'Step out through the open doors' : 'Walk into the open doorway first'}
+            onClick={() => {
+              doorZoneReach();
+              onExit();
+            }}
+            disabled={!doorOpen}
+            title={doorOpen ? 'Step out through the open doors' : 'Open the doors first'}
             className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-emerald-400 text-xs font-bold text-slate-950 transition enabled:hover:bg-emerald-300 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-slate-400"
           >
             <DoorOpen className="h-3.5 w-3.5" /> Step out
