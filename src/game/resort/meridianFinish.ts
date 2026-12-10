@@ -1227,7 +1227,8 @@ function furnishClub(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRo
     deck.position.set(sx, 1.64, 0.2);
     g.add(deck);
   }
-  block(g, F.screen, Math.min(W - 3, 9), 2.6, 0.08, 0, 1.6, -1.9);
+  // The old flat screen panel sat in front of the lit back wall and read as a
+  // black void. The wall composition below replaces it.
   for (const sx of [-1, 1]) block(g, F.black, 1.0, 2.4, 0.9, sx * Math.min(W / 2 - 1.2, 5.5), 0.5, -0.6);
   parent.add(g);
   addBlockerRot(sink, booth.x, booth.z, Math.min(W - 2, 8), 3.4, booth.face);
@@ -1251,19 +1252,34 @@ function furnishClub(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRo
     panel(d, signMat('MERIDIAN', 'RESIDENT DJ', 'neon'), 4.4, 0.9, 0, 3.15, -1.9, 0);
     // Back-wall composition: a tall logo wall and LED columns behind the
     // booth, so the centre view has an anchor instead of a black void.
-    const backH = Math.max(2.8, Math.min(4.4, options.ceilingHeight - 0.8));
-    const wallW = Math.min(W - 4, 10);
-    block(d, F.black, wallW + 0.3, backH, 0.12, 0, backH / 2, -2.02);
-    panel(d, signMat('MERIDIAN', 'NIGHTCLUB', 'neon'), Math.min(5.8, wallW - 1.2), 1.25, 0, backH - 0.55, -1.94, 0);
+    const backH = Math.max(3.6, Math.min(5.0, options.ceilingHeight - 0.15));
+    const wallW = Math.min(W - 3, 12);
+    // Sit the composition in front of the old screen panel (z = -1.9) or it
+    // is buried inside it and the wall reads black.
+    block(d, F.black, wallW + 0.3, backH, 0.12, 0, backH / 2, -1.05);
+    // LED wash across the wall, 1.5 m to 5 m: the wall reads at eye height
+    // even above and below the logo. Thin slats keep it cheap.
+    const washTop = Math.min(backH - 0.15, 5.0);
+    panel(d, F.violet, wallW - 0.6, washTop - 1.5, 0, (washTop + 1.5) / 2, -0.99, 0);
+    const slatCount = 18;
+    for (let i = 0; i < slatCount; i += 1) {
+      const sx = -wallW / 2 + 0.5 + (i * (wallW - 1)) / (slatCount - 1);
+      block(d, i % 2 ? F.cyan : F.pink, 0.07, washTop - 1.55, 0.06, sx, (washTop + 1.5) / 2, -0.91);
+    }
+    // Lower, larger logo centred at 3.2 m so the dance floor sees it.
+    panel(d, signMat('MERIDIAN', 'NIGHTCLUB', 'neon'), Math.min(6.4, wallW - 1.0), 1.5, 0, 3.2, -0.87, 0);
     for (const sx of [-1, 1]) {
       for (let i = 0; i < 3; i += 1) {
-        block(d, i % 2 ? F.cyan : F.pink, 0.09, backH - 0.5, 0.09, sx * (wallW / 2 - 0.2 - i * 0.55), (backH - 0.4) / 2, -1.95);
+        block(d, i % 2 ? F.cyan : F.pink, 0.09, backH - 0.5, 0.09, sx * (wallW / 2 - 0.2 - i * 0.55), (backH - 0.4) / 2, -0.93);
       }
     }
-    block(d, F.pink, wallW, 0.06, 0.06, 0, backH - 0.08, -1.95);
-    block(d, F.cyan, wallW, 0.06, 0.06, 0, 0.12, -1.95);
+    block(d, F.pink, wallW, 0.06, 0.06, 0, backH - 0.08, -0.93);
+    block(d, F.cyan, wallW, 0.06, 0.06, 0, 0.12, -0.93);
     // Lit console face, readable from the dance floor.
     panel(d, signMat('DJ', 'RESIDENT', 'neon'), 2.6, 0.5, 0, 0.62, 0.55, 0);
+    // The group was built but never attached, so none of the booth detail or
+    // the back-wall composition ever reached the scene.
+    parent.add(d);
   }
   // Banquette booths along the side walls, each with its own low table and
   // candle, so the room reads as a club floor and not a bare hall.

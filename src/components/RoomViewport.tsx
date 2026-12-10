@@ -1697,6 +1697,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           if (list.some((entry) => entry.transparent)) transparent += 1;
         });
         (window as unknown as Record<string, unknown>).__loftlifeScene = scene;
+        (window as unknown as Record<string, unknown>).__loftlifeRenderer = renderer;
         (window as unknown as Record<string, unknown>).__renderStats = {
           visibleLights: (() => {
             let visible = 0;

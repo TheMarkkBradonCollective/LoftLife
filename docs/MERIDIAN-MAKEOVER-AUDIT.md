@@ -687,3 +687,58 @@ acceptable.
 - **Cloudflare persistence:** guest login still needs `DATABASE_URL`; no Neon
   project is provisioned for this branch.
 - **Android:** no device or emulator in the workspace.
+
+## 17. Tenth pass — club wall fixed, final regression
+
+### Nightclub back wall — fixed and verified
+
+Two real defects were found in the booth block:
+
+1. The detail group `d` was built but never added to the scene, so the monitors,
+   neon fascia and back-wall composition never rendered.
+2. The old flat screen panel sat in front of the new wall, and the new panels
+   were placed 1.5–2 m behind the booth, inside the shell wall.
+
+Fixed by attaching the group, removing the flat screen panel and moving the
+composition to z = −0.87 … −1.05, inside the room. The capture
+`docs/screenshots/l2-nightclub-room.png` now shows a lit violet wall, 18 pink
+and cyan slats and a large "MERIDIAN / NIGHTCLUB" sign above the booth.
+
+### GPU/present investigation — measured, cause not isolated
+
+Chrome DevTools Protocol `Tracing` is not exposed by this preview browser
+(`Tracing.start` is not a method), so a full timeline could not be captured.
+What was measured instead:
+
+- Main thread busy 5.048 s in a 5 s window; JavaScript 0.142 s; layout 0 s.
+- Frame rate unchanged when pixel ratio was lowered live from 1.25 to 0.35.
+- Frame rate unchanged with `renderer.shadowMap.enabled = false` at runtime.
+- Frame rate unchanged at 113 draw calls / 9.5k triangles / 10 lights.
+- Canvas 510 × 1072 CSS 408 × 858; no CSS filter, blend or transform on it or
+  its ancestors; one WebGL canvas only.
+- Hiding the canvas: 12.7 fps. Raw WebGL clear in the same tab: 60.8 fps.
+
+The blocking time is native GL/present work, not JavaScript, layout or scene
+complexity. It cannot be attributed further without a desktop Chrome trace
+(`chrome://tracing` or `Tracing.start`), which this environment does not expose.
+Performance is **not** declared acceptable.
+
+### Cloudflare persistence — blocked, exact requirement
+
+`wrangler dev --local` starts and `/api/health` returns 200, but
+`POST /api/guest/session` returns `503 DATABASE_URL is not configured`. The
+Durable Object only accepts a socket after a guest token is verified against
+`ll_guest_sessions`, so no lift state can be written or restored.
+
+To finish: a Postgres URL reachable from the Worker (Neon branch or test
+database), the schema applied, and `LOFTLIFE_SESSION_SECRET` set in `.dev.vars`.
+No credentials or provisioning access are available in this workspace.
+
+### Android — blocked
+
+No device and no emulator. `adb devices` has no target. Not tested, not claimed.
+
+### Final regression
+
+`tsc`, build, 673/673 server tests, `check:interiors`, `check:meridian`,
+`check:elevators`, `check:meridian-shells` all pass.
