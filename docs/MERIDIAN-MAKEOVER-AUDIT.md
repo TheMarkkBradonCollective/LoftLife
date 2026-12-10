@@ -1,0 +1,212 @@
+# Meridian building makeover — audit and correction list
+
+**Date:** 10 December 2026
+**Branch:** `feat/meridian-building-makeover`
+**Baseline:** `main` at `e09018cf` (PR #143 merged)
+**Plan of record:** [plan.md](../plan.md) §11, especially §11.0 (locked design), §11.3
+(circulation) and §11.4 (shared elevators).
+
+This document is the audit and the floor-by-floor correction list that the makeover
+starts from. It records what the code does now, where it differs from the plan, and
+which differences are plan conflicts that need an owner decision before geometry
+changes. Nothing here is marked complete unless it was seen in the running client.
+
+---
+
+## 1. Method
+
+- Read `plan.md` in full, then the plan modules that the building is generated from:
+  `shared/resort-architecture.mjs`, `shared/meridian-floor1.mjs`,
+  `shared/meridian-l2.mjs`, `shared/meridian-residential.mjs`,
+  `shared/lower-level-marketplace.mjs`, `shared/meridian-shells.mjs`.
+- Ran the existing gates: `check:meridian`, `check:meridian-shells`,
+  `check:elevators`, `check:interiors`, `npx tsc --noEmit`, `npm run build` and the
+  full `node --test server/test/*.test.mjs` suite.
+- Opened the running client in a browser (guest session, software WebGL) and took
+  stills of the exterior, the L1 Grand Atrium, the Fashion Wing, the L2 Nightclub and
+  the Roof pool deck. The capture routes are the project's own
+  `?dev=capture-interior&shot=…` harness.
+- Compared the shell registry against the plan's capacity table in §11.0.
+
+**Not done in this audit:** no physical Android device, no second client, no
+frame-time measurement, and no still of L3–L9 or the Lower Level.
+
+---
+
+## 2. Baseline result
+
+| Check | Result |
+| --- | --- |
+| `check:meridian` | pass — 11 levels, 305 suites, 7 residential loops, 8 lift banks |
+| `check:meridian-shells` | pass — 487 shells, 9,615 total capacity, designs agree |
+| `check:elevators` | pass — 34 tests |
+| `check:interiors` | pass — every furnished room non-empty, doorway clear, walkable |
+| `npx tsc --noEmit` | pass |
+| `npm run build` | pass |
+| `node --test server/test/*.test.mjs` | 654 tests, 654 pass |
+
+The registry totals match plan §11.0 exactly: **487 shells, 9,615 capacity**. The
+per-room capacities in §11.0 (Grand Atrium 131, wings 60, Theatre 160, Nightclub 120,
+Roof 140, and so on) also match the registry.
+
+---
+
+## 3. Plan conflicts found (reported before changing anything)
+
+These are places where the plan contradicts itself or the city, or where the plan
+asks for something the current data model cannot hold without a decision. **No
+geometry was changed for these items.**
+
+1. **Exterior footprint.** plan.md §11.0 says the Lower Level, L3–L9 and Roof are
+   **124.0 m × 124.0 m square**, and only L1/L2 are plus-shaped. The city parcel in
+   `src/game/cityLayout.ts` / `shared/meridian-parcel.mjs` is a **112.2 m wide,
+   23.4 m deep** three-wing precinct. The exterior therefore cannot be both 124 m
+   square and inside the current streets. This needs a parcel decision (the earlier
+   G1 decision) before the massing is rebuilt.
+2. **Lift cabs as rooms vs the registry total.** §11.4 says each cab is a shared
+   room with a 10-person cap. §11.0 fixes the registry at **487 shells / 9,615
+   capacity**, and the registry has no lift-cab shells. Adding eight cabs changes
+   both totals. The lift module (`scripts/elevators/`) is complete and tested but is
+   not wired into the registry, the gateway or the renderer.
+3. **L9 built or not built.** The plan's opening note says the built stack is
+   ten-level and "L9 is not built", while §11.0 and the floor list include L9. The
+   code builds L9 (34 shells) and the Roof above it. The plan text needs one answer.
+4. **Roof shell count.** §11.0 says the Roof is "one shared Roof room shell"
+   (capacity 140). The registry has that room plus four enclosed service rooms
+   (changing rooms, restrooms, plant, store) — 5 shells, 214 capacity. The service
+   rooms are reasonable architecture, but the plan's wording says one room.
+5. **Door-initiated entry.** §11.2 requires a door tap to be the transition and the
+   entry door to be remembered. The client still resolves the shell from the live
+   pose every 100 ms; no `{ fromShell, doorId }` is stored. This is a protocol and
+   server change, not a visual one.
+
+---
+
+## 4. Floor-by-floor corrections
+
+Status words: **Met** = plan data and geometry exist and were seen or gated;
+**Partial** = exists but a named gap remains; **Blocked** = needs a decision above.
+
+### Lower Level (LL) — Marketplace
+
+- Plan: one huge square Marketplace hall, Bank A core at the centre, every shop a
+  separate room behind a storefront in the perimeter wall.
+- Code: 52 shells, 1,776 capacity; `shared/lower-level-marketplace.mjs`; Bank A
+  stops here.
+- Corrections: visual pass of the promenade and storefronts; confirm the Bank A core
+  reads as the centre of the hall; no city-level entrance exists (the plan does not
+  require one).
+- Status: **Partial** (not seen in this audit).
+
+### L1 — Grand Atrium and four wings
+
+- Plan: five primary rooms (Grand Atrium 131, four 44 × 36 m wings at 60 each), six
+  wall-fronted destinations per wing, central lounge, clear circulation, front desk
+  back-to-back with Bank A.
+- Code: 41 shells; `shared/meridian-floor1.mjs` validates the plus footprint, equal
+  wings, six destinations per wing, wall entrances and two four-car banks.
+- **Defect found and fixed:** the open-plan lounge, bar, stage and desk shells were
+  treated as enclosed rooms by the renderer. Entering one hid the whole hall and
+  left a small island of furniture in black. Open-plan areas now keep their shell,
+  capacity and occupancy but no longer isolate geometry.
+- Remaining corrections: ceiling and lighting pass over the atrium and wings;
+  entrance signage overlap at the lift portals; confirm every storefront threshold
+  is walkable in the running client.
+- Status: **Partial** — atrium and Fashion Wing seen and improved.
+
+### L2 — Entertainment floor
+
+- Plan: central public hall plus separate Casino, Cannabis Lounge, Theatre and
+  Nightclub shells; gaming hall, arcade, live music, DJ/dance, social bar, event
+  space and VIP lounge behind wall doors; 12.0 m floor-to-floor.
+- Code: 25 shells; capacities match §11.0 exactly.
+- Corrections: the Nightclub still reads as a dark box with an over-bright dance
+  floor in the fixed capture. New booths, bar, panelling and stage steps were added
+  in this branch, but the capture camera frames only the stage, so they were not
+  seen. A lighting/exposure pass and a wider capture are still needed.
+- Status: **Partial**.
+
+### L3–L9 — Residences
+
+- Plan: one rectangular-loop public hall per floor, central lift core, suites and
+  one amenity per floor behind wall doors; every suite its own shell.
+- Code: 55 shells on L3–L8, 34 on L9; 305 suites; loop and amenities validated.
+- Corrections: none found in data. Not opened in a browser in this audit, so the
+  visual quality of the loop, suite doors and amenities is unverified.
+- Status: **Partial** (data met, visual unverified).
+
+### R — Roof
+
+- Plan: one shared Roof room with pool, large lounge and bar back-to-back with Bank
+  A; Bank A only.
+- Code: 5 shells (shared Roof 140 plus four service rooms); pool, bar, cabanas,
+  loungers, fire lounge and perimeter rail are built.
+- Corrections: the deck still has large undressed areas between the pool, bar and
+  lounge; the fixed capture shows the bar and pool but not the lounge. A planting,
+  paving and shade pass is still needed.
+- Status: **Partial**.
+
+---
+
+## 5. What this branch changes
+
+1. **Open-plan shells no longer isolate the hall.** `shared/meridian-shells.mjs`
+   records `open` for plan spaces that stand on the hall floor, and
+   `src/components/RoomViewport.tsx` skips geometry isolation for them. A new
+   registry test covers the flag. This fixes the "floating room in black" defect in
+   the Grand Atrium and the four wing lounges.
+2. **Exterior visual pass** in `src/game/meridianExterior.ts`: deeper facade relief,
+   stone cornice and floor bands, bronze mullions and fins, a lit entrance soffit
+   with a second canopy, display bays, a crown band and roof lanterns. Footprint,
+   wing positions and heights are unchanged.
+3. **Venue interior pass** in `src/game/resort/meridianFinish.ts`: Nightclub booths
+   with tables and candles, back bar with stools and pendants, wall panelling,
+   stage steps and practical lights; music-venue side bar and acoustic panelling.
+   Anchors, seats, blockers and the `finishRoom` contract are unchanged.
+
+---
+
+## 6. Evidence
+
+| Still | File |
+| --- | --- |
+| Exterior before | [makeover-baseline-exterior.png](screenshots/makeover-baseline-exterior.png) |
+| Exterior after | [makeover-exterior.png](screenshots/makeover-exterior.png) |
+| L1 Grand Atrium after the open-plan fix | [l1-atrium.png](screenshots/l1-atrium.png) |
+| L1 Fashion Wing | [makeover-floor1-fashion.png](screenshots/makeover-floor1-fashion.png) |
+| L2 Nightclub | [makeover-l2-nightclub.png](screenshots/makeover-l2-nightclub.png) |
+| Roof pool deck | [makeover-roof-pool.png](screenshots/makeover-roof-pool.png) |
+
+The stills come from the running client in a guest session at desktop size with a
+software renderer. They are not evidence for Android, touch input or frame rate.
+
+---
+
+## 7. Unfinished items and known defects
+
+1. **Lift cabs are not shared rooms yet.** The module is tested but not wired into
+   the registry, the server gateway or the client; the current lift UI still
+   teleports. Blocked by conflict 2.
+2. **Door-initiated entry and exit is not implemented.** Shells are still resolved
+   from the pose; the entry door is not remembered. Blocked by conflict 5.
+3. **Exterior massing does not match the 124 m square plan.** Blocked by conflict 1.
+4. **L9 and Roof wording conflicts** are unresolved (conflicts 3 and 4).
+5. **Visual passes still needed:** Lower Level promenade, L2 lighting and exposure,
+   L3–L9 loops and amenities, Roof deck planting and paving, atrium ceiling and
+   signage overlap.
+6. **No Android, two-client, or frame-time evidence** was produced.
+7. **No stills of the Lower Level or L3–L9** were captured in this audit.
+
+---
+
+## 8. Commands used
+
+```bash
+node scripts/check-meridian.mjs
+node scripts/check-meridian-shells.mjs
+npm run check:elevators
+node scripts/check-interior-design.mjs
+npx tsc --noEmit
+npm run build
+node --test server/test/*.test.mjs
+```
