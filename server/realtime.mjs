@@ -1364,7 +1364,7 @@ function handlePose(player, msg) {
     ? Math.min(10, Math.max(0, Math.floor(Number(msg.floor))))
     : (player.floor ?? 1);
   const targetBucket = { location, floor: targetFloor, room: targetRoom, shell: player.shell ?? null };
-  if (location === 'room' && !player.shell && !sameLocationBucket(player, targetBucket)) {
+  if ((location === 'room' || location === 'resident_room') && !player.shell && !sameLocationBucket(player, targetBucket)) {
     const occupants = instance
       ? uniquePlayers(instance).filter((other) => other.userId !== player.userId && sameLocationBucket(targetBucket, other)).length
       : 0;
