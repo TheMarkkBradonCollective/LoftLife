@@ -205,7 +205,7 @@ export function castAvatar(id: CastId, outfit: string | string[] = 'signature'):
  * 12 clips). Clothes, hair and face are baked into one textured mesh, so these
  * bodies take no wearables. See docs/LOFTLIFE-MAIN-CAST.md.
  */
-export type CastScanStyle = 'scan' | 'cartoon';
+export type CastScanStyle = 'scan' | 'cartoon' | 'lineup';
 
 /**
  * `scan`: first pass (semi-realistic). `cartoon`: second pass generated from the more cartoony
@@ -214,6 +214,8 @@ export type CastScanStyle = 'scan' | 'cartoon';
 export const CAST_SCAN_BODY: Record<CastScanStyle, Record<CastId, string>> = {
   scan: { dre: 'll_cast_dre_scan.glb', myah: 'll_cast_myah_scan.glb' },
   cartoon: { dre: 'll_cast_dre_scan_cartoon.glb', myah: 'll_cast_myah_scan_cartoon.glb' },
+  /** v2: rebuilt from the 2D preview lineup (multiview shape + projection bake, same 53-bone rig and 12 clips). See tools/char-pipeline. */
+  lineup: { dre: 'll_cast_dre_lineup.glb', myah: 'll_cast_myah_lineup.glb' },
 };
 
 /** Dre or Myah as a single textured scan model (signature look only, not changeable). Defaults to the cartoon pass; pass 'scan' for the first, semi-realistic one. */
@@ -222,9 +224,9 @@ export function castScanAvatar(id: CastId, style: CastScanStyle = 'cartoon'): Ca
   return { ...BASE[id], cast };
 }
 
-/** The look the game uses wherever Dre or Myah appear (currently the cartoon scan model). */
+/** The look the game uses wherever Dre or Myah appear (the v2 lineup model; 'cartoon' stays available as a fallback). */
 export function mainCastAvatar(id: CastId): CastAvatarConfig {
-  return castScanAvatar(id, 'cartoon');
+  return castScanAvatar(id, 'lineup');
 }
 
 export function castWardrobeFor(id: CastId): CastWearable[] {

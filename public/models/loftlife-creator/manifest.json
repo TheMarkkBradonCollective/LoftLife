@@ -569,5 +569,110 @@
    "bytes": 116404,
    "sha": "34752a39045fd055"
   }
- ]
+ ],
+ "lineup": {
+  "note": "v2 lineup-style creator family: per-gender scan bodies on the same 53-bone rig/12 clips; each wearable is fitted per body (no shape keys). Built by tools/char-pipeline.",
+  "bodies": {
+   "male": {
+    "file": "lineup/male/ll_lineup_body.glb",
+    "bytes": 4445208,
+    "sha": "1191f270b87001bf"
+   },
+   "female": {
+    "file": "lineup/female/ll_lineup_body.glb",
+    "bytes": 4401612,
+    "sha": "f4490f0f9b0bd34e"
+   }
+  },
+  "wearables": [
+   {
+    "id": "lineup_hair_curly_top",
+    "slot": "hair",
+    "label": "Curly Top (Dre)",
+    "files": {
+     "male": "lineup/male/ll_hair_curly_top.glb",
+     "female": "lineup/female/ll_hair_curly_top.glb"
+    },
+    "source": "dre",
+    "tint": "hair"
+   },
+   {
+    "id": "lineup_hair_long_curls",
+    "slot": "hair",
+    "label": "Long Curls (Myah)",
+    "files": {
+     "male": "lineup/male/ll_hair_long_curls.glb",
+     "female": "lineup/female/ll_hair_long_curls.glb"
+    },
+    "source": "myah",
+    "tint": "hair"
+   },
+   {
+    "id": "lineup_top_tee_logo_white",
+    "slot": "top",
+    "label": "White LoftLife Tee",
+    "files": {
+     "male": "lineup/male/ll_top_tee_logo_white.glb",
+     "female": "lineup/female/ll_top_tee_logo_white.glb"
+    },
+    "source": "dre"
+   },
+   {
+    "id": "lineup_top_crop_tank",
+    "slot": "top",
+    "label": "Black Crop Tank",
+    "files": {
+     "male": "lineup/male/ll_top_crop_tank.glb",
+     "female": "lineup/female/ll_top_crop_tank.glb"
+    },
+    "source": "myah",
+    "tint": "color",
+    "defaultColor": "#1c1c20"
+   },
+   {
+    "id": "lineup_bottom_cargo",
+    "slot": "bottom",
+    "label": "Black Cargo Pants",
+    "files": {
+     "male": "lineup/male/ll_bottom_cargo.glb",
+     "female": "lineup/female/ll_bottom_cargo.glb"
+    },
+    "source": "dre",
+    "tint": "color",
+    "defaultColor": "#1c1c20"
+   },
+   {
+    "id": "lineup_bottom_cargo_wide_chain",
+    "slot": "bottom",
+    "label": "Wide Cargos + Chain",
+    "files": {
+     "male": "lineup/male/ll_bottom_cargo_wide_chain.glb",
+     "female": "lineup/female/ll_bottom_cargo_wide_chain.glb"
+    },
+    "source": "myah",
+    "tint": "color",
+    "defaultColor": "#1c1c20"
+   },
+   {
+    "id": "lineup_shoes_sneaker_pink",
+    "slot": "shoes",
+    "label": "Pink/White Sneakers",
+    "files": {
+     "male": "lineup/male/ll_shoes_sneaker_pink.glb",
+     "female": "lineup/female/ll_shoes_sneaker_pink.glb"
+    },
+    "source": "dre"
+   },
+   {
+    "id": "lineup_shoes_sneaker_pink_low",
+    "slot": "shoes",
+    "label": "Pink Low Sneakers",
+    "files": {
+     "male": "lineup/male/ll_shoes_sneaker_pink_low.glb",
+     "female": "lineup/female/ll_shoes_sneaker_pink_low.glb"
+    },
+    "source": "myah"
+   }
+  ]
+ }
 }

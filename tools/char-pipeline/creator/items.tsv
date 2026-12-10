@@ -1,0 +1,9 @@
+# src	slot	item_id	label	tint	tex	defaultColor
+dre	hair	hair_curly_top	Curly Top (Dre)	hair	1024	-
+myah	hair	hair_long_curls	Long Curls (Myah)	hair	1024	-
+dre	top	top_tee_logo_white	White LoftLife Tee	none	1024	-
+myah	top	top_crop_tank	Black Crop Tank	color	512	#1c1c20
+dre	bottom	bottom_cargo	Black Cargo Pants	color	1024	#1c1c20
+myah	bottom	bottom_cargo_wide_chain	Wide Cargos + Chain	color	1024	#1c1c20
+dre	shoes	shoes_sneaker_pink	Pink/White Sneakers	none	512	-
+myah	shoes	shoes_sneaker_pink_low	Pink Low Sneakers	none	512	-

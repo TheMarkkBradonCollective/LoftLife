@@ -65,7 +65,7 @@ for (const item of manifest.items) {
 }
 
 // Scan models (castScanAvatar): one textured, skinned mesh each, same rig + 12 clips, no shape keys.
-for (const name of ['ll_cast_dre_scan.glb', 'll_cast_myah_scan.glb', 'll_cast_dre_scan_cartoon.glb', 'll_cast_myah_scan_cartoon.glb']) {
+for (const name of ['ll_cast_dre_scan.glb', 'll_cast_myah_scan.glb', 'll_cast_dre_scan_cartoon.glb', 'll_cast_myah_scan_cartoon.glb', 'll_cast_dre_lineup.glb', 'll_cast_myah_lineup.glb']) {
   const file = path.join(DIR, name);
   assert.ok(fs.existsSync(file), `${name} is missing`);
   const j = glbJson(file);
@@ -86,4 +86,4 @@ for (const [, id] of cast.matchAll(/\bw\('([a-z0-9_]+)'/g)) assert.ok(ids.has(id
 for (const [, list] of cast.matchAll(/:\s*\[((?:'[a-z0-9_]+',?\s*)+)\]/g)) {
   for (const [, id] of list.matchAll(/'([a-z0-9_]+)'/g)) assert.ok(ids.has(id), `an outfit references unknown wearable ${id}`);
 }
-console.log(`[cast] cartoon body, 4 scan models + ${ids.size} wearables on the CharacterCreator rig, ${Math.round(tris)} wearable triangles total`);
+console.log(`[cast] cartoon body, 6 scan models + ${ids.size} wearables on the CharacterCreator rig, ${Math.round(tris)} wearable triangles total`);
