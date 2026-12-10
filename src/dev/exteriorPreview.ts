@@ -70,14 +70,14 @@ const camParam = new URLSearchParams(location.search).get('cam') ?? 'hero';
 const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.5, 1600);
 const views: Record<string, [number, number, number]> = {
   hero: [-150, 70, -190],
-  plaza: [-20, 4, -95],
+  plaza: [0, 6, -132],
   aerial: [-60, 260, -260],
   west: [-230, 50, -20],
   rear: [160, 80, 220],
 };
 const [dx, dy, dz] = views[camParam] ?? views.hero;
 camera.position.set(center.x + dx, dy, center.z + dz);
-camera.lookAt(center);
+camera.lookAt(center.x, camParam === 'plaza' ? 8 : center.y, center.z);
 scene.add(new THREE.DirectionalLight(0xffe0c0, 0.5).translateX(50));
 
 const start = performance.now();
