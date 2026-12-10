@@ -1,11 +1,12 @@
-"""Draw the shop pages for The Promenade.
+"""Draw the shop room forms for The Promenade.
 
-17 pages, one per shop. Same design as every other page: black and white,
-walls and doors only, no furniture.
+Two pages, not one page per shop. Shops that are the same (twins) share one
+form, the same way the lift car page covers every car in the building.
 
-Shops 4, 9 and 14 are the big shops on the centre of the north, west and east
-walls. They get a bigger room: 16 x 10, cap 24, and an 8-wide double door.
-The other 14 shops are the default room: 12 x 10, cap 18, 4-wide door.
+  the-promenade-shop-room-v1.png       default form, 12 x 10, cap 18, 14 shops
+  the-promenade-shop-room-big-v1.png   big form, 16 x 10, cap 24, 3 shops
+
+Black and white, walls and doors only, no furniture.
 """
 
 from PIL import Image, ImageDraw, ImageFont
@@ -19,17 +20,11 @@ GREY = (90, 92, 100)
 BG = (255, 255, 255)
 F_FLOOR = (253, 251, 246)
 
-SHOP_COUNT = 17
-BIG_SHOPS = (4, 9, 14)
-
 S = 46
 OX, OY = 254, 250
 PAGE_MID = 530              # the room is centred on this x
 DEPTH = 10.0
-
-DEFAULT_SIZE = (12.0, 10.0)  # default shop
-BIG_SIZE = (16.0, 10.0)      # shops 4, 9 and 14
-BACK_DOOR = (5.5, 8.5)       # 3 wide, in the east wall
+BACK_DOOR = (5.5, 8.5)      # 3 wide, in the east wall
 
 
 def sx(u, ox):
@@ -81,36 +76,35 @@ def door_east(d, ox, a, b, u):
     d.arc([sx(u - w, ox), sy(b - w), sx(u + w, ox), sy(b + w)], 180, 270, fill=INK, width=2)
 
 
-def shop_page(n):
-    big = n in BIG_SHOPS
-    width, depth = BIG_SIZE if big else DEFAULT_SIZE
-    ox = PAGE_MID - width * S / 2.0
-    area = int(width * depth)
-    cap = int(area / 6.6)               # same rule as the lift car
+def shop_form(big):
+    width = 16.0 if big else 12.0
+    area = int(width * DEPTH)
+    cap = int(area / 6.6)               # the same rule as the lift car
     mall_w = 8.0 if big else 4.0
     mall_a = width / 2.0 - mall_w / 2.0
     mall_b = mall_a + mall_w
+    ox = PAGE_MID - width * S / 2.0
+
+    shops = "4, 9, 14" if big else "1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17"
+    count = 3 if big else 14
 
     img = Image.new("RGB", (W, 1330), BG)
     d = ImageDraw.Draw(img)
 
-    d.text((130, 46), "THE PROMENADE  -  SHOP %d" % n, font=font(30, True), fill=INK)
-    if big:
-        d.text((130, 92), "Big shop room, 16 x 10. Double door on the LL. The door puts the player in here.",
-               font=font(17), fill=GREY)
-    else:
-        d.text((130, 92), "Default shop room, 12 x 10. The door on the LL puts the player in here.",
-               font=font(17), fill=GREY)
-    d.text((130, 118), "Shop %d of %d. Still a default room: add the name and the colour later."
-           % (n, SHOP_COUNT), font=font(17), fill=GREY)
+    d.text((130, 46), "THE PROMENADE  -  " + ("BIG SHOP ROOM" if big else "SHOP ROOM"),
+           font=font(30, True), fill=INK)
+    d.text((130, 92), "The %s shop form: %d x 10, cap %d. One page for %d shops."
+           % ("big" if big else "default", int(width), cap, count), font=font(17), fill=GREY)
+    d.text((130, 118), "Mall door %d wide%s, centred in the south wall. Back door 3 wide, in the east wall."
+           % (int(mall_w), " double" if big else ""), font=font(17), fill=GREY)
     d.text((950, 58), "BLUEPRINTS", font=font(15, True), fill=(150, 146, 136), anchor="ra")
 
-    box(d, ox, 0, 0, width, depth, fill=F_FLOOR, outline=WALL, width=6)
+    box(d, ox, 0, 0, width, DEPTH, fill=F_FLOOR, outline=WALL, width=6)
 
     if big:
-        door_south_double(d, ox, mall_a, mall_b, depth)
+        door_south_double(d, ox, mall_a, mall_b, DEPTH)
     else:
-        door_south(d, ox, mall_a, mall_b, depth)
+        door_south(d, ox, mall_a, mall_b, DEPTH)
     door_east(d, ox, BACK_DOOR[0], BACK_DOOR[1], width)
 
     d.text((PAGE_MID, sy(4.4)), "SHOP  %d x 10" % int(width), font=font(20, True),
@@ -119,13 +113,13 @@ def shop_page(n):
 
     notes = [
         "The room is %d x 10, %d square units." % (int(width), area),
-        "The mall door is %d wide%s, centred in the south wall. It is a trigger to the LL."
+        "It is one form, not one page per shop: the %d twins share this page." % count,
+        "Mall door %d wide%s, centred in the south wall. It is a trigger to the LL."
         % (int(mall_w), " double" if big else ""),
-        "The back door is 3 wide, in the east wall. It is the staff way out.",
+        "Back door 3 wide, in the east wall. It is the staff way out.",
         "No furniture on this page. The counter, the shelves and the sign go on the floor plan.",
-        "Cap %d players, at the same 6.6 square units each as the lift car." % cap,
     ]
-    y = 790
+    y = 780
     for line in notes:
         d.text((130, y), line, font=font(15), fill=GREY)
         y += 26
@@ -137,6 +131,7 @@ def shop_page(n):
         ("Mall door", "%d wide%s, centred in the south wall. A trigger to the LL"
          % (int(mall_w), " double" if big else "")),
         ("Back door", "3 wide, in the east wall. Staff way out"),
+        ("Used by", "Shops %s" % shops),
         ("Furniture", "None on this page. On the floor plan"),
         ("Cost", "In the LL cost"),
     ])
@@ -154,9 +149,10 @@ def shop_page(n):
     d.line([130 + 5 * S, syv - 6, 130 + 5 * S, syv + 6], fill=INK, width=3)
     d.text((130 + 5 * S + 12, syv - 10), "5 units", font=font(15), fill=INK)
 
-    img.save("files/the-promenade-shop-%02d.png" % n)
+    name = "the-promenade-shop-room-big-v1.png" if big else "the-promenade-shop-room-v1.png"
+    img.save("files/" + name)
 
 
-for shop_n in range(1, SHOP_COUNT + 1):
-    shop_page(shop_n)
-print("saved %d shop pages" % SHOP_COUNT)
+shop_form(big=False)
+shop_form(big=True)
+print("saved the two shop room forms")
