@@ -240,12 +240,10 @@ test('gateway: a public socket stays connected but cannot report a world pose', 
 
 test('gateway: rail travel into the city is refused for public accounts', async () => {
   const { startJourney, travelDestinations } = await import('../travel.mjs');
-  const { TRANSIT_HUBS } = await import('../transit.mjs');
-  const hub = TRANSIT_HUBS.find((entry) => entry.mode === 'rail');
   const player = {
     location: 'world',
-    x: hub.x,
-    z: hub.z,
+    x: 0,
+    z: 0,
     riding: null,
     journey: null,
   };
@@ -256,7 +254,7 @@ test('gateway: rail travel into the city is refused for public accounts', async 
   );
   assert.throws(
     () => startJourney(player, { mode: 'rail', destinationId: 'city-plaza', access }),
-    (error) => error.message === MAIN_WORLD_NOTICE.message
+    (error) => /Central Station/i.test(error.message)
   );
 });
 

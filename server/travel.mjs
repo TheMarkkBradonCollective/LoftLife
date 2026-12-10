@@ -194,7 +194,7 @@ export function advanceJourney(player, nowMs = Date.now()) {
       player.z = destination.spawn.z;
     } else if (destination.kind === 'world') {
       // The world socket will replace this position after the client switches.
-      const hub = TRANSIT_HUBS[0];
+      const hub = TRANSIT_HUBS[0] ?? { x: 0, z: 0 };
       player.x = hub.x;
       player.z = hub.z;
     }

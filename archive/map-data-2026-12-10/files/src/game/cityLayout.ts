@@ -887,83 +887,14 @@ export function districtAt(x: number, z: number): CityDistrict {
 }
 
 /**
- * Human-readable street / district label for the HUD and the city map.
- * District context is what lets a player know where they are, so it is always
- * present: `M St & 15th St · Civic Core`.
+ * Human-readable label for the HUD and the city map.
+ *
+ * The city map has been deleted and archived, so there are no streets or
+ * districts to report. The coordinate helpers in this module are kept because
+ * the suite entrance and the walking code still use them.
  */
-export function getCityLocationLabel(x: number, z: number): string {
-  const u = worldToU(x, z);
-  const { uLines, zLines, uHalfWidths, zHalfWidths } = CITY_LAYOUT;
-
-  let nearestCol = 0;
-  let minUDist = Infinity;
-  for (let i = 0; i < uLines.length; i++) {
-    const d = Math.abs(u - uLines[i]);
-    if (d < minUDist) {
-      minUDist = d;
-      nearestCol = i;
-    }
-  }
-
-  let nearestRow = 0;
-  let minZDist = Infinity;
-  for (let j = 0; j < zLines.length; j++) {
-    const d = Math.abs(z - zLines[j]);
-    if (d < minZDist) {
-      minZDist = d;
-      nearestRow = j;
-    }
-  }
-
-  // Include the sidewalk, so a pad beside M Street still reads as M Street.
-  const onDiag = minUDist <= uHalfWidths[nearestCol] + 3.4;
-  const onHoriz = minZDist <= zHalfWidths[nearestRow] + 3.4;
-  const letterName = `${DIAGONAL_LETTERS[nearestCol]} St`;
-  const numName = ordinalStreet(nearestRow + 1);
-  const campus = CITY_LAYOUT.airportCampus;
-  const onCampus = u >= campus.u0 && u <= campus.u1 && z >= campus.z0 && z <= campus.z1;
-  const district = onCampus ? 'Airport' : districtAt(x, z).shortName;
-
-  const crossing = onDiag && onHoriz
-    ? `${letterName} & ${numName}`
-    : onDiag
-      ? `${letterName} near ${numName}`
-      : onHoriz
-        ? `${numName} near ${letterName}`
-        : `Near ${letterName} & ${numName}`;
-
-  const block = CITY_LAYOUT.blocks.find(
-    (entry) => u >= entry.uMin && u <= entry.uMax && z >= entry.zMin && z <= entry.zMax
-  );
-  const place = onCampus
-    ? 'TheCity Airport'
-    : block?.kind === 'loft_hotel'
-      ? 'LoftLife Meridian'
-      : block?.kind === 'clothing_store'
-          ? 'LoftLife Threads'
-          : block?.kind === 'loft_plaza'
-            ? 'LoftLife Plaza'
-            : null;
-
-  // Inside the Meridian precinct the cross streets are retired: name the
-  // building by its arrival address (the forecourt on 26th St) instead.
-  const mp = CITY_LAYOUT.meridianPrecinct;
-  if (u >= mp.uMin && u <= mp.uMax && z >= mp.zMin && z <= mp.zMax) {
-    return `LoftLife Meridian · ${meridianAddress()} · ${district}`;
-  }
-
-  return place ? `${place} · ${crossing} · ${district}` : `${crossing} · ${district}`;
-}
-
-/** The Meridian's street address: the forecourt street and the nearest lettered street to the doors. */
-function meridianAddress(): string {
-  const door = CITY_LAYOUT.loftDoorPos;
-  const doorU = worldToU(door.x, door.z);
-  let col = 0;
-  for (let i = 1; i < CITY_LAYOUT.uLines.length; i++) {
-    if (Math.abs(doorU - CITY_LAYOUT.uLines[i]) < Math.abs(doorU - CITY_LAYOUT.uLines[col])) col = i;
-  }
-  return `${MERIDIAN_SITE.streets.north} & ${DIAGONAL_LETTERS[col]} St`;
+export function getCityLocationLabel(_x: number, _z: number): string {
+  return 'TheCity';
 }
 
 /** Short place name plus one line of context, so the phone HUD never clips the name. */

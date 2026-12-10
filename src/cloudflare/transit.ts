@@ -68,15 +68,13 @@ export type TravelDestination = CityTravelDestination | WorldTravelDestination;
 
 export const TRANSIT_LINES = SHARED_TRANSIT_LINES as TransitLine[];
 
-import { CITY_LANDMARKS } from '../../shared/city-landmarks.mjs';
-
 export const CITY_TRAVEL_DESTINATIONS: CityTravelDestination[] = [
   {
     id: 'city-plaza',
     label: 'LoftLife Plaza',
     kind: 'city',
     location: 'world',
-    spawn: { x: CITY_LANDMARKS.plaza.arrival.x, z: CITY_LANDMARKS.plaza.arrival.z, yaw: Math.PI },
+    spawn: { x: 0, z: 0, yaw: Math.PI },
     blurb: 'The downtown civic plaza and LoftLife Tower.',
   },
   {

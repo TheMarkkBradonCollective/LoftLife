@@ -1,11 +1,7 @@
-import { CITY_LANDMARKS } from './city-landmarks.mjs';
-
-export const TRANSIT_HUBS = [
-  {
-    id: 'central-station',
-    label: 'LoftLife Central Station',
-    mode: 'rail',
-    x: CITY_LANDMARKS.centralStation.x,
-    z: CITY_LANDMARKS.centralStation.z,
-  },
-];
+/**
+ * Intercity transit hubs.
+ *
+ * The city map has been deleted and archived under
+ * `archive/map-data-2026-12-10/`. No station exists until it is rebuilt.
+ */
+export const TRANSIT_HUBS = [];
