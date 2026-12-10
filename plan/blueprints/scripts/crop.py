@@ -41,7 +41,7 @@ PAGES = [
     "the-promenade-l1-east-hall-v1.png",
     "the-promenade-l2-west-hall-v1.png",
     "the-promenade-l2-east-hall-v1.png",
-    "the-promenade-loft-room-v3.png",
+    "the-promenade-loft-room-v4.png",
     "the-promenade-shop-room-v2.png",
     "the-promenade-shop-room-big-v2.png",
 ]
@@ -99,10 +99,15 @@ def crop(path, out_path):
     if not found:
         raise SystemExit("no walls found in " + path)
 
-    x0 = max(0, min(b[1] for b in found) - MARGIN)
-    y0 = max(0, min(b[2] for b in found) - MARGIN)
-    x1 = min(im.width, max(b[3] for b in found) + MARGIN)
-    y1 = min(im.height, max(b[4] for b in found) + MARGIN)
+    x0 = min(b[1] for b in found) - MARGIN
+    y0 = min(b[2] for b in found) - MARGIN
+    x1 = max(b[3] for b in found) + MARGIN
+    y1 = max(b[4] for b in found) + MARGIN
+
+    x0 = max(0, x0)
+    y0 = max(0, y0)
+    x1 = min(im.width, x1)
+    y1 = min(im.height, y1)
 
     out = im.crop((x0, y0, x1, y1))
     out.save(out_path)
