@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { drawCityMap } from './cityMapDraw';
-import { GRID_SIZE } from '../game/catalog';
+import { ROOM_WIDTH, ROOM_DEPTH } from '../game/catalog';
 import type { PlacedItem } from '../game/types';
 
 /** Live room plan: boundary, placed furniture and the player's own marker. */
@@ -17,24 +17,24 @@ export const SuiteMiniMap: React.FC<{
       if (!canvas || !ctx) return;
       const size = canvas.width;
       const pad = 18;
-      const scale = (size - pad * 2) / GRID_SIZE;
+      const scale = (size - pad * 2) / Math.max(ROOM_WIDTH, ROOM_DEPTH);
       const px = (gx: number) => pad + gx * scale;
       ctx.clearRect(0, 0, size, size);
       ctx.fillStyle = 'rgb(26,31,53)';
       ctx.fillRect(0, 0, size, size);
       ctx.strokeStyle = 'rgba(244, 114, 182, 0.55)';
       ctx.lineWidth = 2;
-      ctx.strokeRect(pad, pad, GRID_SIZE * scale, GRID_SIZE * scale);
+      ctx.strokeRect(pad, pad + (ROOM_DEPTH - ROOM_WIDTH) * scale / 2, ROOM_WIDTH * scale, ROOM_DEPTH * scale);
       ctx.strokeStyle = 'rgba(148,184,158,0.18)';
       ctx.lineWidth = 1;
-      for (let i = 1; i < GRID_SIZE; i += 2) {
+      for (let i = 1; i < Math.max(ROOM_WIDTH, ROOM_DEPTH); i += 2) {
         ctx.beginPath();
         ctx.moveTo(px(i), pad);
-        ctx.lineTo(px(i), pad + GRID_SIZE * scale);
+        ctx.lineTo(px(i), pad + (ROOM_DEPTH + ROOM_WIDTH) * scale / 2);
         ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(pad, px(i));
-        ctx.lineTo(pad + GRID_SIZE * scale, px(i));
+        ctx.lineTo(pad + ROOM_WIDTH * scale, px(i));
         ctx.stroke();
       }
       for (const item of items) {
@@ -44,8 +44,8 @@ export const SuiteMiniMap: React.FC<{
       }
       ctx.globalAlpha = 1;
       const pose = playerPoseRef.current;
-      const x = px(Math.max(0, Math.min(GRID_SIZE, pose.x + GRID_SIZE / 2)));
-      const z = px(Math.max(0, Math.min(GRID_SIZE, pose.z + GRID_SIZE / 2)));
+      const x = px((ROOM_WIDTH - ROOM_DEPTH) * 0.5 + Math.max(0, Math.min(ROOM_WIDTH, pose.x + ROOM_WIDTH / 2)));
+      const z = px(Math.max(0, Math.min(ROOM_DEPTH, pose.z + ROOM_DEPTH / 2)));
       ctx.save();
       ctx.translate(x, z);
       ctx.rotate(-pose.yaw);
