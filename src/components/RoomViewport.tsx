@@ -147,7 +147,6 @@ import {
   isMainWorldPosWalkable,
   resolveCityCameraScale,
 } from '../game/worldBuilder';
-import { CITY_CAPTURE_SHOTS, parseCaptureShotId } from '../game/cityCaptureSpawns';
 import { createCityPostFX, type CityPostFX } from '../game/cityPostProcessing';
 import { applyCityEnvironment, type CityEnvironment } from '../game/cityEnvironment';
 import { onCityAssetsIdle } from '../game/cityPbr';
@@ -760,23 +759,6 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
   // Which side of the arrival building the isometric camera should sit on.
   // The airport faces north; the hotel and clothing store face south.
   const cityArrivalViewRef = useRef<'hotel' | 'airport' | 'store'>('hotel');
-  const cityCaptureCameraRef = useRef<{
-    x: number;
-    y: number;
-    z: number;
-    focus?: { x: number; y: number; z: number };
-  } | null>(null);
-  useEffect(() => {
-    const shot = parseCaptureShotId(devCaptureSpawn);
-    if (!shot) return;
-    citySpawnTargetRef.current = {
-      x: CITY_CAPTURE_SHOTS[shot].x,
-      z: CITY_CAPTURE_SHOTS[shot].z,
-    };
-    cityArrivalViewRef.current =
-      shot === 'airport' ? 'airport' : shot === 'store' ? 'store' : 'hotel';
-    cityCaptureCameraRef.current = CITY_CAPTURE_SHOTS[shot].camera ?? null;
-  }, [devCaptureSpawn]);
   const [webglError, setWebglError] = useState(false);
   // Thin outlines for every selected piece (multi-select).
   const selectionHelpersRef = useRef<Map<string, THREE.BoxHelper>>(new Map());
@@ -7340,58 +7322,36 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       h.keyLight.shadow.camera.top = d;
       h.keyLight.shadow.camera.bottom = -d;
       h.keyLight.shadow.camera.updateProjectionMatrix();
-      // A scripted capture camera may be used from either view mode: QA needs
-      // to frame the whole building, not just the play camera.
-      const captureShot = parseCaptureShotId(
-        new URLSearchParams(window.location.search).get('shot')
-      );
-      const scripted = captureShot ? CITY_CAPTURE_SHOTS[captureShot].camera ?? null : null;
-      if (vm === 'isometric' || scripted) {
-        // Hotel: look from the open west forecourt (the airport terminal is
-        // immediately south/east of it). Airport: look from the north drop-off
-        // toward the terminal. Store: look from the south sidewalk.
+      if (vm === 'isometric') {
+        // Hotel: look from the open west forecourt. Airport: look from the
+        // north drop-off toward the terminal. Store: look from the south
+        // sidewalk.
         const arrivalView = cityArrivalViewRef.current;
         cityArrivalViewRef.current = 'hotel';
         const focus = new THREE.Vector3(spawnX, 0.9, spawnZ);
-        if (scripted) {
-          h.captureCameraLock = true;
-          // A wide establishing shot sits well beyond the play orbit; let the
-          // controls and fog reach it so the frame is what the shot asks for.
-          h.controls.maxDistance = 480;
-          fog.near = 260;
-          fog.far = 900;
-          h.cameraAnim.pos.set(scripted.x, scripted.y, scripted.z);
-          if (scripted.focus) {
-            h.cameraAnim.target.set(scripted.focus.x, scripted.focus.y, scripted.focus.z);
-          } else {
-            h.cameraAnim.target.copy(focus);
-          }
-          h.cameraAnim.active = true;
-        } else {
-          h.captureCameraLock = false;
-          const desired =
-            arrivalView === 'airport'
-              ? new THREE.Vector3(spawnX, 15.5, spawnZ - 18)
-              : arrivalView === 'store'
-              ? new THREE.Vector3(spawnX, 15.5, spawnZ + 16)
-              : new THREE.Vector3(spawnX - 13, 15.5, spawnZ + 7);
-          // Pull the camera in front of the first façade between it and the
-          // player, so a dense block or the adjacent terminal can never leave
-          // the player staring at the inside of a wall.
-          const clear = resolveCityCameraScale(
-            spawnX,
-            1.4,
-            spawnZ,
-            desired.x,
-            desired.y,
-            desired.z,
-            h.mainWorld.cameraOccluders
-          );
-          desired.sub(focus).multiplyScalar(Math.max(0.3, clear)).add(focus);
-          h.cameraAnim.pos.copy(desired);
-          h.cameraAnim.target.copy(focus);
-          h.cameraAnim.active = true;
-        }
+        h.captureCameraLock = false;
+        const desired =
+          arrivalView === 'airport'
+            ? new THREE.Vector3(spawnX, 15.5, spawnZ - 18)
+            : arrivalView === 'store'
+            ? new THREE.Vector3(spawnX, 15.5, spawnZ + 16)
+            : new THREE.Vector3(spawnX - 13, 15.5, spawnZ + 7);
+        // Pull the camera in front of the first façade between it and the
+        // player, so a dense block or the adjacent terminal can never leave
+        // the player staring at the inside of a wall.
+        const clear = resolveCityCameraScale(
+          spawnX,
+          1.4,
+          spawnZ,
+          desired.x,
+          desired.y,
+          desired.z,
+          h.mainWorld.cameraOccluders
+        );
+        desired.sub(focus).multiplyScalar(Math.max(0.3, clear)).add(focus);
+        h.cameraAnim.pos.copy(desired);
+        h.cameraAnim.target.copy(focus);
+        h.cameraAnim.active = true;
       }
       propsRef.current.onCityStreetChange?.(getCityLocationLabel(spawnX, spawnZ));
       propsRef.current.onEmoteChange('idle');

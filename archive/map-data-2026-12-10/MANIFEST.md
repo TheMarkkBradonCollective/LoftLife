@@ -30,6 +30,10 @@ All outdoor map content and the modules that built it:
   with an empty-surface map.
 - `src/components/CityMapModal.tsx` — the landmark, district, transit and
   destination lists. Replaced with the empty map plus the hotel directory.
+- `src/game/cityCrowd.ts`, `shared/city-crowd.mjs` and
+  `server/test/city-crowd.test.mjs` — the unwired sidewalk crowd and its test.
+- `src/game/cityTraffic.ts` — the unwired ambient traffic system.
+- `src/game/cityCaptureSpawns.ts` — the development capture positions.
 
 ## Snapshot kept for reference (not deleted)
 
@@ -44,9 +48,6 @@ They are copied here so the old layout can be restored or compared:
   `shared/airport-layout.mjs`, `shared/meridian-parcel.mjs`,
   `shared/transit-lines.mjs`, `shared/city-street-lines.mjs` — generated
   coordinates and layouts.
-- `src/game/cityCrowd.ts`, `src/game/cityTraffic.ts`,
-  `src/game/cityCaptureSpawns.ts` — unwired crowd/traffic systems and the
-  development capture positions.
 
 ## What still works
 
