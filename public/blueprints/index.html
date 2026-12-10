@@ -88,11 +88,6 @@
     </footer>
 
     <script>
-      const shops = Array.from({ length: 17 }, (_, i) => {
-        const n = String(i + 1).padStart(2, "0");
-        return ["Shop " + (i + 1), "Default shop, 12 x 10, cap 18", "the-promenade-shop-" + n + ".png"];
-      });
-
       const groups = [
         {
           name: "Whole building",
@@ -145,8 +140,10 @@
         {
           name: "Rooms",
           pages: [
-            ["Loft room, L3 to L9", "10 x 10, cap 15, door 4 wide centred", "the-promenade-loft-room-v3.png"],
-          ].concat(shops),
+            ["Loft room, L3 to L9", "One form for all 16 twins: 10 x 10, cap 15, door 4 wide centred", "the-promenade-loft-room-v3.png"],
+            ["Shop room, default", "One form for 14 shops: 12 x 10, cap 18, door 4 wide", "the-promenade-shop-room-v1.png"],
+            ["Shop room, big", "One form for shops 4, 9 and 14: 16 x 10, cap 24, double door 8 wide", "the-promenade-shop-room-big-v1.png"],
+          ],
         },
       ];
 
