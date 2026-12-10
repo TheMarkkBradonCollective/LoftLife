@@ -7,9 +7,7 @@
  * is no walkable gap behind it. A flood fill must still reach both doors.
  */
 import { GRID_SIZE, getCatalogItem } from './catalog';
-import { SUITE_BATHROOM } from './bathroomLayout';
 import { getEffectiveSize } from './gridMath';
-import { SUITE_CLOSET_BLOCK } from './suiteFixtures';
 import type { PlacedItem } from './types';
 import { fixtureRole, isLampOnHost } from '../../shared/light-fixtures.mjs';
 
@@ -41,28 +39,8 @@ function itemRect(item: PlacedItem): Rect | null {
   return { x0, z0, x1: x0 + ew, z1: z0 + ed };
 }
 
-function fixtureRect(x: number, z: number, hw: number, hd: number): Rect {
-  return { x0: x - hw, z0: z - hd, x1: x + hw, z1: z + hd };
-}
-
-const BATHROOM_RECT: Rect = {
-  x0: 3.25,
-  z0: -6.72,
-  x1: 6.85,
-  z1: -3.15,
-};
-
-const CLOSET_RECT = fixtureRect(
-  SUITE_CLOSET_BLOCK.x,
-  SUITE_CLOSET_BLOCK.z,
-  SUITE_CLOSET_BLOCK.hw,
-  SUITE_CLOSET_BLOCK.hd
-);
-
-/** Just inside the west suite door (z = 5). */
-const SUITE_DOOR: Rect = { x0: -6.95, z0: 4.45, x1: -5.7, z1: 5.55 };
-/** Just outside the bathroom door, on the room side of the north opening. */
-const BATH_DOOR: Rect = { x0: 4.45, z0: -3.2, x1: 5.65, z1: -2.15 };
+/** The single centered 4-unit south-wall doorway. */
+const SUITE_DOOR: Rect = { x0: -2.05, z0: 4.45, x1: 2.05, z1: 5.55 };
 
 function gapToWall(rect: Rect): number {
   return Math.min(rect.x0 + HALF, HALF - rect.x1, rect.z0 + HALF, HALF - rect.z1);
@@ -76,8 +54,6 @@ function gapBetween(a: Rect, b: Rect): number {
 
 function cellBlocked(items: Rect[], gx: number, gz: number): boolean {
   const cell: Rect = { x0: -HALF + gx, z0: -HALF + gz, x1: -HALF + gx + 1, z1: -HALF + gz + 1 };
-  if (rectsOverlap(cell, BATHROOM_RECT, 0)) return true;
-  if (rectsOverlap(cell, CLOSET_RECT, 0)) return true;
   return items.some((rect) => rectsOverlap(cell, rect, 0.05));
 }
 
@@ -147,13 +123,7 @@ export function validateRoomLayout(items: PlacedItem[]): LayoutIssue[] {
       }
     }
     const { item, rect } = placed[i];
-    if (rectsOverlap(rect, BATHROOM_RECT)) {
-      issues.push({ code: 'bathroom', message: `${item.catalogId} intersects the bathroom` });
-    }
-    if (rectsOverlap(rect, CLOSET_RECT)) {
-      issues.push({ code: 'closet', message: `${item.catalogId} intersects the closet` });
-    }
-    if (rectsOverlap(rect, SUITE_DOOR) || rectsOverlap(rect, BATH_DOOR)) {
+    if (rectsOverlap(rect, SUITE_DOOR)) {
       issues.push({ code: 'door', message: `${item.catalogId} blocks a doorway` });
     }
     const sittable = Boolean(getCatalogItem(item.catalogId)?.sittable);
@@ -173,9 +143,6 @@ export function validateRoomLayout(items: PlacedItem[]): LayoutIssue[] {
   const rects = placed.map((entry) => entry.rect);
   if (!reachable(rects, SUITE_DOOR)) {
     issues.push({ code: 'unreachable', message: 'the suite door cannot be reached' });
-  }
-  if (!reachable(rects, BATH_DOOR)) {
-    issues.push({ code: 'unreachable', message: 'the bathroom door cannot be reached' });
   }
   return issues;
 }
