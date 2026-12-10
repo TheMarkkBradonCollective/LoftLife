@@ -1,8 +1,7 @@
 """Draw the elevator blueprint.
 
-Same design as every other page: title, big plan, notes, ALL THE FACTS,
-legend and scale. The plan is the car. Below it is a chart that shows which
-lift stops at which floor.
+Same design as the room pages: black and white, walls, the door and a thin
+panel box on the wall line. No spots, no light, no colour.
 """
 
 from PIL import Image, ImageDraw, ImageFont
@@ -11,19 +10,15 @@ from plan_facts import draw_facts
 
 S = 60
 OX, OY = 200, 250
-W, H = 1060, 1600
+W, H = 1060, 1560
 
 BG = (255, 255, 255)
 INK = (38, 40, 46)
 WALL = (44, 47, 55)
 GREY = (90, 92, 100)
-F_OPEN = (253, 251, 246)
-F_LAMP = (250, 240, 208)
-ACCENT = (176, 92, 58)
-LIFT = (70, 84, 104)
+F_FLOOR = (253, 251, 246)
 BAND = (246, 244, 239)
 LINE = (206, 202, 194)
-SPOT = (198, 210, 226)
 
 FLOORS = ["ROOF (R)", "L9", "L8", "L7", "L6", "L5", "L4", "L3", "L2", "L1", "LL"]
 UPPER = {"ROOF (R)", "L9", "L8", "L7", "L6", "L5", "L4", "L3"}
@@ -66,38 +61,30 @@ d.text((130, 118), "Eleven lifts in four banks. The chart shows which bank stops
        font=font(17), fill=GREY)
 d.text((950, 58), "BLUEPRINTS", font=font(15, True), fill=(150, 146, 136), anchor="ra")
 
-# --- the car -----------------------------------------------------------
-box(d, 0, 0, 11, 6, fill=F_OPEN, outline=WALL, width=5)
+# --- the car: walls, door, panel --------------------------------------
+box(d, 0, 0, 11, 6, fill=F_FLOOR, outline=WALL, width=6)
 
-# lift doors, 4 wide, centred on the south wall: two leaves, like the floors
-box(d, 3.5, 5.5, 7.5, 6.5, fill=F_OPEN, outline=LIFT, width=2)
-d.line([px(3.5), py(5.8), px(5.25), py(5.8)], fill=LIFT, width=3)
-d.line([px(5.75), py(5.8), px(7.5), py(5.8)], fill=LIFT, width=3)
+# door: 4 wide, centred in the south wall. Two leaves, closed.
+d.rectangle([px(3.5), py(5.6), px(7.5), py(6.4)], fill=BG)
+d.line([px(3.5), py(6), px(5.4), py(6)], fill=INK, width=3)
+d.line([px(5.6), py(6), px(7.5), py(6)], fill=INK, width=3)
 
-# ceiling light
-box(d, 4.5, 0.5, 6.5, 1.3, fill=F_LAMP, outline=(206, 190, 140), width=2)
+# panel: a thin box on the wall line, just east of the door
+d.rectangle([px(7.9), py(5.6), px(8.7), py(6.4)], fill=BG)
+box(d, 7.9, 5.85, 8.7, 6.15, fill=BG, outline=INK, width=2)
 
-# control panel on the east wall
-box(d, 10.2, 2.3, 10.8, 3.7, fill=ACCENT, outline=(140, 70, 42), width=2)
-
-# 10 standing spots, 2 rows of 5
-for row_y in (2.7, 4.4):
-    for i in range(5):
-        cxs = 1.5 + i * 1.9
-        d.ellipse([px(cxs) - 18, py(row_y) - 18, px(cxs) + 18, py(row_y) + 18],
-                  fill=SPOT, outline=(120, 136, 158), width=2)
-
-d.text((px(5.5), py(7.2)), "CAR  11 x 6  -  CAP 10", font=font(15, True),
-       fill=(120, 116, 104), anchor="mm")
+# labels
+d.text((px(5.5), py(2.6)), "LIFT CAR  11 x 6", font=font(20, True), fill=(150, 146, 136), anchor="mm")
+d.text((px(5.5), py(4.2)), "CAP 10", font=font(15, True), fill=(150, 146, 136), anchor="mm")
 
 # --- the chart ---------------------------------------------------------
-CY = 750
+CY = 720
 ROW = 22
 COLS = [430, 570, 710, 850]
 
 d.text((130, CY - 26), "WHICH LIFT STOPS WHERE", font=font(13, True), fill=(150, 146, 136))
 for (name, _), x in zip(BANKS, COLS):
-    d.text((x, CY), name, font=font(13, True), fill=LIFT, anchor="ma")
+    d.text((x, CY), name, font=font(13, True), fill=INK, anchor="ma")
 
 y = CY + 24
 for i, floor in enumerate(FLOORS):
@@ -106,7 +93,7 @@ for i, floor in enumerate(FLOORS):
     d.text((140, y + 3), floor, font=font(13, True), fill=INK)
     for (name, stops), x in zip(BANKS, COLS):
         if stops(floor):
-            d.ellipse([x - 6, y + 4, x + 6, y + 16], fill=LIFT)
+            d.ellipse([x - 6, y + 4, x + 6, y + 16], fill=INK)
         else:
             d.line([x - 6, y + 10, x + 6, y + 10], fill=(206, 202, 194), width=2)
     y += ROW
@@ -123,9 +110,8 @@ ny = y + 74
 notes = [
     "The car is a room that moves: 11 x 6, 66 square units, 10 players.",
     "The door is 4 wide and sits in the middle of one long wall. Every floor page uses the same 4.",
-    "The panel is on the east wall, by the door. Players pick a floor there.",
-    "The light is in the ceiling. The car is never dark.",
-    "10 standing spots: 2 rows of 5. A full car leaves 10 players behind.",
+    "The panel is a thin box on the wall line, next to the door. Players pick a floor there.",
+    "10 players stand in the car. A full car leaves 10 players behind.",
     "4 cars in the lobby move 40 players a trip. A full L1 is 1,450 players.",
 ]
 for line in notes:
@@ -137,6 +123,7 @@ ny = draw_facts(d, 130, ny + 14, [
     ("Car", "11 x 6 units, 66 square units"),
     ("Capacity", "10 players, 6.6 square units each"),
     ("Door", "4 wide, double sliding, centred on one long wall"),
+    ("Panel", "Thin box on the wall line, next to the door"),
     ("Banks", "E1-E4, E5-E8, E10, E11"),
     ("Stops", "E1-E4: LL to roof. E5-E8: L3 to L9 and the roof. E10, E11: L1 and L2"),
     ("Cars", "11 in all: 4 + 4 + 1 + 1"),
@@ -146,13 +133,7 @@ ny = draw_facts(d, 130, ny + 14, [
 # --- legend and scale --------------------------------------------------
 ly = ny + 24
 sw = 22
-items = [
-    ("Wall", WALL),
-    ("Lift doors", (214, 222, 232)),
-    ("Panel", ACCENT),
-    ("Light", F_LAMP),
-    ("Standing spot", SPOT),
-]
+items = [("Wall", WALL), ("Door", INK), ("Panel", BG)]
 x = 130
 for name, col in items:
     d.rectangle([x, ly, x + sw, ly + sw], fill=col, outline=(120, 120, 126), width=2)
@@ -165,5 +146,5 @@ d.line([130, sy - 6, 130, sy + 6], fill=INK, width=3)
 d.line([130 + 5 * S, sy - 6, 130 + 5 * S, sy + 6], fill=INK, width=3)
 d.text((130 + 5 * S + 12, sy - 10), "5 units", font=font(15), fill=INK)
 
-img.save("files/the-promenade-elevator-v2.png")
+img.save("files/the-promenade-elevator-v3.png")
 print("saved elevator", img.size)
