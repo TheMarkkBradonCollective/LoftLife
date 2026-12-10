@@ -1,0 +1,311 @@
+"""Draw the whole building on one sheet.
+
+Every floor is drawn whole: the main room, its wings and its back halls.
+The roof is at the top and the LL at the bottom, so the sheet reads like the
+building itself. One scale for every floor.
+"""
+
+from PIL import Image, ImageDraw, ImageFont
+
+S = 2.2
+OX, OY = 380, 250
+W, H = 1500, 3000
+
+BG = (255, 255, 255)
+INK = (38, 40, 46)
+WALL = (44, 47, 55)
+GREY = (90, 92, 100)
+F_OPEN = (253, 251, 246)
+LIFT = (70, 84, 104)
+BAND = (246, 244, 239)
+DIM = (150, 146, 136)
+
+GAP = 8          # units between floors
+MID = 220        # the building centre line, in units
+
+# name, width, height, note, kind
+FLOORS = [
+    ("ROOF (R)", 92, 80, "92 x 80   cap 1,110", "roof"),
+    ("L9", 80, 80, "80 x 80   cap 970", "loft"),
+    ("L8", 80, 80, "80 x 80   cap 970", "loft"),
+    ("L7", 80, 80, "80 x 80   cap 970", "loft"),
+    ("L6", 80, 80, "80 x 80   cap 970", "loft"),
+    ("L5", 80, 80, "80 x 80   cap 970", "loft"),
+    ("L4", 80, 80, "80 x 80   cap 970", "loft"),
+    ("L3", 80, 80, "80 x 80   cap 970", "loft"),
+    ("L2", 440, 160, "440 x 160   cap 1,450 + wings + halls", "l2"),
+    ("L1", 440, 80, "440 x 80   cap 1,450 + wings + halls", "l1"),
+    ("LL", 80, 80, "80 x 80   cap 250", "ll"),
+]
+
+
+def font(size, bold=False):
+    try:
+        return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", size)
+    except OSError:
+        return ImageFont.load_default(size)
+
+
+class Sheet:
+    """Draw one floor. x0, y0 is the top left corner, in units."""
+
+    def __init__(self, d, x0, y0):
+        self.d = d
+        self.x0 = x0
+        self.y0 = y0
+
+    def px(self, u):
+        return OX + (self.x0 + u) * S
+
+    def py(self, v):
+        return OY + (self.y0 + v) * S
+
+    def box(self, x0, y0, x1, y1, fill=None, outline=None, width=2):
+        self.d.rectangle([self.px(x0), self.py(y0), self.px(x1), self.py(y1)],
+                         fill=fill, outline=outline, width=width)
+
+    def wall_v(self, x, y0, y1, gaps):
+        cur = y0
+        for c, w in sorted(gaps):
+            a, b = c - w / 2.0, c + w / 2.0
+            if a > cur:
+                self.d.line([self.px(x), self.py(cur), self.px(x), self.py(a)], fill=WALL, width=3)
+            cur = b
+        if cur < y1:
+            self.d.line([self.px(x), self.py(cur), self.px(x), self.py(y1)], fill=WALL, width=3)
+
+    def wall_h(self, y, x0, x1, gaps):
+        cur = x0
+        for c, w in sorted(gaps):
+            a, b = c - w / 2.0, c + w / 2.0
+            if a > cur:
+                self.d.line([self.px(cur), self.py(y), self.px(a), self.py(y)], fill=WALL, width=3)
+            cur = b
+        if cur < x1:
+            self.d.line([self.px(cur), self.py(y), self.px(x1), self.py(y)], fill=WALL, width=3)
+
+    def door_v(self, c, w, x, into):
+        hinge = c - w / 2.0
+        self.d.line([self.px(x), self.py(hinge), self.px(x + into * w), self.py(hinge)],
+                    fill=INK, width=1)
+        bb = [self.px(x - w), self.py(hinge - w), self.px(x + w), self.py(hinge + w)]
+        if into > 0:
+            self.d.arc(bb, 0, 90, fill=INK, width=1)
+        else:
+            self.d.arc(bb, 90, 180, fill=INK, width=1)
+
+    def door_h(self, c, w, y, into):
+        hinge = c - w / 2.0
+        self.d.line([self.px(hinge), self.py(y), self.px(hinge), self.py(y + into * w)],
+                    fill=INK, width=1)
+        bb = [self.px(hinge - w), self.py(y - w), self.px(hinge + w), self.py(y + w)]
+        if into > 0:
+            self.d.arc(bb, 0, 90, fill=INK, width=1)
+        else:
+            self.d.arc(bb, 270, 360, fill=INK, width=1)
+
+    def double_v(self, c, w, x, into):
+        half = w / 2.0
+        arcs = [(0, 90), (270, 360)] if into > 0 else [(90, 180), (180, 270)]
+        for hinge, (a0, a1) in zip((c - half, c + half), arcs):
+            self.d.line([self.px(x), self.py(hinge), self.px(x + into * half), self.py(hinge)],
+                        fill=INK, width=1)
+            self.d.arc([self.px(x - half), self.py(hinge - half),
+                        self.px(x + half), self.py(hinge + half)], a0, a1, fill=INK, width=1)
+
+    def double_h(self, c, w, y, into):
+        half = w / 2.0
+        arcs = [(0, 90), (90, 180)] if into > 0 else [(270, 360), (180, 270)]
+        for hinge, (a0, a1) in zip((c - half, c + half), arcs):
+            self.d.line([self.px(hinge), self.py(y), self.px(hinge), self.py(y + into * half)],
+                        fill=INK, width=1)
+            self.d.arc([self.px(hinge - half), self.py(y - half),
+                        self.px(hinge + half), self.py(y + half)], a0, a1, fill=INK, width=1)
+
+    def lift_v(self, c, x, into):
+        half = 2.0
+        self.box(x - 0.7, c - half, x + 0.7, c + half, fill=F_OPEN, outline=LIFT, width=1)
+        lx = x + into * 1.1
+        self.d.line([self.px(lx), self.py(c - half), self.px(lx), self.py(c - 0.25)], fill=LIFT, width=2)
+        self.d.line([self.px(lx), self.py(c + 0.25), self.px(lx), self.py(c + half)], fill=LIFT, width=2)
+
+    def lift_h(self, c, y, into):
+        half = 2.0
+        self.box(c - half, y - 0.7, c + half, y + 0.7, fill=F_OPEN, outline=LIFT, width=1)
+        ly = y + into * 1.1
+        self.d.line([self.px(c - half), self.py(ly), self.px(c - 0.25), self.py(ly)], fill=LIFT, width=2)
+        self.d.line([self.px(c + 0.25), self.py(ly), self.px(c + half), self.py(ly)], fill=LIFT, width=2)
+
+
+def draw_ll(d, x0, y0):
+    s = Sheet(d, x0, y0)
+    s.box(0, 0, 80, 80, fill=F_OPEN)
+    north = [(8, 4), (24, 4), (40, 8), (56, 4), (72, 4)]
+    west = [(12.8, 4), (26.4, 4), (40, 8), (53.6, 4), (67.2, 4)]
+    east = [(12.8, 4), (26.4, 4), (40, 8), (53.6, 4), (67.2, 4)]
+    south = [(10, 4), (70, 4)]
+    s.wall_h(0, 0, 80, north)
+    s.wall_v(0, 0, 80, west)
+    s.wall_v(80, 0, 80, east)
+    s.wall_h(80, 0, 80, south + [(c, 4) for c in (20.5, 33.5, 46.5, 59.5)])
+    for c, w in north:
+        (s.double_h if w > 4 else s.door_h)(c, w, 0, 1)
+    for c, w in west:
+        (s.double_v if w > 4 else s.door_v)(c, w, 0, 1)
+    for c, w in east:
+        (s.double_v if w > 4 else s.door_v)(c, w, 80, -1)
+    for c, w in south:
+        s.door_h(c, w, 80, -1)
+    for c in (20.5, 33.5, 46.5, 59.5):
+        s.lift_h(c, 80, -1)
+
+
+def draw_lobby(d, x0, y0, north_wing):
+    """L1 and L2: hall, wing, lobby, wing, hall. L2 adds the north wing."""
+    s = Sheet(d, x0, y0)
+    s.box(0, 0, 440, 80, fill=F_OPEN)
+    if north_wing:
+        # The north wing sits on top of the lobby only: 160 to 280.
+        s.box(160, -80, 280, 0, fill=F_OPEN)
+        s.wall_h(-80, 160, 280, [])
+        s.wall_v(160, -80, 0, [])
+        s.wall_v(280, -80, 0, [])
+
+    # The four walls of the whole floor.
+    if north_wing:
+        s.wall_h(0, 0, 440, [(180, 8), (220, 8), (260, 8)])
+    else:
+        s.wall_h(0, 0, 440, [(220, 12)])
+    s.wall_h(80, 0, 440, [(c, 4) for c in (200.5, 213.5, 226.5, 239.5)])
+    s.wall_v(0, 0, 80, [(40, 4)])
+    s.wall_v(440, 0, 80, [(40, 4)])
+
+    # Inner walls: hall | wing | lobby | wing | hall.
+    s.wall_v(20, 0, 80, [(40, 8), (20, 4), (60, 4)])
+    s.wall_v(160, 0, 80, [(20, 8), (40, 8), (60, 8)])
+    s.wall_v(280, 0, 80, [(20, 8), (40, 8), (60, 8)])
+    s.wall_v(420, 0, 80, [(40, 8), (20, 4), (60, 4)])
+
+    # Hall doors into the wings.
+    s.double_v(40, 8, 20, -1)
+    for c in (20, 60):
+        s.door_v(c, 4, 20, -1)
+    s.double_v(40, 8, 420, 1)
+    for c in (20, 60):
+        s.door_v(c, 4, 420, 1)
+
+    # Wing doors into the lobby.
+    for c in (20, 40, 60):
+        s.double_v(c, 8, 160, 1)
+        s.double_v(c, 8, 280, -1)
+
+    # The lobby north wall: front doors on L1, the north wing doors on L2.
+    if north_wing:
+        for c in (180, 220, 260):
+            s.double_h(c, 8, 0, -1)
+    else:
+        s.double_h(220, 12, 0, 1)
+
+    # Lifts: E1 to E4 in the lobby, E10 and E11 in the halls.
+    for c in (200.5, 213.5, 226.5, 239.5):
+        s.lift_h(c, 80, -1)
+    s.lift_v(40, 0, 1)
+    s.lift_v(40, 440, -1)
+
+
+def draw_loft(d, x0, y0):
+    s = Sheet(d, x0, y0)
+    s.box(0, 0, 80, 80, fill=F_OPEN)
+    side = [(c, 4) for c in (5, 15, 25, 35, 45, 55, 65, 75)]
+    lifts = [(c, 4) for c in (20.5, 33.5, 46.5, 59.5)]
+    s.wall_h(0, 0, 80, lifts)
+    s.wall_h(80, 0, 80, lifts)
+    s.wall_v(0, 0, 80, side)
+    s.wall_v(80, 0, 80, side)
+    for c, w in side:
+        s.door_v(c, w, 0, 1)
+        s.door_v(c, w, 80, -1)
+    for c, w in lifts:
+        s.lift_h(c, 0, 1)
+        s.lift_h(c, 80, -1)
+
+
+def draw_roof(d, x0, y0):
+    s = Sheet(d, x0, y0)
+    s.box(0, 0, 92, 80, fill=F_OPEN)
+    lifts = [(c, 4) for c in (26.5, 39.5, 52.5, 65.5)]
+    s.wall_h(0, 0, 92, lifts)
+    s.wall_h(80, 0, 92, lifts)
+    s.wall_v(0, 0, 80, [])
+    s.wall_v(92, 0, 80, [])
+    for c, w in lifts:
+        s.lift_h(c, 0, 1)
+        s.lift_h(c, 80, -1)
+
+
+img = Image.new("RGB", (W, H), BG)
+d = ImageDraw.Draw(img)
+
+d.text((60, 46), "THE PROMENADE  -  THE WHOLE BUILDING", font=font(30, True), fill=INK)
+d.text((60, 92), "Every floor, drawn whole: the room, its wings and its halls on one line.",
+       font=font(17), fill=GREY)
+d.text((60, 118), "The roof is at the top and the LL at the bottom. One scale on every floor.",
+       font=font(17), fill=GREY)
+d.text((1440, 58), "BLUEPRINTS", font=font(15, True), fill=DIM, anchor="ra")
+
+y = 0
+for name, w, h, note, kind in FLOORS:
+    x0 = MID - w / 2.0
+    if kind == "ll":
+        draw_ll(d, x0, y)
+    elif kind == "l1":
+        draw_lobby(d, x0, y, north_wing=False)
+    elif kind == "l2":
+        draw_lobby(d, x0, y, north_wing=True)
+    elif kind == "loft":
+        draw_loft(d, x0, y)
+    else:
+        draw_roof(d, x0, y)
+
+    # Label in the left column, with a leader line to the floor.
+    ly = OY + (y + h / 2.0) * S
+    d.text((60, ly - 16), name, font=font(15, True), fill=INK)
+    d.text((60, ly + 2), note, font=font(12), fill=GREY)
+    d.line([60, ly + 22, OX + x0 * S - 8, ly + 22], fill=(214, 210, 202), width=1)
+
+    y += h + GAP
+
+# --- notes -------------------------------------------------------------
+ny = OY + (y + 10) * S
+notes = [
+    "L1 and L2 are 440 wide: hall 20, wing 140, lobby 120, wing 140, hall 20.",
+    "L2 also has a north wing, 120 x 80, on top of the lobby. That makes it 440 x 160.",
+    "The wings have three double doors into the lobby, and a double door and two single doors into the hall.",
+    "Lifts E1 to E4: lobby south wall, LL to roof. E5 to E8: north wall, L3 to L9 and the roof.",
+    "Lifts E10 and E11: in the back halls, L1 to L2 only.",
+    "L3 to L9: 16 loft rooms, 8 on the west wall and 8 on the east wall.",
+    "The roof is 92 x 80: it covers the loft rooms below, so it is wider than L3 to L9.",
+    "Caps: LL 250, L1 and L2 1,450, wings 1,690, halls 240, L3 to L9 970, roof 1,110.",
+]
+for line in notes:
+    d.text((60, ny), line, font=font(15), fill=GREY)
+    ny += 26
+
+# --- legend and scale --------------------------------------------------
+ly = ny + 16
+sw = 22
+items = [("Wall", WALL), ("Door and swing", INK), ("Lift doors", (214, 222, 232))]
+x = 60
+for name, col in items:
+    d.rectangle([x, ly, x + sw, ly + sw], fill=col, outline=(120, 120, 126), width=1)
+    d.text((x + sw + 9, ly + 3), name, font=font(14), fill=INK)
+    x += sw + 12 + d.textlength(name, font=font(14)) + 24
+
+sy = ly + 52
+d.line([60, sy, 60 + 10 * S, sy], fill=INK, width=3)
+d.line([60, sy - 6, 60, sy + 6], fill=INK, width=3)
+d.line([60 + 10 * S, sy - 6, 60 + 10 * S, sy + 6], fill=INK, width=3)
+d.text((60 + 10 * S + 12, sy - 10), "10 units", font=font(15), fill=INK)
+
+img.save("files/the-promenade-whole-building-v1.png")
+print("saved whole building", img.size)
