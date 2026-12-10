@@ -305,8 +305,8 @@ test('the centered doorway uses body radius rather than a fixed rectangle', () =
   const narrow = (x, z) => api.isWorldPosWalkable(x, z, [], 0.25, true);
   assert.equal(narrow(0, 5), true, 'the doorway centre is open');
   assert.equal(wide(0, 5), true, 'a wide body still fits the centre');
-  assert.equal(narrow(1.8, 5), true, 'a narrow body clears the jamb');
-  assert.equal(wide(1.8, 5), false, 'a wide body is stopped by the jamb');
+  assert.equal(narrow(0.8, 5), true, 'a narrow body clears the jamb');
+  assert.equal(wide(0.8, 5), false, 'a wide body is stopped by the jamb');
 });
 
 test('shared interaction points equal the coordinates the builders actually create', () => {
