@@ -140,7 +140,7 @@ type LevelStyles = NonNullable<RoomSurfaceConfig['floors']>;
 const styleFloors = (surfaces: RoomSurfaceConfig, roomItems: PlacedItem[]): LevelStyles =>
   normalizeFloors(surfaces, roomItems) as LevelStyles;
 
-const STORAGE_KEY = 'loftlife_room_state_v1';
+const STORAGE_KEY = 'friendr_foundation_room_v1';
 
 /** Turn a flush piece around when its front is stored pointing at the wall. */
 function faceItemsIntoRoom(list: PlacedItem[]): PlacedItem[] {
@@ -153,7 +153,6 @@ function faceItemsIntoRoom(list: PlacedItem[]): PlacedItem[] {
   });
   return changed ? next : list;
 }
-const LEGACY_STORAGE_KEY = 'loftline_room_state_v1';
 // Copies kept when a device/account conflict is settled, so the losing side is
 // never destroyed. Local only; never uploaded.
 const ACCOUNT_BACKUP_KEY = 'loftlife_account_suite_backup_v1';
@@ -173,7 +172,7 @@ interface SavedState {
 function loadSavedState(storageKey = STORAGE_KEY): SavedState {
   try {
     const raw =
-      localStorage.getItem(storageKey) ?? (storageKey === STORAGE_KEY ? localStorage.getItem(LEGACY_STORAGE_KEY) : null);
+      localStorage.getItem(storageKey);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<SavedState>;
       if (Array.isArray(parsed.items) && parsed.surfaces && parsed.avatar) {
