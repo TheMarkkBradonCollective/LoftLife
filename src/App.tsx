@@ -371,6 +371,12 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     setViewMode('isometric');
     session.enterCity();
   }, [devCaptureCity, session]);
+  // Enforce the clean-room world boundary even for legacy transitions
+  // initiated by elevators, stairs, saved deep links, or older UI callbacks.
+  useEffect(() => {
+    if (location !== 'room') setLocation('room');
+  }, [location]);
+
   const [hallwayFloor, setHallwayFloor] = useState<number>(() =>
     devCaptureFloor && [3, 4, 5, 6, 7, 8, 9].includes(devCaptureFloorNumber) ? devCaptureFloorNumber : playerSuiteFloor
   );
@@ -1525,6 +1531,12 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
   const handleChangeLocation = useCallback(
     (next: WorldLocation) => {
+      // FRIENDR clean-room foundation: the legacy Meridian/city is no longer
+      // a playable destination. Keep the room renderer and player systems.
+      if (next !== 'room') {
+        showHint('The world is being rebuilt from one room outward.');
+        return;
+      }
       if (!gameplayAllowed && next !== 'room') {
         showHint(MOBILE_GAMEPLAY_MESSAGE);
         return;
@@ -2252,7 +2264,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           setHallwayFloor(floorForRoom(assignedRoom) || playerSuiteFloor);
           setLocation('room');
         } else {
-          setLocation('lobby');
+          // A clean-room account with no assigned suite still starts in the
+          // single foundational room; never fall back into the old Meridian.
+          setLocation('room');
         }
       }
       session.enterCity();
