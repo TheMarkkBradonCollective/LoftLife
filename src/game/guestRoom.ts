@@ -11,14 +11,14 @@
 import type { LightingMood, PlacedItem, RoomSurfaceConfig } from './types';
 
 export const GUEST_ROOM_SURFACES: RoomSurfaceConfig = {
-  floor: 'walnut_herringbone',
+  floor: 'terrazzo',
   wall: 'warm_chalk',
 };
 
 // No lamps in the Essentials set, so the room opens in daylight.
 export const GUEST_ROOM_MOOD: LightingMood = 'morning';
 
-export const GUEST_ROOM_ITEMS: PlacedItem[] = [
+export const GUEST_ROOM_ITEMS: PlacedItem[] = [];\n\n/* Legacy furnishing set retained in history only; the foundation starts empty.\nconst LEGACY_GUEST_ROOM_ITEMS: PlacedItem[] = [
   // Both beds against the north wall, heads to the wall, feet into the room.
   { uid: 'g-bed-black', catalogId: 'essentials_bed_black', gx: 1, gz: 0, rot: 0, color: '#3b3d42' },
   { uid: 'g-bed-oak', catalogId: 'essentials_bed_oak', gx: 7, gz: 0, rot: 0, color: '#c9a273' },
@@ -43,13 +43,11 @@ export const GUEST_ROOM_ITEMS: PlacedItem[] = [
   { uid: 'g-desk-chair', catalogId: 'essentials_chair', gx: 5, gz: 12, rot: 0, color: '#24262b' },
   // Rectangular mirror on the south wall, east of the window run (gx 3–10).
   { uid: 'g-wall-mirror', catalogId: 'essentials_wall_mirror', gx: 11, gz: 0, rot: 0, wall: 'south', color: '#24262b' },
-];
-
-export function guestRoomSnapshot() {
+];\n*/\n\nexport function guestRoomSnapshot() {
   return {
     items: GUEST_ROOM_ITEMS.map((item) => ({ ...item })),
     surfaces: { ...GUEST_ROOM_SURFACES },
     mood: GUEST_ROOM_MOOD,
-    roomName: 'Guest Room',
+    roomName: 'Loft Room',
   };
 }
