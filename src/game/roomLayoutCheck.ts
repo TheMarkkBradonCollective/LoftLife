@@ -1,9 +1,9 @@
 /**
- * Validates optional room furnishings against the empty 10×10 foundation shell.
+ * Validates optional room furnishings against the empty 8×10 foundation shell.
  * Floor pieces must not overlap and must preserve a clear route to the single
  * centered south-wall doorway. The starter room itself contains no fixtures.
  */
-import { GRID_SIZE, getCatalogItem } from './catalog';
+import { ROOM_WIDTH, ROOM_DEPTH, getCatalogItem } from './catalog';
 import { getEffectiveSize } from './gridMath';
 import type { PlacedItem } from './types';
 import { fixtureRole, isLampOnHost } from '../../shared/light-fixtures.mjs';
@@ -20,7 +20,8 @@ interface Rect {
   z1: number;
 }
 
-const HALF = GRID_SIZE / 2;
+const HALF_X = ROOM_WIDTH / 2;
+const HALF_Z = ROOM_DEPTH / 2;
 
 function rectsOverlap(a: Rect, b: Rect, pad = 0.02): boolean {
   return a.x0 < b.x1 - pad && a.x1 > b.x0 + pad && a.z0 < b.z1 - pad && a.z1 > b.z0 + pad;
@@ -37,10 +38,10 @@ function itemRect(item: PlacedItem): Rect | null {
 }
 
 /** The single centered 2-unit south-wall doorway. */
-const SUITE_DOOR: Rect = { x0: -1.05, z0: 4.45, x1: 1.05, z1: 5.55 };
+const SUITE_DOOR: Rect = { x0: -0.45, z0: 4.45, x1: 0.45, z1: 5.55 };
 
 function gapToWall(rect: Rect): number {
-  return Math.min(rect.x0 + HALF, HALF - rect.x1, rect.z0 + HALF, HALF - rect.z1);
+  return Math.min(rect.x0 + HALF_X, HALF_X - rect.x1, rect.z0 + HALF_Z, HALF_Z - rect.z1);
 }
 
 function gapBetween(a: Rect, b: Rect): number {
@@ -50,15 +51,15 @@ function gapBetween(a: Rect, b: Rect): number {
 }
 
 function cellBlocked(items: Rect[], gx: number, gz: number): boolean {
-  const cell: Rect = { x0: -HALF + gx, z0: -HALF + gz, x1: -HALF + gx + 1, z1: -HALF + gz + 1 };
+  const cell: Rect = { x0: -HALF_X + gx, z0: -HALF_Z + gz, x1: -HALF_X + gx + 1, z1: -HALF_Z + gz + 1 };
   return items.some((rect) => rectsOverlap(cell, rect, 0.05));
 }
 
 function reachable(items: Rect[], target: Rect): boolean {
-  const blocked = Array.from({ length: GRID_SIZE }, (_, gz) =>
-    Array.from({ length: GRID_SIZE }, (_, gx) => cellBlocked(items, gx, gz))
+  const blocked = Array.from({ length: ROOM_DEPTH }, (_, gz) =>
+    Array.from({ length: ROOM_WIDTH }, (_, gx) => cellBlocked(items, gx, gz))
   );
-  const startX = 7;
+  const startX = 3;
   const startZ = 7;
   if (blocked[startZ][startX]) return false;
   const seen = new Set<string>();
@@ -67,12 +68,12 @@ function reachable(items: Rect[], target: Rect): boolean {
   let found = false;
   while (queue.length) {
     const [gx, gz] = queue.shift()!;
-    const cell: Rect = { x0: -HALF + gx, z0: -HALF + gz, x1: -HALF + gx + 1, z1: -HALF + gz + 1 };
+    const cell: Rect = { x0: -HALF_X + gx, z0: -HALF_Z + gz, x1: -HALF_X + gx + 1, z1: -HALF_Z + gz + 1 };
     if (rectsOverlap(cell, target, 0.05)) found = true;
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const nx = gx + dx;
       const nz = gz + dz;
-      if (nx < 0 || nz < 0 || nx >= GRID_SIZE || nz >= GRID_SIZE) continue;
+      if (nx < 0 || nz < 0 || nx >= ROOM_WIDTH || nz >= ROOM_DEPTH) continue;
       const key = `${nx},${nz}`;
       if (seen.has(key) || blocked[nz][nx]) continue;
       seen.add(key);
