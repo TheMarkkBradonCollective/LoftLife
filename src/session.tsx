@@ -449,7 +449,9 @@ const GUEST_ROOM_KEY = 'loftlife_guest_room_v1';
 function guestStorage(): Storage | null {
   try {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('dev') === 'qa-doorway' && params.get('slot')) return window.sessionStorage;
+    // Two-client tests open one tab per slot. Session storage is per tab, so
+    // each slot keeps its own guest without a second browser profile.
+    if (params.get('slot')) return window.sessionStorage;
     return window.localStorage;
   } catch {
     return null;

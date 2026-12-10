@@ -624,3 +624,66 @@ not at the scene graph. It cannot be settled without a normal desktop browser.
 - **Cloudflare persistence:** guest login needs `DATABASE_URL`.
 - **Android:** no device or emulator.
 - **Nightclub framing:** the centre view still looks sparse.
+
+## 16. Ninth pass — two browser clients, canopy, club, present delay
+
+### Two independent browser clients — passed
+
+Guest storage now follows `?slot=a|b` (sessionStorage per tab), so one browser
+runs two independent guests without a second profile. Test on the running
+gateway, both tabs loaded fresh (this is also the post-reload exit test):
+
+```
+PASS tab a live, lift panel open (75 elevator snaps)
+PASS tab b live, lift panel open (30 elevator snaps)
+PASS a pressed Up, a boarded
+PASS b boarded the same car
+PASS shared occupancy = 2 in both tabs (lift-bank-a-1)
+PASS a pressed L2
+PASS a exited into Entertainment Floor 2
+PASS b exited into Entertainment Floor 2
+PASS both cabs closed and car empty (pax 0)
+```
+
+Evidence: both tabs reported `pax: 2` while in the car, and the post-exit HUD
+read "Entertainment Floor 2" in both.
+
+### Exterior canopy — captured
+
+`docs/screenshots/exterior-canopy.png`: the entrance now has six visible
+columns, a deep fascia, a supported porch, paving and a single sign. It reads as
+part of the podium, not a floating plate.
+
+### Nightclub centre — improved
+
+`docs/screenshots/l2-nightclub-room.png`: the bar with lit back-shelf sits in
+the right of the centre view, the DJ booth on the stage centre line, and four
+light beams cross the floor. The wall above the booth is still dark; the neon
+logo sits higher than this camera.
+
+### The 750 ms presentation delay — measured, not explained
+
+Chrome DevTools Protocol metrics over a 5 s window on the live scene:
+
+| Metric | Value |
+| --- | --- |
+| TaskDuration (main thread busy) | 5.048 s |
+| ScriptDuration (JS execution) | 0.142 s |
+| LayoutDuration | 0 s |
+| RecalcStyleDuration | 0 s |
+
+The main thread is 100% busy while almost no JavaScript runs and no layout
+happens. That is GPU submission or present blocking, not app logic. Reducing
+the scene to 113 draw calls, 9,534 triangles, 10 lights, no shadows and no post
+effects still gave 2.67 fps, so scene complexity is not the cause. Hiding the
+canvas gave 12.7 fps and a raw WebGL clear in the same tab gave 60.8 fps.
+
+Conclusion: the preview browser's present path for this canvas is the limit. It
+is not proven on a normal desktop browser, and performance is **not** declared
+acceptable.
+
+### Blocked
+
+- **Cloudflare persistence:** guest login still needs `DATABASE_URL`; no Neon
+  project is provisioned for this branch.
+- **Android:** no device or emulator in the workspace.

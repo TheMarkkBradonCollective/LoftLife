@@ -1249,6 +1249,21 @@ function furnishClub(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRo
     for (const sx of [-ledW / 2, ledW / 2]) block(d, F.pink, 0.07, 2.6, 0.07, sx, 0.3, -1.88);
     block(d, F.cyan, ledW + 0.14, 0.07, 0.07, 0, 2.9, -1.88);
     panel(d, signMat('MERIDIAN', 'RESIDENT DJ', 'neon'), 4.4, 0.9, 0, 3.15, -1.9, 0);
+    // Back-wall composition: a tall logo wall and LED columns behind the
+    // booth, so the centre view has an anchor instead of a black void.
+    const backH = Math.max(2.8, Math.min(4.4, options.ceilingHeight - 0.8));
+    const wallW = Math.min(W - 4, 10);
+    block(d, F.black, wallW + 0.3, backH, 0.12, 0, backH / 2, -2.02);
+    panel(d, signMat('MERIDIAN', 'NIGHTCLUB', 'neon'), Math.min(5.8, wallW - 1.2), 1.25, 0, backH - 0.55, -1.94, 0);
+    for (const sx of [-1, 1]) {
+      for (let i = 0; i < 3; i += 1) {
+        block(d, i % 2 ? F.cyan : F.pink, 0.09, backH - 0.5, 0.09, sx * (wallW / 2 - 0.2 - i * 0.55), (backH - 0.4) / 2, -1.95);
+      }
+    }
+    block(d, F.pink, wallW, 0.06, 0.06, 0, backH - 0.08, -1.95);
+    block(d, F.cyan, wallW, 0.06, 0.06, 0, 0.12, -1.95);
+    // Lit console face, readable from the dance floor.
+    panel(d, signMat('DJ', 'RESIDENT', 'neon'), 2.6, 0.5, 0, 0.62, 0.55, 0);
   }
   // Banquette booths along the side walls, each with its own low table and
   // candle, so the room reads as a club floor and not a bare hall.
@@ -1295,6 +1310,9 @@ function furnishClub(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRo
   t.rotation.y = centre.face;
   block(t, F.steel, floorW, 0.12, 0.12, 0, 0, -floorD / 2);
   block(t, F.steel, floorW, 0.12, 0.12, 0, 0, floorD / 2);
+  // A closed truss ring reads as a lighting rig from the floor.
+  block(t, F.steel, 0.12, 0.12, floorD, -floorW / 2, 0, 0);
+  block(t, F.steel, 0.12, 0.12, floorD, floorW / 2, 0, 0);
   for (let i = 0; i < 6; i += 1) {
     const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.3, 8), [F.pink, F.cyan, F.violet][i % 3]);
     lamp.position.set(-floorW / 2 + (floorW / 5) * i, -0.2, (i % 2 ? 1 : -1) * floorD / 2);
@@ -1330,6 +1348,25 @@ function furnishClub(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRo
       beam.position.set(centre.x + lampX, (trussY - 0.5) / 2, centre.z + lampZ);
       parent.add(beam);
     }
+    // Four corner downlights on the truss ring, aimed into the floor. They put
+    // visible light across the room from every angle, not just one side.
+    const corners: Array<[number, number]> = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+    corners.forEach(([sx, sz], index) => {
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.2, 12), [F.pink, F.cyan, F.violet, F.pink][index % 4]);
+      lens.rotation.x = -Math.PI / 2;
+      lens.position.set(centre.x + sx * (floorW / 2 - 0.2), trussY - 0.45, centre.z + sz * (floorD / 2 - 0.2));
+      upper.add(lens);
+      const cone = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.2, 1.35, trussY - 0.55, 12, 1, true),
+        beamMats[index % 3]
+      );
+      cone.position.set(
+        centre.x + sx * (floorW / 2 - 0.2) * 0.85,
+        (trussY - 0.55) / 2,
+        centre.z + sz * (floorD / 2 - 0.2) * 0.85
+      );
+      parent.add(cone);
+    });
   }
 
   // Ceiling baffles over the floor, so the dark ceiling reads as an acoustic
@@ -1419,8 +1456,17 @@ function furnishClub(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRo
   // stone counter, stools and pendants. It faces the dance floor.
   if (!stageOnly && W >= 14 && D >= 12) {
     const barLen = Math.min(7.4, W * 0.36);
-    const barU = (barLen / 2 + 0.9) / W;
-    const p = roomPoint(room, options, barU, 1.5);
+    // Beside the booth on the stage wall and angled into the room, so the lit
+    // back bar sits in the centre sight line instead of at the far edge.
+    const barU = Math.min(
+      0.86,
+      0.5 + (W / 2 - barLen / 2 - 1.4) / W,
+      0.5 + (4.0 + barLen / 2 + 0.8) / W
+    );
+    const base = roomPoint(room, options, barU, 1.5);
+    // Every local point (stools, anchor, blocker, pendants) uses this origin so
+    // the angled bar stays consistent.
+    const p = { ...base, face: base.face + (barU > 0.5 ? -0.22 : 0.22) };
     const g = new THREE.Group();
     g.position.set(p.x, 0, p.z);
     g.rotation.y = p.face;
