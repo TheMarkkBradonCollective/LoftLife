@@ -14,6 +14,8 @@ import {
   DEFAULT_AVATAR,
   getCatalogItem,
   GRID_SIZE,
+  ROOM_WIDTH,
+  ROOM_DEPTH,
   HOTEL_RESIDENTS,
 } from '../game/catalog';
 import { buildFurnitureGroup, updateFurnitureAnimations } from '../game/furniture';
@@ -3286,10 +3288,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           const cat = getCatalogItem(it.catalogId);
           if (!cat || (!cat.interactive && !cat.sittable)) continue;
           const [ew, ed] = getEffectiveSize(it.catalogId, it.rot);
-          const minX = -GRID_SIZE / 2 + it.gx;
-          const maxX = -GRID_SIZE / 2 + it.gx + ew;
-          const minZ = -GRID_SIZE / 2 + it.gz;
-          const maxZ = -GRID_SIZE / 2 + it.gz + ed;
+          const minX = -ROOM_WIDTH / 2 + it.gx;
+          const maxX = -ROOM_WIDTH / 2 + it.gx + ew;
+          const minZ = -ROOM_DEPTH / 2 + it.gz;
+          const maxZ = -ROOM_DEPTH / 2 + it.gz + ed;
           const cx = Math.max(minX, Math.min(av.x, maxX));
           const cz = Math.max(minZ, Math.min(av.z, maxZ));
           const dist = Math.hypot(av.x - cx, av.z - cz);
@@ -4100,8 +4102,8 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
     // Placement snapping: whole tiles by default, quarter tiles in precision
     // mode. Wall runs use the same step along the wall.
-    const snapValue = (value: number) =>
-      snapPosition(value, GRID_SIZE, {
+    const snapValue = (value: number, dimension: number) =>
+      snapPosition(value, dimension, {
         snapping: propsRef.current.snap.grid,
         step: PRECISION_STEP,
       });
@@ -4157,8 +4159,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             wall = target.wall;
             const span = cat.size[0];
             const along = wallAxis(wall) === 'x' ? hit.point.x : hit.point.z;
-            const start = snapValue(along + GRID_SIZE / 2 - span / 2);
-            const clamped = Math.max(0, Math.min(GRID_SIZE - span, start));
+            const wallLength = wallAxis(wall) === 'x' ? ROOM_WIDTH : ROOM_DEPTH;
+            const start = snapValue(along + wallLength / 2 - span / 2, wallLength);
+            const clamped = Math.max(0, Math.min(wallLength - span, start));
             if (wallAxis(wall) === 'x') {
               gx = clamped;
               gz = 0;
@@ -4175,10 +4178,10 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           foundHit = true;
           const pt = floorHits[0].point;
           const [ew, ed] = getEffectiveSize(activeCatalogId, rot);
-          gx = snapValue(pt.x + GRID_SIZE / 2 - ew / 2);
-          gz = snapValue(pt.z + GRID_SIZE / 2 - ed / 2);
-          gx = Math.max(0, Math.min(GRID_SIZE - ew, gx));
-          gz = Math.max(0, Math.min(GRID_SIZE - ed, gz));
+          gx = snapValue(pt.x + ROOM_WIDTH / 2 - ew / 2, ROOM_WIDTH);
+          gz = snapValue(pt.z + ROOM_DEPTH / 2 - ed / 2, ROOM_DEPTH);
+          gx = Math.max(0, Math.min(ROOM_WIDTH - ew, gx));
+          gz = Math.max(0, Math.min(ROOM_DEPTH - ed, gz));
         }
       }
 
@@ -5461,9 +5464,9 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             const cat = getCatalogItem(item.catalogId);
             if (!cat?.model || cat.model.kind !== 'stairs') return false;
             const [ew, ed] = getEffectiveSize(item.catalogId, item.rot);
-            const minX = -GRID_SIZE / 2 + item.gx - 0.2;
+            const minX = -ROOM_WIDTH / 2 + item.gx - 0.2;
             const maxX = minX + ew + 0.4;
-            const minZ = -GRID_SIZE / 2 + item.gz - 0.2;
+            const minZ = -ROOM_DEPTH / 2 + item.gz - 0.2;
             const maxZ = minZ + ed + 0.4;
             return av.x > minX && av.x < maxX && av.z > minZ && av.z < maxZ;
           });
@@ -6199,19 +6202,21 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           );
         } else if (currentLoc === 'room' || currentLoc === 'resident_room') {
           // All four walls pull the chase camera in when it would cross them.
-          const minWall = -GRID_SIZE / 2 + 0.35;
-          const maxWall = GRID_SIZE / 2 - 0.35;
-          if (desiredX < minWall && targetX > minWall) {
-            hitScale = Math.min(hitScale, (targetX - minWall) / (targetX - desiredX));
+          const minWallX = -ROOM_WIDTH / 2 + 0.35;
+          const maxWallX = ROOM_WIDTH / 2 - 0.35;
+          const minWallZ = -ROOM_DEPTH / 2 + 0.35;
+          const maxWallZ = ROOM_DEPTH / 2 - 0.35;
+          if (desiredX < minWallX && targetX > minWallX) {
+            hitScale = Math.min(hitScale, (targetX - minWallX) / (targetX - desiredX));
           }
-          if (desiredX > maxWall && targetX < maxWall) {
-            hitScale = Math.min(hitScale, (maxWall - targetX) / (desiredX - targetX));
+          if (desiredX > maxWallX && targetX < maxWallX) {
+            hitScale = Math.min(hitScale, (maxWallX - targetX) / (desiredX - targetX));
           }
-          if (desiredZ < minWall && targetZ > minWall) {
-            hitScale = Math.min(hitScale, (targetZ - minWall) / (targetZ - desiredZ));
+          if (desiredZ < minWallZ && targetZ > minWallZ) {
+            hitScale = Math.min(hitScale, (targetZ - minWallZ) / (targetZ - desiredZ));
           }
-          if (desiredZ > maxWall && targetZ < maxWall) {
-            hitScale = Math.min(hitScale, (maxWall - targetZ) / (desiredZ - targetZ));
+          if (desiredZ > maxWallZ && targetZ < maxWallZ) {
+            hitScale = Math.min(hitScale, (maxWallZ - targetZ) / (desiredZ - targetZ));
           }
           hitScale = Math.max(0.28, hitScale);
         } else if (currentLoc === 'hallway') {
@@ -6493,7 +6498,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             handles.wallCut
           )
         : inSuite
-          ? cutawayAroundSubject(camPoint, subject, { x: 0, z: 0 }, GRID_SIZE / 2, GRID_SIZE / 2, handles.wallCut)
+          ? cutawayAroundSubject(camPoint, subject, { x: 0, z: 0 }, ROOM_WIDTH / 2, ROOM_DEPTH / 2, handles.wallCut)
           : inLobby
             ? cutawayAroundSubject(camPoint, subject, { x: 0, z: 0 }, 16, 12, handles.wallCut)
             : inHallway
@@ -6665,7 +6670,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         interiorOcclusion.update({
           camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
           player: subject,
-          bounds: { minX: -GRID_SIZE / 2, maxX: GRID_SIZE / 2, minZ: -GRID_SIZE / 2, maxZ: GRID_SIZE / 2 },
+          bounds: { minX: -ROOM_WIDTH / 2, maxX: ROOM_WIDTH / 2, minZ: -ROOM_DEPTH / 2, maxZ: ROOM_DEPTH / 2 },
           delta,
         });
       } else if (inLobby) {
