@@ -46,7 +46,7 @@ PAGES = [
     "the-promenade-l1-east-hall-v1.png",
     "the-promenade-l2-west-hall-v1.png",
     "the-promenade-l2-east-hall-v1.png",
-    "the-promenade-loft-room-v3.png",
+    "the-promenade-loft-room-v4.png",
     "the-promenade-shop-room-v2.png",
     "the-promenade-shop-room-big-v2.png",
 ]
