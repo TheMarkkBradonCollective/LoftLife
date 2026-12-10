@@ -1892,6 +1892,90 @@ function furnishMusic(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanR
       sink.seats.push({ id: `${room.id}-banquette-${Math.round(x)}-${Math.round(zWall)}`, label: 'Venue Banquette', x, z: zWall, yaw: ry, kind: 'sofa' });
     }
   }
+  // Proscenium: two towers and a header frame the stage, with a velvet valance
+  // and a lit reveal so the venue reads as a theatre from the back rows.
+  {
+    const pro = new THREE.Group();
+    pro.position.set(stage.x, 0, stage.z);
+    pro.rotation.y = stage.face;
+    const towerH = Math.min(options.ceilingHeight - 0.6, 5.4);
+    for (const sx of [-1, 1]) {
+      block(pro, M.bronzeDark, 0.55, towerH, 0.6, sx * (sw / 2 + 0.55), 0, 2.35);
+      block(pro, F.cove, 0.06, towerH - 0.8, 0.06, sx * (sw / 2 + 0.26), 0.4, 2.62);
+    }
+    block(pro, M.bronzeDark, sw + 1.7, 0.6, 0.6, 0, towerH - 0.3, 2.35);
+    block(pro, F.velvet, sw + 1.2, 0.55, 0.12, 0, towerH - 0.85, 2.5);
+    block(pro, F.cove, sw + 1.2, 0.04, 0.05, 0, towerH - 1.16, 2.56);
+    parent.add(pro);
+    // Lectern at the stage edge.
+    const lec = new THREE.Group();
+    lec.position.set(stage.x + Math.sin(stage.face) * 1.4, 0.9, stage.z + Math.cos(stage.face) * 1.4);
+    lec.rotation.y = stage.face;
+    block(lec, M.walnut, 0.7, 1.05, 0.5, 0, 0, 0);
+    block(lec, M.walnut, 0.8, 0.06, 0.6, 0, 1.05, -0.06);
+    block(lec, F.cove, 0.5, 0.03, 0.03, 0, 1.1, 0.24);
+    parent.add(lec);
+  }
+  // Tiered rows facing the stage, split by a centre aisle. Each row is a
+  // raised platform with a velvet bench and registered seats.
+  {
+    const rowW = Math.min(W - 4, 13);
+    const blockW = rowW / 2 - 0.55;
+    const rows = Math.max(2, Math.min(4, Math.floor((D - 10) / 2.4)));
+    for (let row = 0; row < rows; row += 1) {
+      const v = D * 0.56 + row * 2.2;
+      // Stop short of the door zone at the back of the room.
+      if (v > D - 5.5) break;
+      const p = roomPoint(room, options, 0.5, v);
+      const tier = new THREE.Group();
+      tier.position.set(p.x, 0, p.z);
+      tier.rotation.y = p.face;
+      const rise = 0.18 + row * 0.16;
+      block(tier, F.charcoal, rowW, rise, 1.5, 0, 0, 0);
+      for (const side of [-1, 1]) {
+        const bx = side * (blockW / 2 + 0.55);
+        block(tier, F.velvet, blockW, 0.42, 0.55, bx, rise, 0.1);
+        block(tier, F.velvet, blockW, 0.55, 0.14, bx, rise + 0.42, 0.34);
+        block(tier, M.bronze, blockW, 0.05, 0.06, bx, rise + 0.42, -0.18);
+      }
+      parent.add(tier);
+      addBlockerRot(sink, p.x, p.z, rowW, 1.5, p.face);
+      for (const side of [-1, 1]) {
+        const bx = side * (blockW / 2 + 0.55);
+        const sp = localPoint({ x: p.x, z: p.z, face: p.face }, bx, 0.1);
+        sink.seats.push({ id: `${room.id}-row-${row}-${side}`, label: 'Theatre Seat', x: sp.x, z: sp.z, y: rise + 0.42, yaw: p.face + Math.PI, kind: 'bench' });
+      }
+    }
+    // Control booth against the side wall opposite the door, clear of the
+    // doorway strip and the seating rows.
+    const doorSide = options.front?.side ?? 'south';
+    const boothWest = doorSide === 'east';
+    const bp = {
+      x: boothWest ? room.rect.x + 1.5 : room.rect.x + room.rect.w - 1.5,
+      z: room.rect.z + room.rect.d * 0.66,
+      face: boothWest ? Math.PI / 2 : -Math.PI / 2,
+    };
+    const booth = new THREE.Group();
+    booth.position.set(bp.x, 0, bp.z);
+    booth.rotation.y = bp.face;
+    block(booth, F.charcoal, Math.min(W - 6, 6), 0.7, 1.4, 0, 0, 0);
+    block(booth, M.walnut, Math.min(W - 6.4, 5.6), 0.08, 0.7, 0, 0.7, 0.2);
+    for (const sx of [-1.2, 1.2]) block(booth, F.screen, 1.1, 0.6, 0.05, sx, 1.15, 0.05);
+    block(booth, F.cove, Math.min(W - 6.4, 5.6), 0.04, 0.04, 0, 1.5, 0.55);
+    parent.add(booth);
+    addBlockerRot(sink, bp.x, bp.z, Math.min(W - 6, 6), 1.4, bp.face);
+    // Exit signs over the two side walls.
+    for (const side of [-1, 1]) {
+      const ex = room.rect.x + (side < 0 ? 0.2 : room.rect.w - 0.2);
+      const ez = room.rect.z + room.rect.d * 0.5;
+      const sign = new THREE.Group();
+      sign.position.set(ex, 2.7, ez);
+      sign.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+      block(sign, F.charcoal, 0.9, 0.3, 0.06, 0, 0, 0);
+      panel(sign, glow(0x9dffc4, 0x2fbf6a, 1.2), 0.78, 0.2, 0, 0, 0.04, 0);
+      parent.add(sign);
+    }
+  }
   sink.anchors.push({ id: `${room.id}-stage`, label: room.name, hint: 'Catch tonight’s live set', x: stage.x + Math.sin(stage.face) * 4.2, z: stage.z + Math.cos(stage.face) * 4.2, range: 4 });
   return true;
 }
@@ -2386,12 +2470,96 @@ function furnishGarden(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink,
 /* ─────────────────────────── concourses ─────────────────────────── */
 
 /**
+ * The Lower Level shopping street. The promenade used to be a bare runner with
+ * one sign; it now has a double row of market kiosks set back against the shop
+ * lines, a seating island, a directory and festoon lights over the lane. The
+ * walking lane stays clear: kiosks stop two metres short of the centre line.
+ */
+function promenadeFitout(parent: THREE.Object3D, upper: THREE.Object3D, hall: PlanRoom, ceilingHeight: number) {
+  const r = hall.rect;
+  const alongX = r.w >= r.d;
+  const len = alongX ? r.w : r.d;
+  const wid = alongX ? r.d : r.w;
+  if (len < 12 || wid < 7) return;
+  const cx = r.x + r.w / 2;
+  const cz = r.z + r.d / 2;
+  const sink: FinishSink = { blockers: [], seats: [], anchors: [] };
+  const count = Math.max(2, Math.min(8, Math.floor((len - 10) / 6)));
+  for (let i = 0; i < count; i += 1) {
+    const t = -len / 2 + 5 + ((len - 10) * i) / Math.max(1, count - 1);
+    for (const side of [-1, 1]) {
+      const off = side * (wid / 2 - 1.35);
+      const x = cx + (alongX ? t : off);
+      const z = cz + (alongX ? off : t);
+      const face = alongX ? (side > 0 ? Math.PI : 0) : side > 0 ? -Math.PI / 2 : Math.PI / 2;
+      marketStall(parent, upper, sink, hall, i + (side > 0 ? 1 : 0), x, z, face, 3.2);
+    }
+  }
+  // Seating island: two benches back to back, planters, a bin and a directory.
+  const islands = Math.max(1, Math.floor(len / 22));
+  for (let i = 0; i < islands; i += 1) {
+    const t = -len / 2 + (len / islands) * (i + 0.5);
+    const x = cx + (alongX ? t : 0);
+    const z = cz + (alongX ? 0 : t);
+    const ry = alongX ? 0 : Math.PI / 2;
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = ry;
+    for (const side of [-1, 1]) {
+      block(g, M.linen, 3.0, 0.34, 0.55, 0, 0.2, side * 0.42);
+      block(g, M.bronze, 2.7, 0.16, 0.4, 0, 0.1, side * 0.42);
+      block(g, M.linen, 3.0, 0.5, 0.12, 0, 0.54, side * 0.72);
+    }
+    parent.add(g);
+    for (const side of [-1, 1]) {
+      planterBed(parent, 0.9, 0.9, x + (alongX ? 2.4 : side * 1.5), z + (alongX ? side * 1.5 : 2.4));
+      const tree = oliveTree(0.55);
+      tree.position.set(x + (alongX ? 2.4 : side * 1.5), 0.5, z + (alongX ? side * 1.5 : 2.4));
+      parent.add(tree);
+    }
+    const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.8, 10), F.charcoal);
+    bin.position.set(x + (alongX ? -2.4 : 0), 0.4, z + (alongX ? 0 : -2.4));
+    parent.add(bin);
+    // Directory totem at the island head.
+    const totem = new THREE.Group();
+    totem.position.set(x + (alongX ? 0 : 2.6), 0, z + (alongX ? 2.6 : 0));
+    totem.rotation.y = alongX ? Math.PI : -Math.PI / 2;
+    block(totem, M.bronzeDark, 0.9, 2.3, 0.16, 0, 0, 0);
+    panel(totem, signMat(hall.name, 'Shops · Food · Metro', 'stone'), 0.8, 1.5, 0, 1.35, 0.1, 0);
+    parent.add(totem);
+  }
+  // Festoon strings across the lane, warm bulbs on the occluded layer.
+  const y = Math.min(ceilingHeight - 0.7, 3.6);
+  const strings = Math.max(2, Math.floor(len / 7));
+  for (let i = 0; i < strings; i += 1) {
+    const t = -len / 2 + (len / strings) * (i + 0.5);
+    const x = cx + (alongX ? t : 0);
+    const z = cz + (alongX ? 0 : t);
+    const span = Math.min(wid - 1.6, 7);
+    const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, span, 4), F.charcoal);
+    wire.rotation.z = Math.PI / 2;
+    if (!alongX) wire.rotation.y = Math.PI / 2;
+    wire.position.set(x, y, z);
+    upper.add(wire);
+    for (let b = 0; b < 5; b += 1) {
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), F.bulb);
+      const off = -span / 2 + (span / 4) * b;
+      bulb.position.set(x + (alongX ? 0 : off), y - 0.12, z + (alongX ? off : 0));
+      upper.add(bulb);
+    }
+  }
+}
+
+/**
  * A public concourse: a travertine runner with bronze edges, pendants on its
  * centre line and a hanging name sign at each end.
  */
 export function finishConcourse(parent: THREE.Object3D, upper: THREE.Object3D, hall: PlanRoom, ceilingHeight: number) {
   const r = hall.rect;
   if (r.w < 6 && r.d < 6) return;
+  if (/market-promenade|market-cross|market-metro/.test(hall.id)) {
+    promenadeFitout(parent, upper, hall, ceilingHeight);
+  }
   const alongX = r.w >= r.d;
   const len = alongX ? r.w : r.d;
   const wid = alongX ? r.d : r.w;

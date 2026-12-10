@@ -568,3 +568,59 @@ work per frame. Resolution is not the cause: 900 × 560 at low quality was
   was not re-fitted this pass.
 - **Visual inspection:** the new market stalls, club props and canopy are not
   inspected in a browser.
+
+## 15. Eighth pass — promenade, theatre, renderer budget
+
+### Visuals
+
+- **LL promenade:** kiosks now line both shop lines with counters, awnings,
+  signs, price boards and produce; seating islands, planters, a directory totem
+  and festoon lights fill the lane. Verified in `ll-promenade.png`: the street
+  reads as a market, not an empty plate.
+- **L2 Theatre:** proscenium towers, valance, lectern, four tiered seat rows with
+  a centre aisle, control booth and exit signs added to the existing stage.
+- **L2 Nightclub:** DJ booth, moving heads, baffles, bar detail and VIP rail.
+  The dance-floor capture (`l2-nightclub-room.png`) still reads sparse from the
+  centre; the bar and booth sit outside that frame.
+- **Exterior canopy:** six columns, deep fascia, apron and threshold. Not
+  re-captured.
+
+### Renderer work
+
+Added a dev probe (`window.__renderStats`, `window.__tickStats`) and a
+`?fx=off` diagnostic switch. Findings at 1280 × 800, high tier:
+
+| Measure | Value |
+| --- | --- |
+| Draw calls | 310 |
+| Triangles | 100,570 |
+| Visible lights | 16 of 153 |
+| Transparent objects | 3,055 |
+| Render submission (`renderMs`) | 16–18 ms |
+| Tick work (shell, media, lights, portals) | ~5 ms |
+| Measured frame rate | 1.3 fps |
+| Same scene, `fx=off` | 2.7 fps |
+| Raw WebGL clear, same browser | 60.8 fps |
+
+Two real fixes landed:
+
+1. **City world no longer updates indoors.** The frame loop ran
+   `mainWorld.updateWorld` for every non-special location, including the
+   casino, marketplace and suites. It now runs only when the player is outdoors.
+2. **Light budget.** Only the 12 nearest point lights (8 medium, 6 low) stay
+   visible; the rest return as the camera moves. Visible lights dropped from 153
+   to 16.
+
+The remaining gap is not JS or draw submission: render submission is 16 ms and
+the whole tick is about 23 ms, which is 40 fps of CPU work. The browser still
+presents a frame every ~750 ms, and a raw WebGL clear in the same tab reaches
+60 fps. That points at GPU execution or the preview compositor for this canvas,
+not at the scene graph. It cannot be settled without a normal desktop browser.
+
+### Still blocked
+
+- **Exit after reload:** not re-run; the preview tab was needed for profiling.
+- **Two browser clients:** preview privacy and one shared token.
+- **Cloudflare persistence:** guest login needs `DATABASE_URL`.
+- **Android:** no device or emulator.
+- **Nightclub framing:** the centre view still looks sparse.
