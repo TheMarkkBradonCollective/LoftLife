@@ -52,6 +52,8 @@ import {
   resolveShellEntry,
   shellById,
   shellCanEnter,
+  shellDoor,
+  shellDoors,
   shellOccupancy,
 } from '../../shared/meridian-shells.mjs';
 
@@ -70,6 +72,8 @@ type Player = {
   lastShellRejectedId?: string; lastShellRejectedAt?: number;
   /** The door this connection came through, cleared on exit and disconnect. */
   entry?: { doorId: string; fromShell: string | null } | null;
+  /** The room just left, so a stale pose cannot re-enter it for one tick. */
+  lastExit?: { room: string | null; at: number } | null;
   /** Server-chosen landing point of the last accepted door transition. */
   shellSpawn?: { x: number; z: number; yaw?: number } | null;
   voice?: boolean; voiceMode?: 'whisper' | 'say' | 'shout'; voiceBudget?: number[];
@@ -758,13 +762,14 @@ export class LoftLifeRealtime {
             ? message.voiceMode
             : (player.voiceMode ?? 'say'),
         };
-        // A shell change is a real network-location transition. Access and
-        // capacity are resolved by the shared registry before the new shell is
-        // committed; a refused room leaves the player where they were.
-        const shellChanged = await this.applyShell(ws, next, message.shell, {
-          doorId: message.doorId,
-          exit: message.exit === true,
-        });
+        // Only an explicit leave is honoured from a pose frame, exactly as on
+        // the Node gateway. A pose carries the shell the client last displayed,
+        // which lags behind a door transition; trusting it would enter a room
+        // without its door and forget the way out.
+        const shellChanged =
+          message.exit === true
+            ? await this.applyShell(ws, next, message.shell, { doorId: message.doorId, exit: true })
+            : false;
         if (shellChanged && next.shellSpawn) {
           // The door owns the landing point, not the client's pre-transition pose.
           next.x = next.shellSpawn.x;
@@ -908,27 +913,48 @@ export class LoftLifeRealtime {
     // Leaving through the door that was used: the return point is that door's
     // own outside point, so no default spawn is ever used.
     if (options.exit === true) {
-      const stored = player.entry;
+      let stored = player.entry;
+      // A player inside a room can always leave it. If the door record was lost
+      // (a reconnect or a pose-driven re-entry), fall back to the room's own
+      // entrance nearest to where the player stands.
+      if (!stored?.doorId && player.shell) {
+        let best: ReturnType<typeof shellDoor> = null;
+        let bestDistance = Infinity;
+        for (const candidate of shellDoors(player.shell)) {
+          const distance = Math.hypot(player.x - candidate.inside.x, player.z - candidate.inside.z);
+          if (distance < bestDistance) {
+            bestDistance = distance;
+            best = candidate;
+          }
+        }
+        if (best) stored = { doorId: best.doorId, fromShell: best.fromShell };
+      }
       if (!stored?.doorId) return false;
       const back = exitSpawnFor(stored.doorId);
-      player.entry = null;
       if (!back?.shellId || back.shellId === player.shell) return false;
       const shell = shellById(back.shellId);
       if (!shell) return false;
       const actor = await this.shellActor(player);
+      // `returning` is a shared-rule option that the Node gateway also uses;
+      // the .mjs JSDoc does not declare it, so the type is widened here.
       const result = resolveShellEntry({
         shellId: back.shellId,
         actor,
         players: this.players(player.instanceId),
         userId: player.userId,
         connId: player.connId,
-      });
+        returning: true,
+      } as unknown as Parameters<typeof resolveShellEntry>[0]);
       if (!result.ok) {
         player.entry = stored;
         this.rejectShell(ws, player, result.code ?? 'shell_blocked', back.shellId, result.message ?? 'You cannot return to that room.');
         return false;
       }
+      // Keep the door until the exit is committed, so a refused exit leaves the
+      // player able to try again through the same door.
+      player.entry = null;
       this.commitShell(ws, player, shell, result, { doorId: stored.doorId, fromShell: stored.fromShell, spawn: back.spawn });
+      player.lastExit = { room: player.shell ?? null, at: Date.now() };
       return true;
     }
     if (raw === undefined) return false;
@@ -944,6 +970,10 @@ export class LoftLifeRealtime {
     if (typeof raw !== 'string') return false;
     const shellId = raw.trim();
     if (!shellId || shellId === player.shell) return false;
+    // Ignore a stale pose re-entry for one tick after an exit.
+    if (player.lastExit && player.lastExit.room === shellId && Date.now() - player.lastExit.at < 1200) {
+      return false;
+    }
     if (shellId.length > 64) return false;
     const shell = shellById(shellId);
     if (!shell) {
@@ -974,9 +1004,15 @@ export class LoftLifeRealtime {
       fromShell?: string | null;
       spawn?: { x: number; z: number; yaw?: number } | null;
     };
+    // A pose-driven re-entry of the room the player just entered keeps that
+    // door. Without this the door is forgotten and the Leave control has no
+    // way out.
+    const currentDoor = player.entry?.doorId ? shellDoor(player.entry.doorId) : null;
     player.entry = accepted.doorId
       ? { doorId: String(accepted.doorId), fromShell: (accepted.fromShell ?? null) as string | null }
-      : null;
+      : currentDoor && currentDoor.shellId === shellId
+        ? player.entry
+        : null;
     this.commitShell(ws, player, shell, accepted, {
       doorId: accepted.doorId ?? null,
       fromShell: accepted.fromShell ?? null,
