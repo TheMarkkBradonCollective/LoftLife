@@ -1355,7 +1355,7 @@ function handlePose(player, msg) {
     player.shellSpawn = null;
   }
   const location = String(msg.location ?? 'world');
-  // FRIENDR's foundation room is a single 10×10 location capped at 15.
+  // FRIENDR's foundation room is a single 8×10 location capped at 12.
   // Check against the authoritative instance roster before committing the pose.
   const targetRoom = typeof msg.room === 'string' && /^[0-9]{1,8}$/.test(msg.room)
     ? msg.room
