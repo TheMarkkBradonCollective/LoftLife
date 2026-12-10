@@ -1368,8 +1368,8 @@ function handlePose(player, msg) {
     const occupants = instance
       ? uniquePlayers(instance).filter((other) => other.userId !== player.userId && sameLocationBucket(targetBucket, other)).length
       : 0;
-    if (occupants >= 15) {
-      fail(player.ws, 'location_full', 'This room is full (15/15).');
+    if (occupants >= 12) {
+      fail(player.ws, 'location_full', 'This room is full (12/12).');
       return;
     }
   }
