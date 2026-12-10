@@ -1127,7 +1127,7 @@ export class LoftLifeRealtime {
           if (Number.isFinite(next.shellSpawn.yaw)) next.yaw = Number(next.shellSpawn.yaw);
           next.shellSpawn = null;
         }
-        // FRIENDR's foundation room is a single 10×10 location capped at 15.
+        // FRIENDR's foundation room is a single 8×10 location capped at 12.
         // Check the Durable Object roster before accepting the room pose.
         if ((next.location === 'room' || next.location === 'resident_room') && !next.shell && !sameLocationBucket(player, next)) {
           const occupants = new Set(
