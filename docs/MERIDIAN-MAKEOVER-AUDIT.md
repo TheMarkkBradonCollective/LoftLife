@@ -228,3 +228,75 @@ npx tsc --noEmit
 npm run build
 node --test server/test/*.test.mjs
 ```
+
+## 10. Third pass — the shared lift runtime (10 December 2026)
+
+The lift module is now installed in the Node gateway. A car is a room, not a
+button.
+
+| Work | State | Evidence |
+| --- | --- | --- |
+| Server authority: one system, 250 ms tick, 2 Hz snapshots | Done | `server/realtime.mjs` |
+| Protocol: `call`, `enter`, `press`, `door`, `exit`; `elevator_state` / `elevator_result` | Done | `server/test/elevator-runtime.test.mjs` |
+| Boarding into the cab shell, arrival exit through the same doors | Done | 5 automated server tests |
+| Disconnect or any other shell change while riding | Alights the passenger, including with the doors closed (ghost-seat fix) | `releaseElevator` |
+| Guest floor rule, enforced by the gateway | Shared floors (LL, L1, L2, Roof) plus the guest's own suite floor | `handleElevator` |
+| Landing panel: Up/Down, live car list, enter only when the car is there with doors open | Done, seen live | `LiftCabView.tsx` |
+| Cab view: doors, indicator, passengers, floor buttons, open/close, step out | Done in code | `LiftCabView.tsx` |
+| Timer teleport removed from the lift path | Done | `App.tsx` |
+| Open-door dwell for a social building | 6 s | `doorTiming` |
+
+### Two-client live result
+
+Two real guests on the running gateway, one shared car:
+
+```
+PASS two clients ready
+PASS Bank B enter refused on L1
+PASS call answered, doors open at L1
+PASS A boarded shell=meridian.lift.bank-a-1
+PASS B boarded shell=meridian.lift.bank-a-1
+PASS both passengers share one car occupancy=2
+PASS guest floor 5 refused (shell_forbidden)
+PASS B sees A pressed L2 (shared request)
+PASS car arrived at L2 doors open (floor=2)
+PASS A exited at L2 into meridian.l2.casino-entry
+PASS B exited at L2 into meridian.l2.casino-entry
+PASS car is empty after both exit
+```
+
+### Checks at this pass
+
+- `npx tsc --noEmit` — pass
+- `npm run build` — pass
+- `node --test server/test/*.test.mjs` — 670/670 pass
+- `npm run check:elevators` — 34/34 pass
+- `check:meridian`, `check:meridian-shells`, `check:interiors` — pass
+
+### Exterior this pass
+
+- The L2 band was a solid dark box around the amber panel, so it read as a
+  black stripe from the plaza; it is now a lit amber ribbon between two reveals.
+- The duplicate sign above the canopy was removed; one name band remains.
+- Tower soffit, downlights, entrance doors, threshold, planters and display
+  piers are in the facade. Day, night and plaza stills are regenerated.
+
+Exterior complexity: 24 meshes, 36 draw calls, 26,202 triangles, 5 textures,
+72.6 ms software first frame.
+
+### Still open
+
+- **Android:** no emulator or device is available in this VM. Not run.
+- **Cloudflare Durable Object:** the elevator runtime is wired in the Node
+  gateway only. The Worker authority still has no lift system.
+- **Cab rendering:** the cab is a rendered full-screen interior, not a
+  world-space shaft with walkable geometry inside the building.
+- **Live UI boarding:** the landing panel was seen with four live cars and it
+  answered a call, but the automated click did not land inside the open-door
+  window. The server path and both exit paths are proven; the UI click-through
+  is not.
+- **L3–L9 stills:** the floors were built and gated, but this pass captured no
+  fresh stills of them. Older `residential-floor-*.png` stills predate the
+  furniture changes.
+- **Performance in the real client:** no frame-time sampling was run in the
+  game, only the exterior preview first-frame time.
