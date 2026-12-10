@@ -21,10 +21,10 @@ GREY = (90, 92, 100)
 F_OPEN = (253, 251, 246)
 LIFT = (70, 84, 104)
 
-SIDE_DOORS = [5, 15, 25, 35, 45, 55, 65, 75]
-LIFT_X = [20.5, 33.5, 46.5, 59.5]
-DOOR_W = 4.0
-LIFT_W = 4.0
+SIDE_DOORS = [5, 15, 25, 35, 45, 55, 65, 75]   # 8 loft rooms on each side wall
+LIFT_X = [20.5, 33.5, 46.5, 59.5]              # E5-E8 north, E1-E4 south
+DOOR_W = 2.0
+LIFT_W = 2.0
 
 
 def px(u):
@@ -51,6 +51,7 @@ def label(d, x, y, text, size=14, bold=False, fill=INK):
 
 
 def door_side(d, c, x, into):
+    """Loft door in a vertical wall. into=1 west wall, -1 east wall."""
     half = DOOR_W / 2.0
     hinge = c - half
     rect(d, x - 0.8, c - half, x + 0.8, c + half, fill=F_OPEN)
@@ -64,6 +65,7 @@ def door_side(d, c, x, into):
 
 
 def lift_north(d, c):
+    """Double sliding lift door in the north wall."""
     half = LIFT_W / 2.0
     rect(d, c - half, -0.7, c + half, 0.7, fill=F_OPEN, outline=LIFT, width=2)
     ly = 1.1
@@ -72,6 +74,7 @@ def lift_north(d, c):
 
 
 def lift_south(d, c):
+    """Double sliding lift door in the south wall."""
     half = LIFT_W / 2.0
     rect(d, c - half, 79.3, c + half, 80.7, fill=F_OPEN, outline=LIFT, width=2)
     ly = 78.9
@@ -137,7 +140,7 @@ def draw_level(level):
         ("Size", "80 x 80 units"),
         ("Capacity", "970 players"),
         ("Rooms", "16 loft rooms: 8 west, 8 east. 10 x 10, cap 15 each"),
-        ("Room doors", "4 wide, at 5, 15, 25, 35, 45, 55, 65, 75"),
+        ("Room doors", "2 wide, at 5, 15, 25, 35, 45, 55, 65, 75"),
         ("Lifts", "E1 to E4 south, LL to roof. E5 to E8 north, L3 to L9"),
         ("Lift car", "10 players per car"),
         ("Cost", "46,300 G"),
