@@ -42,14 +42,14 @@ Each wing has its own page. Nothing is shared between floors.
 
 ## Rooms
 
-Twins share one form. Two pages cover the 17 shops.
+Twins share one form. Two pages cover the 17 shops. Each shop has one door only.
 
 | # | Page | Size | Cap | Used by | File |
 |---|---|---|---|---|---|
 | 20 | Loft room | 10 × 10 | 15 | All 16 on each of L3 to L9 | the-promenade-loft-room-v3.png |
 | 21 | Lift car | 11 × 6 | 10 | All 11 cars | the-promenade-lift-car-room-v3.png |
-| 22 | Shop room, default | 12 × 10 | 18 | Shops 1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17 | the-promenade-shop-room-v1.png |
-| 23 | Shop room, big | 16 × 10 | 24 | Shops 4, 9, 14 | the-promenade-shop-room-big-v1.png |
+| 22 | Shop room, default | 12 × 10 | 18 | Shops 1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17 | the-promenade-shop-room-v2.png |
+| 23 | Shop room, big | 16 × 10 | 24 | Shops 4, 9, 14 | the-promenade-shop-room-big-v2.png |
 
 ## Lifts
 
