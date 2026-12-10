@@ -1129,7 +1129,7 @@ export class LoftLifeRealtime {
         }
         // FRIENDR's foundation room is a single 10×10 location capped at 15.
         // Check the Durable Object roster before accepting the room pose.
-        if (next.location === 'room' && !next.shell && !sameLocationBucket(player, next)) {
+        if ((next.location === 'room' || next.location === 'resident_room') && !next.shell && !sameLocationBucket(player, next)) {
           const occupants = this.players(next.instanceId).filter(
             (other) => other.userId !== next.userId && sameLocationBucket(next, other)
           ).length;
