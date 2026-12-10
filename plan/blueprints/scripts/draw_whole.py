@@ -2,14 +2,16 @@
 
 Every floor is drawn whole: the main room, its wings, its back halls, the
 rooms behind the doors, the shops and the lift cars.
-The roof is at the top and the LL at the bottom. One scale for every floor.
+The page uses the same design as every other blueprint page.
 """
 
 from PIL import Image, ImageDraw, ImageFont
 
-S = 2.2
-OX, OY = 380, 250
-W, H = 1500, 3300
+from plan_facts import draw_facts
+
+S = 1.8
+OX, OY = 130, 250
+W, H = 1060, 3030
 
 BG = (255, 255, 255)
 INK = (38, 40, 46)
@@ -25,19 +27,19 @@ ROOM_LINE = (168, 162, 150)
 GAP = 8          # units between floors
 MID = 220        # the building centre line, in units
 
-# name, kind, width, y top, y bottom, label y, note
+# name, kind, width, y top, y bottom, note
 FLOORS = [
-    ("ROOF (R)", "roof", 92, -6, 86, 40, "92 x 80   cap 1,110"),
-    ("L9", "loft", 80, -6, 86, 40, "80 x 80   cap 970"),
-    ("L8", "loft", 80, -6, 86, 40, "80 x 80   cap 970"),
-    ("L7", "loft", 80, -6, 86, 40, "80 x 80   cap 970"),
-    ("L6", "loft", 80, -6, 86, 40, "80 x 80   cap 970"),
-    ("L5", "loft", 80, -6, 86, 40, "80 x 80   cap 970"),
-    ("L4", "loft", 80, -6, 86, 40, "80 x 80   cap 970"),
-    ("L3", "loft", 80, -6, 86, 40, "80 x 80   cap 970"),
-    ("L2", "l2", 440, -80, 86, 0, "440 x 160   cap 1,450 + wings + halls"),
-    ("L1", "l1", 440, 0, 86, 40, "440 x 80   cap 1,450 + wings + halls"),
-    ("LL", "ll", 80, -10, 90, 40, "80 x 80   cap 250 + 17 shops"),
+    ("ROOF (R)", "roof", 92, -6, 86, "92 x 80   cap 1,110"),
+    ("L9", "loft", 80, -6, 86, "80 x 80   cap 970"),
+    ("L8", "loft", 80, -6, 86, "80 x 80   cap 970"),
+    ("L7", "loft", 80, -6, 86, "80 x 80   cap 970"),
+    ("L6", "loft", 80, -6, 86, "80 x 80   cap 970"),
+    ("L5", "loft", 80, -6, 86, "80 x 80   cap 970"),
+    ("L4", "loft", 80, -6, 86, "80 x 80   cap 970"),
+    ("L3", "loft", 80, -6, 86, "80 x 80   cap 970"),
+    ("L2", "l2", 440, -80, 86, "440 x 160   cap 1,450"),
+    ("L1", "l1", 440, 0, 86, "440 x 80   cap 1,450"),
+    ("LL", "ll", 80, -10, 90, "80 x 80   cap 250"),
 ]
 
 
@@ -77,20 +79,20 @@ class Sheet:
         for c, w in sorted(gaps):
             a, b = c - w / 2.0, c + w / 2.0
             if a > cur:
-                self.d.line([self.px(x), self.py(cur), self.px(x), self.py(a)], fill=WALL, width=3)
+                self.d.line([self.px(x), self.py(cur), self.px(x), self.py(a)], fill=WALL, width=2)
             cur = b
         if cur < y1:
-            self.d.line([self.px(x), self.py(cur), self.px(x), self.py(y1)], fill=WALL, width=3)
+            self.d.line([self.px(x), self.py(cur), self.px(x), self.py(y1)], fill=WALL, width=2)
 
     def wall_h(self, y, x0, x1, gaps):
         cur = x0
         for c, w in sorted(gaps):
             a, b = c - w / 2.0, c + w / 2.0
             if a > cur:
-                self.d.line([self.px(cur), self.py(y), self.px(a), self.py(y)], fill=WALL, width=3)
+                self.d.line([self.px(cur), self.py(y), self.px(a), self.py(y)], fill=WALL, width=2)
             cur = b
         if cur < x1:
-            self.d.line([self.px(cur), self.py(y), self.px(x1), self.py(y)], fill=WALL, width=3)
+            self.d.line([self.px(cur), self.py(y), self.px(x1), self.py(y)], fill=WALL, width=2)
 
     def door_v(self, c, w, x, into):
         hinge = c - w / 2.0
@@ -134,15 +136,18 @@ class Sheet:
         half = 2.0
         self.box(x - 0.7, c - half, x + 0.7, c + half, fill=F_OPEN, outline=LIFT, width=1)
         lx = x + into * 1.1
-        self.d.line([self.px(lx), self.py(c - half), self.px(lx), self.py(c - 0.25)], fill=LIFT, width=2)
-        self.d.line([self.px(lx), self.py(c + 0.25), self.px(lx), self.py(c + half)], fill=LIFT, width=2)
+        self.d.line([self.px(lx), self.py(c - half), self.px(lx), self.py(c - 0.25)], fill=LIFT, width=1)
+        self.d.line([self.px(lx), self.py(c + 0.25), self.px(lx), self.py(c + half)], fill=LIFT, width=1)
 
     def lift_h(self, c, y, into):
         half = 2.0
         self.box(c - half, y - 0.7, c + half, y + 0.7, fill=F_OPEN, outline=LIFT, width=1)
         ly = y + into * 1.1
-        self.d.line([self.px(c - half), self.py(ly), self.px(c - 0.25), self.py(ly)], fill=LIFT, width=2)
-        self.d.line([self.px(c + 0.25), self.py(ly), self.px(c + half), self.py(ly)], fill=LIFT, width=2)
+        self.d.line([self.px(c - half), self.py(ly), self.px(c - 0.25), self.py(ly)], fill=LIFT, width=1)
+        self.d.line([self.px(c + 0.25), self.py(ly), self.px(c + half), self.py(ly)], fill=LIFT, width=1)
+
+    def label(self, x, y, text, size=10, bold=True, fill=(120, 116, 104)):
+        self.d.text((self.px(x), self.py(y)), text, font=font(size, bold), fill=fill, anchor="mm")
 
 
 LIFTS = (20.5, 33.5, 46.5, 59.5)
@@ -184,6 +189,9 @@ def draw_ll(d, x0, y0):
         s.door_h(c, w, 80, -1)
     for c in LIFTS:
         s.lift_h(c, 80, -1)
+
+    s.label(40, 38, "LL  80 x 80")
+    s.label(40, 44, "cap 250", size=9, bold=False, fill=DIM)
 
 
 def draw_lobby(d, x0, y0, north_wing):
@@ -243,8 +251,11 @@ def draw_lobby(d, x0, y0, north_wing):
     s.lift_v(40, 0, 1)
     s.lift_v(40, 440, -1)
 
+    s.label(220, 38, "L1  440 x 80" if not north_wing else "L2  440 x 160")
+    s.label(220, 44, "cap 1,450", size=9, bold=False, fill=DIM)
 
-def draw_loft(d, x0, y0):
+
+def draw_loft(d, x0, y0, name):
     s = Sheet(d, x0, y0)
     side = [(c, 4) for c in (5, 15, 25, 35, 45, 55, 65, 75)]
     lifts = [(c, 4) for c in LIFTS]
@@ -271,6 +282,9 @@ def draw_loft(d, x0, y0):
         s.lift_h(c, 0, 1)
         s.lift_h(c, 80, -1)
 
+    s.label(40, 38, "%s  80 x 80" % name)
+    s.label(40, 44, "cap 970", size=9, bold=False, fill=DIM)
+
 
 def draw_roof(d, x0, y0):
     s = Sheet(d, x0, y0)
@@ -290,19 +304,22 @@ def draw_roof(d, x0, y0):
         s.lift_h(c, 0, 1)
         s.lift_h(c, 80, -1)
 
+    s.label(46, 38, "ROOF (R)  92 x 80")
+    s.label(46, 44, "cap 1,110", size=9, bold=False, fill=DIM)
+
 
 img = Image.new("RGB", (W, H), BG)
 d = ImageDraw.Draw(img)
 
-d.text((60, 46), "THE PROMENADE  -  THE WHOLE BUILDING", font=font(30, True), fill=INK)
-d.text((60, 92), "The full view. Every floor drawn whole: the rooms, the shops, the wings, the halls and the cars.",
+d.text((OX, 46), "THE PROMENADE  -  THE WHOLE BUILDING", font=font(30, True), fill=INK)
+d.text((OX, 92), "The full view. Every floor drawn whole: the rooms, the shops, the wings, the halls",
        font=font(17), fill=GREY)
-d.text((60, 118), "The roof is at the top and the LL at the bottom. One scale on every floor.",
+d.text((OX, 118), "and the cars. The roof is at the top and the LL at the bottom. One scale for all.",
        font=font(17), fill=GREY)
-d.text((1440, 58), "BLUEPRINTS", font=font(15, True), fill=DIM, anchor="ra")
+d.text((950, 58), "BLUEPRINTS", font=font(15, True), fill=(150, 146, 136), anchor="ra")
 
 y = 0
-for name, kind, w, ymin, ymax, label_y, note in FLOORS:
+for name, kind, w, ymin, ymax, note in FLOORS:
     x0 = MID - w / 2.0
     top = y - ymin
     if kind == "ll":
@@ -312,37 +329,41 @@ for name, kind, w, ymin, ymax, label_y, note in FLOORS:
     elif kind == "l2":
         draw_lobby(d, x0, top, north_wing=True)
     elif kind == "loft":
-        draw_loft(d, x0, top)
+        draw_loft(d, x0, top, name)
     else:
         draw_roof(d, x0, top)
-
-    # Label in the left column, with a leader line to the floor.
-    ly = OY + (y + label_y) * S
-    d.text((60, ly - 16), name, font=font(15, True), fill=INK)
-    d.text((60, ly + 2), note, font=font(12), fill=GREY)
-    d.line([60, ly + 22, OX + x0 * S - 8, ly + 22], fill=(214, 210, 202), width=1)
-
     y += (ymax - ymin) + GAP
 
 # --- notes -------------------------------------------------------------
-ny = OY + (y + 10) * S
+ny = OY + y * S + 26
 notes = [
     "The LL has 17 shop rooms, 12 x 10, behind the 17 shop doors. Each shop is its own room.",
     "L3 to L9 have 16 loft rooms, 10 x 10, behind the 16 doors: 8 west, 8 east.",
-    "The cars are drawn behind the lift doors: 11 x 6, cap 10. 4 cars in the lobby, 4 on the roof.",
+    "The cars are drawn behind the lift doors: 11 x 6, cap 10. 4 in the lobby, 4 on the roof.",
     "L1 and L2 are 440 wide: hall 20, wing 140, lobby 120, wing 140, hall 20.",
     "L2 also has a north wing, 120 x 80, on top of the lobby. That makes it 440 x 160.",
     "Lifts E1 to E4: lobby south wall, LL to roof. E5 to E8: north wall, L3 to L9 and the roof.",
     "Lifts E10 and E11: in the back halls, L1 to L2 only.",
     "The roof is 92 x 80: it covers the loft rooms below, so it is wider than L3 to L9.",
-    "Caps: LL 250, L1 and L2 1,450, wings 1,690, halls 240, L3 to L9 970, roof 1,110.",
 ]
 for line in notes:
-    d.text((60, ny), line, font=font(15), fill=GREY)
+    d.text((OX, ny), line, font=font(15), fill=GREY)
     ny += 26
 
+# --- facts -------------------------------------------------------------
+ny = draw_facts(d, OX, ny + 14, [
+    ("Sheet", "The whole building, every floor on one page"),
+    ("Floors", "11: LL, L1, L2, L3 to L9, Roof (R)"),
+    ("Sizes", "L1 440 x 80, L2 440 x 160, L3 to L9 80 x 80, roof 92 x 80"),
+    ("Rooms", "17 shops on the LL, 16 loft rooms on each of L3 to L9"),
+    ("Lifts", "E1-E4 LL to roof. E5-E8 L3 to L9 and roof. E10, E11 L1 to L2"),
+    ("Cars", "11 cars, 11 x 6, cap 10 each"),
+    ("Caps", "LL 250, L1 and L2 1,450, wings 1,690, halls 240, L3 to L9 970, roof 1,110"),
+    ("Cost", "See each floor page"),
+])
+
 # --- legend and scale --------------------------------------------------
-ly = ny + 16
+ly = ny + 24
 sw = 22
 items = [
     ("Wall", WALL),
@@ -351,17 +372,17 @@ items = [
     ("Room", F_ROOM),
     ("Lift car", F_CAR),
 ]
-x = 60
+x = OX
 for name, col in items:
     d.rectangle([x, ly, x + sw, ly + sw], fill=col, outline=(120, 120, 126), width=1)
     d.text((x + sw + 9, ly + 3), name, font=font(14), fill=INK)
     x += sw + 12 + d.textlength(name, font=font(14)) + 22
 
 sy = ly + 52
-d.line([60, sy, 60 + 10 * S, sy], fill=INK, width=3)
-d.line([60, sy - 6, 60, sy + 6], fill=INK, width=3)
-d.line([60 + 10 * S, sy - 6, 60 + 10 * S, sy + 6], fill=INK, width=3)
-d.text((60 + 10 * S + 12, sy - 10), "10 units", font=font(15), fill=INK)
+d.line([OX, sy, OX + 10 * S, sy], fill=INK, width=3)
+d.line([OX, sy - 6, OX, sy + 6], fill=INK, width=3)
+d.line([OX + 10 * S, sy - 6, OX + 10 * S, sy + 6], fill=INK, width=3)
+d.text((OX + 10 * S + 12, sy - 10), "10 units", font=font(15), fill=INK)
 
-img.save("files/the-promenade-whole-building-v2.png")
+img.save("files/the-promenade-whole-building-v3.png")
 print("saved whole building", img.size)
