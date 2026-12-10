@@ -206,6 +206,7 @@ export class LoftLifeRealtime {
   constructor(private ctx: DurableObjectStateLike, private env: Env) {
     this.ctx.blockConcurrencyWhile?.(async () => {
       await this.ensureDoors();
+      await this.restoreElevator();
     });
   }
   private lastSnapshotAt = 0;
@@ -229,6 +230,79 @@ export class LoftLifeRealtime {
   private elevatorTicks = 0;
   private lastElevatorStep = 0;
 
+  /**
+   * Persist the cars so an eviction does not reset the building's lifts.
+   * Passenger seats are never saved: sockets do not survive the object, and a
+   * restored seat would be a ghost rider. A restored car stands at its floor
+   * with the doors closed and its requests intact.
+   */
+  private elevatorSaveQueue: Promise<void> = Promise.resolve();
+  private lastElevatorSaveAt = 0;
+
+  private elevatorSaveRecord() {
+    return {
+      v: 1,
+      at: Date.now(),
+      cars: this.registeredElevatorCars().map((car) => ({
+        id: String(car.id),
+        floor: Number(car.floor),
+        direction: car.direction === 'down' ? 'down' : 'up',
+        revision: Number(car.revision ?? 0),
+        updatedAt: Number(car.updatedAt ?? 0),
+        carCalls: Array.isArray(car.carCalls) ? [...car.carCalls] : [],
+        hallCalls: Array.isArray(car.hallCalls)
+          ? car.hallCalls.map((entry: any) => ({ floor: Number(entry.floor), direction: entry.direction }))
+          : [],
+      })),
+    };
+  }
+
+  /** Write at most every 2 s unless forced by an action; never overlapping. */
+  private persistElevator(force = false) {
+    const at = Date.now();
+    if (!force && at - this.lastElevatorSaveAt < 2000) return;
+    this.lastElevatorSaveAt = at;
+    const record = this.elevatorSaveRecord();
+    this.elevatorSaveQueue = this.elevatorSaveQueue
+      .then(() => this.ctx.storage.put('elevator-state', record))
+      .catch(() => undefined);
+  }
+
+  /** Rebuild car positions and requests from storage; drop seats and travel. */
+  private async restoreElevator() {
+    let saved: any = null;
+    try {
+      saved = await this.ctx.storage.get('elevator-state');
+    } catch {
+      return;
+    }
+    if (!saved || saved.v !== 1 || !Array.isArray(saved.cars)) return;
+    for (const record of saved.cars) {
+      const id = String(record?.id ?? '');
+      const car = this.elevator.car(id) as any;
+      if (!car || !this.elevatorCarIds.has(id)) continue;
+      const floor = Number(record.floor);
+      if (!Number.isInteger(floor) || floor < 0 || floor > 10) continue;
+      if (!(car.levels as any[]).some((level) => level.number === floor)) continue;
+      car.floor = floor;
+      car.direction = record.direction === 'down' ? 'down' : 'up';
+      // No travel, no open doors and no passengers survive an eviction.
+      car.travel = null;
+      car.door = 'closed';
+      car.passengers = [];
+      car.carCalls = Array.isArray(record.carCalls)
+        ? record.carCalls.map(Number).filter((n: number) => (car.levels as any[]).some((level) => level.number === n))
+        : [];
+      car.hallCalls = Array.isArray(record.hallCalls)
+        ? record.hallCalls
+            .map((entry: any) => ({ floor: Number(entry?.floor), direction: entry?.direction === 'down' ? 'down' : 'up' }))
+            .filter((entry: any) => (car.levels as any[]).some((level) => level.number === entry.floor))
+        : [];
+      car.revision = Math.max(Number(car.revision ?? 0), Number(record.revision ?? 0));
+      car.updatedAt = Date.now();
+    }
+  }
+
   /** Step the cars every 250 ms while a socket is open; broadcast at 2 Hz. */
   private ensureElevatorLoop() {
     if (this.elevatorTimer) return;
@@ -239,6 +313,10 @@ export class LoftLifeRealtime {
       this.lastElevatorStep = at;
       this.elevator.step(dt);
       if (this.elevatorTicks % 2 === 0) this.sendElevatorState();
+      // Persist rides in progress at most every 2 s; idle cars need no write.
+      if (this.registeredElevatorCars().some((car) => car.travel || car.door !== 'closed' || car.passengers.length)) {
+        this.persistElevator();
+      }
       const open = this.ctx.getWebSockets().some((socket) => socket.readyState === WebSocket.OPEN);
       if (!open && this.elevatorTimer) {
         clearInterval(this.elevatorTimer);
@@ -292,6 +370,7 @@ export class LoftLifeRealtime {
       }
     }
     player.cabId = null;
+    this.persistElevator(true);
   }
 
   private async handleElevator(
@@ -309,6 +388,7 @@ export class LoftLifeRealtime {
       });
       this.elevatorResult(ws, action, result);
       this.sendElevatorState();
+      this.persistElevator(true);
       return;
     }
     if (action === 'enter') return this.enterElevator(ws, player, message);
@@ -331,6 +411,7 @@ export class LoftLifeRealtime {
       });
       this.elevatorResult(ws, action, result);
       this.sendElevatorState();
+      this.persistElevator(true);
       return;
     }
     if (action === 'door') {
@@ -341,6 +422,7 @@ export class LoftLifeRealtime {
       });
       this.elevatorResult(ws, action, result);
       this.sendElevatorState();
+      this.persistElevator(true);
       return;
     }
     if (action === 'exit') return this.exitElevator(ws, player, message);
@@ -427,6 +509,7 @@ export class LoftLifeRealtime {
     }, ws);
     this.elevatorResult(ws, action, { ...boarded, elevatorId: car.id });
     this.sendElevatorState();
+    this.persistElevator(true);
   }
 
   private async exitElevator(
@@ -466,6 +549,7 @@ export class LoftLifeRealtime {
     );
     this.elevatorResult(ws, action, { ok: true, floor: car.floor, elevatorId: car.id });
     this.sendElevatorState();
+    this.persistElevator(true);
   }
 
   private async mediaMap() {

@@ -214,17 +214,23 @@ let env;
 /** name -> Durable Object instance, matching idFromName routing. */
 const dos = new Map();
 
-function createStorageContext() {
-  const storage = new Map();
+function createStorageContext(map = new Map()) {
+  const storage = map;
   let alarm = null;
   const sockets = [];
   return {
+    /** The backing map, so a test can evict and keep the same storage. */
+    __map: storage,
     acceptWebSocket(socket) {
       sockets.push(socket);
     },
     // A real Durable Object stops returning closed sockets.
     getWebSockets() {
       return sockets.filter((socket) => socket.readyState === FakeSocket.OPEN);
+    },
+    // The real object holds requests until the constructor's async load ends.
+    blockConcurrencyWhile(fn) {
+      this.__pending = (this.__pending ?? Promise.resolve()).then(fn);
     },
     storage: {
       async get(key) {
@@ -243,10 +249,31 @@ function createStorageContext() {
   };
 }
 
+const durableContexts = new Map();
 function durable(name) {
   const key = String(name);
-  if (!dos.has(key)) dos.set(key, new RealtimeDo(createStorageContext(), env));
+  if (!dos.has(key)) {
+    const ctx = createStorageContext();
+    durableContexts.set(key, ctx);
+    dos.set(key, new RealtimeDo(ctx, env));
+  }
   return dos.get(key);
+}
+
+/** Storage map of the live Durable Object for an instance name. */
+function storageFor(name) {
+  durable(name);
+  return durableContexts.get(String(name)).__map;
+}
+
+/** Build a fresh Durable Object over an existing storage map. */
+function restartDurable(name, map) {
+  const key = String(name);
+  const ctx = createStorageContext(map);
+  const fresh = new RealtimeDo(ctx, env);
+  durableContexts.set(key, ctx);
+  dos.set(key, fresh);
+  return fresh;
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -757,4 +784,69 @@ test('worker: closing a rider socket frees the seat even with the doors closed',
   const state = latestElevatorState(a);
   assert.equal(carIn(state, car.elevatorId)?.occupancy, 0, 'no ghost seat is left behind');
   a.pair.server.close(1000, 'done');
+});
+
+test('worker: a lift ride survives a Durable Object restart', async () => {
+  const storage = storageFor('city:main');
+  const session = await guestSession('Lift Restart', '10.13.0.1');
+  const a = await connect('city', session.token, { kind: 'city' });
+  await send(a, { t: 'elevator', action: 'call', bankId: 'lift-bank-a', floor: 1, direction: 'up' });
+  const open = await waitForElevator(a, (state) => carIn(state, 'lift-bank-a-1')?.door === 'open', 20000);
+  assert.ok(open, 'a car answers at L1');
+  await send(a, { t: 'elevator', action: 'enter', elevatorId: 'lift-bank-a-1' });
+  assert.equal((await lastElevatorResult(a, 'enter'))?.ok, true, 'the guest boards');
+  await send(a, { t: 'elevator', action: 'press', elevatorId: 'lift-bank-a-1', floor: 2 });
+  await send(a, { t: 'elevator', action: 'door', elevatorId: 'lift-bank-a-1', door: 'close' });
+  const arrived = await waitForElevator(
+    a,
+    (state) => {
+      const car = carIn(state, 'lift-bank-a-1');
+      return car?.floor === 2 && car?.door === 'open';
+    },
+    15000
+  );
+  assert.ok(arrived, 'the car reaches L2');
+
+  // The state must be on disk, not only in memory.
+  let saved = null;
+  for (let i = 0; i < 60; i += 1) {
+    saved = storage.get('elevator-state');
+    if (saved?.cars?.find((car) => car.id === 'lift-bank-a-1')?.floor === 2) break;
+    await sleep(100);
+  }
+  assert.ok(saved, 'the lift state was written to storage');
+  const record = saved.cars.find((car) => car.id === 'lift-bank-a-1');
+  assert.equal(record.floor, 2, 'the saved car keeps its floor');
+  assert.equal(record.passengers, undefined, 'passenger seats are never persisted');
+
+  a.pair.server.close(1000, 'restart');
+  await sleep(200);
+
+  // A fresh object over the same storage, as after an eviction.
+  restartDurable('city:main', storage);
+  await durableContexts.get('city:main').__pending;
+
+  const bSession = await guestSession('Lift After Restart', '10.13.0.2');
+  const b = await connect('city', bSession.token, { kind: 'city' });
+  const restored = await waitForElevator(
+    b,
+    (state) => {
+      const car = carIn(state, 'lift-bank-a-1');
+      return car?.floor === 2 && car?.door === 'closed' && car?.occupancy === 0;
+    },
+    10000
+  );
+  assert.ok(restored, 'the car keeps its floor, has no ghost seats and its doors are shut');
+
+  await send(b, { t: 'elevator', action: 'call', bankId: 'lift-bank-a', floor: 1, direction: 'up' });
+  const callResult = await lastElevatorResult(b, 'call');
+  assert.equal(callResult?.ok, true, 'a restored bank still takes a call');
+  // The dispatcher may pick a different unit of the bank; follow its answer.
+  const answered = await waitForElevator(
+    b,
+    (state) => carIn(state, callResult?.elevatorId)?.availability !== 'idle',
+    8000
+  );
+  assert.ok(answered, 'the bank answers the call after the restart');
+  b.pair.server.close(1000, 'done');
 });

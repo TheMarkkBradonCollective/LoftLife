@@ -915,6 +915,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         });
       },
       onElevatorState: (cars) => {
+        // Dev probe: proves the browser receives lift snapshots, not just the
+        // gateway. Read with `window.__liftRx`.
+        if (import.meta.env.DEV) {
+          const probe = window as unknown as { __liftRx?: number; __liftCars?: unknown };
+          probe.__liftRx = (probe.__liftRx ?? 0) + 1;
+          probe.__liftCars = cars;
+        }
         setElevatorCars(cars);
       },
       onElevatorResult: (result) => {

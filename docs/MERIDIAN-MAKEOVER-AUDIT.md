@@ -352,3 +352,72 @@ change.
   the guest room in this session type.
 - **Client frame time:** not measured; the page is visibly slow under software
   rendering.
+
+## 12. Fifth pass — live panel, floor stills, edge persistence
+
+### Landing panel refresh
+
+The panel is driven by `session.elevatorCars`, and the browser does receive
+every 2 Hz snapshot: a dev probe (`window.__liftRx`, dev builds only) counted
+39 snapshots and 8 cars in 15 s. A full call was observed end to end in the
+panel: press Up, the car answers, opens, shows "Walk into car 1", then closes.
+An earlier reading of "the panel never refreshes" was a sampling error: the
+automation loop was slower than the 6 s door window under software rendering.
+
+A dev-only probe now records the last snapshot, so any future test can prove
+the browser receive path without guessing.
+
+### Floor capture route
+
+`?dev=capture-floor&floor=N` was overridden by the city entry hand-off, which
+put every guest session back into its suite. The entry path now skips its
+location hand-off for capture routes. Fresh 1440 × 900 stills exist for L3–L9:
+
+`docs/screenshots/floor-l3.png` … `floor-l9.png`, HUD reads "Floor N".
+
+### Durable Object persistence
+
+Lift cars now survive a Durable Object restart:
+
+- storage key `elevator-state`, `{ v: 1, at, cars: [{ id, floor, direction, revision, updatedAt, carCalls, hallCalls }] }`
+- written after every lift action and at most every 2 s while a car moves, holds
+  riders or has open doors
+- restored in `blockConcurrencyWhile`, filtered to the eight registered cabs and
+  served floors; doors forced closed, passengers dropped, travel cleared
+- a rider whose shell was a cab shell is therefore never resurrected inside a
+  closed car; they reconnect at a normal spawn
+
+Worker test: ride to L2, check storage, restart a DO over the same storage, find
+the car at L2, empty and closed, and callable. Full suite 673/673.
+
+This is proven against an in-process storage double, not a real Cloudflare
+eviction.
+
+### Performance — software rendering
+
+Measured in this VM's preview browser at 1440 × 900, high tier, Floor 9:
+
+| Metric | Result |
+| --- | --- |
+| Frames in 4 s | 3 |
+| Frame rate | **0.8 fps** |
+| Median frame gap | **2,883 ms** |
+| P95 frame gap | **2,883 ms** |
+
+No GPU is present. The browser falls back to ANGLE/SwiftShader software
+rasterization, so each full-floor frame costs about 2.9 s. At this rate the
+game is not playable and UI round trips miss the 6 s door window. A GPU-backed
+browser measurement is still required; it cannot be run in this VM.
+
+### Android
+
+No device and no emulator are available here. `adb devices` has no target.
+Android is **not tested** and is not reported as passed.
+
+### Remaining blockers
+
+- GPU-backed frame-time measurement and a live two-browser ride in a real
+  browser. The protocol, panel data and raw clients all pass; the VM's 0.8 fps
+  makes an interactive ride impossible here.
+- Real Cloudflare eviction test (in-process double only).
+- Android device testing.

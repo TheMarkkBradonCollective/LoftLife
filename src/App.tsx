@@ -2240,7 +2240,14 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         // room), never in the lobby. The lobby is a destination, not a spawn.
         const assignedRoom =
           session.status === 'guest' ? session.guestRoomNumber : session.suite?.number ?? null;
-        if (assignedRoom) {
+        // Capture routes own their own location. Without this guard the entry
+        // hand-off dropped every floor still into the guest room.
+        if (devCaptureFloor) {
+          setHallwayFloor(devCaptureFloorNumber);
+          setLocation('hallway');
+        } else if (devCaptureInterior) {
+          // The interior capture effect already set the shot's location.
+        } else if (assignedRoom) {
           setHallwayFloor(floorForRoom(assignedRoom) || playerSuiteFloor);
           setLocation('room');
         } else {
