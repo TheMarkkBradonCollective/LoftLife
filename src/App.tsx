@@ -7,7 +7,7 @@ import { BuildingDirectoryModal } from './components/BuildingDirectoryModal';
 import { BuildingMapModal, type MapRouteView, type MapTarget } from './components/BuildingMapModal';
 import type { MapScene } from './hud/buildingMapDraw';
 import { mapSceneForLocation, planMapRoute, sceneRoute } from '../shared/building-map.mjs';
-import { ElevatorPanelModal } from './components/ElevatorPanelModal';
+import { LiftCabView, LiftLandingPanel } from './components/LiftCabView';
 import { CheckOutDialog } from './components/CheckOutDialog';
 import { HotelDoorTerminalModal } from './components/HotelDoorTerminalModal';
 import { HotelDoorbellModal, type DoorbellRequest } from './components/HotelDoorbellModal';
@@ -410,6 +410,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     startedAt: number;
     arriveAt: number;
   } | null>(null);
+  // Walk-in lifts: the landing panel is open on this floor, and the player is
+  // inside this shared car shell. The car owns the floor, not the client.
+  const [liftPanelFloor, setLiftPanelFloor] = useState<number | null>(null);
+  const [liftRide, setLiftRide] = useState<{ elevatorId: string; shellId: string } | null>(null);
   const [sceneTransition, setSceneTransition] = useState<{
     mode: TransitionMode;
     label: string;
@@ -1841,6 +1845,64 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     }
   }, [session, avatarConfig, playerSuiteNumber, showHint]);
 
+  /**
+   * Apply a floor arrival with no teleport timer. A walk-in lift ride already
+   * moved the player inside the shared car; this only changes the scene.
+   */
+  const applyFloorArrival = useCallback(
+    (floor: 'L' | 'B1' | number) => {
+      const level = floor === 'L' ? 1 : floor === 'B1' ? 0 : floor;
+      if (level === 0) {
+        handleChangeLocation('marketplace');
+        showHint('The Marketplace · Fashion Row, Beauty Row, Home & Living and the food hall');
+      } else if (level === 1) {
+        handleChangeLocation('lobby');
+      } else if (level === ENTERTAINMENT_FLOOR) {
+        handleChangeLocation('casino');
+        showHint('Entertainment Floor 2 · Theatre (north), Nightclub (south), Casino (west), Cannabis Lounge (east)');
+      } else if (level === ROOFTOP_FLOOR) {
+        handleChangeLocation('rooftop');
+        showHint('The Roof · Pool, bar and lounge, one shared rooftop');
+      } else {
+        setHallwayFloor(level);
+        setLocation('hallway');
+        setActiveResident(null);
+        setMode('walk');
+        showHint(
+          `Arrived on Level ${level} · Walk the gallery to Suites ${roomRangeLabel(level)}` +
+            (isHousekeepingFloor(level) ? ' · 711 is housekeeping' : '')
+        );
+      }
+    },
+    [handleChangeLocation, showHint]
+  );
+
+  /** The level the player stands on, used by the lift landing panel. */
+  const liftLevel =
+    location === 'marketplace'
+      ? 0
+      : location === 'lobby' || location === 'resort-wing'
+        ? 1
+        : location === 'casino' || location === 'entertainment-wing'
+          ? ENTERTAINMENT_FLOOR
+          : location === 'rooftop'
+            ? ROOFTOP_FLOOR
+            : hallwayFloor;
+
+  const liftFloorAllowed = useCallback(
+    (level: number) => {
+      if (session.status !== 'guest') return true;
+      return (
+        level === 0 ||
+        level === 1 ||
+        level === ENTERTAINMENT_FLOOR ||
+        level === ROOFTOP_FLOOR ||
+        level === playerSuiteFloor
+      );
+    },
+    [session.status, playerSuiteFloor]
+  );
+
   const handleArriveFloor = useCallback(
     (floor: 'L' | 'B1' | number) => {
       if (!gameplayAllowed) {
@@ -1905,8 +1967,40 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         );
       }
     },
-    [gameplayAllowed, handleChangeLocation, session.status, showHint]
+    [gameplayAllowed, applyFloorArrival, session.status, showHint]
   );
+
+  // A shared car is a room: its shell state opens the cab. Any other shell
+  // closes it, so a refused or lost ride can never trap the overlay.
+  useEffect(() => {
+    const shellId = session.shellState?.shell ?? '';
+    if (shellId.includes('.lift.')) {
+      const car = session.elevatorCars.find((entry) => entry.shellId === shellId);
+      if (car) {
+        setLiftRide((current) =>
+          current?.elevatorId === car.elevatorId ? current : { elevatorId: car.elevatorId, shellId: car.shellId }
+        );
+        setLiftPanelFloor(null);
+      }
+      return;
+    }
+    if (shellId) setLiftRide((current) => (current ? null : current));
+  }, [session.shellState, session.elevatorCars]);
+
+  // Exit is the only path that changes the scene after a ride. The authority
+  // reports the floor it put the player on; no timer and no client guesswork.
+  useEffect(() => {
+    const result = session.elevatorResult;
+    if (!result) return;
+    if (result.action === 'enter' && result.ok && result.elevatorId) {
+      setLiftRide({ elevatorId: result.elevatorId, shellId: result.shellId ?? '' });
+      setLiftPanelFloor(null);
+    }
+    if (result.action === 'exit' && result.ok && typeof result.floor === 'number') {
+      setLiftRide(null);
+      applyFloorArrival(result.floor);
+    }
+  }, [session.elevatorResult, applyFloorArrival]);
 
   /**
    * Functional stairwell. The flight chain runs Lobby <-> Casino <-> gallery
@@ -3599,6 +3693,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     doorTerminalOpen ||
     doorbellRequest !== null ||
     elevatorModalOpen ||
+    liftPanelFloor !== null ||
+    liftRide !== null ||
     doorPanelId !== null ||
     travelMode !== null ||
     session.taxiTrip?.state === 'waiting' ||
@@ -3612,6 +3708,18 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     studioWorldId !== null ||
     menuOpen ||
     conflictOpen;
+
+  const liftCar = liftRide
+    ? session.elevatorCars.find((car) => car.elevatorId === liftRide.elevatorId) ?? null
+    : null;
+  const liftMessage =
+    session.elevatorResult && !session.elevatorResult.ok
+      ? session.elevatorResult.message ?? 'The lift refused that request.'
+      : null;
+  const liftGuestHint =
+    session.status === 'guest'
+      ? 'Guests may ride to the Marketplace, the Lobby, Floor 2, the Roof and their own suite floor.'
+      : null;
 
   // Door refusals come from the authority (locked, not the owner, offline) and
   // are surfaced once instead of silently doing nothing.
@@ -3669,6 +3777,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       }
       if (elevatorModalOpen) {
         setElevatorModalOpen(false);
+        return true;
+      }
+      if (liftPanelFloor !== null) {
+        setLiftPanelFloor(null);
         return true;
       }
       return false;
@@ -4004,7 +4116,14 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onOpenCloset={() => { setAvatarStudioMode('closet'); setAvatarModalOpen(true); }}
         onOpenBathroomMirror={() => { setAvatarStudioMode('mirror'); setAvatarModalOpen(true); }}
         onOpenSalon={() => { setAvatarStudioMode('salon'); setAvatarModalOpen(true); }}
-        onOpenElevator={() => setElevatorModalOpen(true)}
+        onOpenElevator={() => {
+          if (!gameplayAllowed) {
+            showHint(MOBILE_GAMEPLAY_MESSAGE);
+            return;
+          }
+          session.clearElevatorResult();
+          setLiftPanelFloor(liftLevel);
+        }}
         onCheckOut={() => setCheckOutOpen(true)}
         onUnlockRoomDoor={handleUnlockRoomDoor}
         onUnlockHallwayDoor={handleUnlockHallwayDoor}
@@ -4657,25 +4776,43 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         onConfirm={handleCheckOutConfirmed}
       />
 
-      {/* Hotel Brass Elevator Floor Selector */}
-      <ElevatorPanelModal
-        open={elevatorModalOpen}
-        currentLocation={location}
-        currentFloor={
-          location === 'casino' || location === 'entertainment-wing'
-            ? ENTERTAINMENT_FLOOR
-            : location === 'rooftop'
-              ? ROOFTOP_FLOOR
-              : hallwayFloor
-        }
-        playerSuiteFloor={playerSuiteFloor}
-        playerSuiteNumber={playerSuiteNumber}
-        playerName={avatarConfig.name}
-        guestMode={session.status === 'guest'}
-        targetVisitResident={targetVisitResident}
-        onArriveFloor={handleArriveFloor}
-        onClose={() => setElevatorModalOpen(false)}
+      {/* Lift landing: call a shared car, then walk in when its doors open. */}
+      <LiftLandingPanel
+        open={liftPanelFloor !== null}
+        floor={liftPanelFloor ?? liftLevel}
+        cars={session.elevatorCars}
+        onCall={(bankId, direction) => {
+          session.sendElevator({ action: 'call', bankId, floor: liftPanelFloor ?? liftLevel, direction });
+        }}
+        onEnter={(elevatorId) => {
+          session.sendElevator({ action: 'enter', elevatorId });
+        }}
+        onClose={() => setLiftPanelFloor(null)}
+        message={liftMessage}
       />
+
+      {liftCar && liftRide && (
+        <LiftCabView
+          car={liftCar}
+          playerName={avatarConfig.name}
+          onPress={(floor) => {
+            if (!liftFloorAllowed(floor)) {
+              showHint(liftGuestHint ?? 'That floor is not open to you.');
+              return;
+            }
+            session.sendElevator({ action: 'press', elevatorId: liftRide.elevatorId, floor });
+          }}
+          onDoor={(door) => {
+            session.sendElevator({ action: 'door', elevatorId: liftRide.elevatorId, door });
+          }}
+          onExit={() => {
+            session.sendElevator({ action: 'exit', elevatorId: liftRide.elevatorId });
+          }}
+          canUseFloor={liftFloorAllowed}
+          restrictionMessage={liftGuestHint}
+          message={liftMessage}
+        />
+      )}
 
       {activeJourney && (
         <TravelTransition

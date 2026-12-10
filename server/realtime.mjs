@@ -54,6 +54,7 @@ import { accessForPlayer, recordWorldAccess } from './worldAccess.mjs';
 import { normalizeAnimation } from '../shared/animation.mjs';
 import { LOCAL_CHAT_RANGES, isSameScene } from '../shared/presence.mjs';
 import {
+  arrivalShellForLevel,
   exitSpawnFor,
   resolveDoorTransition,
   shellDoor,
@@ -64,6 +65,8 @@ import {
   shellOccupancy,
   shellSummary,
 } from '../shared/meridian-shells.mjs';
+import { createMeridianElevators } from '../scripts/elevators/shells/meridian.mjs';
+import { createElevatorSystem } from '../scripts/elevators/multiplayer/index.mjs';
 import { publicAgeStatusFor } from './ageStatus.mjs';
 import {
   DOORBELL_REASON_TEXT,
@@ -355,6 +358,7 @@ function joinInstance(player, instance) {
     guestLayouts: guestLayouts.list(),
     doors: listDoorStates(player),
     shells: shellOccupancy([...instance.members.values()]),
+    elevators: activeElevatorCars().map((car) => elevatorSystem.snapshot(car)),
     worldAccess: worldAccessPayload(accessForPlayer(player)),
   });
   broadcast(
@@ -368,6 +372,7 @@ function joinInstance(player, instance) {
 function leaveInstance(player) {
   const instance = instances.get(player.instanceId);
   if (!instance) return;
+  releaseElevator(player);
   releasePlayer(player);
   releaseJourney(player);
   clearSuiteVisits(player.userId);
@@ -818,8 +823,295 @@ function rejectShell(player, code, shellId, message) {
  * @param {{ doorId?: unknown, exit?: boolean }} [options]
  * @returns {boolean} true when the player changed shell
  */
+/* ─────────────────────────── shared lift cars ──────────────────────────── */
+
+// One authority for the whole building, exactly like the plan's shared cars:
+// the Node gateway and the Durable Object run the same module, and every
+// passenger sees the same snapshot. Only the eight approved cab shells are
+// real Meridian rooms; the older atrium animation banks are not in the
+// registry and stay visual only.
+const ELEVATOR_STEP_MS = 250;
+const elevatorBuilt = createMeridianElevators();
+const elevatorSystem = createElevatorSystem({
+  cars: elevatorBuilt.cars,
+  // A social building needs a longer open-door window than a real lift: a
+  // player has to see the car, reach the panel and walk in.
+  doorTiming: { dwellMs: 6000 },
+});
+const ELEVATOR_CAR_IDS = new Set(
+  elevatorBuilt.cars.filter((car) => Boolean(shellById(car.shellId))).map((car) => car.id)
+);
+export const elevatorRuntime = elevatorSystem;
+
+function activeElevatorCars() {
+  // The system owns cloned cars; always read live state from the system, never
+  // from the seed list used to create it.
+  return elevatorSystem.cars().filter((car) => ELEVATOR_CAR_IDS.has(car.id));
+}
+
+function elevatorStatePayload(at = now()) {
+  return {
+    t: 'elevator_state',
+    at,
+    cars: activeElevatorCars().map((car) => elevatorSystem.snapshot(car)),
+  };
+}
+
+function sendElevatorState(instance) {
+  if (instance) broadcast(instance, elevatorStatePayload());
+}
+
+function elevatorResult(player, action, result = {}) {
+  send(player.ws, {
+    t: 'elevator_result',
+    action,
+    ok: Boolean(result?.ok),
+    code: result?.code,
+    message: result?.message,
+    elevatorId: result?.elevatorId ?? null,
+    floor: result?.floor ?? null,
+    direction: result?.direction ?? null,
+    shellId: result?.shellId ?? null,
+  });
+}
+
+/** Remove a passenger from the car that connection is riding. */
+function releaseElevator(player) {
+  if (!player.cabId) return;
+  const car = elevatorSystem.car(player.cabId);
+  const left = elevatorSystem.exit({ elevatorId: player.cabId, userId: player.userId });
+  // A disconnect can happen while the doors are closed, when a normal alight
+  // is refused. The passenger must still leave: otherwise the seat is held
+  // forever and the cab slowly fills with ghosts.
+  if (!left.ok && car) {
+    const index = car.passengers.findIndex((passenger) => passenger.userId === player.userId);
+    if (index >= 0) {
+      car.passengers.splice(index, 1);
+      car.updatedAt = Date.now();
+    }
+  }
+  player.cabId = null;
+}
+
+function canRideCar(player, car) {
+  if (car.access?.mode !== 'staff') return true;
+  return ['staff', 'owner', 'admin', 'moderator'].includes(String(player.role ?? ''));
+}
+
+/**
+ * Walk into a car. The shell is the car's own room id, the landing point is the
+ * car's inside spawn, and the normal shell_state/shell messages keep the rest
+ * of the client and every other player in agreement.
+ */
+function enterElevator(player, instance, msg) {
+  const action = 'enter';
+  const car = elevatorSystem.car(String(msg.elevatorId ?? ''));
+  if (!car || !ELEVATOR_CAR_IDS.has(car.id)) {
+    return elevatorResult(player, action, {
+      ok: false,
+      code: 'elevator_unknown',
+      message: 'That lift car is not in service.',
+    });
+  }
+  if (!canRideCar(player, car)) {
+    return elevatorResult(player, action, { ok: false, code: 'shell_forbidden', message: 'This lift is staff only.' });
+  }
+  // The player must be standing on the floor the car is at. A modified client
+  // cannot board a car that is somewhere else.
+  const standing = Number(player.floor);
+  if (Number.isInteger(standing) && standing !== Number(car.floor)) {
+    return elevatorResult(player, action, {
+      ok: false,
+      code: 'elevator_absent',
+      message: 'The lift is not on this floor.',
+    });
+  }
+  if (player.cabId && player.cabId !== car.id) releaseElevator(player);
+  const shell = shellById(car.shellId);
+  if (!shell) {
+    return elevatorResult(player, action, { ok: false, code: 'shell_not_found' });
+  }
+  const boarded = elevatorSystem.enter({
+    elevatorId: car.id,
+    userId: player.userId,
+    name: player.name,
+    // The landing is the floor the car is actually standing at; the module
+    // refuses an absent car or closed doors against this floor.
+    floor: car.floor,
+  });
+  if (!boarded.ok) return elevatorResult(player, action, { ...boarded, elevatorId: car.id });
+
+  const previous = player.shell ?? null;
+  player.cabId = car.id;
+  player.shell = shell.id;
+  player.entry = null;
+  player.shellSpawn = { ...boarded.spawn };
+  player.x = boarded.spawn.x;
+  player.z = boarded.spawn.z;
+  if (Number.isFinite(boarded.spawn.yaw)) player.yaw = boarded.spawn.yaw;
+  player.positioned = false;
+  send(player.ws, {
+    t: 'shell_state',
+    shell: shell.id,
+    name: shell.name,
+    count: boarded.occupancy,
+    capacity: shell.capacity,
+    exits: shell.exits.map((exit) => exit.to),
+    doorId: null,
+    fromShell: previous,
+    spawn: boarded.spawn,
+  });
+  broadcast(
+    instance,
+    {
+      t: 'shell',
+      connId: player.connId,
+      userId: player.userId,
+      shell: shell.id,
+      name: shell.name,
+      count: boarded.occupancy,
+      capacity: shell.capacity,
+      from: previous,
+      doorId: null,
+    },
+    player.connId
+  );
+  elevatorResult(player, action, { ...boarded, elevatorId: car.id });
+  sendElevatorState(instance);
+}
+
+/**
+ * Step out at the floor the car is standing at, through the same doors. The
+ * landing room is validated for access and capacity before the passenger is
+ * removed, so a refused landing never strands them in a car with no record.
+ */
+function exitElevator(player, instance, msg) {
+  const action = 'exit';
+  const id = String(player.cabId ?? msg.elevatorId ?? '');
+  const car = elevatorSystem.car(id);
+  if (!car || !player.cabId) {
+    return elevatorResult(player, action, { ok: false, code: 'not_inside', message: 'You are not in a lift.' });
+  }
+  const arrival = arrivalShellForLevel(car.floor);
+  if (!arrival) {
+    return elevatorResult(player, action, { ok: false, code: 'arrival_missing', floor: car.floor });
+  }
+  const landing = resolveShellEntry({
+    shellId: arrival.id,
+    actor: shellActorFor(player),
+    players: uniquePlayers(instance),
+    userId: player.userId,
+    connId: player.connId,
+    returning: true,
+  });
+  if (!landing.ok) return elevatorResult(player, action, { ...landing, elevatorId: car.id });
+  const left = elevatorSystem.exit({ elevatorId: car.id, userId: player.userId });
+  if (!left.ok) return elevatorResult(player, action, { ...left, elevatorId: car.id });
+
+  const previous = player.shell ?? null;
+  player.cabId = null;
+  player.shell = arrival.id;
+  player.entry = null;
+  player.shellSpawn = { ...left.spawn };
+  player.x = left.spawn.x;
+  player.z = left.spawn.z;
+  if (Number.isFinite(left.spawn.yaw)) player.yaw = left.spawn.yaw;
+  player.positioned = false;
+  player.lastExit = { room: previous, at: Date.now() };
+  send(player.ws, {
+    t: 'shell_state',
+    shell: arrival.id,
+    name: arrival.name,
+    count: landing.count,
+    capacity: arrival.capacity,
+    exits: arrival.exits.map((exit) => exit.to),
+    doorId: null,
+    fromShell: previous,
+    spawn: left.spawn,
+  });
+  broadcast(
+    instance,
+    {
+      t: 'shell',
+      connId: player.connId,
+      userId: player.userId,
+      shell: arrival.id,
+      name: arrival.name,
+      count: landing.count,
+      capacity: arrival.capacity,
+      from: previous,
+      doorId: null,
+    },
+    player.connId
+  );
+  elevatorResult(player, action, { ok: true, elevatorId: car.id, floor: left.floor, shellId: arrival.id });
+  sendElevatorState(instance);
+}
+
+function handleElevator(player, msg) {
+  const instance = instances.get(player.instanceId);
+  const action = String(msg?.action ?? '');
+  if (process.env.LOFTLIFE_DEBUG_ELEVATOR) {
+    console.log('[lift]', player.connId, player.userId, action, JSON.stringify(msg), 'instance=', player.instanceId);
+  }
+  if (!instance) {
+    return elevatorResult(player, action, { ok: false, code: 'no_instance' });
+  }
+  if (action === 'call') {
+    const result = elevatorSystem.call({
+      bankId: String(msg.bankId ?? ''),
+      floor: Number(msg.floor),
+      direction: msg.direction,
+    });
+    elevatorResult(player, action, result);
+    sendElevatorState(instance);
+    return;
+  }
+  if (action === 'enter') return enterElevator(player, instance, msg);
+  if (action === 'press') {
+    // Guest access matches the landing directory: shared floors plus the
+    // guest's own suite floor. The client also filters the buttons; this is the
+    // authority that makes it true.
+    if (player.isGuest) {
+      const target = Number(msg.floor);
+      const ownFloor = Math.floor(Number(player.guestRoom ?? 0) / 100);
+      const allowed = [0, 1, 2, 10].includes(target) || target === ownFloor;
+      if (!allowed) {
+        return elevatorResult(player, action, {
+          ok: false,
+          code: 'shell_forbidden',
+          message: 'Guests may ride to the Marketplace, the Lobby, Floor 2, the Roof and their own suite floor.',
+        });
+      }
+    }
+    const result = elevatorSystem.pressFloor({
+      elevatorId: String(msg.elevatorId ?? ''),
+      userId: player.userId,
+      floor: Number(msg.floor),
+    });
+    elevatorResult(player, action, result);
+    sendElevatorState(instance);
+    return;
+  }
+  if (action === 'door') {
+    const result = elevatorSystem.requestDoor({
+      elevatorId: String(msg.elevatorId ?? ''),
+      userId: player.userId,
+      action: msg.door === 'close' ? 'close' : 'open',
+    });
+    elevatorResult(player, action, result);
+    sendElevatorState(instance);
+    return;
+  }
+  if (action === 'exit') return exitElevator(player, instance, msg);
+  elevatorResult(player, action, { ok: false, code: 'bad_action', message: 'Unknown lift action.' });
+}
+
 function applyShell(player, raw, instance, options = {}) {
   if (!instance) return false;
+  // Any other room transition ends the ride; a passenger can never stay in a
+  // car's passenger list after standing somewhere else.
+  if (player.cabId) releaseElevator(player);
   const requestedDoor = typeof options.doorId === 'string' && options.doorId ? options.doorId : null;
 
   // Leaving through the door that was used: the return point is the door's
@@ -1085,7 +1377,9 @@ function handlePose(player, msg) {
   player.yaw = Number.isFinite(Number(msg.yaw)) ? Number(msg.yaw) : player.yaw;
   if (ALLOWED_LOCATIONS.has(msg.location)) player.location = msg.location;
   if (Number.isFinite(Number(msg.floor))) {
-    player.floor = Math.min(9, Math.max(0, Math.floor(Number(msg.floor))));
+    // 10 is the Roof; the old clamp to 9 made a Bank A ride to the Roof
+    // impossible to report.
+    player.floor = Math.min(10, Math.max(0, Math.floor(Number(msg.floor))));
   }
   if (typeof msg.zone === 'string' && /^[a-z0-9/_-]{0,64}$/i.test(msg.zone)) player.zone = msg.zone;
   // Hotel suite identity. Every suite shares one local coordinate space, so a
@@ -1710,6 +2004,8 @@ export function attachRealtime(httpServer) {
           player.lastSeen = now();
           return;
         }
+        case 'elevator':
+          return handleElevator(player, msg);
         case 'pose': {
           player.poseCount += 1;
           if (now() - player.poseWindowStart > 1000) {
@@ -1789,6 +2085,8 @@ export function attachRealtime(httpServer) {
   });
 
   let lastTick = now();
+  let lastElevatorStep = now();
+  let elevatorTicks = 0;
   const tick = setInterval(() => {
     const timestamp = now();
     const byInstance = new Map();
@@ -1814,6 +2112,18 @@ export function attachRealtime(httpServer) {
         players: views,
         vehicles,
       });
+    }
+    // The lift authority runs on its own 250 ms cadence, using the real
+    // elapsed time so a slow tick can never speed a car up. State goes out at
+    // 2 Hz, and immediately after any action.
+    const elevatorElapsed = timestamp - lastElevatorStep;
+    if (elevatorElapsed >= ELEVATOR_STEP_MS) {
+      lastElevatorStep = timestamp;
+      elevatorSystem.step(elevatorElapsed);
+      elevatorTicks += 1;
+      if (elevatorTicks % 2 === 0) {
+        for (const instance of instances.values()) broadcast(instance, elevatorStatePayload(timestamp));
+      }
     }
   }, TICK_MS);
   tick.unref?.();
@@ -1844,6 +2154,10 @@ export function attachRealtime(httpServer) {
   const stopClocks = () => {
     clearInterval(tick);
     clearInterval(heartbeat);
+    // No passenger list may outlive the process that owned it.
+    for (const instance of instances.values()) {
+      for (const player of instance.members.values()) releaseElevator(player);
+    }
   };
   httpServer.on('close', stopClocks);
   wss.on('close', stopClocks);

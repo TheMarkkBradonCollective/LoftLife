@@ -58,6 +58,8 @@ import {
   type TravelEvent,
   type GuestRoomLayout,
   type DoorUpdate,
+  type ElevatorCar,
+  type ElevatorResult,
   type ShellState,
 } from './net/realtime';
 import { VoiceManager, type VoiceDevice, type VoiceStatus } from './net/voice';
@@ -334,6 +336,20 @@ interface SessionValue {
   exitShell: () => boolean;
   /** Server-chosen landing point of the last accepted door transition. */
   shellSpawn: { x: number; z: number; yaw?: number } | null;
+  /** Every shared lift car, as the authority reports it. */
+  elevatorCars: ElevatorCar[];
+  /** The authority's answer to the last lift action. */
+  elevatorResult: ElevatorResult | null;
+  clearElevatorResult: () => void;
+  /** Ask the authority for a lift call, entry, floor, door or exit. */
+  sendElevator: (payload: {
+    action: 'call' | 'enter' | 'press' | 'door' | 'exit';
+    bankId?: string;
+    elevatorId?: string;
+    floor?: number;
+    direction?: 'up' | 'down';
+    door?: 'open' | 'close';
+  }) => boolean;
   /** `false` when TheCity is under development and this account may not enter. */
   enterCity: () => boolean;
   exitCity: () => void;
@@ -523,6 +539,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     message: string;
     at: number;
   } | null>(null);
+  const [elevatorCars, setElevatorCars] = useState<ElevatorCar[]>([]);
+  const [elevatorResult, setElevatorResult] = useState<ElevatorResult | null>(null);
   const [messages, setMessages] = useState<ChatEvent[]>([]);
   const [chatError, setChatError] = useState<string | null>(null);
   const [hotelEvent, setHotelEvent] = useState<HotelEvent | null>(null);
@@ -793,6 +811,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setConnection('idle');
       setShellState(null);
       setShellRejection(null);
+      setElevatorCars([]);
+      setElevatorResult(null);
       // No server, no voice: stop capturing and pause transmission. Preferences
       // stay on the device and sync on the next sign-in.
       voiceRef.current?.disable();
@@ -824,6 +844,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setRemotePlayers(players.filter((player) => player.connId !== you.connId));
         setShellState(null);
         setShellRejection(null);
+        setElevatorCars([]);
+        setElevatorResult(null);
         setTransitVehicles([]);
         setRiding(null);
         setTaxiTrip(null);
@@ -891,6 +913,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           }
           return current;
         });
+      },
+      onElevatorState: (cars) => {
+        setElevatorCars(cars);
+      },
+      onElevatorResult: (result) => {
+        setElevatorResult(result);
+        if (!result.ok && result.message) setChatError(result.message);
       },
       onShellRejected: (code, message, shellId) => {
         setShellRejection({ shell: shellId, message, at: Date.now() });
@@ -1521,6 +1550,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const clearShellRejection = useCallback(() => setShellRejection(null), []);
 
+  const sendElevator = useCallback<SessionValue['sendElevator']>((payload) => {
+    return realtimeRef.current?.sendElevator(payload) ?? false;
+  }, []);
+
+  const clearElevatorResult = useCallback(() => setElevatorResult(null), []);
+
   const enterCity = useCallback(() => {
     // This is the shared transport: it also carries hotel, hallway and room
     // presence. The main world itself is gated by `worldAccess` on the client
@@ -1846,6 +1881,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       enterShell,
       exitShell,
       shellSpawn,
+      elevatorCars,
+      elevatorResult,
+      clearElevatorResult,
+      sendElevator,
       enterCity,
       worldAccess,
       worldAccessError,
@@ -1968,6 +2007,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       enterShell,
       exitShell,
       shellSpawn,
+      elevatorCars,
+      elevatorResult,
+      clearElevatorResult,
+      sendElevator,
       enterCity,
       enterWorld,
       setRelocateHandler,

@@ -270,6 +270,42 @@ export interface ShellEvent {
   from?: string | null;
 }
 
+/** One shared lift car, as the authority reports it. */
+export interface ElevatorCar {
+  elevatorId: string;
+  shellId: string;
+  bankId: string;
+  name: string;
+  unit: number;
+  served: number[];
+  floor: number;
+  floorLabel: string;
+  displayFloor: string;
+  displayFloorLabel: string;
+  direction: 'up' | 'down' | null;
+  door: 'closed' | 'opening' | 'open' | 'closing';
+  occupancy: number;
+  capacity: number;
+  passengers: { userId: string; name: string; destination: number | null; arrived: boolean }[];
+  carCalls: number[];
+  hallCalls: { floor: number; direction: 'up' | 'down' }[];
+  availability: string;
+  active: boolean;
+  revision: number;
+}
+
+/** A refused or accepted lift action. */
+export interface ElevatorResult {
+  action: string;
+  ok: boolean;
+  code?: string;
+  message?: string;
+  elevatorId?: string;
+  floor?: number;
+  direction?: 'up' | 'down';
+  shellId?: string;
+}
+
 export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'offline';
 
 export interface RealtimeOptions {
@@ -302,6 +338,10 @@ export interface RealtimeOptions {
   onShell?: (event: ShellEvent) => void;
   /** A transition was refused (forbidden, full, unknown). */
   onShellRejected?: (code: string, message: string, shellId: string) => void;
+  /** Shared lift state for every car, about four times a second. */
+  onElevatorState?: (cars: ElevatorCar[], at: number) => void;
+  /** The authority's answer to a call, enter, press, door or exit request. */
+  onElevatorResult?: (result: ElevatorResult) => void;
   onSnapshot?: (players: RemotePlayer[], instanceId: string, vehicles: TransitVehicle[]) => void;
   onJoin?: (player: RemotePlayer) => void;
   onLeave?: (connId: string) => void;
@@ -525,6 +565,14 @@ export class RealtimeClient {
                 : null,
           });
           break;
+        case 'elevator_state': {
+          const cars = Array.isArray(msg.cars) ? (msg.cars as ElevatorCar[]) : [];
+          this.options.onElevatorState?.(cars, Number(msg.at ?? Date.now()));
+          break;
+        }
+        case 'elevator_result':
+          this.options.onElevatorResult?.({ ...(msg as unknown as ElevatorResult) });
+          break;
         case 'shell':
           this.options.onShell?.({
             connId: String(msg.connId ?? ''),
@@ -715,6 +763,22 @@ export class RealtimeClient {
   exitShell() {
     if (this.socket?.readyState !== WebSocket.OPEN) return false;
     this.socket.send(JSON.stringify({ t: 'shell', exit: true }));
+    return true;
+  }
+
+  /**
+   * One lift action. The gateway owns the car state: this only asks.
+   */
+  sendElevator(payload: {
+    action: 'call' | 'enter' | 'press' | 'door' | 'exit';
+    bankId?: string;
+    elevatorId?: string;
+    floor?: number;
+    direction?: 'up' | 'down';
+    door?: 'open' | 'close';
+  }) {
+    if (this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.socket.send(JSON.stringify({ t: 'elevator', ...payload }));
     return true;
   }
 
