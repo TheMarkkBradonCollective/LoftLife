@@ -89,6 +89,16 @@ class Page:
             self.d.arc([self.px(x - half), self.py(hinge - half),
                         self.px(x + half), self.py(hinge + half)], a0, a1, fill=INK, width=2)
 
+    def single_door_v(self, c, w, x, into):
+        hinge = c - w / 2.0
+        self.d.line([self.px(x), self.py(hinge), self.px(x + into * w), self.py(hinge)],
+                    fill=INK, width=2)
+        bb = [self.px(x - w), self.py(hinge - w), self.px(x + w), self.py(hinge + w)]
+        if into > 0:
+            self.d.arc(bb, 0, 90, fill=INK, width=2)
+        else:
+            self.d.arc(bb, 90, 180, fill=INK, width=2)
+
     def notes(self, lines, legend, y, facts=None):
         for line in lines:
             self.d.text((self.OX, y), line, font=font(15), fill=GREY)
@@ -242,6 +252,14 @@ def wing(name, doors_x, into, path, cap="1,690", level="L1 and L2", facts=None):
     for c in WING_DOORS:
         w.double_door_v(c, 8, doors_x, into)
 
+    # Back hall doors: a double door in the centre, a single door each side.
+    far = 0 if doors_x > 70 else 140
+    far_into = 1 if far == 0 else -1
+    w.run_v(far, 0, 80, [(40, 8), (20, 4), (60, 4)])
+    w.double_door_v(40, 8, far, far_into)
+    for c in (20, 60):
+        w.single_door_v(c, 4, far, far_into)
+
     w.d.text((w.px(70), w.py(-6.6)), "NORTH", font=font(19, True), fill=INK, anchor="mm")
     w.d.line([w.px(70), w.py(-5.4), w.px(70), w.py(-4.2)], fill=INK, width=3)
     w.d.polygon([(w.px(70), w.py(-3.9)), (w.px(69.1), w.py(-5.1)), (w.px(70.9), w.py(-5.1))], fill=INK)
@@ -250,40 +268,44 @@ def wing(name, doors_x, into, path, cap="1,690", level="L1 and L2", facts=None):
             fill=(120, 116, 104))
     w.label(70, 44, "CAP %s" % cap, size=12, bold=True, fill=(120, 116, 104))
     side = "east" if doors_x > 70 else "west"
+    far_side = "west" if side == "east" else "east"
     w.label(70, 30, "3 DOUBLE DOORS IN THE %s WALL" % side.upper(), size=11, bold=True,
             fill=(150, 146, 136))
+    w.label(12 if far == 0 else 128, 52, "TO BACK HALL", size=11, bold=True, fill=(120, 116, 104))
 
     w.notes([
         "This is the %s %s: its own room, 140 x 80." % (level, name.title()),
         "Its own page. Nothing is shared with the wing on another floor.",
         "Same 80 north to south as L1. Wider east to west.",
         "Three double doors in the %s wall, at 20, 40 and 60. They lead to the lobby." % side,
+        "Back hall: a double door at 40 and a single door at 20 and 60 in the %s wall." % far_side,
         "Page one is the shell. Furniture, if any, goes on page two.",
     ], [("Wall", WALL), ("Door and swing", INK)], 780, facts)
     w.save(path)
 
 
-def wing_facts(name, level, side, cost):
+def wing_facts(name, level, side, far, cost):
     return [
         ("Level", level),
         ("Size", "140 x 80 units"),
         ("Capacity", "1,690 players"),
-        ("Doors", "3 double doors, 8 wide, in the %s wall at 20, 40, 60" % side),
-        ("Leads to", "The %s lobby" % level),
+        ("Lobby doors", "3 double doors, 8 wide, in the %s wall at 20, 40, 60" % side),
+        ("Hall doors", "Double door at 40, single doors at 20 and 60, in the %s wall" % far),
+        ("Leads to", "The %s lobby, and the %s back hall" % (level, far)),
         ("Lifts", "None in the wing. Use the lobby lifts, 10 per car"),
         ("Rooms", "None. The wing is one open room"),
         ("Cost", cost),
     ]
 
 
-wing("WEST WING", 140, -1, "files/the-promenade-l1-west-wing-v2.png", level="L1",
-     facts=wing_facts("WEST WING", "L1", "east", "26,200 G"))
-wing("EAST WING", 0, 1, "files/the-promenade-l1-east-wing-v2.png", level="L1",
-     facts=wing_facts("EAST WING", "L1", "west", "26,200 G"))
-wing("WEST WING", 140, -1, "files/the-promenade-l2-west-wing-v2.png", level="L2",
-     facts=wing_facts("WEST WING", "L2", "east", "26,200 G"))
-wing("EAST WING", 0, 1, "files/the-promenade-l2-east-wing-v2.png", level="L2",
-     facts=wing_facts("EAST WING", "L2", "west", "26,200 G"))
+wing("WEST WING", 140, -1, "files/the-promenade-l1-west-wing-v3.png", level="L1",
+     facts=wing_facts("WEST WING", "L1", "east", "west", "26,200 G"))
+wing("EAST WING", 0, 1, "files/the-promenade-l1-east-wing-v3.png", level="L1",
+     facts=wing_facts("EAST WING", "L1", "west", "east", "26,200 G"))
+wing("WEST WING", 140, -1, "files/the-promenade-l2-west-wing-v3.png", level="L2",
+     facts=wing_facts("WEST WING", "L2", "east", "west", "26,200 G"))
+wing("EAST WING", 0, 1, "files/the-promenade-l2-east-wing-v3.png", level="L2",
+     facts=wing_facts("EAST WING", "L2", "west", "east", "26,200 G"))
 
 
 # ----------------------------------------------------------- north wing
