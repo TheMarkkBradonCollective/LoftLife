@@ -32,8 +32,8 @@ function itemRect(item: PlacedItem): Rect | null {
   if (!cat || cat.layer === 'wall' || cat.layer === 'rug' || cat.walkable) return null;
   if (fixtureRole(item.catalogId) === 'ceiling') return null;
   const [ew, ed] = getEffectiveSize(item.catalogId, item.rot);
-  const x0 = -HALF + item.gx;
-  const z0 = -HALF + item.gz;
+  const x0 = -HALF_X + item.gx;
+  const z0 = -HALF_Z + item.gz;
   return { x0, z0, x1: x0 + ew, z1: z0 + ed };
 }
 
