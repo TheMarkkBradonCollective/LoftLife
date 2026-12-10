@@ -625,6 +625,7 @@ export function finishRoom(parent: THREE.Object3D, upper: THREE.Object3D, room: 
     case 'vip': return furnishVip(parent, upper, room, sink, options);
     case 'casino': return furnishGaming(parent, room, sink, options, false);
     case 'highlimit': return furnishGaming(parent, room, sink, options, true);
+    case 'market': return furnishMarket(parent, upper, room, sink, options);
     case 'foodhall': return furnishFoodHall(parent, room, sink, options);
     case 'dock': return furnishDock(parent, room, sink);
     case 'kitchen': return furnishKitchen(parent, room, sink);
@@ -1230,6 +1231,25 @@ function furnishClub(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRo
   for (const sx of [-1, 1]) block(g, F.black, 1.0, 2.4, 0.9, sx * Math.min(W / 2 - 1.2, 5.5), 0.5, -0.6);
   parent.add(g);
   addBlockerRot(sink, booth.x, booth.z, Math.min(W - 2, 8), 3.4, booth.face);
+
+  // Booth close-up: twin monitors, a lit console, a neon fascia and an LED
+  // frame around the screen. The stage read as a bare platform from the floor.
+  {
+    const d = new THREE.Group();
+    d.position.set(booth.x, 0, booth.z);
+    d.rotation.y = booth.face;
+    const ledW = Math.min(W - 3, 9);
+    for (const sx of [-1.05, 1.05]) {
+      block(d, F.screen, 0.64, 0.4, 0.06, sx, 1.74, 0.06);
+      block(d, F.black, 0.12, 0.34, 0.12, sx, 1.42, 0.06);
+      block(d, F.cyan, 0.5, 0.02, 0.02, sx, 1.8, 0.1);
+    }
+    block(d, F.pink, 3.1, 0.05, 0.07, 0, 1.55, 0.6);
+    block(d, F.cyan, 3.1, 0.04, 0.07, 0, 1.49, 0.6);
+    for (const sx of [-ledW / 2, ledW / 2]) block(d, F.pink, 0.07, 2.6, 0.07, sx, 0.3, -1.88);
+    block(d, F.cyan, ledW + 0.14, 0.07, 0.07, 0, 2.9, -1.88);
+    panel(d, signMat('MERIDIAN', 'RESIDENT DJ', 'neon'), 4.4, 0.9, 0, 3.15, -1.9, 0);
+  }
   // Banquette booths along the side walls, each with its own low table and
   // candle, so the room reads as a club floor and not a bare hall.
   if (!stageOnly) {
@@ -1281,6 +1301,79 @@ function furnishClub(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRo
     t.add(lamp);
   }
   upper.add(t);
+
+  // Moving heads under the truss: a soft beam cone per lamp, wide at the
+  // floor. Transparent and added so the dance floor reads as lit air.
+  {
+    const beamMats = [0xff7bd0, 0x6ad8ff, 0xa98bff].map(
+      (colour) =>
+        new THREE.MeshBasicMaterial({
+          color: colour,
+          transparent: true,
+          opacity: 0.13,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+        })
+    );
+    for (let i = 0; i < 6; i += 1) {
+      const lampX = -floorW / 2 + (floorW / 5) * i;
+      const lampZ = (i % 2 ? 1 : -1) * floorD / 2;
+      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 0.34, 10), F.black);
+      head.position.set(centre.x + lampX, trussY - 0.32, centre.z + lampZ);
+      upper.add(head);
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.16, 10), [F.pink, F.cyan, F.violet][i % 3]);
+      lens.rotation.x = -Math.PI / 2;
+      lens.position.set(centre.x + lampX, trussY - 0.5, centre.z + lampZ);
+      upper.add(lens);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 1.05, trussY - 0.5, 12, 1, true), beamMats[i % 3]);
+      beam.position.set(centre.x + lampX, (trussY - 0.5) / 2, centre.z + lampZ);
+      parent.add(beam);
+    }
+  }
+
+  // Ceiling baffles over the floor, so the dark ceiling reads as an acoustic
+  // ceiling instead of a void.
+  {
+    const baffleY = Math.min(options.ceilingHeight - 0.6, trussY + 0.35);
+    for (let i = 0; i < 5; i += 1) {
+      const z = centre.z - floorD / 2 + (floorD / 4) * i;
+      block(upper, F.charcoal, floorW * 0.9, 0.22, 0.12, centre.x, baffleY, z);
+    }
+  }
+
+  // Acoustic felt panels and framed posters on the two long side walls, clear
+  // of the booth and the bar.
+  for (const u of [0.025, 0.975]) {
+    for (const v of [0.3, 0.5, 0.7]) {
+      const p = roomPoint(room, options, u, D * v);
+      const g = new THREE.Group();
+      g.position.set(p.x, 0, p.z);
+      g.rotation.y = p.face;
+      panel(g, u < 0.5 ? F.charcoal : M.walnut, 2.2, 1.25, 0, 2.9, 0, Math.PI);
+      block(g, F.pink, 2.28, 0.04, 0.05, 0, 3.55, -0.04);
+      block(g, F.cyan, 2.28, 0.04, 0.05, 0, 2.25, -0.04);
+      parent.add(g);
+    }
+  }
+
+  // VIP rail: bronze posts and a red rope line along the quiet side, with a
+  // clear sight line to the stage.
+  if (!stageOnly && D >= 12) {
+    const postAt = (v: number) => roomPoint(room, options, 0.1, D * v);
+    const posts = [0.24, 0.42, 0.6, 0.78].map(postAt);
+    for (const p of posts) {
+      block(parent, M.bronze, 0.09, 0.95, 0.09, p.x, 0, p.z);
+      block(parent, M.bronzeDark, 0.2, 0.05, 0.2, p.x, 0, p.z);
+      sink.blockers.push({ x: p.x, z: p.z, hw: 0.12, hd: 0.12 });
+    }
+    for (let i = 1; i < posts.length; i += 1) {
+      const a = posts[i - 1];
+      const b = posts[i];
+      const len = Math.hypot(b.x - a.x, b.z - a.z) - 0.16;
+      block(parent, F.velvet, len, 0.05, 0.05, (a.x + b.x) / 2, 0.86, (a.z + b.z) / 2, Math.atan2(-(b.z - a.z), b.x - a.x));
+    }
+  }
 
   // A dark ceiling with pink and cyan coves, and low cove lines on the side
   // walls. Without them the club read as a black void above a white floor.
@@ -1340,9 +1433,24 @@ function furnishClub(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRo
     }
     block(g, M.bronze, barLen - 0.2, 0.07, 0.24, 0, 2.86, -0.86);
     block(g, F.cove, barLen - 1.0, 0.05, 0.05, 0, 2.74, -0.78);
+    // Glass rack under the top shelf, with a row of hanging glasses.
+    block(g, M.bronze, barLen - 1.4, 0.035, 0.035, 0, 2.45, -0.62);
+    block(g, M.bronze, barLen - 1.4, 0.035, 0.035, 0, 2.45, -0.4);
+    for (let i = 0; i < 7; i += 1) {
+      const gx = -(barLen - 1.8) / 2 + ((barLen - 1.8) / 6) * i;
+      block(g, F.mirror, 0.09, 0.16, 0.09, gx, 2.28, -0.51);
+    }
+    panel(g, signMat('COCKTAILS', 'SIGNATURE LIST', 'neon'), Math.min(2.8, barLen - 1.6), 0.72, 0, 2.35, -0.9, 0);
     block(g, M.walnut, barLen, 1.02, 0.62, 0, 0, 0);
     block(g, F.marbleWhite, barLen + 0.2, 0.06, 0.72, 0, 1.02, 0.02);
     block(g, M.bronze, barLen, 0.06, 0.06, 0, 0.18, 0.34);
+    // Beer taps on the counter, each with a handle, so the bar reads as a bar
+    // and not a sideboard.
+    for (const tx of [-0.42, 0, 0.42]) {
+      block(g, F.steel, 0.06, 0.3, 0.06, tx, 1.08, 0.14);
+      block(g, M.bronzeDark, 0.05, 0.16, 0.05, tx, 1.36, 0.14);
+      block(g, F.leatherDark, 0.16, 0.04, 0.04, tx, 1.5, 0.14);
+    }
     const stoolPitch = Math.min(1.8, barLen / 4);
     const stoolXs = [-1.5, -0.5, 0.5, 1.5].map((n) => n * stoolPitch);
     for (const sx of stoolXs) stool(g, sx, 0.95);
@@ -1949,6 +2057,113 @@ function furnishGaming(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink,
   return true;
 }
 
+/* ───────────────────────────── market (LL) ───────────────────────────── */
+
+const MARKET_STALLS: Array<{ name: string; sub: string; colors: number[]; awning: THREE.Material }> = [
+  { name: 'Green Grocer', sub: 'Produce', colors: [0x5a8c3a, 0xd8a21c, 0xb33a2a, 0x6aa84a], awning: F.felt },
+  { name: 'Baker & Co', sub: 'Bread', colors: [0xc98a4a, 0xb0723a, 0xe0c08a, 0x9a5a2a], awning: M.linen },
+  { name: 'Flower Stall', sub: 'Blooms', colors: [0xc4487a, 0xe0a0b8, 0x6a8c3a, 0xd8c05a], awning: F.velvet },
+  { name: 'Fromagerie', sub: 'Cheese & jars', colors: [0xe0c880, 0xd8b060, 0x8a6a3a, 0xf0e0b0], awning: F.feltRed },
+  { name: 'Fabric House', sub: 'Textiles', colors: [0x4a6a8c, 0x8c4a3a, 0x6a7a4a, 0xb89a6a], awning: F.velvetNavy },
+];
+
+/**
+ * A market stall: counter, lit awning, priced display and produce. The Lower
+ * Level used to show bare white boxes here; the stall now reads as a shop from
+ * both the aerial camera and the aisle.
+ */
+function marketStall(
+  parent: THREE.Object3D,
+  upper: THREE.Object3D,
+  sink: FinishSink,
+  room: PlanRoom,
+  index: number,
+  x: number,
+  z: number,
+  face: number,
+  width: number
+) {
+  const spec = MARKET_STALLS[index % MARKET_STALLS.length];
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = face;
+  const w = Math.max(1.8, Math.min(width, 4.4));
+  // Counter and stone top.
+  block(g, M.walnut, w, 0.92, 0.75, 0, 0, 0.42);
+  block(g, F.marbleWhite, w + 0.1, 0.05, 0.86, 0, 0.94, 0.42);
+  // Canopy with a warm strip under it, so the stall reads as lit.
+  block(g, spec.awning, w + 0.18, 0.09, 1.2, 0, 2.52, 0.22);
+  block(g, F.cove, w + 0.1, 0.04, 0.05, 0, 2.44, 0.22);
+  // Stall name over the counter, plus a small price board.
+  panel(g, signMat(spec.name, spec.sub), Math.min(w - 0.4, 2.6), 0.5, 0, 2.12, 0.03, 0);
+  block(g, F.charcoal, 0.56, 0.34, 0.04, w / 2 - 0.45, 1.22, 0.78);
+  // Crates at both ends of the counter.
+  block(g, F.crate, 0.42, 0.3, 0.36, -w / 2 + 0.34, 1.1, 0.42);
+  block(g, F.pallet, 0.42, 0.26, 0.36, w / 2 - 0.34, 1.08, 0.42);
+  parent.add(g);
+  // Produce: one instanced mesh for the whole stall keeps this to one draw.
+  const produce = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.16, 0.14, 0.16),
+    new THREE.MeshStandardMaterial({ roughness: 0.75 }),
+    18
+  );
+  produce.castShadow = true;
+  const m = new THREE.Matrix4();
+  const colour = new THREE.Color();
+  const rows = 2;
+  const cols = 3;
+  for (let i = 0; i < rows * cols * 3; i += 1) {
+    const row = Math.floor(i / (cols * 3));
+    const col = Math.floor((i % (cols * 3)) / 3);
+    const layer = i % 3;
+    const px = x + Math.cos(face) * (-w / 2 + 0.55 + col * (w - 1.1) / Math.max(1, cols - 1)) + Math.sin(face) * 0.42;
+    const pz = z - Math.sin(face) * (-w / 2 + 0.55 + col * (w - 1.1) / Math.max(1, cols - 1)) + Math.cos(face) * 0.42;
+    m.makeTranslation(px, 1.08 + layer * 0.14 + row * 0.02, pz);
+    produce.setMatrixAt(i, m);
+    produce.setColorAt(i, colour.setHex(spec.colors[i % spec.colors.length]));
+  }
+  produce.instanceMatrix.needsUpdate = true;
+  if (produce.instanceColor) produce.instanceColor.needsUpdate = true;
+  parent.add(produce);
+  // A pendant over the stall, on the occluded upper layer.
+  const lampX = x + Math.sin(face) * 0.6;
+  const lampZ = z + Math.cos(face) * 0.6;
+  pendant(upper, lampX, 3.05, lampZ);
+  sink.blockers.push({ x: x + Math.sin(face) * 0.42, z: z + Math.cos(face) * 0.42, hw: Math.abs(Math.cos(face)) * w / 2 + 0.12, hd: Math.abs(Math.sin(face)) * w / 2 + 0.5 });
+  sink.anchors.push({
+    id: `${room.id}-stall-${index}`,
+    label: spec.name,
+    hint: 'Browse the stall',
+    x: x + Math.sin(face) * 1.9,
+    z: z + Math.cos(face) * 1.9,
+    range: 2.6,
+  });
+}
+
+function furnishMarket(parent: THREE.Object3D, upper: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions): boolean {
+  const W = roomWidth(room, options);
+  const D = roomDepth(room, options);
+  if (W < 3 || D < 3) return false;
+  const count = Math.max(1, Math.min(MARKET_STALLS.length, Math.max(2, Math.floor(W / 4.6))));
+  const stallWidth = Math.min(4.4, W / count - 0.7);
+  for (let k = 0; k < count; k += 1) {
+    const p = roomPoint(room, options, (k + 0.5) / count, 1.15);
+    marketStall(parent, upper, sink, room, k, p.x, p.z, p.face, stallWidth);
+  }
+  // The aisle stays clear: only a light runner marks it.
+  const centre = roomPoint(room, options, 0.5, D * 0.62);
+  const turned = Math.abs(Math.sin(centre.face)) > 0.5;
+  flat(parent, F.marbleWhite, turned ? Math.min(2.4, D - 2) : Math.min(2.4, W - 2), turned ? Math.min(2.4, W - 2) : Math.min(2.4, D - 2), centre.x, 0.014, centre.z);
+  const sign = signMat(room.name, 'Meridian Marketplace', 'stone');
+  const end = roomPoint(room, options, 0.5, D - 1.1);
+  const g = new THREE.Group();
+  g.position.set(end.x, 2.5, end.z);
+  g.rotation.y = end.face + Math.PI;
+  panel(g, sign, Math.min(3.4, W - 2), 0.62, 0, 0, 0.03, 0);
+  upper.add(g);
+  return true;
+}
+
 function furnishFoodHall(parent: THREE.Object3D, room: PlanRoom, sink: FinishSink, options: FinishOptions) {
   const W = roomWidth(room, options);
   const D = roomDepth(room, options);
@@ -2193,6 +2408,28 @@ export function finishConcourse(parent: THREE.Object3D, upper: THREE.Object3D, h
   for (let i = 0; i < n; i += 1) {
     const t = -len / 2 + (len / n) * (i + 0.5);
     pendant(upper, cx + (alongX ? t : 0), y, cz + (alongX ? 0 : t));
+  }
+  // Lane ends: a planted bay and a framed mural where the hall has no sign
+  // wall. This is the detail that the L1 bays were missing when seen from the
+  // walkway.
+  for (const end of [-1, 1]) {
+    const t = end * (len / 2 - 1.15);
+    const px = cx + (alongX ? t : 0);
+    const pz = cz + (alongX ? 0 : t);
+    planterBed(parent, 1.05, 1.05, px, pz);
+    const tree = oliveTree(0.6);
+    tree.position.set(px, 0.55, pz);
+    parent.add(tree);
+    if (len <= 14) {
+      const ry = alongX ? (end < 0 ? Math.PI / 2 : -Math.PI / 2) : end < 0 ? 0 : Math.PI;
+      const g = new THREE.Group();
+      g.position.set(px + (alongX ? end * 0.6 : 0), 2.15, pz + (alongX ? 0 : end * 0.6));
+      g.rotation.y = ry;
+      panel(g, signMat(hall.name, 'The Meridian', 'stone'), Math.min(wid - 1.4, 3.2), 1.05, 0, 0, 0.04, 0);
+      block(g, M.bronze, Math.min(wid - 1.1, 3.5), 0.07, 0.09, 0, 0.6, 0.04);
+      block(g, M.bronze, Math.min(wid - 1.1, 3.5), 0.07, 0.09, 0, -0.6, 0.04);
+      upper.add(g);
+    }
   }
   if (len > 14) {
     const sy = Math.min(ceilingHeight - 1.1, 3.4);

@@ -511,3 +511,60 @@ Both are fixed; the LL still now shows "Meridian Marketplace".
   lift state is written. Needs a dev database URL and session secret.
 - **Android:** no device and no emulator.
 - **LL, L2 and Roof furnishing:** unfinished, see above.
+
+## 14. Seventh pass — interiors, roof, canopy, renderer profile
+
+### Renderer profile (measured, not assumed)
+
+Same page, same camera, 3 s samples with `requestAnimationFrame` gap timing,
+plus `PerformanceObserver('longtask')`:
+
+| Condition | FPS | Median frame gap | Max gap |
+| --- | --- | --- | --- |
+| Canvas visible | **1.0** | **1,783 ms** | 2,100 ms |
+| Canvas hidden (`visibility:hidden`) | **12.7** | **67 ms** | 250 ms |
+
+29 long tasks in 6 s; the first two were 1,760 ms and 2,017 ms, the rest
+50–110 ms. Hiding the canvas gives a 12.7× gain, so the dominant cost is the
+WebGL draw path (scene submission and shading), not React alone. Even with the
+canvas hidden the page only reaches 15 fps, so there is also about 60 ms of CPU
+work per frame. Resolution is not the cause: 900 × 560 at low quality was
+1.3 fps.
+
+### Interiors
+
+- **LL Marketplace:** the market theme had no fit-out case at all. Added
+  `furnishMarket`: counter, lit canopy, hanging sign, price board, crates and
+  instanced produce per stall, plus a browse anchor and blockers. The central
+  promenade still reads sparse in the capture (`ll-market-hall.png`); the stalls
+  sit in the market rooms, not on the promenade.
+- **L2 Nightclub:** added DJ booth with monitors and neon fascia, six moving
+  heads with beams, ceiling baffles, glass rack, taps, cocktail board, acoustic
+  wall panels and a VIP rope rail. Not visually inspected after the change.
+- **L1 Atrium:** planters at the lane ends and a framed mural on short halls.
+- **Roof:** the pool, 24 loungers, parasols, cabanas, bars, lounges and garden
+  already existed; the earlier "empty deck" shot was aimed at the lift court.
+  Removed the stray palm from the arrival sightline, added a pergola with
+  festoon lights, canopy fascia and downlights, outdoor showers and a towel
+  cart. Verified: `roof-pool-deck.png`, `roof-arrival-pergola.png`.
+- **Exterior canopy:** six bronze columns, 1.15 m fascia, limestone apron and
+  threshold, wider sign band. Not re-captured after the change.
+
+### Checks
+
+`tsc`, build, 673/673 tests, `check:interiors`, `check:meridian`,
+`check:elevators` all pass.
+
+### Still open
+
+- **Exit after reload:** not completed. The preview browser stopped answering
+  CDP after the profiling run (10 s connect timeout), so the ride could not be
+  repeated.
+- **Two browser clients:** preview privacy plus one shared localStorage token.
+- **Cloudflare persistence test:** `wrangler dev` runs but guest login needs
+  `DATABASE_URL`; no authenticated socket, so no lift state is written.
+- **Android:** no device or emulator.
+- **Promenade and theatre:** the LL promenade is still sparse and the theatre
+  was not re-fitted this pass.
+- **Visual inspection:** the new market stalls, club props and canopy are not
+  inspected in a browser.

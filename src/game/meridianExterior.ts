@@ -388,6 +388,17 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
   box('roofCanvas', canopyX + 0.2, canopyZ, canopyW - 0.4, canopyD - 0.2, 7.7, 0.22);
   box('accentPink', canopyX, canopyZ + canopyD - 0.1, canopyW / 2, 0.18, 7.15, 0.3);
   box('accentBlue', canopyX + canopyW / 2, canopyZ + canopyD - 0.1, canopyW / 2, 0.18, 7.15, 0.3);
+  // A deep bronze fascia on the leading edge. The 0.7 m slab read as a thin
+  // floating plate from the plaza; a 1.15 m beam gives the roof an edge and
+  // shades the soffit without hiding the sign above it.
+  box('bronze', canopyX - 0.15, canopyZ + canopyD - 0.35, canopyW + 0.3, 0.7, 6.45, 0.95);
+  box('bronzeDark', canopyX - 0.2, canopyZ + canopyD - 0.32, canopyW + 0.4, 0.24, 6.28, 0.18);
+  box('lightLine', canopyX + 0.6, canopyZ + canopyD - 0.3, canopyW - 1.2, 0.06, 6.3, 0.05);
+  // Paving apron and threshold bands tie the canopy to the plaza instead of
+  // leaving it perched on a line.
+  box('limestoneWarm', canopyX - 1.2, canopyZ + canopyD + 0.2, canopyW + 2.4, 7.2, Y1 + 0.012, 0.035);
+  box('limestone', canopyX - 1.2, canopyZ + canopyD + 7.4, canopyW + 2.4, 0.35, Y1 + 0.014, 0.03);
+  box('bronzeDark', canopyX - 1.2, canopyZ + canopyD + 7.8, canopyW + 2.4, 0.12, Y1 + 0.016, 0.02);
   // A real lit soffit under the canopy: the panel sits below the dark trim,
   // with recessed downlights, so the underside never reads as a black slab.
   box('bronzeDark', canopyX - 0.15, canopyZ - 0.15, canopyW + 0.3, canopyD + 0.3, 6.94, 0.1);
@@ -407,7 +418,7 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
   box('bronze', -8.6, front + 2.5, 17.2, 0.22, 4.2, 0.55);
 
   // Porch columns with stone collars and bronze capitals.
-  for (const cx of [-canopyW / 2 + 2, -6.5, 6.5, canopyW / 2 - 2]) {
+  for (const cx of [-canopyW / 2 + 2, -6.5, -3.2, 3.2, 6.5, canopyW / 2 - 2]) {
     column('bronze', cx, canopyZ + canopyD - 1.2, Y1, 7.0, 0.32, 12);
     column('granite', cx, canopyZ + canopyD - 1.2, Y1, 0.62, 0.44, 12);
     column('bronzeDark', cx, canopyZ + canopyD - 1.2, 6.55, 0.5, 0.42, 12);
@@ -456,9 +467,10 @@ export function buildMeridianExterior(options: MeridianExteriorOptions): Meridia
         roughness: 0.45,
       })
     );
-    box('bronzeDark', -10.3, front + 0.02, 20.6, 0.14, Y1 + 7.78, 1.22);
-    box('lightLine', -10.0, front + 0.05, 20.0, 0.04, Y1 + 7.74, 0.05);
-    sign.position.set(0, 8.38, front + 0.2);
+    box('bronzeDark', -12.5, front + 0.02, 25.0, 0.14, Y1 + 7.78, 1.5);
+    box('lightLine', -12.0, front + 0.05, 24.0, 0.04, Y1 + 7.72, 0.05);
+    sign.scale.setScalar(1.22);
+    sign.position.set(0, 8.34, front + 0.2);
     group.add(sign);
 
     // One sign only: the canopy already carries the name on its leading edge,

@@ -4898,6 +4898,37 @@ export function buildMeridianRooftop(): RooftopHandles {
       }
     }
   }
+  // Outdoor showers and a towel station at the deck edge: the details that
+  // make a pool deck read as a pool deck rather than a hole with chairs.
+  for (const [x, z] of [
+    [deckWest.x + 2.4, deckWest.z + 1.4],
+    [deckWest.x + 2.4, deckWest.z + deckWest.d - 1.4],
+  ] as const) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 2.5, 10), steelMat);
+    post.position.set(x, 1.25, z);
+    group.add(post);
+    const arm = box(0.36, 0.08, 0.08, steelMat);
+    arm.position.set(x + 0.18, 2.46, z);
+    group.add(arm);
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.06, 14), steelMat);
+    head.position.set(x + 0.36, 2.42, z);
+    group.add(head);
+    const base = box(0.9, 0.06, 0.9, tileMat);
+    base.position.set(x + 0.2, 0.03, z);
+    group.add(base);
+    blockers.push({ x, z, hw: 0.15, hd: 0.15 });
+  }
+  {
+    const cart = box(1.1, 0.75, 0.7, MAT.oak);
+    cart.position.set(cabanas.x + 1.2, 0.38, cabanas.z + cabanas.d - 1.6);
+    group.add(cart);
+    for (let i = 0; i < 3; i += 1) {
+      const towel = box(0.9, 0.08, 0.6, MAT.fabricLinen);
+      towel.position.set(cabanas.x + 1.2, 0.8 + i * 0.09, cabanas.z + cabanas.d - 1.6);
+      group.add(towel);
+    }
+    blockers.push({ x: cabanas.x + 1.2, z: cabanas.z + cabanas.d - 1.6, hw: 0.6, hd: 0.4 });
+  }
   anchors.push({ id: 'roof-pool', label: 'Meridian Sky Pool', hint: 'Swim above the city', x: deckSouth.x + 6, z: deckSouth.z + 1.6, range: 3.4 });
 
   /* ── The large rooftop lounge ─────────────────────────────────────────── */
@@ -5153,13 +5184,79 @@ export function buildMeridianRooftop(): RooftopHandles {
     anchors.push({ id: 'roof-event-deck', label: 'Event Deck', hint: 'Host a rooftop gathering', x: eventDeck.x + eventDeck.w / 2, z: eventDeck.z + 6, range: 4 });
   }
 
-  /* ── Palm court between the arrival and the garden ────────────────────── */
+  /* ── Arrival court: a pergola east of the lift walk, open pool view ────── */
 
+  // The palms used to stand at (-10,-6) and (4,-4), directly in front of the
+  // lift doors, so the first thing a rider saw was a frond across the camera.
+  // The court keeps the lift axis clear and puts the greenery in the pergola
+  // and the garden instead.
+  {
+    const pergX0 = arrival.x + arrival.w - 14;
+    const pergX1 = arrival.x + arrival.w - 2;
+    const pergZ0 = arrival.z + 2;
+    const pergZ1 = arrival.z + arrival.d - 2;
+    const beamY = 3.1;
+    const pergW = pergX1 - pergX0;
+    const pergD = pergZ1 - pergZ0;
+    const cx = (pergX0 + pergX1) / 2;
+    const cz = (pergZ0 + pergZ1) / 2;
+    // Four posts, two beams each way, and slats across the short span.
+    for (const x of [pergX0, pergX1]) {
+      for (const z of [pergZ0, pergZ1]) {
+        const post = box(0.18, beamY, 0.18, bronzeMat);
+        post.position.set(x, beamY / 2, z);
+        group.add(post);
+        blockers.push({ x, z, hw: 0.16, hd: 0.16 });
+      }
+    }
+    for (const z of [pergZ0, pergZ1]) {
+      const beam = box(pergW + 0.3, 0.18, 0.16, bronzeMat);
+      beam.position.set(cx, beamY, z);
+      group.add(beam);
+    }
+    for (let i = 0; i <= Math.round(pergD / 0.6); i += 1) {
+      const slat = box(pergW + 0.6, 0.07, 0.09, MAT.oak);
+      slat.position.set(cx, beamY + 0.12, pergZ0 + i * 0.6);
+      group.add(slat);
+    }
+    // Climbing greenery: low planting boxes at the posts plus a green fringe
+    // hanging from the slats, so the pergola reads as a garden room.
+    for (const x of [pergX0 + 0.6, pergX1 - 0.6]) {
+      const trough = box(1.8, 0.5, 0.7, planterMat);
+      trough.position.set(x, 0.25, pergZ1 + 0.4);
+      group.add(trough);
+      const leaves = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8, 1), MAT.greenery);
+      leaves.position.set(x, 0.85, pergZ1 + 0.4);
+      group.add(leaves);
+      blockers.push({ x, z: pergZ1 + 0.4, hw: 0.9, hd: 0.35 });
+    }
+    for (let i = 0; i < 6; i += 1) {
+      const vine = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), MAT.greenery);
+      vine.position.set(pergX0 + 1.2 + i * (pergW - 2.4) / 5, beamY + 0.45, pergZ0 + (i % 2 ? 0.4 : pergD - 0.4));
+      vine.scale.set(1.3, 0.55, 1);
+      group.add(vine);
+    }
+    // A small bar-height table under the pergola.
+    const table = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.95, 16), MAT.stone);
+    table.position.set(cx, 0.47, cz);
+    group.add(table);
+    blockers.push({ x: cx, z: cz, hw: 0.6, hd: 0.6 });
+    // Festoon lights zig-zagging under the slats: warm points that read at
+    // night without changing the daylight look.
+    for (let i = 0; i < 18; i += 1) {
+      const t = i / 17;
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), glowMat);
+      bulb.position.set(pergX0 + t * pergW, beamY - 0.28 - Math.sin(t * Math.PI * 6) * 0.08, pergZ0 + (i % 2 ? pergD * 0.35 : pergD * 0.65));
+      group.add(bulb);
+    }
+  }
+  // Palm court moved into the garden edge, clear of the lift doors and the
+  // pool sightline.
   for (const [x, z, lean] of [
-    [-10, -6, 0.4],
-    [4, -4, -0.4],
-    [-6, 10, 0.3],
-    [6, 12, -0.3],
+    [garden.x + 3, garden.z + 3, 0.4],
+    [garden.x + garden.w - 4, garden.z + 4, -0.4],
+    [garden.x + 8, garden.z + garden.d - 4, 0.3],
+    [garden.x + garden.w - 12, garden.z + garden.d - 3, -0.3],
   ] as const) {
     place(group, planter(1.1), x, 0, z);
     blockers.push({ x, z, hw: 0.45, hd: 0.45 });
@@ -5168,10 +5265,10 @@ export function buildMeridianRooftop(): RooftopHandles {
   for (let i = 0; i < 6; i += 1) {
     const x = -12 + i * 5.2;
     const bench = box(2.2, 0.14, 0.6, MAT.oak);
-    bench.position.set(x, 0.45, 2);
+    bench.position.set(x, 0.45, 6);
     group.add(bench);
-    blockers.push({ x, z: 2, hw: 1.1, hd: 0.35 });
-    seats.push({ id: `roof-court-bench-${i}`, label: 'Court Bench', seatPos: { x, y: 0.52, z: 2 }, approachPos: { x, z: 3.5 }, facingYaw: Math.PI });
+    blockers.push({ x, z: 6, hw: 1.1, hd: 0.35 });
+    seats.push({ id: `roof-court-bench-${i}`, label: 'Court Bench', seatPos: { x, y: 0.52, z: 6 }, approachPos: { x, z: 7.5 }, facingYaw: Math.PI });
   }
 
   /* ── Enclosed service rooms: changing, restrooms, plant, store ────────── */
@@ -5224,9 +5321,38 @@ export function buildMeridianRooftop(): RooftopHandles {
     mat.position.set(lift.x + lift.w / 2, 0.035, lift.z + lift.d + 2.6);
     group.add(mat);
     // A slim, high canopy: the arrival view must show the deck, not a roof.
+    const canopyX = lift.x + lift.w / 2;
+    const canopyZ = lift.z + lift.d + 1.1;
     const canopy = box(9, 0.16, 3.2, MAT.stone);
-    canopy.position.set(lift.x + lift.w / 2, 4.8, lift.z + lift.d + 1.1);
+    canopy.position.set(canopyX, 4.8, canopyZ);
     group.add(canopy);
+    // A bronze fascia and a lit soffit tie the canopy into the architecture;
+    // without them it read as a white slab floating over the deck.
+    for (const [w, d, ox, oz] of [
+      [9.1, 0.2, 0, -1.6],
+      [9.1, 0.2, 0, 1.6],
+      [0.2, 3.2, -4.5, 0],
+      [0.2, 3.2, 4.5, 0],
+    ] as const) {
+      const fascia = box(w, 0.3, d, bronzeMat);
+      fascia.position.set(canopyX + ox, 4.7, canopyZ + oz);
+      group.add(fascia);
+    }
+    for (let i = 0; i < 4; i += 1) {
+      const down = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), glowMat);
+      down.position.set(canopyX - 2.7 + i * 1.8, 4.62, canopyZ);
+      group.add(down);
+    }
+    // Pairs of planting troughs at the posts make the arrival a threshold.
+    for (const dx of [-3.4, 3.4]) {
+      const trough = box(1.6, 0.5, 0.8, planterMat);
+      trough.position.set(canopyX + dx, 0.25, lift.z + lift.d + 2.9);
+      group.add(trough);
+      const shrub = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 1), MAT.greenery);
+      shrub.position.set(canopyX + dx, 0.8, lift.z + lift.d + 2.9);
+      group.add(shrub);
+      blockers.push({ x: canopyX + dx, z: lift.z + lift.d + 2.9, hw: 0.8, hd: 0.4 });
+    }
     for (const dx of [-4.1, 4.1]) {
       const post = box(0.18, 4.8, 0.18, bronzeMat);
       post.position.set(lift.x + lift.w / 2 + dx, 2.4, lift.z + lift.d + 2.6);
