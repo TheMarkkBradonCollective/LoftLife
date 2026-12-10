@@ -58,11 +58,12 @@ asks for something the current data model cannot hold without a decision. **No
 geometry was changed for these items.**
 
 1. **Exterior footprint.** plan.md §11.0 says the Lower Level, L3–L9 and Roof are
-   **124.0 m × 124.0 m square**, and only L1/L2 are plus-shaped. The city parcel in
-   `src/game/cityLayout.ts` / `shared/meridian-parcel.mjs` is a **112.2 m wide,
-   23.4 m deep** three-wing precinct. The exterior therefore cannot be both 124 m
-   square and inside the current streets. This needs a parcel decision (the earlier
-   G1 decision) before the massing is rebuilt.
+   **124.0 m × 124.0 m square**, and only L1/L2 are plus-shaped. The approved G1
+   parcel is **212 m × 144 m** and can hold the 124 m square with room to spare.
+   The current exterior is only **112.2 m × 23.4 m** because it is built from the
+   residential gallery strips, not the square plates. The conflict is between the
+   plan and the exterior massing, not between the plan and the city. See
+   [MERIDIAN-MAKEOVER-DECISIONS.md](MERIDIAN-MAKEOVER-DECISIONS.md) §1.
 2. **Lift cabs as rooms vs the registry total.** §11.4 says each cab is a shared
    room with a 10-person cap. §11.0 fixes the registry at **487 shells / 9,615
    capacity**, and the registry has no lift-cab shells. Adding eight cabs changes
@@ -189,7 +190,9 @@ software renderer. They are not evidence for Android, touch input or frame rate.
    teleports. Blocked by conflict 2.
 2. **Door-initiated entry and exit is not implemented.** Shells are still resolved
    from the pose; the entry door is not remembered. Blocked by conflict 5.
-3. **Exterior massing does not match the 124 m square plan.** Blocked by conflict 1.
+3. **Exterior massing does not match the 124 m square plan.** The parcel is large
+   enough; the exterior must be rebuilt from the square plates. Awaiting the
+   footprint decision.
 4. **L9 and Roof wording conflicts** are unresolved (conflicts 3 and 4).
 5. **Visual passes still needed:** Lower Level promenade, L2 lighting and exposure,
    L3–L9 loops and amenities, Roof deck planting and paving, atrium ceiling and
