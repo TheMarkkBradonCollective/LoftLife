@@ -46,7 +46,7 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { FirstLoginPassword } from './components/FirstLoginPassword';
 import { SocialPanel } from './hud/SocialPanel';
 import { PlayerCard } from './hud/PlayerCard';
-import { isSameScene, sameLocationBucket } from '../shared/presence.mjs';
+import { sameLocationBucket } from '../shared/presence.mjs';
 import { levelForLocation, shellAt, shellById, suiteShellForRoom } from '../shared/meridian-shells.mjs';
 import type { BuildAssetDetails, BuildController, SocialIntent } from './hud/types';
 import {
