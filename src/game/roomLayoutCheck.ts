@@ -1,10 +1,7 @@
 /**
- * Validates a furnished suite against the real room shell: the #67 bathroom,
- * the built-in closet, the suite door and the bathroom door.
- *
- * Floor furniture must not overlap, must not intersect those fixtures, and
- * must sit flush to a wall (or, for a chair, flush to another piece) so there
- * is no walkable gap behind it. A flood fill must still reach both doors.
+ * Validates optional room furnishings against the empty 10×10 foundation shell.
+ * Floor pieces must not overlap and must preserve a clear route to the single
+ * centered south-wall doorway. The starter room itself contains no fixtures.
  */
 import { GRID_SIZE, getCatalogItem } from './catalog';
 import { getEffectiveSize } from './gridMath';
