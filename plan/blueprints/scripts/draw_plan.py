@@ -212,7 +212,7 @@ if G:
     box(d, 32, 0, 48, 6, fill=F_FRONT)
     box(d, 33.4, 1.2, 46.6, 3.4, fill=(52, 56, 64))
     d.text((px(40), py(2.3)), "THE PROMENADE", font=font(15, True), fill=(250, 250, 252), anchor="mm")
-    box(d, 34, 6.2, 46, 10.4, fill=(233, 227, 215))          # mat, inside the doors
+    box(d, 34, 6.2, 46, 10.4, fill=(233, 227, 215))
     for i in range(4):
         x0 = 34.2 + i * 2.9
         box(d, x0, 4.9, x0 + 2.6, 6.3, fill=F_GLASS, outline=(120, 140, 160), width=2)
@@ -224,7 +224,6 @@ if G:
 # No inner wall line. The doors sit in the outer wall, so there is no back
 # line behind them to build by mistake.
 
-# the 4 lift doors, drawn like the shop doors
 # lift doors are double sliding doors: two leaves with a gap in the middle
 for cxs in LIFT_DOORS:
     box(d, cxs - 2, 79.3, cxs + 2, 80.7, fill=F_OPEN, outline=(70, 84, 104), width=2)
@@ -254,8 +253,9 @@ for c, w in doors["e"]:
 
 
 # --- labels -----------------------------------------------------------
-label(d, 40, 13.0, "OPEN FLOOR - 14 WIDE - ROOM CAP 250", size=15, bold=True, fill=(120, 116, 104))
-label(d, 40, 40.0, "OPEN FLOOR  -  FURNITURE ON PAGE TWO", size=15, bold=True, fill=(150, 146, 136))
+label(d, 40, 13.0, "OPEN FLOOR - 14 WIDE", size=15, bold=True, fill=(120, 116, 104))
+label(d, 40, 40.0, "LOWER LEVEL (LL)  80 x 80", size=15, bold=True, fill=(120, 116, 104))
+label(d, 40, 44.0, "CAP 250  -  FURNITURE ON PAGE TWO", size=12, bold=True, fill=(120, 116, 104))
 label(d, 40, 67.0, "open floor", size=14, fill=(150, 146, 136))
 
 # --- north marker -----------------------------------------------------
@@ -314,5 +314,5 @@ d.line([OX, sy - 6, OX, sy + 6], fill=INK, width=3)
 d.line([OX + 10 * S, sy - 6, OX + 10 * S, sy + 6], fill=INK, width=3)
 d.text((OX + 10 * S + 12, sy - 10), "10 units", font=font(16), fill=INK)
 
-img.save("files/the-promenade-ll-plan-v22.png")
+img.save("files/the-promenade-ll-plan-v23.png")
 print("saved", FLOOR, img.size)
