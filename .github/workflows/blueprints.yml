@@ -30,6 +30,9 @@ jobs:
             python "plan/blueprints/scripts/$s.py"
           done
 
+      - name: Stamp the brand
+        run: python "plan/blueprints/scripts/brand.py"
+
       - name: Copy them into public
         run: |
           rm -f public/blueprints/*.png
