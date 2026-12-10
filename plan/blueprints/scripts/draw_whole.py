@@ -7,7 +7,10 @@ The page uses the same design as every other blueprint page.
 
 from PIL import Image, ImageDraw, ImageFont
 
+from door_std import DOUBLE_W, SINGLE_W
 from plan_facts import draw_facts
+
+import layout as ly
 
 S = 1.8
 OX, OY = 130, 250
@@ -30,13 +33,13 @@ MID = 220        # the building centre line, in units
 # name, kind, width, y top, y bottom, note
 FLOORS = [
     ("ROOF (R)", "roof", 92, -6, 86, "92 x 80   cap 1,110"),
-    ("L9", "loft", 80, -6, 86, "80 x 80   cap 970"),
-    ("L8", "loft", 80, -6, 86, "80 x 80   cap 970"),
-    ("L7", "loft", 80, -6, 86, "80 x 80   cap 970"),
-    ("L6", "loft", 80, -6, 86, "80 x 80   cap 970"),
-    ("L5", "loft", 80, -6, 86, "80 x 80   cap 970"),
-    ("L4", "loft", 80, -6, 86, "80 x 80   cap 970"),
-    ("L3", "loft", 80, -6, 86, "80 x 80   cap 970"),
+    ("L9", "loft", 80, -6, 86, "80 x 80   cap 969"),
+    ("L8", "loft", 80, -6, 86, "80 x 80   cap 969"),
+    ("L7", "loft", 80, -6, 86, "80 x 80   cap 969"),
+    ("L6", "loft", 80, -6, 86, "80 x 80   cap 969"),
+    ("L5", "loft", 80, -6, 86, "80 x 80   cap 969"),
+    ("L4", "loft", 80, -6, 86, "80 x 80   cap 969"),
+    ("L3", "loft", 80, -6, 86, "80 x 80   cap 969"),
     ("L2", "l2", 440, -80, 86, "440 x 160   cap 1,450"),
     ("L1", "l1", 440, 0, 86, "440 x 80   cap 1,450"),
     ("LL", "ll", 80, -10, 90, "80 x 80   cap 250"),
@@ -155,20 +158,20 @@ LIFTS = (20.5, 33.5, 46.5, 59.5)
 
 def draw_ll(d, x0, y0):
     s = Sheet(d, x0, y0)
-    north = [(8, 4), (24, 4), (40, 8), (56, 4), (72, 4)]
-    west = [(12.8, 4), (26.4, 4), (40, 8), (53.6, 4), (67.2, 4)]
-    east = [(12.8, 4), (26.4, 4), (40, 8), (53.6, 4), (67.2, 4)]
-    south = [(10, 4), (70, 4)]
+    north = [(8, SINGLE_W), (24, SINGLE_W), (40, DOUBLE_W), (56, SINGLE_W), (72, SINGLE_W)]
+    west = [(12.8, SINGLE_W), (26.4, SINGLE_W), (40, DOUBLE_W), (53.6, SINGLE_W), (67.2, SINGLE_W)]
+    east = [(12.8, SINGLE_W), (26.4, SINGLE_W), (40, DOUBLE_W), (53.6, SINGLE_W), (67.2, SINGLE_W)]
+    south = [(10, SINGLE_W), (70, SINGLE_W)]
 
     # 17 shop rooms behind the 17 doors: 12 x 10, and 16 x 10 for the 3 big shops.
     for c, w in north:
-        half = 8 if w > 4 else 6
+        half = 8 if w > 2.5 else 6
         s.room(c - half, -10, c + half, 0)
     for c, w in west:
-        far = -16 if w > 4 else -12
+        far = -16 if w > 2.5 else -12
         s.room(far, c - 5, 0, c + 5)
     for c, w in east:
-        far = 96 if w > 4 else 92
+        far = 96 if w > 2.5 else 92
         s.room(80, c - 5, far, c + 5)
     s.room(0, 80, 12, 90)
     s.room(68, 80, 80, 90)
@@ -183,11 +186,11 @@ def draw_ll(d, x0, y0):
     s.wall_v(80, 0, 80, east)
     s.wall_h(80, 0, 80, south + [(c, 4) for c in LIFTS])
     for c, w in north:
-        (s.double_h if w > 4 else s.door_h)(c, w, 0, 1)
+        (s.double_h if w > 2.5 else s.door_h)(c, w, 0, 1)
     for c, w in west:
-        (s.double_v if w > 4 else s.door_v)(c, w, 0, 1)
+        (s.double_v if w > 2.5 else s.door_v)(c, w, 0, 1)
     for c, w in east:
-        (s.double_v if w > 4 else s.door_v)(c, w, 80, -1)
+        (s.double_v if w > 2.5 else s.door_v)(c, w, 80, -1)
     for c, w in south:
         s.door_h(c, w, 80, -1)
     for c in LIFTS:
@@ -223,18 +226,18 @@ def draw_lobby(d, x0, y0, north_wing):
     s.wall_v(440, 0, 80, [(40, 4)])
 
     # Inner walls: hall | wing | lobby | wing | hall.
-    s.wall_v(20, 0, 80, [(40, 8), (20, 4), (60, 4)])
+    s.wall_v(20, 0, 80, [(40, 8), (20, SINGLE_W), (60, SINGLE_W)])
     s.wall_v(160, 0, 80, [(20, 8), (40, 8), (60, 8)])
     s.wall_v(280, 0, 80, [(20, 8), (40, 8), (60, 8)])
-    s.wall_v(420, 0, 80, [(40, 8), (20, 4), (60, 4)])
+    s.wall_v(420, 0, 80, [(40, 8), (20, SINGLE_W), (60, SINGLE_W)])
 
     # Hall doors into the wings.
     s.double_v(40, 8, 20, -1)
     for c in (20, 60):
-        s.door_v(c, 4, 20, -1)
+        s.door_v(c, SINGLE_W, 20, -1)
     s.double_v(40, 8, 420, 1)
     for c in (20, 60):
-        s.door_v(c, 4, 420, 1)
+        s.door_v(c, SINGLE_W, 420, 1)
 
     # Wing doors into the lobby.
     for c in (20, 40, 60):
@@ -274,6 +277,11 @@ def draw_loft(d, x0, y0, name):
         s.car(c - 5.5, -6, c + 5.5, 0)
 
     s.box(0, 0, 80, 80, fill=F_OPEN)
+
+    # the 4 corner rooms, R17 to R20, inside the plate
+    for rid, rx0, ry0, rx1, ry1 in ly.NEW_ROOMS:
+        s.room(rx0, ry0, rx1, ry1)
+
     s.wall_h(0, 0, 80, lifts)
     s.wall_h(80, 0, 80, lifts)
     s.wall_v(0, 0, 80, side)
@@ -285,8 +293,16 @@ def draw_loft(d, x0, y0, name):
         s.lift_h(c, 0, 1)
         s.lift_h(c, 80, -1)
 
+    # a door gap in each corner room, on the wall that faces the lounge
+    for rid, rx0, ry0, rx1, ry1 in ly.NEW_ROOMS:
+        cx = (rx0 + rx1) / 2.0
+        if ry0 == 0:
+            s.box(cx - 0.95, ry1 - 0.3, cx + 0.95, ry1 + 0.3, fill=F_OPEN)
+        else:
+            s.box(cx - 0.95, ry0 - 0.3, cx + 0.95, ry0 + 0.3, fill=F_OPEN)
+
     s.label(40, 38, "%s  80 x 80" % name)
-    s.label(40, 44, "cap 970", size=9, bold=False, fill=DIM)
+    s.label(40, 44, "cap 969   20 rooms", size=9, bold=False, fill=DIM)
 
 
 def draw_roof(d, x0, y0):
@@ -339,7 +355,7 @@ for name, kind, w, ymin, ymax, note in FLOORS:
 ny = OY + y * S + 26
 notes = [
     "The LL has 17 shop rooms behind the 17 shop doors: 14 at 12 x 10, and 3 big shops at 16 x 10.",
-    "L3 to L9 have 16 loft rooms, 10 x 10, behind the 16 doors: 8 west, 8 east.",
+    "L3 to L9 have 20 rooms: 16 loft rooms behind the side walls, and 4 corner rooms inside.",
     "The cars are drawn behind the lift doors: 11 x 6, cap 10. 4 in the lobby, 4 on L3 to L9.",
     "L1 and L2 are 440 wide: hall 20, wing 140, lobby 120, wing 140, hall 20.",
     "L2 also has a north wing, 120 x 80, on top of the lobby. That makes it 440 x 160.",
@@ -356,10 +372,10 @@ ny = draw_facts(d, OX, ny + 14, [
     ("Sheet", "The whole building, every floor on one page"),
     ("Floors", "11: LL, L1, L2, L3 to L9, Roof (R)"),
     ("Sizes", "L1 440 x 80, L2 440 x 160, L3 to L9 80 x 80, roof 92 x 80"),
-    ("Rooms", "17 shops on the LL, 16 loft rooms on each of L3 to L9"),
+    ("Rooms", "17 shops on the LL, 20 rooms on each of L3 to L9"),
     ("Lifts", "E1-E4 LL to roof. E5-E8 L3 to L9. E10, E11 L1 to L2"),
     ("Cars", "11 cars, 11 x 6, cap 10 each"),
-    ("Caps", "LL 250, L1 and L2 1,450, wings 1,690, halls 240, L3 to L9 970, roof 1,110"),
+    ("Caps", "LL 250, L1 and L2 1,450, wings 1,690, halls 240, L3 to L9 969, roof 1,110"),
     ("Cost", "See each floor page"),
 ])
 
@@ -385,5 +401,5 @@ d.line([OX, sy - 6, OX, sy + 6], fill=INK, width=3)
 d.line([OX + 10 * S, sy - 6, OX + 10 * S, sy + 6], fill=INK, width=3)
 d.text((OX + 10 * S + 12, sy - 10), "10 units", font=font(15), fill=INK)
 
-img.save("files/the-promenade-whole-building-v4.png")
+img.save("files/the-promenade-whole-building-v6.png")
 print("saved whole building", img.size)
