@@ -269,20 +269,7 @@ export function buildNavGrid(items: PlacedItem[]): Uint8Array {
       }
     }
   }
-  stampBathroom(grid);
   return grid;
-}
-
-function stampBathroom(grid: Uint8Array) {
-  for (const block of [...SUITE_BATHROOM.blocks, SUITE_CLOSET_BLOCK]) {
-    const minX = Math.max(0, Math.floor((block.x - block.hw + GRID_SIZE / 2) * SUB));
-    const maxX = Math.min(NAV_SIZE - 1, Math.floor((block.x + block.hw + GRID_SIZE / 2) * SUB));
-    const minZ = Math.max(0, Math.floor((block.z - block.hd + GRID_SIZE / 2) * SUB));
-    const maxZ = Math.min(NAV_SIZE - 1, Math.floor((block.z + block.hd + GRID_SIZE / 2) * SUB));
-    for (let z = minZ; z <= maxZ; z++) {
-      for (let x = minX; x <= maxX; x++) grid[z * NAV_SIZE + x] = 1;
-    }
-  }
 }
 
 export function worldToNavCell(x: number, z: number): [number, number] {
