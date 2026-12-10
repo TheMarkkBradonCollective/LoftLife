@@ -300,3 +300,12 @@ Exterior complexity: 24 meshes, 36 draw calls, 26,202 triangles, 5 textures,
   furniture changes.
 - **Performance in the real client:** no frame-time sampling was run in the
   game, only the exterior preview first-frame time.
+
+### Defect found in the live UI pass
+
+The capture-mode lobby can report `location: 'lobby'` in the HUD while the
+landing panel opens with `floor: 10` (Roof). The panel then waits for a car at
+the Roof and the player cannot board the car that answered on L1. The server
+protocol is not at fault: the same call/enter sequence passes from two raw
+clients. The client must take the landing floor from the player's authoritative
+shell/pose, not from a stale `location` closure. This is open.

@@ -414,6 +414,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   // inside this shared car shell. The car owns the floor, not the client.
   const [liftPanelFloor, setLiftPanelFloor] = useState<number | null>(null);
   const [liftRide, setLiftRide] = useState<{ elevatorId: string; shellId: string } | null>(null);
+  // One automatic retry when the authority has to reopen the doors for us.
+  const liftRetryRef = useRef<string | null>(null);
   const [sceneTransition, setSceneTransition] = useState<{
     mode: TransitionMode;
     label: string;
@@ -1992,7 +1994,15 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
   useEffect(() => {
     const result = session.elevatorResult;
     if (!result) return;
+    if (result.action === 'enter' && !result.ok && result.code === 'doors_reopening' && result.elevatorId) {
+      if (liftRetryRef.current === result.elevatorId) return;
+      liftRetryRef.current = result.elevatorId;
+      const id = result.elevatorId;
+      const timer = window.setTimeout(() => session.sendElevator({ action: 'enter', elevatorId: id }), 900);
+      return () => window.clearTimeout(timer);
+    }
     if (result.action === 'enter' && result.ok && result.elevatorId) {
+      liftRetryRef.current = null;
       setLiftRide({ elevatorId: result.elevatorId, shellId: result.shellId ?? '' });
       setLiftPanelFloor(null);
     }

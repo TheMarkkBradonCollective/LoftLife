@@ -939,6 +939,22 @@ function enterElevator(player, instance, msg) {
     // refuses an absent car or closed doors against this floor.
     floor: car.floor,
   });
+  if (!boarded.ok && boarded.code === 'doors_closed' && car.floor === standing && !car.travel) {
+    // The player is at the doors, but the car has just finished its dwell. Hold
+    // the car: reopen and ask the client to step in again, instead of a refusal
+    // for a door that closed between two snapshots.
+    elevatorSystem.call({
+      bankId: car.bankId,
+      floor: car.floor,
+      direction: car.floor < Math.max(...car.levels.map((level) => level.number)) ? 'up' : 'down',
+    });
+    return elevatorResult(player, action, {
+      ok: false,
+      code: 'doors_reopening',
+      elevatorId: car.id,
+      message: 'Doors opening — step in again.',
+    });
+  }
   if (!boarded.ok) return elevatorResult(player, action, { ...boarded, elevatorId: car.id });
 
   const previous = player.shell ?? null;
