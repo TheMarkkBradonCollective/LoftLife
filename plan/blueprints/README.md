@@ -26,7 +26,7 @@ hold one player. Every cap below uses that rule.
 | 11 | L7, page one | Level 7 | 80 × 80 | 970 | the-promenade-l7-plan-v6.png |
 | 12 | L8, page one | Level 8 | 80 × 80 | 970 | the-promenade-l8-plan-v6.png |
 | 13 | L9, page one | Level 9 | 80 × 80 | 970 | the-promenade-l9-plan-v6.png |
-| 14 | Roof (R) | Roof | 92 × 80 | 1,110 | the-promenade-roof-plan-v4.png |
+| 14 | Roof (R) | Roof | 92 × 80 | 1,110 | the-promenade-roof-plan-v5.png |
 
 ## Wings
 
@@ -42,7 +42,7 @@ Each wing has its own page. Nothing is shared between floors.
 
 ## Rooms
 
-Twins share one form. Two pages cover the 17 shops. Each shop has one door only.
+Twins share one form. Two pages cover the 17 shops.
 
 | # | Page | Size | Cap | Used by | File |
 |---|---|---|---|---|---|
@@ -56,7 +56,7 @@ Twins share one form. Two pages cover the 17 shops. Each shop has one door only.
 | Bank | Doors | Wall | Stops |
 |---|---|---|---|
 | E1 to E4 | 4 double doors | South | LL to roof |
-| E5 to E8 | 4 double doors | North | L3 to L9, and the roof |
+| E5 to E8 | 4 double doors | North | L3 to L9 only |
 
 The bank is centred on each floor: 20.5, 33.5, 46.5 and 59.5 on the 80-wide
 floors; 40.5, 53.5, 66.5 and 79.5 on the 120-wide floors.
