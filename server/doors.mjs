@@ -37,6 +37,8 @@ CREATE TABLE IF NOT EXISTS door_states (
   updated_at INTEGER NOT NULL
 );
 `);
+// The new FRIENDR residential model starts every private loft secured.
+db.prepare(\"UPDATE door_states SET locked = 1, open = 0 WHERE door_id LIKE 'suite-entry:%'\").run();
 
 const ROOM_NUMBERS = new Set(hotelRoomSlots().map((slot) => String(slot.number)));
 
