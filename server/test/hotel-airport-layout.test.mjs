@@ -22,54 +22,21 @@ import {
   CHECK_IN_COUNTER_COUNT,
 } from '../../shared/airport-layout.mjs';
 
-test('hotel is eleven levels with forty-seven door slots and 305 suites', () => {
-  assert.equal(HOTEL_FLOOR_COUNT, 11);
-  assert.equal(HOTEL_TOTAL_ROOMS, 305);
-  assert.equal(ROOM_SLOTS_PER_FLOOR, 47);
-  assert.equal(hotelRoomSlots().length, HOTEL_TOTAL_ROOMS);
-  assert.equal(new Set(hotelRoomSlots().map((slot) => slot.number)).size, HOTEL_TOTAL_ROOMS);
-  assert.equal(
-    HOTEL_FLOORS.reduce((sum, floor) => sum + roomsOnFloor(floor), 0),
-    HOTEL_TOTAL_ROOMS
-  );
-});
-
-test('registered accounts can own any of the 305 suites, including the Sky Penthouses', () => {
-  assert.equal(roomForAllocationIndex(1).number, '402');
-  assert.equal(roomForAllocationIndex(2).number, '301');
-  assert.equal(roomForAllocationIndex(3).number, '302');
-  const last = roomForAllocationIndex(HOTEL_TOTAL_ROOMS - MAX_GUEST_ROOMS);
-  assert.equal(last.floor, 9);
-  assert.equal(last.number, '924');
-  assert.equal(roomForAllocationIndex(HOTEL_TOTAL_ROOMS - MAX_GUEST_ROOMS + 1), null);
-  assert.equal(firstFreeRoomNumber([]).number, '402');
-  assert.equal(firstFreeRoomNumber(['402']).number, '301');
-  assert.equal(firstFreeRoomNumber(['402', '301', '302']).number, '303');
-  // The reserve is never offered to a resident, so the first free room after
-  // 435 is 448 — there is no 448, so allocation moves to Level 5.
-  assert.equal(
-    firstFreeRoomNumber(
-      hotelRoomSlots()
-        .map((slot) => slot.number)
-        .filter((number) => !number.startsWith('5') && !number.startsWith('6') && !number.startsWith('7') && !number.startsWith('8'))
-    ).number,
-    '501',
-    'the Level 3/4 guest reserve is skipped for residents'
-  );
-  assert.equal(
-    firstFreeRoomNumber(
-      hotelRoomSlots()
-        .map((slot) => slot.number)
-        .filter((number) => !number.startsWith('8'))
-    ).number,
-    '801',
-    'Level 8 suites remain available to residents instead of being reserved for guests'
-  );
-  assert.equal(
-    firstFreeRoomNumber(hotelRoomSlots().map((slot) => slot.number)),
-    null
-  );
-  assert.ok(hotelRoomSlots().every((slot) => !isGuestReserveRoom(slot.number) || slot.floor === 3 || slot.floor === 4));
+test('FRIENDR has 140 residential lofts across seven identical floors',()=>{
+  assert.equal(HOTEL_FLOOR_COUNT,11);
+  assert.equal(HOTEL_TOTAL_ROOMS,140);
+  assert.equal(ROOM_SLOTS_PER_FLOOR,20);
+  assert.equal(hotelRoomSlots().length,140);
+  assert.equal(new Set(hotelRoomSlots().map(slot=>slot.number)).size,140);
+  assert.deepEqual(HOTEL_FLOORS,[3,4,5,6,7,8,9]);
+  for(const floor of HOTEL_FLOORS) assert.equal(roomsOnFloor(floor),20);
+  assert.equal(roomForAllocationIndex(1).number,'301');
+  assert.equal(roomForAllocationIndex(140).number,'920');
+  assert.equal(roomForAllocationIndex(141),null);
+  assert.equal(firstFreeRoomNumber([]).number,'301');
+  assert.equal(firstFreeRoomNumber(['301']).number,'302');
+  assert.equal(firstFreeRoomNumber(hotelRoomSlots().map(slot=>slot.number)),null);
+  assert.equal(MAX_GUEST_ROOMS,0);
 });
 
 test('doorbell permission requires the owner online and physically inside the room', () => {
