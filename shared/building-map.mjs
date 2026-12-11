@@ -464,9 +464,11 @@ export function mapSceneForLocation(location, options = {}) {
     const level = suite?.level ?? floorForRoom(room) ?? (Number(floor) || 4);
     const model = mapFloor(level);
     if (!model) return null;
-    const half = 7;
-    const width = 14;
-    const depth = 14;
+    const plan = roomPlanFor(room);
+    const width = plan?.width ?? 8;
+    const depth = plan?.depth ?? 10;
+    const halfX = width / 2;
+    const halfZ = depth / 2;
     return {
       id: `${MAP_BUILDING_ID}/suite:${room ?? 'unknown'}/scene`,
       kind: 'suite',
@@ -474,17 +476,16 @@ export function mapSceneForLocation(location, options = {}) {
       level,
       label: room ? `Suite ${room}` : 'Your suite',
       floor: model,
-      bounds: { x: -half, z: -half, w: width, d: depth },
-      plate: { x: -half, z: -half, w: width, d: depth },
-      plates: [{ x: -half, z: -half, w: width, d: depth }],
+      bounds: { x: -halfX, z: -halfZ, w: width, d: depth },
+      plate: { x: -halfX, z: -halfZ, w: width, d: depth },
+      plates: [{ x: -halfX, z: -halfZ, w: width, d: depth }],
       spaces: suiteSceneSpaces(room ?? ''),
       cores: [],
       offset: { x: 0, z: 0 },
       suiteNumber: room,
       anchorSpaceId: room ? `suite-${room}` : null,
-      // The suite door sits on the west wall at the Entry zone, matching the
-      // 3D suite entrance (roomPlanFor().entry wall: 'west', at: 5).
-      door: { x: -half, z: 5 },
+      // The loft door is centred on the west/east side wall, facing the lounge.
+      door: { x: plan?.entry.wall === 'east' ? halfX : -halfX, z: 0 },
     };
   }
 
