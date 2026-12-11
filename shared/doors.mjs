@@ -108,7 +108,7 @@ export function doorDefinitionForId(id, extra = {}) {
   const suffix = value.split(':').slice(1).join(':');
   const label =
     kind === 'suite'
-      ? `Suite ${suffix}`
+      ? `Loft L${Number(suffix[0])}-R${Number(suffix.slice(1))}`
       : kind === 'bathroom'
         ? `Bathroom ${suffix}`
         : kind === 'housekeeping'
