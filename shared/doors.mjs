@@ -32,7 +32,7 @@ export const DOOR_ACTIONS = Object.freeze(['open', 'close', 'lock', 'unlock', 'e
 export const DOOR_STAFF_ROLES = Object.freeze(['admin', 'founder', 'moderator', 'staff']);
 
 export const DOOR_KINDS = Object.freeze({
-  suite: { range: 3.2, lockable: true, defaultLocked: false, public: false },
+  suite: { range: 3.2, lockable: true, defaultLocked: true, public: false },
   bathroom: { range: 2.4, lockable: true, defaultLocked: false, public: false },
   amenity: { range: 2.8, lockable: true, defaultLocked: false, public: true },
   housekeeping: { range: 2.8, lockable: true, defaultLocked: true, public: false },
