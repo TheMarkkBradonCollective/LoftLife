@@ -1,7 +1,7 @@
 /** FRIENDR building level and 140-loft allocation contract. */
 export const HOTEL_LOBBY_FLOOR=1, LOBBY_FLOOR=1, ENTERTAINMENT_FLOOR=2, CASINO_FLOOR=2, BASEMENT_FLOOR=0, ROOFTOP_FLOOR=10, HOTEL_TOP_FLOOR=9, HOTEL_FLOOR_COUNT=11;
 export const GUEST_RESERVE_ROOMS=Object.freeze([]);
-export const MAX_GUEST_ROOMS=24, GUEST_ROOM_COUNT=24;
+export const MAX_GUEST_ROOMS=140, GUEST_ROOM_COUNT=140;
 const GUEST_RESERVE=new Set();
 export const HOTEL_FLOORS=Object.freeze([3,4,5,6,7,8,9]);
 export const BUILDING_LEVELS=Object.freeze([0,1,2,3,4,5,6,7,8,9,10]);
@@ -29,8 +29,8 @@ export function hotelRoomSlots(){return HOTEL_FLOORS.flatMap(floor=>roomNumbersF
 export function hotelRoomAllocationOrder(){const slots=hotelRoomSlots();const first=slots.find(s=>s.number===PLAYER_SUITE_NUMBER);return first?[first,...slots.filter(s=>s.number!==PLAYER_SUITE_NUMBER)]:slots;}
 export function roomForAllocationIndex(index){const n=Math.floor(Number(index));return hotelRoomAllocationOrder()[Math.max(0,n-1)]??null;}
 export function firstFreeRoomNumber(usedNumbers){const used=new Set([...usedNumbers].map(String));return hotelRoomAllocationOrder().find(s=>!used.has(s.number))??null;}
-export function guestRoomAllocationOrder(){return hotelRoomSlots();}
-export function firstFreeGuestRoom(usedNumbers){const used=new Set([...usedNumbers].map(String));return guestRoomAllocationOrder().find(slot=>!used.has(slot.number))??null;}
+export function guestRoomAllocationOrder(){return hotelRoomAllocationOrder();}
+export function firstFreeGuestRoom(usedNumbers){return firstFreeRoomNumber(usedNumbers);}
 export function levelPurpose(floor){const n=Number(floor);if(n===0)return 'The Promenade · Marketplace';if(n===1)return 'Grand Lobby';if(n===2)return 'Entertainment';if(n===10)return 'Roof';if(HOTEL_FLOORS.includes(n))return `FRIENDR Lofts · ${roomRangeLabel(n)}`;return 'No public access';}
 export function elevatorStops(){return [{id:10,label:'Roof (R)',description:'Roof'},...HOTEL_FLOORS.slice().reverse().map(f=>({id:f,label:`Floor ${f}`,description:`FRIENDR Lofts ${roomRangeLabel(f)}`})),{id:2,label:'Entertainment (2)',description:'Entertainment'},{id:'L',label:'Grand Lobby (1)',description:'Grand Lobby'},{id:'B1',label:'Promenade (LL)',description:'Marketplace'}];}
 export function guestElevatorStops(roomNumber){const floor=floorForRoom(roomNumber);return elevatorStops().filter(stop=>stop.id===10||stop.id===floor||stop.id===2||stop.id==='L'||stop.id==='B1');}
