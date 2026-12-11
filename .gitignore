@@ -12,6 +12,7 @@ coverage/
 data/
 .dev.vars
 .wrangler/
+.wrangler-out/
 .discord-audit.json
 
 
