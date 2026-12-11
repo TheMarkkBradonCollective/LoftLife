@@ -246,8 +246,8 @@ test('access rules protect private suites and staff-only rooms', () => {
 
   const loop = shellById('meridian.l3.residential-loop-3');
   assert.equal(shellCanEnter(loop, RESIDENT), true);
-  assert.equal(shellCanEnter(loop, { ...GUEST, guestRoomNumber: '336' }), true, 'a guest may walk the floor their room is on');
-  assert.equal(shellCanEnter(loop, { ...GUEST, guestRoomNumber: '436' }), false, 'a Level 4 guest may not walk Level 3');
+  assert.equal(shellCanEnter(loop, { ...GUEST, guestRoomNumber: '301' }), true, 'a guest may walk the floor their room is on');
+  assert.equal(shellCanEnter(loop, { ...GUEST, guestRoomNumber: '401' }), false, 'a Level 4 guest may not walk Level 3');
   assert.equal(shellCanEnter(shellById('meridian.l4.residential-loop-4'), { ...GUEST, guestRoomNumber: '436' }), true);
 
   const arrival = shellById('meridian.l1.grand-atrium');
