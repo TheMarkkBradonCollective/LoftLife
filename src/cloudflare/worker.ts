@@ -750,9 +750,8 @@ async function handleGuestSession(request: Request, env: CloudflareEnv): Promise
     if (Number(liveGuests[0]?.total ?? 0) >= MAX_GUEST_ROOMS) {
       return fail(`All ${MAX_GUEST_ROOMS} guest stays are currently occupied. Please try again later or create an account.`, 429, 'guest_rooms_full');
     }
-    // Borrow any unowned suite, spread across the residential floors. Resident
-    // suites and live guest rooms are excluded, so no floor is set aside and a
-    // guest can never be placed in a room an account owns.
+    // Visitors use the same L3-up first-available order as registered users.
+    // Resident suites and live visitor rooms are excluded from the shared pool.
     const [suiteRows, guestRows] = await Promise.all([
       sql.query('SELECT number FROM ll_suites') as Promise<Array<{ number: string }>>,
       sql.query(
