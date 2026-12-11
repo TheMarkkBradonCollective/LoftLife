@@ -893,11 +893,7 @@ export function roomSchedule() {
         area: plan.area,
         width: plan.width,
         depth: plan.depth,
-        status: guest
-          ? 'Guest room'
-          : number === PLAYER_SUITE_NUMBER
-            ? 'Signature suite'
-            : 'Resident suite',
+        status: 'Loft',
       });
     }
   }
