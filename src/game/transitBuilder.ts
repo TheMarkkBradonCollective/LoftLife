@@ -4,7 +4,7 @@ import * as THREE from 'three';
 export const TRANSIT_DECK_Y = 0.34;
 
 /**
- * The rideable LoftLine tram: deliberately open-sided so passengers (including
+ * The rideable FRIENDR Line tram: deliberately open-sided so passengers (including
  * other players) stay visible from outside while the server drives it.
  */
 export function createTransitBusMesh(): THREE.Group {
@@ -443,7 +443,7 @@ export function createIntercityStation(): THREE.Group {
   const sign = new THREE.Mesh(
     new THREE.PlaneGeometry(6.4, 1.5),
     new THREE.MeshBasicMaterial({
-      map: signTexture('LOFTLIFE CENTRAL', 'INTERCITY RAIL · PLATFORM 1', '#39ff14'),
+      map: signTexture('FRIENDR CENTRAL', 'INTERCITY RAIL · PLATFORM 1', '#39ff14'),
     })
   );
   sign.position.set(0, 3.2, 3.54);
@@ -456,7 +456,7 @@ export function createIntercityStation(): THREE.Group {
   return group;
 }
 
-/** A neon ring + light column marking a LoftLine stop. */
+/** A neon ring + light column marking a FRIENDR Line stop. */
 export function createTransitStopMarker(): THREE.Group {
   const group = new THREE.Group();
   const ring = new THREE.Mesh(

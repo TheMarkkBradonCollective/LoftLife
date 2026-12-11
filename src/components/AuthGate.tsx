@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Loader2, LogIn, UserPlus, WifiOff, X } from 'lucide-react';
 import { useSession } from '../session';
 import { dismissKeepsGuestVisit, loginIdentifierError, registerFieldErrors } from '../auth/formChecks';
-import { LoftMark, LoftWordmark } from '../brand/Mark';
+import { FriendrMark, FriendrWordmark } from '../brand/Mark';
 import { PasswordField } from './PasswordField';
 
 type Tab = 'login' | 'register';
@@ -75,9 +75,9 @@ export const AuthGate: React.FC<{ onClose?: () => void; showOfflineOption?: bool
           </button>
         )}
         <div className="mb-2 flex items-center gap-3 pr-10">
-          <LoftMark size={44} />
+          <FriendrMark size={44} />
           <div>
-            <h1 className="m-0"><LoftWordmark /></h1>
+            <h1 className="m-0"><FriendrWordmark /></h1>
             <p className="ll-kicker mt-1" style={{ color: 'var(--ll-lamp-deep)' }}>Sign in · Let&apos;s go</p>
           </div>
         </div>
@@ -224,7 +224,7 @@ export const AuthGate: React.FC<{ onClose?: () => void; showOfflineOption?: bool
             ) : (
               <UserPlus className="w-4 h-4" />
             )}
-            {authBusy ? 'Connecting…' : tab === 'login' ? 'Enter LoftLife' : 'Create my character'}
+            {authBusy ? 'Connecting…' : tab === 'login' ? 'Enter FRIENDR' : 'Create my character'}
           </button>
         </form>
 

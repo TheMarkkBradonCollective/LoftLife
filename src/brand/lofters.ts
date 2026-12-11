@@ -1,4 +1,4 @@
-/** Illustrated Lofters cut from Markk's lineup art. Files live in /brand/lofters/{id}.webp. */
+/** Illustrated crew cut from Markk's lineup art. Files live in /brand/lofters/{id}.webp. */
 
 export type Lofter = {
   id: string;

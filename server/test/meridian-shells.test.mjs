@@ -381,7 +381,7 @@ test('a redesign cannot leave its shell, invent a finish or steal a script', () 
 });
 
 test('the master plan and the shell rectangles stay in agreement', () => {
-  assert.equal(MASTER_PLAN.name, 'LoftLife Meridian');
+  assert.equal(MASTER_PLAN.name, 'FRIENDR Meridian');
   assert.deepEqual(MASTER_PLAN.envelope, { x: -106, z: -72, w: 212, d: 144 });
   for (const level of MASTER_PLAN.levels) {
     // Lift cabs are vertical shells and are counted in their own group.

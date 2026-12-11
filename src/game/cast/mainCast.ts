@@ -1,12 +1,12 @@
 import type { AvatarConfig, CastAvatarConfig, CastLook } from '../types';
 
 /**
- * LoftLife's two main characters, Dre and Myah.
+ * FRIENDR's two main characters, Dre and Myah.
  *
  * Both use the shared CharacterCreator rig (same skeleton, same idle/walk/run
- * clips as every other avatar), on LoftLife's own cartoon cast body
+ * clips as every other avatar), on FRIENDR's own cartoon cast body
  * (`ll_cast_body_cartoon.glb`: bigger head, big eyes, simplified face, flat
- * toon skin). Regular players are not affected; they keep the stock body. Their clothes, hair and jewelry are LoftLife's
+ * toon skin). Regular players are not affected; they keep the stock body. Their clothes, hair and jewelry are FRIENDR's
  * own wearables in public/models/loftlife-cast/: each one is skinned to that
  * rig by bone name and carries the body's shape keys, so the same `bodyMorphs`
  * keep every piece fitted. Any top + any bottom + any shoes + any extras can be
@@ -36,8 +36,8 @@ const w = (id: string, slot: CastSlot, owner: CastWearable['owner'], label: stri
 
 export const CAST_WARDROBE: readonly CastWearable[] = [
   // Dre — tops
-  w('tee_white_logo', 'top', 'dre', 'White LoftLife Tee'),
-  w('tee_black_logo', 'top', 'dre', 'Black LoftLife Tee'),
+  w('tee_white_logo', 'top', 'dre', 'White FRIENDR Tee'),
+  w('tee_black_logo', 'top', 'dre', 'Black FRIENDR Tee'),
   w('hoodie_black', 'top', 'dre', 'Black Hoodie'),
   w('hoodie_grey', 'top', 'dre', 'Grey Hoodie'),
   w('tank_black', 'top', 'dre', 'Black Tank'),
@@ -66,12 +66,12 @@ export const CAST_WARDROBE: readonly CastWearable[] = [
   w('watch_silver', 'jewelry', 'both', 'Silver Watch'),
   w('bracelet_silver', 'jewelry', 'both', 'Silver Chain Bracelet'),
   w('sunglasses_black', 'accessory', 'both', 'Black Sunglasses'),
-  w('snapback_black', 'accessory', 'dre', 'Black LoftLife Snapback'),
+  w('snapback_black', 'accessory', 'dre', 'Black FRIENDR Snapback'),
   w('beanie_black', 'accessory', 'dre', 'Black Beanie'),
   // Myah — tops
   w('crop_tank_black', 'top', 'myah', 'Black Crop Tank'),
   w('crop_tank_white', 'top', 'myah', 'White Crop Tank'),
-  w('crop_tee_black_logo', 'top', 'myah', 'Black LoftLife Crop Tee'),
+  w('crop_tee_black_logo', 'top', 'myah', 'Black FRIENDR Crop Tee'),
   w('crop_hoodie_grey', 'top', 'myah', 'Grey Cropped Hoodie'),
   w('tube_top_black', 'top', 'myah', 'Black Tube Top'),
   w('sports_top_pink', 'top', 'myah', 'Pink Sports Crop Top'),
@@ -87,7 +87,7 @@ export const CAST_WARDROBE: readonly CastWearable[] = [
   w('boots_combat_black', 'shoes', 'myah', 'Black Combat Boots'),
   w('hair_myah_curls', 'hair', 'myah', 'Long Curls'),
   w('hoops_silver', 'jewelry', 'myah', 'Silver Hoop Earrings'),
-  w('necklace_logo', 'jewelry', 'myah', 'LoftLife Logo Necklace'),
+  w('necklace_logo', 'jewelry', 'myah', 'FRIENDR Logo Necklace'),
   w('wristbands_black', 'jewelry', 'myah', 'Black Wristbands'),
 ];
 

@@ -1,4 +1,4 @@
-# LoftLife — Repository Audit
+# FRIENDR — Repository Audit
 
 > **Historical (25 November 2026).** This audit records the repository before the Meridian
 > rebuild. Current status: [ACCEPTANCE.md](ACCEPTANCE.md).
@@ -148,7 +148,7 @@ sequenced in [ROADMAP.md](ROADMAP.md).
 ## 7. Update — completed after this audit
 
 The following §5/§6 items were implemented afterwards and are no longer open: proximity voice
-(WebRTC signalling relay, push-to-talk, distance bands), rideable LoftLine transit with server-assigned
+(WebRTC signalling relay, push-to-talk, distance bands), rideable FRIENDR Line transit with server-assigned
 seats, parties with cross-instance group chat, mobile touch controls, wardrobe gating in the avatar
 studio, and code splitting of the 3D viewport. The suite grew from 16 to 24 integration tests
 (parties, voice signalling, transit, and Cloudflare-issued identity accepted by the game server). Verified with `tsc`, `npm test`, `npm run build` and a live

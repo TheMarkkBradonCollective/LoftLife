@@ -253,10 +253,10 @@ export class CrewStage {
     const key = new THREE.DirectionalLight(0xfff4ec, 2.0);
     key.position.set(1.6, 3.0, 3.2);
     scene.add(key);
-    const pink = new THREE.DirectionalLight(0xf472b6, 1.1);
+    const pink = new THREE.DirectionalLight(0xf8a5c2, 1.1);
     pink.position.set(-2.6, 1.8, -1.6);
     scene.add(pink);
-    const blue = new THREE.DirectionalLight(0x38bdf8, 0.9);
+    const blue = new THREE.DirectionalLight(0x7ecbe3, 0.9);
     blue.position.set(2.8, 1.4, -1.8);
     scene.add(blue);
     const camera = new THREE.PerspectiveCamera(spec.camera.fov, 1, 0.05, 40);

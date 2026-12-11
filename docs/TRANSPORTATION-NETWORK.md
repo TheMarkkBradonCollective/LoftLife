@@ -1,7 +1,7 @@
-# LoftLife Transportation Network
+# FRIENDR Transportation Network
 
-LoftLife's city is connected by a server-authoritative transit network: five scheduled
-LoftLine routes, three autonomous taxis, an intercity rail terminal and an airport with
+FRIENDR's city is connected by a server-authoritative transit network: five scheduled
+FRIENDR Line routes, three autonomous taxis, an intercity rail terminal and an airport with
 destination loading. There are no driver, operator or conductor NPCs — every vehicle is
 driven by the server clock, and every rider pose, seat and journey is owned by the server.
 
@@ -33,7 +33,7 @@ occupants move together.
 Three taxis patrol the city road grid. A taxi slows and waits near a player, then accepts a
 hail within 9 m. The rider picks one of six rated destinations:
 
-`LoftLife Plaza`, `Grand Hotel`, `TheCity Airport`, `LoftLife Threads`, `Public Library`,
+`FRIENDR Plaza`, `Grand Hotel`, `TheCity Airport`, `FRIENDR Threads`, `Public Library`,
 `The Med Deck`.
 
 The server builds the route along the street grid (`ROAD_U` / `ROAD_Z`) and ends on a short
@@ -42,9 +42,9 @@ drop-off all live in server state; a client cannot place a taxi or a rider.
 
 ### Intercity rail
 
-LoftLife Central Station (`central-station`, at `x 26.56, z 10.5`) opens the journey UI.
+FRIENDR Central Station (`central-station`, at `x 26.56, z 10.5`) opens the journey UI.
 The server checks the player is within 18 m of the hub and validates the destination before
-starting a journey. City destinations: Plaza, Grand Hotel, Airport, LoftLife Threads. On the
+starting a journey. City destinations: Plaza, Grand Hotel, Airport, FRIENDR Threads. On the
 Node deployment, eligible player worlds are also listed through `travelWorlds(viewerId)`
 and re-checked with `canEnterWorld` when the journey starts.
 

@@ -55,7 +55,7 @@ const PlatformDataContext = createContext<PlatformDataValue | null>(null);
 
 /**
  * Live platform data: server presence, public worlds, friendships and the DM
- * inbox. Everything comes from the existing LoftLife API; sections show their
+ * inbox. Everything comes from the existing FRIENDR API; sections show their
  * own loading, empty and error states instead of invented numbers.
  */
 export function PlatformDataProvider({ children }: { children: ReactNode }) {

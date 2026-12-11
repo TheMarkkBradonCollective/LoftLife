@@ -1,6 +1,6 @@
 # Meridian networked shells
 
-Every independently enterable space in the LoftLife Meridian is one **shell**: a networked
+Every independently enterable space in the FRIENDR Meridian is one **shell**: a networked
 location with its own id, capacity, access rule, occupancy, scripts, exits and room design. A
 shell is not a server. All shells live in the existing `city:main` instance and share the existing
 player registry; presence is fenced by the shell id, exactly as it was already fenced by floor and

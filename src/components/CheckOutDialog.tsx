@@ -46,8 +46,8 @@ export const CheckOutDialog: React.FC<{
     >
       <p className="text-sm leading-relaxed">
         {guest
-          ? 'Your guest visit ends and you return to LoftLife. Your guest room, outfits and settings stay saved on this device.'
-          : 'You leave the game and return to LoftLife. You stay signed in, and your suite, character and progress are kept.'}
+          ? 'Your guest visit ends and you return to FRIENDR. Your guest room, outfits and settings stay saved on this device.'
+          : 'You leave the game and return to FRIENDR. You stay signed in, and your suite, character and progress are kept.'}
       </p>
     </Dialog>
   );

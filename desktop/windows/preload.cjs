@@ -1,5 +1,5 @@
 /**
- * Narrow, explicit bridge between the LoftLife page and the Windows shell.
+ * Narrow, explicit bridge between the FRIENDR page and the Windows shell.
  * The page never receives Node or Electron APIs, only these calls.
  */
 const { contextBridge, ipcRenderer } = require('electron');

@@ -1,4 +1,4 @@
-# LoftLife — Architecture
+# FRIENDR — Architecture
 
 ## 1. Topology
 

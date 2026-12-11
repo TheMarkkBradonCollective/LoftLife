@@ -72,7 +72,7 @@ export const CreatorPanel: React.FC<{
     return (
       <div className="space-y-4">
         <div className={`rounded-xl border px-3 py-3 text-xs leading-relaxed ${dark ? 'border-white/10 bg-white/[0.035]' : 'border-black/8 bg-white'}`}>
-          <p className="font-semibold">Build your own Lofter, free.</p>
+          <p className="font-semibold">Build your own character, free.</p>
           <p className={muted}>Pick a base body to start. Skin, shape, face, hair and the starter wardrobe are all free to change any time.</p>
         </div>
         {sectionTitle('Choose a base')}

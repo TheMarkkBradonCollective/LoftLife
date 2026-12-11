@@ -1,12 +1,12 @@
-# LoftLife Discord Gateway
+# FRIENDR Discord Gateway
 
 The gateway is a separate, long-running Node.js 24 service for the one official
-LoftLife Discord server. It owns the Gateway connection, the eight-role
+FRIENDR Discord server. It owns the Gateway connection, the eight-role
 hierarchy, the server layout, Join-to-Create voice rooms, account linking,
 support tickets, approved development announcements and the authenticated
-control API used by the LoftLife backend.
+control API used by the FRIENDR backend.
 
-The LoftLife platform stays the authority for accounts, staff roles, city
+The FRIENDR platform stays the authority for accounts, staff roles, city
 ownership and in-game permissions. Discord mirrors that state; it never becomes
 a second source of truth.
 
@@ -27,7 +27,7 @@ discord-bot/
   lib/rooms.mjs           Join-to-Create state, naming and restart recovery
   lib/handlers.mjs        commands, components, tickets, voice events, anti-spam
   lib/cities.mjs          private per-city spaces (preserved)
-  lib/platform.mjs        signed LoftLife API client
+  lib/platform.mjs        signed FRIENDR API client
   lib/control-api.mjs     authenticated service API (preserved)
   lib/register.mjs        slash-command registration
   lib/commands.mjs        command catalog (name, options, minimum tier)
@@ -42,19 +42,19 @@ back from Discord.
 
 | # | Role | Colour | Discord permissions |
 | --- | --- | --- | --- |
-| 1 | **LoftLife \| Founder** | `#FF4FA3` | `Administrator` |
-| 2 | **LoftLife \| Director** | `#F35FB7` | `ManageRoles`, `ManageChannels`, `ManageMessages`, `ModerateMembers`, `KickMembers`, `BanMembers`, `ManageThreads`, `ManageEvents`, `ManageWebhooks`, `ViewAuditLog`, `MentionEveryone` |
-| 3 | **LoftLife \| Management** | `#E772CB` | `ManageRoles`, `ManageChannels`, `ManageMessages`, `ModerateMembers`, `KickMembers`, `ManageThreads`, `ManageEvents`, `ViewAuditLog` |
-| 4 | **LoftLife \| Administrator** | `#63B0EF` | `ManageChannels`, `ManageMessages`, `ModerateMembers`, `KickMembers`, `BanMembers`, `ManageThreads`, `ViewAuditLog` |
-| 5 | **LoftLife \| Moderator** | `#51A3E7` | `ManageMessages`, `ModerateMembers`, `ManageThreads` |
-| 6 | **LoftLife \| Support** | `#428FDD` | `ManageThreads` |
-| 7 | **LoftLife \| City Creator** | `#A5A5EF` | none |
-| 8 | **LoftLife \| Member** | `#386FC6` | none |
+| 1 | **FRIENDR \| Founder** | `#FF4FA3` | `Administrator` |
+| 2 | **FRIENDR \| Director** | `#F35FB7` | `ManageRoles`, `ManageChannels`, `ManageMessages`, `ModerateMembers`, `KickMembers`, `BanMembers`, `ManageThreads`, `ManageEvents`, `ManageWebhooks`, `ViewAuditLog`, `MentionEveryone` |
+| 3 | **FRIENDR \| Management** | `#E772CB` | `ManageRoles`, `ManageChannels`, `ManageMessages`, `ModerateMembers`, `KickMembers`, `ManageThreads`, `ManageEvents`, `ViewAuditLog` |
+| 4 | **FRIENDR \| Administrator** | `#63B0EF` | `ManageChannels`, `ManageMessages`, `ModerateMembers`, `KickMembers`, `BanMembers`, `ManageThreads`, `ViewAuditLog` |
+| 5 | **FRIENDR \| Moderator** | `#51A3E7` | `ManageMessages`, `ModerateMembers`, `ManageThreads` |
+| 6 | **FRIENDR \| Support** | `#428FDD` | `ManageThreads` |
+| 7 | **FRIENDR \| City Creator** | `#A5A5EF` | none |
+| 8 | **FRIENDR \| Member** | `#386FC6` | none |
 
 Rules enforced by `lib/roles.mjs` and `lib/permissions.mjs`:
 
 - Only Founder holds `Administrator`. A raw Discord `Administrator` bit on any
-  other role is not LoftLife authority.
+  other role is not FRIENDR authority.
 - `ManageRoles` belongs to Founder, Director and Management. Founder appoints
   Director/Management/Administrator/Moderator/Support; Director appoints
   Management and below; Management appoints Moderator and Support. Nobody
@@ -113,14 +113,14 @@ server-side.
 | `/support`, `/report` | Everyone | Private ticket / private report |
 | `/player-info`, `/game-status`, `/updates` | Everyone | Profile summary, status, approved updates |
 | `/room` | Everyone | Rename, limit, lock, unlock, invite, kick, delete your voice room |
-| `/ticket` | LoftLife \| Support | `assign`, `note`, `close`, `reopen`, `status` |
-| `/warn`, `/timeout`, `/untimeout` | LoftLife \| Moderator | `ModerateMembers` |
-| `/purge`, `/slowmode`, `/lock`, `/unlock` | LoftLife \| Moderator | `ManageMessages` |
-| `/kick`, `/ban`, `/unban` | LoftLife \| Administrator | `KickMembers` / `BanMembers` |
-| `/sync` | LoftLife \| Management | Re-apply a platform role |
-| `/announce` | LoftLife \| Director | Branded announcement |
-| `/publish-updates` | LoftLife \| Management | Publish approved announcements now |
-| `/setup`, `/update` | LoftLife \| Founder | Owner or Founder only |
+| `/ticket` | FRIENDR \| Support | `assign`, `note`, `close`, `reopen`, `status` |
+| `/warn`, `/timeout`, `/untimeout` | FRIENDR \| Moderator | `ModerateMembers` |
+| `/purge`, `/slowmode`, `/lock`, `/unlock` | FRIENDR \| Moderator | `ManageMessages` |
+| `/kick`, `/ban`, `/unban` | FRIENDR \| Administrator | `KickMembers` / `BanMembers` |
+| `/sync` | FRIENDR \| Management | Re-apply a platform role |
+| `/announce` | FRIENDR \| Director | Branded announcement |
+| `/publish-updates` | FRIENDR \| Management | Publish approved announcements now |
+| `/setup`, `/update` | FRIENDR \| Founder | Owner or Founder only |
 
 ## Support tickets and reports
 
@@ -142,7 +142,7 @@ server-side.
   restart. When the platform connection is not configured, tickets still work
   in-process and the gateway logs that persistence is unavailable.
 - A Discord moderation action never becomes an in-game punishment by itself;
-  in-game enforcement is validated in the LoftLife console.
+  in-game enforcement is validated in the FRIENDR console.
 
 ## Approved announcements
 
@@ -171,7 +171,7 @@ platform outbox and publishes only items marked `approved`:
 
 ## Account linking
 
-1. The player signs in to LoftLife, then **Settings → Account → Discord → Get
+1. The player signs in to FRIENDR, then **Settings → Account → Discord → Get
    link code**.
 2. They run `/link-account code:<code>`. The code is 8 characters, single use,
    valid for 10 minutes and stored only as a digest.
@@ -185,7 +185,7 @@ platform outbox and publishes only items marked `approved`:
 Platform staff roles map directly onto the same six Discord staff roles
 (`founder`, `director`, `management`, `administrator`, `moderator`, `support`).
 Founder is never granted automatically unless `LINK_SYNC_FOUNDER_ROLE=true`
-(not recommended). A suspended LoftLife account cannot link.
+(not recommended). A suspended FRIENDR account cannot link.
 
 ## Preserved integrations
 
@@ -196,7 +196,7 @@ behaviour:
   empty-room sweep and restart recovery from Discord state.
 - The authenticated control API (`Authorization: Bearer <CONTROL_SECRET>`):
   audio/voice-room controls and private city-space provisioning, membership and
-  archiving used by the LoftLife backend.
+  archiving used by the FRIENDR backend.
 - Anti-spam (7 messages in 6 seconds → delete and 60-second timeout), staff
   exempt.
 - `GET /health`: readiness, bot tag, guild, uptime, open rooms, open tickets,
@@ -219,7 +219,7 @@ but are not all listed there.
 | `LOFTLIFE_API_URL` | unset | Platform origin for linking, tickets, announcements |
 | `LOFTLIFE_API_SECRET` | unset | Shared HMAC secret; must equal the platform's `DISCORD_SERVICE_SECRET` |
 | `DISCORD_CLIENT_ID` | unset | Only for `npm run register`; the bot registers on boot |
-| `MEMBER_ROLE_NAME` | `LoftLife \| Member` | Baseline community role (normalized) |
+| `MEMBER_ROLE_NAME` | `FRIENDR \| Member` | Baseline community role (normalized) |
 | `CREATE_VOICE_CHANNEL_NAME` | `➕ Create a Room` | Join-to-Create lobby |
 | `VOICE_CATEGORY_NAME` | `voice-lounges` | Join-to-Create category |
 | `ROOM_SWEEP_SECONDS` | `600` | Empty-room sweep interval |
@@ -248,7 +248,7 @@ Private Threads, Read Message History, Manage Roles, Manage Channels, Manage
 Messages, Manage Threads, Moderate Members, Kick Members, Ban Members, Move
 Members, Connect and Speak. It does **not** need `Administrator`.
 
-Place the bot's role **above all eight LoftLife roles** in Server Settings →
+Place the bot's role **above all eight FRIENDR roles** in Server Settings →
 Roles. Founder may sit above the bot; the bot then leaves those roles untouched
 and says so, and the audit's bot-position check reports a failure by design —
 verify Founder manually in that arrangement. A bot role at the bottom of the

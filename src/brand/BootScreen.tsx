@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { LoftMark, LoftWordmark } from './Mark';
+import { FriendrMark, FriendrSlogan, FriendrWordmark } from './Mark';
 
 const TIPS = [
   'Tip: walk up to any TV and paste a YouTube link. Everyone watches together.',
@@ -27,9 +27,10 @@ export const BootScreen: React.FC<{
       <span className="ll-boot__blob ll-boot__blob--b" aria-hidden="true" />
       <span className="ll-boot__blob ll-boot__blob--c" aria-hidden="true" />
       <div className="ll-boot__card">
-        <LoftMark size={84} className="ll-boot__mark" />
+        <FriendrMark size={84} className="ll-boot__mark" />
         <span className="ll-boot__shadow" aria-hidden="true" />
-        <LoftWordmark className="mt-2 !text-[2.4rem]" />
+        <FriendrWordmark className="mt-2 !text-[2.4rem]" />
+        <FriendrSlogan className="ll-boot__slogan" />
         <p className="ll-boot__label">{label}</p>
         {detail ? <p className="ll-boot__detail">{detail}</p> : null}
         <div

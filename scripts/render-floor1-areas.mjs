@@ -59,7 +59,7 @@ function sheet({ title, subtitle, area, spaces, note, width = 1200, height = 820
   parts.push(`<rect width="${width}" height="${height}" fill="#fbf7ef"/>`);
   parts.push(text(pad, 46, title, { size: 30, weight: 700, anchor: 'start', fill: '#211c16' }));
   parts.push(text(pad, 74, subtitle, { size: 14, anchor: 'start', fill: '#6c6254' }));
-  parts.push(text(width - pad, 46, 'LOFTLIFE MERIDIAN · FLOOR 1', { size: 12, anchor: 'end', fill: '#9a8f80', weight: 600 }));
+  parts.push(text(width - pad, 46, 'FRIENDR MERIDIAN · FLOOR 1', { size: 12, anchor: 'end', fill: '#9a8f80', weight: 600 }));
   parts.push(text(width - pad, 68, '1:200 plan drawing from shared/meridian-floor1.mjs', { size: 11, anchor: 'end', fill: '#9a8f80', italic: true }));
 
   // Area envelope.

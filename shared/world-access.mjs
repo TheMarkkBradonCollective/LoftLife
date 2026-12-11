@@ -1,7 +1,7 @@
 /**
  * Main-world (TheCity) access policy.
  *
- * LoftLife is temporarily a hotel-first experience: the city stays built and
+ * FRIENDR is temporarily a hotel-first experience: the city stays built and
  * preserved, but public access is closed behind a configuration flag. This
  * module is the single source of truth for who may enter it, and it is used by
  * the Node gateway, the Cloudflare Worker and the client. Hiding a button is
@@ -46,7 +46,7 @@ export const MAIN_WORLD_NOTICE = Object.freeze({
   eyebrow: 'TheCity',
   title: 'THE CITY IS UNDER DEVELOPMENT',
   message:
-    "We're building something bigger. The city will return in a future LoftLife release.",
+    "We're building something bigger. The city will return in a future FRIENDR release.",
   hotelLabel: 'Meridian Lobby',
   hotelHref: '#hotel',
 });

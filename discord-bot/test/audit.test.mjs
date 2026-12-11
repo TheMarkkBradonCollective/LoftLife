@@ -186,7 +186,7 @@ test('an obsolete ladder role is reported by the audit and the plan', () => {
 
 test('the markdown audit documents state, plan and verification', () => {
   const markdown = auditMarkdown(compliantSnapshot());
-  assert.match(markdown, /# LoftLife Discord audit/);
+  assert.match(markdown, /# FRIENDR Discord audit/);
   assert.match(markdown, /## Roles as Discord reports them/);
   assert.match(markdown, /## Proposed role changes/);
   assert.match(markdown, /## Verification/);

@@ -80,13 +80,13 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
       : location === 'airport'
       ? 'TheCity International Airport'
       : location === 'clothing_store'
-      ? 'LoftLife Threads'
+      ? 'FRIENDR Threads'
       : location === 'lobby'
-      ? 'LoftLife Meridian · Arrival Hall'
+      ? 'FRIENDR Meridian · Arrival Hall'
       : location === 'hallway'
-      ? 'LoftLife Meridian · Residential Gallery'
+      ? 'FRIENDR Meridian · Residential Gallery'
       : location === 'resident_room'
-      ? 'LoftLife Meridian · Guest Suite'
+      ? 'FRIENDR Meridian · Guest Suite'
       : 'Your Loft Suite';
 
   return (

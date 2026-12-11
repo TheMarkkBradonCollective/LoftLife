@@ -20,7 +20,7 @@ merged.** No screenshot was captured: see §6.
 | Destinations | 43 shells |
 | Shells on the level | **52** (of 485 in the building) |
 | Vertical circulation | Bank A only — four cars in the two atrium shafts, full range LL → Roof. No stairs, no escalators |
-| Street / transit way in | LoftLine Metro Concourse, south wall, 12 m opening |
+| Street / transit way in | FRIENDR Line Metro Concourse, south wall, 12 m opening |
 | Plan module | `shared/lower-level-marketplace.mjs` (the one source; the rest re-exports it) |
 
 The level is a cross inside a square: a 32 m central promenade with the lift lobby at its north
@@ -36,7 +36,7 @@ cross promenade, and every destination opens onto a public hall through one desi
 | Beauty Row (east) | `market-cross-east` | 11: Meridian Hair Salon, Barber Room, Makeup Atelier, Style Studio & Customisation, Beauty Retail, Beauty Waiting Lounge, Nail Studio, Fragrance Hall, Beauty Stockroom, Treatment Rooms, Prow Beauty Lounge |
 | Home & Living (south-west) | `market-cross-south` | 4: Furniture Showroom, Living & Bedroom Hall, Interior Design Showroom, Lighting Atelier |
 | Food & Social (south-east) | `market-cross-south` | 5: Marketplace Food Hall, Arcade & Social, Arcade Bar, Metro News & Goods, Metro Sundries |
-| Metro Concourse (south) | `market-metro-hall` | — (LoftLine gates, departures board, street entrance) |
+| Metro Concourse (south) | `market-metro-hall` | — (FRIENDR Line gates, departures board, street entrance) |
 | Marketplace Support (north) | `market-dock-corridor`, `market-rear-link` | 8: Marketplace Storage, Staff Facilities, Marketplace Restrooms, Maintenance & Plant, Loading Dock, Food Hall Kitchen, Rotating Vendor Hall, Specialty Retail |
 
 Every destination keeps its approved name and its existing shell id (`meridian.b1.<space>`), so
@@ -72,7 +72,7 @@ Entrance types: `storefront` (recessed glazed shop window), `glazed` (full-heigh
   furnishing from the existing Meridian kit.
 - Each destination gets a built entrance: piers, header, glazing for shopfronts, a threshold band,
   and a range-gated interaction anchor that enters that shell.
-- Five vendor kiosks stand on each side of the promenade; the LoftLine gate line, departures board
+- Five vendor kiosks stand on each side of the promenade; the FRIENDR Line gate line, departures board
   and gate band sit in the Metro hall; Bank A's two lift banks (two cars each) stand on the real
   atrium shafts with call anchors.
 - Shell isolation, cutaway and ceiling rules are unchanged: the level uses the existing
@@ -150,7 +150,7 @@ dim lit night panel with lamps behind them.
 | Empty destination interiors | The room kit was thin: a table and a rail in a bare shell | Every destination shell now gets its own dressing: a shelving run opposite the door, the destination name on the back wall, two plinths with goods, a rug and a pendant, all inside the shell unit (`dressMarketplaceShell`) | `final/interior-fashion-atelier.png`, `final/interior-beauty-salon.png` |
 | Black gaps in the halls | Internal walls stopped at 3.34 m under a 4.88 m slab, and service doorways had no leaf | Walls now reach the plate ceiling (`roomWallHeight = height - 0.2`); every service door has a solid leaf, a handle and a name plate | `final/03-north-aisle.png`, `final/11-service-door.png` |
 | Ceiling went black in the middle | The 124 m ceiling was one quad, so its lighting was read at four corners | The ceiling slab is segmented (6 m) and its own warm glow is stronger, so a large hall stays lit | `final/01-promenade.png` |
-| Signage unverified | The capture browser had no fonts, so canvas text could not render | The capture host now loads DejaVu through fontconfig. Signage renders and fits: shop names, `ATELIER ROW` inside the room, and the full LoftLine departures board | `final/09-metro-board.png`, `final/10-entrance.png` |
+| Signage unverified | The capture browser had no fonts, so canvas text could not render | The capture host now loads DejaVu through fontconfig. Signage renders and fits: shop names, `ATELIER ROW` inside the room, and the full FRIENDR Line departures board | `final/09-metro-board.png`, `final/10-entrance.png` |
 | No exit from a shell | `exitShell()` existed but nothing in the UI called it | Escape leaves a room shell, and a `Leave <destination> · Esc` control sits at the top of the screen while inside a room shell (not in the open halls) | see open defect 1 |
 | Handheld HUD | The map panel and stick covered much of a 412 x 915 view | Hotspot picks the phone map at 104 x 84 with compact actions, and the phone stick scale is capped at 0.82 | `final/mobile-*.png` |
 

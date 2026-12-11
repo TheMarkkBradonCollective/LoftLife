@@ -1,5 +1,5 @@
 /**
- * LoftLife Meridian — architectural coordinate contract.
+ * FRIENDR Meridian — architectural coordinate contract.
  *
  * The shell registry says *where* a room is; this module says how its geometry
  * is measured in the one building. It is the single source for:

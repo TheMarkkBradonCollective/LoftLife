@@ -295,7 +295,7 @@ export const WorldsModal: React.FC<WorldsModalProps> = ({
 
         {tab === 'mine' && isStaff && (
           <div className="shrink-0 px-4 py-2 border-b border-black/8 bg-black/[0.03] flex flex-wrap items-center gap-2">
-            <span className="text-xs text-black/60">Official Main City · LoftLife staff workspace</span>
+            <span className="text-xs text-black/60">Official Main City · FRIENDR staff workspace</span>
             <button
               type="button"
               onClick={() => void openOfficial()}

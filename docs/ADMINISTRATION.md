@@ -1,4 +1,4 @@
-# LoftLife Administration, Staff Roles & Permissions
+# FRIENDR Administration, Staff Roles & Permissions
 
 The platform authority model is defined once, in
 [`shared/staff-permissions.mjs`](../shared/staff-permissions.mjs), and enforced by

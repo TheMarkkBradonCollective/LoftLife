@@ -8,7 +8,7 @@
  *   place so its ID, members and channel overwrites survive.
  * - A role managed by an integration, or one whose members could not all be
  *   migrated, is retained and reported instead of removed.
- * - @everyone and roles outside the LoftLife hierarchy are never touched.
+ * - @everyone and roles outside the FRIENDR hierarchy are never touched.
  * - After writing, the gateway reads colours, permissions and order back from
  *   Discord and reports any mismatch rather than assuming success.
  */
@@ -61,10 +61,10 @@ async function migrateObsoleteRole({ guild, entry, targetRole, report }) {
       // legacy role, otherwise the old role can never be retired.
       if (!targetRole || !member.roles?.cache?.has(targetRole.id)) {
         if (targetRole) {
-          await member.roles.add(targetRole, `LoftLife hierarchy: ${entry.from} → ${targetRole.name}`);
+          await member.roles.add(targetRole, `FRIENDR hierarchy: ${entry.from} → ${targetRole.name}`);
         }
       }
-      await member.roles.remove(legacy, `LoftLife hierarchy: retired ${entry.from}`);
+      await member.roles.remove(legacy, `FRIENDR hierarchy: retired ${entry.from}`);
       if (targetRole && member.roles?.cache && !member.roles.cache.has(targetRole.id)) {
         failed += 1;
         continue;
@@ -116,7 +116,7 @@ export async function reconcileRoles(
   for (const rename of plan.renames) {
     const role = liveRole(guild, rename.roleId);
     if (!role) continue;
-    await role.setName(rename.to, 'LoftLife role hierarchy: canonical name');
+    await role.setName(rename.to, 'FRIENDR role hierarchy: canonical name');
     report.renamed.push(`${rename.from} → ${rename.to}`);
     report.audit.push({ action: 'role.renamed', detail: `${rename.from} → ${rename.to}` });
   }
@@ -140,7 +140,7 @@ export async function reconcileRoles(
         hoist: tier.hoist,
         mentionable: false,
         permissions: desired,
-        reason: 'Normalize LoftLife role appearance and permissions',
+        reason: 'Normalize FRIENDR role appearance and permissions',
       });
       resolved[tier.key] = existing.id;
       report.permissionsApplied.push(`${tier.name}: ${tier.permissions.join(', ') || 'none'}`);
@@ -152,7 +152,7 @@ export async function reconcileRoles(
       hoist: tier.hoist,
       mentionable: false,
       permissions: desired,
-      reason: 'LoftLife official role hierarchy',
+      reason: 'FRIENDR official role hierarchy',
     });
     resolved[tier.key] = created.id;
     report.created.push(tier.name);
@@ -174,7 +174,7 @@ export async function reconcileRoles(
       hoist: false,
       mentionable: false,
       permissions: permissionBits(spec.permissions ?? []),
-      reason: 'LoftLife working role',
+      reason: 'FRIENDR working role',
     });
     resolved[spec.key] = created.id;
     report.created.push(spec.name);
@@ -206,7 +206,7 @@ export async function reconcileRoles(
         continue;
       }
       try {
-        await legacy.delete(`LoftLife hierarchy: retired empty ${entry.from}`);
+        await legacy.delete(`FRIENDR hierarchy: retired empty ${entry.from}`);
         report.deleted.push(entry.from);
         report.audit.push({ action: 'role.deleted', detail: `${entry.from}: empty obsolete role` });
       } catch (error) {
@@ -234,7 +234,7 @@ export async function reconcileRoles(
       continue;
     }
     try {
-      await legacy.delete(`LoftLife hierarchy: retired ${entry.from}`);
+      await legacy.delete(`FRIENDR hierarchy: retired ${entry.from}`);
       report.deleted.push(entry.from);
       report.audit.push({ action: 'role.deleted', detail: `${entry.from} → ${entry.into}` });
     } catch (error) {
@@ -249,13 +249,13 @@ export async function reconcileRoles(
   const ids = orderedRoleIds(plan, { resolvedRoles: resolved }).filter((id) => !aboveBotIds.has(id));
   if (plan.positioningBlocked) {
     report.kept.push(
-      'Role order was not applied: Discord needs room below the bot role for every LoftLife role. ' +
-        'Raise the bot role above the LoftLife roles, then run /update again.'
+      'Role order was not applied: Discord needs room below the bot role for every FRIENDR role. ' +
+        'Raise the bot role above the FRIENDR roles, then run /update again.'
     );
   } else {
     await guild.roles.setPositions(
       positionPayload(ids, plan.highestAssignablePosition),
-      'LoftLife official role hierarchy'
+      'FRIENDR official role hierarchy'
     );
   }
 
@@ -319,7 +319,7 @@ export async function ensureRole(guild, name, { color, permissions = [], hoist =
     hoist,
     mentionable: false,
     permissions: permissionBits(permissions),
-    reason: 'LoftLife setup',
+    reason: 'FRIENDR setup',
   });
   return created;
 }

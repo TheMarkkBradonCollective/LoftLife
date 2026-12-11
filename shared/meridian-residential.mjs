@@ -1,5 +1,5 @@
 /**
- * LoftLife Meridian — residential floors 3-9.
+ * FRIENDR Meridian — residential floors 3-9.
  *
  * One canonical plan for the seven residential levels. Every floor is a
  * 124.0 x 124.0 m square on the approved master footprint:

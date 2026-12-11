@@ -5,7 +5,7 @@ import { bathroomGroup } from './bathroomMeshes';
 import type { AvatarConfig, EmoteType } from './types';
 
 /**
- * LoftLife Threads — the city's dedicated clothing store.
+ * FRIENDR Threads — the city's dedicated clothing store.
  *
  * Completely separate from the airport: own building, own block, own interior,
  * racks, mannequins, fitting rooms, mirrors and checkout. Buying adds to the
@@ -177,7 +177,7 @@ export function buildClothingStore(
   maxAnisotropy: number,
   options: { label?: string; sub?: string; saleLabel?: string; saleSub?: string } = {}
 ): StoreHandles {
-  const signLabel = options.label ?? 'LOFTLIFE THREADS';
+  const signLabel = options.label ?? 'FRIENDR THREADS';
   const signSub = options.sub ?? 'CITY STYLE · EVERYDAY WEAR';
   const saleLabel = options.saleLabel ?? 'NEW SEASON';
   const saleSub = options.saleSub ?? 'CURATED IN THE CITY';
@@ -468,7 +468,7 @@ export function buildClothingStore(
 
   const stylist = {
     name: 'Nia (Stylist)',
-    greeting: 'Welcome to LoftLife Threads! Browse the racks and buy at the counter. You can try pieces on here, but outfit changes happen at your home closet.',
+    greeting: 'Welcome to FRIENDR Threads! Browse the racks and buy at the counter. You can try pieces on here, but outfit changes happen at your home closet.',
     rig: stylistRig,
     x: 3.9,
     z: 0.4,

@@ -268,7 +268,7 @@ These are stated as not verified, not as passing:
 - `npm test` does not exercise real microphone audio (jsdom has no media
   devices); voice policy and signalling are tested, actual audio is not.
 
-## 12. Integration with the other LoftLife modules
+## 12. Integration with the other FRIENDR modules
 
 - **Building Rebuild / floors:** scene identity uses `floor` and suite `room`
   from the shared hotel layout; the ten-level floor numbering is unchanged.

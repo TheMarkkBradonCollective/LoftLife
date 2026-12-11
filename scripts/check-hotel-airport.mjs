@@ -70,7 +70,7 @@ function roomRangeLabelSafe(floor) {
   return rooms.length ? `${rooms[0]} – ${rooms[rooms.length - 1]}` : 'none';
 }
 
-console.log('LoftLife Meridian');
+console.log('FRIENDR Meridian');
 console.log(`  levels: ${HOTEL_FLOOR_COUNT} (B1 = ${BASEMENT_FLOOR}, lobby = ${HOTEL_LOBBY_FLOOR})`);
 for (const floor of [HOTEL_LOBBY_FLOOR, ...HOTEL_FLOORS]) {
   if (floor === HOTEL_LOBBY_FLOOR) {

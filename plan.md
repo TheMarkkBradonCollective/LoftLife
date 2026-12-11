@@ -1,14 +1,14 @@
-# LoftLife — Product Vision & Development Plan
+# FRIENDR — Product Vision & Development Plan
 
 _Last updated: 9 December 2026_
 
-> **Update — 9 December 2026 (owner-approved, docs-only, supersedes the earlier 9 December 2026 note on footprint, levels, elevators and Roof):** one unified building plan — **LL → 1 → 2 → 3–9 → R** (§11). Lower Level (formerly B1 / basement, Marketplace), L3–L9 and Roof are huge and square, 124.0 m × 124.0 m covering the whole plus bounding box; only L1 and L2 are plus / cross-shaped, and the square's four corners overhang empty space outside L1/L2, leaving four corners of covered empty space below (shade from the sun). L9 is not the rooftop — Roof is a separate level after L9. Elevators: 4 per bank, 8 total; only the back-side bank (Bank A, main L1 bank) goes all the way up and down (Lower Level through Roof), the front-side bank (Bank B) serves L2–L9 only; each elevator is its own moving room, max 10 people per elevator. Roof is reached only by Bank A, with a bar back-to-back with that main elevator by the pool and pool + bar + large lounge as one big room. L1 has five primary rooms — Grand Atrium centre plus Fashion Wing, Dining Wing, Entertainment Wing and Lifestyle Wing, all four wings equal size; L2 has 2 wings only, left Casino (free-chip virtual entertainment only) and right Cannabis Lounge, north arm Theatre, south arm Nightclub at the front; L2 is taller than L1; there are no stairs anywhere, elevators only; per-room default capacities are recorded in §11.0 (the Grand Atrium alone holds 131; there is no single 131 total for L1/L2); currency is Yuanzi and Tongbao. Dimensions follow the LoftLife Meridian Blueprint (master plan); where a detail sheet and the master blueprint disagree, the master blueprint governs. No code, geometry, shell registry, tests or deployment were changed by this update, and no blueprint PDFs were uploaded to the repo. Implementation is held off until all floor plans are finished; Freebuff is to follow this merged plan. The built stack is the **eleven-level** Meridian: Lower Level, L1, L2, L3–L9 and the Roof (R). L9 is the Sky Residences floor; the Roof is a separate level after L9 and is reached by Bank A only.
+> **Update — 9 December 2026 (owner-approved, docs-only, supersedes the earlier 9 December 2026 note on footprint, levels, elevators and Roof):** one unified building plan — **LL → 1 → 2 → 3–9 → R** (§11). Lower Level (formerly B1 / basement, Marketplace), L3–L9 and Roof are huge and square, 124.0 m × 124.0 m covering the whole plus bounding box; only L1 and L2 are plus / cross-shaped, and the square's four corners overhang empty space outside L1/L2, leaving four corners of covered empty space below (shade from the sun). L9 is not the rooftop — Roof is a separate level after L9. Elevators: 4 per bank, 8 total; only the back-side bank (Bank A, main L1 bank) goes all the way up and down (Lower Level through Roof), the front-side bank (Bank B) serves L2–L9 only; each elevator is its own moving room, max 10 people per elevator. Roof is reached only by Bank A, with a bar back-to-back with that main elevator by the pool and pool + bar + large lounge as one big room. L1 has five primary rooms — Grand Atrium centre plus Fashion Wing, Dining Wing, Entertainment Wing and Lifestyle Wing, all four wings equal size; L2 has 2 wings only, left Casino (free-chip virtual entertainment only) and right Cannabis Lounge, north arm Theatre, south arm Nightclub at the front; L2 is taller than L1; there are no stairs anywhere, elevators only; per-room default capacities are recorded in §11.0 (the Grand Atrium alone holds 131; there is no single 131 total for L1/L2); currency is Yuanzi and Tongbao. Dimensions follow the FRIENDR Meridian Blueprint (master plan); where a detail sheet and the master blueprint disagree, the master blueprint governs. No code, geometry, shell registry, tests or deployment were changed by this update, and no blueprint PDFs were uploaded to the repo. Implementation is held off until all floor plans are finished; Freebuff is to follow this merged plan. The built stack is the **eleven-level** Meridian: Lower Level, L1, L2, L3–L9 and the Roof (R). L9 is the Sky Residences floor; the Roof is a separate level after L9 and is reached by Bank A only.
 >
 > **Update — 10 December 2026 (owner-approved makeover decisions, supersedes the 9 December wording on L9, the Roof and the registry totals):** L9 is built (Sky Residences, suites 901–924) and the plan is eleven levels. The Roof is one shared public room (pool, bar and large lounge, capacity 140) plus four enclosed service rooms (changing rooms, restrooms, plant, store). With the eight lift cars counted as shared rooms (10 passengers each), the registry is **495 shells, total capacity 9,695**. The exterior is rebuilt to the plan's **124.0 × 124.0 m** square massing on the approved 212 × 144 m parcel; L1 and L2 stay plus-shaped. Door-tap entry with same-door return is the required transition.
 
-> **LoftLife is a living 3D social gaming world.** It combines immersive world exploration, responsive gameplay and multiplayer interaction with expressive avatars, personal spaces and player-created destinations. Players should have a great time without being required to roleplay.
+> **FRIENDR is a living 3D social gaming world.** It combines immersive world exploration, responsive gameplay and multiplayer interaction with expressive avatars, personal spaces and player-created destinations. Players should have a great time without being required to roleplay.
 
-This document is the product-level source of truth for what LoftLife is meant to become and why. It complements, rather than replaces, the implementation-focused [docs/ROADMAP.md](docs/ROADMAP.md), architecture notes and validation reports.
+This document is the product-level source of truth for what FRIENDR is meant to become and why. It complements, rather than replaces, the implementation-focused [docs/ROADMAP.md](docs/ROADMAP.md), architecture notes and validation reports.
 
 > **Delivery status:** the authoritative per-requirement state is
 > [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md); the recovery sequence is
@@ -20,15 +20,15 @@ This document is the product-level source of truth for what LoftLife is meant to
 
 ## 1. The vision
 
-LoftLife takes inspiration from two different strengths:
+FRIENDR takes inspiration from two different strengths:
 
 - **FiveM-inspired world immersion:** a believable, connected city; enterable places; movement and transportation; a sense of scale; multiplayer presence; and environments that feel like places rather than menus.
 - **HighRise-inspired social creativity:** expressive customizable avatars, personal spaces, furniture, clothing, social gathering places and player creativity.
-- **LoftLife's own identity:** gameplay and interaction are foundational. The world is something players explore, use, build in and experience together — not simply a backdrop for chat.
+- **FRIENDR's own identity:** gameplay and interaction are foundational. The world is something players explore, use, build in and experience together — not simply a backdrop for chat.
 
 **The target feeling:** a 3D social game where players can explore a city, visit destinations, meet friends, build homes and venues, interact with objects, attend events and play activities at their own pace.
 
-### What LoftLife is not
+### What FRIENDR is not
 
 - It is not a roleplay server where players must adopt a job, character or storyline.
 - It is not only a chat room with avatars.
@@ -48,7 +48,7 @@ These rules should guide feature requests, code reviews, world design, UI decisi
 5. **Gameplay before empty visual scale.** A smaller area with useful interactions is better than a huge empty map.
 6. **Multiplayer truth over visual illusion.** Presence counts, movement, object state, seating, activity state and voice status must reflect authoritative live state. Never show a player as moving or online when the server says otherwise.
 7. **Creative freedom with clear permissions.** Owners control access; visitors can explore without receiving edit rights; collaborators receive only the rights granted to them.
-8. **No forced roleplay.** Socializing, exploring, creating and playing activities must all be valid ways to enjoy LoftLife.
+8. **No forced roleplay.** Socializing, exploring, creating and playing activities must all be valid ways to enjoy FRIENDR.
 9. **Consistent across devices.** Mobile, tablet, desktop browser and future installed clients should share the same game rules and world state, with controls composed for each device.
 10. **Preserve working systems.** Extend the existing game and its established decisions; do not casually replace or simplify the hotel, city, multiplayer, avatar, building or HUD foundations.
 
@@ -100,7 +100,7 @@ The whole-building requirements for doors, room entry and exit, furniture editin
 
 ### Pillar D — Creation, building and ownership
 
-LoftLife should support many kinds of player-created places, not just decorated bedrooms.
+FRIENDR should support many kinds of player-created places, not just decorated bedrooms.
 
 - Homes, apartments, rooms, venues, nightclubs, bars, restaurants, shops, offices, parks and event spaces.
 - Full construction vocabulary: floors, wall segments, wall finishes, ceilings, stairs, ramps, doors, windows, railings and structural pieces.
@@ -121,7 +121,7 @@ LoftLife should support many kinds of player-created places, not just decorated 
 - Clothing shops are browse-and-purchase. Purchased clothing enters inventory; outfit changes happen at the home closet. Players can save unlimited outfits.
 - Personal hotel suite and player-owned worlds should feel like destinations, not admin screens.
 - Preserve the established hotel journey: enter through the lobby, use the elevator, reach the correct floor and visit a suite. Keep hotel navigation and room ownership coherent as the hotel expands.
-- The hotel foundation is now the LoftLife Meridian — one unified eleven-level stack, **LL → 1 → 2 → 3–9 → R**: Lower Level (LL) marketplace, L1 lobby, L2 gaming and entertainment, L3–L9 residences, and Roof on top as a separate level after L9. Lower Level, L3–L9 and Roof are huge and square, 124.0 m east–west × 124.0 m north–south, covering the whole plus bounding box; only L1 and L2 are plus / cross-shaped (see §11). L1 has five primary rooms: Grand Atrium at the centre plus Fashion Wing, Dining Wing, Entertainment Wing and Lifestyle Wing. Capacity and allocation are resolved in `shared/hotel-layout.mjs` (281 suites, 47 door slots per floor, 24 guest rooms); the earlier hotel target is superseded.
+- The hotel foundation is now the FRIENDR Meridian — one unified eleven-level stack, **LL → 1 → 2 → 3–9 → R**: Lower Level (LL) marketplace, L1 lobby, L2 gaming and entertainment, L3–L9 residences, and Roof on top as a separate level after L9. Lower Level, L3–L9 and Roof are huge and square, 124.0 m east–west × 124.0 m north–south, covering the whole plus bounding box; only L1 and L2 are plus / cross-shaped (see §11). L1 has five primary rooms: Grand Atrium at the centre plus Fashion Wing, Dining Wing, Entertainment Wing and Lifestyle Wing. Capacity and allocation are resolved in `shared/hotel-layout.mjs` (281 suites, 47 door slots per floor, 24 guest rooms); the earlier hotel target is superseded.
 
 Every independently enterable space is a networked room, and a room is entered and left through the door that was used. The circulation, template and layout requirements are in §11.
 
@@ -143,7 +143,7 @@ Activities should be introduced in small, testable slices. Each needs clear rule
 
 ## 4. The first-session experience
 
-A new player should be able to understand LoftLife without reading a manual.
+A new player should be able to understand FRIENDR without reading a manual.
 
 1. Enter as a guest or create/sign into an account.
 2. Arrive in a clear, welcoming starting location.
@@ -168,7 +168,7 @@ The current README and implementation documentation describe these foundations. 
 - **Economy:** two currencies, Yuanzi and Tongbao — wallet, TG-Banking account and card, physical cash, server-priced shop, inventory, append-only ledger and daily reward. Legacy ledger tags are read-only. No MARKS currency. Earning rates, pricing and real-money monetization remain explicit product decisions; no rates are invented here.
 - **TheCity:** A–Z diagonal streets × 1st–30th streets, city map, procedural buildings, traffic and street signals.
 - **Hotel:** the eleven-level Meridian, its 305 suites and its circulation are implemented; footprint coherence, circulation wiring and verification are tracked in the [recovery plan](docs/RECOVERY-PLAN.md). The approved building shape is the unified stack in §11 (Lower Level, L3–L9 and Roof square 124.0 m × 124.0 m; only L1 and L2 plus / cross-shaped); the implementation status in §10/§11.8 is unchanged by this plan update.
-- **Transportation:** airport and travel flows plus two rideable LoftLine routes are documented in the current implementation.
+- **Transportation:** airport and travel flows plus two rideable FRIENDR Line routes are documented in the current implementation.
 - **Testing:** automated API, permission, economy, voice, transit, city presence/capacity and Worker-path checks exist. Automated tests do not replace live two-device acceptance testing.
 
 For exact current status, see [README.md](README.md), [docs/ROADMAP.md](docs/ROADMAP.md), [docs/MULTIPLAYER-VALIDATION.md](docs/MULTIPLAYER-VALIDATION.md) and [docs/AUDIT.md](docs/AUDIT.md).
@@ -282,7 +282,7 @@ names missing external access; **Next** is unstarted. Deeper detail lives in
 | Third-party Kenney library removed (only self-made catalog items remain) | Done | catalog 476 items, all authored in `src/game/models` |
 | City crowd (50 agents, sidewalk loops, corner crossings, venue visits, reactions, LOD/recycling) | Partial | `shared/city-crowd.mjs`, `src/game/cityCrowd.ts`; implemented and checked, **not wired into the rendered city** |
 | Animation foundation (13 states, distance-driven stride, server validation) | Done | `shared/animation.mjs`, `src/game/avatar.ts`, `server/realtime.mjs` |
-| LoftLine transit (4 buses, 2 metro trains, server-owned seats) | Done | `server/transit.mjs`, `RoomViewport.tsx` |
+| FRIENDR Line transit (4 buses, 2 metro trains, server-owned seats) | Done | `server/transit.mjs`, `RoomViewport.tsx` |
 | Ambient city traffic (16 cars, 6 parked cars) | Partial | `src/game/cityTraffic.ts`; implemented and checked, **not wired into the rendered city** |
 | Vehicle enter/exit animation and seating metadata | Done | `shared/animation.mjs`, `src/game/avatar.ts`; free driving is not implemented |
 | Placement persistence (online-mount autosave gate, integer cell snapping) | Done | `src/App.tsx`, `src/game/gridMath.ts`; verified by live place → PUT 200 → reload |
@@ -324,7 +324,7 @@ names missing external access; **Next** is unstarted. Deeper detail lives in
 
 ## 11. Whole-building architecture — requirements (10 December 2026)
 
-This section records the complete building requirements on top of the LoftLife Meridian (unified stack LL → 1 → 2 → 3–9 → R) and its
+This section records the complete building requirements on top of the FRIENDR Meridian (unified stack LL → 1 → 2 → 3–9 → R) and its
 281 suites. The implementation plan, integration map, floor inventory, naming comparison, permission
 matrix and test matrix are in
 [docs/WHOLE-BUILDING-ARCHITECTURE.md](docs/WHOLE-BUILDING-ARCHITECTURE.md). Nothing in this section

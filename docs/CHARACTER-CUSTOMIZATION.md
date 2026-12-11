@@ -1,6 +1,6 @@
 # Character appearance and wardrobe
 
-LoftLife characters use one normal-proportion human rig across the world,
+FRIENDR characters use one normal-proportion human rig across the world,
 the live studio preview and the clothing shop. Height and build scale that same
 skeleton; heads stay normal-sized because the head is counter-scaled against
 the torso. Every hairstyle, clothing layer, accessory and animation anchor is
@@ -52,7 +52,7 @@ accessories, jewelry and bags. Free starter ownership is `tee`, `jeans` and
 - `PATCH /api/profile` and `POST /api/outfits` reject any unowned top, bottom,
   accessory, jewelry or bag. Shoes and clothing colours are free adjustments.
 - Wearing is only exposed in the home closet. Browsing and buying happen at
-  LoftLife Threads.
+  FRIENDR Threads.
 
 ## Account outfits
 

@@ -108,7 +108,7 @@ export function MyLoftPage({
 
       <section className="overflow-hidden rounded-3xl border border-[var(--ll-lamp)]/20 bg-[var(--ll-panel)]">
         <div className="relative h-44 sm:h-56">
-          <img src={suiteImage} alt="Furnished LoftLife suite" className="h-full w-full object-cover opacity-75" />
+          <img src={suiteImage} alt="Furnished FRIENDR suite" className="h-full w-full object-cover opacity-75" />
           <div className="absolute inset-0 bg-gradient-to-t from-[var(--ll-panel)] via-[var(--ll-panel)]/40 to-transparent" />
           <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-end justify-between gap-3">
             <div>
@@ -214,7 +214,7 @@ export function MyLoftPage({
                 <Badge tone="amber">Not available yet</Badge>
               </div>
               <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                LoftLife stores your current look on the account. A saved-outfit library does not
+                FRIENDR stores your current look on the account. A saved-outfit library does not
                 exist in the backend yet, so nothing is shown here rather than a fake list.
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">

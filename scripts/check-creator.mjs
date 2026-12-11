@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Check the LoftLife Character Creator starter pack (public/models/loftlife-creator/):
+ * Check the FRIENDR Character Creator starter pack (public/models/loftlife-creator/):
  *  - creator body: 53-joint CharacterCreator rig, 12 clips, 92 shape keys
  *  - every base / slider / corrective shape key exists on the body
  *  - every wearable in shared/creator-wearables.mjs exists, matches the manifest (file + sha),

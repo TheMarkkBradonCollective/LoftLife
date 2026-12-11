@@ -171,7 +171,7 @@ test('restore default keeps the account timestamp', () => {
 
 test('accents resolve to real hex colours', () => {
   assert.equal(hudAccentHex('neutral'), '#e5e9f2');
-  assert.equal(hudAccentHex('pink'), '#f472b6');
+  assert.equal(hudAccentHex('pink'), '#f8a5c2');
   assert.equal(hudAccentHex('unknown'), '#e5e9f2');
   assert.equal(new Set(HUD_ACCENTS.map((entry) => entry.hex)).size, HUD_ACCENTS.length);
 });

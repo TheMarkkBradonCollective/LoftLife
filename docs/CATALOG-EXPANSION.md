@@ -29,7 +29,7 @@ mixers, subs, truss, moving heads, LED walls, VIP booths and bottle service. Spe
 hookah and cannabis lounge collections, events cover banquet/wedding/photo-backdrop pieces,
 outdoor covers landscaping, street furniture and pools, vehicles add ten road vehicles.
 
-The catalog holds only LoftLife-authored models. The imported third-party asset library, its GLB
+The catalog holds only FRIENDR-authored models. The imported third-party asset library, its GLB
 files, previews, loaders and metadata were removed, so every shop item is built by
 `src/game/models` and previewed from that same builder.
 

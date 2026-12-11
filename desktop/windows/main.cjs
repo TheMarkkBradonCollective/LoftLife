@@ -1,7 +1,7 @@
 /**
- * LoftLife Windows desktop shell.
+ * FRIENDR Windows desktop shell.
  *
- * This is a thin, secure wrapper around the same LoftLife web deployment: the
+ * This is a thin, secure wrapper around the same FRIENDR web deployment: the
  * account, character, inventory, world, chat, voice and multiplayer services
  * are the browser's — there is no second game implementation. The shell adds
  * a real window, persistent sessions, fullscreen, microphone permission for
@@ -125,7 +125,7 @@ function applyMediaPermissions(appUrl) {
   ses.setPermissionRequestHandler((contents, permission, callback) => {
     const origin = contents.getURL();
     // Voice chat needs the microphone; everything else stays denied unless the
-    // page itself is the trusted LoftLife origin.
+    // page itself is the trusted FRIENDR origin.
     if (!isTrustedOrigin(origin, appUrl)) {
       callback(false);
       return;
@@ -146,7 +146,7 @@ function reportCrash(kind, details) {
   void dialog
     .showMessageBox(mainWindow, {
       type: 'error',
-      title: 'LoftLife stopped responding',
+      title: 'FRIENDR stopped responding',
       message: 'The game window hit a problem.',
       detail: `${details}\n\nDiagnostics are written to:\n${logFile ?? 'the app data logs folder'}`,
       buttons: ['Reload', 'Open logs folder', 'Quit'],
@@ -180,7 +180,7 @@ function createWindow() {
     minHeight: MIN_HEIGHT,
     show: false,
     backgroundColor: '#111827',
-    title: 'LoftLife',
+    title: 'FRIENDR',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -284,7 +284,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(() => {
-    log(`LoftLife ${app.getVersion()} starting (${process.platform} ${process.arch})`);
+    log(`FRIENDR ${app.getVersion()} starting (${process.platform} ${process.arch})`);
     createWindow();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

@@ -785,7 +785,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           setToken(null);
           setStatus('offline');
         } else {
-          setAuthError('Cannot reach the LoftLife server. You can play offline.');
+          setAuthError('Cannot reach the FRIENDR server. You can play offline.');
           setStatus('offline');
         }
       }

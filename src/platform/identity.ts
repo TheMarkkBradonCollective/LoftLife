@@ -17,7 +17,7 @@ export function useIdentity(): {
     session.profile?.displayName ??
     session.user?.handle ??
     avatar.name ??
-    'LoftLife resident';
+    'FRIENDR resident';
   const handle = session.profile?.handle ?? session.user?.handle ?? 'offline';
   return { avatar, displayName, handle };
 }

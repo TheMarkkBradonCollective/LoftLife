@@ -1,6 +1,6 @@
 # The Meridian — Architectural Drawing Set
 
-Original black-and-white architectural drawings for the **LoftLife Meridian**,
+Original black-and-white architectural drawings for the **FRIENDR Meridian**,
 generated directly from `shared/resort-architecture.mjs` and `shared/hotel-layout.mjs` —
 the same data the in-game building, directory, map and automated tests read. Every
 floor in this set is the floor that exists in the game: plate sizes, core positions,
@@ -8,7 +8,7 @@ suite numbers and door slots are runtime values, not an illustration.
 
 > Regenerate with `npm run plans:render` (or `node scripts/render-architecture-plans.mjs`).
 
-**LoftLife Meridian** · City Resort, Marketplace & Residences · 11 levels · 305 suites · 57.2 m · 212 × 144 m envelope.
+**FRIENDR Meridian** · City Resort, Marketplace & Residences · 11 levels · 305 suites · 57.2 m · 212 × 144 m envelope.
 
 ## Drawing index
 
@@ -120,4 +120,4 @@ the suite you enter.
 - All dimensions in metres. Do not scale from the drawing.
 - Sheet size A3, level plans 1:250, suite plans 1:50.
 
-_Generated 2026-12-09 from the shared building data._
+_Generated 2026-12-10 from the shared building data._

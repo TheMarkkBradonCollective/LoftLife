@@ -232,7 +232,7 @@ export function MessagesPage() {
       <div className={`${panelClass} p-6`}>
         <EmptyState
           icon={<MessageCircle className="h-6 w-6" />}
-          title="Messages need a LoftLife account"
+          title="Messages need a FRIENDR account"
           description="Direct messages, unread counts and party chat are tied to your account and the realtime server. Sign in to continue conversations from any device."
         />
       </div>
@@ -376,7 +376,7 @@ export function MessagesPage() {
                   <EmptyState
                     icon={<Users className="h-5 w-5" />}
                     title="No party yet"
-                    description="Parties are LoftLife's group chat. Create one here, or accept an invitation from another player."
+                    description="Parties are FRIENDR's group chat. Create one here, or accept an invitation from another player."
                   />
                   <button
                     type="button"

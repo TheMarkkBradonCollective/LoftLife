@@ -1,4 +1,4 @@
-# LoftLife Meridian — the Roof (R)
+# FRIENDR Meridian — the Roof (R)
 
 **Assignment 5 delivery.** The rooftop of the Meridian: pool, bar and large
 lounge as one shared destination on one square plate.

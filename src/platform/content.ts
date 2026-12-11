@@ -15,7 +15,7 @@ export const ANNOUNCEMENTS: Announcement[] = [
   {
     id: 'platform-launch',
     tag: 'Platform',
-    title: 'LoftLife opens on a dashboard',
+    title: 'FRIENDR opens on a dashboard',
     body: 'Signing in now lands you in the platform. Messages, friends, My Loft and settings are available before you enter a world, and TheCity only loads when you choose it.',
     when: 'This build',
   },
@@ -29,7 +29,7 @@ export const ANNOUNCEMENTS: Announcement[] = [
   {
     id: 'loftline',
     tag: 'TheCity',
-    title: 'Ride the LoftLine',
+    title: 'Ride the FRIENDR Line',
     body: 'Two server-owned bus routes now cross TheCity. Board at a marked stop and the server assigns your seat; passengers on the same line share the tram.',
     when: 'Shipped',
   },
@@ -74,7 +74,7 @@ export interface FeaturedLocation {
 export const FEATURED_LOCATIONS: FeaturedLocation[] = [
   {
     id: 'main-hotel',
-    name: 'LoftLife Meridian',
+    name: 'FRIENDR Meridian',
     description: 'The lobby, brass elevator and numbered suite floors where every resident lives.',
     image: 'suite',
     inside: 'TheCity · Lobby & floors 2–4',
@@ -95,8 +95,8 @@ export const FEATURED_LOCATIONS: FeaturedLocation[] = [
   },
   {
     id: 'loftline-15th',
-    name: 'LoftLine · 15th Street',
-    description: 'A marked stop on the server-driven LoftLine route through downtown.',
+    name: 'FRIENDR Line · 15th Street',
+    description: 'A marked stop on the server-driven FRIENDR Line route through downtown.',
     image: 'loftline',
     inside: 'TheCity · Transit stop',
   },

@@ -76,8 +76,8 @@ export const CharacterPreview: React.FC<{
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(0.63, 0.004, 8, 64),
       new THREE.MeshStandardMaterial({
-        color: 0xf472b6,
-        emissive: 0xf472b6,
+        color: 0xf8a5c2,
+        emissive: 0xf8a5c2,
         emissiveIntensity: 0.8,
       })
     );

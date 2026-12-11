@@ -1,12 +1,12 @@
-# LoftLife Discord — One-Bot Architecture
+# FRIENDR Discord — One-Bot Architecture
 
-The official LoftLife Discord bot combines the community layout, the official role hierarchy, account linking, private support tickets, approved development announcements, temporary voice rooms, moderation commands and music playback under one Discord application.
+The official FRIENDR Discord bot combines the community layout, the official role hierarchy, account linking, private support tickets, approved development announcements, temporary voice rooms, moderation commands and music playback under one Discord application.
 
 ## Components
 
 - **Gateway service (`discord-bot/`)**: a long-running Node.js 24 process that holds the Discord Gateway connection, registers the slash-command catalog on boot, provisions and reconciles roles and channels, runs the support-ticket and announcement workflows, and serves the authenticated control API.
 - **Docker image (`discord-bot/Dockerfile`)**: the same process packaged to run on any standard Docker host — a spare machine, a free-tier VM or a small VPS. It has no Cloudflare runtime dependency.
-- **LoftLife Worker (`loftlife`)**: the Neon-backed platform API, including the `/api/discord/service/*` endpoints the gateway calls. The Node development backend (`server/discord.mjs`) implements the same service routes over SQLite.
+- **FRIENDR Worker (`loftlife`)**: the Neon-backed platform API, including the `/api/discord/service/*` endpoints the gateway calls. The Node development backend (`server/discord.mjs`) implements the same service routes over SQLite.
 - **Secrets**: `DISCORD_BOT_TOKEN`, `CONTROL_SECRET` and `LOFTLIFE_API_SECRET` are environment variables on the host. They are never committed, logged or returned from an endpoint.
 
 ## The role hierarchy
@@ -34,7 +34,7 @@ Rules enforced by the code:
 - Every legacy name from the previous 41-role ladder is mapped onto one of these eight roles (`ROLE_ALIASES`). `/update` renames aliases in place where it can, migrates members of every leftover role, verifies the migration, and only then deletes the old role. Integration-managed roles and roles whose members could not all be migrated are retained and reported.
 - Colours, hoisting, permissions and order are read back from Discord after each run; mismatches are reported rather than assumed.
 
-The bot role must sit **above all eight LoftLife roles** so it can position and assign them. If a role is deliberately placed above the bot, `/update` leaves it untouched and names it in its reply.
+The bot role must sit **above all eight FRIENDR roles** so it can position and assign them. If a role is deliberately placed above the bot, `/update` leaves it untouched and names it in its reply.
 
 ## Channels and privacy
 
@@ -65,7 +65,7 @@ Access is declarative. Every channel states what `@everyone` gets (`none`, `read
 
 - **`/setup`** provisions the categories, channels, guides and Join-to-Create lobby, reuses and renames legacy channels, re-asserts privacy, verifies every access rule and reports duplicates.
 - **`/update`** reconciles the eight roles, colours, permissions and order, migrates the old ladder and verifies the result from Discord.
-- **26 slash commands** covering player self-service, tickets, moderation, leadership and administration. Every command re-checks the caller's LoftLife role and the capability server-side; Discord's `defaultMemberPermissions` only hides commands in the picker.
+- **26 slash commands** covering player self-service, tickets, moderation, leadership and administration. Every command re-checks the caller's FRIENDR role and the capability server-side; Discord's `defaultMemberPermissions` only hides commands in the picker.
 - **Account linking**: `/link-account`, `/verify`, `/unlink-account`, `/sync`, `/player-info`. A one-time code from the game proves both sides; the platform remains the only authority for staff role, city ownership and player status.
 - **Support tickets**: `/support` opens a private thread in `#support-tickets` with a category, subject and details; `/ticket assign|note|close|reopen|status` and the thread buttons drive the record.
 - **Member reports**: `/report` opens a private thread in `#reports` visible only to the reporter and the moderation team.
@@ -78,16 +78,16 @@ Access is declarative. Every channel states what `@everyone` gets (`none`, `read
 
 ## Account linking
 
-The LoftLife account is the only source of truth; the gateway never reads the platform database.
+The FRIENDR account is the only source of truth; the gateway never reads the platform database.
 
-1. The player signs in to LoftLife and opens **Settings → Account → Discord → Get link code**. The platform creates an 8-character code that is valid for 10 minutes, single use, and stored only as a SHA-256 digest.
+1. The player signs in to FRIENDR and opens **Settings → Account → Discord → Get link code**. The platform creates an 8-character code that is valid for 10 minutes, single use, and stored only as a SHA-256 digest.
 2. The player runs `/link-account code:<code>`.
 3. The gateway calls the platform `POST /api/discord/service/verify` with an HMAC-SHA256 signature over `<timestamp>.<body>` using the shared `LOFTLIFE_API_SECRET` (the platform stores the same value as `DISCORD_SERVICE_SECRET`).
 4. The platform resolves the account and returns the handle, live player status, approved city ownership and the platform staff role. The gateway applies the matching hierarchy roles and removes managed roles the platform no longer authorizes. Founder is never granted automatically.
 5. `/unlink-account` removes the association and the game-derived roles, and **keeps `LoftLife | Member`** so the person is still a community member. They can reconnect later with a fresh code.
 6. Every change is posted to `#audit-log` and appended to `ll_discord_role_sync_audit` through the signed service API.
 
-A suspended LoftLife account cannot link, and `/verify` refuses to synchronize roles for one. Role synchronization is one-way: Discord never feeds back into game permissions.
+A suspended FRIENDR account cannot link, and `/verify` refuses to synchronize roles for one. Role synchronization is one-way: Discord never feeds back into game permissions.
 
 ## Support tickets and reports
 
@@ -101,7 +101,7 @@ Tickets are private threads; the thread is the conversation history and the plat
 - **Close**: captures up to the last 100 messages as a transcript (capped by `TICKET_TRANSCRIPT_CHARS`), stores it with the close, removes the opener from the thread, archives and locks it, and posts to the audit log. **Reopen** restores the opener, unarchives and unlocks the thread.
 - **Persistence**: `/api/discord/service/tickets*` (create/upsert, list, note, close, reopen, assign) writes `ll_discord_tickets` and `ll_discord_ticket_notes`. At boot the gateway reloads up to 100 open/assigned/pending records so status and assignment survive a restart; the thread itself lives in Discord.
 - **Limits**: a member may hold `TICKET_MAX_OPEN` open tickets (default 2), which prevents duplicate tickets from repeated clicks. Ticket IDs look like `LL-YYMMDD-NNNN` and thread names like `0007-account-player`.
-- **Reports** use the same table and service routes; the record's category is the report reason (harassment, spam, cheating, content, other) and the gateway records the report kind. They are moderation-only. **A Discord moderation action never becomes an in-game punishment**: the audit log explicitly records that the in-game effect is none until staff validate it in the LoftLife console.
+- **Reports** use the same table and service routes; the record's category is the report reason (harassment, spam, cheating, content, other) and the gateway records the report kind. They are moderation-only. **A Discord moderation action never becomes an in-game punishment**: the audit log explicitly records that the in-game effect is none until staff validate it in the FRIENDR console.
 
 ## Approved announcements
 
@@ -150,7 +150,7 @@ The gateway is a normal Node.js 24 process. It holds the Discord Gateway connect
 
 - An always-on Linux host with Docker Engine and Compose: a spare machine, a free-tier VM (for example Oracle Cloud Always Free or a GCP e2-micro) or a small VPS.
 - Outbound HTTPS/WSS to Discord. The bot dials out, so slash commands need no inbound port.
-- The bot's Discord role **above all eight LoftLife roles**. If Founder is deliberately kept above the bot, `/update` leaves it untouched and says so.
+- The bot's Discord role **above all eight FRIENDR roles**. If Founder is deliberately kept above the bot, `/update` leaves it untouched and says so.
 - `VOICE_CATEGORY_NAME` set to the category name exactly as Discord shows it. `/setup` creates `VOICE LOUNGES`, while the built-in default is `voice-lounges`; until the default is aligned, set `VOICE_CATEGORY_NAME=VOICE LOUNGES` so Join-to-Create can find the category after a restart.
 
 ### Run it
@@ -171,7 +171,7 @@ Real values live only in `discord-bot/.env` (git-ignored) or the host's secret m
 
 ### Reaching the control API
 
-The LoftLife Worker calls `BOT_CONTROL_URL` with the matching `BOT_CONTROL_SECRET`. Point it at the host's HTTPS origin. If the host has no public address, use the optional free Cloudflare Tunnel profile instead of opening a port:
+The FRIENDR Worker calls `BOT_CONTROL_URL` with the matching `BOT_CONTROL_SECRET`. Point it at the host's HTTPS origin. If the host has no public address, use the optional free Cloudflare Tunnel profile instead of opening a port:
 
 ```sh
 CLOUDFLARE_TUNNEL_TOKEN=... docker compose --profile tunnel up -d
@@ -268,8 +268,8 @@ Human staff permissions are attached to the roles themselves with least privileg
 ## Planned modules
 
 1. **OAuth2 linking** instead of the one-time-code flow, if redirect-based linking is preferred later.
-2. **Membership outbox**: an authoritative LoftLife-to-Discord event queue for city membership with retries and admin-visible job status (the announcement outbox is implemented; city membership is not).
-3. **Persisted city resource mappings**: store the provisioned category/channel/role IDs against the LoftLife world ID.
+2. **Membership outbox**: an authoritative FRIENDR-to-Discord event queue for city membership with retries and admin-visible job status (the announcement outbox is implemented; city membership is not).
+3. **Persisted city resource mappings**: store the provisioned category/channel/role IDs against the FRIENDR world ID.
 4. **Owner transfer, rename, suspend and delete** orchestration for city spaces from the game backend.
 5. **Warning history and appeals** with a member-visible case record beyond the audit log.
 6. **Admin job status** for role sync and announcement delivery.

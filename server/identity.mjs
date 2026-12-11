@@ -1,5 +1,5 @@
 /**
- * LoftLife identity and social reputation: AURA, PULSE, STREAKS, VERIFIED and
+ * FRIENDR identity and social reputation: AURA, PULSE, STREAKS, VERIFIED and
  * ACHIEVEMENTS.
  *
  * Everything here is server-authoritative. The client can read these values and

@@ -59,7 +59,7 @@ import type {
 import type { ActiveResident } from '../types';
 
 /**
- * LoftLife Meridian — construction set.
+ * FRIENDR Meridian — construction set.
  *
  * Every interior below is generated from shared/resort-architecture.mjs, the
  * same data the drawings and the building directory read. The old building's
@@ -3140,7 +3140,7 @@ function buildMarketplace(): AmenityInterior {
     });
   });
 
-  // LoftLine Metro gates across the south hall, with the departures board over
+  // FRIENDR Line Metro gates across the south hall, with the departures board over
   // the gate line.
   for (let i = 0; i < 6; i += 1) {
     const gx = -10 + i * 4;
@@ -3215,7 +3215,7 @@ function buildMarketplace(): AmenityInterior {
   }
   built.anchors.push({
     id: 'market-metro-gates',
-    label: 'LoftLine Metro Gates',
+    label: 'FRIENDR Line Metro Gates',
     hint: 'The metro concourse opens onto Meridian Boulevard',
     x: 0,
     z: 58,

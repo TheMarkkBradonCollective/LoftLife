@@ -7,7 +7,7 @@
  *
  * Least privilege: the guild owner and a holder of `LoftLife | Founder` are the
  * only platform administrators. A raw Discord `Administrator` bit on any other
- * role is not authority — commands check the LoftLife tier as well.
+ * role is not authority — commands check the FRIENDR tier as well.
  */
 import {
   TIER_BY_KEY,
@@ -120,7 +120,7 @@ export function checkModerationTarget({ actor, target, guild, botMember, action 
   }
 
   if (actor.id !== guild.ownerId) {
-    if (!isStaffTier(actorTier)) return 'You do not have a LoftLife staff role.';
+    if (!isStaffTier(actorTier)) return 'You do not have a FRIENDR staff role.';
     if (!canModerateAsTier(actorTier)) return 'Your role does not include moderation powers.';
     if (!canModerateMember(actorTier, targetTier)) {
       return `You cannot ${action} someone at or above your own tier.`;
@@ -131,7 +131,7 @@ export function checkModerationTarget({ actor, target, guild, botMember, action 
   }
 
   if (botMember && highestPosition(botMember) <= highestPosition(target)) {
-    return 'My role is below theirs; move the LoftLife bot role higher in Server Settings → Roles.';
+    return 'My role is below theirs; move the FRIENDR bot role higher in Server Settings → Roles.';
   }
   return null;
 }
@@ -169,5 +169,5 @@ export function canAssignAnyRole(member) {
 
 /** Self-assignment is no longer part of the hierarchy. */
 export function checkSelfAssignment() {
-  return { allowed: false, reason: 'LoftLife roles are never self-assigned.' };
+  return { allowed: false, reason: 'FRIENDR roles are never self-assigned.' };
 }

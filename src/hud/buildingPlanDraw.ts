@@ -1,5 +1,5 @@
 /**
- * Black-and-white architectural plan renderer for the LoftLife building
+ * Black-and-white architectural plan renderer for the FRIENDR building
  * directory. Pure Canvas2D, no dependencies.
  *
  * Plans are drawn from shared/hotel-architecture.mjs in level-local metres

@@ -18,9 +18,9 @@ const RAW = `https://raw.githubusercontent.com/kblood/CharacterCreator/${REV}/ou
 const loader = new GLTFLoader();
 const gltfCache = new Map<string, Promise<any>>();
 
-/** Files prefixed with `cast:` are LoftLife's own main-cast wearables (no upstream fallback). */
+/** Files prefixed with `cast:` are FRIENDR's own main-cast wearables (no upstream fallback). */
 const CAST_PREFIX = 'cast:';
-/** Files prefixed with `creator:` are LoftLife's free creator body + wearables (no upstream fallback). */
+/** Files prefixed with `creator:` are FRIENDR's free creator body + wearables (no upstream fallback). */
 const CREATOR_PREFIX = 'creator:';
 
 function loadGltf(file: string): Promise<any> {
@@ -120,7 +120,7 @@ function warnIfUnskinned(root: THREE.Object3D) {
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const material of materials) {
       if (!materialSupportsSkinning(material?.type)) {
-        console.warn(`[LoftLife] Skinned mesh ${mesh.name} uses ${material?.type}, which cannot skin.`);
+        console.warn(`[FRIENDR] Skinned mesh ${mesh.name} uses ${material?.type}, which cannot skin.`);
       }
     }
   });
@@ -296,7 +296,7 @@ export function createCharacterCreatorAvatar(config: AvatarConfig): AvatarRig {
     applyHeight(modelRoot, next);
     tintTree(modelRoot, next);
     applyBodyConfig(modelRoot, next);
-    void loadWearables(modelRoot, next).catch((error) => console.warn('[LoftLife] CharacterCreator wardrobe load failed:', error));
+    void loadWearables(modelRoot, next).catch((error) => console.warn('[FRIENDR] CharacterCreator wardrobe load failed:', error));
   };
 
   async function loadWearables(target: THREE.Group, next: AvatarConfig) {
@@ -441,9 +441,9 @@ export function createCharacterCreatorAvatar(config: AvatarConfig): AvatarRig {
     tintTree(character, currentConfig);
     applyBodyConfig(character, currentConfig);
     playFor('idle', false);
-    void loadWearables(character, currentConfig).catch((error) => console.warn('[LoftLife] CharacterCreator wearables unavailable:', error));
+    void loadWearables(character, currentConfig).catch((error) => console.warn('[FRIENDR] CharacterCreator wearables unavailable:', error));
   }).catch((error) => {
-    console.warn('[LoftLife] CharacterCreator body unavailable; using compatible fallback avatar:', error);
+    console.warn('[FRIENDR] CharacterCreator body unavailable; using compatible fallback avatar:', error);
   });
   };
   loadBody(currentBodyFile);

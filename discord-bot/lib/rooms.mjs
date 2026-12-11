@@ -8,7 +8,7 @@
  * scanning the category instead of losing track of live rooms.
  */
 
-export const ROOM_TOPIC_PREFIX = 'LoftLife Temp Room';
+export const ROOM_TOPIC_PREFIX = 'FRIENDR Temp Room';
 export const ROOM_PANEL_ID = 'loftlife:room';
 const MAX_NAME = 90;
 
@@ -221,10 +221,10 @@ export class RoomRegistry {
 
 /** Owner, or any staff tier, may control a temporary room. */
 export function canControlRoom({ room, userId, tier }) {
-  if (!room) return { allowed: false, reason: 'This is not a temporary LoftLife room.' };
+  if (!room) return { allowed: false, reason: 'This is not a temporary FRIENDR room.' };
   if (room.ownerId === String(userId)) return { allowed: true };
   if (tier && tier.staff) return { allowed: true };
-  return { allowed: false, reason: 'Only the room owner or LoftLife staff can manage this room.' };
+  return { allowed: false, reason: 'Only the room owner or FRIENDR staff can manage this room.' };
 }
 
 /** Buttons shown in the paired room chat. */

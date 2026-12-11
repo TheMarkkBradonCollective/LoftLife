@@ -81,5 +81,5 @@ test('the embed states that the work is complete and approved', () => {
   assert.equal(embed.description, approved.body);
   assert.ok(embed.fields.some((field) => field.name === 'Status' && /approved/i.test(field.value)));
   assert.ok(embed.fields.some((field) => field.name === 'Version' && field.value === '0.9.0'));
-  assert.ok(embed.footer.text.startsWith('LoftLife'));
+  assert.ok(embed.footer.text.startsWith('FRIENDR'));
 });

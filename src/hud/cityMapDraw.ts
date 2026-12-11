@@ -51,7 +51,7 @@ export function drawCityMap(
   ctx.translate(px, py);
   // yaw 0 faces +Z, which is down on this map. Positive yaw turns toward +X.
   ctx.rotate(pose.yaw);
-  ctx.fillStyle = '#f472b6';
+  ctx.fillStyle = '#f8a5c2';
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 1.5 * dpr;
   ctx.beginPath();

@@ -1,5 +1,5 @@
 /**
- * LoftLife expanded asset catalog — the single source of truth.
+ * FRIENDR expanded asset catalog — the single source of truth.
  *
  * Plain ESM so it can be read by the browser bundle, the Node API (prices,
  * ownership validation), the preview renderer and the tests. Every
@@ -3553,7 +3553,7 @@ const WORLD_SET = [
   ['rug_lattice', 'Grey Lattice Rug', 'plants_rugs', 'rugs', [2, 2], 180, 'home_rug', { variant: 'lattice' }, 'rug_graphite', 'Low-pile graphite rug with a pale diamond lattice.', 'rug'],
   ['rug_round_sand', 'Round Sand Rug', 'plants_rugs', 'rugs', [2, 2], 150, 'home_rug', { variant: 'round' }, 'rug_sand', 'Plain round rug in soft sand felt.', 'rug'],
   ['media_console_white', 'White Low Media Unit', 'living', 'electronics', [2, 1], 260, 'home_media_console', { variant: 'white' }, 'console_white', 'Low white media unit with two open cubbies and a flush door.'],
-  ['pouf_charcoal', 'Charcoal Pouf', 'living', 'seating', [1, 1], 90, 'home_pouf', {}, 'pouf_charcoal', 'Soft square pouf in charcoal felt with a little pink LoftLife tag.', undefined, { sittable: true, seatOffset: [0, 0.4, 0], seatApproach: [0, 0.9] }],
+  ['pouf_charcoal', 'Charcoal Pouf', 'living', 'seating', [1, 1], 90, 'home_pouf', {}, 'pouf_charcoal', 'Soft square pouf in charcoal felt with a little pink FRIENDR tag.', undefined, { sittable: true, seatOffset: [0, 0.4, 0], seatApproach: [0, 0.9] }],
 
   // Kitchen and bath, World Asset Pack sheet 04 (17)
   ['kitchen_island_doors', 'White Kitchen Island', 'kitchen', 'kitchen', [2, 1], 820, 'kitchen_island_unit', { variant: 'doors' }, 'kitchen_white', 'White three-door kitchen island with a pale stone top.'],
@@ -3590,7 +3590,7 @@ for (const row of WORLD_SET) {
     price,
     layer: layer ?? 'floor',
     themes: /^(home|kitchen|bath)_/.test(kind) ? ['modern_home', 'contemporary_apartment'] : ['outdoor_entertainment'],
-    styles: ['LoftLife World'],
+    styles: ['FRIENDR World'],
   });
 }
 

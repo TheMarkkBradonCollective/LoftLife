@@ -7,7 +7,7 @@
  * steer, teleport or drive any of it: poses from riders are ignored.
  *
  * Three families share the fleet:
- *  - bus   scheduled LoftLine routes with fixed stops
+ *  - bus   scheduled FRIENDR Line routes with fixed stops
  *  - rail  scheduled light-rail lines with stations
  *  - taxi  autonomous cars that cruise the road grid, pause for nearby
  *          pedestrians, and drive a hired passenger to a valid destination

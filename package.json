@@ -1,5 +1,5 @@
 {
-  "name": "react-example",
+  "name": "friendr",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -36,7 +36,9 @@
     "assets:upload": "node scripts/upload-catalog-r2.mjs",
     "assets:humanforge": "node scripts/import-humanforge-clothing.mjs",
     "assets:humanforge:dry": "node scripts/import-humanforge-clothing.mjs --dry-run",
-    "check:elevators": "node --test scripts/elevators/tests/*.test.mjs"
+    "check:elevators": "node --test scripts/elevators/tests/*.test.mjs",
+    "brand:assets": "python3 scripts/generate-brand-assets.py",
+    "brand:check": "node scripts/check-brand.mjs"
   },
   "dependencies": {
     "@fontsource/fraunces": "^5.3.0",

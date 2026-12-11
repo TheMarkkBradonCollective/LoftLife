@@ -1,6 +1,6 @@
-# LoftLife Meridian — eleven-level city resort
+# FRIENDR Meridian — eleven-level city resort
 
-The **LoftLife Meridian** is the canonical building for this project: one connected
+The **FRIENDR Meridian** is the canonical building for this project: one connected
 eleven-level resort, marketplace and residential building on a 212 × 144 m envelope.
 It replaces the previous casino hotel, whose single 24 m gallery
 and single lift per interior could not serve a building of this footprint.

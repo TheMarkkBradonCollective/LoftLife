@@ -1,5 +1,5 @@
 /**
- * LoftLife Meridian — Floor 2 destination inventory and audio zones.
+ * FRIENDR Meridian — Floor 2 destination inventory and audio zones.
  *
  * Floor 2 is one plus-shaped level. The centre is the Entertainment Lobby
  * (arrival and shared circulation). Four destination wings open off it:

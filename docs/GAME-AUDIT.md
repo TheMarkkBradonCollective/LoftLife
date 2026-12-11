@@ -1,4 +1,4 @@
-# LoftLife game audit
+# FRIENDR game audit
 
 Audit of the playable city, map, transit, auth, bathrooms, and interactions against `plan.md`, `CITY-MASTERPLAN.md`, and the world-cohesion notes. Street geometry was not redesigned. Lighting and post-processing files owned by the open daylight and realism changes were left alone.
 

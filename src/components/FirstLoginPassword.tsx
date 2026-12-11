@@ -20,7 +20,7 @@ export const FirstLoginPassword: React.FC = () => {
       <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--ll-lamp)]/20 text-[var(--ll-lamp-deep)]"><KeyRound size={24}/></div>
       <p className="ll-kicker" style={{ color: 'var(--ll-lamp-deep)' }}>Account security</p>
       <h1 className="mt-1 font-display text-2xl font-semibold text-[var(--ll-ink)]">Set your password</h1>
-      <p className="mt-2 text-sm text-[var(--ll-ink)]/65">This is your first sign-in with a temporary password. Create a new password to continue into LoftLife.</p>
+      <p className="mt-2 text-sm text-[var(--ll-ink)]/65">This is your first sign-in with a temporary password. Create a new password to continue into FRIENDR.</p>
       <form onSubmit={submit} className="mt-5 space-y-3" noValidate>
         <PasswordField id="first-password" label="New password" hint="(10+ characters)" autoComplete="new-password" minLength={10} value={password} onChange={setPassword} />
         <PasswordField id="first-confirm" label="Confirm new password" autoComplete="new-password" minLength={10} value={confirm} onChange={setConfirm} />

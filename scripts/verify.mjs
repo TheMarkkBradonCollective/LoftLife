@@ -1,5 +1,5 @@
 /**
- * One release gate for LoftLife.
+ * One release gate for FRIENDR.
  *
  * `npm run verify` runs the typecheck, documentation truth gate, every geometry
  * and content check, the acceptance suite and the production build. Any failing

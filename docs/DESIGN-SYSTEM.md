@@ -1,4 +1,4 @@
-# LoftLife design system v2
+# FRIENDR design system v2
 
 **Status:** Phase 2A/2B/2C/2D implemented and reviewed on 7 December 2026. One menu and the shared
 modal dialog are in place. Phase 2 is **not** finished: 223 art-palette values, measured contrast
@@ -17,7 +17,7 @@ only where the player asks for a surface. Nothing here introduces a second visua
 ## 1. Mark
 
 The current overlapping-circles mark is **still in the product and is not approved**. Its
-ownership is unconfirmed, so G4 requires an original LoftLife symbol and owner review before it
+ownership is unconfirmed, so G4 requires an original FRIENDR symbol and owner review before it
 replaces anything.
 
 Two original candidates are ready for the owner:

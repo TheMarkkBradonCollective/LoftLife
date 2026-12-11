@@ -776,13 +776,13 @@ export function SettingsPage({ onNavigate }: { onNavigate: (page: PlatformPage) 
                       className={btnPrimary}
                       onClick={() => void promptInstall()}
                     >
-                      Install LoftLife
+                      Install FRIENDR
                     </button>
                   )}
                   {pwa.standalone && <Badge tone="green">Installed app</Badge>}
                   {pwa.install === 'unsupported' && !pwa.standalone && (
                     <span className="text-xs text-slate-500">
-                      Use your browser menu → Install app to add LoftLife to this device.
+                      Use your browser menu → Install app to add FRIENDR to this device.
                     </span>
                   )}
                   {pwa.update === 'ready' && (

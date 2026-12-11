@@ -1,5 +1,5 @@
 /**
- * Read-only audit and verification of a live LoftLife guild.
+ * Read-only audit and verification of a live FRIENDR guild.
  *
  * The gateway never assumes a server matches the plan. This module takes a
  * snapshot of what Discord actually reports (roles, colours, positions,
@@ -239,12 +239,12 @@ export function verifyGuild(snapshot) {
     (tier) =>
       `${tier.name} is #${roleByName(snapshot, tier.name).color.toString(16).padStart(6, '0')}, expected ${ROLE_COLORS[tier.key]}`
   );
-  checks.push(check('Role colours match the LoftLife palette', colourIssues.length === 0, colourIssues.join('; ')));
+  checks.push(check('Role colours match the FRIENDR palette', colourIssues.length === 0, colourIssues.join('; ')));
 
-  const prefixed = snapshot.roles.filter((role) => (role.name.match(/LoftLife\s*\|\s*/gi) ?? []).length > 1);
+  const prefixed = snapshot.roles.filter((role) => (role.name.match(/FRIENDR\s*\|\s*/gi) ?? []).length > 1);
   checks.push(
     check(
-      'No duplicated LoftLife prefix',
+      'No duplicated FRIENDR prefix',
       prefixed.length === 0,
       prefixed.map((role) => role.name).join(', ')
     )
@@ -400,7 +400,7 @@ export function auditMarkdown(snapshot) {
   const roles = plannedRoleChanges(snapshot);
   const channels = plannedChannelChanges(snapshot);
   const lines = [
-    `# LoftLife Discord audit — ${snapshot.guild.name}`,
+    `# FRIENDR Discord audit — ${snapshot.guild.name}`,
     '',
     `Captured ${snapshot.capturedAt} · guild \`${snapshot.guild.id}\` · ${snapshot.guild.memberCount ?? '?'} members`,
     '',

@@ -1,6 +1,6 @@
 # Player HUD — status, voice, minimap, vehicle and customization
 
-This is module 1 of the LoftLife rebuild: the always-on player interface drawn
+This is module 1 of the FRIENDR rebuild: the always-on player interface drawn
 on top of the world. It replaces the previous status/vitals/voice widgets with a
 single compact HUD that is anchored, account-synced and ready for the survival
 and vehicle systems that land next.

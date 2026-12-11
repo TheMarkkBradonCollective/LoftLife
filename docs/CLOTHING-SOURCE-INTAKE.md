@@ -1,4 +1,4 @@
-# LoftLife wearable and character-asset source intake
+# FRIENDR wearable and character-asset source intake
 
 ## HumanForge — pinned CC0 collection
 
@@ -13,7 +13,7 @@ The importer stages clothes, hair, eyebrows, eyelashes, referenced textures, pre
 
 ### Runtime compatibility gate
 
-These assets are staged only. HumanForge proxy placement/material conventions differ from LoftLife's CharacterCreator avatar. Do not expose them as live player wearables until they have been fitted to both supported body types, correctly attached/weighted to the game_engine skeleton where required, and tested for clipping during idle, walking, running and emotes.
+These assets are staged only. HumanForge proxy placement/material conventions differ from FRIENDR's CharacterCreator avatar. Do not expose them as live player wearables until they have been fitted to both supported body types, correctly attached/weighted to the game_engine skeleton where required, and tested for clipping during idle, walking, running and emotes.
 
 Assets are stored under `public/models/humanforge-wearables/`; previews remain under `public/catalog-previews/`. The R2 uploader publishes them under `catalog/v1/models/humanforge-wearables/`.
 
@@ -35,7 +35,7 @@ The exact source still needs verification. Do not import until the exact URL and
 
 ## Accessories
 
-HumanForge's pinned manifest has no dedicated jewelry, watches, glasses, bags or handheld accessory category. LoftLife's existing accessory options remain in place; additional third-party accessory models require a source collection with clear per-item redistribution terms.
+HumanForge's pinned manifest has no dedicated jewelry, watches, glasses, bags or handheld accessory category. FRIENDR's existing accessory options remain in place; additional third-party accessory models require a source collection with clear per-item redistribution terms.
 
 ## Import and publish
 

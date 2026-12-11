@@ -1,6 +1,6 @@
-# LoftLife — Universal Click-to-Interact System
+# FRIENDR — Universal Click-to-Interact System
 
-Every interactive object in LoftLife uses one system: click or tap it, the
+Every interactive object in FRIENDR uses one system: click or tap it, the
 avatar walks to a collision-checked position, and the action runs on arrival.
 Keyboard players press **E** when already in range. There is no Open/Use
 button, no interaction menu, and no proximity confirmation dialog.
@@ -123,7 +123,7 @@ registerAssetInteraction('my_sofa', {
 });
 ```
 
-The avatar renders from the existing LoftLife rig; definitions only choose
+The avatar renders from the existing FRIENDR rig; definitions only choose
 between the poses it already supports (`sit`, `lie`). No second animation
 system is involved.
 

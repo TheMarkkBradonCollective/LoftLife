@@ -297,7 +297,7 @@ function readPortraitOrientation(): boolean {
 interface AppProps {
   /** Which destination the platform opened; the dashboard is never rendered here. */
   entry?: GameEntry;
-  /** Return to the LoftLife platform without destroying the account session. */
+  /** Return to the FRIENDR platform without destroying the account session. */
   onExitPlatform?: () => void;
 }
 
@@ -2106,7 +2106,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     const label =
       session.transitVehicles.find((vehicle) => vehicle.id === vehicleId)?.label ??
       session.riding?.label ??
-      'LoftLine';
+      'FRIENDR Line';
     const startedAt = Date.now();
     setSceneTransition({
       mode: kind === 'taxi' ? 'taxi' : kind === 'rail' ? 'rail' : 'bus',
@@ -2170,10 +2170,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         session.status === 'guest'
           ? session.guestRoomNumber
             ? `Guest stay · Suite ${session.guestRoomNumber}. Step out into the building when you are ready.`
-            : 'Guest visit · LoftLife Meridian arrival hall.'
+            : 'Guest visit · FRIENDR Meridian arrival hall.'
           : session.suite?.number
             ? `Welcome home · Suite ${session.suite.number}. Step out into the building when you are ready.`
-            : 'Welcome to the LoftLife Meridian.'
+            : 'Welcome to the FRIENDR Meridian.'
       );
     } else if (entry.kind === 'suite') {
       setLocation('room');
@@ -3843,7 +3843,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     : location === 'clothing_store'
     ? 'Threads'
     : location === 'lobby'
-    ? 'LoftLife Meridian'
+    ? 'FRIENDR Meridian'
     : location === 'marketplace'
     ? 'Meridian Marketplace'
     : location === 'casino'

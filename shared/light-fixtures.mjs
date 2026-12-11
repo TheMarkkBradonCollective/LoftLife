@@ -6,7 +6,7 @@
  * wall). See public/models/kenney/LICENSE.txt (CC0 1.0) and
  * docs/KENNEY-ASSET-LIBRARY.md. Procedural fallbacks follow the same warm
  * brass / linen / ceramic palette as the Character Creator interiors.
- * Quaternius and Poly Haven models used elsewhere in LoftLife are also CC0;
+ * Quaternius and Poly Haven models used elsewhere in FRIENDR are also CC0;
  * this lighting pass does not add a new download.
  *
  * A lamp belongs to an interior zone (`shared/interior-zones.mjs`). The room

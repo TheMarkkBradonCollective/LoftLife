@@ -1,5 +1,5 @@
 /**
- * LoftLife Meridian — the approved Floor 1 plan.
+ * FRIENDR Meridian — the approved Floor 1 plan.
  *
  * This module is the single source of truth for Level 1: the plus-shaped
  * footprint, the Grand Central Atrium, the four equal 44 × 36 m Wing shells and

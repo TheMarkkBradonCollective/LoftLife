@@ -1,5 +1,5 @@
 /**
- * LoftLife building-map renderer.
+ * FRIENDR building-map renderer.
  *
  * One Canvas2D renderer draws the full building map and the HUD minimap from
  * the same scene data (`shared/building-map.mjs`). Rooms, doors, wings, lifts

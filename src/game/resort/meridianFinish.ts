@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { M, block, flat, oliveTree, planterBed, sofa } from './meridianAtrium';
 
 /**
- * LoftLife Meridian — finishing kit.
+ * FRIENDR Meridian — finishing kit.
  *
  * The plan builder (resortBuilding.ts) lays out every level from
  * shared/resort-architecture.mjs: plates, walls, openings and the furniture

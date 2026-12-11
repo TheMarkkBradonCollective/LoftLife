@@ -97,7 +97,7 @@ test('support is staff but is not moderation', () => {
   assert.match(result.reason, /moderation powers|requires/i);
 });
 
-test('a raw Administrator bit is not LoftLife authority', () => {
+test('a raw Administrator bit is not FRIENDR authority', () => {
   const impostor = fakeMember({ roles: ['Random Admin'], admin: true });
   assert.equal(isPlatformAdmin(impostor, guild), false);
   assert.equal(authorize({ member: impostor, guild, minTier: 'moderator' }).allowed, false);

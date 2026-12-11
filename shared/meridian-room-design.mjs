@@ -1,5 +1,5 @@
 /**
- * LoftLife Meridian — independent room design.
+ * FRIENDR Meridian — independent room design.
  *
  * Every shell can be redesigned on its own: geometry inside its own rectangle,
  * floor, wall and ceiling finishes, lighting, furniture, features and its
@@ -289,7 +289,7 @@ export const SHELL_DESIGN_OVERRIDES = Object.freeze({
     materials: { floor: 'veined_marble', wall: 'ivory', ceiling: 'skylit' },
     lighting: { mood: 'day', lux: 520, colorTemp: 4200 },
     furniture: ['reception_sofa', 'planter', 'luggage_cart'],
-    signage: 'LOFTLIFE MERIDIAN',
+    signage: 'FRIENDR MERIDIAN',
   },
   'meridian.l4.suite-402': {
     materials: { floor: 'oak_parquet', wall: 'linen', ceiling: 'plaster_white' },

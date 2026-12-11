@@ -1,6 +1,6 @@
-# LoftLife Discord roles, permissions and channels
+# FRIENDR Discord roles, permissions and channels
 
-The official LoftLife Discord has **exactly eight roles**, eight categories (seven managed plus the preserved voice lounges) and 35 channels. This document is the reference for that model: the hierarchy, the shared palette, the Discord permissions each role carries, the appointment rules, every channel's access level, the command catalog and the migration from the older ladder.
+The official FRIENDR Discord has **exactly eight roles**, eight categories (seven managed plus the preserved voice lounges) and 35 channels. This document is the reference for that model: the hierarchy, the shared palette, the Discord permissions each role carries, the appointment rules, every channel's access level, the command catalog and the migration from the older ladder.
 
 The executable source of truth is:
 
@@ -19,7 +19,7 @@ Highest first. Discord's position order mirrors this table: rank 8 is `LoftLife 
 
 | # | Role | Rank | Department | Colour | Hoisted | Discord permissions | Purpose |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **LoftLife \| Founder** | 8 | Leadership | `#FF4FA3` | yes | `Administrator` | Owns LoftLife and the server; the only role with Administrator |
+| 1 | **LoftLife \| Founder** | 8 | Leadership | `#FF4FA3` | yes | `Administrator` | Owns FRIENDR and the server; the only role with Administrator |
 | 2 | **LoftLife \| Director** | 7 | Leadership | `#F35FB7` | yes | `ManageRoles`, `ManageChannels`, `ManageMessages`, `ModerateMembers`, `KickMembers`, `BanMembers`, `ManageThreads`, `ManageEvents`, `ManageWebhooks`, `ViewAuditLog`, `MentionEveryone` | Leadership oversight and staff appointments (Management and below) |
 | 3 | **LoftLife \| Management** | 6 | Leadership | `#E772CB` | yes | `ManageRoles`, `ManageChannels`, `ManageMessages`, `ModerateMembers`, `KickMembers`, `ManageThreads`, `ManageEvents`, `ViewAuditLog` | Daily operations; appoints Moderators and Support. No bans |
 | 4 | **LoftLife \| Administrator** | 5 | Administration | `#63B0EF` | yes | `ManageChannels`, `ManageMessages`, `ModerateMembers`, `KickMembers`, `BanMembers`, `ManageThreads`, `ViewAuditLog` | Administration channels, reports, kicks and bans. No role assignment |
@@ -54,7 +54,7 @@ Every role has its own colour; `/update` writes the exact value and reads it bac
 - Moderators can time members out (`ModerateMembers`) and clean up messages (`ManageMessages`), but they have **no** `KickMembers` or `BanMembers`. Kick and ban belong to Administrator and above.
 - Support carries `ManageThreads` and nothing else: it can work ticket threads and cannot moderate members.
 - `LoftLife | City Creator` and `LoftLife | Member` carry **no permissions at all**; their access comes entirely from channel overwrites.
-- Commands check the LoftLife tier **and** the capability. A raw Discord `Administrator` bit on any other role is not LoftLife authority, and a senior tier still cannot use a capability it does not hold.
+- Commands check the FRIENDR tier **and** the capability. A raw Discord `Administrator` bit on any other role is not FRIENDR authority, and a senior tier still cannot use a capability it does not hold.
 
 ## Appointment rules
 
@@ -161,7 +161,7 @@ The matrix reflects the same access rules `/setup` writes, and `verifyChannelAcc
 | `/help` | Everyone | — | Command list and where to get help |
 | `/verify` | Everyone | — | Show link status and re-apply your role |
 | `/link-account` | Everyone | — | Redeem a one-time code from Settings |
-| `/unlink-account` | Everyone | — | Disconnect the LoftLife account |
+| `/unlink-account` | Everyone | — | Disconnect the FRIENDR account |
 | `/support` | Everyone | — | Open a private ticket (account, character, purchase, building, technical, bug) |
 | `/report` | Everyone | — | Private report to moderation (harassment, spam, cheating, content, other) |
 | `/player-info` | Everyone | — | Your own summary; staff can look up other members |
@@ -197,14 +197,14 @@ The previous model had 41 roles plus aliases and notification opt-ins. Reconcili
 
 | Becomes | Legacy names |
 | --- | --- |
-| **LoftLife \| Founder** | `Founders`, `LoftLife Founder` |
-| **LoftLife \| Director** | `Directors`, `LoftLife Director`, `Co-Founder`, `Executive Director`, `Assistant Director`, `LoftLife Administration` |
+| **LoftLife \| Founder** | `Founders`, `FRIENDR Founder` |
+| **LoftLife \| Director** | `Directors`, `FRIENDR Director`, `Co-Founder`, `Executive Director`, `Assistant Director`, `FRIENDR Administration` |
 | **LoftLife \| Management** | `Management`, `Managers` |
 | **LoftLife \| Administrator** | `Administrator`, `Administrators`, `Admin`, `Admins`, `Head Administrator`, `Head Admin`, `Assistant Head Administrator`, `Senior Administrator`, `Junior Administrator` |
 | **LoftLife \| Moderator** | `Moderator`, `Moderators`, `Head Moderator`, `Senior Moderator`, `Trial Moderator` |
 | **LoftLife \| Support** | `Support`, `Support Team`, `Support Agent`, `Senior Support`, `Trial Support`, `Head of Support`, `Assistant Head of Support`, `Head Developer`, `Lead Developer`, `Senior Developer`, `Developer`, `Junior Developer`, `Frontend Developer`, `Backend Developer`, `Game Systems Developer`, `UI/UX Designer`, `3D Artist`, `Technical Artist`, `QA Lead`, `QA Tester`, `Community Manager`, `Events Manager`, `Event Team`, `Events` |
 | **LoftLife \| City Creator** | `CityCreator`, `City Creators`, `Creator Community` |
-| **LoftLife \| Member** | `Member`, `Members`, `LoftLife Member`, `Verified Member`, `Player`, `Guest`, `Content Creator`, `Partnership Manager`, `Event Notifications`, `Update Notifications`, `Game Nights`, `Development Updates` |
+| **LoftLife \| Member** | `Member`, `Members`, `FRIENDR Member`, `Verified Member`, `Player`, `Guest`, `Content Creator`, `Partnership Manager`, `Event Notifications`, `Update Notifications`, `Game Nights`, `Development Updates` |
 
 There is no development role in the official hierarchy, so the old development tiers fold into **LoftLife | Support** — staff visibility without member moderation. Community & operations leads and the event team fold there too; individual content creators and partnership managers fold into **LoftLife | Member**. The server owner can reassign any of these by hand afterwards.
 
@@ -268,7 +268,7 @@ Empty legacy categories are deleted; a legacy category that still holds channels
 ## Auditing and applying the model
 
 1. **Audit before changing anything.** `cd discord-bot && npm run audit` connects read-only, prints the current roles, colours, positions, categories, channels and overwrites with the proposed role/channel changes, and runs 15 verification checks. It writes the raw snapshot to `.discord-audit.json` in the current directory (use `--out <path>` to put it elsewhere; that file is not currently in `.gitignore`, so do not commit it) and exits `1` if any check fails. It is safe to run against production: nothing is written to Discord.
-2. **Place the bot role.** Move the LoftLife bot role above all eight LoftLife roles in Server Settings → Roles. Founder may sit above the bot if the owner prefers; the bot then leaves Founder untouched and reports it. In that arrangement the audit's "Bot role sits above every LoftLife role" check reports a failure by design — verify Founder manually instead. A bot at the bottom of the list is refused rather than half-applied.
+2. **Place the bot role.** Move the FRIENDR bot role above all eight FRIENDR roles in Server Settings → Roles. Founder may sit above the bot if the owner prefers; the bot then leaves Founder untouched and reports it. In that arrangement the audit's "Bot role sits above every FRIENDR role" check reports a failure by design — verify Founder manually instead. A bot at the bottom of the list is refused rather than half-applied.
 3. **Run `/update`** (server owner or Founder). It creates the eight roles, renames aliases in place, migrates and retires obsolete roles, applies colours and permissions, orders the ladder and reads everything back. If Discord had no room below the bot role it says so; raise the bot role and run it again.
 4. **Run `/setup`** (server owner or Founder). It reuses and renames channels, creates what is missing, applies every overwrite, posts or edits the guides and reports access mismatches.
 5. **Run both again.** A second run must report no created roles or renamed channels; that is the idempotency check.
@@ -278,8 +278,8 @@ Verification checks in `npm run audit`:
 
 1. All eight official roles exist
 2. Role hierarchy order is correct
-3. Role colours match the LoftLife palette
-4. No duplicated LoftLife prefix
+3. Role colours match the FRIENDR palette
+4. No duplicated FRIENDR prefix
 5. No obsolete roles conflict with the hierarchy
 6. Only Founder holds Administrator
 7. Private categories are hidden from `@everyone` and from Member
@@ -290,7 +290,7 @@ Verification checks in `npm run audit`:
 12. No duplicate channels in a category
 13. Category order matches the plan
 14. Bot holds the permissions it needs and no Administrator requirement
-15. Bot role sits above every LoftLife role
+15. Bot role sits above every FRIENDR role
 
 ## Known limitations
 

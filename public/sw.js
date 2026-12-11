@@ -1,6 +1,6 @@
-const CACHE_PREFIX = 'loftlife-pwa-';
-const CACHE_NAME = CACHE_PREFIX + 'v4';
-const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/loftlife-192.svg', '/icons/loftlife-512.svg', '/icons/loftlife-192.png', '/icons/loftlife-512.png', '/icons/apple-touch-icon.png'];
+const CACHE_PREFIX = 'friendr-pwa-';
+const CACHE_NAME = CACHE_PREFIX + 'v5';
+const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/friendr-192.svg', '/icons/friendr-512.svg', '/icons/friendr-192.png', '/icons/friendr-512.png', '/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
   // Do not skipWaiting here: activating mid-session would mix old page code

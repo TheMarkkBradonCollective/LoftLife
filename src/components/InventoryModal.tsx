@@ -133,7 +133,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ open, onClose, o
               </p>
               <p className="mt-1 text-xs text-slate-500">
                 {inventory.length === 0
-                  ? 'Buy clothing and furniture from the LoftLife shops to fill this up.'
+                  ? 'Buy clothing and furniture from the FRIENDR shops to fill this up.'
                   : 'Try another category or clear the search.'}
               </p>
             </div>

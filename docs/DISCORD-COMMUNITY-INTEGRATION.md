@@ -1,4 +1,4 @@
-# LoftLife Discord Community Integration
+# FRIENDR Discord Community Integration
 
 _Status: The gateway now runs the official eight-role hierarchy (`LoftLife | Founder` → `LoftLife | Member`) with direct mapping from the platform's six staff roles, a seven-category community and staff layout plus the preserved voice lounges, verified access rules, Join-to-Create with restart recovery, 26 commands, private support tickets and member reports persisted through signed service routes, and an approved-only announcement outbox. Account linking uses a one-time code from the game, with the platform as the only authority for staff role, city ownership and player status. City spaces and archive controls are unchanged. Still open: the authoritative city-membership outbox, persisted city resource mappings, owner-transfer lifecycle, OAuth2 linking, admin-visible sync job status, and a recorded live run against the official guild. The role model and channel matrix are in [`DISCORD-ROLES.md`](./DISCORD-ROLES.md); the operational guide is [`DISCORD-BOT.md`](./DISCORD-BOT.md)._
 
@@ -6,9 +6,9 @@ _Status: The gateway now runs the official eight-role hierarchy (`LoftLife | Fou
 
 ## Goal
 
-Create one official **LoftLife Official** Discord server that acts as the community hub outside the game. Approved player-created cities can receive their own private Discord category inside that server. This is a shared community system, not a separate Discord server for every city.
+Create one official **FRIENDR Official** Discord server that acts as the community hub outside the game. Approved player-created cities can receive their own private Discord category inside that server. This is a shared community system, not a separate Discord server for every city.
 
-Discord is optional. LoftLife's in-game chat, DMs, parties, and social features remain available and are not replaced by Discord.
+Discord is optional. FRIENDR's in-game chat, DMs, parties, and social features remain available and are not replaced by Discord.
 
 ## Product experience
 
@@ -72,18 +72,18 @@ City roles are scoped to one city. A city owner can manage that city's channels 
 - edit the official server's global roles or channels;
 - manage another city's category, members, or roles;
 - grant themselves platform administrator privileges;
-- override LoftLife account bans or platform-level safety restrictions.
+- override FRIENDR account bans or platform-level safety restrictions.
 
 Platform staff access should be narrowly granted, logged, and used for safety/support rather than routine city management. Do not make every platform staff member a Discord server administrator.
 
 ## Membership and account linking
 
-1. A player optionally links Discord from LoftLife account settings. The platform issues a one-time 8-character code, valid for 10 minutes, stored only as a SHA-256 digest; the player redeems it with `/link-account`. There is no OAuth2 redirect flow in this build.
+1. A player optionally links Discord from FRIENDR account settings. The platform issues a one-time 8-character code, valid for 10 minutes, stored only as a SHA-256 digest; the player redeems it with `/link-account`. There is no OAuth2 redirect flow in this build.
 2. The gateway calls the signed service API to verify the code and receive the account handle, live player status, approved city ownership and platform staff role. It never reads the platform database and never receives a password or access token.
 3. The platform is the only authority for the resulting roles: `LoftLife | Member` for everyone, the matching staff role, and `City Creator` for approved ownership. Founder is never granted automatically.
-4. When a player joins a city in LoftLife, the integration should queue a role/channel permission sync for that city's Discord role. **This outbox is not implemented yet**; the control API exposes an authenticated city-membership endpoint, but the authoritative event queue and reconciliation worker remain open.
+4. When a player joins a city in FRIENDR, the integration should queue a role/channel permission sync for that city's Discord role. **This outbox is not implemented yet**; the control API exposes an authenticated city-membership endpoint, but the authoritative event queue and reconciliation worker remain open.
 5. When a player leaves, is removed, or loses city membership, the city-specific role and access must be revoked. Same limitation: manual/control-API today, event-driven later.
-6. Unlinking Discord removes the game-derived roles but keeps `LoftLife | Member`; the LoftLife account is untouched and the player can reconnect with a fresh code.
+6. Unlinking Discord removes the game-derived roles but keeps `LoftLife | Member`; the FRIENDR account is untouched and the player can reconnect with a fresh code.
 7. Discord outages or rate limits must not block game login, city entry, or gameplay. The gateway retries retryable platform requests, and linking/tickets/announcements degrade to a clear message when the platform is unavailable.
 8. Staff promotions and demotions reconcile in both directions on `/verify`, `/sync` and link, including removing a role the platform no longer authorizes.
 
@@ -93,7 +93,7 @@ Do not automatically invite every game player to Discord or require Discord to p
 
 - **Eligibility:** only an active, approved player-created city with a valid owner can request a category. Platform moderation can suspend the integration for a city.
 - **Creation:** the authenticated control API runs an idempotent provisioning job that creates the category, starter channels, permission overwrites, and city roles; the resulting Discord IDs are returned to the caller.
-- **Owner transfer:** update owner permissions only after the authoritative LoftLife ownership change succeeds.
+- **Owner transfer:** update owner permissions only after the authoritative FRIENDR ownership change succeeds.
 - **Rename:** update category display name safely; retain stable internal city ID mapping.
 - **Member changes:** the control API can grant or revoke a city role today; an event-driven queue with retries and periodic reconciliation is still required.
 - **Closure/deletion:** revoke member access immediately, then archive the category according to a documented retention policy. Archiving denies `@everyone`, removes role overwrites and prefixes `ARCHIVED • `; it does not delete history.
@@ -101,7 +101,7 @@ Do not automatically invite every game player to Discord or require Discord to p
 
 ## Technical architecture
 
-The integration uses the existing LoftLife stack and account/city authority:
+The integration uses the existing FRIENDR stack and account/city authority:
 
 - **Game backend:** the existing Node/Express API and database remain the source of truth for accounts, city ownership, membership, and platform roles.
 - **Cloudflare Worker:** owns the Neon-backed `/api/discord/*` routes, including the signed `/api/discord/service/*` endpoints the gateway calls. It never exposes bot credentials to the client.
@@ -115,24 +115,24 @@ The integration uses the existing LoftLife stack and account/city authority:
 
 Implemented:
 
-- `ll_discord_links` — LoftLife user ID ↔ Discord user ID, username, linked/updated timestamps. No token.
+- `ll_discord_links` — FRIENDR user ID ↔ Discord user ID, username, linked/updated timestamps. No token.
 - `ll_discord_link_codes` — SHA-256 digest of the one-time code, owner, created/expires/consumed timestamps.
 - `ll_discord_role_sync_audit` — append-only role grant/revoke/create/delete/retain events, joined to the account when a link exists.
-- `ll_discord_tickets` — ticket/report record: category, subject, status, assignee, thread/channel IDs, transcript, opened/updated/closed timestamps. The LoftLife account is resolved from the link table; a caller-supplied user ID is ignored.
+- `ll_discord_tickets` — ticket/report record: category, subject, status, assignee, thread/channel IDs, transcript, opened/updated/closed timestamps. The FRIENDR account is resolved from the link table; a caller-supplied user ID is ignored.
 - `ll_discord_ticket_notes` — append-only staff notes with author and timestamp.
 - `ll_discord_announcements` — outbox: kind, title, body, version, status (`draft`/`approved`/`published`/`failed`), approval/publication timestamps, message ID, sanitized error.
 
 Still suggested, not implemented:
 
 - `discord_guild_config` — official guild ID and configured global role/channel IDs (currently environment variables and Discord state).
-- `discord_city_spaces` — LoftLife city ID ↔ category/channel/role IDs and lifecycle status.
+- `discord_city_spaces` — FRIENDR city ID ↔ category/channel/role IDs and lifecycle status.
 - `discord_sync_jobs` — event type, target, idempotency key, attempts, status, next retry.
 
 ## Security, privacy, and safety requirements
 
-- Enforce city membership and role authorization from LoftLife's database, never from client-supplied role names or Discord display names.
+- Enforce city membership and role authorization from FRIENDR's database, never from client-supplied role names or Discord display names.
 - Use least-privilege Discord bot permissions. The bot needs View Channels, Send Messages, Send Messages in Threads, Create Private Threads, Read Message History, Manage Roles, Manage Channels, Manage Messages, Manage Threads, Moderate Members, Kick Members, Ban Members, Move Members, Connect and Speak — and explicitly **not** `Administrator`.
-- The bot's own Discord role must sit **above all eight LoftLife roles** so it can create, position and assign them. Founder is owner-managed and never assignable by the bot.
+- The bot's own Discord role must sit **above all eight FRIENDR roles** so it can create, position and assign them. Founder is owner-managed and never assignable by the bot.
 - Validate and normalize city names; prevent mentions, impersonation, mass-pings, and malformed channel names. Ticket and report text strips control characters and mentions and is length-capped.
 - Prevent cross-city visibility by default-denying `@everyone` on private city categories and explicitly granting only the intended roles.
 - Test permission overwrites for owner, staff, member, non-member, guest, banned player, and platform moderator cases. `npm run audit` performs the read-only part of this against the live guild.
@@ -159,12 +159,12 @@ Still suggested, not implemented:
 ### Phase 2 — City spaces
 - [x] Idempotent gateway provisioning for a private category, announcements, city chat, events, and staff room, plus three city roles.
 - [x] Authenticated membership role grant/revoke and category archive endpoints.
-- [ ] Persist Discord category/channel/role IDs against the LoftLife world ID.
+- [ ] Persist Discord category/channel/role IDs against the FRIENDR world ID.
 - [ ] Add owner transfer, rename, suspend, archive, and delete lifecycle orchestration from the game backend.
-- [ ] Add city owner controls in LoftLife for requesting and managing the space.
+- [ ] Add city owner controls in FRIENDR for requesting and managing the space.
 
 ### Phase 3 — Membership synchronization
-- [x] Map Discord identities to LoftLife accounts and sync platform staff roles on link, join and `/verify`/`/sync`.
+- [x] Map Discord identities to FRIENDR accounts and sync platform staff roles on link, join and `/verify`/`/sync`.
 - [x] Provide a control-API endpoint to grant or revoke a city-specific Owner, Staff or Member role.
 - [ ] Add the outbox/retry queue for city membership events and periodic reconciliation.
 - [ ] Add admin-visible job status.
@@ -183,13 +183,13 @@ Still suggested, not implemented:
 - One official Discord server supports many independently permissioned city categories.
 - A member of City A cannot view City B's private channels unless separately authorized.
 - City owners can manage only their own city's permitted resources.
-- Membership changes in LoftLife reliably grant/revoke Discord access, including after retries and reconciliation.
+- Membership changes in FRIENDR reliably grant/revoke Discord access, including after retries and reconciliation.
 - Discord downtime never blocks game authentication or gameplay.
 - No bot token or OAuth secret is shipped to the client or committed to Git.
 - Account unlinking, city closure, owner transfer, and platform moderation have tested, auditable outcomes.
 - Support tickets stay private to the player and authorized staff, and reports stay private to the reporter and moderation.
 - Announcements never publish unapproved work and are never duplicated.
-- The feature can be disabled safely without affecting core LoftLife social systems.
+- The feature can be disabled safely without affecting core FRIENDR social systems.
 
 ## Current implementation status
 

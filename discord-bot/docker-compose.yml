@@ -1,4 +1,4 @@
-# Standard Docker deployment for the LoftLife Discord gateway.
+# Standard Docker deployment for the FRIENDR Discord gateway.
 #
 # No Cloudflare Containers, no Workers Paid plan: this is the same Node.js 24
 # process used in development. Secrets come from discord-bot/.env (git-ignored).

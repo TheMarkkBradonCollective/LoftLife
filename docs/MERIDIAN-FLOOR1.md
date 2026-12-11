@@ -1,4 +1,4 @@
-# LoftLife Meridian — Floor 1
+# FRIENDR Meridian — Floor 1
 
 Floor 1 is the approved plus-shaped public floor: the **Grand Central Atrium** at
 the crossing and four equal wings — **Fashion**, **Dining**, **Entertainment**

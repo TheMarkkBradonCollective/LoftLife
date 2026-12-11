@@ -70,7 +70,7 @@ consumes its result:
 | Chat | Chat sheet only; movement/action cluster hidden | suppressed (typing safe) |
 | Menus/settings | Central menu, no HUD | suppressed, camera state kept |
 | Editing | Build panel (catalog, surfaces, layouts, selection, done) | build input only |
-| Vehicle | While `session.riding` (LoftLine transit), the ride layer replaces walking controls | active |
+| Vehicle | While `session.riding` (FRIENDR Line transit), the ride layer replaces walking controls | active |
 
 Rendering state is mirrored on the DOM for tests: `[data-hud="top"]`,
 `[data-hud="joystick"]`, `[data-hud="actions"]`, `[data-hud="build"]`.

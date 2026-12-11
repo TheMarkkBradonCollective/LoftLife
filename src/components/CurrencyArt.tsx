@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * The physical money of LoftLife, drawn as money.
+ * The physical money of FRIENDR, drawn as money.
  *
  * Yuanzi is a paper banknote: a wide note with a guilloche field, a serial, a
  * seal and the amount printed on it. Tongbao is a cast coin with a square hole.
@@ -68,7 +68,7 @@ export function YuanziNote({
       <div className="relative flex h-full flex-col justify-between p-2">
         <div className="flex items-start justify-between gap-1">
           <span className="text-[8px] font-bold uppercase tracking-[0.18em] text-[#3f5a38]">
-            LoftLife · Yuanzi
+            FRIENDR · Yuanzi
           </span>
           <span className="rounded-sm border border-[#3f5a38]/50 px-1 text-[7px] font-bold text-[#3f5a38]">
             LL

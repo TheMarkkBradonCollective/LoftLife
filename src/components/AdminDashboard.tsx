@@ -209,7 +209,7 @@ export const AdminDashboard: React.FC<{ onClose: () => void }> = ({ onClose }) =
       variant="plain"
       size="full"
       title="Administration"
-      eyebrow="LoftLife · Control Center"
+      eyebrow="FRIENDR · Control Center"
       icon={<Crown size={20} />}
       closeLabel="Close administration"
       testId="admin-dashboard"

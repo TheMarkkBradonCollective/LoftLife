@@ -222,7 +222,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ open, onClose, initialTab 
       onClose={onClose}
       variant="glass"
       size="xl"
-      title="LoftLife Shops"
+      title="FRIENDR Shops"
       eyebrow="Browsing and buying · outfits change at home"
       icon={<ShoppingBag className="h-5 w-5" />}
       headerExtra={

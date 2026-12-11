@@ -1,5 +1,5 @@
 /**
- * LoftLife economy: Yuanzi (paper money), Tongbao (coins), the wallet,
+ * FRIENDR economy: Yuanzi (paper money), Tongbao (coins), the wallet,
  * TG-Banking, the append-only ledger, ownership and the shops.
  *
  * Rules this module enforces (the client can never override them):
@@ -55,7 +55,7 @@ export const CURRENCIES = WALLET_CURRENCIES;
 export { YUANZI, TONGBAO };
 
 /**
- * Every placeable LoftLife item with its server list price. Construction,
+ * Every placeable FRIENDR item with its server list price. Construction,
  * business, nightlife, specialty, event, outdoor and vehicle catalogues come
  * from the shared records so the client, the shop and room validation can never
  * disagree about what exists or what it costs. The currency is the
@@ -79,7 +79,7 @@ export const FURNITURE_SHOP = Object.freeze(
       label: entry?.name ?? titleFromId(id),
       category: entry?.category ?? 'furniture',
       subcategory: entry?.subcategory,
-      description: entry?.description ?? 'A LoftLife furniture piece for your space.',
+      description: entry?.description ?? 'A FRIENDR furniture piece for your space.',
       // Every catalogue item ships a preview rendered from its own model; legacy
       // pieces use the same naming convention and imported records carry the
       // exact preview path rendered from their GLB.

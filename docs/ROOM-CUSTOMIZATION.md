@@ -1,4 +1,4 @@
-# LoftLife room customization
+# FRIENDR room customization
 
 Default furnished room templates, per-room assignment, authorized editors and
 conflict-safe saving, built on the existing suite builder. Every room can be

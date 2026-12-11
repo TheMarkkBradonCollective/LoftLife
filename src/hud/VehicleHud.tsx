@@ -31,8 +31,8 @@ interface VehicleHudProps {
 /**
  * Vehicle HUD, driven entirely by real vehicle state.
  *
- * LoftLife has no player-owned vehicles yet, so this renders only while the
- * player is actually aboard a live vehicle (the LoftLine bus, rail or taxi).
+ * FRIENDR has no player-owned vehicles yet, so this renders only while the
+ * player is actually aboard a live vehicle (the FRIENDR Line bus, rail or taxi).
  * Walking shows nothing. Speed is measured from the vehicle's actual position
  * over time, and fuel/engine/seatbelt/indicators/condition/gear appear only
  * when the vehicle system starts reporting them.

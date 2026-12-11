@@ -16,8 +16,8 @@ implemented, proven by automated server/socket test · **Partial** · **Not done
 
 | # | Requirement | Status | Evidence / gap |
 | --- | --- | --- | --- |
-| 1 | Complete custom asset collection across the named rooms | **Done (breadth), Partial (originality)** | 2,122 catalog records: 73 original suite pieces, 271 authored expansion pieces, 1,627 imported/restyled CC0 models. All 13 shelves are populated: Living 61, Bedroom ~32, Kitchen & Dining ~33, Bathroom ~13, Entertainment 46, Lighting ~10, Decorations 276, Retail 409, Structural 354, Outdoor 326, Office 10, Nightlife 66, City & Vehicles 495. The named sub-types (sofas, beds, vanities, arcade, partitions, patio) are present. *Gap:* imported kits are not original LoftLife art; they are curated, material-restyled and separated behind the "Imported kits" filter. |
-| 2 | Single Premium Stylized 3D direction | **Partial** | Authored pieces share the LoftLife palette and proportions; imported kits are restyled but remain visually a different family. No placeholder cubes are used. |
+| 1 | Complete custom asset collection across the named rooms | **Done (breadth), Partial (originality)** | 2,122 catalog records: 73 original suite pieces, 271 authored expansion pieces, 1,627 imported/restyled CC0 models. All 13 shelves are populated: Living 61, Bedroom ~32, Kitchen & Dining ~33, Bathroom ~13, Entertainment 46, Lighting ~10, Decorations 276, Retail 409, Structural 354, Outdoor 326, Office 10, Nightlife 66, City & Vehicles 495. The named sub-types (sofas, beds, vanities, arcade, partitions, patio) are present. *Gap:* imported kits are not original FRIENDR art; they are curated, material-restyled and separated behind the "Imported kits" filter. |
+| 2 | Single Premium Stylized 3D direction | **Partial** | Authored pieces share the FRIENDR palette and proportions; imported kits are restyled but remain visually a different family. No placeholder cubes are used. |
 | 3 | Variations, sizes, configurations | **Done** | 33 families; UI verified switching Cloud Sofa → Linen Loveseat in place, keeping position/rotation/level. |
 
 ### Part 3 — Catalog

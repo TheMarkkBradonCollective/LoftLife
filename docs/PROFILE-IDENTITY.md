@@ -1,4 +1,4 @@
-# LoftLife — Profile, identity and social reputation
+# FRIENDR — Profile, identity and social reputation
 
 The profile is a player's identity and social home: who they are, what they
 have earned, who they are connected to and what they have achieved. Everything

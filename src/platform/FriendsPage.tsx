@@ -75,7 +75,7 @@ export function FriendsPage({
       <div className={`${panelClass} p-6`}>
         <EmptyState
           icon={<Users className="h-6 w-6" />}
-          title="Friends need a LoftLife account"
+          title="Friends need a FRIENDR account"
           description="Your friend list, incoming requests and invitations live on your account. Sign in to manage them from here or inside a world."
         />
       </div>

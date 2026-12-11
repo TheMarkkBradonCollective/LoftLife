@@ -1308,7 +1308,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     const boxEdges = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 0.08, 1));
     const selectionBox = new THREE.LineSegments(
       boxEdges,
-      new THREE.LineBasicMaterial({ color: 0xf472b6 })
+      new THREE.LineBasicMaterial({ color: 0xf8a5c2 })
     );
     selectionBox.visible = false;
     roomContainer.add(selectionBox);
@@ -1364,7 +1364,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     airportContainer.add(airportHandles.airportGroup);
     scene.add(airportContainer);
 
-    // 4c. LoftLife Threads — separate clothing store interior.
+    // 4c. FRIENDR Threads — separate clothing store interior.
     const clothingStoreContainer = new THREE.Group();
     const clothingStoreHandles = buildClothingStore(maxAnisotropy);
     clothingStoreContainer.add(clothingStoreHandles.storeGroup);
@@ -1555,7 +1555,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       2.4
     );
 
-    // Rideable LoftLine vehicles + stop markers (server-owned positions).
+    // Rideable FRIENDR Line vehicles + stop markers (server-owned positions).
     const transitGroup = new THREE.Group();
     transitGroup.name = 'loftline';
     scene.add(transitGroup);
@@ -1600,7 +1600,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
     const rippleMesh = new THREE.Mesh(
       new THREE.RingGeometry(0.18, 0.27, 28),
       new THREE.MeshBasicMaterial({
-        color: 0xf472b6,
+        color: 0xf8a5c2,
         transparent: true,
         opacity: 0,
         side: THREE.DoubleSide,
@@ -3074,7 +3074,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
           'Ground Transport',
           airportHandles.transportPos.x,
           airportHandles.transportPos.z,
-          () => propsRef.current.onWalkHint?.('Taxis and the LoftLine stop outside Arrivals.'),
+          () => propsRef.current.onWalkHint?.('Taxis and the FRIENDR Line stop outside Arrivals.'),
           2.6
         );
         add(
@@ -3233,7 +3233,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       // Riding: the only contextual action is stepping off at the next stop.
       if (propsRef.current.ridingVehicle) {
         return {
-          label: actionLabel(`Step off ${propsRef.current.ridingLabel ?? 'the LoftLine'}`),
+          label: actionLabel(`Step off ${propsRef.current.ridingLabel ?? 'the FRIENDR Line'}`),
           execute: () => {
             sfx.playClick();
             propsRef.current.onExitTransit?.();
@@ -3465,7 +3465,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
               if (!cityOpen) {
                 propsRef.current.onWalkHint?.(
                   propsRef.current.cityUnderDevelopmentMessage ??
-                    'The city will return in a future LoftLife release.'
+                    'The city will return in a future FRIENDR release.'
                 );
                 return;
               }
@@ -3745,7 +3745,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         return considerMedia();
       }
 
-      // 3c. Inside LoftLife Threads
+      // 3c. Inside FRIENDR Threads
       if (loc === 'clothing_store') {
         if (Math.hypot(av.x - clothingStoreHandles.checkoutPos.x, av.z - clothingStoreHandles.checkoutPos.z) < 2.6) {
           return {
@@ -3811,7 +3811,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
       }
 
       if (Math.hypot(av.x - CITY_LAYOUT.clothingStoreDoorPos.x, av.z - CITY_LAYOUT.clothingStoreDoorPos.z) < 2.4) {
-        return { label: actionLabel('Enter LoftLife Threads'), execute: () => { sfx.playToggle(true); propsRef.current.onChangeLocation('clothing_store'); } };
+        return { label: actionLabel('Enter FRIENDR Threads'), execute: () => { sfx.playToggle(true); propsRef.current.onChangeLocation('clothing_store'); } };
       }
       if (Math.hypot(av.x - CITY_LAYOUT.airportDoorPos.x, av.z - CITY_LAYOUT.airportDoorPos.z) < 2.8) {
         return { label: actionLabel('Enter TheCity International Airport'), execute: () => { sfx.playToggle(true); propsRef.current.onChangeLocation('airport'); } };
@@ -3922,7 +3922,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
         }
       }
 
-      // LoftLine stops: board the server-driven bus or light-rail train.
+      // FRIENDR Line stops: board the server-driven bus or light-rail train.
       for (const line of propsRef.current.transitLines ?? []) {
         for (const stop of line.stops) {
           if (Math.hypot(av.x - stop.x, av.z - stop.z) < 6) {
@@ -4233,7 +4233,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
             180
           : t.rotY;
 
-      const tint = valid ? 0xf472b6 : 0xe07a5f;
+      const tint = valid ? 0xf8a5c2 : 0xe07a5f;
       targetGhost.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
           const mat = (obj as THREE.Mesh).material as THREE.MeshStandardMaterial;
@@ -4667,7 +4667,7 @@ export const RoomViewport: React.FC<RoomViewportProps> = ({
 
       // ---------------- 1. MAIN WORLD INTERACTIONS ----------------
       if (loc === 'world') {
-        // Tapping a LoftLine stop or the bus itself boards / steps off it.
+        // Tapping a FRIENDR Line stop or the bus itself boards / steps off it.
         if (propsRef.current.isTouch) {
           const transitHits = raycaster.intersectObject(transitGroup, true);
           if (transitHits.length > 0) {

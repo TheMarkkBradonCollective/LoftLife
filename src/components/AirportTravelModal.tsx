@@ -38,7 +38,7 @@ export const AirportTravelModal: React.FC<AirportTravelModalProps> = ({
     }
   >
     <p className="text-sm leading-6 text-[var(--ll-ink)]/75">
-      Ready to leave TheCity? Your visit will end here and you’ll return to the LoftLife home screen.
+      Ready to leave TheCity? Your visit will end here and you’ll return to the FRIENDR home screen.
     </p>
     {guest && (
       <p className="rounded-lg bg-black/[0.04] px-3 py-2 text-xs text-[var(--ll-ink)]/60">

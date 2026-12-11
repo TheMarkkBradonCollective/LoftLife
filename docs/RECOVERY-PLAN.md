@@ -1,4 +1,4 @@
-# LoftLife recovery plan
+# FRIENDR recovery plan
 
 **Status:** approved 7 December 2026. Phase 1 is complete. Phase 2A/2B/2C/2D are implemented and
 reviewed; the Phase 2 exit is still open on the remaining art-palette extraction, measured contrast,
@@ -116,13 +116,13 @@ performance checks in Phase 7 pass and the owner approves the change.
 brand". `plan.md` forbids imitating another product's protected identity. This needs an owner
 decision, not a code change.
 
-- **A.** Confirm the mark is owned by LoftLife/Markk and document the assignment.
-- **B.** Author an original LoftLife mark and retire the borrowed framing.
+- **A.** Confirm the mark is owned by FRIENDR/Markk and document the assignment.
+- **B.** Author an original FRIENDR mark and retire the borrowed framing.
 - Recommendation: **B** unless A is already true in writing. The wordmark and palette can stay.
 
 **Decision (7 December 2026): Option B approved.** Do not use the Friendr mark unless ownership is
-confirmed in writing. Author an original LoftLife symbol in the established pink/lavender/blue LL
-direction, keep the LoftLife wordmark and palette, and have the owner review the mark before it
+confirmed in writing. Author an original FRIENDR symbol in the established pink/lavender/blue LL
+direction, keep the FRIENDR wordmark and palette, and have the owner review the mark before it
 replaces the current icons, favicon and social image. This is Phase 2 scope.
 
 ---
@@ -384,7 +384,7 @@ evidence, so Phase 3 remains blocked.
 **Scope:** tokens and type scale; `Dialog`, `Button`, `IconButton`, `Field`, `Segmented`, `Toast`;
 z layers; safe areas; contrast; collapse `WorldMenu` into `GameMenu` (keeping its minimaps); one map
 entry; unify the building name through `BUILDING_NAME`; migrate auth, landing, lift, door, travel,
-shop, wallet, inventory, character and admin surfaces; author an original LoftLife mark and retire
+shop, wallet, inventory, character and admin surfaces; author an original FRIENDR mark and retire
 the borrowed symbol after owner review; rewrite `DESIGN-SYSTEM.md` as the single spec; add
 `check:ui`.
 

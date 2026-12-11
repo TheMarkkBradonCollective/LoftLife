@@ -2,9 +2,9 @@
   "name": "loftlife-windows",
   "version": "0.1.0",
   "private": true,
-  "description": "LoftLife Windows desktop shell. Loads the same LoftLife deployment, account and multiplayer services as the browser.",
+  "description": "FRIENDR Windows desktop shell. Loads the same FRIENDR deployment, account and multiplayer services as the browser.",
   "main": "main.cjs",
-  "author": "LoftLife",
+  "author": "FRIENDR",
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
@@ -17,8 +17,8 @@
   },
   "build": {
     "appId": "world.loftlife.desktop",
-    "productName": "LoftLife",
-    "copyright": "LoftLife",
+    "productName": "FRIENDR",
+    "copyright": "FRIENDR",
     "directories": {
       "output": "dist"
     },
@@ -32,7 +32,7 @@
       "target": [
         { "target": "nsis", "arch": ["x64", "arm64"] }
       ],
-      "artifactName": "LoftLife-${version}-${arch}.${ext}"
+      "artifactName": "FRIENDR-${version}-${arch}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -40,7 +40,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "LoftLife"
+      "shortcutName": "FRIENDR"
     }
   }
 }

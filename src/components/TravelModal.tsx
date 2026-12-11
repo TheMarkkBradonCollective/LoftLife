@@ -16,7 +16,7 @@ interface TravelModalProps {
 
 const MODE_COPY = {
   rail: {
-    title: 'LoftLife Central Station',
+    title: 'FRIENDR Central Station',
     subtitle: 'Intercity Rail · Departures',
     action: 'Board train',
     icon: TrainFront,

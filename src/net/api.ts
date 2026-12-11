@@ -1,5 +1,5 @@
 /**
- * Typed client for the LoftLife API. All requests are same-origin (/api) and
+ * Typed client for the FRIENDR API. All requests are same-origin (/api) and
  * proxied by Vite in development, so there is no CORS surface.
  */
 import type {
@@ -170,14 +170,14 @@ export const DEFAULT_WORLD_ACCESS: WorldAccessState = {
   role: 'player',
   badge: null,
   title: 'THE CITY IS UNDER DEVELOPMENT',
-  message: "We're building something bigger. The city will return in a future LoftLife release.",
+  message: "We're building something bigger. The city will return in a future FRIENDR release.",
   flag: 'restricted',
   notice: {
     status: 'under_development',
     eyebrow: 'TheCity',
     title: 'THE CITY IS UNDER DEVELOPMENT',
-    message: "We're building something bigger. The city will return in a future LoftLife release.",
-    hotelLabel: 'LoftLife Meridian',
+    message: "We're building something bigger. The city will return in a future FRIENDR release.",
+    hotelLabel: 'FRIENDR Meridian',
     hotelHref: '#hotel',
   },
 };
@@ -920,7 +920,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     });
   } catch (error) {
     if ((error as Error).name === 'AbortError') throw error;
-    throw new ApiError(0, 'network_error', 'Cannot reach the LoftLife server');
+    throw new ApiError(0, 'network_error', 'Cannot reach the FRIENDR server');
   }
 
   const text = await response.text();

@@ -1,5 +1,5 @@
 /**
- * LoftLife Meridian — original asset library contract.
+ * FRIENDR Meridian — original asset library contract.
  *
  * One asset is a piece of original furniture (a sofa, a lamp, a counter) with
  * one or more immutable versions. A room design never embeds the file: it

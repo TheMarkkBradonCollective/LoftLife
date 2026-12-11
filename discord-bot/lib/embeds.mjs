@@ -16,7 +16,7 @@ export const BRAND = Object.freeze({
   warning: 0xf0b24a,
   danger: 0xd9534f,
   success: 0x69b06a,
-  footer: 'LoftLife',
+  footer: 'FRIENDR',
 });
 
 export const EMBED_MARKER = 'LoftLife Server Setup';
@@ -156,9 +156,9 @@ export function setupEmbeds() {
       channel: 'welcome',
       key: 'welcome',
       embed: baseEmbed({
-        title: 'Welcome to LoftLife',
+        title: 'Welcome to FRIENDR',
         description:
-          'LoftLife is a living 3D social world. This server is the official community hub: news, ' +
+          'FRIENDR is a living 3D social world. This server is the official community hub: news, ' +
           'events, player help and the people building the city.\n\n' +
           '**Start here**\n' +
           `• Read ${channel('rules')} and say hello in ${channel('introductions')}\n` +
@@ -199,10 +199,10 @@ export function setupEmbeds() {
       channel: 'game-information',
       key: 'game-information',
       embed: baseEmbed({
-        title: 'How LoftLife works',
+        title: 'How FRIENDR works',
         description:
           'Accounts, characters, suites, cities, building rights and the economy are owned by the ' +
-          'LoftLife platform — not by Discord. Discord roles show your community standing and open ' +
+          'FRIENDR platform — not by Discord. Discord roles show your community standing and open ' +
           'the right channels; they never grant or remove in-game permissions.',
         color: BRAND.info,
         fields: [
@@ -210,7 +210,7 @@ export function setupEmbeds() {
           {
             name: 'Account linking',
             value:
-              'Generate a one-time code in LoftLife → Settings → Account → Discord, then run ' +
+              'Generate a one-time code in FRIENDR → Settings → Account → Discord, then run ' +
               '`/link-account`. `/verify` shows your status; `/unlink-account` disconnects.',
           },
           {
@@ -224,16 +224,16 @@ export function setupEmbeds() {
       channel: 'account-help',
       key: 'account-linking',
       embed: baseEmbed({
-        title: 'Link and verify your LoftLife account',
+        title: 'Link and verify your FRIENDR account',
         description:
-          'Linking proves that this Discord account and your LoftLife account belong to the same ' +
+          'Linking proves that this Discord account and your FRIENDR account belong to the same ' +
           'person. It is optional, and it is the only way to receive your community role.',
         color: BRAND.accent,
         fields: [
           {
             name: 'How to link',
             value:
-              '1. Sign in to LoftLife.\n2. Open **Settings → Account → Discord → Get link code**.\n' +
+              '1. Sign in to FRIENDR.\n2. Open **Settings → Account → Discord → Get link code**.\n' +
               '3. Run `/link-account` here with that code.\nThe code is single use and expires in 10 minutes.',
           },
           {
@@ -272,7 +272,7 @@ export function setupEmbeds() {
       embed: baseEmbed({
         title: 'Staff guide',
         description:
-          'Staff access comes from your LoftLife role. Discord permissions are a convenience, ' +
+          'Staff access comes from your FRIENDR role. Discord permissions are a convenience, ' +
           'never the authority: the gateway re-checks your role and the capability on every command.',
         color: BRAND.accent,
         fields: [
@@ -306,9 +306,9 @@ export function welcomeDirectMessage(guildName) {
   return baseEmbed({
     title: `Welcome to ${guildName}`,
     description:
-      'Thanks for joining the official LoftLife community.\n\n' +
+      'Thanks for joining the official FRIENDR community.\n\n' +
       `• Read ${channel('rules')} and introduce yourself in ${channel('introductions')}\n` +
-      '• Link your account with `/link-account` using a code from LoftLife → Settings → Account → Discord\n' +
+      '• Link your account with `/link-account` using a code from FRIENDR → Settings → Account → Discord\n' +
       '• Open a private ticket at any time with `/support`',
     color: BRAND.color,
     footer: BRAND.footer,
@@ -320,7 +320,7 @@ export function roomPanel(roomName, ownerId) {
     title: roomName,
     description: `Temporary room for <@${ownerId}>. Use the buttons or \`/room\` to rename, limit, lock or delete it.`,
     color: BRAND.accent,
-    footer: 'LoftLife temporary room',
+    footer: 'FRIENDR temporary room',
   });
 }
 
@@ -337,7 +337,7 @@ export function ticketEmbed(record) {
       { name: 'Status', value: record.status, inline: true },
       { name: 'Category', value: categoryLabel(record.category), inline: true },
     ],
-    footer: 'LoftLife support · staff only beyond this point',
+    footer: 'FRIENDR support · staff only beyond this point',
   });
 }
 
@@ -346,7 +346,7 @@ export function ticketAssignedEmbed(record, staffId) {
     title: 'Ticket assigned',
     description: `<@${staffId}> is handling this ticket.`,
     color: BRAND.accent,
-    footer: `LoftLife support · ${record.id}`,
+    footer: `FRIENDR support · ${record.id}`,
   });
 }
 
@@ -355,7 +355,7 @@ export function ticketClosedEmbed(record, staffId) {
     title: 'Ticket closed',
     description: `Closed by <@${staffId}>. Ask staff to reopen it, or open a new ticket with \`/support\`.`,
     color: BRAND.success,
-    footer: `LoftLife support · ${record.id}`,
+    footer: `FRIENDR support · ${record.id}`,
   });
 }
 
@@ -364,7 +364,7 @@ export function ticketReopenedEmbed(record, staffId) {
     title: 'Ticket reopened',
     description: `Reopened by <@${staffId}>.`,
     color: BRAND.warning,
-    footer: `LoftLife support · ${record.id}`,
+    footer: `FRIENDR support · ${record.id}`,
   });
 }
 
@@ -379,7 +379,7 @@ export function reportEmbed(record) {
       { name: 'Category', value: categoryLabel(record.category), inline: true },
       { name: 'Status', value: record.status, inline: true },
     ],
-        footer: 'LoftLife moderation · private',
+        footer: 'FRIENDR moderation · private',
   });
 }
 

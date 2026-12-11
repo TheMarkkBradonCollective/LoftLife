@@ -1,5 +1,5 @@
 /**
- * LoftLife platform client.
+ * FRIENDR platform client.
  *
  * The gateway never reads the platform database. Account links, membership
  * state, staff tier, ticket records and announcement approval all come from the
@@ -88,7 +88,7 @@ export function createPlatformClient({
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (error) {
-      throw new PlatformError('Could not reach LoftLife. Try again shortly.', {
+      throw new PlatformError('Could not reach FRIENDR. Try again shortly.', {
         code: 'unreachable',
         retryable: true,
       });
@@ -104,7 +104,7 @@ export function createPlatformClient({
       }
     }
     if (!response.ok) {
-      const message = data?.error || `LoftLife returned ${response.status}.`;
+      const message = data?.error || `FRIENDR returned ${response.status}.`;
       throw new PlatformError(message, {
         status: response.status,
         code: data?.code || 'platform_error',
@@ -116,7 +116,7 @@ export function createPlatformClient({
 
   async function request(method, path, body) {
     if (!enabled) {
-      throw new PlatformError('LoftLife account linking is not configured on this gateway.', {
+      throw new PlatformError('FRIENDR account linking is not configured on this gateway.', {
         code: 'unconfigured',
       });
     }
@@ -128,7 +128,7 @@ export function createPlatformClient({
         const canRetry = error?.retryable && attempt < retries;
         if (!canRetry) throw error;
         attempt += 1;
-        logger?.warn('Retrying LoftLife platform request', { path, attempt, code: error.code });
+        logger?.warn('Retrying FRIENDR platform request', { path, attempt, code: error.code });
         await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt));
       }
     }

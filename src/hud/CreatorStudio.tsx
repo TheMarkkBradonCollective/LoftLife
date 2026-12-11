@@ -166,7 +166,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({ build, touch, port
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={`Search ${CREATOR_CATALOG.length.toLocaleString()} LoftLife assets…`}
+            placeholder={`Search ${CREATOR_CATALOG.length.toLocaleString()} FRIENDR assets…`}
             aria-label="Search the creator asset library"
             className="w-full bg-transparent text-xs text-white outline-none placeholder:text-white/35"
           />

@@ -1,4 +1,4 @@
-# LoftLife World Upgrade — Implementation Report
+# FRIENDR World Upgrade — Implementation Report
 
 > **Historical.** This report predates the Meridian rebuild; its hotel figures are superseded.
 > See [MERIDIAN-BUILDING.md](MERIDIAN-BUILDING.md) and [ACCEPTANCE.md](ACCEPTANCE.md).
@@ -14,13 +14,13 @@ camera modes, controls, or the existing furniture/clothing economy.
 
 ### 1. City environment
 
-- Rebuilt the LoftLife Grand Hotel as a seven-storey landmark with a limestone and brass
+- Rebuilt the FRIENDR Grand Hotel as a seven-storey landmark with a limestone and brass
   façade, glazed ground floor, balcony rails, penthouse setback, rooftop beacon, illuminated
   marquee, suite plaque, canopy, openable glass doors, keycard pedestal, and a furnished
   forecourt (paving, topiary planters, brass bollards, benches, flagpoles, bellhop cart).
 - Replaced the old hotel footprint with a large airport terminal shared across three blocks,
   with a glazed landside façade, drop-off lanes, canopy, signage, and animated entrance doors.
-- Opened LoftLife Threads as its own city storefront on a separate block, with display windows,
+- Opened FRIENDR Threads as its own city storefront on a separate block, with display windows,
   mannequins, awning, and a direct street entrance.
 - Extended the city map to show the hotel, airport, store and salon footprints, the updated
   hotel address (W St / 28th St), the new 65-suite directory, landmarks, legend, transit notes,
@@ -74,7 +74,7 @@ rug, console, framed art, palms and elevator lobby.
 
 The terminal and the clothing store are separate buildings. The store is not inside the airport.
 
-### 4. LoftLife Threads clothing store
+### 4. FRIENDR Threads clothing store
 
 `src/game/clothingStoreBuilder.ts` is a separate walkable retail interior:
 

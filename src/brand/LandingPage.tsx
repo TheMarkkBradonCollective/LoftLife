@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Clapperboard, Music2, Sofa, Sparkles, MapPinned, Users } from 'lucide-react';
-import { LoftMark, LoftWordmark } from './Mark';
+import { FriendrMark, FriendrSlogan, FriendrWordmark } from './Mark';
 import {
   CTA_LOFTERS,
   FEATURE_LOFTERS,
@@ -81,8 +81,8 @@ export const LandingPage: React.FC<{
     >
       <header ref={barRef} className={`ll-landing__bar ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="flex items-center gap-2.5">
-          <LoftMark size={38} />
-          <LoftWordmark className="!text-[1.6rem]" />
+          <FriendrMark size={38} />
+          <FriendrWordmark className="!text-[1.6rem]" />
         </div>
         <button type="button" onClick={onSignIn} className="ll-btn ll-btn--soft min-h-[44px] px-4 py-2 text-sm">
           Sign in
@@ -95,14 +95,15 @@ export const LandingPage: React.FC<{
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> A living social world
           </p>
           <h1>
-            Check in to the <span className="ll-gradient-text">LoftLife Meridian</span>
+            Check in to the <span className="ll-gradient-text">FRIENDR Meridian</span>
           </h1>
+          <FriendrSlogan className="ll-hero__slogan" />
           <p className="ll-hero__lede">
             A ten-level city resort built for hanging out: a double-height arrival hall, the gaming
             floor, the cafeteria, the rooftop pool, your own suite, and friends down the gallery.
           </p>
           <p className="ll-hero__badge" role="note">
-            <span>TheCity</span> is under development and returns in a future LoftLife release.
+            <span>TheCity</span> is under development and returns in a future FRIENDR release.
           </p>
           <div className="ll-hero__actions">
             <button type="button" onClick={onSignIn} className="ll-btn ll-btn--lamp">
@@ -115,7 +116,7 @@ export const LandingPage: React.FC<{
           {guestForm}
         </div>
 
-        <div className="ll-hero__stage" role="img" aria-label="The LoftLife crew slides in from the sides">
+        <div className="ll-hero__stage" role="img" aria-label="The FRIENDR crew slides in from the sides">
           {HERO_LOFTERS.map((lofter, index) => {
             const fromLeft = index < HERO_LOFTERS.length / 2;
             const mid = Math.abs(index - (HERO_LOFTERS.length - 1) / 2);
@@ -161,14 +162,14 @@ export const LandingPage: React.FC<{
           lofter={FEATURE_LOFTERS[2]}
           enter="left"
           icon={<MapPinned className="h-5 w-5" />}
-          title="Explore the LoftLife Meridian"
+          title="Explore the FRIENDR Meridian"
           body="Check in at the arrival hall, play the gaming floor, grab a table in the cafeteria, take the lift to the rooftop pool and ride back down to your suite."
         />
       </section>
 
       <section className="ll-lofters" aria-labelledby="ll-lofters-title">
         <h2 id="ll-lofters-title">
-          Meet the <span className="ll-gradient-text">Lofters</span>
+          Meet the <span className="ll-gradient-text">crew</span>
         </h2>
         <p className="ll-lofters__lede">The whole crew, in the merch, ready to hang out.</p>
         <div className="ll-lofters__rows">
@@ -177,7 +178,7 @@ export const LandingPage: React.FC<{
               key={rowIndex}
               className="ll-lofters__row"
               role="list"
-              aria-label={`Row ${rowIndex + 1} of the Lofters`}
+              aria-label={`Row ${rowIndex + 1} of the FRIENDR crew`}
             >
               {row.map((lofter, index) => (
                 <LofterFig
@@ -227,8 +228,9 @@ export const LandingPage: React.FC<{
       </section>
 
       <footer className="ll-landing__footer">
-        <LoftMark size={24} />
-        <span>LoftLife · TheCity</span>
+        <FriendrMark size={24} />
+        <span>FRIENDR · TheCity</span>
+        <FriendrSlogan className="ll-footer-slogan" />
       </footer>
       {children}
     </main>

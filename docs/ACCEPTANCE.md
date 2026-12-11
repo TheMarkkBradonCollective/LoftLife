@@ -1,4 +1,4 @@
-# LoftLife acceptance matrix
+# FRIENDR acceptance matrix
 
 **Purpose:** one honest, living record of every commission requirement and its current state.
 This file is updated in the same change that moves a requirement, never afterwards.
@@ -130,7 +130,7 @@ Not started.
 | G1 | **Option A** — preserve the 212 × 144 m building and its plans; re-site it to a fitting parcel | The parcel must be near the airport, must not take airport land, and must not shrink the building or the interior programme | 7 Dec 2026 |
 | G2 | **Option A** — free, non-purchasable, non-convertible chips | Playable multiplayer games with scoring, leaderboards and synchronized sessions | 7 Dec 2026 |
 | G3 | **Option A** — open the city after Phase 7 verification | Staff/beta access during recovery; public access only after functionality, multiplayer and performance pass | 7 Dec 2026 |
-| G4 | **Option B** — original LoftLife mark | Do not use the Friendr mark unless ownership is confirmed in writing; the new mark follows the LL pink/lavender/blue direction and is owner-reviewed. Two candidates are ready; the owner's choice is pending and the current mark is unchanged | 7 Dec 2026 |
+| G4 | **Option B** — original FRIENDR mark | Do not use the Friendr mark unless ownership is confirmed in writing; the new mark follows the LL pink/lavender/blue direction and is owner-reviewed. Two candidates are ready; the owner's choice is pending and the current mark is unchanged | 7 Dec 2026 |
 
 ---
 

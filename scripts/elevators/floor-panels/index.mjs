@@ -34,7 +34,7 @@ export function floorPanelView(system, input) {
   return {
     device: 'floor-panel',
     elevatorId: car.id,
-    title: 'LoftLife Lift',
+    title: 'FRIENDR Lift',
     subtitle: car.name,
     inside,
     floors,

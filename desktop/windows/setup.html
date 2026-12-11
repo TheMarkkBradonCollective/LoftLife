@@ -6,7 +6,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"
     />
-    <title>LoftLife — Windows app setup</title>
+    <title>FRIENDR — Windows app setup</title>
     <style>
       :root { color-scheme: dark; }
       body {
@@ -48,14 +48,14 @@
   </head>
   <body>
     <main>
-      <h1>Point LoftLife at your deployment</h1>
+      <h1>Point FRIENDR at your deployment</h1>
       <p id="why">
-        This Windows app connects to the same LoftLife server, accounts and multiplayer as the
+        This Windows app connects to the same FRIENDR server, accounts and multiplayer as the
         browser. Set the origin once and restart the app.
       </p>
       <p>Edit this file:</p>
       <code id="config">loftlife.json</code>
-      <p>and set <strong>appUrl</strong> to your LoftLife web address, for example:</p>
+      <p>and set <strong>appUrl</strong> to your FRIENDR web address, for example:</p>
       <code>{ "appUrl": "https://your-loftlife-deployment.example" }</code>
       <p>
         Alternatively set the <strong>LOFTLIFE_APP_URL</strong> environment variable before starting
@@ -68,7 +68,7 @@
       if (params.get('config')) document.getElementById('config').textContent = params.get('config');
       if (params.get('reason') === 'unreachable') {
         document.getElementById('why').textContent =
-          'The configured LoftLife server could not be reached. Check the address and your connection, then try again.';
+          'The configured FRIENDR server could not be reached. Check the address and your connection, then try again.';
       }
       document.getElementById('retry').addEventListener('click', async () => {
         const result = await window.LoftLifeDesktop?.reloadConfig?.();

@@ -661,7 +661,7 @@ export async function handleDiscordRoute(
         return fail('That code is invalid or has expired.', 404, 'invalid_code');
       }
       if (Number(entry.suspended_until) > Date.now()) {
-        return fail('That LoftLife account is suspended.', 403, 'suspended');
+        return fail('That FRIENDR account is suspended.', 403, 'suspended');
       }
 
       const existingDiscord = (await sql.query(
@@ -669,14 +669,14 @@ export async function handleDiscordRoute(
         [discordUserId]
       )) as Array<{ user_id: string }>;
       if (existingDiscord[0] && existingDiscord[0].user_id !== entry.user_id) {
-        return fail('That Discord account is already linked to another LoftLife account.', 409, 'discord_taken');
+        return fail('That Discord account is already linked to another FRIENDR account.', 409, 'discord_taken');
       }
       const existingUser = (await sql.query(
         'SELECT discord_user_id FROM ll_discord_links WHERE user_id=$1 LIMIT 1',
         [entry.user_id]
       )) as Array<{ discord_user_id: string }>;
       if (existingUser[0] && existingUser[0].discord_user_id !== discordUserId) {
-        return fail('That LoftLife account is already linked to a different Discord account. Unlink it first.', 409, 'account_taken');
+        return fail('That FRIENDR account is already linked to a different Discord account. Unlink it first.', 409, 'account_taken');
       }
 
       const now = Date.now();
@@ -734,7 +734,7 @@ export async function handleDiscordRoute(
     return json({
       code: formatLinkCode(code),
       expiresAt: now + LINK_CODE_TTL_MS,
-      instructions: 'In the LoftLife Discord server run: /link code:' + formatLinkCode(code),
+      instructions: 'In the FRIENDR Discord server run: /link code:' + formatLinkCode(code),
     });
   }
 

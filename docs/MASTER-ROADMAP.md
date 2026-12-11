@@ -1,4 +1,4 @@
-# LoftLife master roadmap
+# FRIENDR master roadmap
 
 **Status:** created 8 December 2026, on the merge of `feat/meridian-exterior` into `main`.
 **Owner:** the owner has delegated day-to-day sequencing. Work proceeds in the order set here
@@ -51,7 +51,7 @@ These are not reopened by this roadmap. Full text in RECOVERY-PLAN §1 and ACCEP
 | **G1** | Preserve the 212 × 144 m building and its plans; re-site it to a fitting parcel near the airport. | The parcel must not take airport land and must not shrink the building or its programme. Every exterior, map and arrival coordinate derives from the chosen parcel. |
 | **G2** | Social casino: free, non-purchasable, non-convertible chips. | Real multiplayer games with scoring, leaderboards and synchronized sessions. No currency stakes, no cash-out, no reward economy. |
 | **G3** | City access opens only after the city verification passes. | Staff/beta during recovery; public flip is an owner decision after functionality, multiplayer and performance evidence exists. |
-| **G4** | Original LoftLife mark; the Friendr mark is not used. | Two candidates are staged; the owner picks one before it is wired into icons, favicon, PWA manifest or social image. Until then the current mark stays. |
+| **G4** | Original FRIENDR mark; the Friendr mark is not used. | Two candidates are staged; the owner picks one before it is wired into icons, favicon, PWA manifest or social image. Until then the current mark stays. |
 
 ---
 
