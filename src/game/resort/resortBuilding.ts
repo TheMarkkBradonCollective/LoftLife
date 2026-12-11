@@ -4124,7 +4124,7 @@ export function buildMeridianGallery(): HotelHallwayHandles {
       door.ledMat.color.setHex(led);
       door.ledMat.emissive.setHex(led);
       door.doorGroup.userData.loftId = slot.roomId;
-      door.doorGroup.userData.vacancy = !resident;
+      door.doorGroup.userData.ownerOnline = Boolean(resident);
     });
   }
 
