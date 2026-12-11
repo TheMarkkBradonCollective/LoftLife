@@ -1092,57 +1092,37 @@ export function validateArchitecture() {
     if (!numbers.includes(guestRoom)) problems.push(`guest room ${guestRoom} does not exist`);
   }
 
-  // Residential floors must not share a layout.
+  // The seven residential floors intentionally repeat one identical plan.
   const signatures = new Set();
-  for (const level of residentialLevels()) {
-    signatures.add(level.spaces.map((space) => space.id).join('|'));
-  }
-  if (signatures.size !== residentialLevels().length) {
-    problems.push('residential levels repeat the same layout');
-  }
+  for (const level of residentialLevels()) signatures.add(level.spaces.map(space => space.id).join('|'));
+  if (signatures.size !== 1) problems.push('residential floors must share the same 20-loft layout');
 
-  // Each residential level is the approved 124 x 124 m square with one loop,
-  // one central core and its own amenity. No stairs exist above L2.
+  // Each residential level is the approved 80 x 80 m FRIENDR plate:
+  // 10 empty 8 x 10 lofts behind each side wall, plus the open lounge shell.
   for (const floor of HOTEL_FLOORS) {
     const level = levelByNumber(floor);
     const spaces = gallerySpaces(floor);
     const plate = levelPlates(level)[0];
-    if (levelPlates(level).length !== 1 || plate.w !== 124 || plate.d !== 124) {
-      problems.push(`level ${floor}: residential plate must be the 124 x 124 m square`);
+    if (levelPlates(level).length !== 1 || plate.w !== 80 || plate.d !== 80) {
+      problems.push(`level ${floor}: residential plate must be the 80 x 80 FRIENDR floor`);
     }
-    if (!spaces.some((space) => space.id === `residential-loop-${floor}`)) {
-      problems.push(`level ${floor}: missing the continuous residential loop`);
+    if (!spaces.some(space => space.id === `residential-loop-${floor}`)) {
+      problems.push(`level ${floor}: missing the shared open lounge shell`);
     }
-    const loop = spaces.find((space) => space.id === `residential-loop-${floor}`);
-    if (loop && (!Array.isArray(loop.parts) || loop.parts.length < 4)) {
-      problems.push(`level ${floor}: loop is not a continuous rectangle`);
+    const suites = spaces.filter(space => space.kind === 'suite');
+    if (suites.length !== 20) problems.push(`level ${floor}: expected 20 lofts, found ${suites.length}`);
+    for (const suite of suites) {
+      if (suite.rect.w * suite.rect.d !== 80) problems.push(`level ${floor}: ${suite.id} is not 80 square units`);
+      if (suite.door?.width !== 0.9) problems.push(`level ${floor}: ${suite.id} door must be 0.90 m`);
     }
-    const suites = spaces.filter((space) => space.kind === 'suite').length;
-    if (suites !== roomsOnFloor(floor)) {
-      problems.push(`level ${floor}: expected ${roomsOnFloor(floor)} suites, found ${suites}`);
-    }
-    const amenity = RESIDENTIAL_AMENITY[floor];
-    if (!spaces.some((space) => space.id === `${amenity.id}-${floor}`)) {
-      problems.push(`level ${floor}: missing amenity ${amenity.name}`);
-    }
-    if (level.cores.some((id) => CORES[id]?.kind === 'stair')) {
-      problems.push(`level ${floor}: stairs are not allowed on a residential floor`);
-    }
+    if (level.cores.some(id => CORES[id]?.kind === 'stair')) problems.push(`level ${floor}: stairs are not allowed on a residential floor`);
     if (!level.cores.includes('lift-bank-a') || !level.cores.includes('lift-bank-b')) {
-      problems.push(`level ${floor}: the central lift banks do not serve the floor`);
-    }
-    if (!spaces.some((space) => space.id === `residents-lounge-${floor}`)) {
-      problems.push(`level ${floor}: missing residents lounge`);
-    }
-    for (const service of ['service-west', 'service-east', 'ice-vending']) {
-      if (!spaces.some((space) => space.id === `${service}-${floor}`)) {
-        problems.push(`level ${floor}: missing ${service}`);
-      }
+      problems.push(`level ${floor}: both residential lift banks must serve the floor`);
     }
   }
   const skyFloor = levelByNumber(SKY_RESIDENCE_FLOOR);
   if (!skyFloor || skyFloor.name.includes('Club Lounge')) {
-    problems.push('Level 9 must follow the Sky Residences master-plan designation');
+    problems.push('Level 9 must follow the FRIENDR residential designation');
   }
 
   // Vertical circulation. The approved plan removes every stair and escalator
