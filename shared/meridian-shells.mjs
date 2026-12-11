@@ -47,7 +47,7 @@ import { FLOOR1_LIFTS } from './meridian-floor1.mjs';
 
 export const SHELL_PREFIX = 'meridian';
 export const MAX_SHELL_ID_LENGTH = 64;
-export const MAX_SHELL_CAPACITY = 160;
+export const MAX_SHELL_CAPACITY = 1209;
 export const MIN_SHELL_CAPACITY = 2;
 
 /**
@@ -470,7 +470,7 @@ function makeShell({ space, level, rect, id, parentSpaceId, geometrySpaceId, suf
   const category = categoryForSpace(space, level);
   const name = suffix ? `${space.name} ${suffix}` : space.name;
   const area = Math.max(1, rect.w * rect.d);
-  const effectiveArea = space.kind === 'suite' ? 14 * 14 : area;
+  const effectiveArea = space.kind === 'suite' ? 8 * 10 : area;
   const access = accessForSpace(space, level, category);
   const script = SCRIPT_OVERRIDES[id] ?? SCRIPT_LIBRARY[category] ?? SCRIPT_LIBRARY.lounge;
   const roomNumber = space.kind === 'suite' ? String(space.id).replace(/^suite-/, '') : null;
@@ -503,6 +503,7 @@ function makeShell({ space, level, rect, id, parentSpaceId, geometrySpaceId, suf
     // one cabana block, so they share one geometry unit.
     geometrySpaceId: geometrySpaceId ?? space.id,
     roomNumber,
+    roomId: space.roomId ?? null,
     private: access.private,
     access,
     capacity: capacityFor(category, effectiveArea, id),
@@ -1552,6 +1553,7 @@ export function shellView(shell, options = {}) {
     access: shell.access.mode,
     private: shell.private,
     roomNumber: shell.roomNumber,
+    roomId: shell.roomId ?? null,
     scripts: [...shell.scripts],
     interactions: [...shell.interactions],
     doors: shell.doors.map((door) => ({
