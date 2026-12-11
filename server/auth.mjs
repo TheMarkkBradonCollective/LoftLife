@@ -199,8 +199,8 @@ export function registerUser({ handle, email, password, displayName, avatar }) {
       });
     }
 
-    // Every account gets its own suite from the canonical 65-room hotel. Live
-    // guest stays are excluded, so a guest and a resident never share a room.
+    // Every account gets the first available loft in the shared L3-up order.
+    // Live visitor stays are excluded, so a visitor and resident never share a room.
     // Previously every account was handed Suite 402, which made the doorbell,
     // the hallway plaques and the elevator directory lie about occupancy.
     const usedNumbers = [
