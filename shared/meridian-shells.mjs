@@ -158,6 +158,13 @@ export const SHELL_CAPACITY_OVERRIDES = Object.freeze({
   'meridian.l2.vip-lounge': 40,
   // The Roof is one shared shell, so its capacity is the whole deck's.
   'meridian.r.roof': 140,
+  'meridian.l3.residential-loop-3': 969,
+  'meridian.l4.residential-loop-4': 969,
+  'meridian.l5.residential-loop-5': 969,
+  'meridian.l6.residential-loop-6': 969,
+  'meridian.l7.residential-loop-7': 969,
+  'meridian.l8.residential-loop-8': 969,
+  'meridian.l9.residential-loop-9': 969,
 });
 
 /** Space ids that are circulation even though their slug mentions a room. */
