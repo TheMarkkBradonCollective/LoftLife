@@ -171,7 +171,9 @@ test('guest sessions temporarily borrow unassigned FRIENDR loft vacancies', asyn
     .sort();
   assert.deepEqual(rooms, expected);
   for (const number of rooms) assert.equal(isGuestReserveRoom(number), false, 'no loft is permanently reserved for guests');
-  for (const session of sessions) {
+  for (let i = 0; i < sessions.length; i += 1) {
+    const session = sessions[i];
+    assert.equal(session.guest.roomNumber, guestRoomAllocationOrder()[i].number, 'visitors receive the first available room in floor-3-up order');
     assert.equal(session.guest.floor, Number(session.guest.roomNumber[0]));
     assert.ok([3, 4, 5, 6, 7, 8, 9].includes(session.guest.floor));
   }
