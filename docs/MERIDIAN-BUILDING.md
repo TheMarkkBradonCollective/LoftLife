@@ -56,13 +56,13 @@ re-planned interior at the city scale. Neither is done. This is decision gate G1
 
 ## Residences
 
-- L3–L9: seven 124 × 124 m residential plates, each with a central core and a 96 × 96 m public loop.
-- 305 suites in total: 281 approved suites on L3–L8, plus 24 Sky Penthouses (901–924) on L9.
-- Standard floors hold 47 suites around the loop (28 outer, 19 inner); L7 holds 46 because 711 is housekeeping.
-- Numbers 301–347, 401–447 … 801–847 are preserved; the original 301–311 … 801–811 are unchanged.
-- Guest reserve is the Garden Gallery: 336–347 and 436–447, `MAX_GUEST_ROOMS = 24`.
-- Each suite plan is 14 × 14 m: entry, living, kitchen, bathroom, bedroom, wardrobe.
-- Every suite is an independent multiplayer shell and returns to its floor loop on exit.
+- L3–L9: seven identical 80 × 80 unit residential floors.
+- 140 lofts total: 20 per floor, numbered 301–320 through 901–920.
+- Every floor has ten lofts along the west wall and ten along the east wall, opening onto one shared lounge.
+- Every private loft is an empty 8 × 10 unit shell with capacity 12; the shared lounge capacity is 969.
+- No lofts are permanently reserved for visitors. `MAX_GUEST_ROOMS = 140` is the maximum concurrent visitor-session limit, further constrained by actual vacancies.
+- Registered users and visitors share one first-available allocation order: L3-R1 through L3-R20, then L4 upward through L9-R20. Assigned or actively borrowed rooms are skipped.
+- Every loft is an independent multiplayer shell; leaving it returns the player to that floor's shared lounge.
 
 ## Circulation
 
