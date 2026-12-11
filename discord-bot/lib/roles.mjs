@@ -290,8 +290,10 @@ function titleFor(key) {
 export const ROLE_ALIASES = Object.freeze({
   // Direct spellings and plurals.
   Founders: 'founder',
+  'LoftLife Founder': 'founder',
   'FRIENDR Founder': 'founder',
   Directors: 'director',
+  'LoftLife Director': 'director',
   'FRIENDR Director': 'director',
   Management: 'management',
   Managers: 'management',
@@ -313,6 +315,7 @@ export const ROLE_ALIASES = Object.freeze({
   'Creator Community': 'city-creator',
   Member: 'member',
   Members: 'member',
+  'LoftLife Member': 'member',
   'FRIENDR Member': 'member',
   'Verified Member': 'member',
   Player: 'member',
@@ -322,6 +325,7 @@ export const ROLE_ALIASES = Object.freeze({
   'Co-Founder': 'director',
   'Executive Director': 'director',
   'Assistant Director': 'director',
+  'LoftLife Administration': 'director',
   'FRIENDR Administration': 'director',
 
   // Previous development tiers: no development role exists in the official

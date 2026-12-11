@@ -1,0 +1,1 @@
+This folder contains the built output assets for the worker "loftlife" generated at 2026-12-11T00:36:43.605Z.

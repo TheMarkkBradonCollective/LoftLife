@@ -241,10 +241,13 @@ export function verifyGuild(snapshot) {
   );
   checks.push(check('Role colours match the FRIENDR palette', colourIssues.length === 0, colourIssues.join('; ')));
 
-  const prefixed = snapshot.roles.filter((role) => (role.name.match(/FRIENDR\s*\|\s*/gi) ?? []).length > 1);
+  // The role prefix is a contract with the live guild, so it is read from
+  // ROLE_PREFIX instead of being spelled out here.
+  const prefixPattern = new RegExp(`${ROLE_PREFIX.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*`, 'gi');
+  const prefixed = snapshot.roles.filter((role) => (role.name.match(prefixPattern) ?? []).length > 1);
   checks.push(
     check(
-      'No duplicated FRIENDR prefix',
+      'No duplicated role prefix',
       prefixed.length === 0,
       prefixed.map((role) => role.name).join(', ')
     )
