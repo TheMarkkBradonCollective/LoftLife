@@ -164,7 +164,7 @@ test('vertical cores align and every core fits every level it serves', () => {
   const bankA = CORES['lift-bank-a'];
   const bankB = CORES['lift-bank-b'];
   assert.deepEqual(bankA.serves, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  assert.deepEqual(bankB.serves, [2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(bankB.serves, [3, 4, 5, 6, 7, 8, 9]);
   assert.equal(bankA.cars, 4);
   assert.equal(bankB.cars, 4);
   assert.equal(bankA.capacity, 10);
