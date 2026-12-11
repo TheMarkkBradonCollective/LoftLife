@@ -100,10 +100,11 @@ test('edge auth: a Cloudflare token signs into the game server and provisions an
   assert.equal(body.user.id, 'usr_edge_provision');
   assert.equal(body.user.handle, 'edgekate');
   assert.equal(body.profile.displayName, 'Kate');
-  // New accounts still start with the welcome grant and the furnished suite.
+  // New accounts still receive the welcome grant and an empty FRIENDR loft.
   assert.equal(body.wallet.yuanzi, 300);
   assert.equal(body.wallet.tongbao, 100);
-  assert.equal(body.suite.number, '402');
+  assert.equal(body.suite.number, '301');
+  assert.deepEqual(body.suite.items, []);
   assert.ok(body.inventory.length >= 1);
 
   // A repeat request reuses the linked account instead of creating another.
@@ -151,7 +152,7 @@ test('edge auth: local registration and its own sessions still work', async () =
 });
 
 
-test('guest sessions borrow the designated Garden Row reserve', async () => {
+test('guest sessions temporarily borrow unassigned FRIENDR loft vacancies', async () => {
   const sessions = [];
   for (let i = 0; i < MAX_GUEST_ROOMS; i += 1) {
     const response = await fetch(`${base}/api/guest/session`, {
@@ -169,10 +170,10 @@ test('guest sessions borrow the designated Garden Row reserve', async () => {
     .map((slot) => slot.number)
     .sort();
   assert.deepEqual(rooms, expected);
-  for (const number of rooms) assert.ok(isGuestReserveRoom(number), `${number} is a reserve room`);
+  for (const number of rooms) assert.equal(isGuestReserveRoom(number), false, 'no loft is permanently reserved for guests');
   for (const session of sessions) {
     assert.equal(session.guest.floor, Number(session.guest.roomNumber[0]));
-    assert.ok([3, 4].includes(session.guest.floor), 'guests stay in the Garden Row reserve');
+    assert.ok([3, 4, 5, 6, 7, 8, 9].includes(session.guest.floor));
   }
 
   const full = await fetch(`${base}/api/guest/session`, {
