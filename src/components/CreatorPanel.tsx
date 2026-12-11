@@ -11,6 +11,7 @@ import {
   DEFAULT_CREATOR_LOOK,
   creatorWearable,
   creatorWearablesFor,
+  lineupBaseOf,
   sanitizeCreatorLook,
 } from '../../shared/creator-bases.mjs';
 
@@ -91,7 +92,7 @@ export const CreatorPanel: React.FC<{
   const pieces = (slot: Slot, allowNone: boolean) => {
     const current = slot === 'facial_hair' ? look.facialHair : look[slot];
     const pick = (id: string) => set(slot === 'facial_hair' ? { facialHair: id } : ({ [slot]: id } as Partial<CreatorLook>));
-    const items = creatorWearablesFor(slot) as Wearable[];
+    const items = creatorWearablesFor(slot, look.base) as Wearable[];
     return (
       <div className="grid grid-cols-2 gap-1.5">
         {allowNone && (
@@ -139,7 +140,9 @@ export const CreatorPanel: React.FC<{
       </label>
     );
   };
-  const extras = [...(creatorWearablesFor('accessory') as Wearable[]), ...(creatorWearablesFor('jewelry') as Wearable[])];
+  const extras = [...(creatorWearablesFor('accessory', look.base) as Wearable[]), ...(creatorWearablesFor('jewelry', look.base) as Wearable[])];
+  // Lineup bodies have no shape keys: only the height slider applies.
+  const lineup = Boolean(lineupBaseOf(look));
 
   return (
     <div className="space-y-5">
@@ -162,12 +165,14 @@ export const CreatorPanel: React.FC<{
       </div>
       <div>
         {sectionTitle('Body shape')}
-        <div className="space-y-2">{CREATOR_SLIDERS.filter((s) => s.group === 'body').map(slider)}</div>
+        <div className="space-y-2">{CREATOR_SLIDERS.filter((s) => s.group === 'body' && (!lineup || s.id === 'height')).map(slider)}</div>
       </div>
-      <div>
-        {sectionTitle('Face')}
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2">{CREATOR_SLIDERS.filter((s) => s.group === 'face').map(slider)}</div>
-      </div>
+      {!lineup && (
+        <div>
+          {sectionTitle('Face')}
+          <div className="grid grid-cols-2 gap-x-3 gap-y-2">{CREATOR_SLIDERS.filter((s) => s.group === 'face').map(slider)}</div>
+        </div>
+      )}
       <div>
         {sectionTitle('Hair')}
         {pieces('hair', true)}
@@ -193,7 +198,7 @@ export const CreatorPanel: React.FC<{
         {sectionTitle('Shoes')}
         {pieces('shoes', false)}
       </div>
-      <div>
+      {extras.length > 0 && <div>
         {sectionTitle('Extras', `Up to ${CREATOR_MAX_EXTRAS}`)}
         <div className="grid grid-cols-2 gap-1.5">
           {extras.map((item) => {
@@ -212,7 +217,7 @@ export const CreatorPanel: React.FC<{
             );
           })}
         </div>
-      </div>
+      </div>}
       <button type="button" className={`w-full ${optionClass(false)}`} onClick={() => onChange({ creator: undefined })}>
         Use my classic avatar instead
       </button>

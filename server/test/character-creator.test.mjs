@@ -31,7 +31,7 @@ test('junk creator input falls back instead of throwing', () => {
 });
 
 test('morph weights: bases, sliders and correctives', () => {
-  for (const b of CREATOR_BASES) assert.ok(Object.keys(creatorMorphWeights({ base: b.id })).length >= 1);
+  for (const b of CREATOR_BASES) if (b.family !== 'lineup') assert.ok(Object.keys(creatorMorphWeights({ base: b.id })).length >= 1);
   const w = creatorMorphWeights({ base: 'fem', sliders: { muscle: 0.5 } });
   assert.equal(w.gender_female, 1);
   assert.equal(w.muscle_max, 0.5);
@@ -41,4 +41,19 @@ test('morph weights: bases, sliders and correctives', () => {
   assert.equal(creatorHeightScale({ sliders: { height: 1 } }), 1.1);
   assert.equal(creatorHeightScale({ sliders: { height: -1 } }), 0.9);
   assert.equal(creatorWearableFiles(DEFAULT_CREATOR_LOOK).length, 4);
+});
+
+test('lineup bases only take lineup wearables and load per-body files', () => {
+  const fem = sanitizeCreatorLook({ base: 'lineup_fem', hair: 'hair_afro', top: 'top_tee', extras: ['acc_sunglasses'] });
+  assert.equal(fem.hair, 'lineup_hair_long_curls');
+  assert.equal(fem.top, 'lineup_top_crop_tank');
+  assert.deepEqual(fem.extras, []);
+  assert.deepEqual(creatorMorphWeights(fem), {});
+  const files = creatorWearableFiles(fem);
+  assert.equal(files.length, 4);
+  for (const f of files) assert.match(f, /^lineup\/female\/ll_.+\.glb$/);
+  const masc = sanitizeCreatorLook({ ...fem, base: 'lineup_masc' });
+  for (const f of creatorWearableFiles(masc)) assert.match(f, /^lineup\/male\//);
+  const back = sanitizeCreatorLook({ ...fem, base: 'fem' });
+  assert.equal(back.hair, DEFAULT_CREATOR_LOOK.hair);
 });

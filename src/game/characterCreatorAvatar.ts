@@ -4,7 +4,7 @@ import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createAvatarRig as createFallbackRig, type AvatarRig } from './avatar';
 import type { AvatarConfig, CastAvatarConfig, CreatorLook, EmoteType } from './types';
 import {
-  CREATOR_BODY_FILE,
+  creatorBodyFile,
   creatorHeightScale,
   creatorMorphWeights,
   creatorWearableFiles,
@@ -62,7 +62,8 @@ function creatorLookOf(config: AvatarConfig): CreatorLook | null {
 }
 
 function bodyFileFor(config: AvatarConfig): string {
-  if (creatorLookOf(config)) return `${CREATOR_PREFIX}${CREATOR_BODY_FILE}`;
+  const look = creatorLookOf(config);
+  if (look) return `${CREATOR_PREFIX}${creatorBodyFile(look)}`;
   const castBody = (config as CastAvatarConfig).cast?.body;
   return castBody ? `${CAST_PREFIX}${castBody}` : 'base_body_anim.glb';
 }
@@ -111,6 +112,38 @@ function tintTree(root: THREE.Object3D, config: AvatarConfig) {
       }
     }
   });
+}
+
+/**
+ * Body hide regions (lineup creator bodies): each body primitive lists its triangle ranges per region in
+ * extras.loftlife.regions ({ name: [firstTri, count] }); each wearable lists the regions it fully covers in
+ * extras.loftlife.hides. Covered triangles are dropped so the body never pokes through clothing.
+ * Geometry is cloned before editing because SkeletonUtils.clone shares it between avatars.
+ */
+function applyBodyHides(bodyMeshes: THREE.Mesh[], wearableScenes: THREE.Object3D[]) {
+  const hides = new Set<string>();
+  for (const scene of wearableScenes) {
+    scene.traverse((object) => {
+      const list = (object as THREE.Mesh).geometry?.userData?.loftlife?.hides;
+      if (Array.isArray(list)) for (const name of list) hides.add(String(name));
+    });
+  }
+  for (const mesh of bodyMeshes) {
+    const regions = mesh.geometry?.userData?.loftlife?.regions as Record<string, [number, number]> | undefined;
+    if (!regions || !mesh.geometry.index) continue;
+    if (!mesh.userData.llFullIndex) {
+      mesh.geometry = mesh.geometry.clone();
+      mesh.userData.llFullIndex = Array.from(mesh.geometry.index!.array as ArrayLike<number>);
+    }
+    const full = mesh.userData.llFullIndex as number[];
+    const keep = new Uint8Array(full.length / 3).fill(1);
+    for (const [name, [first, count]] of Object.entries(regions)) {
+      if (hides.has(name)) keep.fill(0, first, first + count);
+    }
+    const next: number[] = [];
+    for (let t = 0; t < keep.length; t++) if (keep[t]) next.push(full[3 * t], full[3 * t + 1], full[3 * t + 2]);
+    mesh.geometry.setIndex(next);
+  }
 }
 
 function warnIfUnskinned(root: THREE.Object3D) {
@@ -323,6 +356,7 @@ export function createCharacterCreatorAvatar(config: AvatarConfig): AvatarRig {
       return { file, gltf: await loadGltf(file) };
     }));
     if (disposed || modelRoot !== target || revision !== wardrobeRevision) return;
+    applyBodyHides(bodyMeshes.filter((mesh) => !mesh.userData.characterCreatorWearable), loaded.map(({ gltf }) => gltf.scene));
 
     const previous: THREE.Object3D[] = [];
     target.traverse((object) => {
