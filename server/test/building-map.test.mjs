@@ -74,7 +74,7 @@ test('all suites are on the correct floor with a corridor door', () => {
   assert.equal(mapSuite('508').level, 5);
   assert.equal(mapSuite('710').level, 7);
   assert.equal(mapSuite('811').level, 8);
-  assert.equal(mapSuite('711'), null, 'level 7 traded suite 711 for the housekeeping store');
+  assert.equal(mapSuite('711').level, 7, 'L7-R11 is a normal loft');
   assert.equal(mapSuites().filter((suite) => suite.level === 7).length, roomsOnFloor(7));
 });
 
@@ -114,7 +114,7 @@ test('the approved lifts connect the correct floors', () => {
   const bankA = mapFloor(1).cores.find((core) => core.coreId === 'lift-bank-a');
   const bankB = mapFloor(1).cores.find((core) => core.coreId === 'lift-bank-b');
   assert.deepEqual(bankA.serves.slice().sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  assert.deepEqual(bankB.serves.slice().sort((a, b) => a - b), [2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(bankB.serves.slice().sort((a, b) => a - b), [3, 4, 5, 6, 7, 8, 9]);
   assert.equal(mapFloor(1).cores.filter((core) => core.kind === 'stair').length, 0, 'Floor 1 has no stairs');
   assert.ok(
     mapFloor(0).cores.some((core) => core.coreId === 'lift-atrium-north'),
@@ -287,8 +287,9 @@ test('search finds every floor type and identifies the right level', () => {
   expect('Atelier', 1, /Atelier/);
   expect('Marketplace', 0, /Marketplace/);
   expect('Suite 710', 7, /Suite 710/);
+  expect('Suite 711', 7, /Suite 711/);
   expect('Suite 811', 8, /Suite 811/);
-  assert.equal(searchMapLocations('Suite 711').length, 0, 'housekeeping replaced suite 711');
+  assert.ok(searchMapLocations('Suite 711').length > 0, 'L7-R11 is available as a loft');
   assert.equal(searchMapLocations('zzzz-none').length, 0);
 });
 
@@ -313,20 +314,13 @@ test('private suites are denied without permission and reachable with it', () =>
   assert.equal(allowed.ok, true, allowed.reason ?? '');
   assert.ok(allowed.steps.some((step) => /Suite 301/.test(step.label)));
 
-  const guestRoom = GUEST_RESERVE_ROOMS.find((number) => number.startsWith('4'));
-  assert.ok(guestRoom, 'level 4 has a designated guest room');
-  const guest = planMapRouteBetween(4, 'residential-loop-4', `${MAP_BUILDING_ID}/suite:${guestRoom}`, {
-    guestRoomNumber: guestRoom,
-  });
-  assert.equal(guest.ok, true, guest.reason ?? '');
-  assert.equal(GUEST_RESERVE_ROOMS.length, MAX_GUEST_ROOMS);
-  // A guest allocation does not open a different resident's suite.
-  const other = GUEST_RESERVE_ROOMS.find((number) => number.startsWith('3'));
-  assert.ok(other);
-  const refused = planMapRouteBetween(4, 'residential-loop-4', `${MAP_BUILDING_ID}/suite:${other}`, {
-    guestRoomNumber: guestRoom,
-  });
-  assert.notEqual(refused.ok, true, 'a guest permission only opens their own room');
+  const guestRoom='401';
+  const guest=planMapRouteBetween(4,'residential-loop-4',`${MAP_BUILDING_ID}/suite:${guestRoom}`,{guestRoomNumber:guestRoom});
+  assert.equal(guest.ok,true,guest.reason??'');
+  assert.equal(GUEST_RESERVE_ROOMS.length,0,'no loft is permanently reserved for guests');
+  assert.equal(MAX_GUEST_ROOMS,24,'up to 24 guests may borrow vacant lofts concurrently');
+  const refused=planMapRouteBetween(4,'residential-loop-4',`${MAP_BUILDING_ID}/suite:301`,{guestRoomNumber:guestRoom});
+  assert.notEqual(refused.ok,true,'a guest permission only opens their own temporary room');
 });
 
 test('staff-only service rooms are denied to residents', () => {
