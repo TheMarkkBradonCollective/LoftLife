@@ -57,7 +57,7 @@ re-planned interior at the city scale. Neither is done. This is decision gate G1
 ## Residences
 
 - L3–L9: seven identical 80 × 80 unit residential floors.
-- 140 lofts total: 20 per floor, numbered 301–320 through 901–920.
+- 140 suites (private lofts) total: 20 per floor, numbered 301–320 through 901–920.
 - Every floor has ten lofts along the west wall and ten along the east wall, opening onto one shared lounge.
 - Every private loft is an empty 8 × 10 unit shell with capacity 12; the shared lounge capacity is 969.
 - No lofts are permanently reserved for visitors. `MAX_GUEST_ROOMS = 140` is the maximum concurrent visitor-session limit, further constrained by actual vacancies.
