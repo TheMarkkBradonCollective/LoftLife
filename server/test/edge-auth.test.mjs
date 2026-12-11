@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
-import { MAX_GUEST_ROOMS, guestRoomAllocationOrder, isGuestReserveRoom } from '../../shared/hotel-layout.mjs';
+import { guestRoomAllocationOrder, isGuestReserveRoom } from '../../shared/hotel-layout.mjs';
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'loftlife-edge-'));
 process.env.LOFTLIFE_DATA_DIR = dataDir;
