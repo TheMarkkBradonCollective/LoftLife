@@ -59,7 +59,7 @@ export function residentialSpaces(floor) {
   const level=Number(floor);
   if(!RESIDENTIAL_FLOORS.includes(level)) return [];
   const spaces=[
-    {id:`open-lounge-${level}`,name:'Open Floor Lounge',kind:'amenity',rect:rect(-30,-40,60,80),note:'Open shared lounge · capacity 969'},
+    {id:`residential-loop-${level}`,name:'Open Floor Lounge',kind:'amenity',rect:rect(-30,-40,60,80),note:'Open shared lounge · capacity 969'},
   ];
   for(const suite of residentialSuites(level)) spaces.push({
     id:`suite-${suite.number}`,name:`Loft ${suite.roomId}`,kind:'suite',rect:suite.rect,door:suite.door,
