@@ -71,7 +71,7 @@ test('visitors use the same first-available loft order as users and never collid
   assert.ok(full.json, 'a full hotel explains the limit instead of creating a stay');
 
   assert.equal(claimed.size, MAX_GUEST_ROOMS);
-  assert.ok(claimed.size < suites.size, 'the cap is a policy limit, not a lack of suites');
+  assert.equal(claimed.size, suites.size, 'visitors can use every loft when no registered user owns one');
   assert.deepEqual(
     [...new Set(stays.map((stay) => stay.guest.floor))].sort(),
     [3, 4, 5, 6, 7, 8, 9],
