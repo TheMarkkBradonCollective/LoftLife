@@ -33,4 +33,5 @@ export function guestRoomAllocationOrder(){return hotelRoomSlots();}
 export function firstFreeGuestRoom(usedNumbers){const used=new Set([...usedNumbers].map(String));return guestRoomAllocationOrder().find(slot=>!used.has(slot.number))??null;}
 export function levelPurpose(floor){const n=Number(floor);if(n===0)return 'The Promenade · Marketplace';if(n===1)return 'Grand Lobby';if(n===2)return 'Entertainment';if(n===10)return 'Roof';if(HOTEL_FLOORS.includes(n))return `FRIENDR Lofts · ${roomRangeLabel(n)}`;return 'No public access';}
 export function elevatorStops(){return [{id:10,label:'Roof (R)',description:'Roof'},...HOTEL_FLOORS.slice().reverse().map(f=>({id:f,label:`Floor ${f}`,description:`FRIENDR Lofts ${roomRangeLabel(f)}`})),{id:2,label:'Entertainment (2)',description:'Entertainment'},{id:'L',label:'Grand Lobby (1)',description:'Grand Lobby'},{id:'B1',label:'Promenade (LL)',description:'Marketplace'}];}
+export function guestElevatorStops(roomNumber){const floor=floorForRoom(roomNumber);return elevatorStops().filter(stop=>stop.id===10||stop.id===floor||stop.id===2||stop.id==='L'||stop.id==='B1');}
 export function guestRoomNumber(){return null;}
