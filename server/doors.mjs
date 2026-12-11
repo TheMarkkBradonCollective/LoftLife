@@ -50,7 +50,6 @@ function knownDoorIds() {
     ids.push(suiteDoorId(room), bathroomDoorId(room));
   }
   ids.push(...LOBBY_DOOR_IDS);
-  ids.push(housekeepingDoorId(HOUSEKEEPING_FLOOR));
   return ids;
 }
 
