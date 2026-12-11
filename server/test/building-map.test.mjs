@@ -318,7 +318,7 @@ test('private suites are denied without permission and reachable with it', () =>
   const guest=planMapRouteBetween(4,'residential-loop-4',`${MAP_BUILDING_ID}/suite:${guestRoom}`,{guestRoomNumber:guestRoom});
   assert.equal(guest.ok,true,guest.reason??'');
   assert.equal(GUEST_RESERVE_ROOMS.length,0,'no loft is permanently reserved for guests');
-  assert.equal(MAX_GUEST_ROOMS,24,'up to 24 guests may borrow vacant lofts concurrently');
+  assert.equal(MAX_GUEST_ROOMS,140,'visitors can use any unassigned loft vacancy');
   const refused=planMapRouteBetween(4,'residential-loop-4',`${MAP_BUILDING_ID}/suite:301`,{guestRoomNumber:guestRoom});
   assert.notEqual(refused.ok,true,'a guest permission only opens their own temporary room');
 });
