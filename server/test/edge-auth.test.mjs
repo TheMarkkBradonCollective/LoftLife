@@ -152,9 +152,11 @@ test('edge auth: local registration and its own sessions still work', async () =
 });
 
 
-test('guest sessions temporarily borrow unassigned FRIENDR loft vacancies', async () => {
+test('guest sessions temporarily borrow every remaining FRIENDR loft vacancy in shared order', async () => {
   const sessions = [];
-  for (let i = 0; i < MAX_GUEST_ROOMS; i += 1) {
+  // Two registered accounts were provisioned by the earlier tests (301 and 302).
+  const availableGuestSlots = guestRoomAllocationOrder().length - 2;
+  for (let i = 0; i < availableGuestSlots; i += 1) {
     const response = await fetch(`${base}/api/guest/session`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -166,14 +168,14 @@ test('guest sessions temporarily borrow unassigned FRIENDR loft vacancies', asyn
 
   const rooms = sessions.map((session) => session.guest.roomNumber).sort();
   const expected = guestRoomAllocationOrder()
-    .slice(0, MAX_GUEST_ROOMS)
+    .slice(2, 2 + availableGuestSlots)
     .map((slot) => slot.number)
     .sort();
   assert.deepEqual(rooms, expected);
   for (const number of rooms) assert.equal(isGuestReserveRoom(number), false, 'no loft is permanently reserved for guests');
   for (let i = 0; i < sessions.length; i += 1) {
     const session = sessions[i];
-    assert.equal(session.guest.roomNumber, guestRoomAllocationOrder()[i].number, 'visitors receive the first available room in floor-3-up order');
+    assert.equal(session.guest.roomNumber, guestRoomAllocationOrder()[i + 2].number, 'visitors receive the first available room in floor-3-up order');
     assert.equal(session.guest.floor, Number(session.guest.roomNumber[0]));
     assert.ok([3, 4, 5, 6, 7, 8, 9].includes(session.guest.floor));
   }
