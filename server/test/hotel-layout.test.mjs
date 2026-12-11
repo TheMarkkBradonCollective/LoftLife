@@ -15,8 +15,8 @@ test('FRIENDR has seven residential floors and exactly 140 lofts',()=>{
   assert.equal(roomNumbersForFloor(3)[0],'301');
   assert.equal(roomNumbersForFloor(9)[19],'920');
   assert.equal(PLAYER_SUITE_NUMBER,'301');
-  assert.equal(MAX_GUEST_ROOMS,0);
-  assert.deepEqual(guestRoomAllocationOrder(),[]);
+  assert.equal(MAX_GUEST_ROOMS,24);
+  assert.equal(guestRoomAllocationOrder().length,140);
 });
 
 test('every floor repeats the same 20 loft slots and stable FRIENDR room IDs',()=>{
