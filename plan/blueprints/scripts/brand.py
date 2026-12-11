@@ -24,11 +24,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FONT_PATH = os.path.join(HERE, "fonts", "Poppins-Medium.ttf")
 
 PAGES = [
+    "the-promenade-cover-v1.png",
+    "the-promenade-contents-v1.png",
     "the-promenade-whole-building-v6.png",
     "the-promenade-elevator-v4.png",
     "the-promenade-ll-plan-v24.png",
     "the-promenade-l1-plan-v4.png",
     "the-promenade-l2-plan-v5.png",
+    "the-promenade-l3-l9-plan-v1.png",
     "the-promenade-l3-plan-v8.png",
     "the-promenade-l4-plan-v8.png",
     "the-promenade-l5-plan-v8.png",
