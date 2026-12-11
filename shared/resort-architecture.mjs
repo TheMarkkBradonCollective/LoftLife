@@ -94,7 +94,7 @@ export const LOBBY_HEIGHT = 9.6;
 /** L2 is taller than L1: 12.0 m floor-to-floor with 10.2 m clear (approved). */
 export const ENTERTAINMENT_HEIGHT = 12.0;
 export const ENTERTAINMENT_CLEAR = 10.2;
-export const SUITE_SIZE = 14;
+export const SUITE_SIZE = 8;
 export const SUITE_HEIGHT = 3.6;
 export const ROOFTOP_HEIGHT = 5.4;
 /** The Roof is one square plate, 124.0 m east-west by 124.0 m north-south. */
@@ -864,30 +864,13 @@ export function roomPlanFor(roomNumber) {
   const number = String(roomNumber ?? '');
   const meta = residentialSuiteMeta(number);
   if (!meta) return null;
-  const base = SUITE_TYPES[meta.family] ?? SUITE_TYPES['loft-studio'];
   return {
-    number,
-    floor: meta.floor,
-    slot: meta.slot,
-    wing: meta.wing,
-    side: meta.door.wall,
-    type: base,
-    width: SUITE_SIZE,
-    depth: SUITE_SIZE,
-    area: SUITE_SIZE * SUITE_SIZE,
-    ceiling: SUITE_HEIGHT,
-    entry: { wall: meta.door.wall, at: SUITE_SIZE / 2, width: 0.96 },
-    bathroomDoor: { wall: 'north', at: 5.05, width: 0.92 },
-    zones: SUITE_ZONES,
-    fixtures: SUITE_FIXTURES,
-    lighting: meta.lighting,
-    services: [
-      'Private bathroom',
-      'Built-in wardrobe',
-      'Climate control',
-      'Blackout drapery',
-      'Full-height window wall',
-    ],
+    number, roomId: meta.roomId, floor: meta.floor, slot: meta.slot,
+    wing: meta.wing, side: meta.door.wall,
+    type: { id: 'empty-loft', name: 'Empty Loft', palette: 'neutral', layout: 'empty', note: 'Unfurnished private 8 x 10 loft shell.' },
+    width: 8, depth: 10, area: 80, ceiling: SUITE_HEIGHT,
+    entry: { wall: meta.door.wall, at: 5, width: 0.9 },
+    bathroomDoor: null, zones: [], fixtures: [], lighting: meta.lighting, services: [],
   };
 }
 
