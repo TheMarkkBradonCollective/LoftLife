@@ -49,7 +49,7 @@ function seedSuite(id, ownerId, number, floor) {
 seedUser('u_owner', 'Dre');
 seedUser('u_other', 'Mya');
 seedUser('u_admin', 'Mod', 'admin');
-seedSuite('s_402', 'u_owner', '402', 4);
+seedSuite('s_301', 'u_owner', '301', 3);
 db.prepare(
   `INSERT INTO guest_sessions (token_hash, guest_id, display_name, created_at, expires_at, guest_room_number)
    VALUES ('hash', 'g_1', 'Guest User - Sam', ?, ?, '801')`
@@ -60,8 +60,8 @@ const other = { userId: 'u_other', isGuest: false, name: 'Mya' };
 const admin = { userId: 'u_admin', isGuest: false, name: 'Mod', role: 'admin' };
 const guest = { userId: 'g_1', isGuest: true, name: 'Guest User - Sam', guestRoom: '801' };
 
-const ENTRY = suiteDoorId('402');
-const BATH = bathroomDoorId('402');
+const ENTRY = suiteDoorId('301');
+const BATH = bathroomDoorId('301');
 
 // Each test starts from the persisted defaults, so ordering can never make a
 // later test pass or fail because an earlier one left a door open.
@@ -73,13 +73,10 @@ function stateOf(player, doorId) {
   return listDoorStates(player).find((door) => door.id === doorId) ?? null;
 }
 
-test('the catalog covers every suite, both doors, the lobby and housekeeping', () => {
+test('the catalog covers all 140 loft entries, bathroom compatibility doors and the lobby', () => {
   const doors = listDoorStates(owner);
-  // Every suite has an entry and an ensuite door, Floor 1 has four wing
-  // openings, the atrium restroom and 24 destinations, and Level 7 has the one
-  // housekeeping store.
-  // 305 suite doors plus their ensuites (305 x 2), six lobby wing doors.
-  assert.equal(doors.length, 616);
+  assert.equal(doors.filter(door => door.kind === 'suite').length, 140);
+  assert.equal(doors.filter(door => door.kind === 'bathroom').length, 140);
   assert.ok(isKnownDoorId(ENTRY));
   assert.ok(isKnownDoorId(BATH));
   for (const id of [
@@ -95,8 +92,7 @@ test('the catalog covers every suite, both doors, the lobby and housekeeping', (
   }
   assert.equal(isKnownDoorId('lobby:lounge'), false, 'the old lounge door id is retired');
   assert.equal(isKnownDoorId('lobby:restaurant'), false, 'the old restaurant door id is retired');
-  assert.ok(isKnownDoorId(housekeepingDoorId(7)));
-  assert.equal(isKnownDoorId(housekeepingDoorId(4)), false);
+  assert.equal(isKnownDoorId(housekeepingDoorId(7)), false, 'the housekeeping room is retired');
   assert.equal(isKnownDoorId('suite-entry:999'), false);
 });
 
@@ -106,10 +102,13 @@ test('ownership is resolved from the suite record, not the client', () => {
   assert.equal(entry.ownerName, 'Dre');
   assert.equal(stateOf(other, ENTRY).ownerId, 'u_owner');
   // A vacant suite has no owner and can only be managed by staff.
-  assert.equal(stateOf(owner, suiteDoorId('403')).ownerId, null);
+  assert.equal(stateOf(owner, suiteDoorId('302')).ownerId, null);
 });
 
 test('the owner can lock and unlock their suite and bathroom; lock closes it', () => {
+  const initiallyLocked = stateOf(owner, ENTRY);
+  assert.equal(initiallyLocked.locked, true);
+  assert.equal(applyDoorActionForPlayer(owner, ENTRY, 'unlock').ok, true);
   const opened = applyDoorActionForPlayer(owner, ENTRY, 'open');
   assert.equal(opened.ok, true);
   assert.equal(opened.state.open, true);
@@ -132,7 +131,7 @@ test('the owner can lock and unlock their suite and bathroom; lock closes it', (
 });
 
 test('a stranger cannot open, enter, unlock or override a locked suite door', () => {
-  assert.equal(applyDoorActionForPlayer(owner, ENTRY, 'lock').ok, true);
+  assert.equal(stateOf(owner, ENTRY).locked, true);
   const attempts = ['open', 'enter', 'unlock'];
   for (const action of attempts) {
     const result = applyDoorActionForPlayer(other, ENTRY, action);
@@ -156,6 +155,7 @@ test('staff have administrative access to any door', () => {
 });
 
 test('locking closes an open door for everyone in the instance', () => {
+  assert.equal(applyDoorActionForPlayer(owner, ENTRY, 'unlock').ok, true);
   assert.equal(applyDoorActionForPlayer(owner, ENTRY, 'open').ok, true);
   assert.equal(stateOf(other, ENTRY).open, true);
   const locked = applyDoorActionForPlayer(owner, ENTRY, 'lock');
@@ -164,13 +164,8 @@ test('locking closes an open door for everyone in the instance', () => {
   assert.equal(doorBroadcast(locked.state).locked, true);
 });
 
-test('housekeeping starts locked and needs staff or a key to enter', () => {
-  const id = housekeepingDoorId(7);
-  const state = stateOf(other, id);
-  assert.equal(state.locked, true);
-  assert.equal(applyDoorActionForPlayer(other, id, 'enter').ok, false);
-  assert.equal(applyDoorActionForPlayer(admin, id, 'unlock').ok, true);
-  assert.equal(applyDoorActionForPlayer(other, id, 'enter').ok, true);
+test('the legacy housekeeping door no longer exists on residential floors', () => {
+  assert.equal(isKnownDoorId(housekeepingDoorId(7)), false);
 });
 
 test('public lobby doors are open to everyone and lockable only by staff', () => {
@@ -212,7 +207,7 @@ test('unknown or malformed door ids never reach the table', () => {
   assert.equal(applyDoorActionForPlayer(owner, 'suite-entry:abc', 'open').ok, false);
   assert.equal(applyDoorActionForPlayer(owner, 'lobby:nowhere', 'open').ok, false);
   assert.equal(applyDoorActionForPlayer(owner, 'window:1', 'open').ok, false);
-  assert.equal(applyDoorActionForPlayer(owner, 'suite-entry:402', 'explode').ok, false);
+  assert.equal(applyDoorActionForPlayer(owner, 'suite-entry:301', 'explode').ok, false);
   assert.equal(
     db.prepare("SELECT COUNT(*) AS n FROM door_states WHERE door_id IN ('suite-entry:999','window:1')").get().n,
     0
