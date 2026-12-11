@@ -1,213 +1,119 @@
 /**
- * Floors 3–9 acceptance tests.
- *
- * Seven residential floors on one 124 × 124 m plate: a central lift core, a
- * continuous public loop, suites around it, one approved amenity per floor,
- * and a private multiplayer shell for every suite. Suite numbering and the
- * 14 × 14 m room plan are preserved, and a saved redesign survives a reload.
+ * FRIENDR L3-L9 acceptance tests: identical 80 x 80 floors and 140 empty lofts.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import {mkdtempSync} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+process.env.LOFTLIFE_DATA_DIR=mkdtempSync(path.join(os.tmpdir(),'friendr-residential-'));
+import {HOTEL_FLOORS,approvedSuiteNumbers,roomNumbersForFloor} from '../../shared/hotel-layout.mjs';
+import {levelByNumber,levelPlates,roomPlanFor,suiteEntryPoint,suiteStandPoint,suiteNumbersOnLevel} from '../../shared/resort-architecture.mjs';
+import {arrivalShellForLevel,routeBetween,shellAt,shellById,shellCanEnter,shellForDoor,suiteShellForRoom} from '../../shared/meridian-shells.mjs';
+const {db}=await import('../../server/db.mjs');
+const {getShellDesign,publishShellDesign}=await import('../../server/meridianDesigns.mjs');
+const loungeId=floor=>`meridian.l${floor}.residential-loop-${floor}`;
 
-process.env.LOFTLIFE_DATA_DIR = mkdtempSync(path.join(os.tmpdir(), 'loftlife-residential-floors-'));
-
-import {
-  HOTEL_FLOORS,
-  approvedSuiteNumbers,
-  roomNumbersForFloor,
-  skyPenthouseNumbers,
-} from '../../shared/hotel-layout.mjs';
-import {
-  BUILDING_BOUNDS,
-  CORES,
-  RESIDENTIAL_ANNEXES,
-  allSuiteNumbers,
-  levelByNumber,
-  levelPlates,
-  levelSpaces,
-  liftBanksForLevel,
-  roomPlanFor,
-  suiteEntryPoint,
-  suiteNumbersOnLevel,
-  suiteStandPoint,
-} from '../../shared/resort-architecture.mjs';
-import {
-  arrivalShellForLevel,
-  routeBetween,
-  shellAt,
-  shellById,
-  shellCanEnter,
-  shellForDoor,
-  suiteShellForRoom,
-} from '../../shared/meridian-shells.mjs';
-const { db } = await import('../../server/db.mjs');
-const { getShellDesign, publishShellDesign } = await import('../../server/meridianDesigns.mjs');
-
-const LOOP = (floor) => `meridian.l${floor}.residential-loop-${floor}`;
-
-test('floors 3–9 are seven 124 m square plates with a central core', () => {
-  assert.deepEqual(HOTEL_FLOORS, [3, 4, 5, 6, 7, 8, 9]);
-  for (const floor of HOTEL_FLOORS) {
-    const level = levelByNumber(floor);
-    const plates = levelPlates(level);
-    assert.equal(plates.length, 1, `level ${floor} is one plate`);
-    assert.deepEqual(plates[0], { x: -62, z: -62, w: 124, d: 124 }, `level ${floor} footprint`);
-    assert.ok(plates[0].x >= BUILDING_BOUNDS.x && plates[0].z >= BUILDING_BOUNDS.z);
-    const core = CORES['lift-bank-a'];
-    assert.ok(core, 'Bank A exists');
-    assert.ok(core.x >= plates[0].x && core.x + core.w <= plates[0].x + plates[0].w, `level ${floor} core fits`);
-    assert.ok(core.z >= plates[0].z && core.z + core.d <= plates[0].z + plates[0].d);
-    assert.ok(level.cores.includes('lift-bank-a'));
-    assert.ok(level.cores.includes('lift-bank-b'));
-    assert.ok(liftBanksForLevel(floor).length >= 2, `level ${floor} has two lift banks`);
-  }
-});
-
-test('the public loop is continuous on every floor and the core is not a room', () => {
-  for (const floor of HOTEL_FLOORS) {
-    const loop = shellById(LOOP(floor));
-    assert.ok(loop, `level ${floor} loop shell`);
-    assert.ok(loop.parts.length >= 4, `level ${floor} loop is made of linked parts`);
-    // Walk the centre line of all four sides; every sample is inside the loop.
-    const samples = [];
-    for (let t = -46; t <= 46; t += 2) {
-      samples.push([t, -46], [t, 46], [-46, t], [46, t]);
-    }
-    for (const [x, z] of samples) {
-      assert.equal(shellAt(floor, x, z)?.id, loop.id, `level ${floor} loop is continuous at ${x},${z}`);
-    }
-    assert.equal(levelByNumber(floor).spaces.some((space) => space.kind === 'suite' && space.rect.x <= 0 && space.rect.x + space.rect.w >= 0 && space.rect.z <= 0 && space.rect.z + space.rect.d >= 0), false, `level ${floor} core is not a suite`);
-  }
-});
-
-test('suite inventory preserves 281 approved suites and adds 24 Sky Penthouses', () => {
-  assert.equal(approvedSuiteNumbers().length, 281);
-  assert.equal(skyPenthouseNumbers().length, 24);
-  assert.equal(allSuiteNumbers().length, 305);
-  assert.equal(new Set(allSuiteNumbers()).size, 305, 'no suite number is allocated twice');
-
-  for (const floor of [3, 4, 5, 6, 7, 8]) {
-    const expected = floor === 7 ? 46 : 47;
-    const numbers = suiteNumbersOnLevel(floor);
-    assert.equal(numbers.length, expected, `level ${floor} suites`);
-    assert.deepEqual(numbers, roomNumbersForFloor(floor));
-  }
-  for (const number of roomNumbersForFloor(9)) {
-    assert.ok(skyPenthouseNumbers().includes(number), `${number} is a Sky Penthouse`);
-  }
-  assert.equal(roomNumbersForFloor(9).length, 24);
-});
-
-test('every suite is a 14 × 14 m room with an entry and a loop stand point', () => {
-  for (const floor of HOTEL_FLOORS) {
-    const loop = shellById(LOOP(floor));
-    for (const number of suiteNumbersOnLevel(floor)) {
-      const plan = roomPlanFor(number);
-      assert.equal(plan.width, 14, `suite ${number} width`);
-      assert.equal(plan.depth, 14, `suite ${number} depth`);
-
-      const shell = suiteShellForRoom(number);
-      assert.ok(shell, `suite ${number} shell`);
-      assert.equal(shell.rect.w, 14);
-      assert.equal(shell.rect.d, 14);
-      assert.equal(shell.level, floor);
-
-      const entry = suiteEntryPoint(number);
-      const stand = suiteStandPoint(number);
-      assert.equal(shellAt(floor, entry.x, entry.z)?.id, shell.id, `suite ${number} entry is inside the suite`);
-      assert.equal(shellAt(floor, stand.x, stand.z)?.id, loop.id, `suite ${number} opens onto the loop`);
-      assert.ok(shell.exits.some((exit) => exit.to === loop.id || exit.to === loop.id), `suite ${number} returns to the loop`);
+test('L3-L9 are seven identical 80 x 80 floors with 20 loft doors each',()=>{
+  assert.deepEqual(HOTEL_FLOORS,[3,4,5,6,7,8,9]);
+  for(const floor of HOTEL_FLOORS){
+    const level=levelByNumber(floor);
+    assert.deepEqual(levelPlates(level),[{x:-40,z:-40,w:80,d:80}]);
+    assert.equal(suiteNumbersOnLevel(floor).length,20);
+    assert.equal(roomNumbersForFloor(floor).length,20);
+    assert.ok(level.spaces.some(space=>space.id===`residential-loop-${floor}`));
+    const suites=level.spaces.filter(space=>space.kind==='suite');
+    assert.equal(suites.length,20);
+    assert.equal(suites.filter(space=>space.rect.x<0).length,10);
+    assert.equal(suites.filter(space=>space.rect.x>=0).length,10);
+    for(const suite of suites){
+      assert.equal(suite.rect.w*suite.rect.d,80);
+      assert.equal(suite.door.width,0.9);
     }
   }
 });
 
-test('each floor has its approved amenity, lounge and services', () => {
-  const expected = {
-    3: 'winter-garden',
-    4: 'reading-library',
-    5: 'residents-fitness',
-    6: 'sky-terrace',
-    7: 'residents-kitchen',
-    8: 'club-lounge',
-    9: 'sky-lounge',
-  };
-  for (const floor of HOTEL_FLOORS) {
-    const level = levelByNumber(floor);
-    assert.equal(level.annex.id, expected[floor], `level ${floor} designation`);
-    assert.ok(level.spaces.some((space) => space.id === `${expected[floor]}-${floor}`));
-    assert.ok(level.spaces.some((space) => space.id === `residents-lounge-${floor}`));
-    assert.ok(level.spaces.some((space) => space.id === `service-west-${floor}`));
-    assert.ok(level.spaces.some((space) => space.id === `service-east-${floor}`));
-    assert.ok(RESIDENTIAL_ANNEXES[floor]);
+test('the inventory is exactly 140 unique lofts with stable FRIENDR labels',()=>{
+  assert.equal(approvedSuiteNumbers().length,140);
+  assert.equal(new Set(approvedSuiteNumbers()).size,140);
+  for(const floor of HOTEL_FLOORS){
+    const rooms=suiteNumbersOnLevel(floor);
+    assert.equal(rooms[0],`${floor}01`);
+    assert.equal(rooms[19],`${floor}20`);
+    assert.equal(levelByNumber(floor).spaces.filter(space=>space.kind==='suite').length,20);
   }
-  // Level 9 is the Sky Residences, not a copy of Level 8.
-  assert.ok(levelByNumber(9).spaces.some((space) => space.id === 'sky-lounge-9'));
-  assert.ok(!levelByNumber(9).spaces.some((space) => space.id === 'club-lounge-9'));
 });
 
-test('suite doors resolve to their own shell and back to the loop', () => {
-  for (const floor of HOTEL_FLOORS) {
-    for (const number of suiteNumbersOnLevel(floor)) {
-      const resolved = shellForDoor(`suite-entry:${number}`);
-      assert.equal(resolved.shell.id, `meridian.l${floor}.suite-${number}`);
-      assert.equal(resolved.from.id, LOOP(floor));
-      assert.equal(shellForDoor(`suite-entry:${number}`).shell.roomNumber, number);
-    }
-  }
-  assert.equal(shellForDoor('suite-entry:9999'), null);
-});
-
-test('suite access is owner-only and every floor routes to its lift arrival', () => {
-  const owner = { userId: 'u-suite-301', role: 'player', suiteNumber: '301' };
-  const resident = { userId: 'u-suite-302', role: 'player', suiteNumber: '302' };
-  const staff = { userId: 'u-staff', role: 'staff' };
-  const suite = shellById('meridian.l3.suite-301');
-  assert.equal(shellCanEnter(suite, owner), true);
-  assert.equal(shellCanEnter(suite, resident), false);
-  assert.equal(shellCanEnter(suite, staff), true);
-
-  for (const floor of HOTEL_FLOORS) {
-    const arrival = arrivalShellForLevel(floor);
-    assert.ok(arrival, `level ${floor} arrival`);
-    assert.ok(routeBetween(arrival.id, LOOP(floor)), `level ${floor} arrival reaches the loop`);
-    for (const number of suiteNumbersOnLevel(floor)) {
-      const route = routeBetween(arrival.id, suiteShellForRoom(number).id);
-      assert.ok(route && route.length >= 2, `${number} is reachable from the lift`);
+test('each private loft has an empty 8 x 10 interior and a 12-player shell',()=>{
+  for(const floor of HOTEL_FLOORS){
+    for(const number of suiteNumbersOnLevel(floor)){
+      const plan=roomPlanFor(number);
+      assert.equal(plan.width,8);
+      assert.equal(plan.depth,10);
+      assert.equal(plan.area,80);
+      assert.equal(plan.type.id,'empty-loft');
+      assert.deepEqual(plan.zones,[]);
+      assert.deepEqual(plan.fixtures,[]);
+      const shell=suiteShellForRoom(number);
+      assert.ok(shell);
+      assert.equal(shell.capacity,12);
+      assert.equal(shell.roomId,`L${floor}-R${Number(number.slice(1))}`);
+      assert.equal(shell.rect.w*shell.rect.d,80);
+      assert.equal(shell.access.mode,'owner');
+      assert.equal(shell.private,true);
     }
   }
 });
 
-test('a saved suite redesign persists and does not touch its neighbour', () => {
-  db.prepare(
-    `INSERT INTO users (id, handle, email, password_hash, role, created_at)
-     VALUES (?, ?, ?, 'x', 'staff', ?)`
-  ).run('u_floor_staff', 'floor_staff', 'floor_staff@example.test', Date.now());
-  const staff = { id: 'u_floor_staff', role: 'staff' };
-
-  for (const floor of HOTEL_FLOORS) {
-    const [number, neighbour] = suiteNumbersOnLevel(floor);
-    const shellId = suiteShellForRoom(number).id;
-    const neighbourBefore = getShellDesign(suiteShellForRoom(neighbour).id);
-    const before = getShellDesign(shellId);
-    const published = publishShellDesign(shellId, {
-      materials: { floor: 'veined_marble', wall: 'ink' },
-      lighting: { mood: 'night', lux: 90 },
-      furniture: ['king_bed', 'reading_chair'],
-      features: ['ensuite', 'window_wall'],
-    }, staff, { expectedRevision: before.revision });
-    assert.equal(published.revision, before.revision + 1, `suite ${number} redesign saves`);
-
-    const reloaded = getShellDesign(shellId);
-    assert.equal(reloaded.revision, published.revision, `suite ${number} redesign persists`);
-    assert.equal(reloaded.materials.floor, 'veined_marble');
-    assert.equal(reloaded.materials.wall, 'ink');
-    assert.equal(reloaded.lighting.mood, 'night');
-    assert.equal(reloaded.lighting.lux, 90);
-    assert.deepEqual(reloaded.furniture, published.furniture);
-    assert.ok(reloaded.furniture.includes('king_bed'));
-    assert.deepEqual(getShellDesign(suiteShellForRoom(neighbour).id), neighbourBefore, `suite ${neighbour} unchanged`);
+test('loft doors resolve to the private shell and open onto the shared lounge',()=>{
+  for(const floor of HOTEL_FLOORS){
+    const lounge=shellById(loungeId(floor));
+    assert.ok(lounge);
+    assert.equal(lounge.capacity,969);
+    assert.equal(shellAt(floor,0,0)?.id,lounge.id);
+    for(const number of suiteNumbersOnLevel(floor)){
+      const shell=suiteShellForRoom(number);
+      const entry=suiteEntryPoint(number);
+      const stand=suiteStandPoint(number);
+      assert.equal(shellAt(floor,entry.x,entry.z)?.id,shell.id);
+      assert.equal(shellAt(floor,stand.x,stand.z)?.id,lounge.id);
+      const door=shellForDoor(`suite-entry:${number}`);
+      assert.equal(door.shell.id,shell.id);
+      assert.equal(door.from.id,lounge.id);
+    }
   }
+});
+
+test('the eight lift entrances lead to the right residential arrival floors',()=>{
+  for(const floor of HOTEL_FLOORS){
+    const arrival=arrivalShellForLevel(floor);
+    assert.equal(arrival.id,loungeId(floor));
+    for(const number of suiteNumbersOnLevel(floor)){
+      const route=routeBetween(arrival.id,suiteShellForRoom(number).id);
+      assert.ok(route&&route.length>=2);
+    }
+  }
+});
+
+test('loft access is owner-only and staff can administer a shell',()=>{
+  const shell=suiteShellForRoom('301');
+  assert.equal(shellCanEnter(shell,{userId:'owner-301',suiteNumber:'301',suiteFloor:3}),true);
+  assert.equal(shellCanEnter(shell,{userId:'another-player',suiteNumber:'302',suiteFloor:3}),false);
+  assert.equal(shellCanEnter(shell,{userId:'staff',role:'staff'}),true);
+});
+
+test('a loft design saves independently while the default remains empty',()=>{
+  db.prepare(`INSERT INTO users (id,handle,email,password_hash,role,created_at) VALUES (?,?,?,?,?,?)`)
+    .run('friendr_staff','friendr_staff','friendr_staff@example.test','x','staff',Date.now());
+  const staff={id:'friendr_staff',role:'staff'};
+  const shell=suiteShellForRoom('301');
+  const neighbour=suiteShellForRoom('302');
+  const before=getShellDesign(shell.id);
+  const neighbourBefore=getShellDesign(neighbour.id);
+  assert.deepEqual(before.furniture,[]);
+  assert.deepEqual(before.features,[]);
+  const saved=publishShellDesign(shell.id,{materials:{floor:'veined_marble',wall:'ink'},lighting:{mood:'night',lux:90},furniture:[],features:[]},staff,{expectedRevision:before.revision});
+  assert.equal(saved.revision,before.revision+1);
+  assert.deepEqual(getShellDesign(shell.id).furniture,[]);
+  assert.deepEqual(getShellDesign(neighbour.id),neighbourBefore);
 });
