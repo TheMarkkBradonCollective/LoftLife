@@ -4030,7 +4030,7 @@ export function buildMeridianGallery(): HotelHallwayHandles {
       const x = liftXs[i];
       const z = side === 'south' ? 37.0 : -37.0;
       const id = side === 'south' ? `E${i + 1}` : `E${i + 5}`;
-      const builtLift = buildLiftBank({ x, z, ry: side === 'north' ? Math.PI : 0, cars: 1, label: id });
+      const builtLift = buildLiftBank({ x, z, ry: 0, cars: 1, label: id });
       group.add(builtLift.group);
       elevators.push({ id, group: builtLift.group, doors: builtLift.doors, pos: { x, z } });
       blockers.push({ x, z, hw: 1.05, hd: 1.0 });
