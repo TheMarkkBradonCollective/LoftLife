@@ -7,7 +7,9 @@ import type {
 } from './types';
 import { EXPANSION_CATALOG } from './catalogExpansion';
 
-export const GRID_SIZE = 14; // 14 x 14m FRIENDR Meridian Penthouse Suite
+export const GRID_SIZE = 10; // Furniture grid depth; retained for saved placement compatibility.
+export const ROOM_WIDTH = 8;
+export const ROOM_DEPTH = 10;
 export const PLAYER_SUITE_NUMBER = '402';
 export const PLAYER_SUITE_FLOOR = 4;
 
@@ -82,7 +84,14 @@ export const OUTFIT_COLORS = [
 export const ROOM_PRESETS: RoomPreset[] = [
   {
     id: 'cozy_studio',
-    name: 'Grand Suite 402',
+    name: 'Loft Room',
+    surfaces: { floor: 'terrazzo', wall: 'warm_chalk' },
+    mood: 'morning',
+    items: [],
+  },
+  {
+    id: 'legacy_cozy_studio',
+    name: 'Legacy Cozy Studio',
     surfaces: { floor: 'oak_parquet', wall: 'warm_chalk' },
     mood: 'morning',
     items: [

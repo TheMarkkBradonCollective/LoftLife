@@ -261,56 +261,60 @@ test('a shut leaf still lets the player reach its approach, and blocks only the 
   assert.equal(api.doorsBlockPoint([slot.doorRig], slot.x, slot.z, 0.28), false);
 });
 
-test('a guest suite exit is physically reachable and crosses through the doorway', () => {
-  const items = [];
-  const walkable = (open) => (x, z) => api.isWorldPosWalkable(x, z, items, 0.28, open, true);
-  const spawn = { x: -5.85, z: 5 };
-  const center = { x: -7, z: 5 };
+test('the foundation room exit is reachable through its centered south doorway', () => {
+  const walkable = (open) => (x, z) => api.isWorldPosWalkable(x, z, [], 0.28, open);
+  const spawn = { x: 0, z: 4.1 };
+  const center = { x: 0, z: 5 };
 
   for (const open of [true, false]) {
     const isWalkable = walkable(open);
     const approach = resolveDoorApproach({
       doorId: 'suite-entry:402',
-      player: { x: -2, z: 3 },
+      player: spawn,
       isWalkable,
       center,
       range: 3.2,
     });
     assert.ok(approach, `open=${open}: an in-room approach exists`);
-    assert.ok(approach.x > -6.75, `open=${open}: approach is inside the room`);
-
+    assert.ok(approach.z < 5, `open=${open}: approach remains inside the room`);
     const route = findInteriorPath(spawn, { x: approach.x, z: approach.z }, isWalkable);
-    assertAxisRoute(spawn, route, isWalkable, `suite exit open=${open}`);
+    assertAxisRoute(spawn, route, isWalkable, `foundation exit open=${open}`);
   }
 
-  // With the door open the avatar can reach the walk-through trigger band.
   const openWalk = walkable(true);
-  let point = { x: -6.2, z: 5 };
+  let point = { ...spawn };
   let crossed = false;
   for (let i = 0; i < 40; i++) {
-    if (!openWalk(point.x - 0.05, point.z)) break;
-    point = { x: point.x - 0.05, z: point.z };
-    if (point.x < -6.9 && Math.abs(point.z - 5) < 0.56) crossed = true;
+    if (!openWalk(point.x, point.z + 0.05)) break;
+    point = { x: point.x, z: point.z + 0.05 };
+    if (point.z > 5.2 && Math.abs(point.x) < 1.7) crossed = true;
   }
   assert.equal(crossed, true, 'the open doorway reaches the exit trigger band');
 
-  // With it shut the same approach is held inside the room.
   const shutWalk = walkable(false);
-  let shutPoint = { x: -6.2, z: 5 };
+  let shutPoint = { ...spawn };
   for (let i = 0; i < 40; i++) {
-    if (!shutWalk(shutPoint.x - 0.05, shutPoint.z)) break;
-    shutPoint = { x: shutPoint.x - 0.05, z: shutPoint.z };
+    if (!shutWalk(shutPoint.x, shutPoint.z + 0.05)) break;
+    shutPoint = { x: shutPoint.x, z: shutPoint.z + 0.05 };
   }
-  assert.ok(shutPoint.x > -6.9, `the closed leaf keeps the player inside (x=${shutPoint.x.toFixed(2)})`);
+  assert.ok(shutPoint.z <= 4.75, 'the closed leaf keeps the player inside');
 });
 
-test('the suite doorway collision uses the body radius, not a fixed rectangle', () => {
-  const wide = (x, z) => api.isWorldPosWalkable(x, z, [], 0.4, true, true);
-  const narrow = (x, z) => api.isWorldPosWalkable(x, z, [], 0.25, true, true);
-  assert.equal(narrow(-7.0, 5.0), true, 'the doorway centre is open');
-  assert.equal(wide(-7.0, 5.0), true, 'a wide body still fits the centre');
-  assert.equal(narrow(-7.0, 5.35), true, 'a narrow body clears the jamb');
-  assert.equal(wide(-7.0, 5.35), false, 'a wide body is stopped by the jamb');
+test('the foundation room is 8 units wide and 10 units deep', () => {
+  const walkable = (x, z) => api.isWorldPosWalkable(x, z, [], 0.25, false);
+  assert.equal(walkable(3.7, 0), true, 'inside the east wall');
+  assert.equal(walkable(4.0, 0), false, 'outside the 8-unit width');
+  assert.equal(walkable(0, 4.6), true, 'inside the south wall before the doorway');
+  assert.equal(walkable(0, 5.2), false, 'outside the 10-unit depth when the door is shut');
+});
+
+test('the 0.90m centered doorway uses body radius rather than a fixed rectangle', () => {
+  const wide = (x, z) => api.isWorldPosWalkable(x, z, [], 0.4, true);
+  const narrow = (x, z) => api.isWorldPosWalkable(x, z, [], 0.25, true);
+  assert.equal(narrow(0, 5), true, 'the doorway centre is open');
+  assert.equal(wide(0, 5), true, 'a wide body still fits the centre');
+  assert.equal(narrow(0.25, 5), true, 'a narrow body clears the 0.90m opening');
+  assert.equal(wide(0.25, 5), false, 'a wider body is stopped by the jamb');
 });
 
 test('shared interaction points equal the coordinates the builders actually create', () => {

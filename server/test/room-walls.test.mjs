@@ -12,7 +12,7 @@ import {
   wallItemTransform,
 } from '../../shared/room-walls.mjs';
 
-const GRID = 14;
+const GRID = 10;
 
 test('all four walls exist and each has a usable transform', () => {
   assert.deepEqual(WALL_SIDES, ['north', 'east', 'south', 'west']);
@@ -54,29 +54,19 @@ test('wall axes: north/south use gx, east/west use gz', () => {
   assert.equal(wallAxis('west'), 'z');
 });
 
-test('windows and the suite door reject overlapping wall furniture', () => {
-  // West: window 3..10, door 11..13.
-  assert.equal(wallAllowsPlacement('west', 3, 2, GRID), false);
-  assert.equal(wallAllowsPlacement('west', 11, 2, GRID), false);
-  assert.equal(wallAllowsPlacement('west', 0, 3, GRID), true);
-  assert.equal(wallAllowsPlacement('west', 2, 0.5, GRID), true);
-  assert.equal(wallAllowsPlacement('west', 3, 0.5, GRID), false, 'edge of the glazing is covered');
-
-  // South: window 3..10 only.
+test('only the centered two-unit south doorway rejects overlapping wall furniture', () => {
   assert.equal(wallAllowsPlacement('south', 3, 2, GRID), false);
-  assert.equal(wallAllowsPlacement('south', 9, 2, GRID), false);
-  assert.equal(wallAllowsPlacement('south', 10, 2, GRID), true);
+  assert.equal(wallAllowsPlacement('south', 4, 2, GRID), false);
   assert.equal(wallAllowsPlacement('south', 0, 3, GRID), true);
-  assert.equal(wallAllowsPlacement('south', 11, 2, GRID), true);
-
-  // North and east are solid all the way across.
-  assert.equal(wallAllowsPlacement('north', 0, 6, GRID), true);
-  assert.equal(wallAllowsPlacement('east', 5, 3, GRID), true);
+  assert.equal(wallAllowsPlacement('south', 6, 2, GRID), true);
+  for (const wall of ['north', 'east', 'west']) {
+    assert.equal(wallAllowsPlacement(wall, 3, 2, GRID), true, `${wall} is solid`);
+  }
 });
 
 test('wall placement stays on the wall', () => {
   assert.equal(wallAllowsPlacement('north', -1, 2, GRID), false);
-  assert.equal(wallAllowsPlacement('north', 13, 2, GRID), false);
+  assert.equal(wallAllowsPlacement('north', 9, 2, GRID), false);
   assert.equal(wallAllowsPlacement('east', 0, GRID, GRID), true);
   assert.equal(wallAllowsPlacement('east', 0, GRID + 1, GRID), false);
 });
@@ -85,7 +75,8 @@ test('openings never cover the walls that must stay solid', () => {
   assert.deepEqual(WALL_OPENINGS.north, []);
   assert.deepEqual(WALL_OPENINGS.east, []);
   assert.ok(WALL_OPENINGS.south.length > 0);
-  assert.ok(WALL_OPENINGS.west.some((o) => o.kind === 'door'));
+  assert.deepEqual(WALL_OPENINGS.west, []);
+  assert.deepEqual(WALL_OPENINGS.south, [{ from: 4, to: 6, kind: 'door' }]);
 });
 
 test('legacy saved walls normalise to north; unknown sides are safe', () => {
@@ -95,7 +86,7 @@ test('legacy saved walls normalise to north; unknown sides are safe', () => {
 });
 
 test('clampWallStart keeps the full item span on the wall', () => {
-  assert.equal(clampWallStart('north', 20, 2, GRID), 12);
+  assert.equal(clampWallStart('north', 20, 2, GRID), 8);
   assert.equal(clampWallStart('north', -4, 2, GRID), 0);
   assert.equal(clampWallStart('north', 5, 2, GRID), 5);
 });

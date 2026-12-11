@@ -22,19 +22,14 @@ export const WALL_ROT_STEPS = { north: 0, east: 3, south: 2, west: 1 };
 
 /**
  * Openings measured in 1 m grid tiles along the wall.
- * The west wall keeps the existing panoramic window (3..10) and suite door
- * (11..13); the south wall gets a matching window (3..10) so the room has
- * glazing on two sides. North and east stay solid for wall decor.
+ * The south wall has one centered 2-unit entry door. The other walls are solid.
  * @type {Record<WallSide, {from: number, to: number, kind: 'window'|'door'}[]>}
  */
 export const WALL_OPENINGS = {
   north: [],
   east: [],
-  south: [{ from: 3, to: 10, kind: 'window' }],
-  west: [
-    { from: 3, to: 10, kind: 'window' },
-    { from: 11, to: 13, kind: 'door' },
-  ],
+  south: [{ from: 4, to: 6, kind: 'door' }],
+  west: [],
 };
 
 /**
@@ -65,7 +60,7 @@ export function wallAxis(wall) {
  * @param {number} span width in tiles
  * @param {number} [gridSize]
  */
-export function wallAllowsPlacement(wall, start, span, gridSize = 14) {
+export function wallAllowsPlacement(wall, start, span, gridSize = 10) {
   if (!Number.isFinite(start) || !Number.isFinite(span) || span <= 0) return false;
   if (start < 0 || start + span > gridSize + 0.001) return false;
   const end = start + span;
@@ -83,7 +78,7 @@ export function wallAllowsPlacement(wall, start, span, gridSize = 14) {
  */
 export function wallItemTransform(input) {
   const wall = normalizeWallSide(input.wall);
-  const gridSize = Number.isFinite(input.gridSize) ? Number(input.gridSize) : 14;
+  const gridSize = Number.isFinite(input.gridSize) ? Number(input.gridSize) : 10;
   const span = Number.isFinite(input.span) ? Number(input.span) : 1;
   const start = Number.isFinite(input.start) ? Number(input.start) : 0;
   const height = Number.isFinite(input.height) ? Number(input.height) : 1.85;
@@ -109,7 +104,7 @@ export function wallItemTransform(input) {
  * @param {number} span
  * @param {number} [gridSize]
  */
-export function clampWallStart(wall, start, span, gridSize = 14) {
+export function clampWallStart(wall, start, span, gridSize = 10) {
   const max = Math.max(0, gridSize - span);
   return Math.max(0, Math.min(max, start));
 }
@@ -122,7 +117,7 @@ export function clampWallStart(wall, start, span, gridSize = 14) {
  * @param {number} [gridSize]
  * @returns {WallSide}
  */
-export function nearestWall(x, z, gridSize = 14) {
+export function nearestWall(x, z, gridSize = 10) {
   const half = gridSize / 2;
   const distances = [
     { wall: /** @type {WallSide} */ ('north'), d: Math.abs(z + half) },

@@ -55,7 +55,7 @@ img = Image.new("RGB", (W, H), BG)
 d = ImageDraw.Draw(img)
 
 d.text((130, 46), "THE PROMENADE  -  ELEVATOR", font=font(30, True), fill=INK)
-d.text((130, 92), "One car, 11 x 6, cap 10. The door is 4 wide, the same as the lift doors on the floors.",
+d.text((130, 92), "One car, 11 x 6, cap 10. The door is 2 wide, the same as the lift doors on the floors.",
        font=font(17), fill=GREY)
 d.text((130, 118), "Eleven lifts in four banks. The chart shows which bank stops at which floor.",
        font=font(17), fill=GREY)
@@ -64,10 +64,10 @@ d.text((950, 58), "BLUEPRINTS", font=font(15, True), fill=(150, 146, 136), ancho
 # --- the car: walls, door, panel --------------------------------------
 box(d, 0, 0, 11, 6, fill=F_FLOOR, outline=WALL, width=6)
 
-# door: 4 wide, centred in the south wall. Two leaves, closed.
-d.rectangle([px(3.5), py(5.6), px(7.5), py(6.4)], fill=BG)
-d.line([px(3.5), py(6), px(5.4), py(6)], fill=INK, width=3)
-d.line([px(5.6), py(6), px(7.5), py(6)], fill=INK, width=3)
+# door: 2 wide, centred in the south wall. Two leaves, closed.
+d.rectangle([px(4.5), py(5.6), px(6.5), py(6.4)], fill=BG)
+d.line([px(4.5), py(6), px(5.4), py(6)], fill=INK, width=3)
+d.line([px(5.6), py(6), px(6.5), py(6)], fill=INK, width=3)
 
 # panel: a thin box on the wall line, just east of the door
 d.rectangle([px(7.9), py(5.6), px(8.7), py(6.4)], fill=BG)
@@ -109,7 +109,7 @@ d.text((130, y + 32), "E5-E8 start at L3 and stop at L9. E10 and E11 only run be
 ny = y + 74
 notes = [
     "The car is a room that moves: 11 x 6, 66 square units, 10 players.",
-    "The door is 4 wide and sits in the middle of one long wall. Every floor page uses the same 4.",
+    "The door is 2 wide and sits in the middle of one long wall. Every floor page uses the same 2.",
     "The panel is a thin box on the wall line, next to the door. Players pick a floor there.",
     "10 players stand in the car. A full car leaves 10 players behind.",
     "4 cars in the lobby move 40 players a trip. A full L1 is 1,450 players.",
@@ -122,7 +122,7 @@ for line in notes:
 ny = draw_facts(d, 130, ny + 14, [
     ("Car", "11 x 6 units, 66 square units"),
     ("Capacity", "10 players, 6.6 square units each"),
-    ("Door", "4 wide, double sliding, centred on one long wall"),
+    ("Door", "2 wide, double sliding, centred on one long wall"),
     ("Panel", "Thin box on the wall line, next to the door"),
     ("Banks", "E1-E4, E5-E8, E10, E11"),
     ("Stops", "E1-E4: LL to roof. E5-E8: L3 to L9 only. E10, E11: L1 and L2"),

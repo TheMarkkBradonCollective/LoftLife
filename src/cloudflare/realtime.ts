@@ -45,7 +45,7 @@ import {
   isDoorbellRoomNumber,
 } from '../../shared/doorbell-rules.mjs';
 import { handleEdgeMedia, type EdgeMediaPlayer } from './media';
-import { LOCAL_CHAT_RANGES, isSameScene } from '../../shared/presence.mjs';
+import { LOCAL_CHAT_RANGES, isSameScene, sameLocationBucket } from '../../shared/presence.mjs';
 import {
   arrivalShellForLevel,
   exitSpawnFor,
@@ -1126,6 +1126,19 @@ export class LoftLifeRealtime {
           next.z = next.shellSpawn.z;
           if (Number.isFinite(next.shellSpawn.yaw)) next.yaw = Number(next.shellSpawn.yaw);
           next.shellSpawn = null;
+        }
+        // FRIENDR's foundation room is a single 8×10 location capped at 12.
+        // Check the Durable Object roster before accepting the room pose.
+        if ((next.location === 'room' || next.location === 'resident_room') && !next.shell && !sameLocationBucket(player, next)) {
+          const occupants = new Set(
+            this.players(next.instanceId)
+              .filter((other) => other.userId !== next.userId && sameLocationBucket(next, other))
+              .map((other) => other.userId)
+          ).size;
+          if (occupants >= 12) {
+            error(ws, 'location_full', 'This room is full (12/12).');
+            return;
+          }
         }
         if (!next.positioned || shellChanged || now - Number(next.joinedAt ?? 0) < SPAWN_GRACE_MS) {
           // The client owns its spawn point (TheCity arrival is at the airport,

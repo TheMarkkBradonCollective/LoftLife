@@ -48,6 +48,23 @@ export function isSameScene(a, b) {
   return true;
 }
 
+/**
+ * Compare players for a location occupancy bucket. Unlike isSameScene this
+ * treats two unnumbered foundation-room records as the same room.
+ */
+export function sameLocationBucket(a, b) {
+  if (!a || !b) return false;
+  const aShell = String(a.shell ?? '');
+  const bShell = String(b.shell ?? '');
+  if (aShell || bShell) return aShell !== '' && aShell === bShell;
+  const aLocation = String(a.location ?? '');
+  const bLocation = String(b.location ?? '');
+  if (aLocation !== bLocation) return false;
+  if (normalizedFloor(a.floor) !== normalizedFloor(b.floor)) return false;
+  if (SUITE_LOCATIONS.has(aLocation)) return String(a.room ?? '') === String(b.room ?? '');
+  return true;
+}
+
 /** The canonical networked shell of a presence record, or '' in the city. */
 export function sceneShell(record) {
   return String(record?.shell ?? '');

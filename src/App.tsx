@@ -46,7 +46,7 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { FirstLoginPassword } from './components/FirstLoginPassword';
 import { SocialPanel } from './hud/SocialPanel';
 import { PlayerCard } from './hud/PlayerCard';
-import { isSameScene } from '../shared/presence.mjs';
+import { sameLocationBucket } from '../shared/presence.mjs';
 import { levelForLocation, shellAt, shellById, suiteShellForRoom } from '../shared/meridian-shells.mjs';
 import type { BuildAssetDetails, BuildController, SocialIntent } from './hud/types';
 import {
@@ -110,7 +110,8 @@ import { BootScreen } from './brand/BootScreen';
 import {
   DEFAULT_AVATAR,
   getCatalogItem,
-  GRID_SIZE,
+  ROOM_WIDTH,
+  ROOM_DEPTH,
   HOTEL_RESIDENTS,
   PLAYER_SUITE_FLOOR,
   PLAYER_SUITE_NUMBER,
@@ -140,7 +141,7 @@ type LevelStyles = NonNullable<RoomSurfaceConfig['floors']>;
 const styleFloors = (surfaces: RoomSurfaceConfig, roomItems: PlacedItem[]): LevelStyles =>
   normalizeFloors(surfaces, roomItems) as LevelStyles;
 
-const STORAGE_KEY = 'loftlife_room_state_v1';
+const STORAGE_KEY = 'friendr_foundation_room_v1';
 
 /** Turn a flush piece around when its front is stored pointing at the wall. */
 function faceItemsIntoRoom(list: PlacedItem[]): PlacedItem[] {
@@ -153,7 +154,6 @@ function faceItemsIntoRoom(list: PlacedItem[]): PlacedItem[] {
   });
   return changed ? next : list;
 }
-const LEGACY_STORAGE_KEY = 'loftline_room_state_v1';
 // Copies kept when a device/account conflict is settled, so the losing side is
 // never destroyed. Local only; never uploaded.
 const ACCOUNT_BACKUP_KEY = 'loftlife_account_suite_backup_v1';
@@ -173,7 +173,7 @@ interface SavedState {
 function loadSavedState(storageKey = STORAGE_KEY): SavedState {
   try {
     const raw =
-      localStorage.getItem(storageKey) ?? (storageKey === STORAGE_KEY ? localStorage.getItem(LEGACY_STORAGE_KEY) : null);
+      localStorage.getItem(storageKey);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<SavedState>;
       if (Array.isArray(parsed.items) && parsed.surfaces && parsed.avatar) {
@@ -371,6 +371,12 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     setViewMode('isometric');
     session.enterCity();
   }, [devCaptureCity, session]);
+  // Enforce the clean-room world boundary even for legacy transitions
+  // initiated by elevators, stairs, saved deep links, or older UI callbacks.
+  useEffect(() => {
+    if (location !== 'room') setLocation('room');
+  }, [location]);
+
   const [hallwayFloor, setHallwayFloor] = useState<number>(() =>
     devCaptureFloor && [3, 4, 5, 6, 7, 8, 9].includes(devCaptureFloorNumber) ? devCaptureFloorNumber : playerSuiteFloor
   );
@@ -1525,114 +1531,16 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
 
   const handleChangeLocation = useCallback(
     (next: WorldLocation) => {
-      if (!gameplayAllowed && next !== 'room') {
-        showHint(MOBILE_GAMEPLAY_MESSAGE);
-        return;
-      }
-      // TheCity is under development. Hotel, rooms and the new amenities stay
-      // open; the gateway enforces the same rule server-side.
-      if (next === 'world' && !session.worldAccess.allowed) {
-        showHint(`${session.worldAccess.title} · ${session.worldAccess.message}`);
-        return;
-      }
-      sfx.playToggle(next === 'world');
-      setLocation(next);
-      setNpcChat(null);
       if (next !== 'room') {
-        setMode('walk');
-        setSelectedUid(null);
-        setPlacingCatalogId(null);
-        setMovingUid(null);
+        showHint('The world is being rebuilt from one room outward.');
+        return;
       }
-      if (next !== 'world') {
-        setCityMapOpen(false);
-      }
-      if (next === 'world') {
-        showHint(
-          touchDevice
-            ? 'Main City · Tap the street to walk · Tap the Hotel doors for Keycard / Intercom'
-            : 'Main City · Walk to Hotel Main Entrance & press E for Keycard / Guest Intercom'
-        );
-      } else if (next === 'lobby') {
-        showHint(
-          'FRIENDR Meridian · Arrival hall, reception, lobby bar, shops and the atrium lifts to every level'
-        );
-      } else if (next === 'casino') {
-        showHint(
-          'Entertainment Floor 2 · Theatre, nightclub, free-chip casino, cannabis lounge, arcade and live music'
-        );
-      } else if (next === 'marketplace') {
-        showHint(
-          'The Marketplace (B1) · Fashion Row, Beauty Row, Home & Living, the food hall and the metro concourse'
-        );
-      } else if (next === 'rooftop') {
-        showHint('The Roof · Pool, bar, lounge, cabanas, decks and sky garden');
-      } else if (next === 'food_court') {
-        showHint('Meridian Cafeteria · Service counters, shared seating and tray return');
-      } else if (next === 'restrooms') {
-        showHint('Public Restrooms · Women, men and a family/accessible room');
-      } else if (next === 'offices') {
-        showHint('Casino Offices · Security, managers, meeting room and the staff break room');
-      } else if (next === 'boutique') {
-        showHint('Meridian Boutique · Clothing racks, gifts and the fitting rooms');
-      } else if (next === 'airport') {
-        showHint('TheCity International Airport · Check in at a counter, clear security, then find your gate');
-      } else if (next === 'clothing_store') {
-        showHint('FRIENDR Threads · Browse racks and mannequins, then purchase at the checkout counter');
-      } else if (next === 'hallway') {
-        setActiveResident(null);
-        showHint(`Floor ${hallwayFloor} Hallway · Find a numbered suite door or ride the elevator`);
-      } else if (next === 'room') {
-        setActiveResident(null);
-        setHallwayFloor(playerSuiteFloor);
-        showHint(
-          touchDevice
-            ? `${roomName} (Suite ${playerSuiteNumber}) · Tap the West door for your Keycard`
-            : `${roomName} (Suite ${playerSuiteNumber}) · Walk to West door & press E for Keycard`
-        );
-      }
+      sfx.playToggle(false);
+      setLocation('room');
+      setNpcChat(null);
     },
-    [
-      gameplayAllowed,
-      hallwayFloor,
-      playerSuiteFloor,
-      playerSuiteNumber,
-      roomName,
-      session.worldAccess,
-      showHint,
-      touchDevice,
-    ]
+    [showHint]
   );
-
-  useEffect(() => {
-    if (!activeResident || activeResident.status !== 'Guest stay') return;
-    const live = session.guestLayouts.find((layout) => layout.userId === activeResident.id && !layout.reset);
-    if (!live) {
-      // A live layout is only sent when the guest room changes. Absence is not
-      // an eviction; wait for an explicit reset before leaving the room.
-      const reset = session.guestLayouts.some(
-        (layout) => layout.userId === activeResident.id && layout.reset
-      );
-      if (!reset) return;
-      setActiveResident(null);
-      setHallwayFloor(activeResident.floor);
-      setLocation('hallway');
-      showHint('That guest left. Their room has been reset.');
-      return;
-    }
-    setActiveResident((prev) => {
-      if (!prev || prev.id !== live.userId || prev.items === live.items) return prev;
-      return {
-        ...prev,
-        items: live.items,
-        mood: live.mood as LightingMood,
-        surfaces: {
-          floor: live.surfaces.floor as RoomSurfaceConfig['floor'],
-          wall: live.surfaces.wall as RoomSurfaceConfig['wall'],
-        },
-      };
-    });
-  }, [session.guestLayouts, activeResident, showHint]);
 
   const handleEnterGuestRoom = useCallback(() => {
     if (session.status !== 'guest') return;
@@ -2252,7 +2160,9 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           setHallwayFloor(floorForRoom(assignedRoom) || playerSuiteFloor);
           setLocation('room');
         } else {
-          setLocation('lobby');
+          // A clean-room account with no assigned suite still starts in the
+          // single foundational room; never fall back into the old Meridian.
+          setLocation('room');
         }
       }
       session.enterCity();
@@ -2511,8 +2421,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           const [ew, ed] = getEffectiveSize(it.catalogId, it.rot);
           return {
             ...it,
-            gx: Math.max(0, Math.min(GRID_SIZE - ew, it.gx + dx)),
-            gz: Math.max(0, Math.min(GRID_SIZE - ed, it.gz + dz)),
+            gx: Math.max(0, Math.min(ROOM_WIDTH - ew, it.gx + dx)),
+            gz: Math.max(0, Math.min(ROOM_DEPTH - ed, it.gz + dz)),
           };
         })
       );
@@ -2736,8 +2646,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       }
       const nextRot = ((selectedItem.rot + 1) % 4) as 0 | 1 | 2 | 3;
       const [ew, ed] = getEffectiveSize(selectedItem.catalogId, nextRot);
-      const clampedGx = snapGrid(Math.max(0, Math.min(selectedItem.gx, GRID_SIZE - ew)));
-      const clampedGz = snapGrid(Math.max(0, Math.min(selectedItem.gz, GRID_SIZE - ed)));
+      const clampedGx = snapGrid(Math.max(0, Math.min(selectedItem.gx, ROOM_WIDTH - ew)));
+      const clampedGz = snapGrid(Math.max(0, Math.min(selectedItem.gz, ROOM_DEPTH - ed)));
       const candidate = { ...selectedItem, gx: clampedGx, gz: clampedGz, rot: nextRot } as PlacedItem;
       delete candidate.yaw;
       if (
@@ -2794,8 +2704,8 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
       return {
         ...item,
         uid: `it_${stamp}_${index}`,
-        gx: Math.max(0, Math.min(GRID_SIZE - ew, item.gx + 1)),
-        gz: Math.max(0, Math.min(GRID_SIZE - ed, item.gz + 1)),
+        gx: Math.max(0, Math.min(ROOM_WIDTH - ew, item.gx + 1)),
+        gz: Math.max(0, Math.min(ROOM_DEPTH - ed, item.gz + 1)),
         groupId,
       };
     });
@@ -2921,14 +2831,14 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         prev.map((it) => {
           if (!targets.has(it.uid) || it.uid === primary.uid) return it;
           const [ew, ed] = getEffectiveSize(it.catalogId, it.rot);
-          if (axis === 'x') return { ...it, gx: Math.max(0, Math.min(GRID_SIZE - ew, primary.gx)) };
-          if (axis === 'z') return { ...it, gz: Math.max(0, Math.min(GRID_SIZE - ed, primary.gz)) };
+          if (axis === 'x') return { ...it, gx: Math.max(0, Math.min(ROOM_WIDTH - ew, primary.gx)) };
+          if (axis === 'z') return { ...it, gz: Math.max(0, Math.min(ROOM_DEPTH - ed, primary.gz)) };
           if (axis === 'center-x') {
             const centre = primary.gx + pw / 2 - ew / 2;
-            return { ...it, gx: Math.max(0, Math.min(GRID_SIZE - ew, centre)) };
+            return { ...it, gx: Math.max(0, Math.min(ROOM_WIDTH - ew, centre)) };
           }
           const centre = primary.gz + pd / 2 - ed / 2;
-          return { ...it, gz: Math.max(0, Math.min(GRID_SIZE - ed, centre)) };
+          return { ...it, gz: Math.max(0, Math.min(ROOM_DEPTH - ed, centre)) };
         })
       );
     },
@@ -3103,10 +3013,10 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           e.preventDefault();
           // Precision mode nudges by a quarter tile instead of a full one.
           const nudge = snap.grid ? SNAP_STEP : PRECISION_STEP;
-          const nudgeSnap = (value: number, max: number) =>
+          const nudgeSnap = (value: number, max: number, dimension: number) =>
             Math.max(
               0,
-              Math.min(max, snapPosition(value, GRID_SIZE, { snapping: snap.grid, step: PRECISION_STEP }))
+              Math.min(max, snapPosition(value, dimension, { snapping: snap.grid, step: PRECISION_STEP }))
             );
           let dx = 0;
           let dz = 0;
@@ -3120,14 +3030,14 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
           if (selectedCatalog.layer === 'wall') {
             // Wall items slide along their own wall: X on north/south, Z on east/west.
             if (wallAxis(selectedItem.wall ?? 'north') === 'z') {
-              nextGz = nudgeSnap(selectedItem.gz + dz, GRID_SIZE - selectedCatalog.size[0]);
+              nextGz = nudgeSnap(selectedItem.gz + dz, ROOM_DEPTH - selectedCatalog.size[0], ROOM_DEPTH);
             } else {
-              nextGx = nudgeSnap(selectedItem.gx + dx, GRID_SIZE - selectedCatalog.size[0]);
+              nextGx = nudgeSnap(selectedItem.gx + dx, ROOM_WIDTH - selectedCatalog.size[0], ROOM_WIDTH);
             }
           } else {
             const [ew, ed] = getEffectiveSize(selectedItem.catalogId, selectedItem.rot);
-            nextGx = nudgeSnap(selectedItem.gx + dx, GRID_SIZE - ew);
-            nextGz = nudgeSnap(selectedItem.gz + dz, GRID_SIZE - ed);
+            nextGx = nudgeSnap(selectedItem.gx + dx, ROOM_WIDTH - ew, ROOM_WIDTH);
+            nextGz = nudgeSnap(selectedItem.gz + dz, ROOM_DEPTH - ed, ROOM_DEPTH);
           }
 
           if (nextGx !== selectedItem.gx || nextGz !== selectedItem.gz) {
@@ -4016,7 +3926,7 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
     const self = { location, floor: presenceFloor, room: sceneRoom, shell: shellId };
     return session.remotePlayers.filter(
       (player) =>
-        isSameScene(self, player) ||
+        sameLocationBucket(self, player) ||
         // Riders on the bus are still in the city scene.
         (location === 'world' && player.location === 'transit')
     );
@@ -4215,10 +4125,17 @@ export default function App({ entry, onExitPlatform }: AppProps = {}) {
         nearbyLabel={proximityPrompt}
         locationTitle={locationTitle}
         locationSub={locationSub}
-        presence={
-          session.connection === 'connected'
-            ? Math.max(1, session.instance?.count ?? 1)
-            : (session.instance?.count ?? session.presenceOnline)
+        locationCount={
+          shellId && session.shellState?.shell === shellId
+            ? session.shellState.count
+            : new Set(remoteInThisScene.map((player) => player.userId)).size + 1
+        }
+        locationCapacity={
+          shellId && session.shellState?.shell === shellId
+            ? session.shellState.capacity
+            : location === 'room' || location === 'resident_room'
+              ? 12
+              : (session.instance?.capacity ?? 64)
         }
         connection={session.connection}
         online={session.status === 'online' || session.status === 'guest'}
