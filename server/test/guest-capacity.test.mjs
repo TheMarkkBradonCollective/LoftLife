@@ -2,10 +2,9 @@
  * Guest allocation audit.
  *
  * A short hotel stay temporarily borrows an unassigned FRIENDR loft vacancy. The building allows
- * MAX_GUEST_ROOMS (24) concurrent stays; this test proves the cap, that no two
- * stays share a room, that every borrowed room is a real residential suite in
- * the reserve, and that account registration never hands a resident a room a
- * guest is standing in.
+ * MAX_GUEST_ROOMS (140) concurrent stays; visitors and registered users share
+ * the same first-available order from Floor 3 upward, and neither can claim a
+ * room currently assigned to the other.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -49,7 +48,7 @@ async function api(method, route, body) {
   return { status: response.status, json: text ? JSON.parse(text) : null };
 }
 
-test('guest stays are capped at 24, use unique vacant lofts, and never collide with residents', async () => {
+test('visitors use the same first-available loft order as users and never collide with residents', async () => {
   const suites = new Set(hotelRoomSlots().map((slot) => slot.number));
   const claimed = new Set();
   const stays = [];
@@ -62,8 +61,9 @@ test('guest stays are capped at 24, use unique vacant lofts, and never collide w
     assert.equal(isGuestReserveRoom(stay.roomNumber), false, 'no loft is permanently reserved for guests');
     assert.equal(stay.floor, floorForRoom(stay.roomNumber));
     assert.ok(!claimed.has(stay.roomNumber), `guest ${index + 1} has a unique room`);
+    assert.equal(stay.roomNumber, hotelRoomSlots()[index].number, 'visitors follow the same L3-up allocation order');
     claimed.add(stay.roomNumber);
-    stays.push(stay);
+    stays.push(res.json);
   }
 
   const full = await api('POST', '/api/guest/session', { displayName: 'Guest Beyond Capacity' });
@@ -73,12 +73,20 @@ test('guest stays are capped at 24, use unique vacant lofts, and never collide w
   assert.equal(claimed.size, MAX_GUEST_ROOMS);
   assert.ok(claimed.size < suites.size, 'the cap is a policy limit, not a lack of suites');
   assert.deepEqual(
-    [...new Set(stays.map((stay) => stay.floor))].sort(),
-    [3, 4],
-    'temporary guests use the same first-available loft order'
+    [...new Set(stays.map((stay) => stay.guest.floor))].sort(),
+    [3, 4, 5, 6, 7, 8, 9],
+    'visitor allocation continues upward through every residential floor'
   );
 
-  // A resident registered now must skip every room a live guest holds.
+  // Release the first visitor's temporary room; the next registered user must
+  // receive that newly available first slot, not a different allocation order.
+  const released = await fetch(`${base}/api/guest/session`, {
+    method: 'DELETE',
+    headers: { authorization: `Bearer ${stays[0].token}` },
+  });
+  assert.equal(released.status, 204);
+
+  // A resident registered now must skip every room a live guest still holds.
   const handle = `resident${Date.now().toString(36)}`;
   const account = await api('POST', '/api/auth/register', {
     handle,
@@ -87,10 +95,8 @@ test('guest stays are capped at 24, use unique vacant lofts, and never collide w
     displayName: handle,
   });
   assert.equal(account.status, 201, JSON.stringify(account.json));
-  assert.ok(
-    !claimed.has(account.json.user.roomNumber),
-    `resident room ${account.json.user.roomNumber} is not a guest room`
-  );
+  assert.equal(account.json.user.roomNumber, stays[0].guest.roomNumber, 'the released first vacancy returns to the shared allocation queue');
+  assert.ok(!claimed.has(account.json.user.roomNumber) || account.json.user.roomNumber === stays[0].guest.roomNumber);
   assert.equal(
     isGuestReserveRoom(account.json.user.roomNumber),
     false,
