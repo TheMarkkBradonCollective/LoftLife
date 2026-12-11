@@ -80,7 +80,7 @@ export const RESIDENTIAL_DOOR_SLOTS = Object.freeze(residentialDoorSlots(3));
  * occupy, so the store door and the neighbouring suites share one corridor and
  * one approach geometry.
  */
-export const HOUSEKEEPING_SLOT_INDEX = 10;
+export const HOUSEKEEPING_SLOT_INDEX = -1;
 
 export function housekeepingDoorSlot() {
   return RESIDENTIAL_DOOR_SLOTS[HOUSEKEEPING_SLOT_INDEX] ?? null;
