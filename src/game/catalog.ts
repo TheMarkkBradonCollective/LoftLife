@@ -10,8 +10,8 @@ import { EXPANSION_CATALOG } from './catalogExpansion';
 export const GRID_SIZE = 10; // Furniture grid depth; retained for saved placement compatibility.
 export const ROOM_WIDTH = 8;
 export const ROOM_DEPTH = 10;
-export const PLAYER_SUITE_NUMBER = '402';
-export const PLAYER_SUITE_FLOOR = 4;
+export const PLAYER_SUITE_NUMBER = '301';
+export const PLAYER_SUITE_FLOOR = 3;
 
 export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [...EXPANSION_CATALOG];
 

@@ -24,8 +24,8 @@
  *   resort-wing        level 1 plate   (spa and wellness pavilion)
  *   entertainment-wing level 2 plate   (theatre, arcade, bowling, stage)
  *   rooftop            level 9 plate   (pool, bar, lounge, decks, cabanas)
- *   hallway            level 3-8       (double-loaded suite gallery)
- *   suite              x -7..7, z -7..7 (its own 14 m plan)
+ *   hallway            level 3-9       (80 x 80 open lounge and loft doors)
+ *   suite              8 x 10 units (private empty loft shell)
  *
  * `scenePoint(scene, pose)` converts the live player coordinates into the
  * coordinates of whichever plan is on screen. There is no simulated position:
@@ -70,13 +70,13 @@ export const MAP_ACCESS = Object.freeze({
 const FLOOR_SHORT = Object.freeze({
   1: 'Arrival',
   2: 'Gaming',
-  3: 'Suites 301–311',
-  4: 'Suites 401–411',
-  5: 'Suites 501–511',
-  6: 'Suites 601–611',
-  7: 'Suites 701–710',
-  8: 'Suites 801–811',
-  9: 'The Roof',
+  3: 'Lofts 301–320',
+  4: 'Lofts 401–420',
+  5: 'Lofts 501–520',
+  6: 'Lofts 601–620',
+  7: 'Lofts 701–720',
+  8: 'Lofts 801–820',
+  9: 'Lofts 901–920',
 });
 
 /**
@@ -298,7 +298,8 @@ function buildFloor(level) {
     door: space.door ? { ...space.door } : undefined,
     to: space.to,
     note: space.note,
-    suiteNumber: space.kind === 'suite' ? space.name.replace('Suite ', '').replace(' entry', '') : null,
+    suiteNumber: space.kind === 'suite' ? String(space.id).replace(/^suite-/, '') : null,
+    roomId: space.roomId ?? null,
     access: accessForSpace(space),
     doorPoint: doorPoint(space),
   }));
@@ -464,9 +465,11 @@ export function mapSceneForLocation(location, options = {}) {
     const level = suite?.level ?? floorForRoom(room) ?? (Number(floor) || 4);
     const model = mapFloor(level);
     if (!model) return null;
-    const half = 7;
-    const width = 14;
-    const depth = 14;
+    const plan = roomPlanFor(room);
+    const width = plan?.width ?? 8;
+    const depth = plan?.depth ?? 10;
+    const halfX = width / 2;
+    const halfZ = depth / 2;
     return {
       id: `${MAP_BUILDING_ID}/suite:${room ?? 'unknown'}/scene`,
       kind: 'suite',
@@ -474,17 +477,16 @@ export function mapSceneForLocation(location, options = {}) {
       level,
       label: room ? `Suite ${room}` : 'Your suite',
       floor: model,
-      bounds: { x: -half, z: -half, w: width, d: depth },
-      plate: { x: -half, z: -half, w: width, d: depth },
-      plates: [{ x: -half, z: -half, w: width, d: depth }],
+      bounds: { x: -halfX, z: -halfZ, w: width, d: depth },
+      plate: { x: -halfX, z: -halfZ, w: width, d: depth },
+      plates: [{ x: -halfX, z: -halfZ, w: width, d: depth }],
       spaces: suiteSceneSpaces(room ?? ''),
       cores: [],
       offset: { x: 0, z: 0 },
       suiteNumber: room,
       anchorSpaceId: room ? `suite-${room}` : null,
-      // The suite door sits on the west wall at the Entry zone, matching the
-      // 3D suite entrance (roomPlanFor().entry wall: 'west', at: 5).
-      door: { x: -half, z: 5 },
+      // The loft door is centred on the west/east side wall, facing the lounge.
+      door: { x: plan?.entry.wall === 'east' ? halfX : -halfX, z: 0 },
     };
   }
 

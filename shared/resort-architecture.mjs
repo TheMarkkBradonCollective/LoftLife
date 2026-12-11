@@ -94,7 +94,7 @@ export const LOBBY_HEIGHT = 9.6;
 /** L2 is taller than L1: 12.0 m floor-to-floor with 10.2 m clear (approved). */
 export const ENTERTAINMENT_HEIGHT = 12.0;
 export const ENTERTAINMENT_CLEAR = 10.2;
-export const SUITE_SIZE = 14;
+export const SUITE_SIZE = 8;
 export const SUITE_HEIGHT = 3.6;
 export const ROOFTOP_HEIGHT = 5.4;
 /** The Roof is one square plate, 124.0 m east-west by 124.0 m north-south. */
@@ -226,10 +226,10 @@ export const CORES = Object.freeze({
     name: 'Grand Atrium Lift Bank A',
     kind: 'elevator',
     bank: 'residential-core-a',
-    x: -17.2,
-    z: -17.4,
-    w: 11.2,
-    d: 2.6,
+    x: -28,
+    z: 35,
+    w: 56,
+    d: 5,
     serves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
     cars: 4,
     capacity: 10,
@@ -239,11 +239,11 @@ export const CORES = Object.freeze({
     name: 'Grand Atrium Lift Bank B',
     kind: 'elevator',
     bank: 'residential-core-b',
-    x: 6,
-    z: 14.8,
-    w: 11.2,
-    d: 2.6,
-    serves: [2, 3, 4, 5, 6, 7, 8, 9],
+    x: -28,
+    z: -40,
+    w: 56,
+    d: 5,
+    serves: [3, 4, 5, 6, 7, 8, 9],
     cars: 4,
     capacity: 10,
     // The shaft passes through Floor 1 without opening there.
@@ -864,30 +864,13 @@ export function roomPlanFor(roomNumber) {
   const number = String(roomNumber ?? '');
   const meta = residentialSuiteMeta(number);
   if (!meta) return null;
-  const base = SUITE_TYPES[meta.family] ?? SUITE_TYPES['loft-studio'];
   return {
-    number,
-    floor: meta.floor,
-    slot: meta.slot,
-    wing: meta.wing,
-    side: meta.door.wall,
-    type: base,
-    width: SUITE_SIZE,
-    depth: SUITE_SIZE,
-    area: SUITE_SIZE * SUITE_SIZE,
-    ceiling: SUITE_HEIGHT,
-    entry: { wall: meta.door.wall, at: SUITE_SIZE / 2, width: 0.96 },
-    bathroomDoor: { wall: 'north', at: 5.05, width: 0.92 },
-    zones: SUITE_ZONES,
-    fixtures: SUITE_FIXTURES,
-    lighting: meta.lighting,
-    services: [
-      'Private bathroom',
-      'Built-in wardrobe',
-      'Climate control',
-      'Blackout drapery',
-      'Full-height window wall',
-    ],
+    number, roomId: meta.roomId, floor: meta.floor, slot: meta.slot,
+    wing: meta.wing, side: meta.door.wall,
+    type: { id: 'empty-loft', name: 'Empty Loft', palette: 'neutral', layout: 'empty', note: 'Unfurnished private 8 x 10 loft shell.' },
+    width: 8, depth: 10, area: 80, ceiling: SUITE_HEIGHT,
+    entry: { wall: meta.door.wall, at: 5, width: 0.9 },
+    bathroomDoor: null, zones: [], fixtures: [], lighting: meta.lighting, services: [],
   };
 }
 
@@ -910,11 +893,7 @@ export function roomSchedule() {
         area: plan.area,
         width: plan.width,
         depth: plan.depth,
-        status: guest
-          ? 'Guest room'
-          : number === PLAYER_SUITE_NUMBER
-            ? 'Signature suite'
-            : 'Resident suite',
+        status: 'Loft',
       });
     }
   }
@@ -1101,7 +1080,6 @@ export function validateArchitecture() {
   if (numbers.length !== expectedSuites) {
     problems.push(`expected ${expectedSuites} suites, found ${numbers.length}`);
   }
-  if (numbers.length < 200) problems.push('residential capacity is below the expansion target');
   for (const number of numbers) {
     if (!roomPlanFor(number)) problems.push(`suite ${number} has no plan`);
   }
@@ -1109,57 +1087,37 @@ export function validateArchitecture() {
     if (!numbers.includes(guestRoom)) problems.push(`guest room ${guestRoom} does not exist`);
   }
 
-  // Residential floors must not share a layout.
+  // The seven residential floors intentionally repeat one identical plan.
   const signatures = new Set();
-  for (const level of residentialLevels()) {
-    signatures.add(level.spaces.map((space) => space.id).join('|'));
-  }
-  if (signatures.size !== residentialLevels().length) {
-    problems.push('residential levels repeat the same layout');
-  }
+  for (const level of residentialLevels()) signatures.add(level.spaces.map(space => space.id.replace(/-\d+$/, '')).join('|'));
+  if (signatures.size !== 1) problems.push('residential floors must share the same 20-loft layout');
 
-  // Each residential level is the approved 124 x 124 m square with one loop,
-  // one central core and its own amenity. No stairs exist above L2.
+  // Each residential level is the approved 80 x 80 m FRIENDR plate:
+  // 10 empty 8 x 10 lofts behind each side wall, plus the open lounge shell.
   for (const floor of HOTEL_FLOORS) {
     const level = levelByNumber(floor);
     const spaces = gallerySpaces(floor);
     const plate = levelPlates(level)[0];
-    if (levelPlates(level).length !== 1 || plate.w !== 124 || plate.d !== 124) {
-      problems.push(`level ${floor}: residential plate must be the 124 x 124 m square`);
+    if (levelPlates(level).length !== 1 || plate.w !== 80 || plate.d !== 80) {
+      problems.push(`level ${floor}: residential plate must be the 80 x 80 FRIENDR floor`);
     }
-    if (!spaces.some((space) => space.id === `residential-loop-${floor}`)) {
-      problems.push(`level ${floor}: missing the continuous residential loop`);
+    if (!spaces.some(space => space.id === `residential-loop-${floor}`)) {
+      problems.push(`level ${floor}: missing the shared open lounge shell`);
     }
-    const loop = spaces.find((space) => space.id === `residential-loop-${floor}`);
-    if (loop && (!Array.isArray(loop.parts) || loop.parts.length < 4)) {
-      problems.push(`level ${floor}: loop is not a continuous rectangle`);
+    const suites = spaces.filter(space => space.kind === 'suite');
+    if (suites.length !== 20) problems.push(`level ${floor}: expected 20 lofts, found ${suites.length}`);
+    for (const suite of suites) {
+      if (suite.rect.w * suite.rect.d !== 80) problems.push(`level ${floor}: ${suite.id} is not 80 square units`);
+      if (suite.door?.width !== 0.9) problems.push(`level ${floor}: ${suite.id} door must be 0.90 m`);
     }
-    const suites = spaces.filter((space) => space.kind === 'suite').length;
-    if (suites !== roomsOnFloor(floor)) {
-      problems.push(`level ${floor}: expected ${roomsOnFloor(floor)} suites, found ${suites}`);
-    }
-    const amenity = RESIDENTIAL_AMENITY[floor];
-    if (!spaces.some((space) => space.id === `${amenity.id}-${floor}`)) {
-      problems.push(`level ${floor}: missing amenity ${amenity.name}`);
-    }
-    if (level.cores.some((id) => CORES[id]?.kind === 'stair')) {
-      problems.push(`level ${floor}: stairs are not allowed on a residential floor`);
-    }
+    if (level.cores.some(id => CORES[id]?.kind === 'stair')) problems.push(`level ${floor}: stairs are not allowed on a residential floor`);
     if (!level.cores.includes('lift-bank-a') || !level.cores.includes('lift-bank-b')) {
-      problems.push(`level ${floor}: the central lift banks do not serve the floor`);
-    }
-    if (!spaces.some((space) => space.id === `residents-lounge-${floor}`)) {
-      problems.push(`level ${floor}: missing residents lounge`);
-    }
-    for (const service of ['service-west', 'service-east', 'ice-vending']) {
-      if (!spaces.some((space) => space.id === `${service}-${floor}`)) {
-        problems.push(`level ${floor}: missing ${service}`);
-      }
+      problems.push(`level ${floor}: both residential lift banks must serve the floor`);
     }
   }
   const skyFloor = levelByNumber(SKY_RESIDENCE_FLOOR);
   if (!skyFloor || skyFloor.name.includes('Club Lounge')) {
-    problems.push('Level 9 must follow the Sky Residences master-plan designation');
+    problems.push('Level 9 must follow the FRIENDR residential designation');
   }
 
   // Vertical circulation. The approved plan removes every stair and escalator

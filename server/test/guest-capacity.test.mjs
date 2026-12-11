@@ -1,8 +1,7 @@
 /**
  * Guest allocation audit.
  *
- * A short hotel stay borrows one room from the designated Garden Row reserve
- * (Levels 4 and 3, rooms 336-347 and 436-447). The building allows
+ * A short hotel stay temporarily borrows an unassigned FRIENDR loft vacancy. The building allows
  * MAX_GUEST_ROOMS (24) concurrent stays; this test proves the cap, that no two
  * stays share a room, that every borrowed room is a real residential suite in
  * the reserve, and that account registration never hands a resident a room a
@@ -50,7 +49,7 @@ async function api(method, route, body) {
   return { status: response.status, json: text ? JSON.parse(text) : null };
 }
 
-test('guest stays are capped at 24, use unique reserve suites, and never collide with residents', async () => {
+test('guest stays are capped at 24, use unique vacant lofts, and never collide with residents', async () => {
   const suites = new Set(hotelRoomSlots().map((slot) => slot.number));
   const claimed = new Set();
   const stays = [];
@@ -60,7 +59,7 @@ test('guest stays are capped at 24, use unique reserve suites, and never collide
     assert.equal(res.status, 201, JSON.stringify(res.json));
     const stay = res.json.guest;
     assert.ok(suites.has(stay.roomNumber), `${stay.roomNumber} is a real suite`);
-    assert.ok(isGuestReserveRoom(stay.roomNumber), `${stay.roomNumber} is in the guest reserve`);
+    assert.equal(isGuestReserveRoom(stay.roomNumber), false, 'no loft is permanently reserved for guests');
     assert.equal(stay.floor, floorForRoom(stay.roomNumber));
     assert.ok(!claimed.has(stay.roomNumber), `guest ${index + 1} has a unique room`);
     claimed.add(stay.roomNumber);
@@ -76,7 +75,7 @@ test('guest stays are capped at 24, use unique reserve suites, and never collide
   assert.deepEqual(
     [...new Set(stays.map((stay) => stay.floor))].sort(),
     [3, 4],
-    'the reserve fills the Level 4 Garden Row before spilling into Level 3'
+    'temporary guests use the same first-available loft order'
   );
 
   // A resident registered now must skip every room a live guest holds.
@@ -95,6 +94,6 @@ test('guest stays are capped at 24, use unique reserve suites, and never collide
   assert.equal(
     isGuestReserveRoom(account.json.user.roomNumber),
     false,
-    'a resident is never allocated a designated guest room'
+    'no loft is permanently marked as a guest room'
   );
 });

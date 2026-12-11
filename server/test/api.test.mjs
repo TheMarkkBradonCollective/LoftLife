@@ -669,7 +669,7 @@ test('new accounts start furnished and own their starting outfit', async () => {
   const { CLOTHING_SHOP, isKnownFurniture } = await import('../economy.mjs');
 
   assert.equal(me.json.suite.items.length, STARTER_SUITE.items.length);
-  assert.ok(me.json.suite.items.length >= 10, 'starter suite should be furnished');
+  assert.equal(me.json.suite.items.length, 0, 'new FRIENDR lofts start empty');
   for (const item of STARTER_SUITE.items) {
     assert.ok(isKnownFurniture(item.catalogId), `${item.catalogId} must be purchasable`);
   }

@@ -134,7 +134,7 @@ test.after(() => {
 
 function hallwayOnFloor(floor, unlockedRooms = []) {
   const hallway = api.buildMeridianGallery();
-  hallway.setFloorState(floor, new Set(unlockedRooms), [], 'Walker', '402', 4, 4);
+  hallway.setFloorState(floor, new Set(unlockedRooms), [], 'Walker', '301', 3, 4);
   return hallway;
 }
 
@@ -169,9 +169,9 @@ function assertAxisRoute(start, path, isWalkable, label) {
 }
 
 test('every hallway suite door has a reachable corridor-side approach, open or shut', () => {
-  for (const floor of [3, 4, 5, 6, 7, 8]) {
+  for (const floor of [3, 4, 5, 6, 7, 8, 9]) {
     const hallway = hallwayOnFloor(floor);
-    assert.equal(hallway.doors.length, 47, `floor ${floor}: four galleries of doors`);
+    assert.equal(hallway.doors.length, 20, `floor ${floor}: ten loft doors on each side`);
     for (const slot of hallway.doors) {
       const start = wingStart(slot);
       for (const open of [false, true]) {
@@ -209,22 +209,17 @@ test('every hallway suite door has a reachable corridor-side approach, open or s
   }
 });
 
-test('the residential loop joins every wing in one walkable corridor', () => {
-  // One continuous 4 m ring: every suite door on every wall opens onto the same
-  // corridor, and a player can walk from the north side to any corner.
-  const hallway = hallwayOnFloor(4);
-  const isWalkable = (x, z) => hallway.isWalkable(x, z);
-  const start = { x: 0, z: -46 };
-  for (const [label, target] of [
-    ['north-west corner', { x: -46, z: -46 }],
-    ['north-east corner', { x: 46, z: -46 }],
-    ['south-east corner', { x: 46, z: 46 }],
-    ['south-west corner', { x: -46, z: 46 }],
-  ]) {
-    const route = findInteriorPath(start, target, isWalkable);
-    assertAxisRoute(start, route, isWalkable, label);
+test('the 80 x 80 open lounge connects both side rows of loft doors',()=>{
+  const hallway=hallwayOnFloor(4);
+  const isWalkable=(x,z)=>hallway.isWalkable(x,z);
+  const start={x:0,z:0};
+  for(const slot of hallway.doors){
+    const approach=resolveDoorApproach({doorId:slot.doorId,player:start,isWalkable,center:{x:slot.x,z:slot.z},range:3.2});
+    assert.ok(approach,`${slot.doorId} has a walkable approach from the open lounge`);
+    assert.ok(isWalkable(approach.x,approach.z));
   }
 });
+
 
 test('the lobby restroom door stands on the hall side of its leaf', () => {
   // shared/hotel-door-geometry.mjs writes the restroom stand point on the
@@ -251,7 +246,7 @@ test('a shut leaf still lets the player reach its approach, and blocks only the 
     range: 3.2,
   });
   assert.ok(approach);
-  assert.ok(approach.z > -47.9, 'the approach is outside the closed leaf');
+  assert.ok(approach.x > -31.8, 'the approach is on the lounge side of the closed leaf');
   assert.equal(api.doorsBlockPoint([slot.doorRig], slot.x, slot.z, 0.28), true);
 
   // The player can stand at the approach and open the door there.
@@ -269,7 +264,7 @@ test('the foundation room exit is reachable through its centered south doorway',
   for (const open of [true, false]) {
     const isWalkable = walkable(open);
     const approach = resolveDoorApproach({
-      doorId: 'suite-entry:402',
+      doorId: 'suite-entry:301',
       player: spawn,
       isWalkable,
       center,
@@ -381,11 +376,11 @@ test('every lobby amenity and restroom door has a reachable approach from the ar
 });
 
 test('door ids for a space include every physical door', () => {
-  const hallway = doorIdsForLocation('hallway', 4, '402');
-  assert.equal(hallway.length, 47, 'four galleries: 11 + 12 + 12 + 12 door slots');
-  assert.ok(hallway.includes('suite-entry:402'));
-  assert.ok(hallway.includes('suite-entry:412'), 'the west gallery is part of the floor');
-  assert.ok(hallway.includes('suite-entry:447'), 'the rear gallery is part of the floor');
+  const hallway = doorIdsForLocation('hallway', 4, '401');
+  assert.equal(hallway.length, 20, 'ten west loft doors and ten east loft doors');
+  assert.ok(hallway.includes('suite-entry:401'));
+  assert.ok(hallway.includes('suite-entry:411'), 'the west side includes the tenth loft');
+  assert.ok(hallway.includes('suite-entry:420'), 'the east side includes the twentieth loft');
   const housekeeping = doorIdsForLocation('hallway', 7, '702');
   assert.ok(housekeeping.includes('hallway:housekeeping:7'));
   const lobby = doorIdsForLocation('lobby', 1);

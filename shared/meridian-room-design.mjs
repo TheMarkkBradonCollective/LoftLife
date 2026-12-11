@@ -189,11 +189,11 @@ export const SHELL_DESIGN_DEFAULTS = Object.freeze({
   },
   residential: {
     materials: { floor: 'oak_parquet', wall: 'warm_chalk', ceiling: 'plaster_white' },
-    lighting: { mood: 'morning', lux: 220, colorTemp: 3400 },
-    furniture: ['king_bed', 'sofa', 'desk', 'wardrobe'],
-    features: ['ensuite', 'window_wall'],
-    signage: 'Suite number',
-    ambience: 'home',
+    lighting: { mood: 'day', lux: 260, colorTemp: 4000 },
+    furniture: [],
+    features: [],
+    signage: '',
+    ambience: 'empty',
   },
 });
 

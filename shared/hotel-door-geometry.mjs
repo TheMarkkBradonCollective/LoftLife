@@ -37,9 +37,9 @@ export const SUITE_HALF = SUITE_GRID_SIZE / 2;
 /** Center of the 2-unit entry opening on the south wall. */
 export const SUITE_DOOR_Z = SUITE_HALF;
 export const SUITE_DOOR_WALL_X = 0;
-export const SUITE_DOOR_WIDTH = 2;
+export const SUITE_DOOR_WIDTH = 0.9;
 /** Clear opening either side of the centered doorway. */
-export const SUITE_DOOR_HALF_OPENING = 1;
+export const SUITE_DOOR_HALF_OPENING = 0.45;
 
 /* ───────────────────────── residential loop plan ───────────────────────── */
 
@@ -80,7 +80,7 @@ export const RESIDENTIAL_DOOR_SLOTS = Object.freeze(residentialDoorSlots(3));
  * occupy, so the store door and the neighbouring suites share one corridor and
  * one approach geometry.
  */
-export const HOUSEKEEPING_SLOT_INDEX = 10;
+export const HOUSEKEEPING_SLOT_INDEX = -1;
 
 export function housekeepingDoorSlot() {
   return RESIDENTIAL_DOOR_SLOTS[HOUSEKEEPING_SLOT_INDEX] ?? null;

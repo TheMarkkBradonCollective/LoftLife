@@ -47,7 +47,7 @@ import { FLOOR1_LIFTS } from './meridian-floor1.mjs';
 
 export const SHELL_PREFIX = 'meridian';
 export const MAX_SHELL_ID_LENGTH = 64;
-export const MAX_SHELL_CAPACITY = 160;
+export const MAX_SHELL_CAPACITY = 1209;
 export const MIN_SHELL_CAPACITY = 2;
 
 /**
@@ -130,7 +130,7 @@ export const SHELL_CAPACITY_BASE = Object.freeze({
   outdoor: 60,
   lounge: 36,
   service: 10,
-  residential: 8,
+  residential: 12,
   elevator: 10,
 });
 
@@ -158,6 +158,13 @@ export const SHELL_CAPACITY_OVERRIDES = Object.freeze({
   'meridian.l2.vip-lounge': 40,
   // The Roof is one shared shell, so its capacity is the whole deck's.
   'meridian.r.roof': 140,
+  'meridian.l3.residential-loop-3': 969,
+  'meridian.l4.residential-loop-4': 969,
+  'meridian.l5.residential-loop-5': 969,
+  'meridian.l6.residential-loop-6': 969,
+  'meridian.l7.residential-loop-7': 969,
+  'meridian.l8.residential-loop-8': 969,
+  'meridian.l9.residential-loop-9': 969,
 });
 
 /** Space ids that are circulation even though their slug mentions a room. */
@@ -463,7 +470,7 @@ function makeShell({ space, level, rect, id, parentSpaceId, geometrySpaceId, suf
   const category = categoryForSpace(space, level);
   const name = suffix ? `${space.name} ${suffix}` : space.name;
   const area = Math.max(1, rect.w * rect.d);
-  const effectiveArea = space.kind === 'suite' ? 14 * 14 : area;
+  const effectiveArea = space.kind === 'suite' ? 8 * 10 : area;
   const access = accessForSpace(space, level, category);
   const script = SCRIPT_OVERRIDES[id] ?? SCRIPT_LIBRARY[category] ?? SCRIPT_LIBRARY.lounge;
   const roomNumber = space.kind === 'suite' ? String(space.id).replace(/^suite-/, '') : null;
@@ -496,6 +503,7 @@ function makeShell({ space, level, rect, id, parentSpaceId, geometrySpaceId, suf
     // one cabana block, so they share one geometry unit.
     geometrySpaceId: geometrySpaceId ?? space.id,
     roomNumber,
+    roomId: space.roomId ?? null,
     private: access.private,
     access,
     capacity: capacityFor(category, effectiveArea, id),
@@ -1545,6 +1553,7 @@ export function shellView(shell, options = {}) {
     access: shell.access.mode,
     private: shell.private,
     roomNumber: shell.roomNumber,
+    roomId: shell.roomId ?? null,
     scripts: [...shell.scripts],
     interactions: [...shell.interactions],
     doors: shell.doors.map((door) => ({
