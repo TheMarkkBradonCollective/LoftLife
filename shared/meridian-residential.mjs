@@ -17,8 +17,8 @@ export const RESIDENTIAL_LOOP = Object.freeze({outer:{x:-30,z:-40,w:60,d:80},inn
 export const RESIDENTIAL_CORE = Object.freeze({
   block:{x:-5,z:-5,w:10,d:10},
   banks:[
-    {id:'lift-bank-a',name:'Elevators 1-4 · LL to Roof',x:-32,z:35,w:64,d:5,cars:4,opens:'south',serves:[0,1,2,3,4,5,6,7,8,9,10]},
-    {id:'lift-bank-b',name:'Elevators 5-8 · L3 to L9',x:-32,z:-40,w:64,d:5,cars:4,opens:'north',serves:[3,4,5,6,7,8,9]},
+    {id:'lift-bank-a',name:'Elevators 1-4 · LL to Roof',x:-28,z:35,w:56,d:5,cars:4,opens:'south',serves:[0,1,2,3,4,5,6,7,8,9,10]},
+    {id:'lift-bank-b',name:'Elevators 5-8 · L3 to L9',x:-28,z:-40,w:56,d:5,cars:4,opens:'north',serves:[3,4,5,6,7,8,9]},
   ],
 });
 export const RESIDENTIAL_AMENITY = Object.freeze(Object.fromEntries(RESIDENTIAL_FLOORS.map(floor=>[floor,{id:'open-lounge',name:'Open Floor Lounge',kind:'amenity',note:'Shared open lounge; owners customize only their private loft.',features:[]} ])));
