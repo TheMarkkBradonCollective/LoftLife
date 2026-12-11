@@ -130,7 +130,7 @@ export const SHELL_CAPACITY_BASE = Object.freeze({
   outdoor: 60,
   lounge: 36,
   service: 10,
-  residential: 8,
+  residential: 12,
   elevator: 10,
 });
 
