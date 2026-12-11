@@ -36,7 +36,7 @@ test('FRIENDR has 140 residential lofts across seven identical floors',()=>{
   assert.equal(firstFreeRoomNumber([]).number,'301');
   assert.equal(firstFreeRoomNumber(['301']).number,'302');
   assert.equal(firstFreeRoomNumber(hotelRoomSlots().map(slot=>slot.number)),null);
-  assert.equal(MAX_GUEST_ROOMS,24);
+  assert.equal(MAX_GUEST_ROOMS,140);
 });
 
 test('doorbell permission requires the owner online and physically inside the room', () => {
