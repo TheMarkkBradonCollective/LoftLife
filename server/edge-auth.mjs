@@ -127,6 +127,7 @@ export function ensureEdgeUser(payload) {
       ...occupiedGuestRoomNumbers(),
     ];
     const allocation = firstFreeRoomNumber(usedRooms);
+    if (!allocation) throw new Error('All 140 FRIENDR lofts are assigned. New accounts must wait for a vacancy.');
     db.prepare(
       `INSERT INTO suites (id, owner_id, number, floor, name, items_json, surfaces_json, mood, is_public, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`
