@@ -46,10 +46,9 @@ export function createGuestSession(displayName) {
   const createdAt = now();
   const expiresAt = createdAt + GUEST_TTL_MS;
 
-  // Borrow any unowned suite, spread across the residential floors. Resident
-  // suites and active guest rooms are both excluded, so a guest can never be
-  // placed in a room an account owns, and no whole floor is set aside. Expired
-  // sessions release their suite.
+  // Visitors use the exact same first-available order as registered users:
+  // L3-R1 upward through L9-R20. Resident suites and active visitor rooms are
+  // excluded; expired sessions release their room back to the shared queue.
   const create = () => tx(() => {
     db.prepare('DELETE FROM guest_sessions WHERE expires_at <= ?').run(createdAt);
     const live = db
