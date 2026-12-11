@@ -6,6 +6,7 @@ L1 and L2 are the same layout: 120 x 80, wider east to west than the LL, the sam
 
 from PIL import Image, ImageDraw, ImageFont
 
+from door_std import SINGLE_W
 from plan_facts import draw_facts
 
 INK = (38, 40, 46)
@@ -148,7 +149,8 @@ def lobby_page(title, sub, notes, path, north_wing=False, cap="1,450", facts=Non
         for i in range(4):
             hinge = 54 + i * 3
             p.d.line([p.px(hinge), p.py(0.5), p.px(hinge), p.py(3.5)], fill=INK, width=2)
-            p.d.arc([p.px(hinge - 3), p.py(0.5 - 3), p.px(hinge + 3), p.py(0.5 + 3)], 0, 90, fill=INK, width=2)
+            p.d.arc([p.px(hinge - 3), p.py(0.5 - 3), p.px(hinge + 3), p.py(0.5 + 3)], 0, 90,
+                    fill=INK, width=2)
 
     # wing doors: three double doors each side, swinging into the wings
     for c in WING_DOORS:
@@ -255,10 +257,10 @@ def wing(name, doors_x, into, path, cap="1,690", level="L1 and L2", facts=None):
     # Back hall doors: a double door in the centre, a single door each side.
     far = 0 if doors_x > 70 else 140
     far_into = 1 if far == 0 else -1
-    w.run_v(far, 0, 80, [(40, 8), (20, 4), (60, 4)])
+    w.run_v(far, 0, 80, [(40, 8), (20, SINGLE_W), (60, SINGLE_W)])
     w.double_door_v(40, 8, far, far_into)
     for c in (20, 60):
-        w.single_door_v(c, 4, far, far_into)
+        w.single_door_v(c, SINGLE_W, far, far_into)
 
     w.d.text((w.px(70), w.py(-6.6)), "NORTH", font=font(19, True), fill=INK, anchor="mm")
     w.d.line([w.px(70), w.py(-5.4), w.px(70), w.py(-4.2)], fill=INK, width=3)
@@ -290,7 +292,7 @@ def wing_facts(name, level, side, far, cost):
         ("Size", "140 x 80 units"),
         ("Capacity", "1,690 players"),
         ("Lobby doors", "3 double doors, 8 wide, in the %s wall at 20, 40, 60" % side),
-        ("Hall doors", "Double door at 40, single doors at 20 and 60, in the %s wall" % far),
+        ("Hall doors", "Double door at 40, single doors 0.90 m at 20 and 60, in the %s wall" % far),
         ("Leads to", "The %s lobby, and the %s back hall" % (level, far)),
         ("Lifts", "None in the wing. Use the lobby lifts, 10 per car"),
         ("Rooms", "None. The wing is one open room"),
@@ -298,13 +300,13 @@ def wing_facts(name, level, side, far, cost):
     ]
 
 
-wing("WEST WING", 140, -1, "files/the-promenade-l1-west-wing-v3.png", level="L1",
+wing("WEST WING", 140, -1, "files/the-promenade-l1-west-wing-v4.png", level="L1",
      facts=wing_facts("WEST WING", "L1", "east", "west", "26,200 G"))
-wing("EAST WING", 0, 1, "files/the-promenade-l1-east-wing-v3.png", level="L1",
+wing("EAST WING", 0, 1, "files/the-promenade-l1-east-wing-v4.png", level="L1",
      facts=wing_facts("EAST WING", "L1", "west", "east", "26,200 G"))
-wing("WEST WING", 140, -1, "files/the-promenade-l2-west-wing-v3.png", level="L2",
+wing("WEST WING", 140, -1, "files/the-promenade-l2-west-wing-v4.png", level="L2",
      facts=wing_facts("WEST WING", "L2", "east", "west", "26,200 G"))
-wing("EAST WING", 0, 1, "files/the-promenade-l2-east-wing-v3.png", level="L2",
+wing("EAST WING", 0, 1, "files/the-promenade-l2-east-wing-v4.png", level="L2",
      facts=wing_facts("EAST WING", "L2", "west", "east", "26,200 G"))
 
 

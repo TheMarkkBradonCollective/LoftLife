@@ -1,10 +1,11 @@
-"""Draw the loft room page: a square room with the door centred.
+"""Draw the loft room page: an 8 x 10 room with the door centred.
 
 One page for every loft room on L3 to L9. Same design as every other page.
 """
 
 from PIL import Image, ImageDraw, ImageFont
 
+from door_std import SINGLE_W, single_text
 from plan_facts import draw_facts
 
 W, H = 1060, 1450
@@ -18,8 +19,9 @@ GREY = (90, 92, 100)
 F_FLOOR = (250, 247, 240)
 F_DOOR = (186, 160, 126)
 
-SIZE = 10.0      # the room is square: 10 x 10
-DOOR_W = 2.0     # the door is 2 wide, centred
+SIZE_W = 8.0     # along the wall
+SIZE_H = 10.0    # into the room, behind the wall
+DOOR_W = SINGLE_W     # the single door standard: 0.90 m wide, 2.10 m high
 
 
 def px(u):
@@ -41,33 +43,34 @@ img = Image.new("RGB", (W, H), BG)
 d = ImageDraw.Draw(img)
 
 d.text((130, 46), "THE PROMENADE  -  LOFT ROOM  -  L3 TO L9", font=font(30, True), fill=INK)
-d.text((130, 92), "One page for every loft room on L3 to L9. The room is square, 10 x 10.",
+d.text((130, 92), "One page for every loft room on L3 to L9. The room is 8 wide and 10 deep.",
        font=font(17), fill=GREY)
-d.text((130, 118), "The door is centred in the south wall, 2 wide. The door is a trigger.",
+d.text((130, 118), "The door is centred in the south wall: 0.90 m wide, 2.10 m high. It is a trigger.",
        font=font(17), fill=GREY)
 d.text((950, 58), "BLUEPRINTS", font=font(15, True), fill=(150, 146, 136), anchor="ra")
 
 # the room
-d.rectangle([px(0), py(0), px(SIZE), py(SIZE)], fill=F_FLOOR, outline=WALL, width=6)
+d.rectangle([px(0), py(0), px(SIZE_W), py(SIZE_H)], fill=F_FLOOR, outline=WALL, width=6)
 
 # the door: a gap in the south wall, one leaf and a swing arc
 half = DOOR_W / 2.0
-c = SIZE / 2.0
-d.rectangle([px(c - half), py(SIZE - 0.35), px(c + half), py(SIZE + 0.35)], fill=BG)
-d.line([px(c - half), py(SIZE), px(c - half), py(SIZE - DOOR_W)], fill=INK, width=3)
-d.arc([px(c - half - DOOR_W), py(SIZE - DOOR_W),
-        px(c - half + DOOR_W), py(SIZE + DOOR_W)], 270, 360, fill=INK, width=3)
+c = SIZE_W / 2.0
+d.rectangle([px(c - half), py(SIZE_H - 0.35), px(c + half), py(SIZE_H + 0.35)], fill=BG)
+d.line([px(c - half), py(SIZE_H), px(c - half), py(SIZE_H - DOOR_W)], fill=INK, width=3)
+d.arc([px(c - half - DOOR_W), py(SIZE_H - DOOR_W),
+        px(c - half + DOOR_W), py(SIZE_H + DOOR_W)], 270, 360, fill=INK, width=3)
 
 # labels
-d.text((px(c), py(2.6)), "LOFT ROOM  10 x 10", font=font(20, True), fill=(150, 146, 136), anchor="mm")
-d.text((px(c), py(4.2)), "CAP 15", font=font(15, True), fill=(150, 146, 136), anchor="mm")
+d.text((px(c), py(2.6)), "LOFT ROOM  8 x 10", font=font(20, True), fill=(150, 146, 136), anchor="mm")
+d.text((px(c), py(4.2)), "CAP 12", font=font(15, True), fill=(150, 146, 136), anchor="mm")
 
 # notes
 notes = [
-    "The room is square: 10 x 10, 100 square units.",
-    "The door is centred in the south wall, 2 wide. One leaf, swinging into the room.",
+    "The room is 8 wide and 10 deep: 80 square units.",
+    "The door is centred in the south wall, 0.90 m wide and 2.10 m high. One leaf, swinging in.",
+    "The opening is 0.90 m clear in a 0.24 m wall. The leaf needs 0.90 m of clear floor in front of it.",
     "The door is a trigger: the room is separate from the floor, not a walk-in.",
-    "Cap 15 players, at the same 6.6 square units each as the lift car.",
+    "Cap 12 players, at the same 6.6 square units each as the lift car.",
     "Nothing else is built here yet. Furniture, if any, goes on page two.",
 ]
 y = 900
@@ -77,11 +80,11 @@ for line in notes:
 
 # facts
 y = draw_facts(d, 130, y + 14, [
-    ("Level", "L3 to L9. 16 rooms on each floor"),
-    ("Size", "10 x 10 units, 100 square units"),
-    ("Capacity", "15 players, 6.6 square units each"),
-    ("Door", "2 wide, centred in the south wall"),
-    ("Leads to", "The floor, at 5, 15, 25, 35, 45, 55, 65 and 75"),
+    ("Level", "L3 to L9. 20 rooms on each floor"),
+    ("Size", "8 x 10 units, 80 square units"),
+    ("Capacity", "12 players, 6.6 square units each"),
+    ("Door", "%s, centred in the south wall" % single_text()),
+    ("Leads to", "The floor, at 4, 12, 20, 28, 36, 44, 52, 60, 68 and 76"),
     ("Rooms", "One room. Nothing else inside"),
     ("Cost", "In the floor cost"),
 ])
@@ -102,5 +105,5 @@ d.line([130, sy - 6, 130, sy + 6], fill=INK, width=3)
 d.line([130 + 5 * S, sy - 6, 130 + 5 * S, sy + 6], fill=INK, width=3)
 d.text((130 + 5 * S + 12, sy - 10), "5 units", font=font(15), fill=INK)
 
-img.save("files/the-promenade-loft-room-v4.png")
+img.save("files/the-promenade-loft-room-v6.png")
 print("saved loft room", img.size)

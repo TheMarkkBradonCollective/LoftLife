@@ -6,26 +6,30 @@ every car. Page one is the shell: walls, doors and lift doors. Every page one
 is marked BLUEPRINTS. Page two is the furniture. Every page two is marked
 FLOOR PLANS.
 
-Scale: 1 unit = 1 game unit. The lift car holds 10 players, so 6.6 square units
+Scale: 1 unit = 0.475 m. The lift car holds 10 players, so 6.6 square units
 hold one player. Every cap below uses that rule.
+
+One door standard: a single door is 0.90 m wide and 2.10 m high, that is
+1.90 x 4.42 units. It is centred in its opening. Double doors, lift doors,
+wing doors and the front doors keep their own width.
 
 ## Floors
 
 | # | Page | Level | Size | Cap | File |
 |---|---|---|---|---|---|
-| 1 | LL, page one | Lower Level | 80 × 80 | 250 | the-promenade-ll-plan-v23.png |
+| 1 | LL, page one | Lower Level | 80 × 80 | 250 | the-promenade-ll-plan-v24.png |
 | 2 | LL, page two | Lower Level | 80 × 80 | 250 | the-promenade-ll-furniture-v1.png |
 | 3 | L1, page one | Level 1 | 120 × 80 | 1,450 | the-promenade-l1-plan-v4.png |
 | 4 | L1, page two | Level 1 | 120 × 80 | 1,450 | the-promenade-l1-furniture-v1.png |
 | 5 | L2, page one | Level 2 | 120 × 80 | 1,450 | the-promenade-l2-plan-v5.png |
 | 6 | L2, page two | Level 2 | 120 × 80 | 1,450 | the-promenade-l2-furniture-v1.png |
-| 7 | L3, page one | Level 3 | 80 × 80 | 970 | the-promenade-l3-plan-v6.png |
-| 8 | L4, page one | Level 4 | 80 × 80 | 970 | the-promenade-l4-plan-v6.png |
-| 9 | L5, page one | Level 5 | 80 × 80 | 970 | the-promenade-l5-plan-v6.png |
-| 10 | L6, page one | Level 6 | 80 × 80 | 970 | the-promenade-l6-plan-v6.png |
-| 11 | L7, page one | Level 7 | 80 × 80 | 970 | the-promenade-l7-plan-v6.png |
-| 12 | L8, page one | Level 8 | 80 × 80 | 970 | the-promenade-l8-plan-v6.png |
-| 13 | L9, page one | Level 9 | 80 × 80 | 970 | the-promenade-l9-plan-v6.png |
+| 7 | L3, page one | Level 3 | 80 × 80 | 1,209 | the-promenade-l3-plan-v8.png |
+| 8 | L4, page one | Level 4 | 80 × 80 | 1,209 | the-promenade-l4-plan-v8.png |
+| 9 | L5, page one | Level 5 | 80 × 80 | 1,209 | the-promenade-l5-plan-v8.png |
+| 10 | L6, page one | Level 6 | 80 × 80 | 1,209 | the-promenade-l6-plan-v8.png |
+| 11 | L7, page one | Level 7 | 80 × 80 | 1,209 | the-promenade-l7-plan-v8.png |
+| 12 | L8, page one | Level 8 | 80 × 80 | 1,209 | the-promenade-l8-plan-v8.png |
+| 13 | L9, page one | Level 9 | 80 × 80 | 1,209 | the-promenade-l9-plan-v8.png |
 | 14 | Roof (R) | Roof | 92 × 80 | 1,110 | the-promenade-roof-plan-v5.png |
 
 ## Wings
@@ -34,10 +38,10 @@ Each wing has its own page. Nothing is shared between floors.
 
 | # | Page | Level | Size | Cap | File |
 |---|---|---|---|---|---|
-| 15 | West wing | L1 | 140 × 80 | 1,690 | the-promenade-l1-west-wing-v3.png |
-| 16 | East wing | L1 | 140 × 80 | 1,690 | the-promenade-l1-east-wing-v3.png |
-| 17 | West wing | L2 | 140 × 80 | 1,690 | the-promenade-l2-west-wing-v3.png |
-| 18 | East wing | L2 | 140 × 80 | 1,690 | the-promenade-l2-east-wing-v3.png |
+| 15 | West wing | L1 | 140 × 80 | 1,690 | the-promenade-l1-west-wing-v4.png |
+| 16 | East wing | L1 | 140 × 80 | 1,690 | the-promenade-l1-east-wing-v4.png |
+| 17 | West wing | L2 | 140 × 80 | 1,690 | the-promenade-l2-west-wing-v4.png |
+| 18 | East wing | L2 | 140 × 80 | 1,690 | the-promenade-l2-east-wing-v4.png |
 | 19 | North wing | L2 | 120 × 80 | 1,450 | the-promenade-l2-north-wing-v2.png |
 
 ## Rooms
@@ -46,10 +50,24 @@ Twins share one form. Two pages cover the 17 shops.
 
 | # | Page | Size | Cap | Used by | File |
 |---|---|---|---|---|---|
-| 20 | Loft room | 10 × 10 | 15 | All 16 on each of L3 to L9 | the-promenade-loft-room-v3.png |
-| 21 | Lift car | 11 × 6 | 10 | All 11 cars | the-promenade-lift-car-room-v3.png |
-| 22 | Shop room, default | 12 × 10 | 18 | Shops 1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17 | the-promenade-shop-room-v2.png |
+| 20 | Loft room | 8 × 10 | 12 | All 20 rooms on each of L3 to L9 | the-promenade-loft-room-v6.png |
+| 21 | Lift car | 11 × 6 | 10 | All 11 cars | the-promenade-elevator-v4.png |
+| 22 | Shop room, default | 12 × 10 | 18 | Shops 1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17 | the-promenade-shop-room-v3.png |
 | 23 | Shop room, big | 16 × 10 | 24 | Shops 4, 9, 14 | the-promenade-shop-room-big-v2.png |
+
+## Rooms on each floor of L3 to L9
+
+Each floor has 20 rooms, all 8 × 10, cap 12, one 0.90 × 2.10 m door each.
+The room id is the floor plus the number: L3-R1 to L3-R20, and so on.
+
+| Room ids | Where | Door |
+|---|---|---|
+| L3-R1 to R10 | Behind the west wall, north to south, at 4, 12, 20, 28, 36, 44, 52, 60, 68 and 76 | In the west wall, 0.90 m |
+| L3-R11 to R20 | Behind the east wall, the same order | In the east wall, 0.90 m |
+
+Ten rooms of 8 units fill the 80-unit wall exactly. The rooms are outside the
+plate, so the open lounge keeps its full 6,400 square units, cap 969. The floor
+cap is 1,209. Page one shows the doors only: the rooms are behind the wall.
 
 ## Lifts
 
@@ -74,7 +92,15 @@ into this folder:
 | draw_halls.py | The four back halls |
 | draw_lofts.py | L3 to L9 |
 | draw_roof.py | Roof (R) |
-| draw_loft_room.py | Room |
+| draw_loft_room.py | All 20 room forms on L3 to L9 |
 | draw_rooms.py | The two shop room forms |
 | draw_whole.py | The whole building |
 | draw_elevator.py | The lift car page |
+| door_std.py | The one door standard, shared by every page |
+| layout.py | The measured layout of L3 to L9 |
+
+## Checks
+
+`.venv/bin/python scripts/check_blueprints.py` checks the door standard, the
+L3 to L9 layout, the 20 rooms a floor, the room caps and the page lists.
+It prints PASS or FAIL for each item and exits 1 on a failure.
