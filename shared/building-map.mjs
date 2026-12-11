@@ -298,7 +298,8 @@ function buildFloor(level) {
     door: space.door ? { ...space.door } : undefined,
     to: space.to,
     note: space.note,
-    suiteNumber: space.kind === 'suite' ? space.name.replace('Suite ', '').replace(' entry', '') : null,
+    suiteNumber: space.kind === 'suite' ? String(space.id).replace(/^suite-/, '') : null,
+    roomId: space.roomId ?? null,
     access: accessForSpace(space),
     doorPoint: doorPoint(space),
   }));
