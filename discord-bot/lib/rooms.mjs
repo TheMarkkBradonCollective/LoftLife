@@ -8,7 +8,9 @@
  * scanning the category instead of losing track of live rooms.
  */
 
-export const ROOM_TOPIC_PREFIX = 'FRIENDR Temp Room';
+// Kept as the LoftLife marker until the live guild is renamed: existing temp
+// rooms carry this topic and the bot finds them by it.
+export const ROOM_TOPIC_PREFIX = 'LoftLife Temp Room';
 export const ROOM_PANEL_ID = 'loftlife:room';
 const MAX_NAME = 90;
 
